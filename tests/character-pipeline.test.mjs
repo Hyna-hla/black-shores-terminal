@@ -610,3 +610,159 @@ test('Test 4: generatePromptManifest and fetchRefsForCharacter work cleanly acro
     assert.ok(requestedUrls.some((u) => u.includes('moegirl.org.cn/api.php')), 'Expected Moegirl wiki query');
   });
 });
+
+// ── Test 5 (Review Fix #1): QA gate fails on unloaded/broken avatar textures ─
+test('Test 5: runPackQa fails instead of false-passing when avatar textures fail to load', async () => {
+  await withTempDir(async (tmp) => {
+    const brokenPackPath = path.join(tmp, 'broken-pack.json');
+    const qaPngPath = path.join(tmp, 'broken-qa.png');
+    const brokenPack = {
+      format: 'bot-avatar-pack',
+      version: 2,
+      name: 'Broken',
+      rig: {
+        head: { x: 0.5, y: 0.5, rx: 0.25, ry: 0.25, depth: 0.22, profile: 0.8 },
+        bumps: [],
+        backShell: { depth: 0.23, taper: [0.45, 0.72], uv: 0.92 },
+        locks: { root: 0.4, full: 0.6, x: [0.35, 0.65], center: 0.2, rootBlur: 0.06, swing: 0.2, maxSwing: 0.1 },
+        eyes: { mode: 'sprite', style: 'wuwa', perDeg: 0.001, x: [-0.02, 0.02], y: [-0.01, 0.01], at: [0.4, 0.6, 0.55], scale: 1 },
+        shade: 0.45,
+        camera: 3.2,
+        rest: { yaw: 0, pitch: 0 },
+        idle: { yaw: 0, pitch: 0 },
+        headYaw: [-18, 18],
+        headPitch: [-12, 8],
+        gazeYaw: [-40, 40],
+        gazePitch: [-28, 28],
+        reach: 1.4,
+        overflow: 0.1,
+      },
+      layers: {
+        back: 'data:image/png;base64,NOT_VALID_PNG',
+        face: 'data:image/png;base64,NOT_VALID_PNG',
+        hair: 'data:image/png;base64,NOT_VALID_PNG',
+        eyes: 'data:image/png;base64,NOT_VALID_PNG',
+        flat: 'data:image/png;base64,NOT_VALID_PNG',
+      },
+    };
+    fs.writeFileSync(brokenPackPath, JSON.stringify(brokenPack), 'utf8');
+
+    const qa = await runPackQa({
+      charId: 'lacrimosa',
+      packPath: brokenPackPath,
+      outPath: qaPngPath,
+    });
+    assert.equal(qa.passed, false, `Broken pack must fail QA, got ${JSON.stringify(qa)}`);
+    assert.equal(qa.checks.renderedPanels, 0, `Expected 0 rendered panels for broken pack, got ${qa.checks.renderedPanels}`);
+  });
+});
+
+// ── Test 6 (Review Fix #2): Border flood-fill keying on opaque #2B303A flat ──
+test('Test 6: opaque #2B303A flat.png preserves interior #2B303A forehead mark and dark eyes during refine and compile', async () => {
+  await withTempDir(async (tmp) => {
+    const workDir = path.join(tmp, 'work');
+    fs.mkdirSync(workDir, { recursive: true });
+    const W = 1024;
+    const backdrop = [0x2b, 0x30, 0x3a, 255]; // #2B303A
+    const skin = [0xfd, 0xf6, 0xf0, 255]; // #FDF6F0
+    const hairCol = [0xf3, 0xdc, 0x96, 255];
+
+    const back = makeBuf();
+    fillEllipse(back, W, 512, 495, 255, 235, [0xc6, 0x9d, 0x52, 255]);
+
+    // Transparent face.png WITHOUT the forehead mark (forces fromFlat capture!)
+    const face = makeBuf();
+    fillEllipse(face, W, 512, 550, 190, 175, skin);
+
+    // Hair cleanly above y=400 so forehead mark at (512, 445) is uncovered
+    const hair = makeBuf();
+    fillEllipse(hair, W, 512, 320, 225, 70, hairCol);
+
+    // Opaque #2B303A flat.png containing BOTH the #2B303A forehead star mark AND #2B303A vertical oval eyes
+    const flat = makeBuf();
+    for (let i = 0; i < flat.length; i += 4) {
+      flat[i] = backdrop[0];
+      flat[i + 1] = backdrop[1];
+      flat[i + 2] = backdrop[2];
+      flat[i + 3] = 255;
+    }
+    overComposite(flat, back);
+    overComposite(flat, face);
+    drawFourPointStar(flat, W, 512, 445, 22, 8, backdrop);
+    fillEllipse(flat, W, 446, 565, 18, 30, backdrop);
+    fillEllipse(flat, W, 578, 565, 18, 30, backdrop);
+    overComposite(flat, hair);
+
+    writePng(path.join(workDir, 'flat.png'), flat);
+    writePng(path.join(workDir, 'back.png'), back);
+    writePng(path.join(workDir, 'face.png'), face);
+    writePng(path.join(workDir, 'hair.png'), hair);
+
+    const refined = await refineCharacterLayers({
+      charId: 'cartethyia',
+      workDir,
+      styleMode: 'lineless-mochi',
+      preserveMasks: { foreheadMark: { x: 482, y: 400, w: 60, h: 90 } },
+    });
+    assert.ok(
+      refined.metrics.foreheadMarkPreservedRatio !== null && refined.metrics.foreheadMarkPreservedRatio >= 0.9,
+      `Expected #2B303A fromFlat forehead mark preservation >= 0.90, got ${refined.metrics.foreheadMarkPreservedRatio}`,
+    );
+
+    const outPath = path.join(tmp, 'cartethyia.json');
+    const pack = await compileCharacterPack({ charId: 'cartethyia', layersDir: workDir, outPath });
+    assert.equal(pack.version, 2);
+    assert.equal(pack.rig.eyes?.style, 'wuwa');
+    assert.ok(
+      typeof pack.layers.eyes === 'string' && pack.layers.eyes.startsWith('data:image/'),
+      `Expected auto-extracted eyes from opaque #2B303A flat.png with #2B303A eyes, got ${pack.layers.eyes}`,
+    );
+  });
+});
+
+// ── Test 7 (Review Fix #3): Fallback path inside REPO_ROOT embeds data: URLs ─
+test('Test 7: compileCharacterPack fallback path inside repo never leaks root-relative HTTP URLs', async () => {
+  const repoPipelineDir = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '../tools/character-pipeline');
+  const tmpInsideRepo = fs.mkdtempSync(path.join(repoPipelineDir, '.tmp-fallback-'));
+  try {
+    const W = 1024;
+    const skin = [0xfd, 0xf6, 0xf0, 255];
+    const hairCol = [0xf3, 0xdc, 0x96, 255];
+
+    const back = makeBuf();
+    fillEllipse(back, W, 512, 495, 250, 230, [0xc6, 0x9d, 0x52, 255]);
+    const face = makeBuf();
+    fillEllipse(face, W, 512, 550, 180, 165, skin);
+    const frontExtra = makeBuf();
+    fillEllipse(frontExtra, W, 512, 310, 90, 22, [0xc5, 0xd2, 0xe8, 255]);
+
+    const flat = makeBuf();
+    overComposite(flat, back);
+    overComposite(flat, face);
+    fillEllipse(flat, W, 446, 565, 18, 30, [0x34, 0x63, 0xc2, 255]);
+    fillEllipse(flat, W, 578, 565, 18, 30, [0x34, 0x63, 0xc2, 255]);
+    fillEllipse(flat, W, 512, 355, 210, 75, hairCol);
+    overComposite(flat, frontExtra);
+
+    // Deliberately omit hair.png to exercise the buildLayers fallback path inside REPO_ROOT
+    writePng(path.join(tmpInsideRepo, 'flat.png'), flat);
+    writePng(path.join(tmpInsideRepo, 'back.png'), back);
+    writePng(path.join(tmpInsideRepo, 'face.png'), face);
+    writePng(path.join(tmpInsideRepo, 'frontExtra.png'), frontExtra);
+
+    const pack = await compileCharacterPack({
+      charId: 'cartethyia',
+      layersDir: tmpInsideRepo,
+      outPath: path.join(tmpInsideRepo, 'out.json'),
+    });
+    for (const [role, val] of Object.entries(pack.layers)) {
+      if (val == null) continue;
+      assert.ok(
+        typeof val === 'string' && val.startsWith('data:image/'),
+        `Layer "${role}" leaked non-data URL: ${String(val).slice(0, 80)}`,
+      );
+    }
+  } finally {
+    fs.rmSync(tmpInsideRepo, { recursive: true, force: true });
+  }
+});

@@ -89,7 +89,7 @@ export async function refineCharacterLayers({
       const L = window.AvatarMaker._lib;
       const {
         edt, mapMask, dilate, erode, open, close, blur, label, fillHoles,
-        labPlanes, lab, dE, bbox, canvas, clamp01, smoothstep, key,
+        labPlanes, lab, dE, bbox, canvas, clamp01, smoothstep,
       } = L;
 
       // Exact D65 inverse of AvatarMaker._lib.lab()
@@ -109,6 +109,83 @@ export async function refineCharacterLayers({
         const G = -0.9689 * X + 1.8758 * Y + 0.0415 * Z;
         const B = 0.0557 * X - 0.2040 * Y + 1.0570 * Z;
         return [linToSrgb(R), linToSrgb(G), linToSrgb(B)];
+      };
+
+      // Border-connected flood-fill keying: preserves interior pixels whose RGB matches
+      // the solid backdrop (e.g. #2B303A forehead mark, dark eyes, or #1E2028 black hair).
+      const floodFillKey = (id) => {
+        const { width: w, height: h, data: d } = id;
+        const n = w * h;
+        const med = (arr) => {
+          const s = Float64Array.from(arr).sort();
+          return s.length ? s[s.length >> 1] : 0;
+        };
+        const br = [], bgA = [], bb = [];
+        const sampleBorder = (idx) => {
+          br.push(d[idx * 4]);
+          bgA.push(d[idx * 4 + 1]);
+          bb.push(d[idx * 4 + 2]);
+        };
+        for (let x = 0; x < w; x++) {
+          sampleBorder(x);
+          sampleBorder((h - 1) * w + x);
+        }
+        for (let y = 1; y < h - 1; y++) {
+          sampleBorder(y * w);
+          sampleBorder(y * w + w - 1);
+        }
+        const bg = [med(br), med(bgA), med(bb)];
+        const bDist = [];
+        for (let i = 0; i < br.length; i++) {
+          bDist.push(Math.hypot(br[i] - bg[0], bgA[i] - bg[1], bb[i] - bg[2]));
+        }
+        bDist.sort((a, b) => a - b);
+        const p97 = bDist[Math.floor(bDist.length * 0.97)] || 0;
+        const tol = Math.min(28, Math.max(10, p97 + 10));
+        const matchBg = (i) =>
+          d[i * 4 + 3] < 128 ||
+          Math.hypot(d[i * 4] - bg[0], d[i * 4 + 1] - bg[1], d[i * 4 + 2] - bg[2]) <= tol;
+
+        const isBg = new Uint8Array(n);
+        const queue = new Int32Array(n);
+        let qh = 0, qt = 0;
+        const push = (i) => {
+          if (!isBg[i] && matchBg(i)) {
+            isBg[i] = 1;
+            queue[qt++] = i;
+          }
+        };
+        for (let x = 0; x < w; x++) {
+          push(x);
+          push((h - 1) * w + x);
+        }
+        for (let y = 1; y < h - 1; y++) {
+          push(y * w);
+          push(y * w + w - 1);
+        }
+        while (qh < qt) {
+          const p = queue[qh++];
+          const px = p % w;
+          if (px > 0) push(p - 1);
+          if (px < w - 1) push(p + 1);
+          if (p >= w) push(p - w);
+          if (p < n - w) push(p + w);
+        }
+
+        const img = {
+          w, h, bg,
+          r: new Float32Array(n),
+          g: new Float32Array(n),
+          b: new Float32Array(n),
+          a: new Float32Array(n),
+        };
+        for (let i = 0; i < n; i++) {
+          img.r[i] = d[i * 4];
+          img.g[i] = d[i * 4 + 1];
+          img.b[i] = d[i * 4 + 2];
+          img.a[i] = isBg[i] ? 0 : d[i * 4 + 3] / 255;
+        }
+        return img;
       };
 
       const loadRawOrKey = async (dataUrl) => {
@@ -152,7 +229,7 @@ export async function refineCharacterLayers({
           }
           return img;
         }
-        return key(id);
+        return floodFillKey(id);
       };
 
       const softMask = (mask, w, h, sigma = 1.0) => {

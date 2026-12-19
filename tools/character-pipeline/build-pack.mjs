@@ -230,6 +230,107 @@ export async function compileCharacterPack({ charId, layersDir, outPath }) {
           im.src = u;
         });
 
+        // Border-connected flood-fill keying: preserves interior pixels close to the solid backdrop
+        // (e.g. #2B303A forehead marks, dark slate eyes, or #1E2028 black hair).
+        const floodFillKey = (id) => {
+          const { width: w, height: h, data: d } = id;
+          const n = w * h;
+          const med = (arr) => {
+            const s = Float64Array.from(arr).sort();
+            return s.length ? s[s.length >> 1] : 0;
+          };
+          const br = [], bgA = [], bb = [];
+          const sampleBorder = (idx) => {
+            br.push(d[idx * 4]);
+            bgA.push(d[idx * 4 + 1]);
+            bb.push(d[idx * 4 + 2]);
+          };
+          for (let x = 0; x < w; x++) {
+            sampleBorder(x);
+            sampleBorder((h - 1) * w + x);
+          }
+          for (let y = 1; y < h - 1; y++) {
+            sampleBorder(y * w);
+            sampleBorder(y * w + w - 1);
+          }
+          const bg = [med(br), med(bgA), med(bb)];
+          const bDist = [];
+          for (let i = 0; i < br.length; i++) {
+            bDist.push(Math.hypot(br[i] - bg[0], bgA[i] - bg[1], bb[i] - bg[2]));
+          }
+          bDist.sort((a, b) => a - b);
+          const p97 = bDist[Math.floor(bDist.length * 0.97)] || 0;
+          const tol = Math.min(28, Math.max(10, p97 + 10));
+          const matchBg = (i) =>
+            d[i * 4 + 3] < 128 ||
+            Math.hypot(d[i * 4] - bg[0], d[i * 4 + 1] - bg[1], d[i * 4 + 2] - bg[2]) <= tol;
+
+          const isBg = new Uint8Array(n);
+          const queue = new Int32Array(n);
+          let qh = 0, qt = 0;
+          const push = (i) => {
+            if (!isBg[i] && matchBg(i)) {
+              isBg[i] = 1;
+              queue[qt++] = i;
+            }
+          };
+          for (let x = 0; x < w; x++) {
+            push(x);
+            push((h - 1) * w + x);
+          }
+          for (let y = 1; y < h - 1; y++) {
+            push(y * w);
+            push(y * w + w - 1);
+          }
+          while (qh < qt) {
+            const p = queue[qh++];
+            const px = p % w;
+            if (px > 0) push(p - 1);
+            if (px < w - 1) push(p + 1);
+            if (p >= w) push(p - w);
+            if (p < n - w) push(p + w);
+          }
+
+          const img = {
+            w, h, bg,
+            r: new Float32Array(n),
+            g: new Float32Array(n),
+            b: new Float32Array(n),
+            a: new Float32Array(n),
+          };
+          for (let i = 0; i < n; i++) {
+            img.r[i] = d[i * 4];
+            img.g[i] = d[i * 4 + 1];
+            img.b[i] = d[i * 4 + 2];
+            img.a[i] = isBg[i] ? 0 : d[i * 4 + 3] / 255;
+          }
+          return img;
+        };
+
+        const toDataUrl = async (src) => {
+          if (typeof src !== 'string' || !src) return null;
+          if (src.startsWith('data:image/')) return src;
+          try {
+            const im = await loadImg(src);
+            const w = im.naturalWidth || im.width;
+            const h = im.naturalHeight || im.height;
+            if (!w || !h) return null;
+            const cv = document.createElement('canvas');
+            cv.width = w;
+            cv.height = h;
+            const cx = cv.getContext('2d', { willReadFrequently: true });
+            cx.drawImage(im, 0, 0, w, h);
+            const d = cx.getImageData(0, 0, w, h).data;
+            let hasAlpha = false;
+            for (let i = 3; i < d.length; i += 4) {
+              if (d[i] > 2) { hasAlpha = true; break; }
+            }
+            return hasAlpha ? cv.toDataURL('image/png') : null;
+          } catch {
+            return null;
+          }
+        };
+
         const decodeToFloat = (im, L) => {
           const c = L.canvas(1024, 1024);
           const cx = c.getContext('2d', { willReadFrequently: true });
@@ -240,6 +341,11 @@ export async function compileCharacterPack({ charId, layersDir, outPath }) {
           for (let x = 0; x < 1024; x++) {
             if (d[(1024 + x) * 4 + 3] < 128) transBorder++;
             if (d[(1022 * 1024 + x) * 4 + 3] < 128) transBorder++;
+            totalBorder += 2;
+          }
+          for (let y = 0; y < 1024; y++) {
+            if (d[(y * 1024 + 1) * 4 + 3] < 128) transBorder++;
+            if (d[(y * 1024 + 1022) * 4 + 3] < 128) transBorder++;
             totalBorder += 2;
           }
           if (transBorder > totalBorder * 0.5) {
@@ -259,7 +365,7 @@ export async function compileCharacterPack({ charId, layersDir, outPath }) {
             }
             return img;
           }
-          return L.key(id);
+          return floodFillKey(id);
         };
 
         // 4×4 supersampled superellipse renderer for crisp vector eyes extracted from flat.png
@@ -431,8 +537,14 @@ export async function compileCharacterPack({ charId, layersDir, outPath }) {
           sources.flat = cv.toDataURL('image/png');
         }
         const pack = await window.AvatarMaker.buildLayers(sources, opts);
-        if (sources.backExtra && !pack.layers.backExtra) pack.layers.backExtra = sources.backExtra;
-        if (sources.frontExtra && !pack.layers.frontExtra) pack.layers.frontExtra = sources.frontExtra;
+        if (sources.backExtra && !pack.layers.backExtra) {
+          const url = await toDataUrl(sources.backExtra);
+          if (url) pack.layers.backExtra = url;
+        }
+        if (sources.frontExtra && !pack.layers.frontExtra) {
+          const url = await toDataUrl(sources.frontExtra);
+          if (url) pack.layers.frontExtra = url;
+        }
         window.AvatarMaker.applyPreset(pack.rig, opts.preset, {
           eyeStyle: opts.eyeStyle,
           frontExtraMode: opts.frontExtraMode,
@@ -454,6 +566,11 @@ export async function compileCharacterPack({ charId, layersDir, outPath }) {
   compiledPack.rig = deepMerge(compiledPack.rig, spec.rigOverrides || {});
   if (compiledPack.rig.eyes) {
     compiledPack.rig.eyes.style = 'wuwa';
+  }
+  for (const [role, val] of Object.entries(compiledPack.layers)) {
+    if (val != null && (typeof val !== 'string' || !val.startsWith('data:image/'))) {
+      throw new Error(`Compiled layer "${role}" must be a data:image/ URL, got "${String(val).slice(0, 80)}"`);
+    }
   }
 
   if (resolvedOutPath) {

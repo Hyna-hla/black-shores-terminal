@@ -89,16 +89,16 @@ export async function runPackQa({
         ];
 
         let renderedPanels = 0;
+        let emptyPanels = 0;
+        let borderClippedPixels = 0;
+        const primarySet = new Set(primaryAvatars);
+        const scratch = document.createElement('canvas');
         for (const el of allAvatars) {
           const c = el.querySelector('canvas');
-          if (c && c.width > 0 && c.height > 0) renderedPanels++;
-        }
-
-        let borderClippedPixels = 0;
-        const scratch = document.createElement('canvas');
-        for (const el of primaryAvatars) {
-          const c = el.querySelector('canvas');
-          if (!c || !c.width || !c.height) continue;
+          if (!el.tex || !c || !c.width || !c.height) {
+            emptyPanels++;
+            continue;
+          }
           scratch.width = c.width;
           scratch.height = c.height;
           const cx = scratch.getContext('2d', { willReadFrequently: true });
@@ -106,22 +106,33 @@ export async function runPackQa({
           cx.drawImage(c, 0, 0);
           const { width: w, height: h } = c;
           const d = cx.getImageData(0, 0, w, h).data;
+          let interiorAlpha = 0;
+          const isPrimary = primarySet.has(el);
           for (let y = 0; y < h; y++) {
             const rowOff = y * w * 4;
             if (y < 2 || y >= h - 2) {
-              for (let x = 0; x < w; x++) {
-                if (d[rowOff + x * 4 + 3] > 8) borderClippedPixels++;
+              if (isPrimary) {
+                for (let x = 0; x < w; x++) {
+                  if (d[rowOff + x * 4 + 3] > 8) borderClippedPixels++;
+                }
               }
             } else {
-              for (const x of [0, 1, w - 2, w - 1]) {
-                if (x >= 0 && x < w && d[rowOff + x * 4 + 3] > 8) borderClippedPixels++;
+              if (isPrimary) {
+                for (const x of [0, 1, w - 2, w - 1]) {
+                  if (x >= 0 && x < w && d[rowOff + x * 4 + 3] > 8) borderClippedPixels++;
+                }
+              }
+              for (let x = 2; x < w - 2; x++) {
+                if (d[rowOff + x * 4 + 3] > 8) interiorAlpha++;
               }
             }
           }
+          if (interiorAlpha > 0) renderedPanels++;
+          else emptyPanels++;
         }
 
         const errText = (document.getElementById('qa-error')?.textContent || '').trim();
-        return { borderClippedPixels, renderedPanels, errText };
+        return { borderClippedPixels, renderedPanels, emptyPanels, errText };
       })()`);
 
       pngBuffer = await screenshot({ captureBeyondViewport: true });
@@ -135,6 +146,7 @@ export async function runPackQa({
   const expectedMinPanels = 12 + baselineSpecs.length;
   const passed =
     qaResult.borderClippedPixels === 0 &&
+    qaResult.emptyPanels === 0 &&
     qaResult.renderedPanels >= expectedMinPanels &&
     !qaResult.errText &&
     pngBuffer.byteLength > 0;
