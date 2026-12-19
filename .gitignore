@@ -7,3 +7,4 @@ vendor/
 .signing-pass
 .voice-cache/
 .superpowers/sdd/
+tools/character-pipeline/work/*/raw_*.png

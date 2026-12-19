@@ -187,17 +187,25 @@ test('stylePortrait applies WuWa calibration once, repairs aemeath, and defaults
   assert.deepEqual(styled2, styled1);
 });
 
-test('stagePet stages available 7 packs, preserves immutable source SHA-256, and is strictly idempotent', (t) => {
+test('stagePet stages all available packs, preserves immutable source SHA-256, and is strictly idempotent', (t) => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'omni-bot-pet-stage-'));
   t.after(() => fs.rmSync(tmpDir, { recursive: true, force: true }));
 
+  const availableIds = listCharacters()
+    .map((c) => c.id)
+    .filter((id) => fs.existsSync(resolvePackPath(REPO_ROOT, id)));
+  for (const id of MIGRATED_IDS) {
+    assert.ok(availableIds.includes(id), `expected migrated pack to be available: ${id}`);
+  }
+  assert.equal(availableIds.length, 15);
+
   const sourceHashesBefore = Object.fromEntries(
-    MIGRATED_IDS.map((id) => [id, sha256File(resolvePackPath(REPO_ROOT, id))]),
+    availableIds.map((id) => [id, sha256File(resolvePackPath(REPO_ROOT, id))]),
   );
 
   const run1 = stagePet(tmpDir, { repoRoot: REPO_ROOT });
-  assert.equal(run1.stagedIds.length, 7);
-  assert.deepEqual([...run1.stagedIds].sort(), [...MIGRATED_IDS].sort());
+  assert.equal(run1.stagedIds.length, availableIds.length);
+  assert.deepEqual([...run1.stagedIds].sort(), [...availableIds].sort());
   assert.equal(run1.manifestPath, path.join(tmpDir, 'roster.json'));
 
   const coreHashExpected = sha256File(path.join(REPO_ROOT, 'packages/avatar-core/src/bot-avatar.js'));
@@ -206,12 +214,12 @@ test('stagePet stages available 7 packs, preserves immutable source SHA-256, and
   const manifest1 = JSON.parse(fs.readFileSync(run1.manifestPath, 'utf8'));
   assert.equal(manifest1.version, 1);
   assert.equal(manifest1.games.length, 8);
-  assert.equal(manifest1.characters.length, 7);
-  assert.deepEqual(manifest1.characters.map((c) => c.id).sort(), [...MIGRATED_IDS].sort());
+  assert.equal(manifest1.characters.length, availableIds.length);
+  assert.deepEqual(manifest1.characters.map((c) => c.id).sort(), [...availableIds].sort());
   assert.equal(manifest1.characters.every((c) => c.available === true), true);
 
   const stagedHashesRun1 = Object.fromEntries(
-    MIGRATED_IDS.map((id) => [id, sha256File(path.join(tmpDir, 'avatars', `${id}.json`))]),
+    availableIds.map((id) => [id, sha256File(path.join(tmpDir, 'avatars', `${id}.json`))]),
   );
   const manifestHashRun1 = sha256File(run1.manifestPath);
 
@@ -223,7 +231,7 @@ test('stagePet stages available 7 packs, preserves immutable source SHA-256, and
   // Second run must produce byte-identical outputs and zero double-scaling.
   const run2 = stagePet(tmpDir, { repoRoot: REPO_ROOT });
   assert.deepEqual(run2.stagedIds, run1.stagedIds);
-  for (const id of MIGRATED_IDS) {
+  for (const id of availableIds) {
     assert.equal(
       sha256File(path.join(tmpDir, 'avatars', `${id}.json`)),
       stagedHashesRun1[id],
@@ -238,11 +246,11 @@ test('stagePet stages available 7 packs, preserves immutable source SHA-256, and
   const runPending = stagePet(tmpDir, { repoRoot: REPO_ROOT, includePending: true });
   const manifestPending = JSON.parse(fs.readFileSync(runPending.manifestPath, 'utf8'));
   assert.equal(manifestPending.characters.length, 23);
-  assert.equal(manifestPending.characters.filter((c) => c.available).length, 7);
-  assert.equal(manifestPending.characters.filter((c) => !c.available).length, 16);
+  assert.equal(manifestPending.characters.filter((c) => c.available).length, availableIds.length);
+  assert.equal(manifestPending.characters.filter((c) => !c.available).length, 23 - availableIds.length);
 
-  // Source packs in avatars/wuwa/ MUST remain byte-identical.
-  for (const id of MIGRATED_IDS) {
+  // Source packs MUST remain byte-identical.
+  for (const id of availableIds) {
     assert.equal(sha256File(resolvePackPath(REPO_ROOT, id)), sourceHashesBefore[id], `source mutated: ${id}`);
   }
 });

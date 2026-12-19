@@ -307,6 +307,7 @@ export async function refineCharacterLayers({
               const fromFace = faceSrc.a[i] > 0.25 && dE(PFace, i, skinLab) > 16;
               const fromFlat =
                 !fromFace &&
+                !markRect.faceOnly &&
                 flatImg.a[i] > 0.25 &&
                 (!hairSrc || hairSrc.a[i] < 0.4) &&
                 dE(PF, i, skinLab) > 16;
