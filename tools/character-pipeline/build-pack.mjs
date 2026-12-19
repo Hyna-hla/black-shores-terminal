@@ -1,0 +1,497 @@
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, extname, join, relative, resolve, sep } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { getCharacter, resolvePackPath } from '@omni-bot-pet/roster';
+import { withHeadlessPage } from '../lib/chrome-cdp.mjs';
+
+const PIPELINE_DIR = dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = resolve(PIPELINE_DIR, '../..');
+
+const IMAGE_EXTS = ['.png', '.webp', '.jpg', '.jpeg'];
+const MIME_BY_EXT = {
+  '.png': 'image/png',
+  '.webp': 'image/webp',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+};
+
+const LAYER_CANDIDATES = {
+  flat: ['flat'],
+  back: ['back'],
+  face: ['face'],
+  hair: ['hair', 'front_hair', 'front-hair'],
+  eyes: ['eyes', 'eye'],
+  backExtra: ['backExtra', 'back-extra', 'back_extra'],
+  frontExtra: ['frontExtra', 'front-extra', 'front_extra'],
+};
+
+function isPlainObject(v) {
+  return v !== null && typeof v === 'object' && !Array.isArray(v);
+}
+
+export function deepMerge(target, source) {
+  if (!isPlainObject(source)) return source;
+  const out = isPlainObject(target) ? { ...target } : {};
+  for (const [k, v] of Object.entries(source)) {
+    if (v === undefined) continue;
+    if (Array.isArray(v)) out[k] = [...v];
+    else if (isPlainObject(v) && isPlainObject(out[k])) out[k] = deepMerge(out[k], v);
+    else if (isPlainObject(v)) out[k] = deepMerge({}, v);
+    else out[k] = v;
+  }
+  return out;
+}
+
+// ── Pure-Node split-tone hair root grower (strict nearest-neighbor dE < 18) ──
+const SRGB_LIN = new Float32Array(256).map((_, i) => {
+  const c = i / 255;
+  return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+});
+const fLab = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+
+function rgbToLab(r, g, b) {
+  const R = SRGB_LIN[Math.max(0, Math.min(255, Math.round(r)))];
+  const G = SRGB_LIN[Math.max(0, Math.min(255, Math.round(g)))];
+  const B = SRGB_LIN[Math.max(0, Math.min(255, Math.round(b)))];
+  const X = fLab((0.4124 * R + 0.3576 * G + 0.1805 * B) / 0.95047);
+  const Y = fLab(0.2126 * R + 0.7152 * G + 0.0722 * B);
+  const Z = fLab((0.0193 * R + 0.1192 * G + 0.9505 * B) / 1.08883);
+  return [116 * Y - 16, 500 * (X - Y), 200 * (Y - Z)];
+}
+
+/**
+ * Grow a hair root mask from `seed` across `img` using strict local nearest-neighbor
+ * CIE Lab continuity (`dE < 18` by default) so split-tone yin-yang hair (e.g. Lacrimosa's
+ * left-white `#F4F6FA` / right-black `#1E2028`) never bleeds across the center part.
+ */
+export function splitToneGrow(img, seed, opts = {}) {
+  const { w, h } = img;
+  const n = w * h;
+  const reachPx = opts.reachPx ?? Math.round(24 * (w / 1024));
+  const seedDeMax = opts.seedDeMax ?? 18;
+  const alphaMin = opts.alphaMin ?? 0.3;
+  const out = new Uint8Array(n);
+  const dist = new Int32Array(n).fill(-1);
+  const L = new Float32Array(n);
+  const A = new Float32Array(n);
+  const B = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    if (img.a[i] < alphaMin && !seed[i]) continue;
+    const c = rgbToLab(img.r[i], img.g[i], img.b[i]);
+    L[i] = c[0];
+    A[i] = c[1];
+    B[i] = c[2];
+  }
+
+  const queue = new Int32Array(n);
+  let head = 0;
+  let tail = 0;
+  for (let i = 0; i < n; i++) {
+    if (seed[i]) {
+      out[i] = 1;
+      dist[i] = 0;
+      queue[tail++] = i;
+    }
+  }
+  if (tail === 0) return out;
+
+  const dirs = [-1, 1, -w, w];
+  while (head < tail) {
+    const p = queue[head++];
+    const dNext = dist[p] + 1;
+    if (dNext > reachPx) continue;
+    const px = p % w;
+    for (let k = 0; k < 4; k++) {
+      const q = p + dirs[k];
+      if (q < 0 || q >= n || out[q]) continue;
+      if (k === 0 && px === 0) continue;
+      if (k === 1 && px === w - 1) continue;
+      if (img.a[q] < alphaMin) continue;
+      const de = Math.hypot(L[q] - L[p], A[q] - A[p], B[q] - B[p]);
+      if (de < seedDeMax) {
+        out[q] = 1;
+        dist[q] = dNext;
+        queue[tail++] = q;
+      }
+    }
+  }
+  return out;
+}
+
+function fileToSourceUrl(filePath) {
+  const abs = resolve(filePath);
+  if (abs.startsWith(REPO_ROOT + sep)) {
+    return '/' + relative(REPO_ROOT, abs).split(sep).join('/');
+  }
+  const ext = extname(abs).toLowerCase();
+  const mime = MIME_BY_EXT[ext] || 'image/png';
+  return `data:${mime};base64,${readFileSync(abs).toString('base64')}`;
+}
+
+function discoverLayerSources(dir) {
+  const svgPath = join(dir, 'avatar.svg');
+  if (existsSync(svgPath)) {
+    return { mode: 'svg', svgText: readFileSync(svgPath, 'utf8') };
+  }
+
+  const sources = {};
+  for (const [role, stems] of Object.entries(LAYER_CANDIDATES)) {
+    for (const stem of stems) {
+      let found = null;
+      for (const ext of IMAGE_EXTS) {
+        const candidate = join(dir, `${stem}${ext}`);
+        if (existsSync(candidate)) {
+          found = candidate;
+          break;
+        }
+      }
+      if (found) {
+        sources[role] = fileToSourceUrl(found);
+        break;
+      }
+    }
+  }
+
+  if (!sources.face) {
+    throw new Error(
+      `No avatar.svg or face.(png|webp|jpg) found in "${dir}". Expected avatar.svg or per-layer images (flat, back, face, [hair, eyes, backExtra, frontExtra]).`
+    );
+  }
+  return { mode: 'layers', sources };
+}
+
+/**
+ * Compile any registered character AvatarPack v2 from `layersDir`.
+ * Uses zero-warp `AvatarMaker.buildFromSvgLayers` when pre-aligned transparent `back`, `face`, `hair` exist,
+ * extracts 4×4 supersampled superellipse vector eyes from `flat.png` inside `face.png` excluding `hair.png`,
+ * applies `AvatarMaker.applyPreset` (all 8 presets) + `spec.rigOverrides`, and sets `rig.eyes.style = 'wuwa'`.
+ */
+export async function compileCharacterPack({ charId, layersDir, outPath }) {
+  const spec = getCharacter(charId);
+  const absLayersDir = resolve(layersDir || join(PIPELINE_DIR, 'work', spec.id));
+  if (!existsSync(absLayersDir)) {
+    throw new Error(`Layers directory does not exist: "${absLayersDir}"`);
+  }
+
+  const discovered = discoverLayerSources(absLayersDir);
+  const resolvedOutPath =
+    outPath === null || outPath === false
+      ? null
+      : resolve(outPath || resolvePackPath(REPO_ROOT, spec.id));
+
+  const makerOpts = {
+    name: spec.nameZh,
+    preset: spec.preset,
+    eyeStyle: 'wuwa',
+    frontExtraMode: spec.rigOverrides?.frontExtra?.mode,
+    frontExtraOpacity: spec.rigOverrides?.frontExtra?.opacity,
+  };
+
+  let compiledPack = null;
+
+  await withHeadlessPage(async ({ navigate, evaluate }) => {
+    await navigate('/tools/poses.html?y=0&p=0&s=48');
+    await evaluate(`(async () => {
+      const loadScript = (src) => new Promise((res, rej) => {
+        const s = document.createElement('script');
+        s.src = src;
+        s.onload = () => res(true);
+        s.onerror = () => rej(new Error('Failed to load script: ' + src));
+        document.head.append(s);
+      });
+      if (!window.AVATAR_PROMPTS) await loadScript('/packages/maker/src/avatar-prompts.js');
+      if (!window.AvatarMaker) await loadScript('/packages/maker/src/avatar-maker.js');
+      if (!window.AvatarMaker?.buildLayers) await loadScript('/packages/maker/src/avatar-layers.js');
+    })()`);
+
+    if (discovered.mode === 'svg') {
+      compiledPack = await evaluate(`(async () => {
+        const svgText = ${JSON.stringify(discovered.svgText)};
+        const opts = ${JSON.stringify(makerOpts)};
+        const parsed = await window.AvatarMaker.parseSvgLayers(svgText);
+        const layers = Array.isArray(parsed) ? parsed : parsed.layers;
+        const pack = await window.AvatarMaker.buildFromSvgLayers(layers, opts);
+        window.AvatarMaker.applyPreset(pack.rig, opts.preset, {
+          eyeStyle: opts.eyeStyle,
+          frontExtraMode: opts.frontExtraMode,
+          frontExtraOpacity: opts.frontExtraOpacity,
+        });
+        pack.version = 2;
+        return pack;
+      })()`);
+    } else {
+      compiledPack = await evaluate(`(async () => {
+        const sources = ${JSON.stringify(discovered.sources)};
+        const opts = ${JSON.stringify(makerOpts)};
+        const loadImg = (u) => new Promise((res, rej) => {
+          const im = new Image();
+          im.onload = () => res(im);
+          im.onerror = () => rej(new Error('Failed to decode layer image'));
+          im.src = u;
+        });
+
+        const decodeToFloat = (im, L) => {
+          const c = L.canvas(1024, 1024);
+          const cx = c.getContext('2d', { willReadFrequently: true });
+          cx.drawImage(im, 0, 0, 1024, 1024);
+          const id = cx.getImageData(0, 0, 1024, 1024);
+          const d = id.data;
+          let transBorder = 0, totalBorder = 0;
+          for (let x = 0; x < 1024; x++) {
+            if (d[(1024 + x) * 4 + 3] < 128) transBorder++;
+            if (d[(1022 * 1024 + x) * 4 + 3] < 128) transBorder++;
+            totalBorder += 2;
+          }
+          if (transBorder > totalBorder * 0.5) {
+            const n = 1024 * 1024;
+            const img = {
+              w: 1024, h: 1024, bg: null,
+              r: new Float32Array(n),
+              g: new Float32Array(n),
+              b: new Float32Array(n),
+              a: new Float32Array(n),
+            };
+            for (let i = 0; i < n; i++) {
+              img.r[i] = d[i * 4];
+              img.g[i] = d[i * 4 + 1];
+              img.b[i] = d[i * 4 + 2];
+              img.a[i] = d[i * 4 + 3] / 255;
+            }
+            return img;
+          }
+          return L.key(id);
+        };
+
+        // 4×4 supersampled superellipse renderer for crisp vector eyes extracted from flat.png
+        const renderSupersampledEyePair = (specs, w = 1024, h = 1024) => {
+          const cv = document.createElement('canvas');
+          cv.width = w;
+          cv.height = h;
+          const ctx = cv.getContext('2d');
+          const id = new ImageData(w, h);
+          const OFF = [0.125, 0.375, 0.625, 0.875];
+          const INV = 1 / 16;
+          for (const e of specs) {
+            const { cx, cy, rx, ry, exp, rgb } = e;
+            const x0 = Math.max(0, Math.floor(cx - rx - 2));
+            const x1 = Math.min(w - 1, Math.ceil(cx + rx + 2));
+            const y0 = Math.max(0, Math.floor(cy - ry - 2));
+            const y1 = Math.min(h - 1, Math.ceil(cy + ry + 2));
+            const invRx = 1 / Math.max(1, rx);
+            const invRy = 1 / Math.max(1, ry);
+            for (let y = y0; y <= y1; y++) {
+              for (let x = x0; x <= x1; x++) {
+                let hits = 0;
+                for (let sy = 0; sy < 4; sy++) {
+                  const uy = Math.pow(Math.abs(y + OFF[sy] - cy) * invRy, exp);
+                  if (uy > 1) continue;
+                  for (let sx = 0; sx < 4; sx++) {
+                    const ux = Math.pow(Math.abs(x + OFF[sx] - cx) * invRx, exp);
+                    if (ux + uy <= 1) hits++;
+                  }
+                }
+                const cov = hits * INV;
+                if (cov <= 0) continue;
+                const k = (y * w + x) * 4;
+                const a255 = Math.round(cov * 255);
+                if (a255 > id.data[k + 3]) {
+                  id.data[k] = rgb[0];
+                  id.data[k + 1] = rgb[1];
+                  id.data[k + 2] = rgb[2];
+                  id.data[k + 3] = a255;
+                }
+              }
+            }
+          }
+          ctx.putImageData(id, 0, 0);
+          return cv.toDataURL('image/png');
+        };
+
+        const fitExp = (fillRatio) => {
+          const T = [[0.7854, 2.0], [0.8058, 2.2], [0.8312, 2.5], [0.8634, 3.0], [0.8862, 3.5]];
+          if (fillRatio <= T[0][0]) return 2.0;
+          for (let i = 1; i < T.length; i++) {
+            if (fillRatio <= T[i][0]) {
+              return Math.min(3.6, T[i - 1][1] + ((fillRatio - T[i - 1][0]) / (T[i][0] - T[i - 1][0])) * (T[i][1] - T[i - 1][1]));
+            }
+          }
+          return 3.6;
+        };
+
+        // Zero-warp pipeline when pre-aligned transparent back + face + hair are present
+        if (sources.back && sources.face && sources.hair) {
+          let eyeSrc = sources.eyes || null;
+          if (!eyeSrc && sources.flat) {
+            const L = window.AvatarMaker._lib;
+            const { labPlanes, dE, lab, dominantColor, mapMask, erode, open, label, fillHoles } = L;
+            const [imF, imFace, imHair] = await Promise.all([
+              loadImg(sources.flat),
+              loadImg(sources.face),
+              loadImg(sources.hair),
+            ]);
+            const F = decodeToFloat(imF, L);
+            const FC = decodeToFloat(imFace, L);
+            const HR = decodeToFloat(imHair, L);
+            const n = F.w * F.h;
+            const PF = labPlanes(F);
+            const innerFace = erode(mapMask(n, (i) => FC.a[i] > 0.7), F.w, F.h, 12);
+            const skinDom = dominantColor(FC, (i) => FC.a[i] > 0.99);
+            const skinLab = lab(...skinDom.color);
+            let fcx0 = 1024, fcx1 = 0, fcy0 = 1024, fcy1 = 0;
+            for (let i = 0; i < n; i++) {
+              if (!innerFace[i]) continue;
+              const x = i % 1024, y = (i / 1024) | 0;
+              if (x < fcx0) fcx0 = x;
+              if (x > fcx1) fcx1 = x;
+              if (y < fcy0) fcy0 = y;
+              if (y > fcy1) fcy1 = y;
+            }
+            const fw = fcx1 - fcx0 + 1, fh = fcy1 - fcy0 + 1, fcx = (fcx0 + fcx1) / 2;
+            const feat = open(
+              mapMask(
+                n,
+                (i) =>
+                  innerFace[i] &&
+                  HR.a[i] < 0.45 &&
+                  F.a[i] > 0.8 &&
+                  dE(PF, i, skinLab) > 20 &&
+                  PF.L[i] < skinLab[0] - 12
+              ),
+              1024,
+              1024,
+              2
+            );
+            const { lab: lbE, comps: compsE } = label(feat, 1024, 1024);
+            const fde = new Float64Array(compsE.length + 1);
+            for (let i = 0; i < n; i++) if (lbE[i]) fde[lbE[i]] += dE(PF, i, skinLab);
+            const cands = compsE.filter((c) => {
+              const cw = c.x1 - c.x0 + 1, ch = c.y1 - c.y0 + 1;
+              return (
+                c.area > 250 &&
+                c.area < n * 0.035 &&
+                c.cy > fcy0 + 0.18 * fh &&
+                c.cy < fcy0 + 0.86 * fh &&
+                ch >= 1.05 * cw &&
+                c.area / (cw * ch) > 0.45
+              );
+            });
+            let best = null;
+            for (let i = 0; i < cands.length; i++) {
+              for (let j = i + 1; j < cands.length; j++) {
+                const [p, q] = cands[i].cx < cands[j].cx ? [cands[i], cands[j]] : [cands[j], cands[i]];
+                if (Math.max(p.area, q.area) / Math.min(p.area, q.area) > 2.0) continue;
+                if (Math.abs(p.cy - q.cy) > 0.06 * fw || Math.abs((p.cx + q.cx) / 2 - fcx) > 0.1 * fw || q.cx - p.cx < 0.2 * fw) continue;
+                const score = (p.area + q.area) * (fde[p.id] / p.area + fde[q.id] / q.area);
+                if (!best || score > best.score) best = { score, pair: [p, q] };
+              }
+            }
+            if (best) {
+              const [eL, eR] = best.pair;
+              const W = (eL.x1 - eL.x0 + eR.x1 - eR.x0) / 2;
+              const H = Math.max(eL.y1 - eL.y0, eR.y1 - eR.y0);
+              const cy = (eL.y1 + eR.y1) / 2 - H / 2;
+              const avgFill = (eL.area / ((eL.x1 - eL.x0 + 1) * (eL.y1 - eL.y0 + 1)) + eR.area / ((eR.x1 - eR.x0 + 1) * (eR.y1 - eR.y0 + 1))) / 2;
+              const exp = fitExp(avgFill);
+              const specs = best.pair.map((comp) => {
+                const m = fillHoles(mapMask(n, (i) => lbE[i] === comp.id), 1024, 1024);
+                const core = erode(m, 1024, 1024, 3);
+                let sr = 0, sg = 0, sb = 0, cnt = 0;
+                for (let i = 0; i < n; i++) if (core[i]) { sr += F.r[i]; sg += F.g[i]; sb += F.b[i]; cnt++; }
+                const rgb = cnt > 0 ? [Math.round(sr / cnt), Math.round(sg / cnt), Math.round(sb / cnt)] : [80, 90, 140];
+                return { cx: comp.cx, cy, rx: W / 2, ry: H / 2, exp, rgb };
+              });
+              eyeSrc = renderSupersampledEyePair(specs);
+            }
+          }
+
+          const orderedRoles = ['backExtra', 'back', 'face', 'eyes', 'hair', 'frontExtra'];
+          const items = [];
+          for (const role of orderedRoles) {
+            const s = role === 'eyes' ? eyeSrc : sources[role];
+            if (s) items.push({ id: role, name: role, role, src: s });
+          }
+          const pack = await window.AvatarMaker.buildFromSvgLayers(items, { ...opts, redrawEyes: false });
+          window.AvatarMaker.applyPreset(pack.rig, opts.preset, {
+            eyeStyle: opts.eyeStyle,
+            frontExtraMode: opts.frontExtraMode,
+            frontExtraOpacity: opts.frontExtraOpacity,
+          });
+          pack.version = 2;
+          return pack;
+        }
+
+        // Fallback path using buildLayers (which uses AvatarMaker.multiToneGrow with strict dE < 18)
+        if (!sources.flat) {
+          const cv = document.createElement('canvas');
+          cv.width = cv.height = 1024;
+          const cx = cv.getContext('2d');
+          for (const k of ['back', 'face', 'eyes', 'hair']) {
+            if (sources[k]) cx.drawImage(await loadImg(sources[k]), 0, 0, 1024, 1024);
+          }
+          sources.flat = cv.toDataURL('image/png');
+        }
+        const pack = await window.AvatarMaker.buildLayers(sources, opts);
+        if (sources.backExtra && !pack.layers.backExtra) pack.layers.backExtra = sources.backExtra;
+        if (sources.frontExtra && !pack.layers.frontExtra) pack.layers.frontExtra = sources.frontExtra;
+        window.AvatarMaker.applyPreset(pack.rig, opts.preset, {
+          eyeStyle: opts.eyeStyle,
+          frontExtraMode: opts.frontExtraMode,
+          frontExtraOpacity: opts.frontExtraOpacity,
+        });
+        pack.version = 2;
+        return pack;
+      })()`);
+    }
+  });
+
+  if (!compiledPack || !compiledPack.rig || !compiledPack.layers) {
+    throw new Error(`AvatarMaker failed to produce a valid pack for "${spec.id}".`);
+  }
+
+  compiledPack.format = 'bot-avatar-pack';
+  compiledPack.version = 2;
+  compiledPack.name = spec.nameZh;
+  compiledPack.rig = deepMerge(compiledPack.rig, spec.rigOverrides || {});
+  if (compiledPack.rig.eyes) {
+    compiledPack.rig.eyes.style = 'wuwa';
+  }
+
+  if (resolvedOutPath) {
+    mkdirSync(dirname(resolvedOutPath), { recursive: true });
+    writeFileSync(resolvedOutPath, `${JSON.stringify(compiledPack)}\n`, 'utf8');
+  }
+
+  return compiledPack;
+}
+
+function parseCliArgs(argv) {
+  const args = { charId: null, layersDir: undefined, outPath: undefined };
+  const positional = [];
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === '--char' || a === '-c') args.charId = argv[++i] || null;
+    else if (a.startsWith('--char=')) args.charId = a.slice('--char='.length);
+    else if (a === '--dir' || a === '-d') args.layersDir = argv[++i] || undefined;
+    else if (a.startsWith('--dir=')) args.layersDir = a.slice('--dir='.length);
+    else if (a === '--out' || a === '-o') args.outPath = argv[++i] || undefined;
+    else if (a.startsWith('--out=')) args.outPath = a.slice('--out='.length);
+    else if (!a.startsWith('-')) positional.push(a);
+  }
+  if (!args.charId && positional[0]) args.charId = positional[0];
+  if (!args.layersDir && positional[1]) args.layersDir = positional[1];
+  if (!args.outPath && positional[2]) args.outPath = positional[2];
+  return args;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  const { charId, layersDir, outPath } = parseCliArgs(process.argv.slice(2));
+  if (!charId) {
+    console.error('usage: node tools/character-pipeline/build-pack.mjs <charId> [layersDir] [outPath]');
+    process.exit(1);
+  }
+  const pack = await compileCharacterPack({ charId, layersDir, outPath });
+  const activeLayers = Object.entries(pack.layers)
+    .filter(([, v]) => Boolean(v))
+    .map(([k]) => k);
+  console.log(`[ok] compiled ${pack.name} (${charId}) v${pack.version} [${activeLayers.join(', ')}]`);
+}
