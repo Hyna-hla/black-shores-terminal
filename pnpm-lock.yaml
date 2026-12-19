@@ -6,7 +6,11 @@ settings:
 
 importers:
 
-  .: {}
+  .:
+    dependencies:
+      '@omni-bot-pet/roster':
+        specifier: workspace:*
+        version: link:packages/roster
 
   packages/avatar-core: {}
 
@@ -24,6 +28,8 @@ importers:
       react:
         specifier: '>=18'
         version: 19.3.1
+
+  packages/roster: {}
 
   packages/vue:
     dependencies:
