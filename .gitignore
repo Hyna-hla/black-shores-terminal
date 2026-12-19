@@ -1,0 +1,9 @@
+.DS_Store
+node_modules/
+dist/
+release/
+vendor/
+*.jks
+.signing-pass
+.voice-cache/
+.superpowers/sdd/
