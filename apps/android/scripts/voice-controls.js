@@ -1,18 +1,48 @@
 (() => {
   const host = window.AndroidPet;
-  const names = [
-    '小灵', '守岸人', '爱弥斯', '清宵', '莉莉', '达妮娅', '漂泊者',
-    '卡提希娅', '尤诺', '莫宁', '西格莉卡', '胡桃', '祀',
-    '银狼', '绯英', '黍', '史尔特尔', '莫菲丝', '灰姑娘', '曳尔沐', '安魂曲', '丰川祥子', '若叶睦',
-  ];
   const byId = (id) => document.getElementById(id);
   const pet = byId('pet');
+  let names = ['小灵'];
   let rosterLookup = {};
-  window.__setVoiceRoster = (chars) => {
-    rosterLookup = {};
+
+  function applyRoster(chars) {
+    const nextNames = ['小灵'];
+    const seen = new Set(nextNames);
+    const nextLookup = {};
     for (const c of chars || []) {
-      rosterLookup[c.id] = c.id.startsWith('rover-') ? '漂泊者' : c.nameZh || c.id;
+      const wake = c.id && c.id.startsWith('rover-') ? '漂泊者' : c.nameZh || c.id;
+      if (c.id) nextLookup[c.id] = wake;
+      if (wake && !seen.has(wake)) {
+        seen.add(wake);
+        nextNames.push(wake);
+      }
     }
+    names = nextNames;
+    rosterLookup = nextLookup;
+    syncWakeOptions();
+  }
+
+  function syncWakeOptions() {
+    const picker = byId('wakePick');
+    if (!picker) return;
+    const prev = host?.voiceName?.() || previewName || picker.value || '';
+    picker.textContent = '';
+    const autoOpt = document.createElement('option');
+    autoOpt.value = '';
+    autoOpt.textContent = '跟随当前角色';
+    picker.appendChild(autoOpt);
+    for (const n of names) {
+      const opt = document.createElement('option');
+      opt.value = n;
+      opt.textContent = n;
+      picker.appendChild(opt);
+    }
+    picker.value = names.includes(prev) ? prev : '';
+  }
+
+  window.__setVoiceRoster = (chars) => {
+    window.__voiceRoster = chars;
+    applyRoster(chars);
   };
   window.wakeName = () => host?.voiceName?.() || rosterLookup[pet?.getAttribute('rig')] || host?.effectiveName?.() || '小灵';
 
@@ -58,16 +88,17 @@
   window.mountVoice = () => {
     const panel = byId('voiceControls');
     if (!panel || panel.childElementCount) return;
+    if (Array.isArray(window.__voiceRoster)) applyRoster(window.__voiceRoster);
     const examples = prompts.map(([label, , glyph], index) =>
       '<button aria-pressed="' + (index === 0) + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + glyph + '</svg>' + label + '</button>'
     ).join('');
     panel.innerHTML =
       '<div class="utterance"><b aria-live="polite"><span class="call-name"></span><span class="question">' + prompts[0][1] + '</span></b>' +
       '<div class="examples" role="group" aria-label="切换语音示例">' + examples + '</div></div>' +
-      '<div class="wake-field"><label for="wakePick">唤醒名字</label><select id="wakePick">' +
-      '<option value="">跟随当前角色</option>' + names.map((n) => '<option>' + n + '</option>').join('') + '</select></div>' +
+      '<div class="wake-field"><label for="wakePick">唤醒名字</label><select id="wakePick"></select></div>' +
       '<output></output><div id="voiceReply" role="status"></div>' +
       '<button class="wide primary"></button><small class="privacy">持续使用麦克风 · 本机离线识别，不保存录音</small>';
+    syncWakeOptions();
     const tabs = panel.querySelectorAll('.examples button');
     tabs.forEach((button, index) => {
       button.onclick = () => {
@@ -77,7 +108,6 @@
     });
     const picker = panel.querySelector('select');
     const toggle = panel.querySelector('button.wide');
-    picker.value = host?.voiceName?.() || previewName;
     picker.onchange = () => {
       if (host?.voiceNameChoice) host.voiceNameChoice(picker.value);
       else previewName = picker.value;

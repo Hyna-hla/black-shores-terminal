@@ -70,6 +70,17 @@ test('Android web assets load roster.json dynamically and expose 3 primary tabs'
   );
   assert.ok(mainJava.includes('LocalOnlyWebViewClient'), 'MainActivity must install LocalOnlyWebViewClient');
   assert.ok(floatJava.includes('LocalOnlyWebViewClient'), 'FloatingPetService must install LocalOnlyWebViewClient');
+
+  // Review Round 1 invariants: 3-column tab grid, split note/card rendering, safe textContent, dynamic voice roster
+  const petCss = fs.readFileSync(path.join(ANDROID_ROOT, 'assets', 'pet.css'), 'utf8');
+  assert.ok(petCss.includes('repeat(3,1fr) 44px'), 'pet.css .tabs grid must match 3 tabs + close button');
+  assert.ok(indexHtml.includes('function renderDailyNotes()') && indexHtml.includes('function renderCommunityCards()'), 'index.html must split renderDailyNotes and renderCommunityCards');
+  assert.ok(indexHtml.includes('setInterval(renderDailyNotes, 30000)'), '30s interval must only refresh renderDailyNotes');
+  assert.ok(!indexHtml.includes('card.innerHTML =') && !indexHtml.includes('title.innerHTML ='), 'index.html must use safe DOM textContent for note/community cards');
+  const voiceControls = fs.readFileSync(path.join(ANDROID_ROOT, 'scripts', 'voice-controls.js'), 'utf8');
+  assert.ok(voiceControls.includes('window.__voiceRoster'), 'voice-controls.js must read window.__voiceRoster dynamically');
+  assert.ok(!voiceControls.includes("'守岸人', '爱弥斯'"), 'voice-controls.js must not hardcode static 22-name wake array');
+  assert.ok(indexHtml.includes('window.__voiceRoster = rosterChars'), 'index.html must publish window.__voiceRoster');
 });
 
 test('Java unit test VoiceCommandsTest covers unified wake words and LocalOnlyWebViewClient allowlist', (t) => {
@@ -116,7 +127,10 @@ test('Built OmniBotPet-v1.0.0.apk exists, is 4-byte uncompressed aligned, and pa
   let sawArsc = false;
   let sawDex = false;
   let sawRoster = false;
+  let sawThumbIndex = false;
   let sawAllAvatars = 0;
+  let sawThumbs = 0;
+  let sawAemeathThumb = false;
   for (let i = 0; i < total; i++) {
     const flags = buf.readUInt16LE(cdOff + 8);
     const method = buf.readUInt16LE(cdOff + 10);
@@ -137,13 +151,21 @@ test('Built OmniBotPet-v1.0.0.apk exists, is 4-byte uncompressed aligned, and pa
     if (name === 'resources.arsc') sawArsc = true;
     if (name === 'classes.dex') sawDex = true;
     if (name === 'assets/vendor/roster.json') sawRoster = true;
+    if (name === 'assets/vendor/thumbs/index.json') sawThumbIndex = true;
     if (name.startsWith('assets/vendor/avatars/') && name.endsWith('.json')) sawAllAvatars++;
+    if (name.startsWith('assets/vendor/thumbs/') && /\.(webp|png|svg)$/.test(name)) {
+      sawThumbs++;
+      if (name.startsWith('assets/vendor/thumbs/aemeath.')) sawAemeathThumb = true;
+    }
     cdOff += 46 + nameLen + extraLen + commentLen;
   }
   assert.ok(sawArsc, 'APK missing resources.arsc');
   assert.ok(sawDex, 'APK missing classes.dex');
   assert.ok(sawRoster, 'APK missing assets/vendor/roster.json');
+  assert.ok(sawThumbIndex, 'APK missing assets/vendor/thumbs/index.json');
   assert.equal(sawAllAvatars, 23, `APK should bundle all 23 avatar packs, got ${sawAllAvatars}`);
+  assert.equal(sawThumbs, 23, `APK should bundle all 23 thumbnails (webp/png/svg), got ${sawThumbs}`);
+  assert.ok(sawAemeathThumb, 'APK missing aemeath thumbnail (svg+xml data URL)');
 
   const apksignerJar = findApkSignerJar();
   assert.ok(apksignerJar, 'apksigner.jar not found in Android SDK');

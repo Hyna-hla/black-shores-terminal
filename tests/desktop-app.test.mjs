@@ -66,6 +66,8 @@ test('isStrictlyLocalPetUrl enforces hard network isolation for pet renderer win
     'https://api.kurobbs.com/',
     'wss://example.com/socket',
     'javascript:alert(1)',
+    'file://attacker/share/x.html',
+    'file://10.0.0.1/share/payload.html',
   ];
   for (const url of blocked) {
     assert.equal(isStrictlyLocalPetUrl(url), false, `expected blocked non-local URL: ${url}`);
@@ -88,6 +90,15 @@ test('desktop main.cjs uses dynamic roster.json, OmniBotPet identity, and 3-tab 
   assert.ok(settingsHtml.includes('全角色库'), 'settings.html missing tab 全角色库');
   assert.ok(settingsHtml.includes('实时便笺与多社区签到中心'), 'settings.html missing tab 实时便笺与多社区签到中心');
   assert.ok(settingsHtml.includes('外观与互动'), 'settings.html missing tab 外观与互动');
+
+  // Verify workshopWin installs window-open deny and will-navigate local-URL guard.
+  const workshopBlock = mainSrc.slice(mainSrc.indexOf('function openLocalWorkshopWindow()'), mainSrc.indexOf('let settingsWin = null;'));
+  assert.ok(workshopBlock.includes("setWindowOpenHandler(() => ({ action: 'deny' }))"), 'workshopWin must deny new windows');
+  assert.ok(workshopBlock.includes("'will-navigate'") && workshopBlock.includes('isStrictlyLocalPetUrl'), 'workshopWin must guard will-navigate');
+
+  // Verify settings.js avoids innerHTML interpolation for note/account cards.
+  const settingsJs = fs.readFileSync(path.join(DESKTOP_ROOT, 'src', 'settings.js'), 'utf8');
+  assert.ok(!settingsJs.includes('.innerHTML'), 'settings.js must use safe DOM textContent instead of innerHTML');
 });
 
 test('desktop backup serializer strips secrets recursively via community-core sanitizeBackupPayload', () => {

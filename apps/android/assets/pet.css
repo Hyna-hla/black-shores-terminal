@@ -10,7 +10,7 @@ body.toolsOpen .tab-pane{overflow:auto;padding:6px 0 max(18px,env(safe-area-inse
 #closeTools svg{width:20px;height:20px}
 @media(max-height:490px){body.toolsOpen #hero{min-height:0;--portrait:15vh;padding-top:8px}body.toolsOpen #speech{display:none}}
 @media(max-width:360px){body.toolsOpen .terminal{margin:0 -16px;padding:8px 16px 0}body.toolsOpen #hero{margin:0 -16px 10px}}
-.tabs{display:grid;grid-template-columns:repeat(4,1fr) 44px;gap:6px;margin-bottom:12px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr) 44px;gap:6px;margin-bottom:12px}
 .tab-btn{font-size:var(--body);padding:0 4px;background:none;color:var(--text-secondary);position:relative}
 .tab-btn.active{color:var(--accent-gold);font-weight:600}
 .tab-btn.active:after{content:"";position:absolute;width:24px;height:2px;background:var(--accent-gold);bottom:1px;border-radius:1px;animation:growBar .24s var(--ease)}

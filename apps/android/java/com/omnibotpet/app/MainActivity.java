@@ -271,6 +271,9 @@ public class MainActivity extends Activity implements SensorEventListener {
         @JavascriptInterface public String readRoster() {
             return readAssetText(MainActivity.this, "vendor/roster.json");
         }
+        @JavascriptInterface public String readThumbs() {
+            return readAssetText(MainActivity.this, "vendor/thumbs/index.json");
+        }
         @JavascriptInterface public String loadPack(String id) {
             return readPackJson(MainActivity.this, id);
         }

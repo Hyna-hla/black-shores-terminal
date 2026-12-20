@@ -169,7 +169,11 @@
         card.className = 'note-card';
         const head = document.createElement('div');
         head.className = 'row between';
-        head.innerHTML = `<strong>${GAME_LABELS[note.gameId] || note.gameId} · ${note.stamina.label}</strong><span>${note.projectedCurrent}/${note.stamina.max}</span>`;
+        const titleEl = document.createElement('strong');
+        titleEl.textContent = `${GAME_LABELS[note.gameId] || note.gameId} · ${note.stamina.label}`;
+        const valEl = document.createElement('span');
+        valEl.textContent = `${note.projectedCurrent}/${note.stamina.max}`;
+        head.append(titleEl, valEl);
         const bar = document.createElement('div');
         bar.className = 'note-bar';
         const fill = document.createElement('div');

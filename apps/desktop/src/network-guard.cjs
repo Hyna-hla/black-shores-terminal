@@ -8,7 +8,6 @@ function isStrictlyLocalPetUrl(rawUrl) {
   const s = String(rawUrl || '').trim();
   if (!s) return false;
   if (
-    s.startsWith('file:') ||
     s.startsWith('data:') ||
     s.startsWith('blob:') ||
     s.startsWith('devtools:') ||
@@ -18,6 +17,9 @@ function isStrictlyLocalPetUrl(rawUrl) {
   }
   try {
     const u = new URL(s);
+    if (u.protocol === 'file:') {
+      return !u.hostname;
+    }
     if (u.protocol !== 'http:' && u.protocol !== 'ws:') return false;
     return u.hostname === '127.0.0.1' || u.hostname === 'localhost' || u.hostname === '[::1]';
   } catch {

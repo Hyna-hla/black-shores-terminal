@@ -129,13 +129,25 @@ fs.cpSync(path.join(appRoot, 'scenes'), path.join(vendor, 'scenes'), { recursive
 
 const thumbs = path.join(vendor, 'thumbs');
 fs.mkdirSync(thumbs, { recursive: true });
+const thumbIndex = {};
+const THUMB_EXT_BY_MIME = {
+  'image/webp': 'webp',
+  'image/png': 'png',
+  'image/svg+xml': 'svg',
+};
 for (const id of stagedIds) {
   const pack = JSON.parse(fs.readFileSync(path.join(vendor, 'avatars', `${id}.json`), 'utf8'));
   const flatUrl = pack.layers?.flat || '';
-  if (flatUrl.startsWith('data:image/webp;base64,')) {
-    fs.writeFileSync(path.join(thumbs, `${id}.webp`), Buffer.from(flatUrl.split(',')[1], 'base64'));
+  const match = /^data:(image\/(?:webp|png|svg\+xml));base64,(.+)$/s.exec(flatUrl);
+  if (!match) {
+    throw new Error(`Unsupported or missing layers.flat data URL for Android thumbnail: ${id}`);
   }
+  const ext = THUMB_EXT_BY_MIME[match[1]];
+  const fileName = `${id}.${ext}`;
+  fs.writeFileSync(path.join(thumbs, fileName), Buffer.from(match[2], 'base64'));
+  thumbIndex[id] = `vendor/thumbs/${fileName}`;
 }
+fs.writeFileSync(path.join(thumbs, 'index.json'), JSON.stringify(thumbIndex, null, 2));
 for (const file of ['voice-controls.js', 'theme.css', 'terminal.css', 'terminal.js']) {
   fs.copyFileSync(path.join(appRoot, 'scripts', file), path.join(vendor, file));
 }

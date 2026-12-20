@@ -1072,6 +1072,10 @@ function openLocalWorkshopWindow() {
       sandbox: true,
     },
   });
+  workshopWin.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  workshopWin.webContents.on('will-navigate', (ev, url) => {
+    if (!isStrictlyLocalPetUrl(url)) ev.preventDefault();
+  });
   workshopWin.loadFile(localEntry, { hash: '/maker' });
   workshopWin.on('closed', () => { workshopWin = null; });
 }

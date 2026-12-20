@@ -188,6 +188,7 @@
 
       let rosterGames = [];
       let rosterChars = [];
+      let thumbMap = {};
       let customChars = [];
       let activeFilter = 'all';
       let loaded = new Set();
@@ -206,6 +207,22 @@
       const commStore = core.createAccountStore(savedComm);
       const saveComm = () => localStorage.setItem(COMM_KEY, JSON.stringify(commStore.exportState()));
 
+      function loadThumbMap() {
+        try {
+          if (window.AndroidPet?.readThumbs) {
+            const raw = window.AndroidPet.readThumbs();
+            if (raw) {
+              thumbMap = JSON.parse(raw) || {};
+              return Promise.resolve();
+            }
+          }
+        } catch {}
+        return fetch('vendor/thumbs/index.json')
+          .then((r) => r.json())
+          .then((parsed) => { thumbMap = parsed || {}; })
+          .catch(() => {});
+      }
+
       function loadRosterManifest() {
         let raw = '';
         try {
@@ -216,8 +233,9 @@
             const parsed = JSON.parse(raw);
             rosterGames = parsed.games || [];
             rosterChars = (parsed.characters || []).filter((c) => c.available !== false);
+            window.__voiceRoster = rosterChars;
             window.__setVoiceRoster?.(rosterChars);
-            return Promise.resolve();
+            return loadThumbMap();
           } catch {}
         }
         return fetch('vendor/roster.json')
@@ -225,9 +243,11 @@
           .then((parsed) => {
             rosterGames = parsed.games || [];
             rosterChars = (parsed.characters || []).filter((c) => c.available !== false);
+            window.__voiceRoster = rosterChars;
             window.__setVoiceRoster?.(rosterChars);
           })
-          .catch(() => {});
+          .catch(() => {})
+          .then(loadThumbMap);
       }
 
       function refreshCustomChars() {
@@ -341,8 +361,12 @@
           btn.className = 'chip' + (c.id === activeId ? ' active' : '');
           const thumb = document.createElement('span');
           thumb.className = 'portrait';
-          if (!c.custom) thumb.style.backgroundImage = "url('vendor/thumbs/" + c.id + ".webp')";
-          else thumb.textContent = '★';
+          if (!c.custom) {
+            const src = thumbMap[c.id] || ('vendor/thumbs/' + c.id + '.webp');
+            thumb.style.backgroundImage = 'url(' + JSON.stringify(src) + ')';
+          } else {
+            thumb.textContent = '★';
+          }
           btn.append(thumb, document.createTextNode(c.name));
           btn.onclick = () => loadCharacter(c.id);
           charList.appendChild(btn);
@@ -431,11 +455,11 @@
         }
       };
 
-      function renderCommunity() {
+      function renderDailyNotes() {
         const nowMs = Date.now();
         const notes = commStore.listDailyNotes().map((n) => core.projectDailyNote(n, nowMs));
         const noteList = document.getElementById('noteList');
-        noteList.innerHTML = '';
+        noteList.textContent = '';
         if (notes.length > 0) {
           const first = notes[0];
           document.getElementById('value').textContent = first.projectedCurrent;
@@ -446,19 +470,43 @@
         for (const n of notes) {
           const card = document.createElement('div');
           card.className = 'comm-card';
+          const row = document.createElement('div');
+          row.style.display = 'flex';
+          row.style.justifyContent = 'space-between';
+          row.style.alignItems = 'center';
+          const label = document.createElement('strong');
+          label.textContent = `${n.gameId} · ${n.stamina.label}`;
+          const val = document.createElement('span');
+          val.textContent = `${n.projectedCurrent}/${n.stamina.max}`;
+          row.append(label, val);
+          const bar = document.createElement('div');
+          bar.className = 'note-bar';
+          const fill = document.createElement('i');
           const pct = Math.min(100, Math.round((n.projectedCurrent / Math.max(1, n.stamina.max)) * 100));
-          card.innerHTML = `<div><strong>${n.gameId} · ${n.stamina.label}</strong> <span style="float:right">${n.projectedCurrent}/${n.stamina.max}</span></div><div class="note-bar"><i style="width:${pct}%"></i></div>`;
+          fill.style.width = `${pct}%`;
+          bar.appendChild(fill);
+          card.append(row, bar);
           noteList.appendChild(card);
         }
+      }
 
+      function renderCommunityCards() {
         const commBox = document.getElementById('communityCards');
-        commBox.innerHTML = '';
+        commBox.textContent = '';
         for (const adapter of core.DEFAULT_ADAPTERS) {
           const card = document.createElement('div');
           card.className = 'comm-card';
           const accts = commStore.listAccounts(adapter.id);
           const title = document.createElement('div');
-          title.innerHTML = `<strong>${adapter.nameZh}</strong> <span style="opacity:.7;float:right">${accts.length} 账号</span>`;
+          title.style.display = 'flex';
+          title.style.justifyContent = 'space-between';
+          title.style.alignItems = 'center';
+          const titleName = document.createElement('strong');
+          titleName.textContent = adapter.nameZh;
+          const titleCount = document.createElement('span');
+          titleCount.style.opacity = '0.7';
+          titleCount.textContent = `${accts.length} 账号`;
+          title.append(titleName, titleCount);
           card.appendChild(title);
           for (const a of accts) {
             const chip = document.createElement('div');
@@ -468,7 +516,7 @@
             const rm = document.createElement('button');
             rm.className = 'mini-btn';
             rm.textContent = '移除';
-            rm.onclick = () => { commStore.removeAccount(a.accountId); saveComm(); renderCommunity(); };
+            rm.onclick = () => { commStore.removeAccount(a.accountId); saveComm(); renderCommunityCards(); };
             chip.append(txt, rm);
             card.appendChild(chip);
           }
@@ -489,7 +537,7 @@
           add.onclick = () => {
             commStore.addAccount({ adapterId: adapter.id, alias: inp.value.trim() || adapter.nameZh + '账号', channel: sel.value });
             saveComm();
-            renderCommunity();
+            renderCommunityCards();
           };
           addRow.append(inp, sel, add);
           card.appendChild(addRow);
@@ -504,7 +552,7 @@
         const note = core.createManualDailyNote({ accountId: 'local-manual', gameId, current: val });
         commStore.saveDailyNote(note);
         saveComm();
-        renderCommunity();
+        renderDailyNotes();
         toast('已更新便笺恢复推演');
       };
 
@@ -532,7 +580,7 @@
         const host = window.AndroidPet;
         const id = host?.isFloatingRunning?.() && host.floatingCharacter?.();
         if (id && id !== activeId) loadCharacter(id);
-        renderCommunity();
+        renderDailyNotes();
       };
 
       let downPt = null;
@@ -551,11 +599,12 @@
       });
 
       loadRosterManifest().then(() => {
-        renderCommunity();
+        renderDailyNotes();
+        renderCommunityCards();
         const host = window.AndroidPet;
         loadCharacter((host?.isFloatingRunning?.() && host.floatingCharacter?.()) || activeId || rosterChars[0]?.id);
       });
-      setInterval(renderCommunity, 30000);
+      setInterval(renderDailyNotes, 30000);
     })();
   </script>
   <script src="vendor/voice-controls.js"></script>
