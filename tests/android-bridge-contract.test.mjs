@@ -90,6 +90,7 @@ test('Android community bridge exposes OmniCommunityBridge contract and matches 
     assert.match(hostJava, new RegExp(`@JavascriptInterface[\\s\\S]{0,80}\\b${method}\\s*\\(`), `CommunityEngineHost missing @JavascriptInterface ${method}`);
   }
   assert.match(hostJava, /AndroidKeyStore/, 'CommunityEngineHost must back CredentialVault with AndroidKeyStore');
+  assert.match(hostJava, /synchronized\s*\(KEY_LOCK\)/, 'CommunityEngineHost must synchronize AndroidKeyStore key creation');
   assert.match(hostJava, /ExecutorService/, 'CommunityEngineHost must execute network calls off the main thread');
   assert.ok(!hostJava.includes('WorkManager'), 'NG3: must not schedule WorkManager background daemons');
 
@@ -98,6 +99,8 @@ test('Android community bridge exposes OmniCommunityBridge contract and matches 
   assert.match(authJava, /CookieManager/, 'CommunityAuthActivity must manage Android CookieManager singleton');
   assert.match(authJava, /WebStorage/, 'CommunityAuthActivity must clear WebStorage between accounts');
   assert.match(authJava, /removeAllCookies/, 'CommunityAuthActivity must call removeAllCookies');
+  assert.match(authJava, /ACTIVE_SESSION_ID/, 'CommunityAuthActivity must guard cookie clearing by active session ownership');
+  assert.match(authJava, /VAULT_EXECUTOR/, 'CommunityAuthActivity must run Keystore/vault IO off the UI thread');
 
   const httpJava = fs.readFileSync(path.join(COMMUNITY_JAVA, 'CommunityHttpBridge.java'), 'utf8');
   assert.match(httpJava, /setInstanceFollowRedirects\(false\)/, 'CommunityHttpBridge must disable automatic redirects');

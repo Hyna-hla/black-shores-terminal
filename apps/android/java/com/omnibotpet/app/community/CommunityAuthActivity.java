@@ -1,6 +1,7 @@
 package com.omnibotpet.app.community;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
@@ -20,9 +21,14 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.regex.Pattern;
 
 /**
@@ -46,6 +52,13 @@ public class CommunityAuthActivity extends Activity {
     }
 
     private static final ConcurrentHashMap<String, AuthCallback> CALLBACKS = new ConcurrentHashMap<>();
+    private static final AtomicLong SESSION_SEQ = new AtomicLong(0L);
+    private static final AtomicLong ACTIVE_SESSION_ID = new AtomicLong(0L);
+    private static final ExecutorService VAULT_EXECUTOR = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "omni-auth-vault");
+        t.setDaemon(true);
+        return t;
+    });
 
     static void registerCallback(String requestId, AuthCallback callback) {
         if (requestId != null && !requestId.isEmpty() && callback != null) {
@@ -76,11 +89,17 @@ public class CommunityAuthActivity extends Activity {
     }
 
     private final AtomicBoolean settled = new AtomicBoolean(false);
+    private long sessionToken = 0L;
     private WebView authWebView;
-    private AuthSessionFlow flow;
+    private Button doneBtn;
+    private volatile AuthSessionFlow flow;
     private String requestId = "";
     private String mode = MODE_AUTH;
     private Pattern successPattern;
+
+    private boolean ownsActiveSession() {
+        return sessionToken > 0L && ACTIVE_SESSION_ID.get() == sessionToken;
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -89,9 +108,9 @@ public class CommunityAuthActivity extends Activity {
 
         Intent intent = getIntent();
         requestId = safeExtra(intent, EXTRA_REQUEST_ID);
-        String adapterId = safeExtra(intent, EXTRA_ADAPTER_ID);
-        String accountId = safeExtra(intent, EXTRA_ACCOUNT_ID);
-        String startUrl = safeExtra(intent, EXTRA_URL);
+        final String adapterId = safeExtra(intent, EXTRA_ADAPTER_ID);
+        final String accountId = safeExtra(intent, EXTRA_ACCOUNT_ID);
+        final String startUrl = safeExtra(intent, EXTRA_URL);
         String requestedMode = safeExtra(intent, EXTRA_MODE);
         mode = MODE_HUMAN_VERIFY.equals(requestedMode) ? MODE_HUMAN_VERIFY : MODE_AUTH;
 
@@ -104,44 +123,80 @@ public class CommunityAuthActivity extends Activity {
             }
         }
 
-        List<String> allowedHosts = CommunityHttpBridge.getAllowedHosts(adapterId);
-        if (allowedHosts.isEmpty()) {
+        final List<String> allowedHosts = CommunityHttpBridge.getAllowedHosts(adapterId);
+        if (allowedHosts.isEmpty() || !CommunityHttpBridge.isAllowedUrl(allowedHosts, startUrl)) {
+            settled.set(true);
+            deliverResult(false, false, false, "HOST_NOT_ALLOWED");
+            finish();
+            return;
+        }
+        try {
+            CredentialVault.validateId(adapterId, "adapterId");
+            CredentialVault.validateId(accountId, "accountId");
+        } catch (Exception e) {
+            settled.set(true);
             deliverResult(false, false, false, "HOST_NOT_ALLOWED");
             finish();
             return;
         }
 
-        CredentialVault vault;
-        try {
-            vault = CommunityEngineHost.openDefaultVault(this);
-        } catch (Exception e) {
-            deliverResult(false, false, false, "KEYSTORE_UNAVAILABLE");
-            finish();
-            return;
-        }
-
-        final String safeStartUrl;
-        try {
-            flow = new AuthSessionFlow(adapterId, accountId, allowedHosts, new AndroidCookieOps(), vault);
-            safeStartUrl = flow.beginSession(startUrl);
-        } catch (Exception e) {
-            deliverResult(false, false, false, "HOST_NOT_ALLOWED");
-            finish();
-            return;
-        }
+        sessionToken = SESSION_SEQ.incrementAndGet();
+        ACTIVE_SESSION_ID.set(sessionToken);
 
         buildUi(adapterId);
+        if (doneBtn != null) {
+            doneBtn.setEnabled(false);
+        }
 
-        // Wait for async CookieManager clear callback before issuing the first auth request
-        // so Account A cookies can never leak into Account B's navigation.
-        CookieManager cm = CookieManager.getInstance();
-        cm.setAcceptCookie(true);
-        cm.removeAllCookies(ignored -> {
-            cm.flush();
-            WebStorage.getInstance().deleteAllData();
-            if (!isFinishing() && !isDestroyed() && authWebView != null) {
-                authWebView.loadUrl(safeStartUrl);
+        final Context appContext = getApplicationContext();
+        final String safeStartUrl = startUrl.trim();
+        // Initialize AndroidKeyStore vault off the UI thread, then clear CookieManager
+        // on the UI thread and await removeAllCookies callback before loading auth URL.
+        VAULT_EXECUTOR.execute(() -> {
+            final CredentialVault vault;
+            try {
+                vault = CommunityEngineHost.openDefaultVault(appContext);
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    if (settled.compareAndSet(false, true)) {
+                        ACTIVE_SESSION_ID.compareAndSet(sessionToken, 0L);
+                        deliverResult(false, false, false, "KEYSTORE_UNAVAILABLE");
+                        finish();
+                    }
+                });
+                return;
             }
+            runOnUiThread(() -> {
+                if (settled.get() || !ownsActiveSession() || isFinishing() || isDestroyed()) {
+                    return;
+                }
+                final AuthSessionFlow created;
+                try {
+                    created = new AuthSessionFlow(adapterId, accountId, allowedHosts, new AndroidCookieOps(), vault);
+                    created.beginSession(safeStartUrl);
+                    flow = created;
+                } catch (Exception e) {
+                    if (settled.compareAndSet(false, true)) {
+                        ACTIVE_SESSION_ID.compareAndSet(sessionToken, 0L);
+                        deliverResult(false, false, false, "HOST_NOT_ALLOWED");
+                        finish();
+                    }
+                    return;
+                }
+                CookieManager cm = CookieManager.getInstance();
+                cm.setAcceptCookie(true);
+                cm.removeAllCookies(ignored -> {
+                    if (settled.get() || !ownsActiveSession() || isFinishing() || isDestroyed() || authWebView == null) {
+                        return;
+                    }
+                    cm.flush();
+                    WebStorage.getInstance().deleteAllData();
+                    if (doneBtn != null) {
+                        doneBtn.setEnabled(true);
+                    }
+                    authWebView.loadUrl(safeStartUrl);
+                });
+            });
         });
     }
 
@@ -164,7 +219,7 @@ public class CommunityAuthActivity extends Activity {
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         header.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        Button doneBtn = new Button(this);
+        doneBtn = new Button(this);
         doneBtn.setText(MODE_HUMAN_VERIFY.equals(mode) ? "已完成验证" : "完成登录");
         doneBtn.setOnClickListener(v -> finishWithCompletion());
         header.addView(doneBtn, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -220,27 +275,53 @@ public class CommunityAuthActivity extends Activity {
         if (!settled.compareAndSet(false, true)) {
             return;
         }
-        boolean saved = false;
-        String error = null;
-        boolean ok = true;
-        try {
-            if (flow != null) {
-                saved = flow.completeAndExtract();
-            }
-        } catch (Exception e) {
-            ok = false;
-            error = "VAULT_WRITE_FAILED";
+        if (doneBtn != null) {
+            doneBtn.setEnabled(false);
+        }
+        final AuthSessionFlow activeFlow = flow;
+        final Map<String, String> extractedCookies;
+        if (activeFlow != null && ownsActiveSession()) {
+            // Read CookieManager & clear cookies/WebStorage on the UI thread immediately.
+            extractedCookies = activeFlow.extractCookiesAndClear();
+            ACTIVE_SESSION_ID.compareAndSet(sessionToken, 0L);
+        } else {
+            extractedCookies = Collections.emptyMap();
         }
         clearWebViewArtifacts();
-        deliverResult(ok, true, saved, error);
-        setResult(ok ? RESULT_OK : RESULT_CANCELED);
-        finish();
+
+        // Encrypt & fsync into AndroidKeyStore-backed vault off the UI thread.
+        VAULT_EXECUTOR.execute(() -> {
+            boolean saved = false;
+            String error = null;
+            boolean ok = true;
+            try {
+                if (activeFlow != null && !extractedCookies.isEmpty()) {
+                    saved = activeFlow.persistCookies(extractedCookies);
+                }
+            } catch (Exception e) {
+                ok = false;
+                error = "VAULT_WRITE_FAILED";
+            }
+            final boolean finalOk = ok;
+            final boolean finalSaved = saved;
+            final String finalError = error;
+            runOnUiThread(() -> {
+                deliverResult(finalOk, true, finalSaved, finalError);
+                setResult(finalOk ? RESULT_OK : RESULT_CANCELED);
+                finish();
+            });
+        });
     }
 
     private void finishWithCancel() {
         if (settled.compareAndSet(false, true)) {
-            if (flow != null) {
-                flow.cancelAndCleanup();
+            if (ownsActiveSession()) {
+                if (flow != null) {
+                    flow.cancelAndCleanup();
+                } else {
+                    new AndroidCookieOps().clearAllCookiesAndStorage();
+                }
+                ACTIVE_SESSION_ID.compareAndSet(sessionToken, 0L);
             }
             clearWebViewArtifacts();
             deliverResult(true, false, false, null);
@@ -272,13 +353,17 @@ public class CommunityAuthActivity extends Activity {
     @Override
     protected void onDestroy() {
         if (settled.compareAndSet(false, true)) {
-            if (flow != null) {
-                flow.cancelAndCleanup();
+            // Only clear global CookieManager if this instance still owns the active session;
+            // never clobber a newer CommunityAuthActivity session.
+            if (ownsActiveSession()) {
+                if (flow != null) {
+                    flow.cancelAndCleanup();
+                } else {
+                    new AndroidCookieOps().clearAllCookiesAndStorage();
+                }
+                ACTIVE_SESSION_ID.compareAndSet(sessionToken, 0L);
             }
             deliverResult(true, false, false, null);
-        } else {
-            // Defensive double-clear on exit so singleton CookieManager stays empty.
-            new AndroidCookieOps().clearAllCookiesAndStorage();
         }
         if (authWebView != null) {
             clearWebViewArtifacts();

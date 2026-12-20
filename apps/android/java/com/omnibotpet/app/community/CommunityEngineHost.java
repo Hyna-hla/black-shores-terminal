@@ -33,6 +33,7 @@ import javax.crypto.SecretKey;
  */
 public final class CommunityEngineHost {
     private static final String VAULT_DIR_NAME = "community_vault";
+    private static final Object KEY_LOCK = new Object();
     private static final Map<String, String> DEFAULT_LOGIN_URLS = createDefaultLoginUrls();
 
     private static Map<String, String> createDefaultLoginUrls() {
@@ -62,28 +63,30 @@ public final class CommunityEngineHost {
     }
 
     static SecretKey loadOrCreateAndroidVaultKey() throws Exception {
-        KeyStore ks = KeyStore.getInstance(CredentialVault.ANDROID_KEYSTORE);
-        ks.load(null);
-        Key existing = ks.getKey(CredentialVault.KEY_ALIAS, null);
-        if (existing instanceof SecretKey) {
-            return (SecretKey) existing;
+        synchronized (KEY_LOCK) {
+            KeyStore ks = KeyStore.getInstance(CredentialVault.ANDROID_KEYSTORE);
+            ks.load(null);
+            Key existing = ks.getKey(CredentialVault.KEY_ALIAS, null);
+            if (existing instanceof SecretKey) {
+                return (SecretKey) existing;
+            }
+            KeyGenerator kg = KeyGenerator.getInstance(
+                KeyProperties.KEY_ALGORITHM_AES,
+                CredentialVault.ANDROID_KEYSTORE
+            );
+            kg.init(
+                new KeyGenParameterSpec.Builder(
+                    CredentialVault.KEY_ALIAS,
+                    KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT
+                )
+                    .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                    .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                    .setKeySize(256)
+                    .setRandomizedEncryptionRequired(true)
+                    .build()
+            );
+            return kg.generateKey();
         }
-        KeyGenerator kg = KeyGenerator.getInstance(
-            KeyProperties.KEY_ALGORITHM_AES,
-            CredentialVault.ANDROID_KEYSTORE
-        );
-        kg.init(
-            new KeyGenParameterSpec.Builder(
-                CredentialVault.KEY_ALIAS,
-                KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT
-            )
-                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                .setKeySize(256)
-                .setRandomizedEncryptionRequired(true)
-                .build()
-        );
-        return kg.generateKey();
     }
 
     static CredentialVault openDefaultVault(Context context) throws Exception {
@@ -281,10 +284,11 @@ public final class CommunityEngineHost {
         if (view == null || requestId == null || requestId.isEmpty()) {
             return;
         }
+        String safeJson = jsonPayload.replace("\u2028", "\\u2028").replace("\u2029", "\\u2029");
         String js = "window.__onOmniCommunityCallback && window.__onOmniCommunityCallback("
             + JSONObject.quote(requestId)
             + ","
-            + jsonPayload
+            + safeJson
             + ")";
         view.post(() -> {
             WebView active = this.webView;

@@ -287,6 +287,7 @@ public final class CommunityHttpBridge {
             throw new SecurityException("Host not allowed for adapter \"" + adapterId + "\"");
         }
         String currentUrl = url.trim();
+        String currentHost = extractHost(currentUrl);
         String currentMethod = sanitizeMethod(method);
         Map<String, String> currentHeaders = sanitizeHeaders(headers);
         String currentBody = body;
@@ -313,11 +314,20 @@ public final class CommunityHttpBridge {
                 if (hop >= MAX_REDIRECT_HOPS) {
                     throw new IOException("Too many redirects (max " + MAX_REDIRECT_HOPS + ")");
                 }
-                if (status == 303 || ((status == 301 || status == 302) && "POST".equals(currentMethod))) {
+                if ((status == 303 && !"HEAD".equals(currentMethod))
+                    || ((status == 301 || status == 302) && "POST".equals(currentMethod))) {
                     currentMethod = "GET";
                     currentBody = null;
                     removeHeaderCaseInsensitive(currentHeaders, "content-type");
                     removeHeaderCaseInsensitive(currentHeaders, "content-length");
+                }
+                String nextHost = extractHost(safeNext);
+                if (!nextHost.equals(currentHost)) {
+                    // Never forward Authorization or prior host cookies across distinct domains.
+                    removeHeaderCaseInsensitive(currentHeaders, "authorization");
+                    removeHeaderCaseInsensitive(currentHeaders, "cookie");
+                    injectScopedCookieOnly(currentHeaders, safeNext, accountSecret);
+                    currentHost = nextHost;
                 }
                 currentUrl = safeNext;
                 continue;
@@ -405,22 +415,47 @@ public final class CommunityHttpBridge {
         }
     }
 
-    private static String pickCookieForUrl(Map<String, Object> secret, String url) {
-        Object byHost = secret.get("cookiesByHost");
-        if (byHost instanceof Map) {
-            try {
-                String host = new URI(url).getHost();
-                if (host != null) {
-                    String lower = host.toLowerCase(Locale.ROOT);
-                    Object exact = ((Map<?, ?>) byHost).get(lower);
-                    if (exact != null && !String.valueOf(exact).trim().isEmpty()) {
-                        return String.valueOf(exact).trim();
-                    }
-                }
-            } catch (Exception ignored) {
-                // Fall back to merged cookie string below.
-            }
+    private static void injectScopedCookieOnly(
+        Map<String, String> headers,
+        String url,
+        Map<String, Object> secret
+    ) {
+        if (secret == null || !(secret.get("cookiesByHost") instanceof Map)) {
+            return;
         }
+        String cookieHeader = pickCookieForUrl(secret, url);
+        if (cookieHeader != null && !cookieHeader.isEmpty() && !hasControlChars(cookieHeader)) {
+            headers.put("Cookie", cookieHeader);
+        }
+    }
+
+    private static String extractHost(String url) {
+        try {
+            String host = new URI(url).getHost();
+            return host != null ? host.toLowerCase(Locale.ROOT) : "";
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    private static String pickCookieForUrl(Map<String, Object> secret, String url) {
+        if (secret.containsKey("cookiesByHost")) {
+            Object byHost = secret.get("cookiesByHost");
+            if (!(byHost instanceof Map)) {
+                return null;
+            }
+            String lower = extractHost(url);
+            if (lower.isEmpty()) {
+                return null;
+            }
+            Object exact = ((Map<?, ?>) byHost).get(lower);
+            if (exact != null && !String.valueOf(exact).trim().isEmpty()) {
+                return String.valueOf(exact).trim();
+            }
+            // Never fall back to a merged cross-host cookie when cookiesByHost is present.
+            return null;
+        }
+        // Legacy fallback solely for vault entries that predate cookiesByHost.
         String cookie = asString(secret.get("cookie"));
         if (cookie != null && !cookie.trim().isEmpty()) {
             return cookie.trim();
@@ -595,7 +630,7 @@ public final class CommunityHttpBridge {
                     case '\r': sb.append("\\r"); break;
                     case '\t': sb.append("\\t"); break;
                     default:
-                        if (c < 0x20) {
+                        if (c < 0x20 || c == '\u2028' || c == '\u2029') {
                             sb.append(String.format("\\u%04x", (int) c));
                         } else {
                             sb.append(c);

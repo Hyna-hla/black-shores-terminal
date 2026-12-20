@@ -77,48 +77,45 @@ public final class AuthSessionFlow {
         return startUrl.trim();
     }
 
-    public boolean completeAndExtract() throws Exception {
-        boolean saved = false;
+    /**
+     * Extracts per-host cookies and immediately clears singleton CookieManager/WebStorage
+     * on the caller's thread (UI thread on Android).
+     */
+    public Map<String, String> extractCookiesAndClear() {
         try {
             Map<String, String> cookiesByHost = new LinkedHashMap<>();
-            Map<String, String> mergedPairs = new LinkedHashMap<>();
             for (String host : allowedHosts) {
                 String raw = cookieOps.getCookie("https://" + host + "/");
                 if (raw == null || raw.trim().isEmpty()) {
                     continue;
                 }
-                String trimmed = raw.trim();
-                cookiesByHost.put(host, trimmed);
-                for (String part : trimmed.split(";")) {
-                    String pair = part.trim();
-                    int eq = pair.indexOf('=');
-                    if (eq > 0) {
-                        mergedPairs.put(pair.substring(0, eq).trim(), pair);
-                    }
-                }
-            }
-            if (!cookiesByHost.isEmpty()) {
-                Map<String, Object> secret = new LinkedHashMap<>();
-                secret.put("cookiesByHost", cookiesByHost);
-                if (!mergedPairs.isEmpty()) {
-                    StringBuilder joined = new StringBuilder();
-                    boolean first = true;
-                    for (String pair : mergedPairs.values()) {
-                        if (!first) joined.append("; ");
-                        first = false;
-                        joined.append(pair);
-                    }
-                    secret.put("cookie", joined.toString());
-                }
-                secret.put("capturedAt", System.currentTimeMillis());
-                vault.set(adapterId, accountId, CommunityHttpBridge.MiniJson.stringify(secret));
-                saved = true;
+                cookiesByHost.put(host, raw.trim());
             }
             completed = true;
-            return saved;
+            return cookiesByHost;
         } finally {
             cookieOps.clearAllCookiesAndStorage();
         }
+    }
+
+    /**
+     * Persists strictly host-scoped cookiesByHost into CredentialVault (no merged flat cookie field).
+     * Safe to invoke on a background executor off the UI thread.
+     */
+    public boolean persistCookies(Map<String, String> cookiesByHost) throws Exception {
+        if (cookiesByHost == null || cookiesByHost.isEmpty()) {
+            return false;
+        }
+        Map<String, Object> secret = new LinkedHashMap<>();
+        secret.put("cookiesByHost", new LinkedHashMap<>(cookiesByHost));
+        secret.put("capturedAt", System.currentTimeMillis());
+        vault.set(adapterId, accountId, CommunityHttpBridge.MiniJson.stringify(secret));
+        return true;
+    }
+
+    public boolean completeAndExtract() throws Exception {
+        Map<String, String> cookiesByHost = extractCookiesAndClear();
+        return persistCookies(cookiesByHost);
     }
 
     public boolean cancelAndCleanup() {

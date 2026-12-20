@@ -88,6 +88,8 @@ public final class CommunityBridgeTest {
     public static void main(String[] args) throws Exception {
         testAllowlistAndRedirectValidation();
         testHttpRedirectEnforcementAndMethodHandling();
+        testCrossHostCookieAndAuthIsolation();
+        testMiniJsonEscapesLineSeparators();
         testCredentialVaultAesGcmIsolationAndTraversal();
         testAuthSessionFlowCookieHygiene();
         testPetUrlGuardBlocksNetwork();
@@ -257,7 +259,27 @@ public final class CommunityBridgeTest {
                 && !seenValid.get(1).headers.containsKey("Content-Length"),
                 "302 after POST must strip Content-Type and Content-Length");
 
-            // 5. Hop cap <= 3 (initial + 3 redirects succeeds; 4th redirect fails)
+            // 5. 303 redirect on HEAD must preserve HEAD (not rewrite to GET)
+            List<CommunityHttpBridge.TransportRequest> seenHead303 = new ArrayList<>();
+            CommunityHttpBridge head303Bridge = new CommunityHttpBridge(vault, req -> {
+                seenHead303.add(req);
+                if (seenHead303.size() == 1) {
+                    return new CommunityHttpBridge.TransportResponse(
+                        303,
+                        Collections.singletonMap("Location", "/head-target"),
+                        "",
+                        req.url
+                    );
+                }
+                return new CommunityHttpBridge.TransportResponse(200, Collections.emptyMap(), "", req.url);
+            });
+            CommunityHttpBridge.Response headRes = head303Bridge.request(
+                "miyoushe", "https://api-takumi.mihoyo.com/head-start", "HEAD", null, null, null
+            );
+            ok(headRes.ok && seenHead303.size() == 2 && "HEAD".equals(seenHead303.get(1).method),
+                "303 redirect after HEAD must preserve HEAD method");
+
+            // 6. Hop cap <= 3 (initial + 3 redirects succeeds; 4th redirect fails)
             List<CommunityHttpBridge.TransportRequest> seenCapOk = new ArrayList<>();
             CommunityHttpBridge capOkBridge = new CommunityHttpBridge(vault, req -> {
                 seenCapOk.add(req);
@@ -291,7 +313,7 @@ public final class CommunityBridgeTest {
                 "more than 3 redirect hops must fail");
             ok(seenCapFail.size() == 4, "hop cap must stop before issuing 5th request");
 
-            // 6. requestJson returns structured error for blocked host without throwing
+            // 7. requestJson returns structured error for blocked host without throwing
             String blockedJson = escapeBridge.requestJson(
                 "{\"adapterId\":\"miyoushe\",\"url\":\"https://evil.example.com/\",\"method\":\"GET\",\"accountId\":\"acc-a\"}"
             );
@@ -300,6 +322,116 @@ public final class CommunityBridgeTest {
         } finally {
             deleteRecursively(tmp.toFile());
         }
+    }
+
+    private static void testCrossHostCookieAndAuthIsolation() throws Exception {
+        Path tmp = Files.createTempDirectory("omni-cross-host-vault-");
+        try {
+            CredentialVault vault = new CredentialVault(tmp.toFile(), newAes256Key());
+            List<String> nteHosts = Arrays.asList("nte.wanmei.com", "www.taptap.cn");
+            RecordingCookieOps cookies = new RecordingCookieOps();
+            AuthSessionFlow flow = new AuthSessionFlow("nte", "acc-nte", nteHosts, cookies, vault);
+            flow.beginSession("https://nte.wanmei.com/");
+            cookies.cookiesByOrigin.put("https://nte.wanmei.com/", "wanmei_sid=WM_SECRET");
+            cookies.cookiesByOrigin.put("https://www.taptap.cn/", "tap_sid=TAP_SECRET");
+            ok(flow.completeAndExtract(), "nte auth extraction must persist cookiesByHost");
+
+            String stored = vault.get("nte", "acc-nte");
+            ok(stored != null && stored.contains("\"cookiesByHost\"") && !stored.contains("\"cookie\":"),
+                "AuthSessionFlow must store strictly per-host cookiesByHost without merged flat cookie field");
+
+            // Direct request to host with no entry in cookiesByHost must NOT fall back to merged cookie
+            vault.set("nte", "acc-mixed",
+                "{\"cookiesByHost\":{\"nte.wanmei.com\":\"wanmei_sid=WM_ONLY\"},\"cookie\":\"wanmei_sid=WM_ONLY; tap_sid=SHOULD_NOT_LEAK\",\"authorization\":\"Bearer NTE_TOK\"}");
+
+            List<CommunityHttpBridge.TransportRequest> seenDirect = new ArrayList<>();
+            CommunityHttpBridge directBridge = new CommunityHttpBridge(vault, req -> {
+                seenDirect.add(req);
+                return new CommunityHttpBridge.TransportResponse(200, Collections.emptyMap(), "ok", req.url);
+            });
+            directBridge.request("nte", "https://www.taptap.cn/home", "GET", null, null, "acc-mixed");
+            ok(seenDirect.size() == 1 && !seenDirect.get(0).headers.containsKey("Cookie"),
+                "cookiesByHost missing target host must NOT fall back to merged flat cookie");
+
+            // Redirect nte.wanmei.com -> www.taptap.cn must strip Authorization and wanmei Cookie,
+            // and inject ONLY www.taptap.cn's cookiesByHost entry.
+            vault.set("nte", "acc-redir",
+                "{\"cookiesByHost\":{\"nte.wanmei.com\":\"wanmei_sid=WM_SECRET\",\"www.taptap.cn\":\"tap_sid=TAP_SECRET\"},\"authorization\":\"Bearer WM_BEARER\"}");
+            List<CommunityHttpBridge.TransportRequest> seenRedir = new ArrayList<>();
+            CommunityHttpBridge redirBridge = new CommunityHttpBridge(vault, req -> {
+                seenRedir.add(req);
+                if (seenRedir.size() == 1) {
+                    return new CommunityHttpBridge.TransportResponse(
+                        302,
+                        Collections.singletonMap("Location", "https://www.taptap.cn/after-login"),
+                        "",
+                        req.url
+                    );
+                }
+                return new CommunityHttpBridge.TransportResponse(200, Collections.emptyMap(), "ok", req.url);
+            });
+            redirBridge.request("nte", "https://nte.wanmei.com/start", "GET", null, null, "acc-redir");
+            ok(seenRedir.size() == 2, "allowlisted cross-host redirect must execute 2 hops");
+            ok("wanmei_sid=WM_SECRET".equals(seenRedir.get(0).headers.get("Cookie")),
+                "first hop must receive nte.wanmei.com cookie");
+            ok("Bearer WM_BEARER".equals(seenRedir.get(0).headers.get("Authorization")),
+                "first hop must receive Authorization header");
+            ok("tap_sid=TAP_SECRET".equals(seenRedir.get(1).headers.get("Cookie")),
+                "second hop must receive ONLY www.taptap.cn cookie");
+            ok(!seenRedir.get(1).headers.containsKey("Authorization"),
+                "cross-host redirect must strip Authorization header");
+
+            // Redirect to allowlisted host with NO cookiesByHost entry must send neither Cookie nor Authorization
+            List<CommunityHttpBridge.TransportRequest> seenNoCookieHost = new ArrayList<>();
+            CommunityHttpBridge noCookieBridge = new CommunityHttpBridge(vault, req -> {
+                seenNoCookieHost.add(req);
+                if (seenNoCookieHost.size() == 1) {
+                    return new CommunityHttpBridge.TransportResponse(
+                        302,
+                        Collections.singletonMap("Location", "https://bbs.wanmei.com/forum"),
+                        "",
+                        req.url
+                    );
+                }
+                return new CommunityHttpBridge.TransportResponse(200, Collections.emptyMap(), "ok", req.url);
+            });
+            noCookieBridge.request("nte", "https://nte.wanmei.com/start", "GET", null, null, "acc-redir");
+            ok(seenNoCookieHost.size() == 2
+                && !seenNoCookieHost.get(1).headers.containsKey("Cookie")
+                && !seenNoCookieHost.get(1).headers.containsKey("Authorization"),
+                "cross-host redirect to host absent from cookiesByHost must send neither Cookie nor Authorization");
+
+            // Legacy vault without cookiesByHost must still work on initial host,
+            // yet strip Cookie and Authorization on cross-host redirect.
+            vault.set("nte", "acc-legacy", "{\"cookie\":\"legacy_sid=LEG_ONLY\",\"authorization\":\"Bearer LEG_TOK\"}");
+            List<CommunityHttpBridge.TransportRequest> seenLegacy = new ArrayList<>();
+            CommunityHttpBridge legacyBridge = new CommunityHttpBridge(vault, req -> {
+                seenLegacy.add(req);
+                if (seenLegacy.size() == 1) {
+                    return new CommunityHttpBridge.TransportResponse(
+                        302,
+                        Collections.singletonMap("Location", "https://www.taptap.cn/next"),
+                        "",
+                        req.url
+                    );
+                }
+                return new CommunityHttpBridge.TransportResponse(200, Collections.emptyMap(), "ok", req.url);
+            });
+            legacyBridge.request("nte", "https://nte.wanmei.com/start", "GET", null, null, "acc-legacy");
+            ok("legacy_sid=LEG_ONLY".equals(seenLegacy.get(0).headers.get("Cookie")),
+                "legacy vault without cookiesByHost must still inject cookie on initial host");
+            ok(!seenLegacy.get(1).headers.containsKey("Cookie")
+                && !seenLegacy.get(1).headers.containsKey("Authorization"),
+                "legacy flat cookie and Authorization must be stripped on cross-host redirect");
+        } finally {
+            deleteRecursively(tmp.toFile());
+        }
+    }
+
+    private static void testMiniJsonEscapesLineSeparators() {
+        String encoded = CommunityHttpBridge.MiniJson.stringify("a\u2028b\u2029c");
+        ok("\"a\\u2028b\\u2029c\"".equals(encoded),
+            "MiniJson must escape U+2028 and U+2029 for API 26 WebView evaluateJavascript, got: " + encoded);
     }
 
     private static void testCredentialVaultAesGcmIsolationAndTraversal() throws Exception {
