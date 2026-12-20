@@ -154,15 +154,65 @@ test('batch1a refined layers have zero bang pinholes, no duplicated Sigrika ears
     assert.equal(dupEarPx, 0, `sigrika/hair.png ear box ${JSON.stringify(earBox)} still had ${dupEarPx} duplicated ear skin pixels`);
   }
 
-  // 3. Sigrika frontExtra.png must not carry stray vivid orange hair shards
+  // 3. Sigrika frontExtra.png must not carry stray vivid orange hair shards or left-star gray-purple speck
   const sigFE = decodeRgbaPng(fs.readFileSync(path.join(workRoot, 'sigrika', 'frontExtra.png')));
   let orangeShards = 0;
-  for (let i = 0; i < sigFE.width * sigFE.height; i++) {
-    const k = i * 4;
-    const r = sigFE.data[k], g = sigFE.data[k + 1], b = sigFE.data[k + 2], a = sigFE.data[k + 3];
-    if (a > 128 && r - b > 80 && r - g > 48) orangeShards++;
+  let leftStarSpeck = 0;
+  for (let y = 0; y < sigFE.height; y++) {
+    for (let x = 0; x < sigFE.width; x++) {
+      const k = (y * sigFE.width + x) * 4;
+      const r = sigFE.data[k], g = sigFE.data[k + 1], b = sigFE.data[k + 2], a = sigFE.data[k + 3];
+      if (a > 128 && r - b > 80 && r - g > 48) orangeShards++;
+      if (a > 64 && x >= 150 && x <= 185 && y >= 355 && y <= 390) leftStarSpeck++;
+    }
   }
   assert.equal(orangeShards, 0, `sigrika/frontExtra.png still had ${orangeShards} vivid orange hair shard pixels`);
+  assert.equal(leftStarSpeck, 0, `sigrika/frontExtra.png still had ${leftStarSpeck} speck pixels under left star`);
+
+  // 4. Si hair.png must have 0 horizontal ear-band transparent cutouts across both front locks (y: 565..610)
+  for (const lockBox of [{ x0: 210, x1: 246, y0: 565, y1: 610 }, { x0: 715, x1: 750, y0: 565, y1: 610 }]) {
+    let holes = 0;
+    for (let y = lockBox.y0; y <= lockBox.y1; y++) {
+      for (let x = lockBox.x0; x <= lockBox.x1; x++) {
+        if (siHair.data[(y * siHair.width + x) * 4 + 3] < 245) holes++;
+      }
+    }
+    assert.equal(holes, 0, `si/hair.png front lock box ${JSON.stringify(lockBox)} had ${holes} ear-band cutout pixels`);
+  }
+
+  // 5. Mutsumi & Sakiko hair.png must have 0 hollow enclosed ear-hole cutouts (y: 550..665)
+  for (const id of ['mutsumi', 'sakiko']) {
+    const h = decodeRgbaPng(fs.readFileSync(path.join(workRoot, id, 'hair.png')));
+    const earHoles = countEnclosedTransparentPinholes(h, { x0: 140, x1: 880, y0: 550, y1: 665 });
+    assert.equal(earHoles, 0, `${id}/hair.png had ${earHoles} hollow enclosed ear-hole pixels`);
+  }
+
+  // 6. Iuno hair.png preserves crisp opaque upper crown & ahoge silhouette (y <= 315)
+  const iunoHair = decodeRgbaPng(fs.readFileSync(path.join(workRoot, 'iuno', 'hair.png')));
+  let blurredTopPx = 0;
+  let solidTopPx = 0;
+  for (let y = 0; y <= 315; y++) {
+    for (let x = 0; x < iunoHair.width; x++) {
+      const a = iunoHair.data[(y * iunoHair.width + x) * 4 + 3];
+      if (a >= 240) solidTopPx++;
+      else if (a >= 40 && a < 200) blurredTopPx++;
+    }
+  }
+  assert.ok(solidTopPx > 20_000, `iuno/hair.png expected solid crown/ahoge pixels > 20000, got ${solidTopPx}`);
+  assert.ok(
+    blurredTopPx / solidTopPx < 0.03,
+    `iuno/hair.png upper crown/ahoge silhouette appears feathered/blurred (${blurredTopPx}/${solidTopPx})`
+  );
+
+  // 7. Mornye hair.png has no detached bottom triangle tips (y >= 710)
+  const mornyeHair = decodeRgbaPng(fs.readFileSync(path.join(workRoot, 'mornye', 'hair.png')));
+  let mornyeDetached = 0;
+  for (let y = 710; y < mornyeHair.height; y++) {
+    for (let x = 0; x < mornyeHair.width; x++) {
+      if (mornyeHair.data[(y * mornyeHair.width + x) * 4 + 3] > 32) mornyeDetached++;
+    }
+  }
+  assert.equal(mornyeDetached, 0, `mornye/hair.png still had ${mornyeDetached} detached lower pixels at y >= 710`);
 });
 
 test('batch1a packs exist with valid v2 schema, wuwa eyes, required data URL layers, and non-empty QA PNGs', () => {

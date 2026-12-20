@@ -112,9 +112,14 @@ export async function extractTripletLayers({
     },
     hairOpts: {
       diffDe: hairOpts.diffDe ?? 14,
+      lowerDiffDe: hairOpts.lowerDiffDe ?? 11,
+      crownY: hairOpts.crownY ?? 470,
+      crownArch: hairOpts.crownArch ?? 0,
+      lowerOpenRadius: hairOpts.lowerOpenRadius ?? 0,
       skinDe: hairOpts.skinDe ?? 6,
       chamferRadius: hairOpts.chamferRadius ?? 2,
       minCompArea: hairOpts.minCompArea ?? 110,
+      closeRadius: hairOpts.closeRadius ?? 3,
       crownExtraPad: hairOpts.crownExtraPad ?? 0,
       crownTopY: hairOpts.crownTopY ?? null,
     },
@@ -855,9 +860,11 @@ export async function extractTripletLayers({
       // without biting C-shaped arcs into adjacent side hair locks!
       const earZone = dilate(earClean, W, H, 4);
       const isEarPixelOrCuff = (i, r, g, b, Lval) => {
+        // NEVER classify cool/pale mint, blue, lavender, or cyan front hair as ear/cuff!
+        if (g >= r + 1 || b >= r + 2) return false;
         // Warm pinkish ear skin (matches NB sampled skin tone)
         if (r > g + 5 && r > b + 4 && (r - g) < 48 && Lval > 68) return true;
-        // Neutral/dark ear outline stroke (never saturated blonde/blue/orange/mint hair!)
+        // Neutral/dark ear outline stroke (never saturated blonde/orange hair!)
         const rgbRange = Math.max(r, g, b) - Math.min(r, g, b);
         if (Lval < 62 && rgbRange < 46) return true;
         // Gold/white metallic ear cuff sitting strictly inside earZone
@@ -887,20 +894,57 @@ export async function extractTripletLayers({
 
           const deNB = NB.a[i] < 0.25 ? 999 : pxDe(PNX, PNB, i, i);
 
+          if (cfg.hairMode === 'diff-crown') {
+            // ALWAYS verify NX pixel itself is genuinely ear-skin/cuff/outline (never mint-white/cool front hair!)
+            if ((earClean[i] || earZone[i]) && NB.a[i] > 0.35 && deNB < 18 && isEarPixelOrCuff(i, r, g, b, PNX.L[i])) {
+              continue;
+            }
+            // Drop NB's warm reddish-brown cheek/chin contour arc right outside exposed face
+            if (jawContourZone[i] && y > eyeMidY - 12 && NB.a[i] > 0.25 && deNB <= 20) {
+              if (r > g + 6 && r > b + 6 && PNX.L[i] < 78) continue;
+            }
+            // Inside faceMask but NOT reachable from exposedFaceMask => solid bangs/highlights! Keep at alpha=1.
+            if (faceMask[i]) {
+              rawHairAlpha[i] = NX.a[i];
+              continue;
+            }
+            // Optional per-pixel region guard (e.g., excluding outer twintails/buns/earrings while keeping crisp silhouette)
+            const allowed = !hairIncludeFn
+              ? 1
+              : hairIncludeFn({
+                  x, y, r, g, b,
+                  L: PNX.L[i], A: PNX.A[i], B: PNX.B[i],
+                  nxBgAlpha: NB.a[i],
+                  deNB,
+                  eyeMidX, eyeMidY, eyeTopY, eyeBotY, eyeSpan,
+                  faceBox: fb,
+                  smoothstep, clamp01,
+                });
+            const weight = typeof allowed === 'number' ? clamp01(allowed) : (allowed ? 1 : 0);
+            if (weight <= 0.005) continue;
+            // Upper crown dome (curved arch above ear/twintail roots): keep 100% solid opaque incl. outer dark crown lineart!
+            const archDx = Math.min(1, Math.abs(x - eyeMidX) / 290);
+            const effCrownY = ho.crownY - ho.crownArch * archDx * archDx;
+            if (y <= effCrownY) {
+              rawHairAlpha[i] = NX.a[i] * weight;
+              continue;
+            }
+            // Below crownY: anchor strictly to real raw_noextra vs raw_nobangs diff pixels (artist-drawn strands!)
+            if (NB.a[i] < 0.25 || deNB > ho.lowerDiffDe) {
+              rawHairAlpha[i] = NX.a[i] * weight;
+            }
+            continue;
+          }
+
           if (cfg.hairMode === 'solid-front') {
+            // ALWAYS verify NX pixel itself is genuinely ear-skin/cuff/outline (never mint-white/cool front hair!)
+            if ((earClean[i] || earZone[i]) && NB.a[i] > 0.35 && deNB < 18 && isEarPixelOrCuff(i, r, g, b, PNX.L[i])) {
+              continue;
+            }
             // Drop NB's warm reddish-brown cheek/chin contour arc right outside exposed face
             if (jawContourZone[i] && y > eyeMidY - 12 && NB.a[i] > 0.25 && deNB <= 20) {
               const isWarmContour = r > g + 6 && r > b + 6 && PNX.L[i] < 78;
               if (isWarmContour) continue;
-            }
-            // Drop real NB ears & attached ear cuffs/outlines when unchanged in NX
-            // (front hair locks genuinely crossing IN FRONT of ears are preserved!)
-            if ((earClean[i] || earZone[i]) && NB.a[i] > 0.35 && deNB < 16) {
-              if (earClean[i] || isEarPixelOrCuff(i, r, g, b, PNX.L[i])) continue;
-            }
-            // Extra guard for outer elf ear rim fading directly adjacent to NB ear interior
-            if (earZone[i] && NB.a[i] > 0.35 && isEarPixelOrCuff(i, NB.r[i], NB.g[i], NB.b[i], PNB.L[i]) && deNB < 22) {
-              if (isEarPixelOrCuff(i, r, g, b, PNX.L[i])) continue;
             }
 
             // Inside faceMask but NOT reachable from exposedFaceMask => solid bangs/highlights! Keep at alpha=1.
@@ -915,6 +959,7 @@ export async function extractTripletLayers({
                   x, y, r, g, b,
                   L: PNX.L[i], A: PNX.A[i], B: PNX.B[i],
                   nxBgAlpha: NB.a[i],
+                  deNB,
                   eyeMidX, eyeMidY, eyeTopY, eyeBotY, eyeSpan,
                   faceBox: fb,
                   smoothstep, clamp01,
@@ -976,7 +1021,56 @@ export async function extractTripletLayers({
 
       // Clean 1px line jitter speckles while preserving fine pointed hair tips & soft feather alpha
       let hairSolidMask = mapMask(N, (i) => rawHairAlpha[i] > 0.04);
-      if (cfg.hairMode !== 'solid-front') {
+      if (cfg.hairMode === 'diff-crown') {
+        // Optionally open 1px lower redraw-wobble threads (e.g. Mutsumi/Sakiko outer back outlines)
+        if (ho.lowerOpenRadius > 0) {
+          const openedLower = open(
+            mapMask(N, (i) => {
+              const x = i % W, y = (i / W) | 0;
+              const archDx = Math.min(1, Math.abs(x - eyeMidX) / 290);
+              return hairSolidMask[i] && y > ho.crownY - ho.crownArch * archDx * archDx;
+            }),
+            W, H, ho.lowerOpenRadius
+          );
+          for (let i = 0; i < N; i++) {
+            const x = i % W, y = (i / W) | 0;
+            const archDx = Math.min(1, Math.abs(x - eyeMidX) / 290);
+            if (y > ho.crownY - ho.crownArch * archDx * archDx && !openedLower[i]) {
+              hairSolidMask[i] = 0;
+            }
+          }
+        }
+        // Close tiny interior gaps inside diff-anchored artist hair strands (e.g., matching-color highlight centers)
+        if (ho.closeRadius > 0) {
+          hairSolidMask = close(hairSolidMask, W, H, ho.closeRadius);
+        }
+        // Never re-grow across exposed face, forehead mark, or genuine NX ear pixels
+        for (let i = 0; i < N; i++) {
+          if (!hairSolidMask[i]) continue;
+          if (NX.a[i] < 0.25 || markImgMask[i] || exposedFaceMask[i] || neutralLoopMask[i]) {
+            hairSolidMask[i] = 0;
+            continue;
+          }
+          const r = NX.r[i], g = NX.g[i], b = NX.b[i];
+          const deNB = NB.a[i] < 0.25 ? 999 : pxDe(PNX, PNB, i, i);
+          if ((earClean[i] || earZone[i]) && NB.a[i] > 0.35 && deNB < 18 && isEarPixelOrCuff(i, r, g, b, PNX.L[i])) {
+            hairSolidMask[i] = 0;
+            continue;
+          }
+          if (hairIncludeFn && !faceMask[i]) {
+            const x = i % W, y = (i / W) | 0;
+            const wCheck = hairIncludeFn({
+              x, y, r, g, b,
+              L: PNX.L[i], A: PNX.A[i], B: PNX.B[i],
+              nxBgAlpha: NB.a[i], deNB,
+              eyeMidX, eyeMidY, eyeTopY, eyeBotY, eyeSpan,
+              faceBox: fb, smoothstep, clamp01,
+            });
+            const weight = typeof wCheck === 'number' ? clamp01(wCheck) : (wCheck ? 1 : 0);
+            if (weight <= 0.04) hairSolidMask[i] = 0;
+          }
+        }
+      } else if (cfg.hairMode !== 'solid-front') {
         hairSolidMask = open(hairSolidMask, W, H, 1);
         const hairNear = dilate(hairSolidMask, W, H, 2);
         hairSolidMask = mapMask(N, (i) => {
@@ -994,10 +1088,10 @@ export async function extractTripletLayers({
           rawHairAlpha[i] = 0;
           continue;
         }
-        // Only fill pinhole alpha when inside faceMask / solid bang core and not suppressed neutral loop/ear
+        // Only fill pinhole alpha when inside solid bang/strand core and not suppressed neutral loop/ear
         if (hairSolidMask[i] && rawHairAlpha[i] <= 0.04) {
           const r = NX.r[i], g = NX.g[i], b = NX.b[i];
-          const inSuppressedEar = (earClean[i] || (earZone[i] && isEarPixelOrCuff(i, r, g, b, PNX.L[i]))) && NB.a[i] > 0.35 && pxDe(PNX, PNB, i, i) < 16;
+          const inSuppressedEar = (earClean[i] || earZone[i]) && isEarPixelOrCuff(i, r, g, b, PNX.L[i]) && NB.a[i] > 0.35 && pxDe(PNX, PNB, i, i) < 18;
           if (NX.a[i] >= 0.25 && !neutralLoopMask[i] && !inSuppressedEar) {
             rawHairAlpha[i] = NX.a[i];
           } else {
