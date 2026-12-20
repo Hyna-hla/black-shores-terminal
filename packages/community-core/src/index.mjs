@@ -25,6 +25,7 @@ export {
   createMiyousheDs2Header,
 } from './adapters/miyoushe-ds.mjs';
 export { createMiyousheAdapter } from './adapters/miyoushe.mjs';
+export { createKurobbsAdapter } from './adapters/kurobbs.mjs';
 export { createAccountStore } from './account-store.mjs';
 export {
   DEFAULT_STAMINA_RULES,

@@ -1,8 +1,10 @@
 import { ADAPTER_MODES, RUN_STATUS } from '../types.mjs';
+import { createKurobbsAdapter } from './kurobbs.mjs';
 import { createMiyousheAdapter } from './miyoushe.mjs';
 
 const DEFAULT_ADAPTER_IMPLS = Object.freeze({
   miyoushe: createMiyousheAdapter(),
+  kurobbs: createKurobbsAdapter(),
 });
 
 function createFallbackMethods(meta) {
