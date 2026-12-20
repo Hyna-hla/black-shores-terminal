@@ -7,12 +7,23 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
 import java.io.ByteArrayInputStream;
-import java.nio.charset.StandardCharsets;
+import java.util.Collections;
 
 /** Hard WebView firewall blocking every non-asset/non-local request in pet views. */
 public class LocalOnlyWebViewClient extends WebViewClient {
     public static boolean isAllowedPetUrl(String url) {
         return PetUrlGuard.isAllowedPetUrl(url);
+    }
+
+    private static WebResourceResponse blockedResponse() {
+        return new WebResourceResponse(
+            "text/plain",
+            "utf-8",
+            403,
+            "Forbidden",
+            Collections.emptyMap(),
+            new ByteArrayInputStream(new byte[0])
+        );
     }
 
     @Override
@@ -30,16 +41,11 @@ public class LocalOnlyWebViewClient extends WebViewClient {
     public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
         Uri uri = request != null ? request.getUrl() : null;
         String url = uri != null ? uri.toString() : null;
-        if (isAllowedPetUrl(url)) {
-            return null;
-        }
-        return new WebResourceResponse(
-            "text/plain",
-            "utf-8",
-            403,
-            "Blocked",
-            null,
-            new ByteArrayInputStream("Blocked by OmniBotPet local-only guard".getBytes(StandardCharsets.UTF_8))
-        );
+        return isAllowedPetUrl(url) ? null : blockedResponse();
+    }
+
+    @Override
+    public WebResourceResponse shouldInterceptRequest(WebView view, String url) {
+        return isAllowedPetUrl(url) ? null : blockedResponse();
     }
 }

@@ -6,7 +6,9 @@
 
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34" />
 
-    <!-- Phase 1 is strictly offline-only; no network permission is declared. -->
+    <!-- INTERNET is restricted to the L3 CommunityHttpBridge allowlist & isolated CommunityAuthActivity.
+         Pet WebViews (MainActivity & FloatingPetService) enforce LocalOnlyWebViewClient (HTTP 403). -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
@@ -26,7 +28,7 @@
         android:label="跨游灵动桌宠"
         android:icon="@mipmap/ic_launcher"
         android:hardwareAccelerated="true"
-        android:allowBackup="true"
+        android:allowBackup="false"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.NoTitleBar">
 
@@ -40,6 +42,12 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name="com.omnibotpet.app.community.CommunityAuthActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.NoTitleBar"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden" />
 
         <service
             android:name=".FloatingPetService"

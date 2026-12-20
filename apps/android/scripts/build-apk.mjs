@@ -322,6 +322,7 @@ function assertSignedApkAlignment(apkPath) {
   let cdOff = buf.readUInt32LE(eocd + 16);
   let sawArsc = false;
   let sawDex = false;
+  let sawCommunityCore = false;
   for (let i = 0; i < total; i++) {
     const flags = buf.readUInt16LE(cdOff + 8);
     const method = buf.readUInt16LE(cdOff + 10);
@@ -341,9 +342,11 @@ function assertSignedApkAlignment(apkPath) {
     }
     if (name === 'resources.arsc') sawArsc = true;
     if (name === 'classes.dex') sawDex = true;
+    if (name === 'assets/vendor/community-core.js') sawCommunityCore = true;
     cdOff += 46 + nameLen + extraLen + commentLen;
   }
   if (!sawArsc || !sawDex) throw new Error('Signed APK missing resources.arsc or classes.dex');
+  if (!sawCommunityCore) throw new Error('Signed APK missing assets/vendor/community-core.js');
 }
 
 stageVoice(appRoot, unpackDir, sdk);

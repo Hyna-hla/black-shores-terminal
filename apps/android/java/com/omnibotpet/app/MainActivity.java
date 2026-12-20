@@ -17,6 +17,7 @@ import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
+import com.omnibotpet.app.community.CommunityEngineHost;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -82,6 +83,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     private WebView webView;
+    private CommunityEngineHost communityHost;
     private SensorManager sensorManager;
     private Sensor accelSensor;
     private boolean gyroEnabled = false;
@@ -118,6 +120,8 @@ public class MainActivity extends Activity implements SensorEventListener {
         webView.setWebChromeClient(new WebChromeClient());
         webView.addJavascriptInterface(new Bridge(), "AndroidPet");
         webView.addJavascriptInterface(new Appearance(), "AndroidAppearance");
+        communityHost = new CommunityEngineHost(this, webView);
+        webView.addJavascriptInterface(communityHost, "OmniCommunityBridge");
 
         setContentView(webView);
         webView.loadUrl("file:///android_asset/index.html");
@@ -220,6 +224,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     @Override
     protected void onDestroy() {
         if (sensorManager != null) sensorManager.unregisterListener(this);
+        if (communityHost != null) { communityHost.shutdown(); communityHost = null; }
         if (webView != null) { webView.destroy(); webView = null; }
         super.onDestroy();
     }

@@ -34,7 +34,7 @@ function findApkSignerJar() {
   return sdk ? path.join(sdk, 'build-tools/35.0.0/lib/apksigner.jar') : null;
 }
 
-test('Android manifest uses com.omnibotpet.app identity and omits INTERNET permission in Phase 1', () => {
+test('Android manifest uses com.omnibotpet.app identity and enforces Phase 2 security contract', () => {
   const manifestPath = path.join(ANDROID_ROOT, 'AndroidManifest.xml');
   assert.ok(fs.existsSync(manifestPath), 'missing apps/android/AndroidManifest.xml');
   const manifest = fs.readFileSync(manifestPath, 'utf8');
@@ -44,7 +44,16 @@ test('Android manifest uses com.omnibotpet.app identity and omits INTERNET permi
   assert.ok(manifest.includes('android:versionName="1.0.0"'), 'manifest must set versionName="1.0.0"');
   assert.ok(manifest.includes('android:minSdkVersion="26"'), 'manifest must set minSdkVersion="26"');
   assert.ok(manifest.includes('android:targetSdkVersion="34"'), 'manifest must set targetSdkVersion="34"');
-  assert.ok(!manifest.includes('android.permission.INTERNET'), 'Phase 1 manifest must omit INTERNET permission');
+  assert.ok(manifest.includes('android.permission.INTERNET'), 'Phase 2 manifest must declare INTERNET for L3 bridge');
+  assert.ok(manifest.includes('android:allowBackup="false"'), 'Phase 2 manifest must disable allowBackup');
+  const authMatch = manifest.match(/<activity[\s\S]*?CommunityAuthActivity[\s\S]*?\/>/);
+  assert.ok(authMatch, 'Phase 2 manifest must register CommunityAuthActivity');
+  assert.ok(authMatch[0].includes('android:exported="false"'), 'CommunityAuthActivity must set exported="false"');
+  const clientJava = fs.readFileSync(
+    path.join(ANDROID_ROOT, 'java', 'com', 'omnibotpet', 'app', 'LocalOnlyWebViewClient.java'),
+    'utf8',
+  );
+  assert.ok(clientJava.includes('403') && clientJava.includes('shouldInterceptRequest'), 'LocalOnlyWebViewClient must enforce 403 firewall');
 });
 
 test('Android web assets load roster.json dynamically and expose 3 primary tabs', () => {
@@ -126,6 +135,7 @@ test('Built OmniBotPet-v1.0.0.apk exists, is 4-byte uncompressed aligned, and pa
 
   let sawArsc = false;
   let sawDex = false;
+  let sawCommunityCore = false;
   let sawRoster = false;
   let sawThumbIndex = false;
   let sawAllAvatars = 0;
@@ -150,6 +160,7 @@ test('Built OmniBotPet-v1.0.0.apk exists, is 4-byte uncompressed aligned, and pa
     }
     if (name === 'resources.arsc') sawArsc = true;
     if (name === 'classes.dex') sawDex = true;
+    if (name === 'assets/vendor/community-core.js') sawCommunityCore = true;
     if (name === 'assets/vendor/roster.json') sawRoster = true;
     if (name === 'assets/vendor/thumbs/index.json') sawThumbIndex = true;
     if (name.startsWith('assets/vendor/avatars/') && name.endsWith('.json')) sawAllAvatars++;
@@ -161,6 +172,7 @@ test('Built OmniBotPet-v1.0.0.apk exists, is 4-byte uncompressed aligned, and pa
   }
   assert.ok(sawArsc, 'APK missing resources.arsc');
   assert.ok(sawDex, 'APK missing classes.dex');
+  assert.ok(sawCommunityCore, 'APK missing assets/vendor/community-core.js');
   assert.ok(sawRoster, 'APK missing assets/vendor/roster.json');
   assert.ok(sawThumbIndex, 'APK missing assets/vendor/thumbs/index.json');
   assert.equal(sawAllAvatars, 23, `APK should bundle all 23 avatar packs, got ${sawAllAvatars}`);
