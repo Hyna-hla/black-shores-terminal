@@ -557,7 +557,7 @@ export async function refineCharacterLayers({
 
       // Hair
       if (hairSrc) {
-        cleanIslands(hairSrc, 140, 0.2);
+        cleanIslands(hairSrc, 140, 0.04);
         if (cfg.styleMode === 'lineless-mochi') {
           unifyHairFinish(hairSrc, cfg.hairOpts || {});
         }

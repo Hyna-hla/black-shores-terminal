@@ -17,17 +17,16 @@ export const BATCH1A_SPECS = {
     hasForeheadMark: true,
     foreheadMarkBounds: { x: 468, y: 425, w: 40, h: 110 },
     hairMode: 'solid-front',
-    hairIncludePredicate: ({ x, y, r, g, b }) => {
-      // Full golden crown + parted bangs down to top of elf ears
-      if (y <= 525) return true;
-      if (y <= 548 && x >= 190 && x <= 775) return true;
-      // Exclude pinkish elf ears & blue teardrop earrings outside cheek locks
-      const isBlueEarring = b > r + 18 && y >= 555 && y <= 705;
-      if (isBlueEarring) return false;
-      // Front cheek-framing golden locks (cleanly separated from outer splayed rear tails & ears)
-      const inLeftLock = x >= 218 && x <= 345 && y <= 845;
-      const inRightLock = x >= 618 && x <= 745 && y <= 845;
-      return inLeftLock || inRightLock;
+    hairIncludePredicate: ({ x, y, r, g, b, smoothstep }) => {
+      // Exclude blue teardrop earrings hanging below elf ears
+      if (b > r + 18 && y >= 555 && y <= 710) return 0;
+      // Full golden crown & parted bangs tapering smoothly above elf ears
+      const crownW = 1 - smoothstep(495, 565, y);
+      // Smoothly follow outer boundary of front cheek-framing golden locks (no bottom chop!)
+      const leftLockW = smoothstep(205, 245, x) * (1 - smoothstep(325, 365, x));
+      const rightLockW = smoothstep(758, 718, x) * (1 - smoothstep(638, 598, x));
+      const lockBandW = smoothstep(475, 535, y) * Math.max(leftLockW, rightLockW);
+      return Math.max(crownW, lockBandW);
     },
     extraOpts: {
       diffDe: 14,
@@ -38,25 +37,25 @@ export const BATCH1A_SPECS = {
       directDiffDe: 14,
     },
     extraSplit: ({ y }) => (y >= 150 && y <= 500 ? 'frontExtra' : null),
-    hairOpts: { diffDe: 14, minCompArea: 120, boostL: 10 },
+    hairOpts: { diffDe: 14, skinDe: 6, minCompArea: 420, boostL: 10 },
   },
 
   iuno: {
     hairMode: 'solid-front',
-    hairIncludePredicate: ({ x, y, r, g, b }) => {
-      // Ahoge at top center
-      if (y < 235) return x >= 390 && x <= 560;
-      // Full cobalt skull crown + bangs + cyan streak (excluding outer twintail loops)
-      const dx = (x - 481) / 292;
-      const dy = (y - 420) / 260;
-      if (y <= 535 && dx * dx + dy * dy <= 1.0) return true;
-      // Exclude rounded ear skin & outer twintails
-      const isEarSkin = r > g + 16 && r > b + 14 && y >= 530 && y <= 670 && (x < 260 || x > 700);
-      if (isEarSkin) return false;
-      // Inner cheek-framing cobalt side strands
-      const inLeftLock = x >= 200 && x <= 355 && y <= 785;
-      const inRightLock = x >= 610 && x <= 765 && y <= 785;
-      return inLeftLock || inRightLock;
+    hairIncludePredicate: ({ x, y, nxBgAlpha, smoothstep }) => {
+      // Full ahoge floating cleanly over background (zero rectangular box crop!)
+      if (y < 330 && nxBgAlpha < 0.25) return 1;
+      // Smooth elliptical cobalt skull crown + bangs + cyan streak
+      const dx = (x - 481) / 288;
+      const dy = (y - 425) / 252;
+      const dist = Math.hypot(dx, dy);
+      const domeW = 1 - smoothstep(0.86, 1.06, dist);
+      // Inner cheek-framing cobalt side locks blended organically from crown (tips end over background!)
+      const leftLockW = smoothstep(192, 232, x) * (1 - smoothstep(335, 375, x));
+      const rightLockW = smoothstep(772, 732, x) * (1 - smoothstep(625, 585, x));
+      const lockFadeY = 1 - smoothstep(755, 815, y);
+      const lockW = smoothstep(430, 500, y) * lockFadeY * Math.max(leftLockW, rightLockW);
+      return Math.max(domeW, lockW);
     },
     extraOpts: {
       hasBackExtra: true,
@@ -71,21 +70,20 @@ export const BATCH1A_SPECS = {
       if (isBlackRibbon) return 'backExtra';
       return 'frontExtra';
     },
-    hairOpts: { diffDe: 14, minCompArea: 120, boostL: 12 },
+    hairOpts: { diffDe: 14, skinDe: 6, minCompArea: 120, boostL: 12 },
   },
 
   mornye: {
     hairMode: 'solid-front',
-    hairIncludePredicate: ({ x, y, r, g, b, L }) => {
-      // Exclude gold triangle earrings & lilac-pink ribbons below ear level
-      if (y > 708) return false;
-      const isGoldOrLilac = y > 625 && (x < 340 || x > 620) && ((r > b + 16 && r > g + 6) || (r > g + 12 && b > g + 12 && L < 88));
-      if (isGoldOrLilac) return false;
-      // Exclude rounded peach ears peeking beside cheeks
-      const isEarSkin = y >= 560 && y <= 685 && (x < 295 || x > 665) && r > g + 8 && r > b + 4;
-      if (isEarSkin) return false;
-      // Full pale lavender-silver bob dome (minus thin outer flyaway loops already keyed)
-      return true;
+    hairIncludePredicate: ({ x, y, r, g, b, L, smoothstep }) => {
+      // Fade gold triangle earrings & lilac-pink ribbons smoothly into back.png
+      const isGoldOrLilac = y > 620 && (x < 345 || x > 615) && ((r > b + 16 && r > g + 6) || (r > g + 12 && b > g + 12 && L < 88));
+      if (isGoldOrLilac) return 0;
+      // Smooth curved fade across outer lower rear bob tails (inner curls stay crisp over background)
+      const outerSide = Math.max(1 - smoothstep(260, 325, x), smoothstep(635, 700, x));
+      const tailFade = 1 - outerSide * smoothstep(635, 725, y);
+      const bottomFade = 1 - smoothstep(705, 760, y);
+      return Math.min(tailFade, bottomFade);
     },
     extraOpts: {
       hasBackExtra: true,
@@ -106,20 +104,21 @@ export const BATCH1A_SPECS = {
 
   sigrika: {
     hairMode: 'solid-front',
-    hairIncludePredicate: ({ x, y, r, g, b, L }) => {
-      // Exclude pointed elf ears (peach-pink, distinct from saturated orange hair)
-      const isElfEar = y >= 515 && y <= 645 && (x < 250 || x > 710) && L > 76 && (r - g) < 38 && Math.abs(g - b) < 24 && r > g + 4;
-      if (isElfEar) return false;
-      // Exclude gold triangle earring & cuff below elf ears
-      const isEarring = y >= 590 && y <= 730 && (x < 228 || x > 725) && (r - b > 35 && g > 140 && r - g < 35);
-      if (isEarring) return false;
-      // Full orange crown + ahoge + bangs above ear tips
-      if (y <= 560) return true;
-      // Left hanging orange lock + right orange side braid + cheek-framing locks (excluding curled outer rear bob tips)
-      const inLeftLock = x >= 210 && x <= 345 && y <= 925;
-      const inRightBraid = x >= 618 && x <= 748 && y <= 950;
-      const inMidSide = y <= 635 && x >= 145 && x <= 815;
-      return inLeftLock || inRightBraid || inMidSide;
+    hairIncludePredicate: ({ x, y, r, g, b, L, smoothstep }) => {
+      // Exclude gold triangle earring, white earring rim, & ear cuffs hanging on/below elf ears
+      const isWarmOrWhiteEarring =
+        y >= 565 && y <= 735 && (x < 236 || x > 720) &&
+        ((r - b > 35 && g > 140 && r - g < 35) || (r > 185 && g > 175 && b > 165 && Math.abs(r - b) < 35) || (L < 68 && (r - g) < 28));
+      if (isWarmOrWhiteEarring) return 0;
+      // Exclude outer elf ear tips/skin rims extending past crown hair (y 540..635; orange hair has r-g > 65, r-b > 110)
+      if (y >= 540 && y <= 635 && (x < 208 || x > 742) && (r - g) < 58 && (r - b) < 88) return 0;
+      // Full orange crown + ahoge + bangs curving smoothly past ears (real NB ear mask removes ear interiors!)
+      const crownW = 1 - smoothstep(520, 600, y);
+      // Natural full left orange lock + right orange side braid (tips finish cleanly over background!)
+      const leftLockW = smoothstep(195, 232, x) * (1 - smoothstep(325, 360, x));
+      const rightBraidW = smoothstep(605, 635, x) * (1 - smoothstep(725, 760, x));
+      const sideSoft = (1 - smoothstep(590, 665, y)) * smoothstep(130, 175, x) * (1 - smoothstep(785, 830, x));
+      return Math.max(crownW, sideSoft, leftLockW, rightBraidW);
     },
     extraOpts: {
       hasBackExtra: true,
@@ -128,26 +127,36 @@ export const BATCH1A_SPECS = {
       minCompArea: 60,
       roi: { x: 50, y: 55, w: 924, h: 720 },
     },
-    extraSplit: ({ x, y, r, g, b, flatL, flatB, chroma }) => {
-      // Keep white headdress & white-gold star outlines strictly on frontExtra
-      if (y < 395 && flatL > 55 && chroma < 14) return 'frontExtra';
-      // Outer dangling purple ribbons & bottom violet/gold tassels
-      const isPurple = b > g + 6 && (r > g - 8 || flatB < -6) && flatL < 80;
-      const isOuterRibbonArea = y > 355 && (x < 250 || x > 750);
+    extraSplit: ({ x, y, r, g, b, flatL, flatA, flatB, chroma }) => {
+      // Strip stray vivid orange hair shards clinging to star ornaments (muted beige-gold gems have r-b <= 55, r-g <= 28)
+      const isOrangeHair = r - b > 75 && r - g > 45;
+      if (isOrangeHair) return null;
+      // Route lower-tip lilac/purple ribbon edge pixels away from frontExtra
+      if (y > 372 && (flatA > 8 || flatB < -12) && (x < 250 || x > 745)) return 'backExtra';
+      // Keep white headdress & 4-point star outlines strictly on frontExtra (before purple ribbon test!)
+      const isStarWhiteOrOutline = y < 380 && flatL > 38 && chroma < 16 && (Math.abs(flatA) < 5 || flatL > 65);
+      if (isStarWhiteOrOutline && y < 350) return 'frontExtra';
+      if (y < 395 && flatL > 62 && chroma < 14) return 'frontExtra';
+      // Route saturated purple ribbons & tiny teal edge tucked under left star strictly to backExtra
+      const isPurple = (flatL < 74 && chroma >= 12 && b > g + 8 && (flatB < -8 || flatA > 4)) && y >= 330;
+      const isTealRibbonEdge = g > r + 12 && b > r + 12 && y > 320 && y < 370 && x < 230;
+      if ((isPurple || isTealRibbonEdge) && (x < 280 || x > 730)) return 'backExtra';
+      const isOuterRibbonArea = y > 365 && (x < 250 || x > 750);
       if (isOuterRibbonArea && (isPurple || y > 410)) return 'backExtra';
-      if (isPurple && y > 345 && (x < 275 || x > 735)) return 'backExtra';
-      if (y <= 430) return 'frontExtra';
+      if (y <= 415) return 'frontExtra';
       return null;
     },
-    hairOpts: { diffDe: 14, minCompArea: 120, boostL: 10 },
+    hairOpts: { diffDe: 14, skinDe: 6, minCompArea: 420, boostL: 10 },
   },
 
   hutao: {
     hairMode: 'solid-front',
-    hairIncludePredicate: ({ x, y }) => {
-      // Full dark-brown crown + bangs + cheek wings; lower crimson twintails stay cleanly on back.png
-      if (y <= 672) return true;
-      return y <= 696 && x >= 230 && x <= 730;
+    hairIncludePredicate: ({ x, y, smoothstep }) => {
+      // Smooth curved fade into lower crimson twintails (deeper at inner cheek curls, zero flat horizontal cut!)
+      const dxNorm = Math.min(1, Math.abs(x - 480) / 330);
+      const yFadeStart = 640 - 38 * dxNorm * dxNorm;
+      const yFadeEnd = 716 - 38 * dxNorm * dxNorm;
+      return 1 - smoothstep(yFadeStart, yFadeEnd, y);
     },
     extraOpts: {
       diffDe: 12,
@@ -158,25 +167,22 @@ export const BATCH1A_SPECS = {
       directDiffDe: 12,
     },
     extraSplit: ({ y }) => (y <= 700 ? 'frontExtra' : null),
-    hairOpts: { diffDe: 14, minCompArea: 120, boostL: 8 },
+    hairOpts: { diffDe: 14, skinDe: 6, minCompArea: 120, boostL: 8 },
   },
 
   si: {
     hairMode: 'solid-front',
-    hairIncludePredicate: ({ x, y, r, g, b, L }) => {
-      // Full pale mint-white crown + bangs (with black bang streak!) above elf ears
-      if (y <= 512) return true;
-      // Exclude pinkish elf ears & low twin side buns outside cheek locks
-      const isElfEar = y >= 512 && y <= 650 && (x < 255 || x > 705) && r > g + 8 && r > b + 6;
-      if (isElfEar) return false;
-      // Exclude yellow-gold / dark black talisman ornaments hanging off ears
-      const isTalisman = y >= 520 && (x < 218 || x > 742) && (L < 55 || (r > b + 35 && g > b + 30));
-      if (isTalisman) return false;
-      // Long pointed pale mint-white cheek-framing front locks
-      const inLeftLock = x >= 198 && x <= 355 && y <= 940;
-      const inRightLock = x >= 605 && x <= 765 && y <= 940;
-      const inUpperTemple = y <= 558 && x >= 148 && x <= 812;
-      return inLeftLock || inRightLock || inUpperTemple;
+    hairIncludePredicate: ({ x, y, r, g, b, L, smoothstep }) => {
+      // Exclude black-gold talismans hanging below elf ears
+      const isTalisman = y >= 520 && (x < 222 || x > 738) && (L < 55 || (r > b + 35 && g > b + 30));
+      if (isTalisman) return 0;
+      // Full pale mint-white crown + bangs (with black bang streak!) fading smoothly above low twin side buns
+      const crownW = 1 - smoothstep(485, 565, y);
+      // Long pointed pale mint-white cheek-framing locks extending naturally all the way to tips over background
+      const leftLockW = smoothstep(182, 224, x) * (1 - smoothstep(340, 380, x));
+      const rightLockW = smoothstep(778, 736, x) * (1 - smoothstep(620, 580, x));
+      const lockBandW = smoothstep(455, 520, y) * Math.max(leftLockW, rightLockW);
+      return Math.max(crownW, lockBandW);
     },
     extraOpts: {
       diffDe: 12,
@@ -187,21 +193,20 @@ export const BATCH1A_SPECS = {
       directDiffDe: 13,
     },
     extraSplit: ({ y }) => (y < 410 ? 'frontExtra' : null),
-    hairOpts: { diffDe: 4.8, skinDe: 3.5, minCompArea: 120, boostL: 4, sheenBack: false },
+    hairOpts: { diffDe: 4.8, skinDe: 3.5, minCompArea: 420, boostL: 4, sheenBack: false },
   },
 
   sakiko: {
     hairMode: 'solid-front',
-    hairIncludePredicate: ({ x, y, r, g, b }) => {
-      // Ice-blue crown + bangs above twintail tie points
-      if (y <= 465) return true;
-      // Exclude outer braided twintails beyond cheek-framing wavy locks
-      const isEarSkin = y >= 520 && y <= 670 && (x < 270 || x > 695) && r > g + 10 && r > b + 8;
-      if (isEarSkin) return false;
-      // Taper cleanly past the temple braids (465..600) down to the full wavy cheek locks (600..960)
-      if (y <= 600) return x >= 196 && x <= 764;
-      if (y <= 690) return x >= 180 && x <= 780;
-      return x >= 150 && x <= 810 && y <= 965;
+    hairIncludePredicate: ({ x, y, smoothstep }) => {
+      // Full ice-blue crown + bangs above twintail tie points
+      const crownW = 1 - smoothstep(435, 505, y);
+      // Smooth diagonal-curved outer envelope hugging inner wavy cheek locks (zero vertical notches, no bottom chop!)
+      const t = Math.min(1, Math.max(0, (y - 470) / 300));
+      const outerEdgeL = 205 - 75 * t;
+      const outerEdgeR = 755 + 75 * t;
+      const lockW = smoothstep(outerEdgeL - 22, outerEdgeL + 22, x) * (1 - smoothstep(outerEdgeR - 22, outerEdgeR + 22, x));
+      return Math.max(crownW, lockW);
     },
     extraOpts: {
       diffDe: 13,
@@ -215,20 +220,19 @@ export const BATCH1A_SPECS = {
       if (y >= 365 && y <= 695 && (x < 260 || x > 700)) return 'frontExtra';
       return null;
     },
-    hairOpts: { diffDe: 14, minCompArea: 120, boostL: 10 },
+    hairOpts: { diffDe: 14, skinDe: 6, minCompArea: 120, boostL: 10 },
   },
 
   mutsumi: {
     hairMode: 'solid-front',
-    hairIncludePredicate: ({ x, y, r, g, b }) => {
-      // Pale mint-green crown + airy bangs above ear tops
-      if (y <= 525) return true;
-      // Exclude rounded peach ears peeking beside cheeks
-      const isEarSkin = y >= 525 && y <= 675 && (x < 275 || x > 685) && r > g + 8 && r > b + 6;
-      if (isEarSkin) return false;
-      // Taper inside outer back hair tails to keep clean cheek-framing front strands
-      if (y <= 610) return x >= 190 && x <= 740;
-      return x >= 210 && x <= 730 && y <= 925;
+    hairIncludePredicate: ({ x, y, smoothstep }) => {
+      // Full pale mint-green crown + airy bangs tapering smoothly into cheek-framing locks (zero stairsteps, no bottom chop!)
+      const crownW = 1 - smoothstep(490, 565, y);
+      const t = Math.min(1, Math.max(0, (y - 520) / 280));
+      const outerEdgeL = 192 + 24 * t;
+      const outerEdgeR = 748 - 18 * t;
+      const innerLockW = smoothstep(outerEdgeL - 24, outerEdgeL + 24, x) * (1 - smoothstep(outerEdgeR - 24, outerEdgeR + 24, x));
+      return Math.max(crownW, innerLockW);
     },
     extraOpts: {
       diffDe: 11,

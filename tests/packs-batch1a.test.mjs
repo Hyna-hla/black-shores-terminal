@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { getCharacter, resolvePackPath } from '@omni-bot-pet/roster';
 import { withHeadlessPage } from '../tools/lib/chrome-cdp.mjs';
@@ -33,6 +34,136 @@ const EXTREME_POSES = [
 function isValidDataUrl(val) {
   return typeof val === 'string' && /^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+/=]+$/.test(val);
 }
+
+function decodeRgbaPng(buf) {
+  let pos = 8;
+  let width = 0, height = 0, bitDepth = 0, colorType = 0;
+  const idat = [];
+  while (pos < buf.length) {
+    const len = buf.readUInt32BE(pos);
+    const type = buf.toString('ascii', pos + 4, pos + 8);
+    const data = buf.subarray(pos + 8, pos + 8 + len);
+    pos += 12 + len;
+    if (type === 'IHDR') {
+      width = data.readUInt32BE(0);
+      height = data.readUInt32BE(4);
+      bitDepth = data[8];
+      colorType = data[9];
+    } else if (type === 'IDAT') {
+      idat.push(data);
+    } else if (type === 'IEND') {
+      break;
+    }
+  }
+  assert.equal(bitDepth, 8);
+  assert.equal(colorType, 6);
+  const inflated = zlib.inflateSync(Buffer.concat(idat));
+  const stride = width * 4;
+  const out = new Uint8Array(height * stride);
+  const paeth = (a, b, c) => {
+    const p = a + b - c;
+    const pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c);
+    return pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
+  };
+  let inPos = 0;
+  for (let y = 0; y < height; y++) {
+    const f = inflated[inPos++];
+    const row = y * stride;
+    for (let x = 0; x < stride; x++) {
+      const v = inflated[inPos++];
+      const a = x >= 4 ? out[row + x - 4] : 0;
+      const b = y > 0 ? out[row - stride + x] : 0;
+      const c = x >= 4 && y > 0 ? out[row - stride + x - 4] : 0;
+      out[row + x] = f === 0 ? v : f === 1 ? (v + a) & 255 : f === 2 ? (v + b) & 255 : f === 3 ? (v + ((a + b) >> 1)) & 255 : (v + paeth(a, b, c)) & 255;
+    }
+  }
+  return { width, height, data: out };
+}
+
+function countEnclosedTransparentPinholes(img, roi) {
+  const { width: w, height: h, data } = img;
+  const n = w * h;
+  const outside = new Uint8Array(n);
+  const q = new Int32Array(n);
+  let qh = 0, qt = 0;
+  const push = (i) => {
+    if (!outside[i] && data[i * 4 + 3] < 200) {
+      outside[i] = 1;
+      q[qt++] = i;
+    }
+  };
+  for (let x = 0; x < w; x++) { push(x); push((h - 1) * w + x); }
+  for (let y = 1; y < h - 1; y++) { push(y * w); push(y * w + w - 1); }
+  while (qh < qt) {
+    const p = q[qh++];
+    const px = p % w;
+    if (px > 0) push(p - 1);
+    if (px < w - 1) push(p + 1);
+    if (p >= w) push(p - w);
+    if (p < n - w) push(p + w);
+  }
+  let pinholes = 0;
+  const x0 = roi ? roi.x0 : 0, x1 = roi ? roi.x1 : w - 1;
+  const y0 = roi ? roi.y0 : 0, y1 = roi ? roi.y1 : h - 1;
+  for (let y = y0; y <= y1; y++) {
+    for (let x = x0; x <= x1; x++) {
+      const i = y * w + x;
+      if (data[i * 4 + 3] < 200 && !outside[i]) pinholes++;
+    }
+  }
+  return pinholes;
+}
+
+test('batch1a refined layers have zero bang pinholes, no duplicated Sigrika ears, and no orange shards on Sigrika frontExtra', () => {
+  const workRoot = path.join(REPO_ROOT, 'tools', 'character-pipeline', 'work');
+
+  // 1. Zero enclosed transparent pinholes inside solid upper bang cores across all 8 hair.png layers
+  for (const id of BATCH1A_IDS) {
+    const hair = decodeRgbaPng(fs.readFileSync(path.join(workRoot, id, 'hair.png')));
+    const pinholes = countEnclosedTransparentPinholes(hair, { x0: 250, x1: 770, y0: 260, y1: 490 });
+    assert.equal(pinholes, 0, `${id}/hair.png: expected 0 enclosed transparent pinholes in bangs, found ${pinholes}`);
+  }
+
+  // Exact review regression boxes for Cartethyia golden highlights & Si pale mint-white bangs
+  const cartHair = decodeRgbaPng(fs.readFileSync(path.join(workRoot, 'cartethyia', 'hair.png')));
+  for (const box of [{ x0: 330, x1: 420, y0: 390, y1: 460 }, { x0: 550, x1: 640, y0: 390, y1: 460 }]) {
+    let transp = 0;
+    for (let y = box.y0; y <= box.y1; y++) {
+      for (let x = box.x0; x <= box.x1; x++) {
+        if (cartHair.data[(y * cartHair.width + x) * 4 + 3] < 245) transp++;
+      }
+    }
+    assert.equal(transp, 0, `cartethyia/hair.png bang highlight box ${JSON.stringify(box)} had ${transp} transparent pixels`);
+  }
+
+  const siHair = decodeRgbaPng(fs.readFileSync(path.join(workRoot, 'si', 'hair.png')));
+  const siPinholes = countEnclosedTransparentPinholes(siHair, { x0: 340, x1: 660, y0: 370, y1: 490 });
+  assert.equal(siPinholes, 0, `si/hair.png bangs had ${siPinholes} enclosed pinhole pixels`);
+
+  // 2. Sigrika hair.png must not duplicate elf ear skin interiors
+  const sigHair = decodeRgbaPng(fs.readFileSync(path.join(workRoot, 'sigrika', 'hair.png')));
+  for (const earBox of [{ x0: 145, x1: 215, y0: 570, y1: 615 }, { x0: 745, x1: 810, y0: 570, y1: 615 }]) {
+    let dupEarPx = 0;
+    for (let y = earBox.y0; y <= earBox.y1; y++) {
+      for (let x = earBox.x0; x <= earBox.x1; x++) {
+        const k = (y * sigHair.width + x) * 4;
+        const r = sigHair.data[k], g = sigHair.data[k + 1], b = sigHair.data[k + 2], a = sigHair.data[k + 3];
+        if (a > 128 && r > g + 5 && r > b + 4 && (r - g) < 48 && r > 180) dupEarPx++;
+      }
+    }
+    assert.equal(dupEarPx, 0, `sigrika/hair.png ear box ${JSON.stringify(earBox)} still had ${dupEarPx} duplicated ear skin pixels`);
+  }
+
+  // 3. Sigrika frontExtra.png must not carry stray vivid orange hair shards
+  const sigFE = decodeRgbaPng(fs.readFileSync(path.join(workRoot, 'sigrika', 'frontExtra.png')));
+  let orangeShards = 0;
+  for (let i = 0; i < sigFE.width * sigFE.height; i++) {
+    const k = i * 4;
+    const r = sigFE.data[k], g = sigFE.data[k + 1], b = sigFE.data[k + 2], a = sigFE.data[k + 3];
+    if (a > 128 && r - b > 80 && r - g > 48) orangeShards++;
+  }
+  assert.equal(orangeShards, 0, `sigrika/frontExtra.png still had ${orangeShards} vivid orange hair shard pixels`);
+});
 
 test('batch1a packs exist with valid v2 schema, wuwa eyes, required data URL layers, and non-empty QA PNGs', () => {
   for (const id of BATCH1A_IDS) {

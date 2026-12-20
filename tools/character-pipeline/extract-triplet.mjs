@@ -725,15 +725,149 @@ export async function extractTripletLayers({
         }
       }
 
-      // ── Step F: Build raw hair.png (solid-front anatomical silhouette or diff mode) ──
+      // ── Step F: Build raw hair.png (zero pinholes, real NB ear subtraction, smooth alpha feather) ──
       const ho = cfg.hairOpts;
-      const rawHairMask = new Uint8Array(N);
+      const rawHairAlpha = new Float32Array(N);
       const nxBg = NX.bg || flatBgInfo.bg;
-      const nxLoopTol = Math.max(NX.tol || flatBgInfo.tol, 18);
-      // Expanded jaw mask prevents NB's reddish-brown cheek/chin contour ring from leaking into solid-front hair
-      const jawContourZone = dilate(faceMask, W, H, 6);
+      // Only suppress genuine neutral backdrop loops (strict #888888 match, never hair shadow lines!)
+      const isNeutralLoopPx = (r, g, b) => {
+        const bgDist = Math.hypot(r - nxBg[0], g - nxBg[1], b - nxBg[2]);
+        const rgbRange = Math.max(r, g, b) - Math.min(r, g, b);
+        return bgDist <= 9 && rgbRange < 6;
+      };
+      const rawNeutralLoop = new Uint8Array(N);
+      for (let i = 0; i < N; i++) {
+        if (NX.a[i] >= 0.25 && isNeutralLoopPx(NX.r[i], NX.g[i], NX.b[i])) {
+          rawNeutralLoop[i] = 1;
+        }
+      }
+      const neutralLoopMask = (() => {
+        const { lab: nlb, comps: nc } = label(rawNeutralLoop, W, H);
+        const keep = new Set(nc.filter((c) => c.area >= 40).map((c) => c.id));
+        if (!keep.size) return new Uint8Array(N);
+        return mapMask(N, (i) => keep.has(nlb[i]));
+      })();
 
-      // Compute crown dome line from top of face oval (forehead top -> hair crown top)
+      // F1. Build exposedFaceMask by flood-filling from lower bare face + eyes INSIDE faceMask.
+      // Because dark bang outlines seal off the forehead highlights, bright pale hair highlights
+      // inside bangs (e.g. Cartethyia golden highlights, Si mint-white bangs) stay 100% opaque,
+      // and raw_nobangs's forehead hairline arc never punches a 1px cut across bangs!
+      const isEyeZoneAt = (x, y) =>
+        Boolean(
+          eyesInfo &&
+          Math.abs(y - eyeMidY) < (eyeBotY - eyeTopY) * 0.72 &&
+          (Math.abs(x - eyesInfo.left.cx) < (eyesInfo.left.x1 - eyesInfo.left.x0) * 0.78 ||
+            Math.abs(x - eyesInfo.right.cx) < (eyesInfo.right.x1 - eyesInfo.right.x0) * 0.78)
+        );
+
+      const isFacePassable = (i) => {
+        if (!faceMask[i]) return false;
+        const x = i % W, y = (i / W) | 0;
+        if (markImgMask[i]) return true;
+        if (NX.a[i] < 0.25) return true;
+        const deNB = NB.a[i] < 0.25 ? 999 : pxDe(PNX, PNB, i, i);
+        if (isEyeZoneAt(x, y) && deNB < 26) return true;
+        if (deNB <= ho.diffDe) return true;
+        // Allow warm exposed skin pixels closely matching NB even with minor blush shading variation
+        const r = NX.r[i], g = NX.g[i], b = NX.b[i];
+        const isWarmSkin = r > g + 6 && r > b + 8 && PNX.L[i] > 84;
+        if (isWarmSkin && dE(PNX, i, sampledSkinLab) < ho.skinDe && deNB < 22) return true;
+        return false;
+      };
+
+      const exposedFaceMask = new Uint8Array(N);
+      {
+        const fq = new Int32Array(N);
+        let qh = 0, qt = 0;
+        const seedAt = (sx, sy, rad) => {
+          for (let dy = -rad; dy <= rad; dy++) {
+            for (let dx = -rad; dx <= rad; dx++) {
+              const x = Math.round(sx + dx), y = Math.round(sy + dy);
+              if (x < 0 || y < 0 || x >= W || y >= H) continue;
+              const i = y * W + x;
+              if (!exposedFaceMask[i] && faceMask[i] && isFacePassable(i)) {
+                exposedFaceMask[i] = 1;
+                fq[qt++] = i;
+              }
+            }
+          }
+        };
+        // Seed strictly from lower plump face (below bangs) + eye centers
+        seedAt(eyeMidX, eyeBotY + 34, 18);
+        seedAt(eyeMidX, Math.min(fb.y1 - 24, eyeBotY + 70), 16);
+        seedAt(eyeMidX, eyeMidY + 8, 12);
+        if (eyesInfo) {
+          seedAt(eyesInfo.left.cx, eyesInfo.left.cy, 8);
+          seedAt(eyesInfo.right.cx, eyesInfo.right.cy, 8);
+        }
+        // Also seed any lower cheek skin directly adjacent to eye bottoms
+        for (let y = Math.round(eyeBotY - 12); y <= Math.min(fb.y1 - 12, Math.round(eyeBotY + 60)); y++) {
+          for (let x = fb.x0 + 20; x <= fb.x1 - 20; x += 4) {
+            const i = y * W + x;
+            if (!exposedFaceMask[i] && faceMask[i] && isFacePassable(i)) {
+              const deNB = NB.a[i] < 0.25 ? 999 : pxDe(PNX, PNB, i, i);
+              if (deNB <= Math.max(ho.diffDe, 10)) {
+                exposedFaceMask[i] = 1;
+                fq[qt++] = i;
+              }
+            }
+          }
+        }
+        while (qh < qt) {
+          const p = fq[qh++];
+          const px = p % W;
+          if (px > 0 && !exposedFaceMask[p - 1] && isFacePassable(p - 1)) { exposedFaceMask[p - 1] = 1; fq[qt++] = p - 1; }
+          if (px < W - 1 && !exposedFaceMask[p + 1] && isFacePassable(p + 1)) { exposedFaceMask[p + 1] = 1; fq[qt++] = p + 1; }
+          if (p >= W && !exposedFaceMask[p - W] && isFacePassable(p - W)) { exposedFaceMask[p - W] = 1; fq[qt++] = p - W; }
+          if (p < N - W && !exposedFaceMask[p + W] && isFacePassable(p + W)) { exposedFaceMask[p + W] = 1; fq[qt++] = p + W; }
+        }
+      }
+
+      // Expand exposed face mask into NB's adjacent warm cheek/chin contour arc (strips whiskers)
+      const jawContourZone = dilate(exposedFaceMask, W, H, 8);
+      // Also expand exposedFaceMask 1px into bare anti-aliased edge pixels touching bangs? No, keep hair outlines crisp!
+
+      // F2. Detect real ear + attached cuff/earring geometry directly from raw_nobangs.png
+      // outside faceMask, so ears/cuffs already living on back.png are never duplicated in hair.png.
+      const earSeed = new Uint8Array(N);
+      const earBandY0 = Math.max(0, Math.round(eyeTopY - 45));
+      const earBandY1 = Math.min(H, Math.round(eyeBotY + 125));
+      for (let y = earBandY0; y < earBandY1; y++) {
+        for (let x = 0; x < W; x++) {
+          const i = y * W + x;
+          if (faceMask[i] || NB.a[i] < 0.5) continue;
+          const isOuterSide = x < fb.x0 + 36 || x > fb.x1 - 36;
+          if (!isOuterSide) continue;
+          const r = NB.r[i], g = NB.g[i], b = NB.b[i];
+          const deSkin = dE(PNB, i, sampledSkinLab);
+          const isEarSkin = deSkin < 28 && PNB.L[i] > 72 && r > g + 5 && r > b + 4 && (r - g) < 48;
+          if (isEarSkin) earSeed[i] = 1;
+        }
+      }
+      // Keep substantial ear components (filter tiny hair highlight flecks)
+      const earClean = (() => {
+        const { lab: elb0, comps: ec0 } = label(open(earSeed, W, H, 2), W, H);
+        const keep = new Set(ec0.filter((c) => c.area >= 120).map((c) => c.id));
+        if (!keep.size) return new Uint8Array(N);
+        return mapMask(N, (i) => keep.has(elb0[i]));
+      })();
+      // Dilate narrowly (4px) strictly to cover the ear's dark contour outline + embedded gold ear cuffs
+      // without biting C-shaped arcs into adjacent side hair locks!
+      const earZone = dilate(earClean, W, H, 4);
+      const isEarPixelOrCuff = (i, r, g, b, Lval) => {
+        // Warm pinkish ear skin (matches NB sampled skin tone)
+        if (r > g + 5 && r > b + 4 && (r - g) < 48 && Lval > 68) return true;
+        // Neutral/dark ear outline stroke (never saturated blonde/blue/orange/mint hair!)
+        const rgbRange = Math.max(r, g, b) - Math.min(r, g, b);
+        if (Lval < 62 && rgbRange < 46) return true;
+        // Gold/white metallic ear cuff sitting strictly inside earZone
+        if (r > b + 20 && g > b + 12 && (r - g) < 38 && Lval > 58) return true;
+        // Neutral gray-white earring edge inside earZone
+        if (rgbRange < 22 && Lval > 55) return true;
+        return false;
+      };
+
+      // Compute crown dome line for legacy diff mode
       const faceTopY = fb.y0;
       const crownFloorY = Math.round(faceTopY + Math.min(60, fb.h * 0.14) + ho.crownExtraPad);
 
@@ -744,47 +878,49 @@ export async function extractTripletLayers({
           // Exclude Cartethyia forehead mark pixels strictly so mark stays on face layer only
           if (markImgMask[i]) continue;
 
-          // Suppress enclosed neutral backdrop loops (e.g. #888888 gaps inside flyaway hair strands)
+          // Suppress only substantial enclosed neutral backdrop loops (never 1-2px hair shadow strokes!)
           const r = NX.r[i], g = NX.g[i], b = NX.b[i];
-          const bgDist = Math.hypot(r - nxBg[0], g - nxBg[1], b - nxBg[2]);
-          const rgbRange = Math.max(r, g, b) - Math.min(r, g, b);
-          if (bgDist <= nxLoopTol && rgbRange < 14) continue;
+          if (neutralLoopMask[i]) continue;
+
+          // Exclude exposed bare face/eyes/blush (contiguous with face center!)
+          if (exposedFaceMask[i]) continue;
 
           const deNB = NB.a[i] < 0.25 ? 999 : pxDe(PNX, PNB, i, i);
 
-          // Exclude bare unchanged skin/eyes/blush on face
-          if (faceMask[i]) {
-            const isEyeZone =
-              eyesInfo &&
-              Math.abs(y - eyeMidY) < (eyeBotY - eyeTopY) * 0.72 &&
-              (Math.abs(x - eyesInfo.left.cx) < (eyesInfo.left.x1 - eyesInfo.left.x0) * 0.75 ||
-                Math.abs(x - eyesInfo.right.cx) < (eyesInfo.right.x1 - eyesInfo.right.x0) * 0.75);
-            if (isEyeZone && dE(PNX, i, sampledSkinLab) > 18) {
-              if (deNB < 22) continue;
-            }
-            if (deNB <= ho.diffDe) continue;
-            if (dE(PNX, i, sampledSkinLab) < ho.skinDe) continue;
-            // In solid-front mode, any genuine front-hair pixel crossing faceMask (even pale lavender/mint!) is kept
-            if (cfg.hairMode === 'solid-front') {
-              rawHairMask[i] = 1;
-              continue;
-            }
-          }
-
           if (cfg.hairMode === 'solid-front') {
-            // Drop NB's dark reddish-brown cheek/chin contour arc right outside faceMask
-            if (jawContourZone[i] && y > eyeMidY - 20 && NB.a[i] > 0.25 && deNB <= 18) {
+            // Drop NB's warm reddish-brown cheek/chin contour arc right outside exposed face
+            if (jawContourZone[i] && y > eyeMidY - 12 && NB.a[i] > 0.25 && deNB <= 20) {
               const isWarmContour = r > g + 6 && r > b + 6 && PNX.L[i] < 78;
               if (isWarmContour) continue;
             }
-            if (!hairIncludeFn || hairIncludeFn({
-              x, y, r, g, b,
-              L: PNX.L[i], A: PNX.A[i], B: PNX.B[i],
-              eyeMidX, eyeMidY, eyeTopY, eyeBotY, eyeSpan,
-              faceBox: fb,
-            })) {
-              rawHairMask[i] = 1;
+            // Drop real NB ears & attached ear cuffs/outlines when unchanged in NX
+            // (front hair locks genuinely crossing IN FRONT of ears are preserved!)
+            if ((earClean[i] || earZone[i]) && NB.a[i] > 0.35 && deNB < 16) {
+              if (earClean[i] || isEarPixelOrCuff(i, r, g, b, PNX.L[i])) continue;
             }
+            // Extra guard for outer elf ear rim fading directly adjacent to NB ear interior
+            if (earZone[i] && NB.a[i] > 0.35 && isEarPixelOrCuff(i, NB.r[i], NB.g[i], NB.b[i], PNB.L[i]) && deNB < 22) {
+              if (isEarPixelOrCuff(i, r, g, b, PNX.L[i])) continue;
+            }
+
+            // Inside faceMask but NOT reachable from exposedFaceMask => solid bangs/highlights! Keep at alpha=1.
+            if (faceMask[i]) {
+              rawHairAlpha[i] = NX.a[i];
+              continue;
+            }
+
+            const wVal = !hairIncludeFn
+              ? 1
+              : hairIncludeFn({
+                  x, y, r, g, b,
+                  L: PNX.L[i], A: PNX.A[i], B: PNX.B[i],
+                  nxBgAlpha: NB.a[i],
+                  eyeMidX, eyeMidY, eyeTopY, eyeBotY, eyeSpan,
+                  faceBox: fb,
+                  smoothstep, clamp01,
+                });
+            const weight = typeof wVal === 'number' ? clamp01(wVal) : (wVal ? 1 : 0);
+            if (weight > 0.005) rawHairAlpha[i] = NX.a[i] * weight;
             continue;
           }
 
@@ -798,33 +934,33 @@ export async function extractTripletLayers({
           ) {
             const dxFromCenter = Math.abs(x - eyeMidX);
             if (y < faceTopY + 18 && dxFromCenter < (fb.w * 0.62)) {
-              rawHairMask[i] = 1;
+              rawHairAlpha[i] = NX.a[i];
               continue;
             }
             if (y >= faceTopY - 2 && y <= crownFloorY && !faceMask[i] && dxFromCenter < fb.w * 0.54) {
-              rawHairMask[i] = 1;
+              rawHairAlpha[i] = NX.a[i];
               continue;
             }
           }
 
           if (NB.a[i] < 0.25) {
-            rawHairMask[i] = 1;
+            rawHairAlpha[i] = NX.a[i];
             continue;
           }
 
           const chDiff = localMinDeFgOnly(PNX, PNB, NB, x, y, ho.chamferRadius);
           if (chDiff > ho.diffDe) {
-            rawHairMask[i] = 1;
+            rawHairAlpha[i] = NX.a[i];
           }
         }
       }
 
-      // Apply optional per-character exclusion predicate on rawHairMask (e.g., excluding Cartethyia eyebrows)
+      // Apply optional per-character exclusion predicate on rawHairAlpha
       if (hairExcludeFn) {
         for (let y = 0; y < H; y++) {
           for (let x = 0; x < W; x++) {
             const i = y * W + x;
-            if (!rawHairMask[i]) continue;
+            if (rawHairAlpha[i] <= 0.005) continue;
             if (hairExcludeFn({
               x, y,
               r: NX.r[i], g: NX.g[i], b: NX.b[i],
@@ -832,37 +968,52 @@ export async function extractTripletLayers({
               eyeMidX, eyeMidY, eyeTopY, eyeBotY, eyeSpan,
               faceBox: fb,
             })) {
-              rawHairMask[i] = 0;
+              rawHairAlpha[i] = 0;
             }
           }
         }
       }
 
-      // Clean 1px line jitter speckles while preserving fine pointed hair tips
-      let cleanHairMask = cfg.hairMode === 'solid-front' ? rawHairMask : open(rawHairMask, W, H, 1);
-      // Recover genuine AA hair tip pixels touching clean core
+      // Clean 1px line jitter speckles while preserving fine pointed hair tips & soft feather alpha
+      let hairSolidMask = mapMask(N, (i) => rawHairAlpha[i] > 0.04);
       if (cfg.hairMode !== 'solid-front') {
-        const hairNear = dilate(cleanHairMask, W, H, 2);
-        cleanHairMask = mapMask(N, (i) => {
-          if (cleanHairMask[i]) return true;
-          if (!hairNear[i] || NX.a[i] < 0.2 || markImgMask[i]) return false;
+        hairSolidMask = open(hairSolidMask, W, H, 1);
+        const hairNear = dilate(hairSolidMask, W, H, 2);
+        hairSolidMask = mapMask(N, (i) => {
+          if (hairSolidMask[i]) return true;
+          if (!hairNear[i] || NX.a[i] < 0.2 || markImgMask[i] || exposedFaceMask[i]) return false;
           if (NB.a[i] < 0.25) return true;
-          if (faceMask[i]) return dE(PNX, i, sampledSkinLab) > 12 && pxDe(PNX, PNB, i, i) > ho.diffDe * 0.7;
           return pxDe(PNX, PNB, i, i) > ho.diffDe * 0.85;
         });
-        cleanHairMask = fillHoles(cleanHairMask, W, H);
       }
-      // Never re-fill Cartethyia forehead mark or face bare eyes!
+      // Fill any tiny enclosed transparent pinholes strictly inside solid bangs/hair cores
+      hairSolidMask = fillHoles(hairSolidMask, W, H);
       for (let i = 0; i < N; i++) {
-        if (markImgMask[i]) cleanHairMask[i] = 0;
+        if (markImgMask[i] || exposedFaceMask[i]) {
+          hairSolidMask[i] = 0;
+          rawHairAlpha[i] = 0;
+          continue;
+        }
+        // Only fill pinhole alpha when inside faceMask / solid bang core and not suppressed neutral loop/ear
+        if (hairSolidMask[i] && rawHairAlpha[i] <= 0.04) {
+          const r = NX.r[i], g = NX.g[i], b = NX.b[i];
+          const inSuppressedEar = (earClean[i] || (earZone[i] && isEarPixelOrCuff(i, r, g, b, PNX.L[i]))) && NB.a[i] > 0.35 && pxDe(PNX, PNB, i, i) < 16;
+          if (NX.a[i] >= 0.25 && !neutralLoopMask[i] && !inSuppressedEar) {
+            rawHairAlpha[i] = NX.a[i];
+          } else {
+            hairSolidMask[i] = 0;
+          }
+        }
       }
 
-      const { lab: hlb, comps: hcomps } = label(cleanHairMask, W, H);
+      const { lab: hlb, comps: hcomps } = label(hairSolidMask, W, H);
       const keepHairIds = new Set(hcomps.filter((c) => c.area >= ho.minCompArea).map((c) => c.id));
       const hairImg = blankImg();
       for (let i = 0; i < N; i++) {
         if (!keepHairIds.has(hlb[i])) continue;
-        copyPx(hairImg, NX, i, NX.a[i]);
+        const aVal = rawHairAlpha[i];
+        if (aVal <= 0.005) continue;
+        copyPx(hairImg, NX, i, aVal);
       }
 
       const outputs = {
