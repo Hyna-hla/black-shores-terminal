@@ -219,6 +219,60 @@ test('header injection, flexible credential shapes, missing vault NEEDS_LOGIN, a
   const incompleteRes = await adapter.loginByQrOrWebView(incompleteBridge, account);
   assert.equal(incompleteRes.status, RUN_STATUS.NEEDS_LOGIN);
 
+  // 2c) Empty capture on existing vaulted account must NOT call vault.set or wipe cookies
+  let existingSetCalls = 0;
+  const existingRecord = { token: 'tok-existing', cookies: [{ name: 'k', value: 'v' }] };
+  const preserveBridge = {
+    vault: {
+      get() { return existingRecord; },
+      set() { existingSetCalls += 1; },
+    },
+    interactiveWebView: {
+      async openAuth() {
+        return {
+          completed: true,
+          cookies: [],
+          cookiesByHost: {},
+          localStorage: {},
+          capturedTokens: {},
+        };
+      },
+    },
+  };
+  const preserveRes = await adapter.loginByQrOrWebView(preserveBridge, {
+    accountId: 'acc-preserve',
+    adapterId: 'kurobbs',
+  });
+  assert.equal(existingSetCalls, 0);
+  assert.deepEqual(existingRecord.cookies, [{ name: 'k', value: 'v' }]);
+  assert.equal(preserveRes.status, RUN_STATUS.SUCCESS);
+
+  // 2d) Empty capture on empty vault must NOT call vault.set and must return NEEDS_LOGIN
+  let emptySetCalls = 0;
+  const emptyCaptureBridge = {
+    vault: {
+      get() { return null; },
+      set() { emptySetCalls += 1; },
+    },
+    interactiveWebView: {
+      async openAuth() {
+        return {
+          completed: true,
+          cookies: [],
+          cookiesByHost: {},
+          localStorage: {},
+          capturedTokens: {},
+        };
+      },
+    },
+  };
+  const emptyCaptureRes = await adapter.loginByQrOrWebView(emptyCaptureBridge, {
+    accountId: 'acc-empty-capture',
+    adapterId: 'kurobbs',
+  });
+  assert.equal(emptySetCalls, 0);
+  assert.equal(emptyCaptureRes.status, RUN_STATUS.NEEDS_LOGIN);
+
   // 3) Flexible credential shapes: capturedTokens, localStorage, cookie string, cookiesByHost
   const credShapes = [
     { token: 'tok-direct', devCode: 'DEV-DIRECT', userId: '101', source: 'ios' },
@@ -394,10 +448,14 @@ test('risk-control / Geetest / CAPTCHA immediately returns NEEDS_HUMAN_VERIFICAT
     makeJsonResponse({ code: 200, data: { isRisk: true } }),
     makeJsonResponse({ code: 200, data: { geetest: { gt: 'abc' } } }),
     makeJsonResponse({ code: 200, data: { captcha: true } }),
-    makeJsonResponse({ code: 200, data: { verifyUrl: 'https://www.kurobbs.com/verify/custom' } }),
+    makeJsonResponse({ code: 200, data: { verifyUrl: 'https://www.kurobbs.com/mc/verify?id=1' } }),
     makeJsonResponse({ code: 403, msg: 'captcha challenge required' }, 403),
     makeJsonResponse({ code: 429, msg: 'too many requests - human verify' }, 429),
     makeJsonResponse({ code: 200, data: { verifyUrl: 'javascript:alert(1)' } }),
+    makeJsonResponse({ code: 200, data: { verifyUrl: 'https://evil.example/verify' } }),
+    makeJsonResponse({ code: 200, data: { verifyUrl: 'https://www.kurobbs.com.evil.example/verify' } }),
+    makeJsonResponse({ code: 200, data: { verifyUrl: 'https://user:pass@www.kurobbs.com/verify' } }),
+    makeJsonResponse({ code: 200, data: { verifyUrl: 'https://' } }),
   ];
 
   // Check-in must stop on role 1 with 0 retries and never call signIn for role 2
@@ -410,7 +468,7 @@ test('risk-control / Geetest / CAPTCHA immediately returns NEEDS_HUMAN_VERIFICAT
     assert.equal(res.status, RUN_STATUS.NEEDS_HUMAN_VERIFICATION, `payload #${i} must trigger human verify`);
     assert.ok(res.humanVerifyUrl);
     if (i === 6) {
-      assert.equal(res.humanVerifyUrl, 'https://www.kurobbs.com/verify/custom');
+      assert.equal(res.humanVerifyUrl, 'https://www.kurobbs.com/mc/verify?id=1');
     } else {
       assert.equal(res.humanVerifyUrl, 'https://www.kurobbs.com/mc/home/9');
     }

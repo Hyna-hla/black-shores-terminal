@@ -1,5 +1,6 @@
 import { sha256Hex } from '../crypto-pure.mjs';
 import { DEFAULT_STAMINA_RULES } from '../daily-note.mjs';
+import { assertAllowedHost } from '../security.mjs';
 import { ADAPTER_MODES, RUN_STATUS, formatLocalDate } from '../types.mjs';
 
 const KUROBBS_ADAPTER_ID = 'kurobbs';
@@ -155,12 +156,33 @@ function kurobbsParseJson(res) {
   return null;
 }
 
+function kurobbsHasNonEmptyValue(value) {
+  if (typeof value === 'string') return value.trim().length > 0;
+  if (Array.isArray(value)) return value.length > 0;
+  if (value && typeof value === 'object') return Object.keys(value).length > 0;
+  return false;
+}
+
+function kurobbsHasNonEmptyCookiesByHost(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  return Object.values(value).some(kurobbsHasNonEmptyValue);
+}
+
 function kurobbsExtractVerifyUrl(payload, fallbackVerifyUrl) {
   const data = payload?.data && typeof payload.data === 'object' ? payload.data : {};
   const candidates = [data.verifyUrl, payload?.verifyUrl, data.verify_url, payload?.verify_url];
   for (const url of candidates) {
-    if (typeof url === 'string' && /^https:\/\//i.test(url.trim())) {
-      return url.trim();
+    if (typeof url !== 'string' || !url.trim()) continue;
+    try {
+      const safeUrl = assertAllowedHost(
+        { id: KUROBBS_ADAPTER_ID, allowedHosts: KUROBBS_ALLOWED_HOSTS },
+        url.trim(),
+      );
+      const parsed = new URL(safeUrl);
+      if (parsed.username || parsed.password) continue;
+      return safeUrl;
+    } catch {
+      continue;
     }
   }
   return fallbackVerifyUrl;
@@ -639,6 +661,12 @@ export function createKurobbsAdapter(opts = {}) {
       };
     }
 
+    const existing =
+      typeof bridge?.vault?.get === 'function'
+        ? bridge.vault.get(KUROBBS_ADAPTER_ID, account.accountId)
+        : null;
+    const existingObj = existing && typeof existing === 'object' ? existing : {};
+
     const bag = kurobbsExtractCredFields(result);
     const token = String(bag.token || bag.kuro_token || '').trim();
     const userId = String(bag.userId || bag.user_id || '').trim();
@@ -649,18 +677,24 @@ export function createKurobbsAdapter(opts = {}) {
     if (userId) toSave.userId = userId;
     if (devCode) toSave.devCode = devCode;
     if (source) toSave.source = source;
-    if (result.cookies !== undefined) toSave.cookies = result.cookies;
-    if (result.cookiesByHost !== undefined) toSave.cookiesByHost = result.cookiesByHost;
+    if (kurobbsHasNonEmptyValue(result.cookies)) toSave.cookies = result.cookies;
+    if (kurobbsHasNonEmptyCookiesByHost(result.cookiesByHost)) {
+      toSave.cookiesByHost = result.cookiesByHost;
+    }
 
+    const merged = { ...existingObj, ...toSave };
     if (Object.keys(toSave).length > 0 && typeof bridge?.vault?.set === 'function') {
-      const existing =
-        typeof bridge?.vault?.get === 'function'
-          ? bridge.vault.get(KUROBBS_ADAPTER_ID, account.accountId)
-          : null;
-      bridge.vault.set(KUROBBS_ADAPTER_ID, account.accountId, {
-        ...(existing && typeof existing === 'object' ? existing : {}),
-        ...toSave,
-      });
+      bridge.vault.set(KUROBBS_ADAPTER_ID, account.accountId, merged);
+    }
+
+    const mergedBag = kurobbsExtractCredFields(merged);
+    if (!String(mergedBag.token || mergedBag.kuro_token || '').trim()) {
+      return {
+        status: RUN_STATUS.NEEDS_LOGIN,
+        adapterId: KUROBBS_ADAPTER_ID,
+        completed: false,
+        loginUrl: KUROBBS_LOGIN_URL,
+      };
     }
 
     return {
