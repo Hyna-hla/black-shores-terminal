@@ -214,21 +214,32 @@ test('batch1a refined layers have zero bang pinholes, no duplicated Sigrika ears
   }
   assert.equal(mornyeDetached, 0, `mornye/hair.png still had ${mornyeDetached} detached lower pixels at y >= 710`);
 
-  // 7b. Mornye compiled pack enables through-hair eyes (透发眼) and hair.png covers the eye zone cleanly
+  // 7b. Mornye compiled pack enables through-hair eyes (透发眼) with asymmetric bangs
+  // (viewer's left / character's right eye covered by long bangs; viewer's right / character's left eye exposed)
   const mornyePack = JSON.parse(fs.readFileSync(resolvePackPath(REPO_ROOT, 'mornye'), 'utf8'));
   assert.ok(
     Number(mornyePack.rig?.eyes?.throughHair) > 0.3,
     `mornye pack should enable rig.eyes.throughHair (> 0.3), got ${mornyePack.rig?.eyes?.throughHair}`
   );
-  let mornyeBangCoverPx = 0;
+  let mornyeLeftCoverPx = 0;
   for (let y = 520; y <= 585; y++) {
-    for (let x = 345; x <= 615; x++) {
-      if (mornyeHair.data[(y * mornyeHair.width + x) * 4 + 3] >= 240) mornyeBangCoverPx++;
+    for (let x = 345; x <= 430; x++) {
+      if (mornyeHair.data[(y * mornyeHair.width + x) * 4 + 3] >= 240) mornyeLeftCoverPx++;
     }
   }
   assert.ok(
-    mornyeBangCoverPx > 10_000,
-    `mornye/hair.png expected solid bangs covering the eye zone (>10000 opaque px), got ${mornyeBangCoverPx}`
+    mornyeLeftCoverPx > 4_000,
+    `mornye/hair.png expected long bangs covering viewer-left (right) eye (>4000 opaque px), got ${mornyeLeftCoverPx}`
+  );
+  let mornyeRightCoverPx = 0;
+  for (let y = 520; y <= 585; y++) {
+    for (let x = 560; x <= 615; x++) {
+      if (mornyeHair.data[(y * mornyeHair.width + x) * 4 + 3] >= 240) mornyeRightCoverPx++;
+    }
+  }
+  assert.ok(
+    mornyeRightCoverPx < 600,
+    `mornye/hair.png expected parted shorter bangs exposing viewer-right (left) eye (<600 opaque px), got ${mornyeRightCoverPx}`
   );
 
   // 8. Sigrika left hanging orange lock must be continuously solid across y: 605..665 (no mid-strand bite)
