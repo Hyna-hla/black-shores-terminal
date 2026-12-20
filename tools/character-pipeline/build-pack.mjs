@@ -370,7 +370,9 @@ export async function compileCharacterPack({ charId, layersDir, outPath }) {
           return floodFillKey(id);
         };
 
-        // 4×4 supersampled superellipse renderer for crisp vector eyes extracted from flat.png
+        // 4×4 supersampled rounded-rectangle capsule renderer matching the original 7 WuWa packs
+        // (straight vertical sides, gentle flattened top/bottom transition r = 0.45 * W, plump H/W <= 1.96;
+        // never pointy elliptical "bean" eyes).
         const renderSupersampledEyePair = (specs, w = 1024, h = 1024) => {
           const cv = document.createElement('canvas');
           cv.width = w;
@@ -380,22 +382,25 @@ export async function compileCharacterPack({ charId, layersDir, outPath }) {
           const OFF = [0.125, 0.375, 0.625, 0.875];
           const INV = 1 / 16;
           for (const e of specs) {
-            const { cx, cy, rx, ry, exp, rgb } = e;
+            const { cx, cy, rx, ry, rCorner, rgb } = e;
+            const rc = Math.max(1, Math.min(rCorner ?? rx * 0.9, rx, ry));
+            const rc2 = rc * rc;
+            const bx = Math.max(0, rx - rc);
+            const by = Math.max(0, ry - rc);
             const x0 = Math.max(0, Math.floor(cx - rx - 2));
             const x1 = Math.min(w - 1, Math.ceil(cx + rx + 2));
             const y0 = Math.max(0, Math.floor(cy - ry - 2));
             const y1 = Math.min(h - 1, Math.ceil(cy + ry + 2));
-            const invRx = 1 / Math.max(1, rx);
-            const invRy = 1 / Math.max(1, ry);
             for (let y = y0; y <= y1; y++) {
               for (let x = x0; x <= x1; x++) {
                 let hits = 0;
                 for (let sy = 0; sy < 4; sy++) {
-                  const uy = Math.pow(Math.abs(y + OFF[sy] - cy) * invRy, exp);
-                  if (uy > 1) continue;
+                  const dy = Math.max(0, Math.abs(y + OFF[sy] - cy) - by);
+                  if (dy > rc) continue;
+                  const dy2 = dy * dy;
                   for (let sx = 0; sx < 4; sx++) {
-                    const ux = Math.pow(Math.abs(x + OFF[sx] - cx) * invRx, exp);
-                    if (ux + uy <= 1) hits++;
+                    const dx = Math.max(0, Math.abs(x + OFF[sx] - cx) - bx);
+                    if (dx * dx + dy2 <= rc2) hits++;
                   }
                 }
                 const cov = hits * INV;
@@ -413,17 +418,6 @@ export async function compileCharacterPack({ charId, layersDir, outPath }) {
           }
           ctx.putImageData(id, 0, 0);
           return cv.toDataURL('image/png');
-        };
-
-        const fitExp = (fillRatio) => {
-          const T = [[0.7854, 2.0], [0.8058, 2.2], [0.8312, 2.5], [0.8634, 3.0], [0.8862, 3.5]];
-          if (fillRatio <= T[0][0]) return 2.0;
-          for (let i = 1; i < T.length; i++) {
-            if (fillRatio <= T[i][0]) {
-              return Math.min(3.6, T[i - 1][1] + ((fillRatio - T[i - 1][0]) / (T[i][0] - T[i - 1][0])) * (T[i][1] - T[i - 1][1]));
-            }
-          }
-          return 3.6;
         };
 
         // Zero-warp pipeline when pre-aligned transparent back + face + hair are present
@@ -512,18 +506,19 @@ export async function compileCharacterPack({ charId, layersDir, outPath }) {
             if (best) {
               const { pair, lbE, F } = best;
               const [eL, eR] = pair;
-              const W = (eL.x1 - eL.x0 + eR.x1 - eR.x0) / 2;
+              const rawW = (eL.x1 - eL.x0 + eR.x1 - eR.x0) / 2;
               const H = Math.max(eL.y1 - eL.y0, eR.y1 - eR.y0);
+              // Match original 7 WuWa characters' plump eye ratio (H/W <= 1.96) and soft flat-cap corner radius (0.45 * W)
+              const W = Math.max(rawW, H / 1.96);
               const cy = (eL.y1 + eR.y1) / 2 - H / 2;
-              const avgFill = (eL.area / ((eL.x1 - eL.x0 + 1) * (eL.y1 - eL.y0 + 1)) + eR.area / ((eR.x1 - eR.x0 + 1) * (eR.y1 - eR.y0 + 1))) / 2;
-              const exp = fitExp(avgFill);
+              const rCorner = W * 0.45;
               const specs = pair.map((comp) => {
                 const m = fillHoles(mapMask(n, (i) => lbE[i] === comp.id), 1024, 1024);
                 const core = erode(m, 1024, 1024, 3);
                 let sr = 0, sg = 0, sb = 0, cnt = 0;
                 for (let i = 0; i < n; i++) if (core[i]) { sr += F.r[i]; sg += F.g[i]; sb += F.b[i]; cnt++; }
                 const rgb = cnt > 0 ? [Math.round(sr / cnt), Math.round(sg / cnt), Math.round(sb / cnt)] : [80, 90, 140];
-                return { cx: comp.cx, cy, rx: W / 2, ry: H / 2, exp, rgb };
+                return { cx: comp.cx, cy, rx: W / 2, ry: H / 2, rCorner, rgb };
               });
               eyeSrc = renderSupersampledEyePair(specs);
             }
