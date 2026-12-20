@@ -19,6 +19,12 @@ export {
   ADAPTER_REGISTRY,
   createAdapterRegistry,
 } from './adapters/registry.mjs';
+export {
+  MIYOUSHE_SALTS,
+  createMiyousheDsHeader,
+  createMiyousheDs2Header,
+} from './adapters/miyoushe-ds.mjs';
+export { createMiyousheAdapter } from './adapters/miyoushe.mjs';
 export { createAccountStore } from './account-store.mjs';
 export {
   DEFAULT_STAMINA_RULES,

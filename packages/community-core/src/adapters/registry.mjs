@@ -1,4 +1,9 @@
 import { ADAPTER_MODES, RUN_STATUS } from '../types.mjs';
+import { createMiyousheAdapter } from './miyoushe.mjs';
+
+const DEFAULT_ADAPTER_IMPLS = Object.freeze({
+  miyoushe: createMiyousheAdapter(),
+});
 
 function createFallbackMethods(meta) {
   const degrade = (extra = {}) => ({
@@ -25,6 +30,7 @@ function createFallbackMethods(meta) {
 }
 
 function buildAdapter(meta, override = null) {
+  const baseImpl = DEFAULT_ADAPTER_IMPLS[meta.id] ?? null;
   const defaults = createFallbackMethods(meta);
   const allowedHosts = Object.freeze(
     Array.isArray(override?.allowedHosts)
@@ -37,16 +43,22 @@ function buildAdapter(meta, override = null) {
       : [...meta.supportedGames],
   );
 
-  return Object.freeze({
+  const built = {
     ...meta,
+    ...(baseImpl ?? {}),
     ...(override ?? {}),
     allowedHosts,
     supportedGames,
-    inspectAccount: override?.inspectAccount ?? defaults.inspectAccount,
-    runGameCheckins: override?.runGameCheckins ?? defaults.runGameCheckins,
-    runForumTasks: override?.runForumTasks ?? defaults.runForumTasks,
-    fetchDailyNotes: override?.fetchDailyNotes ?? defaults.fetchDailyNotes,
-  });
+    inspectAccount:
+      override?.inspectAccount ?? baseImpl?.inspectAccount ?? defaults.inspectAccount,
+    runGameCheckins:
+      override?.runGameCheckins ?? baseImpl?.runGameCheckins ?? defaults.runGameCheckins,
+    runForumTasks:
+      override?.runForumTasks ?? baseImpl?.runForumTasks ?? defaults.runForumTasks,
+    fetchDailyNotes:
+      override?.fetchDailyNotes ?? baseImpl?.fetchDailyNotes ?? defaults.fetchDailyNotes,
+  };
+  return Object.freeze(built);
 }
 
 const DEFAULT_ADAPTER_SPECS = Object.freeze([
