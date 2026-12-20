@@ -17,6 +17,7 @@ const MIME_BY_EXT = {
 
 const LAYER_CANDIDATES = {
   flat: ['flat'],
+  rawNoBangs: ['raw_nobangs'],
   back: ['back'],
   face: ['face'],
   hair: ['hair', 'front_hair', 'front-hair'],
@@ -183,6 +184,7 @@ export async function compileCharacterPack({ charId, layersDir, outPath }) {
     name: spec.nameZh,
     preset: spec.preset,
     eyeStyle: 'wuwa',
+    throughHair: spec.rigOverrides?.eyes?.throughHair ?? 0,
     frontExtraMode: spec.rigOverrides?.frontExtra?.mode,
     frontExtraOpacity: spec.rigOverrides?.frontExtra?.opacity,
   };
@@ -427,20 +429,17 @@ export async function compileCharacterPack({ charId, layersDir, outPath }) {
         // Zero-warp pipeline when pre-aligned transparent back + face + hair are present
         if (sources.back && sources.face && sources.hair) {
           let eyeSrc = sources.eyes || null;
-          if (!eyeSrc && sources.flat) {
+          if (!eyeSrc && (sources.flat || sources.rawNoBangs)) {
             const L = window.AvatarMaker._lib;
             const { labPlanes, dE, lab, dominantColor, mapMask, erode, open, label, fillHoles } = L;
-            const [imF, imFace, imHair] = await Promise.all([
-              loadImg(sources.flat),
+            const [imFace, imHair] = await Promise.all([
               loadImg(sources.face),
               loadImg(sources.hair),
             ]);
-            const F = decodeToFloat(imF, L);
             const FC = decodeToFloat(imFace, L);
             const HR = decodeToFloat(imHair, L);
-            const n = F.w * F.h;
-            const PF = labPlanes(F);
-            const innerFace = erode(mapMask(n, (i) => FC.a[i] > 0.7), F.w, F.h, 12);
+            const n = FC.w * FC.h;
+            const innerFace = erode(mapMask(n, (i) => FC.a[i] > 0.7), FC.w, FC.h, 12);
             const skinDom = dominantColor(FC, (i) => FC.a[i] > 0.99);
             const skinLab = lab(...skinDom.color);
             let fcx0 = 1024, fcx1 = 0, fcy0 = 1024, fcy1 = 0;
@@ -453,52 +452,72 @@ export async function compileCharacterPack({ charId, layersDir, outPath }) {
               if (y > fcy1) fcy1 = y;
             }
             const fw = fcx1 - fcx0 + 1, fh = fcy1 - fcy0 + 1, fcx = (fcx0 + fcx1) / 2;
-            const feat = open(
-              mapMask(
-                n,
-                (i) =>
-                  innerFace[i] &&
-                  HR.a[i] < 0.45 &&
-                  F.a[i] > 0.8 &&
-                  dE(PF, i, skinLab) > 20 &&
-                  PF.L[i] < skinLab[0] - 12
-              ),
-              1024,
-              1024,
-              2
-            );
-            const { lab: lbE, comps: compsE } = label(feat, 1024, 1024);
-            const fde = new Float64Array(compsE.length + 1);
-            for (let i = 0; i < n; i++) if (lbE[i]) fde[lbE[i]] += dE(PF, i, skinLab);
-            const cands = compsE.filter((c) => {
-              const cw = c.x1 - c.x0 + 1, ch = c.y1 - c.y0 + 1;
-              return (
-                c.area > 250 &&
-                c.area < n * 0.035 &&
-                c.cy > fcy0 + 0.18 * fh &&
-                c.cy < fcy0 + 0.86 * fh &&
-                ch >= 1.05 * cw &&
-                c.area / (cw * ch) > 0.45
+
+            const detectEyePairFrom = async (imgUrl, maskOutHair) => {
+              const im = await loadImg(imgUrl);
+              const F = decodeToFloat(im, L);
+              const PF = labPlanes(F);
+              const feat = open(
+                mapMask(
+                  n,
+                  (i) =>
+                    innerFace[i] &&
+                    (!maskOutHair || HR.a[i] < 0.45) &&
+                    F.a[i] > 0.8 &&
+                    dE(PF, i, skinLab) > 20 &&
+                    PF.L[i] < skinLab[0] - 12
+                ),
+                1024,
+                1024,
+                2
               );
-            });
-            let best = null;
-            for (let i = 0; i < cands.length; i++) {
-              for (let j = i + 1; j < cands.length; j++) {
-                const [p, q] = cands[i].cx < cands[j].cx ? [cands[i], cands[j]] : [cands[j], cands[i]];
-                if (Math.max(p.area, q.area) / Math.min(p.area, q.area) > 2.0) continue;
-                if (Math.abs(p.cy - q.cy) > 0.06 * fw || Math.abs((p.cx + q.cx) / 2 - fcx) > 0.1 * fw || q.cx - p.cx < 0.2 * fw) continue;
-                const score = (p.area + q.area) * (fde[p.id] / p.area + fde[q.id] / q.area);
-                if (!best || score > best.score) best = { score, pair: [p, q] };
+              const { lab: lbE, comps: compsE } = label(feat, 1024, 1024);
+              const fde = new Float64Array(compsE.length + 1);
+              for (let i = 0; i < n; i++) if (lbE[i]) fde[lbE[i]] += dE(PF, i, skinLab);
+              const cands = compsE.filter((c) => {
+                const cw = c.x1 - c.x0 + 1, ch = c.y1 - c.y0 + 1;
+                return (
+                  c.area > 250 &&
+                  c.area < n * 0.035 &&
+                  c.cy > fcy0 + 0.18 * fh &&
+                  c.cy < fcy0 + 0.86 * fh &&
+                  ch >= 1.05 * cw &&
+                  c.area / (cw * ch) > 0.45
+                );
+              });
+              let best = null;
+              for (let i = 0; i < cands.length; i++) {
+                for (let j = i + 1; j < cands.length; j++) {
+                  const [p, q] = cands[i].cx < cands[j].cx ? [cands[i], cands[j]] : [cands[j], cands[i]];
+                  if (Math.max(p.area, q.area) / Math.min(p.area, q.area) > 2.0) continue;
+                  if (Math.abs(p.cy - q.cy) > 0.06 * fw || Math.abs((p.cx + q.cx) / 2 - fcx) > 0.1 * fw || q.cx - p.cx < 0.2 * fw) continue;
+                  const score = (p.area + q.area) * (fde[p.id] / p.area + fde[q.id] / q.area);
+                  if (!best || score > best.score) best = { score, pair: [p, q], lbE, F };
+                }
               }
+              return best;
+            };
+
+            // For through-hair bangs (透发眼), extract full unobstructed vector eyes directly from raw_nobangs.png!
+            let best = null;
+            if (opts.throughHair > 0 && sources.rawNoBangs) {
+              best = await detectEyePairFrom(sources.rawNoBangs, false);
+            }
+            if (!best && sources.flat) {
+              best = await detectEyePairFrom(sources.flat, true);
+            }
+            if (!best && sources.rawNoBangs) {
+              best = await detectEyePairFrom(sources.rawNoBangs, false);
             }
             if (best) {
-              const [eL, eR] = best.pair;
+              const { pair, lbE, F } = best;
+              const [eL, eR] = pair;
               const W = (eL.x1 - eL.x0 + eR.x1 - eR.x0) / 2;
               const H = Math.max(eL.y1 - eL.y0, eR.y1 - eR.y0);
               const cy = (eL.y1 + eR.y1) / 2 - H / 2;
               const avgFill = (eL.area / ((eL.x1 - eL.x0 + 1) * (eL.y1 - eL.y0 + 1)) + eR.area / ((eR.x1 - eR.x0 + 1) * (eR.y1 - eR.y0 + 1))) / 2;
               const exp = fitExp(avgFill);
-              const specs = best.pair.map((comp) => {
+              const specs = pair.map((comp) => {
                 const m = fillHoles(mapMask(n, (i) => lbE[i] === comp.id), 1024, 1024);
                 const core = erode(m, 1024, 1024, 3);
                 let sr = 0, sg = 0, sb = 0, cnt = 0;

@@ -1510,13 +1510,18 @@
     await step('合成透明图层');
     const loaded = await Promise.all(active.map(async (it) => ({ ...it, img: await loadImageEl(it.src) })));
 
+    const throughHair = Math.max(0, Math.min(1, Number(opts.throughHair) || 0));
     const composeBucket = (list) => {
       const p = blank(w, h);
       if (!list.length) return p;
       const c = canvas(w, h);
       const ctx = c.getContext('2d');
       ctx.imageSmoothingQuality = 'high';
-      for (const it of list) ctx.drawImage(it.img, 0, 0, w, h);
+      for (const it of list) {
+        ctx.globalAlpha = it.alpha ?? 1;
+        ctx.drawImage(it.img, 0, 0, w, h);
+      }
+      ctx.globalAlpha = 1;
       const d = ctx.getImageData(0, 0, w, h).data;
       for (let i = 0; i < n; i++) {
         p.r[i] = d[i * 4];
@@ -1540,6 +1545,7 @@
       ...faceItems,
       ...eyeItems,
       ...hairItems,
+      ...(throughHair > 0 ? eyeItems.map((it) => ({ ...it, alpha: throughHair })) : []),
       ...frontExtraItems,
     ]);
     const backExtra = backExtraItems.length ? composeBucket(backExtraItems) : null;

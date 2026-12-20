@@ -57,41 +57,33 @@ export const BATCH1B_SPECS = {
 
   shu: {
     hairMode: 'diff-crown',
-    hairIncludePredicate: null,
-    forceHairSolidPredicate: ({ x, y, r, g, b, L }) => {
-      // Keep cyan/gold/silver side locks 100% solid (including warm cream highlights) while excluding pink elf ears outside locks
-      if (y < 455 || y > 625) return false;
-      const isPinkEar = (x < 215 || x > 805) && L > 72 && r - g > 14 && g - b < 18 && r > b + 16;
-      if (isPinkEar) return false;
-      return (x >= 165 && x <= 345) || (x >= 675 && x <= 840);
-    },
-    extraForcePredicate: ({ x, y, r, g, b }) => {
-      // Right dragon horn base over matching warm-ivory rear bun: keep horn cool/mint/bright-cream + horn outline solid
-      if (x >= 655 && x <= 795 && y >= 75 && y <= 315) {
-        if (b > r + 10) return true;
-        if (b >= r - 4 && g >= r - 2 && r > 130) return true;
-        if (x >= 668 && x <= 740 && y >= 215 && y <= 285 && ((r >= 242 && g >= 235 && b >= 225) || (r < 175 && r - g > 6))) return true;
+    hairIncludePredicate: ({ x, y, r, g, b, L }) => {
+      // Keep pointed pink elf ears & hanging orange-vermilion rectangular earrings strictly on back.png
+      if (y >= 515 && y <= 735 && (x < 225 || x > 765)) {
+        const isVermilionEarring = r > g + 45 && r > b + 70 && g < 165;
+        const isPinkElfEar = y <= 610 && r > g + 10 && r > b + 12 && L > 70;
+        if (isVermilionEarring || isPinkElfEar) return 0;
       }
-      return false;
+      return 1;
     },
     extraOpts: {
       hasBackExtra: true,
       diffDe: 10,
       chamferRadius: 2,
       minCompArea: 60,
-      roi: { x: 180, y: 40, w: 780, h: 465 },
-      allowDirectDiffRoi: { x: 190, y: 50, w: 760, h: 445 },
-      directDiffDe: 6,
+      roi: { x: 10, y: 20, w: 1004, h: 680 },
+      allowDirectDiffRoi: { x: 15, y: 25, w: 994, h: 665 },
+      directDiffDe: 9,
       fillHoles: true,
     },
-    extraSplit: ({ x, y, r, b }) => {
-      // Gold traditional hairpin protruding on viewer's right rear bun -> backExtra (openwork diamond preserved!)
-      if (x >= 750 && y >= 250 && y <= 505 && r >= b + 15) return 'backExtra';
-      if (x >= 760 && y >= 250 && y <= 505 && b <= r + 4) return 'backExtra';
-      if (y >= 40 && y <= 345 && x >= 190 && x <= 800) return 'frontExtra';
+    extraSplit: ({ x, y }) => {
+      // Horizontal rustic dark-brown wooden tree-branch hairpin + tiny green leaf sprout -> backExtra
+      if (y >= 515 && y <= 685 && (x < 235 || x > 745)) return 'backExtra';
+      // Branching white-gold-cobalt dragon horns on top -> frontExtra
+      if (y >= 20 && y <= 365 && x >= 120 && x <= 880) return 'frontExtra';
       return null;
     },
-    hairOpts: { crownY: 470, crownArch: 0, diffDe: 7, lowerDiffDe: 6, skinDe: 4.5, closeRadius: 4, minCompArea: 400, boostL: 6, sheenBack: false },
+    hairOpts: { crownY: 465, crownArch: 0, diffDe: 8, lowerDiffDe: 6.5, skinDe: 4.5, closeRadius: 4, minCompArea: 400, boostL: 5, sheenBack: false },
   },
 
   surtr: {
@@ -123,35 +115,44 @@ export const BATCH1B_SPECS = {
 
   morpheus: {
     hairMode: 'diff-crown',
+    hairIncludePredicate: ({ x, y }) => {
+      // Keep twin temple coiled mini-buns cleanly on back.png
+      if (y >= 335 && y <= 515 && (x < 210 || x > 745)) return 0;
+      return 1;
+    },
     extraOpts: {
       diffDe: 10,
       chamferRadius: 2,
       minCompArea: 80,
-      roi: { x: 140, y: 50, w: 720, h: 450 },
-      allowDirectDiffRoi: { x: 150, y: 150, w: 724, h: 350 },
-      directDiffDe: 5.5,
+      roi: { x: 145, y: 50, w: 710, h: 510 },
+      allowDirectDiffRoi: { x: 155, y: 60, w: 690, h: 495 },
+      directDiffDe: 8,
       bgMatchTol: 14,
       fillHoles: true,
     },
-    extraSplit: ({ y }) => (y >= 50 && y <= 500 ? 'frontExtra' : null),
+    extraSplit: ({ y }) => (y >= 50 && y <= 560 ? 'frontExtra' : null),
     backOpts: { punchBgPockets: true, pocketBgTol: 26, pocketMaxChroma: 18, pocketMinArea: 30 },
-    hairOpts: { crownY: 480, crownArch: 0, diffDe: 8, lowerDiffDe: 6, skinDe: 4.5, closeRadius: 4, minCompArea: 400, boostL: 6, sheenBack: false },
+    hairOpts: { crownY: 475, crownArch: 0, diffDe: 7.5, lowerDiffDe: 6, skinDe: 4.5, closeRadius: 4, minCompArea: 400, boostL: 6, sheenBack: false },
   },
 
   cinderella: {
     hairMode: 'diff-crown',
+    healBackFromNoExtra: false,
     hairIncludePredicate: null,
     extraOpts: {
+      hasBackExtra: true,
       diffDe: 10,
-      chamferRadius: 1,
-      minCompArea: 300,
-      roi: { x: 630, y: 300, w: 210, h: 230 },
-      allowDirectDiffRoi: { x: 635, y: 305, w: 200, h: 220 },
-      directDiffDe: 10,
+      chamferRadius: 2,
+      minCompArea: 120,
+      roi: { x: 65, y: 65, w: 695, h: 425 },
+      allowDirectDiffRoi: { x: 70, y: 70, w: 685, h: 415 },
+      directDiffDe: 9,
+      closeBackExtraRadius: 18,
     },
-    extraSplit: ({ x, y }) => (x >= 630 && x <= 840 && y >= 300 && y <= 530 ? 'frontExtra' : null),
-    // Smooth natural crownY fade across outer dusty-blue bob (zero hard shelf, zero hollow side cutouts, zero stray flecks)
-    hairOpts: { crownY: 470, crownArch: 0, lowerOpenRadius: 4, diffDe: 7, lowerDiffDe: 20, skinDe: 4.5, closeRadius: 4, minCompArea: 1200, boostL: 6, sheenBack: false },
+    // Tilted Victorian charcoal-taupe beret + left cream bow wing sit cleanly behind top crown hair & curved ahoge!
+    extraSplit: ({ x, y }) => (x >= 65 && x <= 760 && y >= 65 && y <= 490 ? 'backExtra' : null),
+    backOpts: { punchBgPockets: true, pocketBgTol: 26, pocketMaxChroma: 18, pocketMinArea: 30 },
+    hairOpts: { crownY: 485, crownArch: 0, lowerOpenRadius: 2, diffDe: 7.5, lowerDiffDe: 7, skinDe: 4.5, closeRadius: 4, minCompArea: 400, boostL: 6, sheenBack: false },
   },
 
   elyms: {

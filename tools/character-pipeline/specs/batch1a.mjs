@@ -78,9 +78,13 @@ export const BATCH1A_SPECS = {
 
   mornye: {
     hairMode: 'diff-crown',
+    bangsCoverEyes: true,
     hairIncludePredicate: ({ x, y, r, g, b, L }) => {
-      // Exclude gold triangle earrings & lilac-pink ribbons; diff-crown follows natural front bob bangs & tips
-      if (y > 620 && (x < 345 || x > 615) && ((r > b + 16 && r > g + 6) || (r > g + 12 && b > g + 12 && L < 88))) {
+      // Front bob bangs & cheek tips sit cleanly above y=655; drop lower ribbon/bob redraw wobble completely
+      if (y >= 655) return 0;
+      // Exclude outer rear bob edge wobble on left/right below y=540
+      if (y > 540 && (x < 190 || x > 800)) return 0;
+      if (y > 610 && (x < 345 || x > 615) && ((r > b + 16 && r > g + 6) || (r > g + 12 && b > g + 12 && L < 88))) {
         return 0;
       }
       return 1;
@@ -96,10 +100,10 @@ export const BATCH1A_SPECS = {
     },
     extraSplit: ({ x, y }) => {
       if (y < 210) return 'backExtra'; // Floating crystal diamond halo
-      if (y >= 210 && y < 465 && x >= 195 && x <= 390) return 'frontExtra'; // Twin silver triangle hairclips
+      if (y >= 210 && y < 445 && x >= 225 && x <= 335 && !(x > 304 && y > 395)) return 'frontExtra'; // Twin silver triangle hairclips
       return null;
     },
-    hairOpts: { crownY: 455, diffDe: 4.8, lowerDiffDe: 4.5, skinDe: 3.5, closeRadius: 4, minCompArea: 450, boostL: 8 },
+    hairOpts: { crownY: 455, diffDe: 4.8, lowerDiffDe: 18, lowerOpenRadius: 2, skinDe: 4.5, closeRadius: 4, minCompArea: 2000, boostL: 8 },
   },
 
   sigrika: {

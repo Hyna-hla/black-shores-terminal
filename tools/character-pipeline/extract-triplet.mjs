@@ -61,6 +61,7 @@ export async function extractTripletLayers({
   hairIncludePredicate = null,
   forceHairSolidPredicate = null,
   hairExcludePredicate = null,
+  bangsCoverEyes = false,
   refine = true,
 }) {
   const spec = getCharacter(charId);
@@ -115,6 +116,7 @@ export async function extractTripletLayers({
       dilateRecover: extraOpts.dilateRecover ?? 0,
       bgMatchTol: extraOpts.bgMatchTol ?? 18,
       fillHoles: Boolean(extraOpts.fillHoles),
+      closeBackExtraRadius: extraOpts.closeBackExtraRadius ?? 0,
     },
     backOpts: {
       punchBgPockets: Boolean(backOpts.punchBgPockets),
@@ -139,6 +141,7 @@ export async function extractTripletLayers({
     foreheadMarkBounds,
     healBackFromNoExtra,
     crownUnion,
+    bangsCoverEyes: Boolean(bangsCoverEyes),
   };
 
   let extracted = null;
@@ -323,12 +326,14 @@ export async function extractTripletLayers({
       const flatBgInfo = borderBgInfo(rawFlatId);
 
       // 1. Register raw_noextra and raw_nobangs onto flat via eye-pair centroid
-      const eyesF = findEyePairCentroid(rawFlatId);
-      const eyesN0 = findEyePairCentroid(rawNoExtraId);
+      // When bangsCoverEyes is true, flat/raw_noextra bangs occlude the eyes so skip eye-centroid shift
+      // and read authoritative eye coordinates directly from raw_nobangs.png.
+      const eyesF = cfg.bangsCoverEyes ? null : findEyePairCentroid(rawFlatId);
+      const eyesN0 = cfg.bangsCoverEyes ? null : findEyePairCentroid(rawNoExtraId);
       const eyesB0 = findEyePairCentroid(rawNoBangsId);
 
-      const shiftN = eyesF && eyesN0 ? [eyesF.cx - eyesN0.cx, eyesF.cy - eyesN0.cy] : [0, 0];
-      const shiftB = eyesF && eyesB0 ? [eyesF.cx - eyesB0.cx, eyesF.cy - eyesB0.cy] : [0, 0];
+      const shiftN = !cfg.bangsCoverEyes && eyesF && eyesN0 ? [eyesF.cx - eyesN0.cx, eyesF.cy - eyesN0.cy] : [0, 0];
+      const shiftB = !cfg.bangsCoverEyes && eyesF && eyesB0 ? [eyesF.cx - eyesB0.cx, eyesF.cy - eyesB0.cy] : [0, 0];
       const clampedShiftN = [
         Math.abs(shiftN[0]) <= 12 ? shiftN[0] : 0,
         Math.abs(shiftN[1]) <= 12 ? shiftN[1] : 0,
@@ -426,7 +431,7 @@ export async function extractTripletLayers({
       };
 
       // ── Step A: Detect plump mochi face mask (minus ears!) from raw_nobangs ──
-      const eyesInfo = eyesF || findEyePairCentroid(noBangsId);
+      const eyesInfo = cfg.bangsCoverEyes ? (findEyePairCentroid(noBangsId) || eyesF) : (eyesF || findEyePairCentroid(noBangsId));
       const eyeMidX = eyesInfo ? eyesInfo.cx : 512;
       const eyeMidY = eyesInfo ? eyesInfo.cy : 592;
       const eyeSpan = eyesInfo ? (eyesInfo.right.cx - eyesInfo.left.cx) : 220;
@@ -694,6 +699,24 @@ export async function extractTripletLayers({
         }
       }
 
+      // Optionally bridge narrow foreground-hair cutouts (e.g. ahoge/tuft crossing behind a beret) on backExtra
+      if (eo.closeBackExtraRadius > 0 && backExtraCount > 0) {
+        const closedBE = close(backExtraMask, W, H, eo.closeBackExtraRadius);
+        const validBE = mapMask(N, (i) => backExtraMask[i] && backExtraImg.a[i] > 0.85);
+        const { near: nearBE } = edt(validBE, W, H);
+        for (let i = 0; i < N; i++) {
+          if (closedBE[i] && !backExtraMask[i]) {
+            const ni = nearBE[i];
+            backExtraImg.r[i] = backExtraImg.r[ni];
+            backExtraImg.g[i] = backExtraImg.g[ni];
+            backExtraImg.b[i] = backExtraImg.b[ni];
+            backExtraImg.a[i] = 1;
+            backExtraMask[i] = 1;
+            backExtraCount++;
+          }
+        }
+      }
+
       // ── Step E: Build raw back.png from raw_nobangs (minus accessories, healed cleanly) ──
       const backImg = blankImg();
       const allExtraMask = mapMask(N, (i) => frontExtraMask[i] || backExtraMask[i]);
@@ -846,7 +869,9 @@ export async function extractTripletLayers({
         if (markImgMask[i]) return true;
         if (NX.a[i] < 0.25) return true;
         const deNB = NB.a[i] < 0.25 ? 999 : pxDe(PNX, PNB, i, i);
-        if (isEyeZoneAt(x, y) && deNB < 26) return true;
+        if (!cfg.bangsCoverEyes && isEyeZoneAt(x, y) && deNB < 26) return true;
+        // When bangs cover eyes, any bare warm skin peeking below the bangs (even over NB's eye pixels!) is exposed face
+        if (cfg.bangsCoverEyes && dE(PNX, i, sampledSkinLab) < 11 && PNX.L[i] > 85 && NX.r[i] > NX.b[i] + 5) return true;
         if (deNB <= ho.diffDe) return true;
         // Allow warm exposed skin pixels closely matching NB even with minor blush shading variation
         const r = NX.r[i], g = NX.g[i], b = NX.b[i];
@@ -872,16 +897,19 @@ export async function extractTripletLayers({
             }
           }
         };
-        // Seed strictly from lower plump face (below bangs) + eye centers
+        // Seed strictly from lower plump face (below bangs) + eye centers (skip eye seeds when bangs cover eyes!)
         seedAt(eyeMidX, eyeBotY + 34, 18);
         seedAt(eyeMidX, Math.min(fb.y1 - 24, eyeBotY + 70), 16);
-        seedAt(eyeMidX, eyeMidY + 8, 12);
-        if (eyesInfo) {
-          seedAt(eyesInfo.left.cx, eyesInfo.left.cy, 8);
-          seedAt(eyesInfo.right.cx, eyesInfo.right.cy, 8);
+        if (!cfg.bangsCoverEyes) {
+          seedAt(eyeMidX, eyeMidY + 8, 12);
+          if (eyesInfo) {
+            seedAt(eyesInfo.left.cx, eyesInfo.left.cy, 8);
+            seedAt(eyesInfo.right.cx, eyesInfo.right.cy, 8);
+          }
         }
         // Also seed any lower cheek skin directly adjacent to eye bottoms
-        for (let y = Math.round(eyeBotY - 12); y <= Math.min(fb.y1 - 12, Math.round(eyeBotY + 60)); y++) {
+        const lowerSeedStartY = cfg.bangsCoverEyes ? Math.round(eyeBotY + 20) : Math.round(eyeBotY - 12);
+        for (let y = lowerSeedStartY; y <= Math.min(fb.y1 - 12, Math.round(eyeBotY + 60)); y++) {
           for (let x = fb.x0 + 20; x <= fb.x1 - 20; x += 4) {
             const i = y * W + x;
             if (!exposedFaceMask[i] && faceMask[i] && isFacePassable(i)) {

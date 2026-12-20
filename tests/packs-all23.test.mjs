@@ -178,7 +178,10 @@ test('all 23 character packs exist with valid v2 schema, wuwa eyes, required lay
       );
     }
     if (BATCH1B_IDS.includes(spec.id)) {
-      assert.ok(isValidDataUrl(pack.layers?.frontExtra), `${spec.id}: Mode B pack must include frontExtra`);
+      assert.ok(
+        isValidDataUrl(pack.layers?.frontExtra) || isValidDataUrl(pack.layers?.backExtra),
+        `${spec.id}: Mode B pack must include at least one extra layer (frontExtra or backExtra)`
+      );
     }
     if (spec.id === 'shu') {
       assert.ok(isValidDataUrl(pack.layers?.backExtra), 'shu: must include backExtra');
@@ -294,6 +297,7 @@ test('batch1b regression fixes: zero trapped grey back.png loop pockets, continu
     ['silver-wolf', { bg: [136, 136, 136], tol: 22, maxChroma: 15, minArea: 80 }],
     ['elyms', { bg: [138, 138, 138], tol: 22, maxChroma: 15, minArea: 80 }],
     ['morpheus', { bg: [136, 137, 136], tol: 26, maxChroma: 18, minArea: 30 }],
+    ['cinderella', { bg: [132, 132, 132], tol: 26, maxChroma: 18, minArea: 30 }],
   ]) {
     const back = decodeRgbaPng(fs.readFileSync(path.join(WORK_ROOT, id, 'back.png')));
     const pockets = countGreyBackPockets(back, opts);

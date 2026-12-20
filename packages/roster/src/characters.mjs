@@ -366,9 +366,10 @@ const RAW_CHARACTERS = [
       backExtraDepth: -0.15,
       backExtra: { lag: 0.14, unlit: true },
       frontExtra: { mode: 'crown', opacity: 1 },
+      eyes: { throughHair: 0.52 },
     },
     promptDescriptor:
-      'Chibi 2.5D head-only front-facing lineless mochi avatar of Mornye (Wuthering Waves): pale lavender-silver short bob hair with triangle gold earrings and violet-pink ribbons, twin silver triangle clips on frontExtra, floating crystal diamond halo behind the head isolated on backExtra, crimson gemstone eyes, mouthless porcelain mochi face, clean empty gap directly below chin, flat cel-shaded sticker illustration on solid #2B303A backdrop.',
+      'Chibi 2.5D head-only front-facing lineless mochi avatar of Mornye (Wuthering Waves): pale lavender-silver short bob hair with long straight wispy bangs draping over her eye line so crimson gemstone eyes show softly through the hair (透发眼), triangle gold earrings and violet-pink ribbons, twin silver triangle clips on frontExtra, floating crystal diamond halo behind the head isolated on backExtra, mouthless porcelain mochi face, clean empty gap directly below chin, flat cel-shaded sticker illustration on solid #2B303A backdrop.',
   },
   {
     id: 'sigrika',
@@ -610,12 +611,12 @@ const RAW_CHARACTERS = [
     preset: 'beast-ears',
     backdrop: '#2B303A',
     palette: {
-      skin: '#F8EAE0',
-      hairPrimary: '#D8DFDE',
-      hairSecondary: '#58B5B8',
-      hairShadow: '#C5AA6B',
-      eyes: '#45A39B',
-      extra: '#F2E7C4',
+      skin: '#FDF6F0',
+      hairPrimary: '#D8B648',
+      hairSecondary: '#E4E3DE',
+      hairShadow: '#7D7458',
+      eyes: '#6CA8A0',
+      extra: '#7C5A40',
     },
     expectedLayers: {
       required: ['face', 'back', 'hair', 'eyes', 'flat'],
@@ -623,6 +624,7 @@ const RAW_CHARACTERS = [
       optional: [],
     },
     rigOverrides: {
+      overflow: 0.28,
       frontExtra: { mode: 'crown', opacity: 1 },
       backExtra: { lag: 0.08, unlit: true },
     },
@@ -632,7 +634,7 @@ const RAW_CHARACTERS = [
       fandom: ['Shu'],
     },
     promptDescriptor:
-      'Chibi 2.5D head-only front-facing lineless mochi avatar of Shu (Arknights): silver-to-gold-to-cyan 3-tone gradient hair with pointed ears, white-gold-blue gradient dragon horns on frontExtra, antique hairpin isolated on backExtra, cyan-green gemstone eyes, mouthless porcelain mochi face, clean empty gap directly below chin, flat cel-shaded sticker illustration on solid #2B303A backdrop.',
+      'Chibi 2.5D head-only front-facing lineless mochi avatar of Shu (Arknights): warm pale silver-grey crown hair transitioning into rich golden-ochre wheat bangs and inner strands with vivid deep royal cobalt-blue outer tips, pointed elf ears with orange-vermilion hanging rectangular earrings, branching white-gold-cobalt-blue dragon horns on frontExtra, horizontal rustic brown wooden tree-branch hairpin with a tiny green leaf sprout behind her head on backExtra, pale jade-cyan gemstone eyes, mouthless porcelain mochi face, clean empty gap directly below chin, flat cel-shaded sticker illustration on solid #888888 neutral gray backdrop.',
   },
   {
     id: 'surtr',
@@ -682,11 +684,11 @@ const RAW_CHARACTERS = [
     backdrop: '#2B303A',
     palette: {
       skin: '#FDF6F0',
-      hairPrimary: '#B8DFBD',
-      hairSecondary: '#E4F5E5',
-      hairShadow: '#6F9C78',
-      eyes: '#EB8B38',
-      extra: '#F7D8DF',
+      hairPrimary: '#D2CEB0',
+      hairSecondary: '#ECEAD6',
+      hairShadow: '#8B8768',
+      eyes: '#E86C24',
+      extra: '#3E57D4',
     },
     expectedLayers: {
       required: ['face', 'back', 'hair', 'eyes', 'flat'],
@@ -702,7 +704,7 @@ const RAW_CHARACTERS = [
       fandom: ['Morpheus'],
     },
     promptDescriptor:
-      'Chibi 2.5D head-only front-facing lineless mochi avatar of Morpheus (Arknights): pale-green hair with blunt bangs and twin spiral buns, fluffy Perro dog ears and fairytale bows on frontExtra, warm orange gemstone eyes, mouthless porcelain mochi face, clean empty gap directly below chin, flat cel-shaded sticker illustration on solid #2B303A backdrop.',
+      'Chibi 2.5D head-only front-facing lineless mochi avatar of Morpheus (Arknights): very pale champagne-olive ash-blonde hair with wispy bangs, twin small coiled spiral mini-buns at temples and voluminous pale twin spiral ringlets behind, fluffy pale champagne-olive Perro dog ears with brown-and-white X-cross hairpin on right ear and a large diagonal royal-blue & teal-cyan X-shaped ribbon bow with dark-brown gold-X center buckle on viewer left bangs on frontExtra, bright fiery amber-orange gemstone eyes, mouthless porcelain mochi face, clean empty gap directly below chin, flat cel-shaded sticker illustration on solid #888888 neutral gray backdrop.',
   },
   {
     id: 'cinderella',
@@ -716,27 +718,29 @@ const RAW_CHARACTERS = [
     preset: 'spiral-locks',
     backdrop: '#2B303A',
     palette: {
-      skin: '#F6E8DE',
-      hairPrimary: '#9FB1CC',
-      hairSecondary: '#DCE6F5',
-      hairShadow: '#5D6E8C',
-      eyes: '#8D66D4',
-      extra: '#363242',
+      skin: '#FDF6F0',
+      hairPrimary: '#B8C2E2',
+      hairSecondary: '#E4E8FA',
+      hairShadow: '#727CA6',
+      eyes: '#D64BA6',
+      extra: '#4A464B',
     },
     expectedLayers: {
       required: ['face', 'back', 'hair', 'eyes', 'flat'],
-      mustHaveExtras: ['frontExtra'],
-      optional: ['backExtra'],
+      mustHaveExtras: ['backExtra'],
+      optional: ['frontExtra'],
     },
     rigOverrides: {
-      frontExtra: { mode: 'crown', opacity: 1 },
+      overflow: 0.26,
+      backExtraDepth: -0.05,
+      backExtra: { lag: 0.04, unlit: false },
     },
     wikiQueries: {
       moegirl: ['灰姑娘(白银之城)', '厄什栗'],
       gamekee: ['灰姑娘', '厄什栗'],
     },
     promptDescriptor:
-      'Chibi 2.5D head-only front-facing lineless mochi avatar of Cinderella / Ashlee (Silver Palace): pale blue-gray hair with soft cheek-framing locks, gothic fairytale hair accessory on frontExtra, amethyst-violet gemstone eyes, mouthless porcelain mochi face, clean empty gap directly below chin, flat cel-shaded sticker illustration on solid #2B303A backdrop.',
+      'Chibi 2.5D head-only front-facing lineless mochi avatar of Cinderella / Ashlee (Silver Palace): fluffy tousled spiky-layered pale periwinkle-lavender silvery-blue-purple hair with curved thin top ahoge, wispy outward-flaring cheek layers and wavy lavender-blue back locks, tilted dark charcoal-taupe Victorian beret perched back-left with crisp white/cream triangular bow wing under brim on frontExtra, vivid rose-magenta gemstone eyes, mouthless porcelain mochi face, clean empty gap directly below chin, flat cel-shaded sticker illustration on solid #888888 neutral gray backdrop.',
   },
   {
     id: 'elyms',

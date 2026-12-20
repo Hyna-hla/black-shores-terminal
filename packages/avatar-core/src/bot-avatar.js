@@ -794,7 +794,7 @@
     uniform sampler2D uTex;    // the drawing, premultiplied
     uniform sampler2D uEyes;   // mode 1: r = eye coverage, g = where eyes may show, b = erase area
                                // mode 2: the eyes themselves (the face layer has them painted out)
-    uniform float uEyeMode;    // 0 = no eyes, 1 = coverage mask, 2 = eye sprite, 3 = portrait fringe
+    uniform float uEyeMode;    // 0 = no eyes, 1 = coverage mask, 2 = eye sprite, 3 = portrait fringe, 4 = through-hair eyes overlay
     uniform vec2 uEyeShift;    // UV offset of the eyes
     uniform vec4 uEyeAt;       // sprite: left eye u, right eye u, eye v, size (scaled about each)
     uniform vec2 uEyeWide;     // sprite: rig.faceWidth's stretch at the left / right eye (undone: they keep their shape)
@@ -1027,19 +1027,21 @@
       // The back shell continues the outline next to it (see shellColor); solid — its edge is
       // the mesh's. Without the map (layer pixels unreadable) it shows a scaled-down drawing.
       vec4 c = uBackPass > 0.5 && uShellOn > 0.5 ? vec4(shellColor(), 1.0) : texture2D(uTex, vUV);
-      if (uEyeMode > 2.5) {
+      if (uEyeMode > 2.5 && uEyeMode < 3.5) {
         // Keep 40% of the original paint over each eye. Scale premultiplied
         // RGBA together. A blink reveals just its curved stroke, never a hole.
         vec2 t = portraitEyeUV(portraitPlane());
         float coverage = uForm > 0.5 ? formedEye(t).a : texture2D(uEyes, t).a;
         c *= 1.0 - 0.60 * coverage;
       } else if (uEyeMode > 1.5) {
-        // Shifted (and resized) eyes over the face, only where there is face (premultiplied "over").
+        // Mode 2: shifted (and resized) eyes over the face, only where there is face (premultiplied "over").
+        // Mode 4 (eyesOnly): eyes-only premultiplied pass drawn translucently over front bangs (透发眼).
+        bool eyesOnly = uEyeMode > 3.5;
         vec2 p = vUV - uEyeShift;
         bool left = p.x < 0.5 * (uEyeAt.x + uEyeAt.y);
         vec2 o = vec2(left ? uEyeAt.x : uEyeAt.y, uEyeAt.z);
         vec2 t = o + (p - o) * vec2(left ? uEyeWide.x : uEyeWide.y, 1.0) / uEyeAt.w;
-        if (uEyeStyle > 1.5) {
+        if (!eyesOnly && uEyeStyle > 1.5) {
           vec2 plane = portraitPlane();
           left = plane.x < (uPortrait.x + uPortrait.y) * 0.5;
           vec2 center = vec2(left ? uPortrait.x : uPortrait.y, uPortrait.z);
@@ -1063,10 +1065,14 @@
           e.rgb = spriteRgb(e, !left);
           if (uEyeStyle > 0.5) e = wuwaEye(e, t, !left, 1.0, 0.0);
         }
-        c.rgb = e.rgb + c.rgb * (1.0 - e.a);
+        if (eyesOnly) {
+          c = e;
+        } else {
+          c.rgb = e.rgb + c.rgb * (1.0 - e.a);
+        }
         // Grok-style AI thinking: rotating twin-star orbit ring inside the bean eyes
         // (t is the eye-texture UV the uEyeL / uEyeR geometry lives in).
-        if (uChibiFx.y > 0.001) {
+        if (uChibiFx.y > 0.001 && (!eyesOnly || c.a > 0.01)) {
           vec2 dL = (t - uEyeL.xy) / max(uEyeL.zw, vec2(0.001));
           vec2 dR = (t - uEyeR.xy) / max(uEyeR.zw, vec2(0.001));
           vec2 dEye = (dot(dL, dL) < dot(dR, dR)) ? dL : dR;
@@ -1086,7 +1092,7 @@
         }
         // Optional bashful rosy cheek-bridge flush during shy action (+ chibi blush warmth)
         float shyAmt = uChibiFx.x > 0.0 ? clamp(uEyeExtra.w + uChibiFx.x, 0.0, 1.0) : uEyeExtra.w;
-        if (shyAmt > 0.005 && c.a > 0.01) {
+        if (!eyesOnly && shyAmt > 0.005 && c.a > 0.01) {
           float midX = 0.5 * (uEyeAt.x + uEyeAt.y);
           float spanX = max(abs(uEyeAt.y - uEyeAt.x), 0.12);
           float cy = uEyeAt.z + 0.30 * spanX;
@@ -1790,6 +1796,32 @@
         gl.uniform3f(loc.uRamp, 0, 0, 0);
         gl.uniform3f(loc.uSide, 0, 0, 0);
         gl.uniform3f(loc.uFloatK, 0, 0, 1);
+      }
+
+      // Stage 5.5: through-hair eyes (透发眼) — translucent eye pass over front bangs on the face
+      // mesh (dz=0, Stage 4 depth test) so gaze, blink, wink, starry & dizzy align 1:1 with the face eyes.
+      const throughHair =
+        !portrait && eyeMode === 2 && av.hairTex && Number(rig.eyes?.throughHair) > 0
+          ? Math.max(0, Math.min(1, Number(rig.eyes.throughHair)))
+          : 0;
+      if (throughHair > 0) {
+        if (rig.faceShade != null) gl.uniform1f(loc.uShade, rig.faceShade);
+        gl.uniform4f(loc.uChibiFx, 0, thinking ? (av.fxClock || 0) * 0.85 + 0.01 : 0, 0, 0);
+        gl.enable(gl.DEPTH_TEST);
+        gl.depthMask(false);
+        gl.depthFunc(gl.LEQUAL);
+        gl.uniform1f(loc.uCutoff, 0.002);
+        gl.uniform1f(loc.uAlpha, throughHair);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, av.tex);
+        gl.uniform1f(loc.uDz, 0);
+        gl.uniform1f(loc.uEyeMode, 4);
+        gl.drawElements(gl.TRIANGLES, m.count, gl.UNSIGNED_SHORT, 0);
+        gl.uniform1f(loc.uAlpha, 1);
+        gl.uniform1f(loc.uEyeMode, 0);
+        gl.uniform4f(loc.uChibiFx, 0, 0, 0, 0);
+        if (rig.faceShade != null) gl.uniform1f(loc.uShade, rig.shade ?? 0);
+        gl.disable(gl.DEPTH_TEST);
       }
 
       // Stage 6: frontExtra (translucent veil or anchored crown/horns/ornaments) over front hair.

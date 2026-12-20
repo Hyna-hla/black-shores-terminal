@@ -18,7 +18,7 @@ export interface WuwaRig {
   backShell?: { depth?: number; taper?: [number, number]; uv?: number; minDepth?: number; chinInset?: number; rimFeather?: number; fade?: number; flow?: number };
   backShellExcludeExtra?: boolean;
   extraExtent?: number;
-  eyes?: { style?: AvatarEyeStyle; [key: string]: unknown };
+  eyes?: { style?: AvatarEyeStyle; /** Optional 0..1 translucent eye overlay over front bangs (透发眼). */ throughHair?: number; [key: string]: unknown };
   [key: string]: unknown;
 }
 
