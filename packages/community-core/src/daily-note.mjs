@@ -81,24 +81,31 @@ export function projectDailyNote(
   nowMs = Date.now(),
   { nearCapRatio = 0.9 } = {},
 ) {
-  const fetchedMs = Date.parse(note.fetchedAt);
-  const elapsedSec = Math.max(0, Math.floor((nowMs - fetchedMs) / 1000));
-  const { max, current, recoverySecPerPt } = note.stamina;
+  const safeNowMs = Number.isFinite(nowMs) ? nowMs : Date.now();
+  const parsedFetchedMs = Date.parse(note?.fetchedAt);
+  const fetchedMs = Number.isFinite(parsedFetchedMs) ? parsedFetchedMs : safeNowMs;
+  const elapsedSec = Math.max(0, Math.floor((safeNowMs - fetchedMs) / 1000));
+  const rawMax = Number(note?.stamina?.max);
+  const rawCurrent = Number(note?.stamina?.current);
+  const rawRecovery = Number(note?.stamina?.recoverySecPerPt);
+  const max = Number.isFinite(rawMax) && rawMax > 0 ? rawMax : 0;
+  const current = Number.isFinite(rawCurrent) ? Math.max(0, Math.min(max || rawCurrent, rawCurrent)) : 0;
+  const recoverySecPerPt = Number.isFinite(rawRecovery) && rawRecovery > 0 ? rawRecovery : 0;
 
-  const gained = Math.floor(elapsedSec / recoverySecPerPt);
-  const projectedCurrent = Math.min(max, current + gained);
+  const gained = recoverySecPerPt > 0 ? Math.floor(elapsedSec / recoverySecPerPt) : 0;
+  const projectedCurrent = max > 0 ? Math.min(max, current + gained) : current;
   const remainingPts = Math.max(0, max - projectedCurrent);
-  const remainderIntoCurrentPt = elapsedSec % recoverySecPerPt;
+  const remainderIntoCurrentPt = recoverySecPerPt > 0 ? elapsedSec % recoverySecPerPt : 0;
   const remainingSecToFull =
-    remainingPts === 0
+    remainingPts === 0 || recoverySecPerPt <= 0
       ? 0
       : remainingPts * recoverySecPerPt - remainderIntoCurrentPt;
-  const isFull = projectedCurrent >= max;
+  const isFull = max > 0 ? projectedCurrent >= max : false;
   const isNearCap = max > 0 ? projectedCurrent / max >= nearCapRatio : false;
   const fullAtIso =
     remainingSecToFull === 0
       ? null
-      : new Date(nowMs + remainingSecToFull * 1000).toISOString();
+      : new Date(safeNowMs + remainingSecToFull * 1000).toISOString();
 
   return {
     ...note,
@@ -113,6 +120,6 @@ export function projectDailyNote(
     remainingSecToFull,
     isFull,
     isNearCap,
-    projectedAt: new Date(nowMs).toISOString(),
+    projectedAt: new Date(safeNowMs).toISOString(),
   };
 }

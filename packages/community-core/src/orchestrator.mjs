@@ -18,12 +18,15 @@ function wrapBridgeForAdapter(bridge, adapter) {
     http: {
       ...source.http,
       request(req, ...rest) {
-        if (typeof req === 'string') {
-          const safeUrl = assertAllowedHost(adapter, req);
+        if (typeof req === 'string' || req instanceof URL) {
+          const safeUrl = assertAllowedHost(adapter, String(req));
           return source.http.request(safeUrl, ...rest);
         }
         const safeUrl = assertAllowedHost(adapter, req?.url);
-        return source.http.request({ ...req, url: safeUrl }, ...rest);
+        return source.http.request(
+          { ...req, adapterId: req?.adapterId ?? adapter.id, url: safeUrl },
+          ...rest,
+        );
       },
     },
   };

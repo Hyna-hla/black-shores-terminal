@@ -642,3 +642,94 @@ test('Test 6: NEEDS_LOGIN summary accounting sums to totalAccounts', async () =>
     s.totalAccounts,
   );
 });
+
+test('Test 7: pure-JS crypto matches node:crypto, widened secret sanitization, NaN daily-note guard, URL guard, and UMD bundle', async () => {
+  const { createHash, createHmac } = await import('node:crypto');
+  const { md5Hex, sha256Hex, hmacSha256Hex, ADAPTER_REGISTRY } = await import(
+    '../packages/community-core/src/index.mjs'
+  );
+  const { buildCommunityCoreBundle } = await import('../tools/lib/bundle-community-core.mjs');
+
+  for (const sample of ['', 'abc', 'salt=123&t=1700000000&r=abcdef', '跨游灵动桌宠-米游社-森空岛']) {
+    assert.equal(md5Hex(sample), createHash('md5').update(sample, 'utf8').digest('hex'));
+    assert.equal(sha256Hex(sample), createHash('sha256').update(sample, 'utf8').digest('hex'));
+    assert.equal(
+      hmacSha256Hex('skland-secret-key-测试', sample),
+      createHmac('sha256', 'skland-secret-key-测试').update(sample, 'utf8').digest('hex'),
+    );
+  }
+
+  const sanitized = sanitizeBackupPayload({
+    accountId: 'acc-1',
+    cookie_token: 'secret-ct',
+    stoken_v2: 'secret-st2',
+    ltoken_v2: 'secret-lt2',
+    'set-cookie': 'secret-sc',
+    login_ticket: 'secret-lt',
+    cred_token: 'secret-cred',
+    safe: { displayName: '官服大号' },
+  });
+  assert.deepEqual(sanitized, { accountId: 'acc-1', safe: { displayName: '官服大号' } });
+
+  const guardedNote = projectDailyNote(
+    {
+      accountId: 'acc-1',
+      gameId: 'wuwa',
+      fetchedAt: 'not-a-date',
+      stamina: { current: 100, max: 240, recoverySecPerPt: 0 },
+    },
+    Date.UTC(2026, 11, 20, 8, 0, 0),
+  );
+  assert.equal(guardedNote.projectedCurrent, 100);
+  assert.equal(guardedNote.remainingSecToFull, 0);
+  assert.equal(Number.isNaN(guardedNote.projectedCurrent), false);
+
+  assert.equal(ADAPTER_REGISTRY.list().length, 5);
+
+  const store = createAccountStore();
+  const { accountId: urlAccId } = store.addAccount({
+    adapterId: 'kurobbs',
+    channel: CHANNELS.OFFICIAL,
+    alias: '官服测试',
+  });
+  let seenReq = null;
+  const orch = createCommunityOrchestrator({
+    bridge: {
+      http: {
+        async request(req) {
+          seenReq = req;
+          return { ok: true, status: 200 };
+        },
+      },
+    },
+    registry: createAdapterRegistry({
+      kurobbs: {
+        async runGameCheckins(bridge) {
+          await bridge.http.request(new URL('https://api.kurobbs.com/encourage/signIn/v2'));
+          await bridge.http.request({ url: new URL('https://api.kurobbs.com/gamer/widget/game3/getData') });
+          return { status: RUN_STATUS.SUCCESS };
+        },
+        async runForumTasks() {
+          return { status: RUN_STATUS.SUCCESS };
+        },
+        async fetchDailyNotes() {
+          return { status: RUN_STATUS.SUCCESS, notes: [] };
+        },
+      },
+    }),
+    store,
+    sleep: async () => {},
+  });
+  const res = await orch.runAccount(urlAccId);
+  assert.equal(res.status, RUN_STATUS.SUCCESS);
+  assert.equal(seenReq.adapterId, 'kurobbs');
+  assert.equal(seenReq.url, 'https://api.kurobbs.com/gamer/widget/game3/getData');
+
+  // Verify UMD bundle evaluates cleanly with zero Node globals
+  const bundleCode = buildCommunityCoreBundle();
+  const sandbox = {};
+  new Function('globalThis', 'window', bundleCode)(sandbox, sandbox);
+  assert.equal(typeof sandbox.OmniCommunityCore.md5Hex, 'function');
+  assert.equal(typeof sandbox.OmniCommunityCore.hmacSha256Hex, 'function');
+  assert.equal(sandbox.OmniCommunityCore.ADAPTER_REGISTRY.list().length, 5);
+});

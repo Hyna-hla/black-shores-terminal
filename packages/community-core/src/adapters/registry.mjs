@@ -183,3 +183,5 @@ export function createAdapterRegistry(overrides = {}) {
     },
   };
 }
+
+export const ADAPTER_REGISTRY = createAdapterRegistry();

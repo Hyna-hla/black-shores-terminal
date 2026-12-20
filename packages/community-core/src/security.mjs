@@ -1,5 +1,5 @@
 const SECRET_KEY_PATTERN =
-  /^(cookie|cookies|stoken|ltoken|ltuid_token|token|access_?token|refresh_?token|cred|secret|password|passwd|api_?key|authorization|vault)$/i;
+  /^(cookie|cookies|cookie_?token|set-?cookie|stoken|stoken_?v2|ltoken|ltoken_?v2|ltuid_?token|login_?ticket|token|access_?token|refresh_?token|cred|cred_?token|sign_?token|secret|password|passwd|api_?key|authorization|vault)$/i;
 
 export class HostNotAllowedError extends Error {
   constructor(message, { url = null, adapterId = null } = {}) {

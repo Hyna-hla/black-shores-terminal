@@ -6,6 +6,7 @@ const DEFAULT_REPO_ROOT = path.resolve(fileURLToPath(new URL('../../', import.me
 
 const ORDERED_MODULES = [
   'src/types.mjs',
+  'src/crypto-pure.mjs',
   'src/security.mjs',
   'src/adapters/registry.mjs',
   'src/daily-note.mjs',
@@ -18,10 +19,14 @@ const PUBLIC_EXPORTS = [
   'CHANNELS',
   'RUN_STATUS',
   'formatLocalDate',
+  'md5Hex',
+  'sha256Hex',
+  'hmacSha256Hex',
   'HostNotAllowedError',
   'assertAllowedHost',
   'sanitizeBackupPayload',
   'DEFAULT_ADAPTERS',
+  'ADAPTER_REGISTRY',
   'createAdapterRegistry',
   'createAccountStore',
   'DEFAULT_STAMINA_RULES',

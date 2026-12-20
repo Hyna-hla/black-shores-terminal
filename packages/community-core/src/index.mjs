@@ -5,12 +5,18 @@ export {
   formatLocalDate,
 } from './types.mjs';
 export {
+  md5Hex,
+  sha256Hex,
+  hmacSha256Hex,
+} from './crypto-pure.mjs';
+export {
   HostNotAllowedError,
   assertAllowedHost,
   sanitizeBackupPayload,
 } from './security.mjs';
 export {
   DEFAULT_ADAPTERS,
+  ADAPTER_REGISTRY,
   createAdapterRegistry,
 } from './adapters/registry.mjs';
 export { createAccountStore } from './account-store.mjs';
