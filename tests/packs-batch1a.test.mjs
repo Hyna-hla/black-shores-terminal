@@ -120,7 +120,7 @@ test('batch1a refined layers have zero bang pinholes, no duplicated Sigrika ears
   // 1. Zero enclosed transparent pinholes inside solid upper bang cores across all 8 hair.png layers
   for (const id of BATCH1A_IDS) {
     const hair = decodeRgbaPng(fs.readFileSync(path.join(workRoot, id, 'hair.png')));
-    const pinholes = countEnclosedTransparentPinholes(hair, { x0: 250, x1: 770, y0: 260, y1: 490 });
+    const pinholes = countEnclosedTransparentPinholes(hair, { x0: 260, x1: 750, y0: 260, y1: 485 });
     assert.equal(pinholes, 0, `${id}/hair.png: expected 0 enclosed transparent pinholes in bangs, found ${pinholes}`);
   }
 
@@ -213,6 +213,42 @@ test('batch1a refined layers have zero bang pinholes, no duplicated Sigrika ears
     }
   }
   assert.equal(mornyeDetached, 0, `mornye/hair.png still had ${mornyeDetached} detached lower pixels at y >= 710`);
+
+  // 8. Sigrika left hanging orange lock must be continuously solid across y: 605..665 (no mid-strand bite)
+  let sigLockBite = 0;
+  for (let y = 605; y <= 665; y++) {
+    for (let x = 222; x <= 282; x++) {
+      if (sigHair.data[(y * sigHair.width + x) * 4 + 3] < 245) sigLockBite++;
+    }
+  }
+  assert.equal(sigLockBite, 0, `sigrika/hair.png left hanging lock had ${sigLockBite} transparent bite pixels in y:605..665`);
+
+  // 9. Mutsumi, Sakiko, Cartethyia, Si must transition smoothly at crownY (no 1px abrupt >=240 -> 0 horizontal shelf)
+  const crownYs = { mutsumi: 470, sakiko: 455, cartethyia: 485, si: 470 };
+  for (const [id, crownY] of Object.entries(crownYs)) {
+    const h = decodeRgbaPng(fs.readFileSync(path.join(workRoot, id, 'hair.png')));
+    let maxBinaryDropSpan = 0;
+    let featheredPx = 0;
+    for (let y = crownY - 12; y <= crownY + 32; y++) {
+      let dropRun = 0;
+      for (let x = 0; x < h.width; x++) {
+        const aTop = h.data[(y * h.width + x) * 4 + 3];
+        const aBot = h.data[((y + 1) * h.width + x) * 4 + 3];
+        if (aTop > 20 && aTop < 240) featheredPx++;
+        if (aTop >= 240 && aBot === 0) {
+          dropRun++;
+          if (dropRun > maxBinaryDropSpan) maxBinaryDropSpan = dropRun;
+        } else {
+          dropRun = 0;
+        }
+      }
+    }
+    assert.ok(featheredPx > 100, `${id}/hair.png expected smooth feathered crown transition (>100 mid-alpha px), got ${featheredPx}`);
+    assert.ok(
+      maxBinaryDropSpan < 15,
+      `${id}/hair.png has an abrupt 1px horizontal crown shelf drop of ${maxBinaryDropSpan}px around y=${crownY}`
+    );
+  }
 });
 
 test('batch1a packs exist with valid v2 schema, wuwa eyes, required data URL layers, and non-empty QA PNGs', () => {

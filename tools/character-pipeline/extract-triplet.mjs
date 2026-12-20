@@ -57,6 +57,7 @@ export async function extractTripletLayers({
   crownUnion = true,
   hairMode = 'diff',
   hairIncludePredicate = null,
+  forceHairSolidPredicate = null,
   hairExcludePredicate = null,
   refine = true,
 }) {
@@ -95,6 +96,7 @@ export async function extractTripletLayers({
     extraSplitSrc: typeof extraSplit === 'function' ? extraSplit.toString() : null,
     hairMode,
     hairIncludeSrc: typeof hairIncludePredicate === 'function' ? hairIncludePredicate.toString() : null,
+    forceHairSolidSrc: typeof forceHairSolidPredicate === 'function' ? forceHairSolidPredicate.toString() : null,
     hairExcludeSrc: typeof hairExcludePredicate === 'function' ? hairExcludePredicate.toString() : null,
     extraOpts: {
       diffDe: extraOpts.diffDe ?? 15,
@@ -156,6 +158,7 @@ export async function extractTripletLayers({
 
       const extraSplitFn = cfg.extraSplitSrc ? (0, eval)('(' + cfg.extraSplitSrc + ')') : null;
       const hairIncludeFn = cfg.hairIncludeSrc ? (0, eval)('(' + cfg.hairIncludeSrc + ')') : null;
+      const forceHairSolidFn = cfg.forceHairSolidSrc ? (0, eval)('(' + cfg.forceHairSolidSrc + ')') : null;
       const hairExcludeFn = cfg.hairExcludeSrc ? (0, eval)('(' + cfg.hairExcludeSrc + ')') : null;
 
       const loadImage = async (dataUrl) => {
@@ -922,15 +925,25 @@ export async function extractTripletLayers({
                 });
             const weight = typeof allowed === 'number' ? clamp01(allowed) : (allowed ? 1 : 0);
             if (weight <= 0.005) continue;
-            // Upper crown dome (curved arch above ear/twintail roots): keep 100% solid opaque incl. outer dark crown lineart!
+            // Smooth crown transition ONLY on pixels solidly backed by identical-color back.png hair!
+            // True foreground/bang/lock/outer silhouette pixels AND forceHairSolidFn strands ALWAYS stay 100% opaque.
             const archDx = Math.min(1, Math.abs(x - eyeMidX) / 290);
             const effCrownY = ho.crownY - ho.crownArch * archDx * archDx;
-            if (y <= effCrownY) {
+            const forcedSolid =
+              forceHairSolidFn &&
+              forceHairSolidFn({
+                x, y, r, g, b,
+                L: PNX.L[i], A: PNX.A[i], B: PNX.B[i],
+                nxBgAlpha: NB.a[i], deNB,
+              });
+            if (NB.a[i] < 0.25 || deNB > ho.lowerDiffDe || forcedSolid) {
               rawHairAlpha[i] = NX.a[i] * weight;
-              continue;
-            }
-            // Below crownY: anchor strictly to real raw_noextra vs raw_nobangs diff pixels (artist-drawn strands!)
-            if (NB.a[i] < 0.25 || deNB > ho.lowerDiffDe) {
+            } else if (NB.a[i] > 0.85) {
+              const crownAlpha = 1 - smoothstep(effCrownY - 12, effCrownY + 32, y);
+              if (crownAlpha > 0.005) {
+                rawHairAlpha[i] = NX.a[i] * weight * crownAlpha;
+              }
+            } else if (y <= effCrownY - 12) {
               rawHairAlpha[i] = NX.a[i] * weight;
             }
             continue;
@@ -1022,20 +1035,20 @@ export async function extractTripletLayers({
       // Clean 1px line jitter speckles while preserving fine pointed hair tips & soft feather alpha
       let hairSolidMask = mapMask(N, (i) => rawHairAlpha[i] > 0.04);
       if (cfg.hairMode === 'diff-crown') {
-        // Optionally open 1px lower redraw-wobble threads (e.g. Mutsumi/Sakiko outer back outlines)
+        // Optionally open 1px lower redraw-wobble threads strictly BELOW the smooth crown fade band
         if (ho.lowerOpenRadius > 0) {
           const openedLower = open(
             mapMask(N, (i) => {
               const x = i % W, y = (i / W) | 0;
               const archDx = Math.min(1, Math.abs(x - eyeMidX) / 290);
-              return hairSolidMask[i] && y > ho.crownY - ho.crownArch * archDx * archDx;
+              return hairSolidMask[i] && y > ho.crownY - ho.crownArch * archDx * archDx + 32;
             }),
             W, H, ho.lowerOpenRadius
           );
           for (let i = 0; i < N; i++) {
             const x = i % W, y = (i / W) | 0;
             const archDx = Math.min(1, Math.abs(x - eyeMidX) / 290);
-            if (y > ho.crownY - ho.crownArch * archDx * archDx && !openedLower[i]) {
+            if (y > ho.crownY - ho.crownArch * archDx * archDx + 32 && !openedLower[i]) {
               hairSolidMask[i] = 0;
             }
           }
@@ -1082,18 +1095,40 @@ export async function extractTripletLayers({
       }
       // Fill any tiny enclosed transparent pinholes strictly inside solid bangs/hair cores
       hairSolidMask = fillHoles(hairSolidMask, W, H);
+      // Also detect pixels with alpha < 0.8 that are completely enclosed inside opaque (>= 0.8) hair
+      // (prevents smooth crown fade from leaving an internal white fade bar above a solid lower lock!).
+      const opaqueCore = mapMask(N, (i) => rawHairAlpha[i] >= 200 / 255 && !markImgMask[i] && !exposedFaceMask[i]);
+      const filledOpaqueCore = fillHoles(opaqueCore, W, H);
       for (let i = 0; i < N; i++) {
         if (markImgMask[i] || exposedFaceMask[i]) {
           hairSolidMask[i] = 0;
           rawHairAlpha[i] = 0;
           continue;
         }
+        const r = NX.r[i], g = NX.g[i], b = NX.b[i];
+        const inSuppressedEar = (earClean[i] || earZone[i]) && isEarPixelOrCuff(i, r, g, b, PNX.L[i]) && NB.a[i] > 0.35 && pxDe(PNX, PNB, i, i) < 18;
+        if (filledOpaqueCore[i] && !opaqueCore[i] && NX.a[i] >= 0.25 && !neutralLoopMask[i] && !inSuppressedEar) {
+          hairSolidMask[i] = 1;
+          rawHairAlpha[i] = NX.a[i];
+          continue;
+        }
         // Only fill pinhole alpha when inside solid bang/strand core and not suppressed neutral loop/ear
-        if (hairSolidMask[i] && rawHairAlpha[i] <= 0.04) {
-          const r = NX.r[i], g = NX.g[i], b = NX.b[i];
-          const inSuppressedEar = (earClean[i] || earZone[i]) && isEarPixelOrCuff(i, r, g, b, PNX.L[i]) && NB.a[i] > 0.35 && pxDe(PNX, PNB, i, i) < 18;
+        // (never overwrite smoothly feathered outer crown-to-back merge edges!)
+        if (hairSolidMask[i] && rawHairAlpha[i] <= 0.005) {
+          const x = i % W, y = (i / W) | 0;
           if (NX.a[i] >= 0.25 && !neutralLoopMask[i] && !inSuppressedEar) {
-            rawHairAlpha[i] = NX.a[i];
+            if (cfg.hairMode === 'diff-crown' && NB.a[i] > 0.85 && pxDe(PNX, PNB, i, i) <= ho.lowerDiffDe) {
+              const archDx = Math.min(1, Math.abs(x - eyeMidX) / 290);
+              const effCrownY = ho.crownY - ho.crownArch * archDx * archDx;
+              const fadeW = 1 - smoothstep(effCrownY - 12, effCrownY + 32, y);
+              if (fadeW > 0.005) {
+                rawHairAlpha[i] = NX.a[i] * fadeW;
+              } else {
+                rawHairAlpha[i] = NX.a[i];
+              }
+            } else {
+              rawHairAlpha[i] = NX.a[i];
+            }
           } else {
             hairSolidMask[i] = 0;
           }

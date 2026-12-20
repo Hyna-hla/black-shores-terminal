@@ -22,6 +22,15 @@ export const BATCH1A_SPECS = {
       if (b > r + 18 && y >= 555 && y <= 710) return 0;
       return 1;
     },
+    forceHairSolidPredicate: ({ x, y, r, b }) => {
+      // Protect both golden front cheek-lock strands across y=468..575 so lowerDiffDe never notches their outer edges
+      if (y < 468 || y > 575) return false;
+      const t = (y - 468) / (575 - 468);
+      const isGolden = r > b + 28;
+      const inLeftLock = x >= (232 - 14 * t) && x <= (318 - 18 * t);
+      const inRightLock = x >= (642 + 18 * t) && x <= (728 + 14 * t);
+      return isGolden && (inLeftLock || inRightLock);
+    },
     extraOpts: {
       diffDe: 14,
       chamferRadius: 2,
@@ -94,6 +103,12 @@ export const BATCH1A_SPECS = {
       if (y >= 540 && y <= 735 && isOutsideLock && (r - g) < 58 && (r - b) < 88) return 0;
       return 1;
     },
+    forceHairSolidPredicate: ({ x, y, r, g, b, L }) => {
+      // Keep full left hanging orange lock continuous across y=598..700 over matching orange back bob
+      if (y < 598 || y > 700) return false;
+      const isOrangeOrLockOutline = (r - g > 25 && r - b > 45) || (L < 65 && r > g + 10);
+      return x >= 210 && x <= 298 && isOrangeOrLockOutline;
+    },
     extraOpts: {
       hasBackExtra: true,
       diffDe: 13,
@@ -143,9 +158,12 @@ export const BATCH1A_SPECS = {
   si: {
     hairMode: 'diff-crown',
     hairIncludePredicate: ({ x, y, r, g, b, L }) => {
-      // Exclude black-gold talismans hanging below elf ears; diff-crown traces both continuous mint-white locks
-      const isTalisman = y >= 520 && (x < 222 || x > 738) && (L < 55 || (r > b + 35 && g > b + 30));
-      return isTalisman ? 0 : 1;
+      // Exclude yellow-gold talisman body (x<222 or x>738) and outer black talisman edge (x<204 or x>756)
+      // while preserving crisp outer dark outlines on both mint-white front locks.
+      if (y < 520) return 1;
+      const isGoldTalisman = (x < 222 || x > 738) && (r > b + 35 && g > b + 30);
+      const isBlackTalisman = (x < 204 || x > 756) && L < 55;
+      return (isGoldTalisman || isBlackTalisman) ? 0 : 1;
     },
     extraOpts: {
       diffDe: 12,
