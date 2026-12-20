@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "OmniBotPet unified Web workbench: 23-character cross-game preview and 6-layer UGC maker.",
+  "description": "黑海岸终端 — Web 角色预览台与 6 层 UGC 制作工坊",
   "scripts": {
     "dev": "vite",
     "build": "vue-tsc --noEmit && vite build",

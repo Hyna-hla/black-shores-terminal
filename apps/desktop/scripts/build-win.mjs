@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import './stage-assets.mjs';
@@ -8,6 +9,10 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const appRoot = path.resolve(__dirname, '..');
 const require = createRequire(path.join(appRoot, 'package.json'));
 
+const APP_DISPLAY_NAME = '黑海岸终端';
+const EXE_NAME = '黑海岸终端.exe';
+const RELEASE_DIR_NAME = '黑海岸终端-win32-x64';
+
 const electronPkgDir = path.dirname(require.resolve('electron/package.json'));
 const electronDistDir = path.join(electronPkgDir, 'dist');
 if (!fs.existsSync(electronDistDir)) {
@@ -15,11 +20,34 @@ if (!fs.existsSync(electronDistDir)) {
 }
 
 const release = path.join(appRoot, 'release');
-const destination = path.join(release, 'OmniBotPet-win32-x64');
+const destination = path.join(release, RELEASE_DIR_NAME);
 fs.mkdirSync(release, { recursive: true });
 const staging = fs.mkdtempSync(path.join(release, '.omni-pet-build-'));
 const outDir = path.join(staging, 'app');
 const backup = path.join(staging, 'previous');
+
+function embedWindowsIcon(exePath, icoPath) {
+  if (process.platform !== 'win32') return;
+  if (!fs.existsSync(icoPath)) {
+    throw new Error(`Missing Windows ICO icon at ${icoPath}`);
+  }
+  const psScript = path.join(__dirname, 'embed-win-icon.ps1');
+  if (!fs.existsSync(psScript)) {
+    throw new Error(`Missing PE icon embed script at ${psScript}`);
+  }
+  execFileSync(
+    'powershell.exe',
+    ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', psScript],
+    {
+      stdio: 'inherit',
+      env: {
+        ...process.env,
+        EMBED_EXE_PATH: exePath,
+        EMBED_ICO_PATH: icoPath,
+      },
+    },
+  );
+}
 
 function assemble() {
   fs.cpSync(electronDistDir, outDir, { recursive: true });
@@ -32,8 +60,9 @@ function assemble() {
 
   const pkgRaw = JSON.parse(fs.readFileSync(path.join(appRoot, 'package.json'), 'utf8'));
   const runtimePkg = {
+    // Preserve internal name so Electron's %APPDATA%\omni-bot-pet userData path stays backward-compatible.
     name: 'omni-bot-pet',
-    productName: 'OmniBotPet',
+    productName: '黑海岸终端',
     version: pkgRaw.version || '1.0.0',
     description: pkgRaw.description,
     main: 'src/main.cjs',
@@ -60,10 +89,11 @@ function assemble() {
   }
 
   const srcExe = path.join(outDir, 'electron.exe');
-  const dstExe = path.join(outDir, 'OmniBotPet.exe');
+  const dstExe = path.join(outDir, EXE_NAME);
   if (fs.existsSync(srcExe)) {
     fs.renameSync(srcExe, dstExe);
   }
+  embedWindowsIcon(dstExe, path.join(appRoot, 'vendor', 'app-icon.ico'));
 }
 
 function publish() {
@@ -76,9 +106,8 @@ function publish() {
   }
   try {
     const entries = fs.readdirSync(outDir);
-    const exe = 'OmniBotPet.exe';
-    if (!entries.includes(exe)) throw new Error('Missing Windows executable OmniBotPet.exe');
-    for (const name of [exe, ...entries.filter((n) => n !== exe)]) {
+    if (!entries.includes(EXE_NAME)) throw new Error(`Missing Windows executable ${EXE_NAME}`);
+    for (const name of [EXE_NAME, ...entries.filter((n) => n !== EXE_NAME)]) {
       if (['data', 'portable.flag'].includes(name.toLowerCase())) throw new Error('Reserved portable path');
       const target = path.join(destination, name);
       if (fs.existsSync(target)) move(target, path.join(backup, name));
@@ -105,7 +134,7 @@ try {
   assemble();
   publish();
   published = true;
-  console.log('[desktop] Standalone Windows app built ->', path.join(destination, 'OmniBotPet.exe'));
+  console.log('[desktop] Standalone Windows app built ->', path.join(destination, EXE_NAME));
 } finally {
   if (!fs.existsSync(backup) || !fs.readdirSync(backup).length || published) {
     fs.rmSync(staging, { recursive: true, force: true });

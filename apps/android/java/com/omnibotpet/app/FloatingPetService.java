@@ -155,8 +155,8 @@ public class FloatingPetService extends Service {
     private void startForegroundCompat() {
         NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && nm != null) {
-            NotificationChannel ch = new NotificationChannel(CHANNEL_ID, "跨游灵动悬浮桌宠", NotificationManager.IMPORTANCE_LOW);
-            ch.setDescription("保持 2.5D 跨游灵动桌宠悬浮于屏幕上方");
+            NotificationChannel ch = new NotificationChannel(CHANNEL_ID, "黑海岸终端悬浮窗", NotificationManager.IMPORTANCE_LOW);
+            ch.setDescription("保持 2.5D 黑海岸终端桌宠悬浮于屏幕上方");
             ch.setShowBadge(false);
             nm.createNotificationChannel(ch);
         }
@@ -170,7 +170,7 @@ public class FloatingPetService extends Service {
         Notification.Builder nb = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O ? new Notification.Builder(this, CHANNEL_ID) : new Notification.Builder(this);
         Notification notif = nb
             .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle("跨游灵动桌宠运行中")
+            .setContentTitle("黑海岸终端运行中")
             .setContentText("单点互动 · 双击切换全部角色 · 按住可拖动")
             .setContentIntent(piOpen)
             .setOngoing(true)

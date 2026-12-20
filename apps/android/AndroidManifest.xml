@@ -25,7 +25,7 @@
 
     <application
         android:extractNativeLibs="true"
-        android:label="跨游灵动桌宠"
+        android:label="黑海岸终端"
         android:icon="@mipmap/ic_launcher"
         android:hardwareAccelerated="true"
         android:allowBackup="false"

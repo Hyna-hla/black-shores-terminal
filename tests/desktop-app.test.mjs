@@ -37,6 +37,16 @@ test('desktop stage-assets stages all 23 unified packs, roster.json, community-c
   assert.ok(fs.existsSync(path.join(vendorDir, 'community-core.js')), 'missing vendor/community-core.js');
   assert.ok(fs.existsSync(path.join(vendorDir, 'tray-icon.png')), 'missing vendor/tray-icon.png');
   assert.ok(fs.existsSync(path.join(vendorDir, 'app-icon.png')), 'missing vendor/app-icon.png');
+  assert.ok(fs.existsSync(path.join(vendorDir, 'app-icon.ico')), 'missing vendor/app-icon.ico');
+
+  const brandDir = path.join(REPO_ROOT, 'assets', 'brand');
+  for (const iconName of ['app-icon.png', 'tray-icon.png', 'app-icon.ico']) {
+    assert.deepEqual(
+      fs.readFileSync(path.join(vendorDir, iconName)),
+      fs.readFileSync(path.join(brandDir, iconName)),
+      `staged vendor/${iconName} must match checked-in Lily brand asset`,
+    );
+  }
 });
 
 test('isStrictlyLocalPetUrl enforces hard network isolation for pet renderer windows', () => {
@@ -75,12 +85,15 @@ test('isStrictlyLocalPetUrl enforces hard network isolation for pet renderer win
   }
 });
 
-test('desktop main.cjs uses dynamic roster.json, OmniBotPet identity, and 3-tab settings.html', () => {
+test('desktop main.cjs uses dynamic roster.json, 黑海岸终端 branding, Lily icons, and 3-tab settings.html', () => {
   const mainSrc = fs.readFileSync(path.join(DESKTOP_ROOT, 'src', 'main.cjs'), 'utf8');
   assert.ok(mainSrc.includes('isStrictlyLocalPetUrl'), 'main.cjs must wire isStrictlyLocalPetUrl');
   assert.ok(mainSrc.includes('omni-pet-settings.json'), 'main.cjs must use omni-pet-settings.json');
   assert.ok(!mainSrc.includes('wuwa-pet-settings.json'), 'main.cjs must not use legacy wuwa-pet-settings.json');
   assert.ok(mainSrc.includes('roster.json'), 'main.cjs must load vendor/roster.json dynamically');
+  assert.ok(mainSrc.includes('黑海岸终端 · 控制中心'), 'main.cjs must title settings window 黑海岸终端 · 控制中心');
+  assert.ok(mainSrc.includes('黑海岸终端 · 角色制作工坊'), 'main.cjs must title workshop window 黑海岸终端 · 角色制作工坊');
+  assert.ok(mainSrc.includes('tray.setToolTip(`黑海岸终端'), 'main.cjs must set tray tooltip to 黑海岸终端');
 
   // Verify no hardcoded 23-character array or cross-game IDs baked into main.cjs.
   for (const id of ['silver-wolf', 'cinderella', 'lacrimosa', 'morpheus', 'surtr', 'hutao']) {
@@ -88,9 +101,23 @@ test('desktop main.cjs uses dynamic roster.json, OmniBotPet identity, and 3-tab 
   }
 
   const settingsHtml = fs.readFileSync(path.join(DESKTOP_ROOT, 'src', 'settings.html'), 'utf8');
+  assert.ok(settingsHtml.includes('黑海岸终端'), 'settings.html must display 黑海岸终端 brand name');
+  assert.ok(settingsHtml.includes('../vendor/app-icon.png'), 'settings.html must render Lily brand icon');
   assert.ok(settingsHtml.includes('全角色库'), 'settings.html missing tab 全角色库');
   assert.ok(settingsHtml.includes('实时便笺与多社区签到中心'), 'settings.html missing tab 实时便笺与多社区签到中心');
   assert.ok(settingsHtml.includes('外观与互动'), 'settings.html missing tab 外观与互动');
+
+  const bridgeSrc = fs.readFileSync(path.join(DESKTOP_ROOT, 'src', 'community-bridge.cjs'), 'utf8');
+  assert.ok(bridgeSrc.includes('黑海岸终端 · 安全验证'), 'community-bridge.cjs must brand human-verify window 黑海岸终端');
+  assert.ok(bridgeSrc.includes('黑海岸终端 · 官方登录'), 'community-bridge.cjs must brand auth window 黑海岸终端');
+
+  const buildWinSrc = fs.readFileSync(path.join(DESKTOP_ROOT, 'scripts', 'build-win.mjs'), 'utf8');
+  assert.ok(buildWinSrc.includes("name: 'omni-bot-pet'"), 'build-win.mjs must keep internal name omni-bot-pet to preserve userData path');
+  assert.ok(buildWinSrc.includes("productName: '黑海岸终端'"), 'build-win.mjs must set productName to 黑海岸终端');
+  assert.ok(buildWinSrc.includes('黑海岸终端-win32-x64'), 'build-win.mjs must publish to release/黑海岸终端-win32-x64');
+  assert.ok(buildWinSrc.includes('黑海岸终端.exe'), 'build-win.mjs must build 黑海岸终端.exe');
+  assert.ok(buildWinSrc.includes('embed-win-icon.ps1'), 'build-win.mjs must embed Lily .ico into the built .exe');
+  assert.ok(fs.existsSync(path.join(DESKTOP_ROOT, 'scripts', 'embed-win-icon.ps1')), 'missing apps/desktop/scripts/embed-win-icon.ps1');
 
   // Verify workshopWin installs window-open deny and will-navigate local-URL guard.
   const workshopBlock = mainSrc.slice(mainSrc.indexOf('function openLocalWorkshopWindow()'), mainSrc.indexOf('let settingsWin = null;'));

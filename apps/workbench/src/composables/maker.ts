@@ -464,7 +464,7 @@ export function createMaker(initialMode: MakerMode = 'svg') {
           ? '已在桌面端取消导入'
           : `导入失败：${data.error}`;
     } catch {
-      pushStatusText.value = '未检测到本地运行中的桌面宠物（请先启动 pnpm pet 或 OmniBotPet.exe）';
+      pushStatusText.value = '未检测到本地运行中的桌面宠物（请先启动 pnpm pet 或 黑海岸终端.exe）';
     } finally {
       pushingDesktop.value = false;
     }

@@ -40,7 +40,7 @@ test('Android manifest uses com.omnibotpet.app identity and enforces Phase 2 sec
   const manifest = fs.readFileSync(manifestPath, 'utf8');
   assert.ok(manifest.includes('package="com.omnibotpet.app"'), 'manifest must use package="com.omnibotpet.app"');
   assert.ok(!manifest.includes('com.botavatar.wuwa'), 'manifest must not reference legacy com.botavatar.wuwa');
-  assert.ok(manifest.includes('android:label="跨游灵动桌宠"'), 'manifest must label app 跨游灵动桌宠');
+  assert.ok(manifest.includes('android:label="黑海岸终端"'), 'manifest must label app 黑海岸终端');
   assert.ok(manifest.includes('android:versionName="1.0.0"'), 'manifest must set versionName="1.0.0"');
   assert.ok(manifest.includes('android:minSdkVersion="26"'), 'manifest must set minSdkVersion="26"');
   assert.ok(manifest.includes('android:targetSdkVersion="34"'), 'manifest must set targetSdkVersion="34"');
@@ -122,9 +122,25 @@ test('Java unit test VoiceCommandsTest covers unified wake words and LocalOnlyWe
   assert.match(out, /Voice checks passed:/);
 });
 
-test('Built OmniBotPet-v1.0.0.apk exists, is 4-byte uncompressed aligned, and passes V1+V2+V3 apksigner verification', () => {
-  const apkPath = path.join(ANDROID_ROOT, 'release', 'OmniBotPet-v1.0.0.apk');
+test('Built 黑海岸终端-v1.0.0.apk exists, bundles Lily launcher icons, is 4-byte uncompressed aligned, and passes V1+V2+V3 apksigner verification', () => {
+  const apkPath = path.join(ANDROID_ROOT, 'release', '黑海岸终端-v1.0.0.apk');
   assert.ok(fs.existsSync(apkPath), `missing built APK: ${apkPath}`);
+
+  const brandDir = path.join(REPO_ROOT, 'assets', 'brand');
+  for (const [density, srcName] of [
+    ['hdpi', 'android-hdpi.png'],
+    ['xhdpi', 'android-xhdpi.png'],
+    ['xxhdpi', 'android-xxhdpi.png'],
+    ['xxxhdpi', 'android-xxxhdpi.png'],
+  ]) {
+    const resIcon = path.join(ANDROID_ROOT, 'res', `mipmap-${density}`, 'ic_launcher.png');
+    assert.ok(fs.existsSync(resIcon), `missing Android res/mipmap-${density}/ic_launcher.png`);
+    assert.deepEqual(
+      fs.readFileSync(resIcon),
+      fs.readFileSync(path.join(brandDir, srcName)),
+      `Android mipmap-${density}/ic_launcher.png must match assets/brand/${srcName}`,
+    );
+  }
 
   const buf = fs.readFileSync(apkPath);
   let eocd = buf.length - 22;

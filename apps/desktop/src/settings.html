@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;" />
-  <title>OmniBotPet · 跨游灵动桌宠控制中心</title>
+  <title>黑海岸终端 · 控制中心</title>
   <style>
     :root {
       --bg: #08101d;
@@ -45,11 +45,13 @@
     }
     .brand { display: flex; align-items: center; gap: 11px; padding: 2px 8px 20px; }
     .brand-star {
-      width: 38px; height: 38px; flex: none; display: grid; place-items: center; border-radius: 12px;
-      font-size: 19px; color: #06131f;
-      background: linear-gradient(145deg, var(--cyan), #a8f0ff 55%, var(--gold));
-      box-shadow: 0 0 22px rgba(110, 220, 255, 0.35);
+      width: 42px; height: 42px; flex: none; display: grid; place-items: center; border-radius: 12px;
+      padding: 3px; overflow: hidden;
+      background: linear-gradient(145deg, rgba(16, 30, 58, 0.96), rgba(28, 25, 60, 0.96));
+      border: 1px solid rgba(127, 227, 255, 0.34);
+      box-shadow: 0 0 22px rgba(110, 220, 255, 0.25);
     }
+    .brand-star img { width: 100%; height: 100%; object-fit: contain; display: block; }
     .brand h1 { font-size: 14.5px; letter-spacing: 0.3px; }
     .brand p { margin-top: 2px; font-size: 11px; color: var(--muted); }
 
@@ -213,10 +215,10 @@
   <div class="app">
     <aside class="rail">
       <div class="brand">
-        <div class="brand-star">✦</div>
+        <div class="brand-star"><img src="../vendor/app-icon.png" alt="黑海岸终端" /></div>
         <div>
-          <h1>OmniBotPet</h1>
-          <p>跨游灵动桌宠控制中心</p>
+          <h1>黑海岸终端</h1>
+          <p>跨游桌宠 · 社区便笺</p>
         </div>
       </div>
       <nav>

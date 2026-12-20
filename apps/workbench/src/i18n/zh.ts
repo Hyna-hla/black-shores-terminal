@@ -1,7 +1,7 @@
 // Chinese UI strings. en.ts has the same shape (checked by its type).
 const zh = {
   site: {
-    title: 'OmniBotPet · 跨游灵动桌宠工作台',
+    title: '黑海岸终端 · 角色制作工坊',
     skip: '跳到正文',
   },
   nav: {

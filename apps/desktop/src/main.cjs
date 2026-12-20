@@ -1002,7 +1002,7 @@ async function promptImportPackDialog() {
 async function promptExportSanitizedBackup() {
   const parent = settingsWin && !settingsWin.isDestroyed() ? settingsWin : win;
   const res = await dialog.showSaveDialog(parent, {
-    title: '导出 OmniBotPet 脱敏本地备份',
+    title: '导出黑海岸终端脱敏本地备份',
     defaultPath: `omnibotpet-backup-${new Date().toISOString().slice(0, 10)}.json`,
     filters: [{ name: 'JSON Backup', extensions: ['json'] }],
   });
@@ -1097,14 +1097,16 @@ function openLocalWorkshopWindow() {
     win?.webContents.send('pet:toast', '本地工坊资源尚未构建，请先执行 pnpm --filter workbench build');
     return;
   }
+  const appIconPath = path.join(__dirname, '../vendor/app-icon.png');
   workshopWin = new BrowserWindow({
     width: 1180,
     height: 800,
     minWidth: 880,
     minHeight: 620,
-    title: 'OmniBotPet · 跨游灵动桌宠工作台与制作工坊',
+    title: '黑海岸终端 · 角色制作工坊',
     autoHideMenuBar: true,
     backgroundColor: '#0f172a',
+    icon: fs.existsSync(appIconPath) ? appIconPath : undefined,
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
@@ -1222,7 +1224,7 @@ function openSettingsWindow() {
     height: 760,
     minWidth: 900,
     minHeight: 650,
-    title: 'OmniBotPet · 跨游灵动桌宠控制中心',
+    title: '黑海岸终端 · 控制中心',
     backgroundColor: '#0a1120',
     autoHideMenuBar: true,
     show: false,
@@ -1436,7 +1438,7 @@ async function handleSettingsAction(action, payload) {
       startPomodoro(Number(payload?.minutes) || 0);
       return { ok: true, snapshot: buildSettingsSnapshot() };
     case 'test-voice':
-      dispatchBridgeCommand({ emotion: 'happy', text: 'OmniBotPet 语音链路一切正常~' });
+      dispatchBridgeCommand({ emotion: 'happy', text: '黑海岸终端语音链路一切正常~' });
       return { ok: true, snapshot: buildSettingsSnapshot() };
     case 'portable':
       enablePortableModeAndMigrate();
@@ -1556,7 +1558,7 @@ function buildMenuTemplate() {
   const chars = allCharacters();
   const pomoActive = pomodoroEndsAt > Date.now();
   return [
-    { label: `OmniBotPet 跨游灵动桌宠 · v${appVersion()}`, enabled: false },
+    { label: `黑海岸终端 · v${appVersion()}`, enabled: false },
     { label: '⚙️ 打开控制中心…', click: () => openSettingsWindow() },
     { type: 'separator' },
     {
@@ -1630,7 +1632,7 @@ function buildMenuTemplate() {
 function rebuildTrayMenu() {
   if (!tray) return;
   const charMeta = allCharacters().find((c) => c.id === state.character) || BUILTIN_CHARACTERS[0];
-  tray.setToolTip(`OmniBotPet · ${charMeta?.name || ''}${isGhost() ? ' [全穿透]' : ''}`);
+  tray.setToolTip(`黑海岸终端 · ${charMeta?.name || ''}${isGhost() ? ' [全穿透]' : ''}`);
   tray.setContextMenu(Menu.buildFromTemplate(buildMenuTemplate()));
 }
 

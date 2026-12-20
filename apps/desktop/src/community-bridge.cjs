@@ -234,16 +234,18 @@ function createDesktopCommunityBridge({
     const { BrowserWindow } = resolveElectronUi();
     return new Promise((resolve, reject) => {
       const { mode, adapter, url, partition, allowedHosts, successMatcher, webPreferences } = opts;
+      const appIconPath = path.join(__dirname, '../vendor/app-icon.png');
       const win = new BrowserWindow({
         width: 980,
         height: 720,
         show: true,
         autoHideMenuBar: true,
         backgroundColor: '#0f172a',
+        icon: fs.existsSync(appIconPath) ? appIconPath : undefined,
         title:
           mode === 'human-verify'
-            ? `OmniBotPet · 安全验证 (${adapter.nameZh || adapter.id})`
-            : `OmniBotPet · 官方登录 (${adapter.nameZh || adapter.id})`,
+            ? `黑海岸终端 · 安全验证 (${adapter.nameZh || adapter.id})`
+            : `黑海岸终端 · 官方登录 (${adapter.nameZh || adapter.id})`,
         webPreferences,
       });
 

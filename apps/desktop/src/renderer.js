@@ -21,7 +21,7 @@
 
   let currentState = {
     character: '',
-    characterName: 'OmniBotPet',
+    characterName: '黑海岸终端',
     size: 220,
     followCursor: true,
     lockedClickThrough: false,

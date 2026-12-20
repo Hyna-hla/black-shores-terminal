@@ -49,59 +49,6 @@ function crc32(buf) {
   return (c ^ 0xffffffff) >>> 0;
 }
 
-function pngChunk(type, data) {
-  const t = Buffer.from(type, 'ascii');
-  const len = Buffer.alloc(4);
-  len.writeUInt32BE(data.length, 0);
-  const crc = Buffer.alloc(4);
-  crc.writeUInt32BE(crc32(Buffer.concat([t, data])), 0);
-  return Buffer.concat([len, t, data, crc]);
-}
-
-function makeOmniLauncherPng(size) {
-  const raw = Buffer.alloc(size * (1 + size * 4));
-  for (let y = 0; y < size; y++) {
-    const row = y * (1 + size * 4);
-    raw[row] = 0;
-    for (let x = 0; x < size; x++) {
-      const nx = ((x + 0.5) / size) * 2 - 1;
-      const ny = ((y + 0.5) / size) * 2 - 1;
-      const r = Math.hypot(nx, ny);
-      const p = row + 1 + x * 4;
-      if (r > 0.96) continue;
-      const discA = Math.max(0, Math.min(1, (0.96 - r) * size * 0.4));
-      const starDist = Math.pow(Math.abs(nx), 0.58) + Math.pow(Math.abs(ny), 0.58);
-      const star = Math.max(0, Math.min(1, (0.82 - starDist) * 7.5));
-      const core = Math.max(0, Math.min(1, (0.42 - r) * 5.0));
-      const rim = Math.max(0, 1 - Math.abs(r - 0.85) * 11) * 0.78;
-      const mix = (nx + 1) * 0.5;
-      let cr = 18 + (90 + 100 * mix) * rim;
-      let cg = 24 + (210 - 65 * mix) * rim;
-      let cb = 46 + (255 - 10 * mix) * rim;
-      if (star > 0) {
-        cr = cr * (1 - star) + (128 + 127 * core) * star;
-        cg = cg * (1 - star) + (224 + 28 * core) * star;
-        cb = cb * (1 - star) + 255 * star;
-      }
-      raw[p] = Math.round(Math.min(255, cr));
-      raw[p + 1] = Math.round(Math.min(255, cg));
-      raw[p + 2] = Math.round(Math.min(255, cb));
-      raw[p + 3] = Math.round(discA * 255);
-    }
-  }
-  const ihdr = Buffer.alloc(13);
-  ihdr.writeUInt32BE(size, 0);
-  ihdr.writeUInt32BE(size, 4);
-  ihdr[8] = 8;
-  ihdr[9] = 6;
-  return Buffer.concat([
-    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
-    pngChunk('IHDR', ihdr),
-    pngChunk('IDAT', zlib.deflateSync(raw, { level: 9 })),
-    pngChunk('IEND', Buffer.alloc(0)),
-  ]);
-}
-
 function walkFiles(dir, ext) {
   const out = [];
   for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -153,10 +100,21 @@ for (const file of ['voice-controls.js', 'theme.css', 'terminal.css', 'terminal.
 }
 fs.copyFileSync(path.join(repoRoot, 'apps/desktop/src/motion.js'), path.join(vendor, 'motion.js'));
 
-fs.mkdirSync(path.join(appRoot, 'res', 'mipmap-hdpi'), { recursive: true });
-fs.mkdirSync(path.join(appRoot, 'res', 'mipmap-xxhdpi'), { recursive: true });
-fs.writeFileSync(path.join(appRoot, 'res', 'mipmap-hdpi', 'ic_launcher.png'), makeOmniLauncherPng(72));
-fs.writeFileSync(path.join(appRoot, 'res', 'mipmap-xxhdpi', 'ic_launcher.png'), makeOmniLauncherPng(144));
+const brandDir = path.join(repoRoot, 'assets', 'brand');
+for (const [density, srcName] of [
+  ['hdpi', 'android-hdpi.png'],
+  ['xhdpi', 'android-xhdpi.png'],
+  ['xxhdpi', 'android-xxhdpi.png'],
+  ['xxxhdpi', 'android-xxxhdpi.png'],
+]) {
+  const srcIcon = path.join(brandDir, srcName);
+  if (!fs.existsSync(srcIcon)) {
+    throw new Error(`Missing Android brand icon asset: ${srcIcon}. Run "node tools/lib/build-brand-icons.mjs" first.`);
+  }
+  const mipmapDir = path.join(appRoot, 'res', `mipmap-${density}`);
+  fs.mkdirSync(mipmapDir, { recursive: true });
+  fs.copyFileSync(srcIcon, path.join(mipmapDir, 'ic_launcher.png'));
+}
 
 const buildDir = path.join(appRoot, 'build');
 const releaseDir = path.join(appRoot, 'release');
@@ -387,7 +345,7 @@ execFileSync(
   { stdio: 'pipe' },
 );
 
-const outApk = path.join(releaseDir, `OmniBotPet-v${version}.apk`);
+const outApk = path.join(releaseDir, `黑海岸终端-v${version}.apk`);
 const verifyLog = execFileSync(
   javaExe,
   [
@@ -399,5 +357,5 @@ const verifyLog = execFileSync(
 
 assertSignedApkAlignment(outApk);
 const stat = fs.statSync(outApk);
-console.log(`[android] Built & verified OmniBotPet APK (${(stat.size / 1024 / 1024).toFixed(2)} MB) -> ${outApk}`);
+console.log(`[android] Built & verified 黑海岸终端 APK (${(stat.size / 1024 / 1024).toFixed(2)} MB) -> ${outApk}`);
 console.log(`[android] ${verifyLog.trim()}`);

@@ -2,7 +2,7 @@ import type { Messages } from './zh';
 
 const en: Messages = {
   site: {
-    title: 'OmniBotPet · Cross-Game Desktop Pet Workbench',
+    title: 'Black Shores Terminal · Desktop Pet Workbench',
     skip: 'Skip to content',
   },
   nav: {
