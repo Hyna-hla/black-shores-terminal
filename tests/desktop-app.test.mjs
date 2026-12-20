@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
+import http from 'node:http';
 import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
@@ -99,6 +100,86 @@ test('desktop main.cjs uses dynamic roster.json, OmniBotPet identity, and 3-tab 
   // Verify settings.js avoids innerHTML interpolation for note/account cards.
   const settingsJs = fs.readFileSync(path.join(DESKTOP_ROOT, 'src', 'settings.js'), 'utf8');
   assert.ok(!settingsJs.includes('.innerHTML'), 'settings.js must use safe DOM textContent instead of innerHTML');
+
+  // Verify bridge CORS forbids wildcard and workshop serves over loopback HTTP.
+  assert.ok(!mainSrc.includes("Access-Control-Allow-Origin', '*'"), 'main.cjs must not set wildcard Access-Control-Allow-Origin');
+  assert.ok(mainSrc.includes('isAllowedBridgeOrigin'), 'main.cjs must validate bridge Origin headers');
+  assert.ok(!workshopBlock.includes('workshopWin.loadFile'), 'openLocalWorkshopWindow must not loadFile over file://');
+  assert.ok(workshopBlock.includes('startWorkshopServer') && workshopBlock.includes('loadURL'), 'openLocalWorkshopWindow must serve workshop over loopback HTTP');
+  assert.ok(workshopBlock.includes('webSecurity: true'), 'workshopWin must keep webSecurity enabled');
+});
+
+test('isAllowedBridgeOrigin only permits missing/empty or loopback http(s) origins', () => {
+  const { isAllowedBridgeOrigin } = require(path.join(DESKTOP_ROOT, 'src', 'network-guard.cjs'));
+
+  const allowed = [
+    undefined,
+    '',
+    'http://127.0.0.1:4173',
+    'http://localhost:5173',
+    'http://127.0.0.1:54321',
+  ];
+  for (const origin of allowed) {
+    assert.equal(isAllowedBridgeOrigin(origin), true, `expected allowed origin: ${String(origin)}`);
+  }
+
+  const rejected = [
+    'https://evil.example.com',
+    'http://127.0.0.1.evil.com',
+    'null',
+    'file://',
+  ];
+  for (const origin of rejected) {
+    assert.equal(isAllowedBridgeOrigin(origin), false, `expected rejected origin: ${origin}`);
+  }
+});
+
+test('workshop loopback server serves static assets with MIME types, binds to 127.0.0.1, and blocks traversal', async (t) => {
+  const { startWorkshopServer } = require(path.join(DESKTOP_ROOT, 'src', 'workshop-server.cjs'));
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'omni-workshop-test-'));
+  t.after(() => fs.rmSync(tmpRoot, { recursive: true, force: true }));
+
+  const workshopDir = path.join(tmpRoot, 'workshop');
+  fs.mkdirSync(path.join(workshopDir, 'assets'), { recursive: true });
+  fs.writeFileSync(path.join(workshopDir, 'index.html'), '<!doctype html><html><body>ok</body></html>');
+  fs.writeFileSync(path.join(workshopDir, 'assets', 'app.js'), 'export const ok = true;');
+  fs.writeFileSync(path.join(tmpRoot, 'package.json'), '{"secret":true}');
+
+  const srv = await startWorkshopServer(workshopDir);
+  t.after(() => srv.close());
+
+  assert.equal(srv.server.address().address, '127.0.0.1');
+  assert.ok(srv.url.startsWith('http://127.0.0.1:'));
+
+  const getRaw = (reqPath) =>
+    new Promise((resolve, reject) => {
+      const req = http.request({ host: '127.0.0.1', port: srv.port, path: reqPath, method: 'GET' }, (res) => {
+        let body = '';
+        res.setEncoding('utf8');
+        res.on('data', (chunk) => { body += chunk; });
+        res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, body }));
+      });
+      req.on('error', reject);
+      req.end();
+    });
+
+  const indexRes = await getRaw('/');
+  assert.equal(indexRes.status, 200);
+  assert.match(String(indexRes.headers['content-type']), /^text\/html\b/);
+  assert.ok(indexRes.body.includes('ok'));
+
+  const jsRes = await getRaw('/assets/app.js');
+  assert.equal(jsRes.status, 200);
+  assert.match(String(jsRes.headers['content-type']), /^application\/javascript\b/);
+  assert.ok(jsRes.body.includes('export const ok = true;'));
+
+  const travRes = await getRaw('/../package.json');
+  assert.ok(travRes.status === 403 || travRes.status === 404, `expected 403/404 for traversal, got ${travRes.status}`);
+  assert.ok(!travRes.body.includes('secret'), 'traversal response must not leak parent file');
+
+  const encTravRes = await getRaw('/%2e%2e/package.json');
+  assert.ok(encTravRes.status === 403 || encTravRes.status === 404, `expected 403/404 for encoded traversal, got ${encTravRes.status}`);
+  assert.ok(!encTravRes.body.includes('secret'), 'encoded traversal response must not leak parent file');
 });
 
 test('desktop backup serializer strips secrets recursively via community-core sanitizeBackupPayload', () => {

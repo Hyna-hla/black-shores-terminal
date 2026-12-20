@@ -9,3 +9,4 @@ vendor/
 build/
 .superpowers/sdd/
 tools/character-pipeline/work/*/raw_*.png
+tools/character-pipeline/refs/

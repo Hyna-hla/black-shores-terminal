@@ -27,4 +27,17 @@ function isStrictlyLocalPetUrl(rawUrl) {
   }
 }
 
-module.exports = { isStrictlyLocalPetUrl };
+const ALLOWED_BRIDGE_ORIGIN_RE = /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/i;
+
+/**
+ * Validate Origin header for the localhost HTTP bridge (127.0.0.1:18765).
+ * Allows missing/empty Origin (local CLI/curl/scripts) or loopback http(s) origins only.
+ */
+function isAllowedBridgeOrigin(originHeader) {
+  if (originHeader === undefined || originHeader === null) return true;
+  const s = String(originHeader).trim();
+  if (!s) return true;
+  return ALLOWED_BRIDGE_ORIGIN_RE.test(s);
+}
+
+module.exports = { isStrictlyLocalPetUrl, isAllowedBridgeOrigin };

@@ -18,7 +18,8 @@ const { execFile } = require('node:child_process');
 const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
-const { isStrictlyLocalPetUrl } = require('./network-guard.cjs');
+const { isStrictlyLocalPetUrl, isAllowedBridgeOrigin } = require('./network-guard.cjs');
+const { startWorkshopServer } = require('./workshop-server.cjs');
 const { loadUnifiedRoster } = require('./roster.cjs');
 const { exportSanitizedBackup } = require('./backup.cjs');
 const { createCommunityController } = require('./community-ipc.cjs');
@@ -398,6 +399,21 @@ function syncAudioSettings() {
   if (buddyWin) syncAudio(buddyWin);
 }
 
+function applyBridgeCors(req, res) {
+  const rawOrigin = req.headers.origin;
+  if (!isAllowedBridgeOrigin(rawOrigin)) {
+    res.statusCode = 403;
+    res.end(JSON.stringify({ error: 'Forbidden origin' }));
+    return false;
+  }
+  const origin = typeof rawOrigin === 'string' ? rawOrigin.trim() : '';
+  if (origin) {
+    res.setHeader('Vary', 'Origin');
+    res.setHeader('Access-Control-Allow-Origin', origin);
+  }
+  return true;
+}
+
 function startBridgeServer() {
   stopBridgeServer();
   if (!state?.bridgeEnabled) return;
@@ -417,6 +433,28 @@ function startBridgeServer() {
           pomodoroEndsAt,
         }),
       );
+      return;
+    }
+    if (req.url === '/emit' || req.url === '/api/act' || req.url === '/api/import-pack') {
+      if (!applyBridgeCors(req, res)) return;
+      res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+      if (req.method === 'OPTIONS') {
+        res.writeHead(204);
+        res.end();
+        return;
+      }
+      if (req.method !== 'POST') {
+        res.statusCode = 405;
+        res.end(JSON.stringify({ ok: false, error: 'method not allowed' }));
+        return;
+      }
+    } else if (req.method === 'OPTIONS') {
+      if (!applyBridgeCors(req, res)) return;
+      res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+      res.writeHead(204);
+      res.end();
       return;
     }
     if (req.method === 'POST' && (req.url === '/emit' || req.url === '/api/act')) {
@@ -443,19 +481,6 @@ function startBridgeServer() {
       return;
     }
     if (req.url === '/api/import-pack') {
-      res.setHeader('Access-Control-Allow-Origin', '*');
-      res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-      res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-      if (req.method === 'OPTIONS') {
-        res.writeHead(204);
-        res.end();
-        return;
-      }
-      if (req.method !== 'POST') {
-        res.statusCode = 405;
-        res.end(JSON.stringify({ ok: false, error: 'method not allowed' }));
-        return;
-      }
       req.setEncoding('utf8');
       let body = '';
       let aborted = false;
@@ -1048,12 +1073,23 @@ function toggleLockedClickThrough() {
 }
 
 let workshopWin = null;
+let workshopServer = null;
+
+function stopWorkshopServer() {
+  const srv = workshopServer;
+  workshopServer = null;
+  if (srv) {
+    try { srv.close(); } catch {}
+  }
+}
+
 function openLocalWorkshopWindow() {
   if (workshopWin && !workshopWin.isDestroyed()) {
     workshopWin.focus();
     return;
   }
-  const localEntry = path.join(__dirname, '..', 'vendor', 'workshop', 'index.html');
+  const workshopDir = path.join(__dirname, '..', 'vendor', 'workshop');
+  const localEntry = path.join(workshopDir, 'index.html');
   if (!fs.existsSync(localEntry)) {
     win?.webContents.send('pet:toast', '本地工坊资源尚未构建，请先执行 pnpm --filter workbench build');
     return;
@@ -1070,14 +1106,32 @@ function openLocalWorkshopWindow() {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      webSecurity: true,
     },
   });
-  workshopWin.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-  workshopWin.webContents.on('will-navigate', (ev, url) => {
+  const currentWin = workshopWin;
+  currentWin.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  currentWin.webContents.on('will-navigate', (ev, url) => {
     if (!isStrictlyLocalPetUrl(url)) ev.preventDefault();
   });
-  workshopWin.loadFile(localEntry, { hash: '/maker' });
-  workshopWin.on('closed', () => { workshopWin = null; });
+  currentWin.on('closed', () => {
+    if (workshopWin === currentWin) workshopWin = null;
+    stopWorkshopServer();
+  });
+  startWorkshopServer(workshopDir)
+    .then((srv) => {
+      if (!currentWin || currentWin.isDestroyed() || workshopWin !== currentWin) {
+        srv.close();
+        return;
+      }
+      stopWorkshopServer();
+      workshopServer = srv;
+      currentWin.loadURL(`${srv.url}/#/maker`);
+    })
+    .catch(() => {
+      win?.webContents.send('pet:toast', '本地工坊服务启动失败');
+      if (currentWin && !currentWin.isDestroyed()) currentWin.close();
+    });
 }
 
 let settingsWin = null;
@@ -1968,6 +2022,7 @@ app.on('will-quit', () => {
   cursor.stop();
   gameWatch.stop();
   stopBridgeServer();
+  stopWorkshopServer();
   globalShortcut.unregisterAll();
   settings.flush();
 });
