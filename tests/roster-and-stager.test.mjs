@@ -197,7 +197,7 @@ test('stagePet stages all available packs, preserves immutable source SHA-256, a
   for (const id of MIGRATED_IDS) {
     assert.ok(availableIds.includes(id), `expected migrated pack to be available: ${id}`);
   }
-  assert.equal(availableIds.length, 15);
+  assert.equal(availableIds.length, 23);
 
   const sourceHashesBefore = Object.fromEntries(
     availableIds.map((id) => [id, sha256File(resolvePackPath(REPO_ROOT, id))]),

@@ -49,6 +49,7 @@ export async function extractTripletLayers({
   workDir,
   outDir,
   extraSplit = null,
+  extraForcePredicate = null,
   extraOpts = {},
   hairOpts = {},
   hasForeheadMark = false,
@@ -94,6 +95,7 @@ export async function extractTripletLayers({
     hairPrimary: parseHexRgb(spec.palette?.hairPrimary, [120, 120, 140]),
     eyeColor: parseHexRgb(spec.palette?.eyes, [52, 99, 194]),
     extraSplitSrc: typeof extraSplit === 'function' ? extraSplit.toString() : null,
+    extraForceSrc: typeof extraForcePredicate === 'function' ? extraForcePredicate.toString() : null,
     hairMode,
     hairIncludeSrc: typeof hairIncludePredicate === 'function' ? hairIncludePredicate.toString() : null,
     forceHairSolidSrc: typeof forceHairSolidPredicate === 'function' ? forceHairSolidPredicate.toString() : null,
@@ -111,6 +113,7 @@ export async function extractTripletLayers({
       erodeClean: extraOpts.erodeClean ?? 0,
       dilateRecover: extraOpts.dilateRecover ?? 0,
       bgMatchTol: extraOpts.bgMatchTol ?? 18,
+      fillHoles: Boolean(extraOpts.fillHoles),
     },
     hairOpts: {
       diffDe: hairOpts.diffDe ?? 14,
@@ -157,6 +160,7 @@ export async function extractTripletLayers({
       } = L;
 
       const extraSplitFn = cfg.extraSplitSrc ? (0, eval)('(' + cfg.extraSplitSrc + ')') : null;
+      const extraForceFn = cfg.extraForceSrc ? (0, eval)('(' + cfg.extraForceSrc + ')') : null;
       const hairIncludeFn = cfg.hairIncludeSrc ? (0, eval)('(' + cfg.hairIncludeSrc + ')') : null;
       const forceHairSolidFn = cfg.forceHairSolidSrc ? (0, eval)('(' + cfg.forceHairSolidSrc + ')') : null;
       const hairExcludeFn = cfg.hairExcludeSrc ? (0, eval)('(' + cfg.hairExcludeSrc + ')') : null;
@@ -570,6 +574,15 @@ export async function extractTripletLayers({
           if (eo.roi && !inRect(eo.roi, x, y)) continue;
           if (F.a[i] < 0.25) continue;
 
+          if (extraForceFn && extraForceFn({
+            x, y, r: F.r[i], g: F.g[i], b: F.b[i],
+            L: PF.L[i], A: PF.A[i], B: PF.B[i],
+            nxAlpha: NX.a[i],
+          })) {
+            rawExtraMask[i] = 1;
+            continue;
+          }
+
           // Skip pure backdrop color even if enclosed inside a loop (halo/crown/ribbon)
           const bgDist = Math.hypot(F.r[i] - flatBgInfo.bg[0], F.g[i] - flatBgInfo.bg[1], F.b[i] - flatBgInfo.bg[2]);
           if (bgDist <= Math.max(flatBgInfo.tol, eo.bgMatchTol)) continue;
@@ -659,6 +672,18 @@ export async function extractTripletLayers({
           copyPx(frontExtraImg, F, i, F.a[i]);
           frontExtraMask[i] = 1;
           frontExtraCount++;
+        }
+      }
+
+      // Optionally fill enclosed interior holes on frontExtra ONLY (never fill openwork backExtra ornaments like hairpins/halos!)
+      if (eo.fillHoles && frontExtraCount > 0) {
+        const filledFront = fillHoles(frontExtraMask, W, H);
+        for (let i = 0; i < N; i++) {
+          if (filledFront[i] && !frontExtraMask[i] && F.a[i] >= 0.25) {
+            copyPx(frontExtraImg, F, i, F.a[i]);
+            frontExtraMask[i] = 1;
+            frontExtraCount++;
+          }
         }
       }
 
@@ -1103,7 +1128,10 @@ export async function extractTripletLayers({
       hairSolidMask = fillHoles(hairSolidMask, W, H);
       // Also detect pixels with alpha < 0.8 that are completely enclosed inside opaque (>= 0.8) hair
       // (prevents smooth crown fade from leaving an internal white fade bar above a solid lower lock!).
-      const opaqueCore = mapMask(N, (i) => rawHairAlpha[i] >= 200 / 255 && !markImgMask[i] && !exposedFaceMask[i]);
+      // Use >= 253/255 so smoothstep fade pixels (201..252) sandwiched between two solid opaque
+      // hair regions are filled cleanly to 255 instead of leaving a 255->201->255 horizontal seam!
+      // Genuine open outer crown fades remain untouched and transition smoothly to 0.
+      const opaqueCore = mapMask(N, (i) => rawHairAlpha[i] >= 253 / 255 && !markImgMask[i] && !exposedFaceMask[i]);
       const filledOpaqueCore = fillHoles(opaqueCore, W, H);
       for (let i = 0; i < N; i++) {
         if (markImgMask[i] || exposedFaceMask[i]) {
