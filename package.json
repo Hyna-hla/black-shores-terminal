@@ -1,6 +1,7 @@
 {
   "name": "omni-bot-pet-workspace",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "pnpm --filter workbench dev",

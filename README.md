@@ -1,0 +1,106 @@
+<p align="center">
+  <img src="assets/brand/app-icon.png" width="128" height="128" alt="黑海岸终端图标（莉莉团子）" />
+</p>
+
+<h1 align="center">黑海岸终端 · Black Shores Terminal</h1>
+
+<p align="center">
+  跨游戏 2.5D 灵动桌宠、多社区签到与实时体力便笺整合平台（Windows + Android + Web 工坊）
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/Software%20License-MIT-7fe3ff.svg" alt="MIT License" /></a>
+  <a href="NOTICE.md"><img src="https://img.shields.io/badge/Character%20IP-All%20Rights%20Reserved%20by%20Original%20Holders-ffb870.svg" alt="Character IP Notice" /></a>
+</p>
+
+---
+
+> [!IMPORTANT]
+> **版权与非商用声明（请先阅读）**
+> - 本项目**桌宠软件源代码**采用 **[MIT License](LICENSE)** 协议开源；
+> - 本仓库中涉及的**所有角色形象、名称及衍生头像包均归原游戏公司 / 原版权方所有**，MIT 协议**不涵盖**任何第三方角色形象；
+> - **严格禁止将本项目的任何角色形象用于商业创作、付费售卖、商业引流或其他营利性用途**；
+> - 本项目仅为非商业免费开源玩家工具，**如有侵权，请提交 GitHub Issue 或联系 [@Hyna-hla](https://github.com/Hyna-hla)，核实后第一时间删除**。详见 [NOTICE.md](NOTICE.md)。
+
+---
+
+## ✨ 角色阵容预览
+
+统一采用 6 层无 SVG 2.5D 麻糬团子画风与 Gen-2 星芒宝石瞳，收录跨 7 款游戏 + 番剧的 23 位内置角色，并支持拖入/导入自定义 `.json` 角色包：
+
+![23位角色统一阵容预览](tools/character-pipeline/qa/all-23-showcase.png)
+
+---
+
+## 🧩 核心特性
+
+- **🖥️ Windows 桌面端 (`apps/desktop`)**
+  - 原生透明置顶无边框桌宠（去除 Win11 DWM 边线、像素级 Alpha 点击穿透、静止时零空转开销）；
+  - 全屏鼠标视线跟随、四边贴靠探头、窗口顶框栖息、双宠同屏贴贴共振、摸头/投喂/专注番茄钟与可选外接 AI 对话；
+  - 控制中心统一整合**全角色库**、**实时体力便笺与多社区多账号签到**及**外观与互动设置**；
+  - 独立打包脚本自动写入多尺寸 `.ico` 图标，输出便携版 `黑海岸终端.exe`。
+- **📱 Android 手机端 (`apps/android`)**
+  - 原生主应用 + `SYSTEM_ALERT_WINDOW` 跨应用系统悬浮窗 + Vosk 中文离线语音唤醒；
+  - 兼容 Android 8.0 ~ Android 16（4 字节未压缩对齐 + V1/V2/V3 三重签名），桌宠 WebView 严格本地防火墙隔离（HTTP 403 拦截公网），认证与便笺请求运行在独立的 Keystore 加密与域名白名单 L3 桥接层。
+- **📋 多社区签到与实时体力便笺 (`packages/community-core`)**
+  - 双端共用同一套社区引擎，覆盖米游社（原神 / 崩铁）、库街区（鸣潮）、森空岛（明日方舟 / 终末地）、异环社区与白银之城社区；
+  - 支持同社区多账号隔离（凭证仅保存在本机 OS 加密库 `safeStorage` / Android Keystore，脱敏备份递归剔除全部密钥）；
+  - 本地时钟推演实时体力回满倒计时（零后台轮询），触发人机验证时立即暂停并交由官方可见窗口人工完成。
+- **🎨 Web 预览台与 6 层角色制作工坊 (`apps/workbench`)**
+  - 内置全部 23 位角色实时交互预览与 6 层 UGC `.json` 角色包制作导出，支持本地一键热推送至桌面端。
+
+---
+
+## 🏗️ 仓库架构
+
+```text
+├── packages/
+│   ├── avatar-core/        # 6 层 2.5D WebGL 渲染引擎与 <bot-avatar> 组件
+│   ├── maker/              # 6 层角色包编译与 Rig 预设核心
+│   ├── roster/             # 跨游戏统一角色与作品名册（Single Source of Truth）
+│   ├── community-core/     # 双端共享的多账号社区签到与实时便笺引擎
+│   ├── vue/ & react/       # Vue 3 / React 组件封装
+├── apps/
+│   ├── desktop/            # Windows Electron 桌宠与控制中心（黑海岸终端.exe）
+│   ├── android/            # Android 主应用 + 系统悬浮窗 + 离线语音（黑海岸终端.apk）
+│   └── workbench/          # Web 在线预览台与 6 层 UGC 制作工坊
+├── avatars/                # 23 位内置角色 AvatarPack v2 成品包
+├── assets/brand/           # 黑海岸终端（莉莉团子）多端应用图标资产
+├── tools/                  # 角色制包流水线、9 宫格视觉 QA、品牌图标生成与资源分发器
+└── tests/                  # 自动化单测、E2E 与安全回归测试套件
+```
+
+---
+
+## 🚀 快速开始
+
+环境要求：[Node.js >= 20](https://nodejs.org/)、`pnpm`；如需构建 Android APK，需配置 JDK 17+ 与 Android SDK 35 / Build Tools 35.0.0 / NDK。
+
+```bash
+# 1. 安装依赖
+pnpm install
+
+# 2. 启动桌面端开发模式
+pnpm pet
+
+# 3. 打包 Windows 独立便携版（输出至 apps/desktop/release/黑海岸终端-win32-x64/黑海岸终端.exe）
+pnpm pet:exe
+
+# 4. 打包签名 Android APK（输出至 apps/android/release/黑海岸终端-v1.0.0.apk）
+pnpm pet:apk
+
+# 5. 启动 Web 角色工坊开发服务
+pnpm dev
+
+# 6. 运行类型检查与全量自动化测试
+pnpm typecheck && pnpm test
+```
+
+---
+
+## ⚖️ 开源协议与版权声明
+
+1. **桌宠软件代码**：本项目软件代码基于 **[MIT License](LICENSE)** 协议开源（保留上游 `bot-avatar` MIT 版权声明；Android 离线语音依赖 Vosk 基于 Apache-2.0 协议）。
+2. **角色形象版权归属**：本仓库中涉及的**所有角色形象、美术设定及名称版权均归其原游戏公司 / 原版权方所有**（包括库洛游戏、米哈游、鹰角网络、乐元素、完美世界 / Hotta Studio、Bushiroad / BanG Dream! Project 等，完整清单见 [NOTICE.md](NOTICE.md)）。
+3. **禁止商业创作**：**严禁将本项目中的任何角色形象、角色包或衍生素材用于商业创作、付费分发、商业引流或任何营利性用途**。
+4. **侵权删除通道**：本项目为纯非商业开源学习与玩家自制工具，**如有侵权请联系删除**（请在本仓库提交 Issue 或联系 [@Hyna-hla](https://github.com/Hyna-hla)）。

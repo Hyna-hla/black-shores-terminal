@@ -15,7 +15,9 @@ const artifacts = {
 };
 
 const abiTargets = { 'arm64-v8a': 'aarch64', 'armeabi-v7a': 'armv7a', x86_64: 'x86_64' };
-const SIBLING_CACHE = 'C:\\Users\\Legion\\.gemini\\antigravity\\scratch\\bot-avatar-wuwa\\apps\\mobile-pet\\.voice-cache';
+function resolveSiblingCache(root) {
+  return process.env.OMNI_VOICE_CACHE || path.resolve(root, '../../../bot-avatar-wuwa/apps/mobile-pet/.voice-cache');
+}
 
 export function stageVoice(root, unpacked, sdk) {
   const cache = path.join(root, '.voice-cache');
@@ -36,7 +38,7 @@ export function stageVoice(root, unpacked, sdk) {
   for (const [name, [url, sha]] of Object.entries(artifacts)) {
     const target = path.join(cache, name);
     if (!fs.existsSync(target)) {
-      const sibling = path.join(SIBLING_CACHE, name);
+      const sibling = path.join(resolveSiblingCache(root), name);
       if (fs.existsSync(sibling)) {
         fs.copyFileSync(sibling, target);
       } else {
