@@ -51,6 +51,7 @@ export async function extractTripletLayers({
   extraSplit = null,
   extraForcePredicate = null,
   extraOpts = {},
+  backOpts = {},
   hairOpts = {},
   hasForeheadMark = false,
   foreheadMarkBounds = null,
@@ -114,6 +115,12 @@ export async function extractTripletLayers({
       dilateRecover: extraOpts.dilateRecover ?? 0,
       bgMatchTol: extraOpts.bgMatchTol ?? 18,
       fillHoles: Boolean(extraOpts.fillHoles),
+    },
+    backOpts: {
+      punchBgPockets: Boolean(backOpts.punchBgPockets),
+      pocketBgTol: backOpts.pocketBgTol ?? 22,
+      pocketMaxChroma: backOpts.pocketMaxChroma ?? 15,
+      pocketMinArea: backOpts.pocketMinArea ?? 80,
     },
     hairOpts: {
       diffDe: hairOpts.diffDe ?? 14,
@@ -738,6 +745,46 @@ export async function extractTripletLayers({
         }
       }
 
+      // Optionally punch out trapped neutral-grey backdrop pockets inside outer hair loops/coils/ribbons
+      // strictly outside the central face-interior fill zone (so grey hairShadow fills stay intact!).
+      if (cfg.backOpts?.punchBgPockets) {
+        const bo = cfg.backOpts;
+        const faceKeepZone = dilate(faceMask, W, H, 5);
+        const nbBg = NB.bg || flatBgInfo.bg;
+        const pocketCand = new Uint8Array(N);
+        for (let i = 0; i < N; i++) {
+          if (faceKeepZone[i] || backImg.a[i] < 0.2) continue;
+          const r = backImg.r[i], g = backImg.g[i], b = backImg.b[i];
+          const dist = Math.hypot(r - nbBg[0], g - nbBg[1], b - nbBg[2]);
+          const rng = Math.max(r, g, b) - Math.min(r, g, b);
+          if (dist <= bo.pocketBgTol && rng < bo.pocketMaxChroma) {
+            pocketCand[i] = 1;
+          }
+        }
+        const { lab: plb, comps: pcomps } = label(pocketCand, W, H);
+        const pocketIds = new Set(pcomps.filter((c) => c.area >= bo.pocketMinArea).map((c) => c.id));
+        if (pocketIds.size > 0) {
+          const pocketCore = mapMask(N, (i) => pocketIds.has(plb[i]));
+          // Include 2px matching-grey AA fringe around the punched pocket so zero grey halo remains
+          const pocketRim = dilate(pocketCore, W, H, 2);
+          for (let i = 0; i < N; i++) {
+            if (faceKeepZone[i] || backImg.a[i] < 0.05) continue;
+            if (pocketCore[i]) {
+              backImg.a[i] = 0;
+              continue;
+            }
+            if (pocketRim[i]) {
+              const r = backImg.r[i], g = backImg.g[i], b = backImg.b[i];
+              const dist = Math.hypot(r - nbBg[0], g - nbBg[1], b - nbBg[2]);
+              const rng = Math.max(r, g, b) - Math.min(r, g, b);
+              if (dist <= bo.pocketBgTol + 18 && rng < bo.pocketMaxChroma + 10) {
+                backImg.a[i] = 0;
+              }
+            }
+          }
+        }
+      }
+
       // Inpaint small holes inside back.png created when accessories overlapped raw_nobangs hair
       if (cfg.healBackFromNoExtra && (eo.hasBackExtra || extraHealZone.some(Boolean))) {
         const healedGap = mapMask(
@@ -1111,7 +1158,19 @@ export async function extractTripletLayers({
               faceBox: fb, smoothstep, clamp01,
             });
             const weight = typeof wCheck === 'number' ? clamp01(wCheck) : (wCheck ? 1 : 0);
-            if (weight <= 0.04) hairSolidMask[i] = 0;
+            if (weight <= 0.04) {
+              hairSolidMask[i] = 0;
+              continue;
+            }
+          }
+          if (hairExcludeFn && hairExcludeFn({
+            x, y, r, g, b,
+            L: PNX.L[i], a: PNX.A[i], bLab: PNX.B[i],
+            eyeMidX, eyeMidY, eyeTopY, eyeBotY, eyeSpan,
+            faceBox: fb,
+          })) {
+            hairSolidMask[i] = 0;
+            rawHairAlpha[i] = 0;
           }
         }
       } else if (cfg.hairMode !== 'solid-front') {
@@ -1142,6 +1201,17 @@ export async function extractTripletLayers({
         const hx = i % W, hy = (i / W) | 0;
         const r = NX.r[i], g = NX.g[i], b = NX.b[i];
         const deNBHole = NB.a[i] < 0.25 ? 999 : pxDe(PNX, PNB, i, i);
+        const inExcludedHair = hairExcludeFn && hairExcludeFn({
+          x: hx, y: hy, r, g, b,
+          L: PNX.L[i], a: PNX.A[i], bLab: PNX.B[i],
+          eyeMidX, eyeMidY, eyeTopY, eyeBotY, eyeSpan,
+          faceBox: fb,
+        });
+        if (inExcludedHair) {
+          hairSolidMask[i] = 0;
+          rawHairAlpha[i] = 0;
+          continue;
+        }
         const inSuppressedEar = !isForcedSolidAt(hx, hy, i, r, g, b, deNBHole) && (earClean[i] || earZone[i]) && NB.a[i] > 0.35 && deNBHole < 18 && isEarPixelOrCuff(i, r, g, b, PNX.L[i], deNBHole);
         if (filledOpaqueCore[i] && !opaqueCore[i] && NX.a[i] >= 0.25 && !neutralLoopMask[i] && !inSuppressedEar) {
           hairSolidMask[i] = 1;

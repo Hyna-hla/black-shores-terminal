@@ -34,6 +34,7 @@ export const BATCH1B_SPECS = {
       fillHoles: true,
     },
     extraSplit: ({ y }) => (y >= 30 && y <= 470 ? 'frontExtra' : null),
+    backOpts: { punchBgPockets: true, pocketBgTol: 22, pocketMaxChroma: 15, pocketMinArea: 80 },
     hairOpts: { crownY: 495, crownArch: 0, diffDe: 10, lowerDiffDe: 8, skinDe: 6, closeRadius: 4, minCompArea: 400, boostL: 6, sheenBack: false },
   },
 
@@ -96,12 +97,16 @@ export const BATCH1B_SPECS = {
   surtr: {
     hairMode: 'diff-crown',
     hairIncludePredicate: null,
-    hairExcludePredicate: ({ x, y }) => y > 475 && (x < 210 || x > 815),
     forceHairSolidPredicate: ({ x, y, r, g, b }) => {
-      // Keep both crimson curly cheek locks 100% continuous from solid dome (y=460) down to tips (y=705)
-      if (y < 460 || y > 705) return false;
-      const isCrimsonOrOutline = r > g + 12 && r > b + 12;
-      return isCrimsonOrOutline && ((x >= 248 && x <= 350) || (x >= 672 && x <= 776));
+      // Smoothly protect both continuous crimson curly cheek locks from inside solid dome (y=485)
+      // down to curl tips (y=750), hugging the natural lock curve with zero rectangular box walls or notch.
+      if (y < 485 || y > 750) return false;
+      const isCrimsonOrOutline = r > g + 10 && r > b + 10;
+      if (!isCrimsonOrOutline) return false;
+      const t = Math.min(1, Math.max(0, (y - 485) / (750 - 485)));
+      const inLeft = x >= (238 + 34 * t) && x <= (342 - 16 * t);
+      const inRight = x >= (680 + 16 * t) && x <= (784 - 34 * t);
+      return inLeft || inRight;
     },
     extraOpts: {
       diffDe: 12,
@@ -112,7 +117,8 @@ export const BATCH1B_SPECS = {
       directDiffDe: 12,
     },
     extraSplit: ({ y }) => (y >= 70 && y <= 490 ? 'frontExtra' : null),
-    hairOpts: { crownY: 490, crownArch: 0, diffDe: 12, lowerDiffDe: 5, skinDe: 6, closeRadius: 4, minCompArea: 400, boostL: 10 },
+    backOpts: { punchBgPockets: true, pocketBgTol: 22, pocketMaxChroma: 15, pocketMinArea: 80 },
+    hairOpts: { crownY: 495, crownArch: 0, diffDe: 12, lowerDiffDe: 6, skinDe: 6, closeRadius: 4, minCompArea: 400, boostL: 10 },
   },
 
   morpheus: {
@@ -128,6 +134,7 @@ export const BATCH1B_SPECS = {
       fillHoles: true,
     },
     extraSplit: ({ y }) => (y >= 50 && y <= 500 ? 'frontExtra' : null),
+    backOpts: { punchBgPockets: true, pocketBgTol: 26, pocketMaxChroma: 18, pocketMinArea: 30 },
     hairOpts: { crownY: 480, crownArch: 0, diffDe: 8, lowerDiffDe: 6, skinDe: 4.5, closeRadius: 4, minCompArea: 400, boostL: 6, sheenBack: false },
   },
 
@@ -150,9 +157,15 @@ export const BATCH1B_SPECS = {
   elyms: {
     hairMode: 'diff-crown',
     hairExcludePredicate: ({ x, y, r, g, b }) => {
-      // Drop detached right floating curl shard and only the saturated dark-blue ribbons (never pale lavender curls!)
+      // Drop detached right floating curl shard
       if (x >= 800 && y >= 590 && y <= 685) return true;
-      if (b - r >= 44 && g - r >= 10 && y >= 615 && y <= 730 && (x < 305 || x > 695)) return true;
+      // Cleanly strip full lower blue ribbon bow (both light & dark blue shades) on both outer cheek locks
+      if (y >= 655 && y <= 760 && (x < 285 || x > 746)) {
+        if (b - r >= 26 && g - r >= 6 && r < 196) return true;
+      }
+      if (y >= 615 && y <= 760 && (x < 305 || x > 725)) {
+        if (b - r >= 38 && g - r >= 10 && r < 190) return true;
+      }
       return false;
     },
     extraOpts: {
@@ -164,7 +177,8 @@ export const BATCH1B_SPECS = {
       directDiffDe: 10,
     },
     extraSplit: ({ x, y }) => (x >= 620 && x <= 820 && y >= 290 && y <= 540 ? 'frontExtra' : null),
-    hairOpts: { crownY: 485, crownArch: 0, diffDe: 6.5, lowerDiffDe: 5.5, skinDe: 4.0, closeRadius: 4, minCompArea: 800, boostL: 4, sheenBack: false },
+    backOpts: { punchBgPockets: true, pocketBgTol: 22, pocketMaxChroma: 15, pocketMinArea: 80 },
+    hairOpts: { crownY: 485, crownArch: 0, lowerOpenRadius: 1, diffDe: 6.5, lowerDiffDe: 5.5, skinDe: 4.0, closeRadius: 3, minCompArea: 800, boostL: 4, sheenBack: false },
   },
 
   lacrimosa: {
@@ -187,6 +201,7 @@ export const BATCH1B_SPECS = {
       if (x >= 600 && x <= 785 && y >= 350 && y <= 555) return 'frontExtra';
       return null;
     },
+    backOpts: { punchBgPockets: true, pocketBgTol: 20, pocketMaxChroma: 14, pocketMinArea: 120 },
     // Low boostL + sheenBack=false keeps jet-black left half deeply black (L* << 35) and ice-white right half crisp (L* >> 75)
     hairOpts: { crownY: 485, crownArch: 0, diffDe: 9, lowerDiffDe: 7, skinDe: 5, closeRadius: 4, minCompArea: 400, boostL: 2, sheenBack: false },
   },

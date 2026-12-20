@@ -231,6 +231,125 @@ test('batch1b Mode B hair.png has zero interior bang pinholes, QA PNGs and all-2
   );
 });
 
+function countGreyBackPockets(img, { bg = [136, 136, 136], tol = 22, maxChroma = 15, minArea = 80 } = {}) {
+  const { width: w, height: h, data } = img;
+  const n = w * h;
+  const seen = new Uint8Array(n);
+  const pockets = [];
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      // Strictly outside central face-interior fill zone (so grey hairShadow fills stay ignored)
+      if (x >= 285 && x <= 740 && y >= 325 && y <= 805) continue;
+      const i = y * w + x;
+      if (seen[i]) continue;
+      const k = i * 4;
+      if (data[k + 3] < 200) continue;
+      const r = data[k];
+      const g = data[k + 1];
+      const b = data[k + 2];
+      const dist = Math.hypot(r - bg[0], g - bg[1], b - bg[2]);
+      const rng = Math.max(r, g, b) - Math.min(r, g, b);
+      if (dist > tol || rng >= maxChroma) continue;
+      const q = [i];
+      let qh = 0;
+      let x0 = x, x1 = x, y0 = y, y1 = y;
+      seen[i] = 1;
+      while (qh < q.length) {
+        const p = q[qh++];
+        const px = p % w;
+        const py = (p / w) | 0;
+        if (px < x0) x0 = px;
+        if (px > x1) x1 = px;
+        if (py < y0) y0 = py;
+        if (py > y1) y1 = py;
+        for (const d of [-1, 1, -w, w]) {
+          const q2 = p + d;
+          if (q2 < 0 || q2 >= n || seen[q2]) continue;
+          const qx = q2 % w;
+          const qy = (q2 / w) | 0;
+          if (Math.abs(qx - px) > 1) continue;
+          if (qx >= 285 && qx <= 740 && qy >= 325 && qy <= 805) continue;
+          const k2 = q2 * 4;
+          if (data[k2 + 3] < 200) continue;
+          const r2 = data[k2];
+          const g2 = data[k2 + 1];
+          const b2 = data[k2 + 2];
+          if (Math.hypot(r2 - bg[0], g2 - bg[1], b2 - bg[2]) <= tol && Math.max(r2, g2, b2) - Math.min(r2, g2, b2) < maxChroma) {
+            seen[q2] = 1;
+            q.push(q2);
+          }
+        }
+      }
+      if (q.length >= minArea) pockets.push({ area: q.length, box: [x0, y0, x1, y1] });
+    }
+  }
+  return pockets;
+}
+
+test('batch1b regression fixes: zero trapped grey back.png loop pockets, continuous surtr left cheek lock without y=475 shelf, and zero elyms blue ribbon wedge', () => {
+  // 1. Trapped #888888 grey backdrop pockets must be punched out of outer hair loops/coils/ribbons
+  for (const [id, opts] of [
+    ['lacrimosa', { bg: [136, 136, 136], tol: 20, maxChroma: 14, minArea: 120 }],
+    ['surtr', { bg: [136, 136, 136], tol: 22, maxChroma: 15, minArea: 80 }],
+    ['silver-wolf', { bg: [136, 136, 136], tol: 22, maxChroma: 15, minArea: 80 }],
+    ['elyms', { bg: [138, 138, 138], tol: 22, maxChroma: 15, minArea: 80 }],
+    ['morpheus', { bg: [136, 137, 136], tol: 26, maxChroma: 18, minArea: 30 }],
+  ]) {
+    const back = decodeRgbaPng(fs.readFileSync(path.join(WORK_ROOT, id, 'back.png')));
+    const pockets = countGreyBackPockets(back, opts);
+    assert.deepEqual(
+      pockets,
+      [],
+      `${id}/back.png still has trapped grey backdrop pockets: ${JSON.stringify(pockets)}`
+    );
+  }
+
+  // 2. Surtr hair.png: continuous opaque left cheek lock (y: 575..620 AND y: 685..730 core) and no hard binary shelf at y=475
+  const surtrHair = decodeRgbaPng(fs.readFileSync(path.join(WORK_ROOT, 'surtr', 'hair.png')));
+  for (const box of [
+    { x0: 270, x1: 304, y0: 575, y1: 620 },
+    { x0: 286, x1: 304, y0: 685, y1: 725 },
+  ]) {
+    let holes = 0;
+    for (let y = box.y0; y <= box.y1; y++) {
+      for (let x = box.x0; x <= box.x1; x++) {
+        if (surtrHair.data[(y * surtrHair.width + x) * 4 + 3] < 240) holes++;
+      }
+    }
+    assert.equal(holes, 0, `surtr/hair.png left cheek lock box ${JSON.stringify(box)} had ${holes} non-opaque cutout pixels`);
+  }
+  let maxShelfRun = 0;
+  for (const y of [474, 475, 476]) {
+    let run = 0;
+    for (let x = 0; x < surtrHair.width; x++) {
+      const aTop = surtrHair.data[(y * surtrHair.width + x) * 4 + 3];
+      const aBot = surtrHair.data[((y + 1) * surtrHair.width + x) * 4 + 3];
+      if (aTop >= 240 && aBot === 0) {
+        run++;
+        if (run > maxShelfRun) maxShelfRun = run;
+      } else {
+        run = 0;
+      }
+    }
+  }
+  assert.ok(maxShelfRun < 12, `surtr/hair.png has a hard binary horizontal shelf drop of ${maxShelfRun}px around y=475`);
+
+  // 3. Elyms hair.png: 0 saturated blue ribbon pixels remaining in right-side ribbon wedge region (y: 655..735)
+  const elymsHair = decodeRgbaPng(fs.readFileSync(path.join(WORK_ROOT, 'elyms', 'hair.png')));
+  let ribbonPx = 0;
+  for (let y = 655; y <= 735; y++) {
+    for (let x = 746; x <= 820; x++) {
+      const k = (y * elymsHair.width + x) * 4;
+      const r = elymsHair.data[k];
+      const g = elymsHair.data[k + 1];
+      const b = elymsHair.data[k + 2];
+      const a = elymsHair.data[k + 3];
+      if (a > 128 && b - r >= 38 && g - r >= 10 && r < 190) ribbonPx++;
+    }
+  }
+  assert.equal(ribbonPx, 0, `elyms/hair.png right ribbon wedge region (y:655..735, x>=746) still had ${ribbonPx} blue ribbon pixels`);
+});
+
 test('all 23 packs render cleanly in headless Chrome WebGL across 5 extreme poses with 0 border clips and 0 errors', async () => {
   const missing = ALL_CHARS.filter((c) => !fs.existsSync(resolvePackPath(REPO_ROOT, c.id))).map((c) => c.id);
   assert.deepEqual(missing, [], `Cannot run WebGL checks; missing packs: ${missing.join(', ')}`);
