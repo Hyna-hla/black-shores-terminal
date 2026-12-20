@@ -249,6 +249,24 @@ test('batch1a refined layers have zero bang pinholes, no duplicated Sigrika ears
       `${id}/hair.png has an abrupt 1px horizontal crown shelf drop of ${maxBinaryDropSpan}px around y=${crownY}`
     );
   }
+
+  // 10. Cartethyia upper-outer cheek locks must have 0 transparent notches or highlight speckles
+  for (const lockBox of [
+    { x0: 230, x1: 265, y0: 485, y1: 565 },
+    { x0: 695, x1: 730, y0: 485, y1: 565 },
+  ]) {
+    let notches = 0;
+    for (let y = lockBox.y0; y <= lockBox.y1; y++) {
+      for (let x = lockBox.x0; x <= lockBox.x1; x++) {
+        if (cartHair.data[(y * cartHair.width + x) * 4 + 3] < 245) notches++;
+      }
+    }
+    assert.equal(
+      notches,
+      0,
+      `cartethyia/hair.png upper-outer cheek lock box ${JSON.stringify(lockBox)} had ${notches} transparent notch/speckle pixels`
+    );
+  }
 });
 
 test('batch1a packs exist with valid v2 schema, wuwa eyes, required data URL layers, and non-empty QA PNGs', () => {

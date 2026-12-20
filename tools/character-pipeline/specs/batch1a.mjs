@@ -22,14 +22,21 @@ export const BATCH1A_SPECS = {
       if (b > r + 18 && y >= 555 && y <= 710) return 0;
       return 1;
     },
-    forceHairSolidPredicate: ({ x, y, r, b }) => {
-      // Protect both golden front cheek-lock strands across y=468..575 so lowerDiffDe never notches their outer edges
-      if (y < 468 || y > 575) return false;
-      const t = (y - 468) / (575 - 468);
-      const isGolden = r > b + 28;
-      const inLeftLock = x >= (232 - 14 * t) && x <= (318 - 18 * t);
-      const inRightLock = x >= (642 + 18 * t) && x <= (728 + 14 * t);
-      return isGolden && (inLeftLock || inRightLock);
+    forceHairSolidPredicate: ({ x, y, r, g, b, L, A, B }) => {
+      // Protect both golden front cheek-lock strands & pale cream specular highlights across y=468..580
+      // while strictly excluding blue teardrop earrings and outer pink elf-ear tips
+      if (y < 468 || y > 580) return false;
+      if (b > r + 12) return false;
+      const isPinkEar = L > 72 && (r - g) > 5 && (r - g) > (g - b) && (g - b) < 22 && A > 5.5 && B < 17;
+      if (isPinkEar) return false;
+      const t = (y - 468) / (580 - 468);
+      const isGoldenOrCream =
+        r > b + 28 ||
+        (L > 75 && r >= b) ||
+        (L < 75 && r >= b + 14);
+      const inLeftLock = x >= (230 - 8 * t) && x <= (318 - 18 * t);
+      const inRightLock = x >= (642 + 18 * t) && x <= (730 + 8 * t);
+      return isGoldenOrCream && (inLeftLock || inRightLock);
     },
     extraOpts: {
       diffDe: 14,
@@ -40,7 +47,7 @@ export const BATCH1A_SPECS = {
       directDiffDe: 14,
     },
     extraSplit: ({ y }) => (y >= 150 && y <= 500 ? 'frontExtra' : null),
-    hairOpts: { crownY: 485, crownArch: 0, diffDe: 14, lowerDiffDe: 6, skinDe: 6, closeRadius: 5, minCompArea: 450, boostL: 10 },
+    hairOpts: { crownY: 485, crownArch: 0, diffDe: 7.5, lowerDiffDe: 6, skinDe: 6, closeRadius: 5, minCompArea: 450, boostL: 10 },
   },
 
   iuno: {
