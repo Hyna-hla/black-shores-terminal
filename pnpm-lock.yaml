@@ -8,11 +8,16 @@ importers:
 
   .:
     dependencies:
+      '@omni-bot-pet/community-core':
+        specifier: workspace:*
+        version: link:packages/community-core
       '@omni-bot-pet/roster':
         specifier: workspace:*
         version: link:packages/roster
 
   packages/avatar-core: {}
+
+  packages/community-core: {}
 
   packages/maker:
     dependencies:
