@@ -13,6 +13,7 @@ const {
   dialog,
   shell,
   session,
+  safeStorage,
 } = require('electron');
 const { execFile } = require('node:child_process');
 const fs = require('node:fs');
@@ -22,7 +23,7 @@ const { isStrictlyLocalPetUrl, isAllowedBridgeOrigin } = require('./network-guar
 const { startWorkshopServer } = require('./workshop-server.cjs');
 const { loadUnifiedRoster } = require('./roster.cjs');
 const { exportSanitizedBackup } = require('./backup.cjs');
-const { createCommunityController } = require('./community-ipc.cjs');
+const { createCommunityIpcController } = require('./community-ipc.cjs');
 const {
   sanitizeSettingsPatch,
   validateLlmConfig,
@@ -249,12 +250,14 @@ let community = null;
 
 function initCommunity() {
   if (community) return community;
-  community = createCommunityController({
-    getPersistedState: () => state?.communityState || null,
-    setPersistedState: (next) => {
-      if (state) state.communityState = next;
+  community = createCommunityIpcController({
+    userDataDir: resolveStorageRoot(),
+    safeStorage,
+    initialState: state?.communityState || null,
+    onPetStateChange: () => {
+      pushHudToRenderer();
+      sendSettingsSnapshot();
     },
-    save: () => saveSettings(),
   });
   return community;
 }
@@ -1928,17 +1931,32 @@ ipcMain.handle('settings:action', async (ev, action, payload) => {
   if (ev.sender !== settingsWin?.webContents) return { ok: false };
   try { return await handleSettingsAction(action, payload); } catch (error) { return { ok: false, error: String(error?.message || error) }; }
 });
-ipcMain.handle('settings:community-action', async (ev, action, payload) => {
+async function invokeCommunityIpc(ev, action, payload) {
   if (ev.sender !== settingsWin?.webContents) return { ok: false };
   try {
-    const res = await initCommunity().handle(action, payload);
-    pushHudToRenderer();
-    sendSettingsSnapshot();
-    return res;
+    return await initCommunity().handle(action, payload);
   } catch (error) {
     return { ok: false, error: String(error?.message || error) };
   }
-});
+}
+
+ipcMain.handle('settings:community-action', invokeCommunityIpc);
+ipcMain.handle('community:get-snapshot', (ev) => invokeCommunityIpc(ev, 'getSnapshot'));
+ipcMain.handle('community:list-accounts', (ev, adapterId) => invokeCommunityIpc(ev, 'listAccounts', { adapterId }));
+ipcMain.handle('community:add-account', (ev, payload) => invokeCommunityIpc(ev, 'addAccount', payload));
+ipcMain.handle('community:remove-account', (ev, accountId) => invokeCommunityIpc(ev, 'removeAccount', { accountId }));
+ipcMain.handle('community:open-auth', (ev, payload) => invokeCommunityIpc(ev, 'openAuth', payload));
+ipcMain.handle('community:open-human-verify', (ev, payload) => invokeCommunityIpc(ev, 'openHumanVerify', payload));
+ipcMain.handle('community:run-account', (ev, payload) => invokeCommunityIpc(ev, 'runAccount', payload));
+ipcMain.handle('community:run-all', (ev, payload) => invokeCommunityIpc(ev, 'runAll', payload));
+ipcMain.handle('community:resume-after-human-verify', (ev, payload) =>
+  invokeCommunityIpc(ev, 'resumeAfterHumanVerify', payload),
+);
+ipcMain.handle('community:refresh-daily-notes', (ev, accountId) =>
+  invokeCommunityIpc(ev, 'refreshDailyNotes', { accountId }),
+);
+ipcMain.handle('community:save-manual-note', (ev, payload) => invokeCommunityIpc(ev, 'saveManualNote', payload));
+ipcMain.handle('community:get-pet-notification-state', (ev) => invokeCommunityIpc(ev, 'getPetNotificationState'));
 ipcMain.handle('settings:test-llm', async (ev, config) => {
   if (ev.sender !== settingsWin?.webContents) return { ok: false };
   try { return await testConnection(config); } catch (error) { return { ok: false, error: String(error?.message || error) }; }
