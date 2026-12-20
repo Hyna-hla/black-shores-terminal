@@ -140,8 +140,13 @@ function createCommunityIpcController({
 
   function resolveAccountContext(payload) {
     const account = payload.accountId ? store.getAccount(payload.accountId) : null;
-    const adapterId = payload.adapterId || account?.adapterId;
-    const accountId = payload.accountId || account?.accountId;
+    if (account && payload.adapterId && payload.adapterId !== account.adapterId) {
+      throw new Error(
+        `Adapter mismatch for account "${account.accountId}": expected "${account.adapterId}", got "${payload.adapterId}"`,
+      );
+    }
+    const adapterId = account ? account.adapterId : payload.adapterId;
+    const accountId = account ? account.accountId : payload.accountId;
     return { account, adapterId, accountId };
   }
 

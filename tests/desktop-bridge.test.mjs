@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import os from 'node:os';
@@ -8,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import {
   HostNotAllowedError,
   RUN_STATUS,
+  assertAllowedHost,
   createAdapterRegistry,
 } from '@omni-bot-pet/community-core';
 
@@ -440,9 +442,20 @@ test('community-ipc persists sanitized state in community-state.json and routes 
   assert.equal(list.accounts.length, 1);
   assert.equal(list.accounts[0].accountId, accountId);
 
-  // Auth stores secrets in encrypted vault and does NOT expose them to IPC or community-state.json
+  // Auth with mismatched adapterId for an existing accountId must be rejected cleanly
+  await assert.rejects(
+    () =>
+      controller.handle('openAuth', {
+        adapterId: 'miyoushe',
+        accountId,
+        url: 'https://www.miyoushe.com/',
+      }),
+    /mismatch/i,
+  );
+  assert.equal(controller.bridge.vault.has('miyoushe', accountId), false);
+
+  // Auth omitting adapterId derives it from account record
   const auth = await controller.handle('openAuth', {
-    adapterId: 'kurobbs',
     accountId,
     url: 'https://www.kurobbs.com/',
   });
@@ -494,6 +507,17 @@ test('community-ipc persists sanitized state in community-state.json and routes 
   assert.equal(snapRes.ok, true);
   assert.equal(snapRes.community.accounts.length, 1);
 
+  // openHumanVerify also rejects mismatched adapterId
+  await assert.rejects(
+    () =>
+      controller.handle('openHumanVerify', {
+        adapterId: 'miyoushe',
+        accountId,
+        url: 'https://www.miyoushe.com/',
+      }),
+    /mismatch/i,
+  );
+
   const verifyRes = await controller.handle('openHumanVerify', {
     adapterId: 'kurobbs',
     accountId,
@@ -513,6 +537,80 @@ test('community-ipc persists sanitized state in community-state.json and routes 
   assert.equal((await controller.handle('listAccounts')).accounts.length, 0);
   assert.equal(controller.bridge.vault.has('kurobbs', accountId), false);
   assert.ok(petEvents.length >= 2);
+});
+
+test('extractAllowedCookies queries per allowedHost, accepts parent-domain cookies, rejects .evil.com/.com, and deduplicates', async () => {
+  const { extractAllowedCookies } = loadBridgeModule();
+  const queries = [];
+  const parentCookie = { name: 'stoken', value: 's1', domain: '.mihoyo.com', path: '/', secure: true, httpOnly: true };
+  const exactCookie = { name: 'device', value: 'd1', domain: 'api-takumi.mihoyo.com', path: '/', secure: true, httpOnly: false };
+  const evilCookie = { name: 'bad', value: 'x', domain: '.evil.com', path: '/', secure: true, httpOnly: true };
+  const tldCookie = { name: 'tld', value: 'y', domain: '.com', path: '/', secure: true, httpOnly: true };
+  const miyousheCookie = { name: 'ltoken', value: 'l1', domain: '.miyoushe.com', path: '/', secure: true, httpOnly: true };
+
+  const browserSession = {
+    cookies: {
+      async get(filter) {
+        queries.push(filter);
+        // Intentionally return parent, exact, evil, and .com entries to verify RFC 6265 + defense-in-depth filtering.
+        if (filter.url === 'https://api-takumi.mihoyo.com/' || filter.url === 'https://passport-api.mihoyo.com/') {
+          return [parentCookie, exactCookie, evilCookie, tldCookie];
+        }
+        if (filter.url === 'https://www.miyoushe.com/') {
+          return [miyousheCookie, evilCookie, tldCookie];
+        }
+        return [];
+      },
+    },
+  };
+
+  const cookies = await extractAllowedCookies(browserSession, [
+    'api-takumi.mihoyo.com',
+    'passport-api.mihoyo.com',
+    'www.miyoushe.com',
+    'api-takumi.mihoyo.com',
+  ]);
+
+  assert.deepEqual(
+    queries.map((q) => q.url),
+    [
+      'https://api-takumi.mihoyo.com/',
+      'https://passport-api.mihoyo.com/',
+      'https://www.miyoushe.com/',
+    ],
+  );
+  assert.deepEqual(
+    cookies.map((c) => `${c.name}@${c.domain}`),
+    ['stoken@.mihoyo.com', 'device@api-takumi.mihoyo.com', 'ltoken@.miyoushe.com'],
+  );
+});
+
+test('attachNavigationGuards blocks non-allowlisted and non-HTTPS URLs on both will-navigate and will-redirect', () => {
+  const { attachNavigationGuards } = loadBridgeModule();
+  const adapter = createAdapterRegistry().get('miyoushe');
+  const webContents = new EventEmitter();
+  let windowOpenHandler = null;
+  webContents.setWindowOpenHandler = (fn) => {
+    windowOpenHandler = fn;
+  };
+
+  attachNavigationGuards(webContents, adapter, assertAllowedHost);
+
+  assert.deepEqual(windowOpenHandler(), { action: 'deny' });
+
+  for (const eventName of ['will-navigate', 'will-redirect']) {
+    const allowedEv = { prevented: false, preventDefault() { this.prevented = true; } };
+    webContents.emit(eventName, allowedEv, 'https://bbs-api.miyoushe.com/apihub/wapi');
+    assert.equal(allowedEv.prevented, false, `${eventName} should allow host in allowlist`);
+
+    const evilEv = { prevented: false, preventDefault() { this.prevented = true; } };
+    webContents.emit(eventName, evilEv, 'https://evil.example.com/phish');
+    assert.equal(evilEv.prevented, true, `${eventName} must block unlisted host`);
+
+    const httpEv = { prevented: false, preventDefault() { this.prevented = true; } };
+    webContents.emit(eventName, httpEv, 'http://www.miyoushe.com/');
+    assert.equal(httpEv.prevented, true, `${eventName} must block non-HTTPS URL`);
+  }
 });
 
 test('pet preload exposes zero community credential or network APIs while settings-preload exposes communityAPI', () => {

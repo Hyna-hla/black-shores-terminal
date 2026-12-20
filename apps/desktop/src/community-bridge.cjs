@@ -100,13 +100,48 @@ function stripHeadersCaseInsensitive(headers, names) {
   return out;
 }
 
-function hostMatchesAllowlist(rawHost, allowedHosts) {
-  const host = String(rawHost || '').toLowerCase().replace(/^\.+/, '');
-  if (!host) return false;
-  return allowedHosts.some((entry) => {
-    const allowed = String(entry || '').toLowerCase();
-    return host === allowed || host.endsWith('.' + allowed);
-  });
+function cookieDomainMatchesHost(cookieDomain, allowedHost) {
+  const domain = String(cookieDomain || '').toLowerCase().replace(/^\.+/, '');
+  const host = String(allowedHost || '').toLowerCase();
+  if (!domain || !host || !domain.includes('.')) return false;
+  return host === domain || host.endsWith('.' + domain);
+}
+
+async function extractAllowedCookies(browserSession, allowedHosts) {
+  const seen = new Set();
+  const cookies = [];
+  const hosts = [...new Set(allowedHosts.map((h) => String(h || '').toLowerCase()).filter(Boolean))];
+  for (const allowed of hosts) {
+    const matched = await browserSession.cookies.get({ url: `https://${allowed}/` });
+    for (const cookie of matched) {
+      if (!cookie || !cookieDomainMatchesHost(cookie.domain, allowed)) continue;
+      const key = `${cookie.name}\0${cookie.domain || ''}\0${cookie.path || ''}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      cookies.push({
+        name: cookie.name,
+        value: cookie.value,
+        domain: cookie.domain,
+        path: cookie.path,
+        secure: Boolean(cookie.secure),
+        httpOnly: Boolean(cookie.httpOnly),
+      });
+    }
+  }
+  return cookies;
+}
+
+function attachNavigationGuards(webContents, adapter, assertAllowedHost) {
+  const guardNavigation = (event, targetUrl) => {
+    try {
+      assertAllowedHost(adapter, targetUrl);
+    } catch {
+      event.preventDefault();
+    }
+  };
+  webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  webContents.on('will-navigate', guardNavigation);
+  webContents.on('will-redirect', guardNavigation);
 }
 
 function atomicWriteFile(filePath, content, mode = 0o600) {
@@ -195,20 +230,6 @@ function createDesktopCommunityBridge({
     return `persist:community-${safeAdapterId}-${safeAccountId}`;
   }
 
-  async function extractAllowedCookies(browserSession, allowedHosts) {
-    const all = await browserSession.cookies.get({});
-    return all
-      .filter((cookie) => hostMatchesAllowlist(cookie.domain, allowedHosts))
-      .map((cookie) => ({
-        name: cookie.name,
-        value: cookie.value,
-        domain: cookie.domain,
-        path: cookie.path,
-        secure: Boolean(cookie.secure),
-        httpOnly: Boolean(cookie.httpOnly),
-      }));
-  }
-
   function defaultOpenElectronWindow(opts) {
     const { BrowserWindow } = resolveElectronUi();
     return new Promise((resolve, reject) => {
@@ -238,14 +259,7 @@ function createDesktopCommunityBridge({
         }
       };
 
-      win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-      win.webContents.on('will-navigate', (event, navUrl) => {
-        try {
-          assertAllowedHost(adapter, navUrl);
-        } catch {
-          event.preventDefault();
-        }
-      });
+      attachNavigationGuards(win.webContents, adapter, assertAllowedHost);
 
       const checkAuthCompletion = async () => {
         if (settled || mode !== 'auth' || win.isDestroyed()) return;
@@ -506,6 +520,8 @@ function createDesktopCommunityBridge({
 
 module.exports = {
   MAX_REDIRECT_HOPS,
+  attachNavigationGuards,
   createDesktopCommunityBridge,
+  extractAllowedCookies,
   loadCommunityCore,
 };
