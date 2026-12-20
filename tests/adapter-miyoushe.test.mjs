@@ -528,11 +528,43 @@ test('MiYouBi forum tasks enforce randomized sleep throttling, request cap, and 
     return makeJsonResponse({ retcode: 0, data: {} });
   });
   const cappedAdapter = createMiyousheAdapter({ maxRequestsPerRun: 5, delayRange: [0, 0] });
-  await cappedAdapter.runForumTasks(cappedRun.bridge, account, {
+  const cappedRes = await cappedAdapter.runForumTasks(cappedRun.bridge, account, {
     sleep: async () => {},
     localDate: '2026-12-20',
   });
   assert.equal(cappedRun.requests.length, 5);
+  assert.equal(cappedRes.cappedByBudget, true);
+  assert.equal(cappedRes.status, RUN_STATUS.SUCCESS);
+
+  // 2b) maxRequestsPerRun: 1 performs 0 actions -> FAILED with cappedByBudget: true
+  const budgetOneRun = makeVaultBridge(creds, async () =>
+    makeJsonResponse({
+      retcode: 0,
+      data: {
+        states: [
+          { mission_id: 58, happened_times: 0, total_times: 1, is_get_award: false },
+          { mission_id: 59, happened_times: 0, total_times: 3, is_get_award: false },
+          { mission_id: 60, happened_times: 0, total_times: 5, is_get_award: false },
+          { mission_id: 61, happened_times: 0, total_times: 1, is_get_award: false },
+        ],
+      },
+    }),
+  );
+  const budgetOneAdapter = createMiyousheAdapter({ maxRequestsPerRun: 1, delayRange: [0, 0] });
+  const budgetOneRes = await budgetOneAdapter.runForumTasks(budgetOneRun.bridge, account, {
+    sleep: async () => {},
+    localDate: '2026-12-20',
+  });
+  assert.equal(budgetOneRun.requests.length, 1);
+  assert.equal(budgetOneRes.status, RUN_STATUS.FAILED);
+  assert.equal(budgetOneRes.cappedByBudget, true);
+  assert.equal(
+    budgetOneRes.completed.sign +
+      budgetOneRes.completed.read +
+      budgetOneRes.completed.like +
+      budgetOneRes.completed.share,
+    0,
+  );
 
   // 3) Daily quotas already met -> ALREADY_DONE with 1 request and 0 sleeps
   const doneSleeps = [];
@@ -581,7 +613,6 @@ test('fetchDailyNotes normalizes Genshin & HSR into GameDailyNote compatible wit
     },
   };
 
-  let genshinHitRisk = false;
   const { bridge, requests } = makeVaultBridge(creds, async (req) => {
     if (req.url.includes('getUserGameRolesByCookie')) {
       const biz = new URL(req.url).searchParams.get('game_biz');
@@ -601,9 +632,6 @@ test('fetchDailyNotes normalizes Genshin & HSR into GameDailyNote compatible wit
       });
     }
     if (req.url.includes('/genshin/api/dailyNote')) {
-      if (genshinHitRisk) {
-        return makeJsonResponse({ retcode: 1034, message: 'risk', data: null });
-      }
       return makeJsonResponse({
         retcode: 0,
         data: {
@@ -694,15 +722,63 @@ test('fetchDailyNotes normalizes Genshin & HSR into GameDailyNote compatible wit
   assert.equal(hsrProjected.isNearCap, true);
   assert.equal(hsrProjected.remainingSecToFull, 30 * 360);
 
-  // Sibling isolation: Genshin 1034 does NOT crash HSR note fetch
-  genshinHitRisk = true;
-  requests.length = 0;
-  const partialRes = await adapter.fetchDailyNotes(bridge, account, { localDate: '2026-12-20' });
+  // Sibling isolation: Genshin 1034 skips remaining Genshin roles while HSR note still succeeds
+  const dualGenshinBridge = makeVaultBridge(creds, async (req) => {
+    if (req.url.includes('getUserGameRolesByCookie')) {
+      const biz = new URL(req.url).searchParams.get('game_biz');
+      if (biz === 'hk4e_cn') {
+        return makeJsonResponse({
+          retcode: 0,
+          data: {
+            list: [
+              { game_biz: 'hk4e_cn', region: 'cn_gf01', game_uid: '100000001', nickname: '官服旅行者' },
+              { game_biz: 'hk4e_cn', region: 'cn_qd01', game_uid: '500000001', nickname: 'B服旅行者' },
+            ],
+          },
+        });
+      }
+      return makeJsonResponse({
+        retcode: 0,
+        data: {
+          list: [{ game_biz: 'hkrpg_cn', region: 'prod_gf_cn', game_uid: '100000002', nickname: '开拓者' }],
+        },
+      });
+    }
+    if (req.url.includes('/genshin/api/dailyNote')) {
+      return makeJsonResponse({ retcode: 1034, message: 'risk', data: null });
+    }
+    if (req.url.includes('/hkrpg/api/note')) {
+      return makeJsonResponse({
+        retcode: 0,
+        data: {
+          current_stamina: 240,
+          max_stamina: 300,
+          stamina_recover_time: 21600,
+          current_reserve_stamina: 1200,
+          is_reserve_stamina_full: false,
+          current_train_score: 500,
+          max_train_score: 500,
+          weekly_cocoon_cnt: 1,
+          weekly_cocoon_limit: 3,
+          current_rogue_score: 14000,
+          max_rogue_score: 14000,
+        },
+      });
+    }
+    return makeJsonResponse({ retcode: 0, data: {} });
+  });
+  const partialRes = await adapter.fetchDailyNotes(dualGenshinBridge.bridge, account, {
+    localDate: '2026-12-20',
+  });
   assert.equal(partialRes.status, RUN_STATUS.NEEDS_HUMAN_VERIFICATION);
   assert.ok(partialRes.humanVerifyUrl);
   assert.equal(partialRes.notes.length, 1);
   assert.equal(partialRes.notes[0].gameId, 'hsr');
-  assert.equal(requests.filter((r) => r.url.includes('/genshin/api/dailyNote')).length, 1, '0 retries on 1034');
+  assert.equal(
+    dualGenshinBridge.requests.filter((r) => r.url.includes('/genshin/api/dailyNote')).length,
+    1,
+    'must skip 2nd Genshin role after 1034 on 1st Genshin role',
+  );
 });
 
 test('default registry wiring, orchestrator adapterId injection, and zero-Node-global UMD bundle', async () => {

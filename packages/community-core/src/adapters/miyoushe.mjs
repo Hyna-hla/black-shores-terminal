@@ -864,7 +864,7 @@ export function createMiyousheAdapter(opts = {}) {
     });
     if (missionsRes.capped) {
       return {
-        status: RUN_STATUS.SUCCESS,
+        status: RUN_STATUS.FAILED,
         adapterId: MIYOUSHE_ADAPTER_ID,
         cappedByBudget: true,
         requestsUsed,
@@ -1021,7 +1021,7 @@ export function createMiyousheAdapter(opts = {}) {
     const totalCompleted =
       completed.sign + completed.read + completed.like + completed.share;
     return {
-      status: totalCompleted > 0 || cappedByBudget ? RUN_STATUS.SUCCESS : RUN_STATUS.FAILED,
+      status: totalCompleted > 0 ? RUN_STATUS.SUCCESS : RUN_STATUS.FAILED,
       adapterId: MIYOUSHE_ADAPTER_ID,
       requestsUsed,
       cappedByBudget,
@@ -1048,10 +1048,12 @@ export function createMiyousheAdapter(opts = {}) {
     const nowMs = clock();
     const notes = [];
     const errors = [...roleErrors];
+    const riskGames = new Set();
     let riskHit = null;
     let authExpired = false;
 
     for (const role of roles) {
+      if (riskGames.has(role.gameId)) continue;
       const game = MIYOUSHE_GAMES[role.gameId];
       if (!game) continue;
       const query = `role_id=${encodeURIComponent(role.uid)}&server=${encodeURIComponent(role.region)}`;
@@ -1073,6 +1075,7 @@ export function createMiyousheAdapter(opts = {}) {
       const risk = miyousheDetectRisk(payload, MIYOUSHE_CHECKIN_PORTAL_URL);
       if (risk) {
         if (!riskHit) riskHit = risk;
+        riskGames.add(role.gameId);
         errors.push({ gameId: role.gameId, uid: role.uid, status: RUN_STATUS.NEEDS_HUMAN_VERIFICATION, retcode: risk.retcode });
         continue;
       }
