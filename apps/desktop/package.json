@@ -1,0 +1,19 @@
+{
+  "name": "desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "OmniBotPet unified 23-character cross-game Windows desktop pet powered by @omni-bot-pet/avatar-core & Electron",
+  "main": "src/main.cjs",
+  "scripts": {
+    "test": "node --test ../../tests/desktop-app.test.mjs",
+    "prepare-assets": "node scripts/stage-assets.mjs",
+    "start": "node scripts/stage-assets.mjs && electron .",
+    "build:exe": "node scripts/build-win.mjs"
+  },
+  "devDependencies": {
+    "electron": "^35.1.5"
+  },
+  "optionalDependencies": {
+    "koffi": "^2.9.0"
+  }
+}

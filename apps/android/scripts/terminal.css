@@ -1,0 +1,252 @@
+/* Keep the stage, tray and controls in one viewport. */
+.shell{height:100%;max-width:600px;margin:auto;position:relative;display:flex;flex-direction:column;isolation:isolate;--edge:clamp(20px,6.8vw,34px)}
+header,nav{display:flex;align-items:center;flex:none}
+header{height:62px;padding:8px 14px;gap:2px}
+nav button,header button{padding:0 7px;background:none;font-size:14px;color:var(--text-secondary)}
+#account span,.name,#petLabel{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+main{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 22px 28px}
+body[data-tab=home]{background:var(--stage-base)}
+body[data-tab=home] header{position:absolute;top:max(16px,env(safe-area-inset-top));right:14px;padding:0;height:44px;z-index:2;gap:2px}
+body[data-tab=home] nav{display:none}
+body[data-tab=home] main{display:flex;flex-direction:column;position:relative;padding:0 22px}
+body[data-tab=home]:not(.compact) main{overflow:hidden}
+body[data-tab=home]:not(.compact) #btnBg{display:none}
+#btnBg svg{width:20px;height:20px}
+body[data-tab=home]:not(.compact) header button{isolation:isolate;color:white}
+body[data-tab=home]:not(.compact) header button:before{
+ content:"";position:absolute;inset:3px;z-index:-1;border-radius:50%;background:#121e3a35;
+ backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:inset 0 0 0 1px #ffffff20
+}
+body[data-tab=home]:not(.compact) header button{position:relative}
+body[data-tab=home]:not(.compact) header button svg{width:19px;height:19px;stroke-width:1.8;color:white}
+[data-pet=lily]{--fit:.86}
+[data-pet=shorekeeper],[data-pet=denia]{--fit:.91}
+[data-pet=qingxiao]{--fit:.93}
+#hero{
+ --portrait:min(57vw,29vh,298px);
+ position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
+ flex:1;min-height:0;margin:0 -22px
+}
+#stage{
+ position:relative;display:grid;place-items:center;touch-action:none;cursor:pointer;
+ max-height:calc(100% - 105px);width:100%;height:var(--portrait);transform-origin:center;
+ transition:transform .32s var(--ease-sheet),opacity .16s var(--ease)
+}
+#stage.tucked{opacity:0}
+bot-avatar#pet{width:calc(var(--portrait) * var(--fit,1));display:block;pointer-events:none}
+.stage-summary,.companion-label{display:contents}
+#stageScene{display:none}
+.petName{font-size:clamp(26px,7.5vw,34px);letter-spacing:.02em;font-weight:600;line-height:1.24;background:none;max-width:100%;padding:0;gap:9px}
+.petName svg{width:17px;height:17px;color:var(--stage-muted);stroke-width:2}
+#speech{font-size:14px;line-height:1.55;color:var(--stage-muted);min-height:22px;overflow-wrap:anywhere;margin-top:4px}
+body[data-tab=home]:not(.compact,.toolsOpen) #hero:before{content:"";flex:.42}
+body[data-tab=home]:not(.compact,.toolsOpen) #stage{margin-bottom:auto}
+body[data-tab=home]:not(.compact) #pet{filter:drop-shadow(0 8px 11px rgba(20,18,49,.22))}
+body[data-tab=home]:not(.compact,.toolsOpen) .stage-summary{
+ display:flex;align-items:center;justify-content:space-between;gap:12px;
+ width:100%;padding:0 var(--edge);margin-bottom:clamp(24px,4.7vh,58px);
+ transition:opacity .16s var(--ease)
+}
+body[data-tab=home]:not(.compact,.toolsOpen) .companion-label{display:block;min-width:0}
+body[data-tab=home]:not(.compact,.toolsOpen) #speech{font-size:15px;letter-spacing:.03em;max-height:4.65em;overflow:auto}
+body[data-tab=home]:not(.compact,.toolsOpen) #stageScene{
+ display:flex;flex-direction:column;gap:8px;border-radius:10px;background:none;padding:3px 0 0;
+ flex:none;min-width:84px;color:var(--stage-muted);font-size:11px;letter-spacing:.025em
+}
+.scene-frame{position:relative;width:80px;aspect-ratio:1.69;border-radius:10px;isolation:isolate}
+.scene-frame:before,.scene-frame:after{content:"";position:absolute;inset:0;border-radius:inherit}
+.scene-frame:before{transform:translateY(-3px) rotate(6deg);background:var(--stage-muted);opacity:.34;z-index:-2}
+.scene-frame:after{
+ background:linear-gradient(130deg,transparent 55%,#09132b70),var(--vista) center / cover;
+ box-shadow:inset 0 0 0 1px rgba(255,255,255,.4);z-index:-1
+}
+.scene-frame svg{position:absolute;bottom:5px;right:5px;color:white;width:14px;height:14px;stroke-width:2.2}
+
+/* The plate gauge is also the calibration button. */
+#waveCard{display:flex;align-items:center;align-self:start;flex:none;padding:0;background:none;gap:6px;font-weight:500;white-space:nowrap}
+.wave-dial{display:none}
+.waveTitle{display:flex;align-items:center;gap:6px}
+.waveTitle svg{width:16px;height:16px}
+#waveCard em{font-style:normal;font-size:12px}
+#value{display:inline-block;font-weight:600}
+#eta{overflow:hidden;text-overflow:ellipsis;min-width:0;font-size:12px}
+body[data-tab=home]:not(.compact) #waveCard{
+ display:grid;grid-template-columns:39px minmax(0,auto);grid-template-rows:23px 19px;column-gap:10px;row-gap:0;
+ justify-items:start;align-content:center;max-width:calc(100% - 90px);color:#fff;
+ margin-top:max(16px,env(safe-area-inset-top));text-shadow:0 1px 4px #13203855
+}
+body[data-tab=home]:not(.compact) .wave-dial{display:block;width:39px;height:39px;grid-row:span 2;stroke-width:2.4}
+.wave-dial .track{opacity:.24}
+.wave-dial .charge{stroke-dasharray:var(--charge,0) 100}
+body[data-tab=home]:not(.compact) #waveCard:not(.unbound) .waveTitle,
+body[data-tab=home]:not(.compact) #waveCard.unbound .value,
+body[data-tab=home]:not(.compact) .waveTitle svg{display:none}
+body[data-tab=home]:not(.compact) .waveTitle{font-size:16px;font-weight:600}
+body[data-tab=home]:not(.compact) .waveTitle:before{content:"结晶";margin-right:-6px}
+body[data-tab=home]:not(.compact) #eta,body[data-tab=home]:not(.compact) #waveCard em{color:#f5f7ff}
+body[data-tab=home]:not(.compact) #value{font-size:20px;line-height:1}
+.place-name{
+ position:absolute;left:var(--edge);top:max(16px,env(safe-area-inset-top));display:flex;align-items:center;gap:6px;
+ font-size:13px;line-height:44px;font-weight:500;letter-spacing:.04em;color:white;opacity:0;
+ pointer-events:none;transition:opacity .18s var(--ease)
+}
+.place-name svg{width:16px;height:16px;stroke:currentColor;stroke-width:1.8;fill:none}
+:is(.sheet-up,.framing) .place-name{opacity:1}
+body.toolsOpen #speech{color:#fff;text-shadow:0 1px 5px #19274a}
+
+/* A single reachable row with one primary action. */
+.dock{display:flex;align-items:center;justify-content:space-between;flex:none}
+.dock button{display:flex;gap:6px;background:none;padding:0;min-width:64px}
+.dock button>span{display:grid;place-items:center;position:relative}
+.dock svg{width:23px;height:23px;stroke-width:1.8}
+.dock small{font-size:12px;color:inherit;line-height:1.5;letter-spacing:.04em}
+.dock button[aria-pressed=true] span:after{content:"";position:absolute;right:-6px;top:-2px;width:7px;height:7px;border-radius:50%;background:var(--status-ok);outline:2px solid var(--stage-base)}
+body:not(.compact) .dock{
+ margin:0 auto max(clamp(22px,5.2vh,60px),env(safe-area-inset-bottom));
+ width:calc(100% - var(--edge) * 2 + 12px);max-width:420px
+}
+body:not(.compact) .dock button:not(#quickVoice){flex-direction:column;min-height:58px;min-width:64px;color:var(--text-primary)}
+body:not(.compact) .dock button:not(#quickVoice) small{color:var(--stage-muted)}
+body:not(.compact) #quickVoice{
+ height:60px;gap:10px;width:46%;flex:none;border-radius:32px;background:var(--action);color:var(--on-action)
+}
+#quickVoice svg{width:26px;height:26px;stroke-width:3}
+body:not(.compact) #quickVoice small{font-size:15px;font-weight:600;letter-spacing:.03em}
+body:not(.compact) #quickVoice[aria-pressed=true]{background:var(--live);color:var(--live-ink)}
+body:not(.compact) #quickVoice[aria-pressed=true] span:after{display:none}
+#quickVoice.hearing svg{transform:scale(1.1)}
+@media(max-width:360px){
+ header{padding:8px}nav{gap:0}#account span{display:none}
+ body[data-tab=home] main{padding:0 16px}
+ body[data-tab=home] header{right:9px}
+ #hero{margin:0 -16px}
+ body:not(.compact) #quickVoice{gap:6px}
+ body:not(.compact) #quickVoice small{font-size:14px}
+ body[data-tab=home]:not(.compact,.toolsOpen) #speech{font-size:13px}
+}
+@media(max-height:660px){
+ #hero{--portrait:min(56vw,28vh)}
+ .petName{font-size:23px}
+ body:not(.compact) #quickVoice{height:54px}
+ body[data-tab=home]:not(.compact,.toolsOpen) .stage-summary{margin-bottom:22px}
+}
+@media(max-height:490px){
+ #hero{--portrait:min(34vh,140px)}
+ .dock button{gap:3px}
+ body:not(.compact) .dock{margin-bottom:8px}
+ body[data-tab=home]:not(.compact,.toolsOpen) .stage-summary{margin-bottom:6px}
+ .scene-frame{width:60px}
+ #speech{margin-top:0}
+ body[data-tab=home]:not(.compact) #waveCard{margin-top:6px}
+ body[data-tab=home] header,.place-name{top:6px}
+}
+@media(max-height:340px){.sheet-up .place-name{display:none}}
+/* Voice sheet, shared with the standalone app. */
+.wide{width:100%;margin-top:12px}
+#voiceControls{display:flex;flex-direction:column}
+#voiceControls .utterance{padding:8px 0 13px}
+#voiceControls b{display:block;font-weight:600;font-size:clamp(18px,5.45vw,24px);line-height:1.4;letter-spacing:-.02em}
+#voiceControls .call-name{color:var(--tint)}
+#voiceControls .examples{display:flex;gap:0;margin-top:16px;justify-content:space-between;background:var(--disk);padding:0 4px;border-radius:15px}
+#voiceControls .examples button{flex:1;font-size:13px;background:none;color:var(--text-secondary);padding:0 3px;gap:5px;white-space:nowrap;position:relative;isolation:isolate}
+#voiceControls .examples button:before{position:absolute;inset:4px 0;content:"";background:none;z-index:-1;border-radius:12px}
+#voiceControls .examples button[aria-pressed=true]{color:var(--tint);font-weight:600}
+#voiceControls .examples button[aria-pressed=true]:before{background:var(--bg-surface);box-shadow:0 1px 3px #07153512}
+#voiceControls .examples svg{width:16px;height:16px;stroke-width:1.7}
+@media(max-width:345px){
+ #voiceControls .examples button{font-size:12px;gap:4px}
+ #voiceControls .examples svg{width:14px;height:14px}
+}
+#voiceControls .wake-field{display:grid;grid-template-columns:auto 1fr;align-items:baseline;column-gap:8px}
+#voiceControls label{font-size:14px;margin:0;color:var(--text-primary)}
+#voiceControls .custom-list>button{padding:0;background:none;justify-content:flex-end;border:0;color:var(--stage-muted);font-size:14px;gap:0}
+#voiceControls .custom-list>div{grid-column:1/-1;gap:6px;padding:0;background:none;margin:0 0 12px}
+#voiceControls .custom-list{display:contents}
+#voiceControls [role=radio]{background:var(--well);border-radius:16px;font-size:13px}
+#voiceControls [role=radio][aria-checked=true]{outline:none;background:var(--button-face);color:var(--button-ink)}
+#voiceControls button.wide{height:52px;border-radius:28px;gap:9px}
+#voiceControls .wide.primary{background:var(--action);color:var(--on-action)}
+#voiceControls .wide svg{height:20px;width:20px}
+#voiceControls .privacy{display:block;text-align:center;font-size:11px;color:var(--text-secondary);margin:12px 0 0}
+#voiceControls output:empty,#voiceReply:empty{display:none}
+#voiceControls output{margin:6px 0;color:var(--text-secondary);font-size:var(--caption)}
+#voiceControls #voiceReply{color:var(--text-primary);font-size:14px}
+#voiceControls button.stop{background:var(--well);color:var(--status-warn)}
+#voiceControls.choosing .utterance{display:none}
+#voiceControls.choosing .custom-list>div{margin:8px 0}
+#voiceControls.choosing .custom-list>button:after{transform:rotate(225deg);margin-bottom:-3px}
+#voiceControls.choosing .privacy,#voiceControls.choosing>.wide{display:none}
+@media(max-height:680px){#voiceControls .utterance{padding:6px 0 14px}#voiceControls .examples{margin-top:9px}}
+@media(prefers-reduced-motion:reduce){button:active:not(:disabled),[role=button]:active{transform:none}}
+@keyframes riseIn{from{opacity:.15;transform:translateY(9px)}}
+@keyframes pop{from{opacity:0;transform:translateY(5px) scale(.97)}}
+@keyframes growBar{from{transform:scaleX(0)}}
+/* Vertical framing is independent of the artwork's full-width thumbnail. */
+[data-sky=shores]{--vista:url("scenes/shores.png");--focus:49%}
+[data-sky=beacon]{--vista:url("scenes/beacon.png");--focus:56%}
+[data-sky=mist]{--vista:url("scenes/mist.webp");--focus:37%;--lift:33vh}
+[data-sky=rinascita]{--vista:url("scenes/rinascita.jpg");--focus:50%}
+.backdrop,.backdrop>div{
+ position:absolute;inset:0 0 auto;pointer-events:none;
+ background:var(--vista) var(--position,var(--focus)) center / cover no-repeat
+}
+.backdrop{
+ height:94%;display:none;z-index:-2;transition:transform .32s var(--ease-sheet);
+ -webkit-mask-image:linear-gradient(black 85%,transparent);mask-image:linear-gradient(black 85%,transparent)
+}
+.backdrop>div{height:100%}
+.shell:before,.shell:after{position:absolute;inset:0;pointer-events:none;z-index:-1}
+body[data-tab=home]:not(.compact) .shell{background:var(--stage-base);overflow:hidden}
+body[data-tab=home]:not(.compact) .backdrop,body.framing .backdrop{display:block}
+body[data-tab=home]:not(.compact) .shell:before,body.compact.framing .shell:before{
+ content:"";background:linear-gradient(180deg,#111b37 0%,#101a3a90 5%,transparent 21%,transparent 51%,rgba(var(--wash),.23) 59%,rgba(var(--wash),.96) 75%,rgb(var(--wash)) 94%)
+}
+body[data-tab=home]:not(.compact).sheet-up:not(.framing) .backdrop{
+ transform:translateY(clamp(-24%,calc(var(--room) * .50 - var(--lift,43vh)),0px));
+}
+body[data-tab=home]:not(.compact) .shell:after{
+ content:"";background:linear-gradient(180deg,transparent 45%,rgba(var(--wash),.42) 65%,rgb(var(--wash)) 78%);
+ opacity:0;transition:opacity .3s var(--ease)
+}
+body[data-tab=home]:not(.compact).sheet-up:not(.framing) .shell:after{opacity:1
+}
+body.compact:not(.framing) .shell:before{
+ content:"";height:clamp(228px,30vw + 126px,282px);
+ background:linear-gradient(90deg,var(--bg-base) 8%,transparent 84%),linear-gradient(var(--bg-base) 10%,transparent 45%,var(--bg-base) 96%),var(--vista) var(--position,var(--focus)) center / cover;opacity:.72
+}
+.scene-option{background-image:var(--vista)}
+body[data-tab=buddy] #hero:before{
+ position:absolute;content:"";inset:0;z-index:-1;
+ background:linear-gradient(var(--bg-base),transparent 36%,var(--bg-base) 94%),var(--vista) var(--position,var(--focus)) 50% / cover;opacity:.82
+}
+.chart-scene:before,body[data-tab=folder] #hero:before{
+ content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+ background:linear-gradient(180deg,var(--bg-base) 0%,transparent 40%,var(--bg-base) 100%),
+            linear-gradient(95deg,var(--bg-base) 10%,transparent 93%),
+            var(--vista) var(--position,var(--focus)) center / cover;opacity:.78
+}
+.chart-scene:before{opacity:.48}
+.empty-art{background:linear-gradient(var(--bg-base),transparent 24%,transparent 65%,var(--bg-base)),var(--vista) var(--position,var(--focus)) center / cover}
+
+/* On short, wide screens the stage takes the entire window. Keep some crop
+   on both sides even when the viewport is wider than the illustration. */
+@media(orientation:landscape) and (min-width:640px) and (max-height:600px){
+ body[data-tab=home]:not(.compact) .shell,body.framing .shell{max-width:none;overflow:hidden}
+ body[data-tab=home]:not(.compact,.toolsOpen) main{overflow:visible}
+ body[data-tab=home]:not(.compact) #hero{--portrait:min(36vh,204px)}
+ #voiceControls b{font-size:clamp(18px,2.5vw,21px)}
+ #voiceControls .examples button{font-size:12px;gap:4px}
+ .backdrop,.backdrop>div{background-size:max(120vw,167.12vh) auto}
+ body[data-tab=home]:not(.compact).sheet-up:not(.framing) .backdrop{transform:none}
+ body[data-tab=home]:not(.compact,.toolsOpen) .stage-summary{position:absolute;bottom:-72px;margin-bottom:14px;padding-inline:24px}
+ body[data-tab=home]:not(.compact,.toolsOpen) .companion-label{max-width:calc(26% - 14px)}
+ body[data-tab=home]:not(.compact,.toolsOpen) #speech{font-size:12px;max-height:3.1em}
+ body[data-tab=home]:not(.compact,.toolsOpen) .petName{font-size:22px;min-height:44px}
+ body[data-tab=home]:not(.compact,.toolsOpen) .dock{width:min(43vw,360px);z-index:1;margin-bottom:18px}
+ body[data-tab=home]:not(.compact) #quickVoice{height:50px;gap:6px}
+ body[data-tab=home]:not(.compact) #quickVoice small{font-size:14px}
+ body[data-tab=home]:not(.compact) #quickVoice svg{width:21px;height:21px}
+ body[data-tab=home]:not(.compact,.toolsOpen) #hero:before{flex:.44}
+ body[data-tab=home]:not(.compact,.toolsOpen) #stage{max-height:calc(100% - 12px)}
+}
+

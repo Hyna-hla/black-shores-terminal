@@ -1,0 +1,9 @@
+{
+  "name": "android",
+  "version": "1.0.0",
+  "private": true,
+  "description": "OmniBotPet unified 23-character Android app, system overlay & offline voice APK",
+  "scripts": {
+    "build:apk": "node scripts/build-apk.mjs"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "name": "workbench",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "OmniBotPet unified Web workbench: 23-character cross-game preview and 6-layer UGC maker.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "vue-tsc --noEmit"
+  },
+  "dependencies": {
+    "@omni-bot-pet/avatar-core": "workspace:*",
+    "@omni-bot-pet/maker": "workspace:*",
+    "@omni-bot-pet/roster": "workspace:*",
+    "@omni-bot-pet/vue": "workspace:*",
+    "vue": "^3.5.0",
+    "vue-router": "^4.5.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5.2.0",
+    "marked": "18.2.1",
+    "shiki": "4.6.0",
+    "typescript": "~5.6.0",
+    "vite": "^6.0.0",
+    "vue-tsc": "^2.2.0"
+  }
+}

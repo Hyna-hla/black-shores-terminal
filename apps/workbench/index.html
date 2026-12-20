@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OmniBotPet · 跨游灵动桌宠工作台</title>
+    <meta name="description" content="跨游灵动桌宠在线预览与 6 层角色制作工坊 — 统一 23 角色名册，支持 Web Component、Vue 3、React。" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23121826'/%3E%3Cpath d='M16 4c1.8 7 3 8.2 10 10-7 1.8-8.2 3-10 10-1.8-7-3-8.2-10-10 7-1.8 8.2-3 10-10Z' fill='%237fe3ff'/%3E%3C/svg%3E" />
+    <script>
+      (function () {
+        var t = null;
+        try { t = localStorage.getItem('omni-bot-pet:theme'); } catch (e) {}
+        if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.dataset.theme = t;
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

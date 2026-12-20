@@ -6,5 +6,6 @@ vendor/
 *.jks
 .signing-pass
 .voice-cache/
+build/
 .superpowers/sdd/
 tools/character-pipeline/work/*/raw_*.png

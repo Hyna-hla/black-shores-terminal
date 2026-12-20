@@ -1,0 +1,71 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const DEFAULT_REPO_ROOT = path.resolve(fileURLToPath(new URL('../../', import.meta.url)));
+
+const ORDERED_MODULES = [
+  'src/types.mjs',
+  'src/security.mjs',
+  'src/adapters/registry.mjs',
+  'src/daily-note.mjs',
+  'src/account-store.mjs',
+  'src/orchestrator.mjs',
+];
+
+const PUBLIC_EXPORTS = [
+  'ADAPTER_MODES',
+  'CHANNELS',
+  'RUN_STATUS',
+  'formatLocalDate',
+  'HostNotAllowedError',
+  'assertAllowedHost',
+  'sanitizeBackupPayload',
+  'DEFAULT_ADAPTERS',
+  'createAdapterRegistry',
+  'createAccountStore',
+  'DEFAULT_STAMINA_RULES',
+  'createManualDailyNote',
+  'projectDailyNote',
+  'createCommunityOrchestrator',
+];
+
+function stripModuleSyntax(src, relPath) {
+  if (/from\s+['"]node:/.test(src) || /require\s*\(/.test(src)) {
+    throw new Error(`community-core module ${relPath} must remain browser-pure (no Node imports)`);
+  }
+  return src
+    .replace(/^import\s+[\s\S]*?from\s+['"][^'"]+['"];?\s*$/gm, '')
+    .replace(/^export\s+(?=(?:const|let|var|function|async\s+function|class)\b)/gm, '')
+    .trim();
+}
+
+export function buildCommunityCoreBundle({ repoRoot = DEFAULT_REPO_ROOT } = {}) {
+  const pkgDir = path.join(repoRoot, 'packages', 'community-core');
+  const sections = ORDERED_MODULES.map((rel) => {
+    const abs = path.join(pkgDir, rel);
+    const body = stripModuleSyntax(fs.readFileSync(abs, 'utf8'), rel);
+    return `  // --- ${rel} ---\n${body.replace(/^/gm, '  ')}`;
+  });
+
+  return [
+    '/* Auto-generated from packages/community-core/src/*.mjs by tools/lib/bundle-community-core.mjs */',
+    '(function (root) {',
+    "  'use strict';",
+    '',
+    sections.join('\n\n'),
+    '',
+    `  const api = Object.freeze({ ${PUBLIC_EXPORTS.join(', ')} });`,
+    '  root.OmniCommunityCore = api;',
+    "  if (typeof module !== 'undefined' && module.exports) module.exports = api;",
+    '})(typeof globalThis !== "undefined" ? globalThis : window);',
+    '',
+  ].join('\n');
+}
+
+export function writeCommunityCoreBundle(outFile, options) {
+  fs.mkdirSync(path.dirname(outFile), { recursive: true });
+  const content = buildCommunityCoreBundle(options);
+  fs.writeFileSync(outFile, content, 'utf8');
+  return outFile;
+}

@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>OmniBotPet Overlay</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; outline: none !important; border: none !important; }
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: transparent !important; font-family: system-ui, -apple-system, sans-serif; }
+    #wrap { position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
+    bot-avatar#pet { display: block; width: 150px; flex: none; transition: transform .31s cubic-bezier(.22,1.35,.44,1); transform-origin: 50% 60%; }
+    #bubble {
+      position: absolute; top: 4px; left: 50%; transform: translateX(-50%); padding: 4px 10px; border-radius: 999px;
+      background: rgba(16, 22, 36, 0.86); border: 1px solid rgba(135, 228, 255, 0.42) !important;
+      color: #f4f9ff; font-size: 11px; max-width: 98%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      opacity: 0; transition: opacity 0.18s ease; pointer-events: none; z-index: 10;
+    }
+    #bubble.visible { opacity: 1; }
+    #emote-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 40; }
+    .emote { position: absolute; font-size: 20px; line-height: 1; animation: emote-float 1.15s cubic-bezier(0.22, 0.9, 0.3, 1) forwards; }
+    @keyframes emote-float {
+      0% { transform: translate(-50%, -50%) scale(0.4); opacity: 0; }
+      18% { transform: translate(-50%, -60%) scale(1.18); opacity: 1; }
+      100% { transform: translate(-50%, calc(-50% - 44px)) scale(0.85); opacity: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div id="wrap">
+    <div id="bubble"></div>
+    <bot-avatar id="pet" blink="auto"></bot-avatar>
+    <div id="emote-layer"></div>
+  </div>
+
+  <script src="vendor/bot-avatar.js"></script>
+  <script>
+    (() => {
+      const CLIPS = ['wink', 'starry', 'happy', 'cheer', 'greet', 'curious', 'shy', 'surprised', 'dizzy', 'doze', 'nod', 'shake', 'angry'];
+      const pet = document.getElementById('pet');
+      const bubble = document.getElementById('bubble');
+      const emoteLayer = document.getElementById('emote-layer');
+      pet.unbindTracking?.();
+
+      const loaded = new Set();
+      let builtinOrder = [];
+      let names = {};
+      let currentId = '';
+      let clipIdx = 0;
+      let timer = 0;
+
+      function loadRoster() {
+        try {
+          const raw = window.AndroidOverlay?.readRoster?.() || '';
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            builtinOrder = (parsed.characters || []).filter((c) => c.available !== false).map((c) => c.id);
+            for (const c of parsed.characters || []) names[c.id] = c.nameZh || c.id;
+            return Promise.resolve();
+          }
+        } catch {}
+        return fetch('vendor/roster.json')
+          .then((r) => r.json())
+          .then((parsed) => {
+            builtinOrder = (parsed.characters || []).filter((c) => c.available !== false).map((c) => c.id);
+            for (const c of parsed.characters || []) names[c.id] = c.nameZh || c.id;
+          })
+          .catch(() => {});
+      }
+
+      function getOrder() {
+        try {
+          const extras = JSON.parse(window.AndroidOverlay?.listCustomPacks?.() || '[]');
+          for (const c of extras) names[c.id] = c.name;
+          return [...builtinOrder, ...extras.map((c) => c.id)];
+        } catch {
+          return builtinOrder;
+        }
+      }
+
+      function say(text) {
+        bubble.textContent = text;
+        bubble.classList.add('visible');
+        clearTimeout(timer);
+        timer = setTimeout(() => bubble.classList.remove('visible'), 1700);
+      }
+
+      function spawnEmote(kind) {
+        const glyphs = { happy: '💖', love: '💕', dizzy: '💫', sleepy: '💤', alert: '❗', question: '❓' };
+        if (emoteLayer.childElementCount >= 6) emoteLayer.firstElementChild.remove();
+        const box = pet.getBoundingClientRect();
+        const el = document.createElement('span');
+        el.className = 'emote';
+        el.textContent = glyphs[kind] || '💖';
+        el.style.left = `${box.left + box.width * 0.5}px`;
+        el.style.top = `${box.top + box.height * 0.16}px`;
+        el.addEventListener('animationend', () => el.remove(), { once: true });
+        emoteLayer.appendChild(el);
+      }
+
+      async function setChar(id) {
+        const order = getOrder();
+        if (!order.length) return;
+        if (!order.includes(id)) id = order[0];
+        if (!loaded.has(id)) {
+          const raw = window.AndroidOverlay?.loadPack?.(id);
+          if (raw) {
+            window.BotAvatar.define(id, JSON.parse(raw));
+            loaded.add(id);
+          }
+        }
+        currentId = id;
+        pet.setAttribute('rig', id);
+        pet.resize?.();
+      }
+
+      const rosterReady = loadRoster();
+
+      window.__applyOverlayConfig = (charId, sizeDp, edge = 0) => {
+        if (sizeDp) pet.style.width = `${sizeDp}px`;
+        if (charId && charId.startsWith('custom-')) loaded.delete(charId);
+        rosterReady.then(() => setChar(charId));
+        window.__setEdgePeek(edge);
+      };
+
+      window.__tapReact = () => {
+        const clip = CLIPS[clipIdx++ % CLIPS.length];
+        pet.play?.(clip);
+        pet.poke?.(0.1);
+        spawnEmote(clip === 'doze' ? 'sleepy' : clip === 'dizzy' ? 'dizzy' : 'happy');
+      };
+
+      window.__nextCharacter = () => {
+        const order = getOrder();
+        if (!order.length) return;
+        const next = order[(order.indexOf(currentId) + 1) % order.length];
+        setChar(next);
+        window.AndroidOverlay?.selectCharacter?.(next);
+        say((names[next] || next) + ' 登场~');
+      };
+
+      window.__onDragGaze = (gx, gy) => {
+        const b = pet.getBoundingClientRect();
+        pet.lookAt?.(b.left + b.width * (0.5 + gx), b.top + b.height * (0.5 + gy));
+      };
+      window.__onDragEnd = () => pet.rest?.();
+
+      let edge = 0;
+      let respondTimer;
+      const peek = (active = false) => {
+        const dx = edge * (innerWidth / 2 - pet.offsetWidth * (active ? 0.2 : 0.065));
+        pet.style.transform = edge ? 'translateX(' + dx + 'px) rotate(' + (-edge * (active ? 9 : 18)) + 'deg)' : '';
+        if (edge) pet.setGaze(-edge * 26, -4);
+        else pet.rest();
+      };
+      window.__setEdgePeek = (side) => { edge = side; peek(); };
+      window.addEventListener('resize', () => peek());
+      window.__voiceResponse = (text, listening) => {
+        clearTimeout(respondTimer);
+        peek(true);
+        pet.play(listening ? 'curious' : 'nod');
+        say(text);
+        respondTimer = setTimeout(() => peek(), listening ? 6000 : 2400);
+      };
+      window.__shakeDizzy = () => {
+        pet.play?.('dizzy');
+        pet.poke?.(0.18);
+        spawnEmote('dizzy');
+        say('呜哇…要转晕啦！');
+      };
+    })();
+  </script>
+</body>
+</html>
