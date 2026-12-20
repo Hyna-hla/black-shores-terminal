@@ -111,6 +111,28 @@ export function createCommunityOrchestrator({
     }
 
     const localDate = formatLocalDate(clock());
+    const lastRunLocalDate = account.lastRunAt ? formatLocalDate(account.lastRunAt) : null;
+    if (
+      account.lastStatus === RUN_STATUS.NEEDS_HUMAN_VERIFICATION &&
+      lastRunLocalDate === localDate
+    ) {
+      return {
+        accountId,
+        adapterId: account.adapterId,
+        channel: account.channel,
+        localDate,
+        status: RUN_STATUS.NEEDS_HUMAN_VERIFICATION,
+        humanVerifyUrl: account.humanVerifyUrl ?? null,
+        gameCheckin: {
+          status: RUN_STATUS.NEEDS_HUMAN_VERIFICATION,
+          humanVerifyUrl: account.humanVerifyUrl ?? null,
+          skipped: true,
+        },
+        forumTasks: null,
+        notes: [],
+      };
+    }
+
     const adapter = registry.get(account.adapterId);
     if (!adapter) {
       const error = `Adapter not registered: ${account.adapterId}`;
@@ -351,6 +373,7 @@ export function createCommunityOrchestrator({
         totalAccounts,
         succeeded,
         alreadyDone,
+        needsLogin,
         needsHumanVerify,
         degraded,
         failed,
@@ -390,6 +413,10 @@ export function createCommunityOrchestrator({
       };
     }
 
+    store.updateAccount(accountId, {
+      lastStatus: null,
+      humanVerifyUrl: null,
+    });
     const accountResult = await runAccount(accountId, opts);
     return {
       completed: true,

@@ -223,6 +223,7 @@ export interface RunAllResult {
     totalAccounts: number;
     succeeded: number;
     alreadyDone: number;
+    needsLogin: number;
     needsHumanVerify: number;
     degraded: number;
     failed: number;

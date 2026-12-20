@@ -293,6 +293,21 @@ test('Test 2: CAPTCHA halt semantics (0 retries, skip forum, siblings still succ
   assert.equal(preResumeNotify.uncheckedCount, 1);
   assert.equal(preResumeNotify.shouldCelebrate, false);
 
+  // Repeating runAll() while Account A is halted on the same local date must make 0 adapter calls on A.
+  const haltedRepeat = await orchestrator.runAll();
+  assert.equal(counts.aGame, 1, 'Repeated runAll() must NOT invoke halted Account A game check-in');
+  assert.equal(counts.aForum, 0, 'Repeated runAll() must NOT invoke halted Account A forum tasks');
+  assert.equal(counts.aNotes, 0, 'Repeated runAll() must NOT invoke halted Account A note fetch');
+  assert.equal(counts.bGame, 1);
+  assert.equal(counts.cGame, 1);
+  assert.equal(haltedRepeat.summary.needsHumanVerify, 1);
+  assert.equal(haltedRepeat.summary.alreadyDone, 2);
+  assert.equal(haltedRepeat.summary.needsLogin, 0);
+  assert.equal(haltedRepeat.shouldCelebrate, false);
+  const repeatA = haltedRepeat.accountResults.find((r) => r.accountId === accA.accountId);
+  assert.equal(repeatA.status, RUN_STATUS.NEEDS_HUMAN_VERIFICATION);
+  assert.equal(repeatA.humanVerifyUrl, verifyUrl);
+
   const resumed = await orchestrator.resumeAfterHumanVerify(accA.accountId);
   assert.equal(resumed.completed, true);
   assert.equal(resumed.status, RUN_STATUS.SUCCESS);
@@ -572,4 +587,58 @@ test('Test 5: sanitized backup export strips secrets recursively & src has zero 
     assert.equal(/\bwindow\./.test(code), false, `${rel} must not reference window.*`);
     assert.equal(/\bdocument\./.test(code), false, `${rel} must not reference document.*`);
   }
+});
+
+test('Test 6: NEEDS_LOGIN summary accounting sums to totalAccounts', async () => {
+  const clock = makeFixedClock('2026-12-20T14:00:00');
+  let idSeq = 0;
+  const store = createAccountStore(null, {
+    idGenerator: () => `login-${++idSeq}`,
+    clock: clock.now,
+  });
+
+  store.addAccount({ adapterId: 'miyoushe', alias: 'Logged Out', channel: 'official' });
+  store.addAccount({ adapterId: 'kurobbs', alias: 'Healthy', channel: 'official' });
+
+  const orchestrator = createCommunityOrchestrator({
+    bridge: {},
+    registry: createAdapterRegistry({
+      miyoushe: {
+        async runGameCheckins() {
+          return { status: RUN_STATUS.NEEDS_LOGIN };
+        },
+        async runForumTasks() {
+          return { status: RUN_STATUS.NEEDS_LOGIN };
+        },
+        async fetchDailyNotes() {
+          return { status: RUN_STATUS.NEEDS_LOGIN, notes: [] };
+        },
+      },
+      kurobbs: {
+        async runGameCheckins() {
+          return { status: RUN_STATUS.SUCCESS };
+        },
+        async runForumTasks() {
+          return { status: RUN_STATUS.SUCCESS };
+        },
+        async fetchDailyNotes() {
+          return { status: RUN_STATUS.SUCCESS, notes: [] };
+        },
+      },
+    }),
+    store,
+    clock: clock.now,
+    sleep: async () => {},
+  });
+
+  const run = await orchestrator.runAll();
+  const s = run.summary;
+  assert.equal(s.totalAccounts, 2);
+  assert.equal(s.needsLogin, 1);
+  assert.equal(s.succeeded, 1);
+  assert.equal(run.shouldCelebrate, false);
+  assert.equal(
+    s.succeeded + s.alreadyDone + s.needsLogin + s.needsHumanVerify + s.degraded + s.failed,
+    s.totalAccounts,
+  );
 });
