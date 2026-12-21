@@ -47,6 +47,17 @@ test('desktop stage-assets stages all 23 unified packs, roster.json, community-c
       `staged vendor/${iconName} must match checked-in Lily brand asset`,
     );
   }
+
+  const sfxDir = path.join(REPO_ROOT, 'assets', 'sfx');
+  for (const wavName of ['riling_tap.wav', 'riling_cheek.wav', 'riling_double.wav', 'riling_cuddle.wav', 'riling_snack.wav']) {
+    const stagedWav = path.join(vendorDir, 'sfx', wavName);
+    assert.ok(fs.existsSync(stagedWav), `missing staged Riling SFX vendor/sfx/${wavName}`);
+    assert.deepEqual(
+      fs.readFileSync(stagedWav),
+      fs.readFileSync(path.join(sfxDir, wavName)),
+      `staged vendor/sfx/${wavName} must match shared assets/sfx/${wavName}`,
+    );
+  }
 });
 
 test('isStrictlyLocalPetUrl enforces hard network isolation for pet renderer windows', () => {
@@ -99,6 +110,13 @@ test('desktop main.cjs uses dynamic roster.json, 黑海岸终端 branding, Lily 
   for (const id of ['silver-wolf', 'cinderella', 'lacrimosa', 'morpheus', 'surtr', 'hutao']) {
     assert.ok(!mainSrc.includes(`id: '${id}'`) && !mainSrc.includes(`'${id}'`), `main.cjs must not hardcode character "${id}"`);
   }
+
+  assert.ok(mainSrc.includes("ipcMain.handle('pet:load-sfx'"), 'main.cjs must expose allowlisted pet:load-sfx IPC');
+  assert.ok(mainSrc.includes('ALLOWED_SFX_CUES'), 'main.cjs must restrict pet:load-sfx to explicit cue allowlist');
+  const preloadSrc = fs.readFileSync(path.join(DESKTOP_ROOT, 'src', 'preload.cjs'), 'utf8');
+  assert.ok(preloadSrc.includes('loadSfx:'), 'preload.cjs must expose loadSfx');
+  const rendererSrc = fs.readFileSync(path.join(DESKTOP_ROOT, 'src', 'renderer.js'), 'utf8');
+  assert.ok(rendererSrc.includes('playRilingCue'), 'renderer.js must play Riling vocal cues');
 
   const settingsHtml = fs.readFileSync(path.join(DESKTOP_ROOT, 'src', 'settings.html'), 'utf8');
   assert.ok(settingsHtml.includes('黑海岸终端'), 'settings.html must display 黑海岸终端 brand name');
@@ -404,4 +422,16 @@ test('desktop runtime modules handle settings, cursor hit-testing, chat cancella
   assert.equal(dockLayout(dock, disp.workArea, 384, 200).x, 0);
   assert.equal(describePomodoro(1000 + 124000, 1000).text, '02:04');
   assert.equal(normalizeSettings({ pomodoroEndsAt: 'bad' }, roster).pomodoroEndsAt, 0);
+
+  // Riling SFX allowlist path guard
+  const { resolveAllowedSfxPath } = require(path.join(DESKTOP_ROOT, 'src', 'sfx.cjs'));
+  const vendorDir = path.join(DESKTOP_ROOT, 'vendor');
+  for (const cue of ['tap', 'cheek', 'double', 'cuddle', 'snack']) {
+    const resolved = resolveAllowedSfxPath(vendorDir, cue);
+    assert.ok(resolved && resolved.endsWith(path.join('sfx', `riling_${cue}.wav`)), `expected valid path for cue ${cue}`);
+    assert.ok(fs.existsSync(resolved), `expected staged WAV file for cue ${cue}`);
+  }
+  for (const bad of ['', null, undefined, 123, 'tap.wav', '../package.json', '..\\main.cjs', '__proto__', 'constructor', 'riling_tap']) {
+    assert.equal(resolveAllowedSfxPath(vendorDir, bad), null, `expected rejected cue: ${String(bad)}`);
+  }
 });

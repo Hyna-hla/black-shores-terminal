@@ -201,7 +201,7 @@ test('header injection, flexible credential shapes, missing vault NEEDS_LOGIN, a
     {
       adapterId: 'kurobbs',
       accountId: 'acc-kuro-auth',
-      url: 'https://www.kurobbs.com/',
+      url: 'https://www.kurobbs.com/mc/home/9',
     },
   ]);
   const saved = emptyVault.bridge.vault.get('kurobbs', 'acc-kuro-auth');
@@ -280,6 +280,7 @@ test('header injection, flexible credential shapes, missing vault NEEDS_LOGIN, a
     { localStorage: { kuro_token: 'tok-ls', userId: '102' } },
     { cookies: 'foo=bar; token=tok-cookie; userId=103' },
     { cookiesByHost: { 'www.kurobbs.com': [{ name: 'kuro_token', value: 'tok-host' }] } },
+    { token: 'expired', localStorage: { auth_token: '"tok-browser"' } },
   ];
   const observedHeaders = [];
   for (let i = 0; i < credShapes.length; i += 1) {
@@ -305,6 +306,7 @@ test('header injection, flexible credential shapes, missing vault NEEDS_LOGIN, a
   assert.equal(observedHeaders[3].token, 'tok-cookie');
   assert.equal(observedHeaders[3].userId, '103');
   assert.equal(observedHeaders[4].token, 'tok-host');
+  assert.equal(observedHeaders[5].token, 'tok-browser');
 });
 
 test('inspectAccount & runGameCheckins handle multi-role WuWa, enabledGames, already-signed idempotency, and token expiry', async () => {

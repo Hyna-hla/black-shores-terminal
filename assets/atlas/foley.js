@@ -1,0 +1,106 @@
+import turn from '../sfx/turn.wav';
+import book from '../sfx/book.wav';
+import plant from '../sfx/plant.wav';
+import water from '../sfx/water.wav';
+import harvest from '../sfx/harvest.wav';
+
+// Bundled samples are decoded on demand. No audio runs while browsing the shelf.
+const samples = new Map(Object.entries({ book, plant, water, harvest, turn }));
+const cache = new Map();
+const key = 'omni-ui-sounds';
+let enabled = false, allowed, ctx, active, request = 0, last = -Infinity;
+
+function fadeOut() {
+  if (!active) return;
+  const { source, volume } = active;
+  active = null;
+  volume.gain.setTargetAtTime(0, ctx.currentTime, .004);
+  source.stop(ctx.currentTime + .025);
+}
+
+function cancel() {
+  ++request;
+  fadeOut();
+}
+
+export function bindEffects(toggle, initial, canPlay = () => true) {
+  allowed = canPlay;
+  enabled = initial;
+  try {
+    const value = localStorage.getItem(key);
+    if (value !== null) enabled = value === 'on';
+  } catch {}
+  function sync() {
+    if (toggle.type === 'checkbox') toggle.checked = enabled;
+    else toggle.setAttribute('aria-checked', String(enabled));
+  }
+  sync();
+  toggle.addEventListener('click', () => {
+    enabled = !enabled;
+    sync();
+    try { localStorage.setItem(key, enabled ? 'on' : 'off'); } catch {}
+    if (enabled) playEffect('book');
+    else cancel();
+  });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) cancel(); });
+}
+
+export async function playEffect(cue) {
+  const now = performance.now();
+  if (!enabled || document.hidden || now - last < 155 || !samples.has(cue)) return;
+  try {
+    if (!allowed()) return;
+    const turn = ++request;
+    last = now;
+    ctx ??= new AudioContext();
+    if (ctx.state !== 'running') await ctx.resume();
+    if (!cache.has(cue)) cache.set(cue, ctx.decodeAudioData(samples.get(cue).slice().buffer));
+    const buffer = await cache.get(cue);
+    if (request !== turn || performance.now() - now > 220) return;
+    fadeOut();
+    const source = ctx.createBufferSource(), volume = ctx.createGain();
+    source.buffer = buffer;
+    source.connect(volume).connect(ctx.destination);
+    source.onended = () => { if (active?.source === source) active = null; };
+    active = { source, volume };
+    source.start();
+  } catch {
+    // A blocked audio device must not break navigation or a completed garden action.
+    cache.delete(cue);
+  }
+}
+
+// Mechanical cues are short, filtered bursts. The detent, guide, drive
+// and two-stage latch each excite a different part of the housing.
+const strikes={
+  rise:[[0,392,.16,.052],[.08,588,.22,.05],[.16,784,.34,.041],[.24,1176,.29,.024]],
+  shatter:[[0,116,.24,.07],[.008,2108,.07,.035],[.047,1460,.084,.038],[.14,750,.12,.042],[.2,233,.15,.04]],
+  release:[[0,1420,.013,.038],[.042,455,.045,.045]],
+  guide:[[0,980,.012,.022]],
+  feed:[[0,149,.145,.029],[.06,263,.098,.008]],
+  lock:[[0,255,.042,.072],[.012,1870,.009,.031],[.067,560,.021,.046]],
+  close:[[0,359,.021,.041],[.02,1320,.01,.016]]
+};
+export function mechanical(name){
+  if(!enabled||document.hidden||!strikes[name])return;
+  try{
+    if(!allowed())return;
+    ctx??=new AudioContext();
+    if(ctx.state!=='running')ctx.resume().catch(()=>{});
+    const start=ctx.currentTime+.004;
+    for(const [delay,freq,decay,level] of strikes[name]){
+      const at=start+delay;
+      const osc=ctx.createOscillator(),gain=ctx.createGain(),filter=ctx.createBiquadFilter();
+      osc.type=name==='feed'?'sawtooth':'triangle';
+      osc.frequency.setValueAtTime(freq,at);
+      osc.frequency.exponentialRampToValueAtTime(freq*(name==='feed'?.69:.41),at+decay*2.4);
+      filter.type='lowpass';filter.frequency.value=name==='feed'?490:4100;
+      gain.gain.setValueAtTime(0,at);
+      gain.gain.linearRampToValueAtTime(level,at+(name==='feed'?.048:.0016));
+      gain.gain.exponentialRampToValueAtTime(.00009,at+decay*2.5);
+      osc.connect(filter).connect(gain).connect(ctx.destination);
+      osc.start(at);osc.stop(at+decay*2.55);
+      osc.onended=()=>{osc.disconnect();filter.disconnect();gain.disconnect();};
+    }
+  }catch{ /* Offline WebViews may deny audio until the next explicit input. */ }
+}

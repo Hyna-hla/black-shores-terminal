@@ -6,6 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { stageVoice } from './voice.mjs';
 import { stagePet } from '../../../tools/lib/stage-pet.mjs';
+import { stageAtlas } from '../../../tools/lib/stage-atlas.mjs';
 import { writeCommunityCoreBundle } from '../../../tools/lib/bundle-community-core.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -73,6 +74,9 @@ fs.rmSync(vendor, { recursive: true, force: true });
 const { stagedIds } = stagePet(vendor, { repoRoot });
 writeCommunityCoreBundle(path.join(vendor, 'community-core.js'), { repoRoot });
 fs.cpSync(path.join(appRoot, 'scenes'), path.join(vendor, 'scenes'), { recursive: true });
+stageAtlas(repoRoot, vendor);
+fs.copyFileSync(path.join(repoRoot, 'LICENSE'), path.join(vendor, 'LICENSE-project.txt'));
+fs.copyFileSync(path.join(repoRoot, 'NOTICE.md'), path.join(vendor, 'NOTICE.md'));
 
 const thumbs = path.join(vendor, 'thumbs');
 fs.mkdirSync(thumbs, { recursive: true });
@@ -95,10 +99,20 @@ for (const id of stagedIds) {
   thumbIndex[id] = `vendor/thumbs/${fileName}`;
 }
 fs.writeFileSync(path.join(thumbs, 'index.json'), JSON.stringify(thumbIndex, null, 2));
-for (const file of ['voice-controls.js', 'theme.css', 'terminal.css', 'terminal.js']) {
+for (const file of ['voice-controls.js', 'theme.css', 'terminal.css', 'terminal.js', 'pet-stage.js']) {
   fs.copyFileSync(path.join(appRoot, 'scripts', file), path.join(vendor, file));
 }
 fs.copyFileSync(path.join(repoRoot, 'apps/desktop/src/motion.js'), path.join(vendor, 'motion.js'));
+const sfxSrc = path.join(repoRoot, 'assets', 'sfx');
+const sfxDest = path.join(vendor, 'sfx');
+fs.mkdirSync(sfxDest, { recursive: true });
+for (const wav of ['riling_tap.wav', 'riling_cheek.wav', 'riling_double.wav', 'riling_cuddle.wav', 'riling_snack.wav']) {
+  const srcWav = path.join(sfxSrc, wav);
+  if (!fs.existsSync(srcWav)) {
+    throw new Error(`Missing shared Riling SFX asset: ${srcWav}`);
+  }
+  fs.copyFileSync(srcWav, path.join(sfxDest, wav));
+}
 
 const brandDir = path.join(repoRoot, 'assets', 'brand');
 for (const [density, srcName] of [
@@ -203,7 +217,9 @@ function writeAlignedZip(sourceDir, outZipPath) {
       name === 'resources.arsc' ||
       name === 'classes.dex' ||
       name.endsWith('.png') ||
-      name.endsWith('.webp');
+      name.endsWith('.webp') ||
+      name.endsWith('.wav') ||
+      name.endsWith('.ogg');
 
     const compBuf = storeUncompressed
       ? raw
@@ -281,6 +297,7 @@ function assertSignedApkAlignment(apkPath) {
   let sawArsc = false;
   let sawDex = false;
   let sawCommunityCore = false;
+  let sawSfxCount = 0;
   for (let i = 0; i < total; i++) {
     const flags = buf.readUInt16LE(cdOff + 8);
     const method = buf.readUInt16LE(cdOff + 10);
@@ -294,25 +311,38 @@ function assertSignedApkAlignment(apkPath) {
     const dataOff = lfhOff + 30 + lfhNameLen + lfhExtraLen;
 
     if ((flags & 0x0008) !== 0) throw new Error(`APK entry ${name} still has streaming data-descriptor flag 0x0008`);
-    if (name === 'resources.arsc' || name === 'classes.dex' || name.endsWith('.png')) {
+    if (
+      name === 'resources.arsc' ||
+      name === 'classes.dex' ||
+      name.endsWith('.png') ||
+      name.endsWith('.webp') ||
+      name.endsWith('.wav') ||
+      name.endsWith('.ogg')
+    ) {
       if (method !== 0) throw new Error(`APK entry ${name} must be STORED (method=0), got ${method}`);
       if (dataOff % 4 !== 0) throw new Error(`APK entry ${name} is NOT 4-byte aligned: dataOff=${dataOff}`);
     }
     if (name === 'resources.arsc') sawArsc = true;
     if (name === 'classes.dex') sawDex = true;
     if (name === 'assets/vendor/community-core.js') sawCommunityCore = true;
+    if (name.startsWith('assets/vendor/sfx/riling_') && name.endsWith('.wav')) sawSfxCount++;
     cdOff += 46 + nameLen + extraLen + commentLen;
   }
   if (!sawArsc || !sawDex) throw new Error('Signed APK missing resources.arsc or classes.dex');
   if (!sawCommunityCore) throw new Error('Signed APK missing assets/vendor/community-core.js');
+  if (sawSfxCount !== 5) throw new Error(`Signed APK expected 5 pet WAV files, got ${sawSfxCount}`);
 }
 
 stageVoice(appRoot, unpackDir, sdk);
 const alignedApk = path.join(buildDir, 'aligned.apk');
 writeAlignedZip(unpackDir, alignedApk);
 
-const keystore = path.join(appRoot, 'omni-release-key.jks');
-const passFile = path.join(appRoot, '.signing-pass');
+const keyDir = process.env.OMNI_ANDROID_SIGNING_DIR || appRoot;
+const keystore = path.join(keyDir, 'omni-release-key.jks');
+const passFile = path.join(keyDir, '.signing-pass');
+if (keyDir !== appRoot && (!fs.existsSync(keystore) || (!process.env.OMNI_ANDROID_KEY_PASS && !fs.existsSync(passFile)))) {
+  throw Error('Missing existing Android signing material in OMNI_ANDROID_SIGNING_DIR.');
+}
 if (!process.env.OMNI_ANDROID_KEY_PASS && !fs.existsSync(passFile)) {
   if (fs.existsSync(keystore)) throw Error('Set OMNI_ANDROID_KEY_PASS for existing omni-release-key.jks.');
   fs.writeFileSync(passFile, randomBytes(32).toString('hex'), { mode: 0o600, flag: 'wx' });

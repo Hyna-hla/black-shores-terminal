@@ -1,7 +1,7 @@
 {
   "name": "@omni-bot-pet/react",
   "version": "0.1.1",
-  "license": "MIT",
+  "license": "LicenseRef-MITNC-1.0",
   "type": "module",
   "publishConfig": {
     "access": "public"
@@ -9,12 +9,12 @@
   "description": "React 18/19 wrapper for <bot-avatar>.",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Jaciezyt/bot-avatar.git",
+    "url": "git+https://github.com/Hyna-hla/black-shores-terminal.git",
     "directory": "packages/react"
   },
-  "homepage": "https://github.com/Jaciezyt/bot-avatar#readme",
+  "homepage": "https://github.com/Hyna-hla/black-shores-terminal#readme",
   "bugs": {
-    "url": "https://github.com/Jaciezyt/bot-avatar/issues"
+    "url": "https://github.com/Hyna-hla/black-shores-terminal/issues"
   },
   "main": "./index.js",
   "types": "./index.d.ts",

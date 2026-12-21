@@ -415,16 +415,24 @@ test('Test 3: local stamina projection (zero polling) & nearCapGames pet notific
   assert.equal(notify.nearCapGames[0].gameId, 'wuwa');
   assert.equal(notify.nearCapGames[0].projectedCurrent, 220);
 
-  // Confirm default Phase 1 adapters are all 5 communities and degrade cleanly without live overrides.
+  // Confirm default adapters are the exact 4 real communities and custom webview-only fallback degrades cleanly.
   assert.deepEqual(
     DEFAULT_ADAPTERS.map((a) => a.id),
-    ['miyoushe', 'kurobbs', 'skland', 'nte', 'silver-palace'],
+    ['miyoushe', 'kurobbs', 'skland', 'nte'],
   );
-  const silver = DEFAULT_ADAPTERS.find((a) => a.id === 'silver-palace');
-  assert.equal(silver.mode, 'webview-only');
-  const fallbackRes = await silver.runGameCheckins({}, wuwaAcc);
+  const customRegistry = createAdapterRegistry({
+    customPortal: {
+      id: 'customPortal',
+      mode: 'webview-only',
+      checkinPortalUrl: 'https://www.taptap.cn/',
+      allowedHosts: ['www.taptap.cn'],
+    },
+  });
+  const customPortal = customRegistry.get('customPortal');
+  assert.equal(customPortal.mode, 'webview-only');
+  const fallbackRes = await customPortal.runGameCheckins({}, wuwaAcc);
   assert.equal(fallbackRes.status, RUN_STATUS.DEGRADED_WEBVIEW);
-  assert.equal(fallbackRes.portalUrl, silver.checkinPortalUrl);
+  assert.equal(fallbackRes.adapterId, 'customPortal');
 });
 
 test('Test 4: strict host allowlist, guarded bridge & error degradation', async () => {
@@ -684,7 +692,7 @@ test('Test 7: pure-JS crypto matches node:crypto, widened secret sanitization, N
   assert.equal(guardedNote.remainingSecToFull, 0);
   assert.equal(Number.isNaN(guardedNote.projectedCurrent), false);
 
-  assert.equal(ADAPTER_REGISTRY.list().length, 5);
+  assert.equal(ADAPTER_REGISTRY.list().length, 4);
 
   const store = createAccountStore();
   const { accountId: urlAccId } = store.addAccount({
@@ -731,5 +739,5 @@ test('Test 7: pure-JS crypto matches node:crypto, widened secret sanitization, N
   new Function('globalThis', 'window', bundleCode)(sandbox, sandbox);
   assert.equal(typeof sandbox.OmniCommunityCore.md5Hex, 'function');
   assert.equal(typeof sandbox.OmniCommunityCore.hmacSha256Hex, 'function');
-  assert.equal(sandbox.OmniCommunityCore.ADAPTER_REGISTRY.list().length, 5);
+  assert.equal(sandbox.OmniCommunityCore.ADAPTER_REGISTRY.list().length, 4);
 });

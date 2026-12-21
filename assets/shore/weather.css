@@ -1,0 +1,16 @@
+.shore-weather{position:absolute;inset:0;pointer-events:none;overflow:visible;z-index:1;display:none}
+[data-weather=bloom]>.shore-weather,[data-weather=meteor]>.shore-weather{display:block}
+.shore-weather i{position:absolute;width:3%;aspect-ratio:1;opacity:0;background:linear-gradient(118deg,#fff5ed,#ffaed4 66%,#cb669d);border-radius:85% 7% 79% 15%;animation:fall-sakura 8s linear infinite}
+[data-weather=meteor]>.shore-weather i{width:2.6%;background:#ffebbc;clip-path:polygon(50% 0,61% 38%,100% 50%,61% 62%,50% 100%,39% 62%,0 50%,39% 38%);animation-name:drift-star}
+[data-weather=meteor]>.shore-weather i:nth-child(3n){width:22%;height:1%;border-radius:50%;clip-path:none;background:linear-gradient(90deg,transparent,#91f3ff 83%,white);animation-name:drift-trail}
+[data-weather=plain] .moonFrame,[data-weather=plain]>.shore-weather,.peeking .shore-weather,.dial .shore-weather,.chat-open .shore-weather{display:none!important}
+[data-weather=bloom] .moonFrame .morpho,[data-weather=meteor] .moonFrame .morpho{display:none}
+:is(.page-hidden,.paused,.obscured,.low-power,.journal-open) :is(.moonFrame,.shore-weather) *{animation-play-state:paused!important}
+.low-power>.shore-weather i{opacity:.8}
+.low-power>.shore-weather i:nth-child(3n){opacity:0}
+#stage>.shore-weather,#wrap>.shore-weather{inset:9%}
+#stage:has(#quick)>.shore-weather{inset:21%}
+@keyframes fall-sakura{0%{transform:translate3d(-15px,-32px,0) rotate(0);opacity:0}20%{opacity:.94}51%{transform:translate3d(10px,6px,0) rotate(90deg) scaleX(.56)}82%{opacity:.9}100%{transform:translate3d(-2px,50px,0) rotate(220deg);opacity:0}}
+@keyframes drift-star{0%,100%{opacity:0;transform:scale(.45)}36%{opacity:.94;transform:translateY(-12px) rotate(25deg) scale(1.23)}77%{opacity:.43;transform:translateY(-21px) rotate(70deg) scale(.9)}}
+@keyframes drift-trail{0%,68%{opacity:0;transform:rotate(142deg) translateX(-70%)}75%{opacity:.94}92%,100%{opacity:0;transform:rotate(142deg) translateX(100%)}}
+@media(prefers-reduced-motion:reduce){.shore-weather i{animation:none;opacity:.72}.shore-weather i:nth-child(3n){opacity:0}}

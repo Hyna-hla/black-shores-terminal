@@ -14,6 +14,7 @@ const BOOLEAN_SETTINGS = [
   'perchOnActiveWindow',
   'buddyEnabled',
   'lockedClickThrough',
+  'autoRunCommunityOnStart',
 ];
 const { validateLlmConfig } = require('./providers.cjs');
 

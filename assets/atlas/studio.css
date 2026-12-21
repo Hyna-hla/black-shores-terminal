@@ -1,0 +1,54 @@
+#tab-model.active { display:grid;grid-template-columns:42% 58%; }
+.model-desk {
+  position:relative;grid-column:2;overflow:hidden;color:#fff;
+  background:radial-gradient(#fff3 .8px,transparent .9px) 0 0/7px 7px,
+    radial-gradient(circle at center,#426cf2,#1736a4 82%);
+}
+.chapter,.model-help,.record-line,.record-actions,.inspect-control,.record button { display:flex;align-items:center;gap:9px; }
+.chapter { font-weight:900;font-size:clamp(17px,2cqw,30px);letter-spacing:1px; }
+.chapter .symbol { width:1.15em;height:1.15em; }
+.model-desk .chapter { position:absolute;left:5%;top:4%; }
+.model-help { position:absolute;bottom:4%;left:50%;transform:translateX(-50%);font-size:13px;white-space:nowrap;pointer-events:none; }
+.model-touch { position:absolute;inset:0;display:grid;place-items:center;outline-offset:-8px;touch-action:none;cursor:grab; }
+.model-touch:active { cursor:grabbing; }
+.model-touch:focus-visible { outline-color:var(--yellow); }
+.inspection-scale,#assembly { position:absolute;aspect-ratio:1;pointer-events:none; }
+.inspection-scale { width:min(54cqw,82cqh);fill:none;stroke:#e6f6ff;overflow:visible; }
+#assembly { width:min(36cqw,61cqh); }
+#assembly bot-avatar { display:block;position:relative;width:100%;height:100%; }
+/* The avatar's document-level canvas rules do not cross the shadow boundary. */
+#assembly bot-avatar > canvas {
+  position:absolute;inset:calc(-1 * var(--bot-avatar-bleed,0%));
+  width:calc(100% + 2 * var(--bot-avatar-bleed,0%));height:auto;aspect-ratio:1;
+  pointer-events:none;
+}
+#fileIndex { position:absolute;right:5%;top:4.8%;font:700 13px var(--sans);color:#ffed7a; }
+.record { grid-row:1;min-width:0;padding:5cqh 3.8cqw;background:linear-gradient(90deg,#f9f9f2,#edf0eeaa);display:grid;grid-template-rows:1fr auto;align-items:center; }
+.record-copy { min-width:0; }
+#modelLatin { font:italic min(7.6cqw,12cqh)/1.2 "Times New Roman";letter-spacing:-.06em;color:var(--blue); }
+#modelLatin.wide { font-size:min(6.3cqw,11cqh); }
+#modelCode { display:block;margin:1cqh 0 2cqh;border-top:2px solid;padding-top:8px;font:bold 12px var(--mono);letter-spacing:1.2px; }
+.record-line { justify-content:space-between; }
+#modelName { font-size:min(4cqw,6.6cqh);font-weight:900;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+#modelToMap { flex:none;color:var(--blue);font-weight:bold;font-size:13px; }
+.file-notes { margin:1.7cqh 0 3cqh;color:#3a4856;line-height:1.7;user-select:text;font-size:clamp(13px,1.3cqw,18px); }
+.file-notes p { margin-bottom:1.6cqh;overflow:hidden;white-space:nowrap;text-overflow:ellipsis; }
+.file-notes div { display:flex;align-items:center;gap:1.7cqw;padding:.55cqh 0;border-top:1px solid var(--line);font-size:.95em; }
+.file-notes b { color:var(--ink); }
+.record-actions button { width:50%;height:clamp(38px,8cqh,58px);justify-content:center;font-weight:800;font-size:clamp(14px,1.5cqw,20px); }
+#openArt::after { content:none; }
+#modelApply { background:#172138;color:#fff; }
+#modelApply:hover { background:var(--blue); }
+.inspect-control { margin:3cqh 0;font-size:13px;font-weight:600; }
+#headAngle { flex:1;min-width:50px;appearance:none;height:36px;background:transparent;touch-action:pan-y;cursor:ew-resize; }
+#headAngle::-webkit-slider-runnable-track { height:4px;border-radius:4px;background:linear-gradient(90deg,var(--blue) var(--fill,50%),#bec7ce var(--fill,50%)); }
+#headAngle::-webkit-slider-thumb { appearance:none;width:15px;height:15px;border-radius:50%;margin-top:-5.5px;background:var(--blue);box-shadow:0 0 0 3px var(--paper);transition:transform var(--press); }
+#headAngle:active::-webkit-slider-thumb { transform:scale(1.25); }
+#angleValue { width:4ch;font:bold 14px var(--mono); }
+#modelReset { padding:6px 10px;background:#dfe5e5; }
+#modelThumbnails { min-width:0;display:flex;gap:.3cqw;overflow:auto;scrollbar-width:thin;border-top:1px solid #9caab4;padding-top:1.3cqh; }
+#modelThumbnails button { width:14%;min-width:39px;aspect-ratio:1;border-bottom:3px solid transparent; }
+#modelThumbnails button:hover { background:#fff; }
+#modelThumbnails button[aria-pressed=true] { background:#fff;border-color:var(--blue); }
+#modelThumbnails img { width:100%; }
+@media(max-width:990px){ .mast nav .nav-item { padding:0 8px;gap:4px; } }

@@ -29,7 +29,7 @@ const EXPECTED_GAMES = [
   { id: 'hsr', nameZh: '崩坏：星穹铁道', nameEn: 'Honkai: Star Rail', accentColor: '#9B7CF6', communityAdapterId: 'miyoushe' },
   { id: 'arknights', nameZh: '明日方舟', nameEn: 'Arknights', accentColor: '#2EC4B6', communityAdapterId: 'skland' },
   { id: 'endfield', nameZh: '明日方舟：终末地', nameEn: 'Arknights: Endfield', accentColor: '#E9C46A', communityAdapterId: 'skland' },
-  { id: 'silver-palace', nameZh: '白银之城', nameEn: 'Silver Palace', accentColor: '#9FB3D8', communityAdapterId: 'silver-palace' },
+  { id: 'silver-palace', nameZh: '白银之城', nameEn: 'Silver Palace', accentColor: '#9FB3D8', communityAdapterId: null },
   { id: 'nte', nameZh: '异环', nameEn: 'Neverness to Everness', accentColor: '#F472B6', communityAdapterId: 'nte' },
   { id: 'anime', nameZh: '番剧 / 联动', nameEn: 'Anime & Crossover', accentColor: '#88C0D0', communityAdapterId: null },
 ];
@@ -157,7 +157,7 @@ test('validateRoster throws on duplicate IDs and unknown gameId', () => {
   );
 });
 
-test('stylePortrait applies WuWa calibration once, repairs aemeath, and defaults new characters without double-scaling', () => {
+test('stylePortrait applies WuWa calibration once, preserves hand-painted aemeath, repairs legacy aemeath, and defaults new characters without double-scaling', () => {
   const sourceAemeath = JSON.parse(
     fs.readFileSync(resolvePackPath(REPO_ROOT, 'aemeath'), 'utf8'),
   );
@@ -166,8 +166,28 @@ test('stylePortrait applies WuWa calibration once, repairs aemeath, and defaults
   assert.deepEqual(styledAemeath.rig.headYaw, [-15, 15]);
   assert.deepEqual(styledAemeath.rig.headPitch, [-10, 9]);
   assert.equal(styledAemeath.rig.eyes.perDeg, sourceAemeath.rig.eyes.perDeg * 1.2);
-  assert.equal(styledAemeath.layers.face.startsWith('data:image/svg+xml;base64,'), true);
+  assert.equal(sourceAemeath.rig.eyes.painted, true);
+  assert.equal(styledAemeath.layers.face.startsWith('data:image/webp;base64,'), true);
   assert.equal(stylePortrait('aemeath', styledAemeath).rig.eyes.perDeg, styledAemeath.rig.eyes.perDeg);
+
+  // Legacy WebP aemeath pack (without painted: true) still receives jaw repair SVG wrapping.
+  const legacyAemeath = {
+    rig: {
+      hairDepth: 0.05,
+      backDepth: -0.06,
+      eyes: { perDeg: 0.0005, x: [-0.012, 0.012], y: [-0.008, 0.007] },
+    },
+    layers: {
+      face: 'data:image/webp;base64,AAAA',
+      back: 'data:image/webp;base64,AAAA',
+      hair: 'data:image/webp;base64,AAAA',
+      flat: 'data:image/webp;base64,AAAA',
+    },
+  };
+  assert.equal(
+    stylePortrait('aemeath', legacyAemeath).layers.face.startsWith('data:image/svg+xml;base64,'),
+    true,
+  );
 
   const synthetic = {
     rig: {
@@ -226,7 +246,8 @@ test('stagePet stages all available packs, preserves immutable source SHA-256, a
   const sourceAemeath = JSON.parse(fs.readFileSync(resolvePackPath(REPO_ROOT, 'aemeath'), 'utf8'));
   const stagedAemeathRun1 = JSON.parse(fs.readFileSync(path.join(tmpDir, 'avatars', 'aemeath.json'), 'utf8'));
   assert.equal(stagedAemeathRun1.rig.eyes.perDeg, sourceAemeath.rig.eyes.perDeg * 1.2);
-  assert.equal(stagedAemeathRun1.layers.face.startsWith('data:image/svg+xml;base64,'), true);
+  assert.equal(stagedAemeathRun1.rig.eyes.painted, true);
+  assert.equal(stagedAemeathRun1.layers.face.startsWith('data:image/webp;base64,'), true);
 
   // Second run must produce byte-identical outputs and zero double-scaling.
   const run2 = stagePet(tmpDir, { repoRoot: REPO_ROOT });

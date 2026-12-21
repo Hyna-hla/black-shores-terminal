@@ -35,6 +35,9 @@ export interface AccountProfile {
   vaultKey: string;
   roles: unknown[];
   lastStatus: RunStatus | null;
+  lastForumStatus?: RunStatus | null;
+  authHint?: string | null;
+  loginState?: 'pending' | 'verified' | 'unbound';
   humanVerifyUrl: string | null;
   lastRunAt: string | null;
   createdAt: string;
@@ -56,6 +59,9 @@ export interface AccountPatch {
   enableForumTasks?: boolean;
   enableDailyNote?: boolean;
   lastStatus?: RunStatus | null;
+  lastForumStatus?: RunStatus | null;
+  authHint?: string | null;
+  loginState?: 'pending' | 'verified' | 'unbound';
   roles?: unknown[];
   humanVerifyUrl?: string | null;
   lastRunAt?: string | null;
@@ -115,6 +121,8 @@ export interface CreateManualDailyNoteInput {
 
 export interface AdapterStepResult {
   status: RunStatus;
+  stage?: string;
+  authHint?: string;
   adapterId?: string;
   portalUrl?: string | null;
   humanVerifyUrl?: string | null;
@@ -189,6 +197,7 @@ export interface AccountStore {
   addAccount: (input: AddAccountInput) => AccountProfile;
   updateAccount: (accountId: string, patch: AccountPatch) => AccountProfile;
   removeAccount: (accountId: string) => boolean;
+  clearAccountProgress: (accountId: string) => void;
   getAccount: (accountId: string) => AccountProfile | null;
   listAccounts: (adapterId?: string) => AccountProfile[];
   makeDedupKey: (localDate: string, adapterId: string, accountId: string, scope: string) => string;
@@ -260,6 +269,7 @@ export interface CommunityRunOptions {
 }
 
 export interface CommunityOrchestrator {
+  confirmLogin: (accountId: string, options?: { fresh?: boolean }) => Promise<{ completed: boolean; message: string }>;
   runAccount: (accountId: string, opts?: CommunityRunOptions) => Promise<AccountRunResult>;
   runAll: (opts?: CommunityRunOptions) => Promise<RunAllResult>;
   resumeAfterHumanVerify: (

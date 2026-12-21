@@ -1,5 +1,5 @@
 const SECRET_KEY_PATTERN =
-  /^(cookie|cookies|cookie_?token|set-?cookie|stoken|stoken_?v2|ltoken|ltoken_?v2|ltuid_?token|login_?ticket|token|access_?token|refresh_?token|cred|cred_?token|sign_?token|secret|password|passwd|api_?key|authorization|vault)$/i;
+  /^(cookie|cookies|cookies_?by_?host|cookie_?header|cookie_?token|cookie_?token_?v2|set-?cookie|stoken|stoken_?v2|ltoken|ltoken_?v2|ltuid_?token|login_?ticket|hg_?token|oauth_?token|captured_?tokens|local_?storage|sk_?oauth_?cred_?key|kuro_?token|nte_?token|tjd_?token|tjd_?secret|token|auth_?token|access_?token|refresh_?token|cred|cred_?token|sign_?token|secret|password|passwd|api_?key|authorization|vault)$/i;
 
 export class HostNotAllowedError extends Error {
   constructor(message, { url = null, adapterId = null } = {}) {
@@ -27,9 +27,9 @@ export function assertAllowedHost(adapter, rawUrl) {
     );
   }
 
-  if (parsed.protocol !== 'https:') {
+  if (parsed.protocol !== 'https:' || parsed.username || parsed.password || parsed.port) {
     throw new HostNotAllowedError(
-      `Only HTTPS URLs are allowed for adapter "${adapterId ?? 'unknown'}": ${parsed.href}`,
+      `Only standard HTTPS origins are allowed for adapter "${adapterId ?? 'unknown'}"`,
       { url: parsed.href, adapterId },
     );
   }

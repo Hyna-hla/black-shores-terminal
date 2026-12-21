@@ -1,7 +1,11 @@
 'use strict';
 
 function contains(rect, x, y) {
-  return rect && x >= rect.left && x < rect.right && y >= rect.top && y < rect.bottom;
+  if (!rect || x < rect.left || x >= rect.right || y < rect.top || y >= rect.bottom) return false;
+  if (!rect.round) return true;
+  const dx = (2 * x - rect.left - rect.right) / (rect.right - rect.left);
+  const dy = (2 * y - rect.top - rect.bottom) / (rect.bottom - rect.top);
+  return dx * dx + dy * dy <= 1;
 }
 
 function hitTest({ mask, rect, zones }, x, y) {

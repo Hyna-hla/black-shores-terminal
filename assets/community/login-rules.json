@@ -1,0 +1,19 @@
+{
+  "miyoushe": {
+    "required": [["cookie_token"], ["cookie_token_v2"], ["ltoken"], ["ltoken_v2"], ["stoken"], ["stoken_v2"]],
+    "optional": ["ltuid", "ltuid_v2", "mid", "stuid", "account_id", "account_id_v2", "account_mid_v2", "ltmid_v2"]
+  },
+  "kurobbs": {
+    "required": [["auth_token"], ["kuro_token"], ["token"]],
+    "optional": ["userId", "devCode"]
+  },
+  "skland": {
+    "required": [["SK_OAUTH_CRED_KEY"], ["hgToken"], ["oauthToken"], ["cred", "token"]],
+    "optional": ["dId", "did", "platform", "vName"]
+  },
+  "nte": {
+    "navigationOnly": ["id.wanmei.com"],
+    "required": [["TJD_TOKEN"], ["tjdToken"], ["nte_token"], ["nteToken"], ["token"], ["authorization"], ["tjd_sid"]],
+    "optional": ["refreshToken"]
+  }
+}

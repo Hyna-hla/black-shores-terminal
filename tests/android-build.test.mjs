@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 const REPO_ROOT = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const ANDROID_ROOT = path.join(REPO_ROOT, 'apps', 'android');
+const { version } = JSON.parse(fs.readFileSync(path.join(ANDROID_ROOT, 'package.json'), 'utf8'));
 
 function findJavaBin(tool) {
   const exe = process.platform === 'win32' ? `${tool}.exe` : tool;
@@ -41,11 +42,14 @@ test('Android manifest uses com.omnibotpet.app identity and enforces Phase 2 sec
   assert.ok(manifest.includes('package="com.omnibotpet.app"'), 'manifest must use package="com.omnibotpet.app"');
   assert.ok(!manifest.includes('com.botavatar.wuwa'), 'manifest must not reference legacy com.botavatar.wuwa');
   assert.ok(manifest.includes('android:label="黑海岸终端"'), 'manifest must label app 黑海岸终端');
-  assert.ok(manifest.includes('android:versionName="1.0.0"'), 'manifest must set versionName="1.0.0"');
+  assert.ok(manifest.includes(`android:versionName="${version}"`), 'manifest and APK package must have matching versions');
+  assert.match(manifest, /CommunityAuthActivity\$Skland"(?=[^>]*android:exported="false")(?=[^>]*android:process=":skland_auth")/);
   assert.ok(manifest.includes('android:minSdkVersion="26"'), 'manifest must set minSdkVersion="26"');
   assert.ok(manifest.includes('android:targetSdkVersion="34"'), 'manifest must set targetSdkVersion="34"');
   assert.ok(manifest.includes('android.permission.INTERNET'), 'Phase 2 manifest must declare INTERNET for L3 bridge');
   assert.ok(manifest.includes('android:allowBackup="false"'), 'Phase 2 manifest must disable allowBackup');
+  assert.ok(!manifest.includes('android.permission.VIBRATE'), 'manifest must not request VIBRATE permission (use View.performHapticFeedback)');
+  assert.ok(manifest.includes('android:windowSoftInputMode="adjustResize"'), 'MainActivity must declare adjustResize for API 26-29 IME');
   const authMatch = manifest.match(/<activity[\s\S]*?CommunityAuthActivity[\s\S]*?\/>/);
   assert.ok(authMatch, 'Phase 2 manifest must register CommunityAuthActivity');
   assert.ok(authMatch[0].includes('android:exported="false"'), 'CommunityAuthActivity must set exported="false"');
@@ -56,18 +60,22 @@ test('Android manifest uses com.omnibotpet.app identity and enforces Phase 2 sec
   assert.ok(clientJava.includes('403') && clientJava.includes('shouldInterceptRequest'), 'LocalOnlyWebViewClient must enforce 403 firewall');
 });
 
-test('Android web assets load roster.json dynamically and expose 3 primary tabs', () => {
+test('Android web assets load roster.json dynamically and expose 4 primary tabs with Direction A+ & gacha', () => {
   const indexHtml = fs.readFileSync(path.join(ANDROID_ROOT, 'assets', 'index.html'), 'utf8');
   const overlayHtml = fs.readFileSync(path.join(ANDROID_ROOT, 'assets', 'overlay.html'), 'utf8');
+  const gachaJs = fs.readFileSync(path.join(ANDROID_ROOT, 'assets', 'gacha.js'), 'utf8');
 
   assert.ok(indexHtml.includes('roster.json'), 'index.html must load roster.json dynamically');
   assert.ok(overlayHtml.includes('roster.json'), 'overlay.html must load roster.json dynamically');
+  assert.ok(overlayHtml.includes("playCry?.('tap')"), 'overlay.html must play Riling cry on tap');
   assert.ok(!indexHtml.includes('const BUILTINS = ['), 'index.html must not hardcode BUILTINS array');
   assert.ok(!overlayHtml.includes("const BUILTIN_ORDER = ['aemeath'"), 'overlay.html must not hardcode BUILTIN_ORDER array');
 
   assert.ok(indexHtml.includes('全角色库'), 'index.html missing tab 全角色库');
-  assert.ok(indexHtml.includes('动作与外观'), 'index.html missing tab 动作与外观');
-  assert.ok(indexHtml.includes('便笺与社区签到'), 'index.html missing tab 便笺与社区签到');
+  assert.ok(indexHtml.includes('唤取分析'), 'index.html missing tab 唤取分析');
+  assert.ok(indexHtml.includes('动作外观'), 'index.html missing tab 动作外观');
+  assert.ok(indexHtml.includes('便笺签到'), 'index.html missing tab 便笺签到');
+  assert.ok(!gachaJs.includes('.innerHTML'), 'gacha.js must construct DOM safely without innerHTML');
 
   const mainJava = fs.readFileSync(
     path.join(ANDROID_ROOT, 'java', 'com', 'omnibotpet', 'app', 'MainActivity.java'),
@@ -78,11 +86,16 @@ test('Android web assets load roster.json dynamically and expose 3 primary tabs'
     'utf8',
   );
   assert.ok(mainJava.includes('LocalOnlyWebViewClient'), 'MainActivity must install LocalOnlyWebViewClient');
+  assert.ok(mainJava.includes('AndroidArchive'), 'MainActivity must attach private AndroidArchive');
+  assert.ok(mainJava.includes('PetAudioEngine'), 'MainActivity must wire PetAudioEngine');
   assert.ok(floatJava.includes('LocalOnlyWebViewClient'), 'FloatingPetService must install LocalOnlyWebViewClient');
+  assert.ok(floatJava.includes('PetAudioEngine'), 'FloatingPetService must wire PetAudioEngine');
+  assert.ok(!floatJava.includes('AndroidArchive'), 'FloatingPetService must never expose AndroidArchive');
 
-  // Review Round 1 invariants: 3-column tab grid, split note/card rendering, safe textContent, dynamic voice roster
+  // Review invariants: 4-column tab grid, split note/card rendering, safe textContent, dynamic voice roster
   const petCss = fs.readFileSync(path.join(ANDROID_ROOT, 'assets', 'pet.css'), 'utf8');
-  assert.ok(petCss.includes('repeat(3,1fr) 44px'), 'pet.css .tabs grid must match 3 tabs + close button');
+  assert.ok(petCss.includes('repeat(4,1fr) 40px'), 'pet.css .tabs grid must match 4 tabs + close button');
+  assert.ok(!indexHtml.includes('rgba(10, 18, 34'), 'index.html must not hardcode dark-blue card colors');
   assert.ok(indexHtml.includes('function renderDailyNotes()') && indexHtml.includes('function renderCommunityCards()'), 'index.html must split renderDailyNotes and renderCommunityCards');
   assert.ok(indexHtml.includes('setInterval(renderDailyNotes, 30000)'), '30s interval must only refresh renderDailyNotes');
   assert.ok(!indexHtml.includes('card.innerHTML =') && !indexHtml.includes('title.innerHTML ='), 'index.html must use safe DOM textContent for note/community cards');
@@ -122,8 +135,8 @@ test('Java unit test VoiceCommandsTest covers unified wake words and LocalOnlyWe
   assert.match(out, /Voice checks passed:/);
 });
 
-test('Built 黑海岸终端-v1.0.0.apk exists, bundles Lily launcher icons, is 4-byte uncompressed aligned, and passes V1+V2+V3 apksigner verification', () => {
-  const apkPath = path.join(ANDROID_ROOT, 'release', '黑海岸终端-v1.0.0.apk');
+test(`Built 黑海岸终端-v${version}.apk exists, bundles Lily launcher icons, is 4-byte uncompressed aligned, and passes V1+V2+V3 apksigner verification`, () => {
+  const apkPath = path.join(ANDROID_ROOT, 'release', `黑海岸终端-v${version}.apk`);
   assert.ok(fs.existsSync(apkPath), `missing built APK: ${apkPath}`);
 
   const brandDir = path.join(REPO_ROOT, 'assets', 'brand');
@@ -154,8 +167,13 @@ test('Built 黑海岸终端-v1.0.0.apk exists, bundles Lily launcher icons, is 4
   let sawCommunityCore = false;
   let sawRoster = false;
   let sawThumbIndex = false;
+  let sawRecordsJs = false;
+  let sawGachaJs = false;
+  let sawPetStageJs = false;
   let sawAllAvatars = 0;
   let sawThumbs = 0;
+  let sawSfx = 0;
+  let sawPortraits = 0;
   let sawAemeathThumb = false;
   for (let i = 0; i < total; i++) {
     const flags = buf.readUInt16LE(cdOff + 8);
@@ -170,7 +188,14 @@ test('Built 黑海岸终端-v1.0.0.apk exists, bundles Lily launcher icons, is 4
     const dataOff = lfhOff + 30 + lfhNameLen + lfhExtraLen;
 
     assert.equal(flags & 0x0008, 0, `${name} must not set streaming data-descriptor flag 0x0008`);
-    if (name === 'resources.arsc' || name === 'classes.dex' || name.endsWith('.png')) {
+    if (
+      name === 'resources.arsc' ||
+      name === 'classes.dex' ||
+      name.endsWith('.png') ||
+      name.endsWith('.webp') ||
+      name.endsWith('.wav') ||
+      name.endsWith('.ogg')
+    ) {
       assert.equal(method, 0, `${name} must be STORED uncompressed (method=0)`);
       assert.equal(dataOff % 4, 0, `${name} must be 4-byte aligned, got dataOff=${dataOff}`);
     }
@@ -179,6 +204,11 @@ test('Built 黑海岸终端-v1.0.0.apk exists, bundles Lily launcher icons, is 4
     if (name === 'assets/vendor/community-core.js') sawCommunityCore = true;
     if (name === 'assets/vendor/roster.json') sawRoster = true;
     if (name === 'assets/vendor/thumbs/index.json') sawThumbIndex = true;
+    if (name === 'assets/records.js') sawRecordsJs = true;
+    if (name === 'assets/gacha.js') sawGachaJs = true;
+    if (name === 'assets/vendor/pet-stage.js') sawPetStageJs = true;
+    if (name.startsWith('assets/vendor/sfx/riling_') && name.endsWith('.wav')) sawSfx++;
+    if (name.startsWith('assets/portraits/') && /\.(png|webp)$/.test(name)) sawPortraits++;
     if (name.startsWith('assets/vendor/avatars/') && name.endsWith('.json')) sawAllAvatars++;
     if (name.startsWith('assets/vendor/thumbs/') && /\.(webp|png|svg)$/.test(name)) {
       sawThumbs++;
@@ -191,6 +221,11 @@ test('Built 黑海岸终端-v1.0.0.apk exists, bundles Lily launcher icons, is 4
   assert.ok(sawCommunityCore, 'APK missing assets/vendor/community-core.js');
   assert.ok(sawRoster, 'APK missing assets/vendor/roster.json');
   assert.ok(sawThumbIndex, 'APK missing assets/vendor/thumbs/index.json');
+  assert.ok(sawRecordsJs, 'APK missing assets/records.js');
+  assert.ok(sawGachaJs, 'APK missing assets/gacha.js');
+  assert.ok(sawPetStageJs, 'APK missing assets/vendor/pet-stage.js');
+  assert.equal(sawSfx, 5, `APK should bundle 5 pet WAVs, got ${sawSfx}`);
+  assert.equal(sawPortraits, 46, `APK should bundle 46 gacha portrait assets, got ${sawPortraits}`);
   assert.equal(sawAllAvatars, 23, `APK should bundle all 23 avatar packs, got ${sawAllAvatars}`);
   assert.equal(sawThumbs, 23, `APK should bundle all 23 thumbnails (webp/png/svg), got ${sawThumbs}`);
   assert.ok(sawAemeathThumb, 'APK missing aemeath thumbnail (svg+xml data URL)');
@@ -199,7 +234,7 @@ test('Built 黑海岸终端-v1.0.0.apk exists, bundles Lily launcher icons, is 4
   assert.ok(apksignerJar, 'apksigner.jar not found in Android SDK');
   const verifyOut = execFileSync(
     findJavaBin('java'),
-    ['-jar', apksignerJar, 'verify', '--verbose', '--min-sdk-version', '21', apkPath],
+    ['-Xms32m', '-Xmx192m', '-XX:MaxDirectMemorySize=96m', '-jar', apksignerJar, 'verify', '--verbose', '--min-sdk-version', '21', apkPath],
     { stdio: 'pipe' },
   ).toString('utf8');
   assert.match(verifyOut, /Verified using v1 scheme \(JAR signing\): true/);

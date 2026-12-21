@@ -861,7 +861,7 @@
     return false;
   }
 
-  async function assemblePack({ F, backExtra = null, back, faceL, hair, eyesL, frontExtra = null, eyeSpec, pair, eyeCore, skin, skinLab, dark, face, fb, fcx, fcy, opts, step, notes, metaExtra, losslessEyes = false }) {
+  async function assemblePack({ F, backExtra = null, back, faceL, hair, eyesL, frontExtra = null, ahoge = null, eyeSpec, pair, eyeCore, skin, skinLab, dark, face, fb, fcx, fcy, opts, step, notes, metaExtra, losslessEyes = false }) {
     const { w, h } = F, n = w * h;
 
     await step('生成贴图');
@@ -869,9 +869,33 @@
     if (!coreMask.some(Boolean)) coreMask = mapMask(n, (i) => F.a[i] > 0.5);
     let cb = bbox(coreMask, w, h);
     if (cb.w <= 0 || cb.h <= 0) cb = { x0: 0, x1: w, y0: 0, y1: h, w, h };
-    const side = Math.max(cb.w, cb.h) / FILL;
-    const x0 = (cb.x0 + cb.x1) / 2 - side / 2;
-    const y0 = (cb.y0 + cb.y1) / 2 - side / 2;
+    let side = Math.max(cb.w, cb.h) / FILL;
+    let x0 = (cb.x0 + cb.x1) / 2 - side / 2;
+    let y0 = (cb.y0 + cb.y1) / 2 - side / 2;
+    // Never clip tall floating halos, crowns, ahoges, or hats on backExtra/frontExtra/ahoge off the texture border:
+    // expand the square crop minimally only when an extra layer exceeds the core-framed bounds.
+    if (backExtra || frontExtra || ahoge) {
+      const extraMask = mapMask(
+        n,
+        (i) =>
+          (backExtra && backExtra.a[i] > 0.05) ||
+          (frontExtra && frontExtra.a[i] > 0.05) ||
+          (ahoge && ahoge.a[i] > 0.05),
+      );
+      if (extraMask.some(Boolean)) {
+        const eb = bbox(extraMask, w, h);
+        const pad = 0.02 * side;
+        if (eb.x0 < x0 + pad || eb.x1 > x0 + side - pad || eb.y0 < y0 + pad || eb.y1 > y0 + side - pad) {
+          const ux0 = Math.min(cb.x0, eb.x0);
+          const ux1 = Math.max(cb.x1, eb.x1);
+          const uy0 = Math.min(cb.y0, eb.y0);
+          const uy1 = Math.max(cb.y1, eb.y1);
+          side = Math.max(side, Math.max(ux1 - ux0, uy1 - uy0) / FILL);
+          x0 = (ux0 + ux1) / 2 - side / 2;
+          y0 = (uy0 + uy1) / 2 - side / 2;
+        }
+      }
+    }
     const kScale = OUT / side;
     const encode = (Lr, quality = 0.92, png = false) => {
       const id = new ImageData(w, h);
@@ -908,6 +932,7 @@
     };
     const hasBackExtra = hasNonEmptyAlpha(backExtra, 0.01);
     const hasFrontExtra = hasNonEmptyAlpha(frontExtra, 0.01);
+    const hasAhoge = hasNonEmptyAlpha(ahoge, 0.01);
     const layers = {
       ...(hasBackExtra ? { backExtra: encode(backExtra, 0.96) } : {}),
       back: encode(back, 0.94),
@@ -915,6 +940,7 @@
       hair: encode(hair, 0.94),
       eyes: pair ? (eyeSpec ? encodeDrawnEyes(eyeSpec) : encode(eyesL, 0.95, losslessEyes)) : null,
       ...(hasFrontExtra ? { frontExtra: encode(frontExtra, 0.96) } : {}),
+      ...(hasAhoge ? { ahoge: encode(ahoge, 0.96) } : {}),
       flat: encode(F, 0.9),
     };
 
@@ -1102,7 +1128,7 @@
     if (rig.zoom === 1) delete rig.zoom;
 
     let maxExtent = 0.5;
-    for (const extra of [hasBackExtra ? backExtra : null, hasFrontExtra ? frontExtra : null]) {
+    for (const extra of [hasBackExtra ? backExtra : null, hasFrontExtra ? frontExtra : null, hasAhoge ? ahoge : null]) {
       if (!extra) continue;
       for (let i = 0; i < n; i++) {
         if (extra.a[i] <= 0.05) continue;
@@ -1112,6 +1138,36 @@
       }
     }
     if (maxExtent > 0.5001) rig.extraExtent = r4(maxExtent);
+
+    if (hasAhoge) {
+      // Automatically measure ahoge root pivot (bottom-most root pixels) and UV span for organic spring flex!
+      const ahMask = mapMask(n, (i) => ahoge.a[i] > 0.25);
+      if (ahMask.some(Boolean)) {
+        const ab = bbox(ahMask, w, h);
+        const ahH = Math.max(1, ab.y1 - ab.y0);
+        const rootBandY = ab.y1 - Math.max(4, Math.round(ahH * 0.14));
+        let rxSum = 0, rySum = 0, rCnt = 0;
+        for (let y = rootBandY; y <= ab.y1; y++) {
+          for (let x = ab.x0; x <= ab.x1; x++) {
+            if (ahMask[y * w + x]) { rxSum += x; rySum += y; rCnt++; }
+          }
+        }
+        const px = rCnt ? rxSum / rCnt : (ab.x0 + ab.x1) / 2;
+        const py = rCnt ? rySum / rCnt : ab.y1;
+        const spanPx = Math.max(
+          Math.hypot(ab.x0 - px, ab.y0 - py),
+          Math.hypot(ab.x1 - px, ab.y0 - py),
+          py - ab.y0,
+        );
+        rig.ahoge = {
+          pivot: [r4(U(px)), r4(V(py))],
+          span: r4(Math.max(0.08, D(spanPx))),
+          sway: 1.85,
+          bob: 1.5,
+          maxAngle: 0.44,
+        };
+      }
+    }
 
     if (opts.preset || opts.eyeStyle || opts.frontExtraMode || opts.frontExtraOpacity != null) {
       applyWuwaPreset(rig, opts.preset || null, {
@@ -1538,6 +1594,7 @@
     const eyeItems = loaded.filter((it) => it.role === 'eyes');
     const hairItems = loaded.filter((it) => it.role === 'hair');
     const frontExtraItems = loaded.filter((it) => it.role === 'frontExtra');
+    const ahogeItems = loaded.filter((it) => it.role === 'ahoge');
 
     const F = composeBucket([
       ...backExtraItems,
@@ -1547,6 +1604,7 @@
       ...hairItems,
       ...(throughHair > 0 ? eyeItems.map((it) => ({ ...it, alpha: throughHair })) : []),
       ...frontExtraItems,
+      ...ahogeItems,
     ]);
     const backExtra = backExtraItems.length ? composeBucket(backExtraItems) : null;
     const back = composeBucket(backItems);
@@ -1554,6 +1612,7 @@
     const hair = composeBucket(hairItems);
     let eyesL = eyeItems.length ? composeBucket(eyeItems) : null;
     const frontExtra = frontExtraItems.length ? composeBucket(frontExtraItems) : null;
+    const ahoge = ahogeItems.length ? composeBucket(ahogeItems) : null;
 
     await step('量脸和眼睛');
     const { skin, skinLab, face, fb, fcx, fcy } = measureFaceOf(faceL);
@@ -1594,7 +1653,7 @@
     else neckFill(back, face, faceL.a, fb, skin, dark);
 
     return assemblePack({
-      F, backExtra, back, faceL, hair, eyesL, frontExtra, eyeSpec, pair, eyeCore, skin, skinLab, dark, face, fb, fcx, fcy, opts, step, notes,
+      F, backExtra, back, faceL, hair, eyesL, frontExtra, ahoge, eyeSpec, pair, eyeCore, skin, skinLab, dark, face, fb, fcx, fcy, opts, step, notes,
       losslessEyes: true,
       metaExtra: { source: 'svg', layerCount: active.length },
     });

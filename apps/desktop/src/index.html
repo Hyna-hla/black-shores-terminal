@@ -2,8 +2,9 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: http://127.0.0.1:* http://localhost:*; connect-src 'self' http://127.0.0.1:9880; base-uri 'none'; form-action 'none'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; media-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: http://127.0.0.1:* http://localhost:*; connect-src 'self' http://127.0.0.1:9880; base-uri 'none'; form-action 'none'" />
   <title>黑海岸终端</title>
+  <link rel="stylesheet" href="../vendor/instruments.css" />
   <style>
     :root {
       --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -434,11 +435,13 @@
       to { opacity: 0; }
     }
   </style>
+  <link rel="stylesheet" href="../vendor/pet.css" />
 </head>
 <body>
   <div id="stage">
     <div id="bubble"></div>
     <bot-avatar id="pet" data-direct-webgl blink="auto"></bot-avatar>
+    <div id="quick" hidden role="group" aria-label="桌宠快捷菜单"></div>
     <div id="hud"><span id="hudText"></span></div>
     <section id="chatPanel" class="chat-panel" aria-label="共鸣对话记录">
       <header class="chat-head">
@@ -448,7 +451,7 @@
           <small id="chatProvider"></small>
         </div>
         <div class="chat-tools">
-          <button type="button" id="chatSettings" class="chat-tool" title="打开控制中心">⚙ 设置</button>
+          <button type="button" id="chatSettings" class="chat-tool" title="打开控制中心">设置</button>
           <button type="button" id="chatClear" class="chat-tool" title="清空对话与上下文">清空</button>
         </div>
       </header>
@@ -466,7 +469,7 @@
         </svg>
       </button>
       <input type="text" id="chatInput" placeholder="和我聊聊…" autocomplete="off" maxlength="4000" />
-      <button type="submit" id="chatSend" title="发送">➤</button>
+      <button type="submit" id="chatSend" title="发送" data-icon="send"></button>
       <button type="button" id="chatClose" title="关闭对话 (Esc)">×</button>
     </form>
     <div id="emote-layer"></div>
@@ -476,6 +479,9 @@
   <script src="./characters.js"></script>
   <script src="./voice.js"></script>
   <script src="./motion.js"></script>
+  <script src="../vendor/motifs.js"></script>
+  <script src="../vendor/floating.js"></script>
+  <script src="../vendor/dial.js"></script>
   <script src="./renderer.js"></script>
 </body>
 </html>

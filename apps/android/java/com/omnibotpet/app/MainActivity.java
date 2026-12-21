@@ -2,7 +2,11 @@ package com.omnibotpet.app;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.ContentValues;
+import android.provider.MediaStore;
 import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.Insets;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
@@ -11,12 +15,19 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
+import android.util.AtomicFile;
+import android.view.DisplayCutout;
+import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.Window;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
+import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
+import android.widget.FrameLayout;
 import com.omnibotpet.app.community.CommunityEngineHost;
 
 import org.json.JSONArray;
@@ -27,12 +38,29 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class MainActivity extends Activity implements SensorEventListener {
     private static final int REQ_IMPORT_PACK = 4101;
     private static final int VOICE_PERMISSION = 4102;
-    private static MainActivity foreground;
+    private static final int REQ_IMPORT_AUDIO = 4103;
+    private static final int REQ_OPEN_GACHA = 5101;
+    private static final int REQ_READ_JOURNEY=5201, REQ_WRITE_JOURNEY=5202;
+    private volatile byte[] journeyBytes;
+    private volatile String journeyText="";
+    private static final int REQ_SAVE_GACHA = 5102;
+
+    private static volatile MainActivity foreground;
+    private static final int FOCUS_PERMISSION = 5203;
+    static boolean inForeground() { return foreground != null; }
+    private void reportFocusNotice(boolean changed) {
+        WebView wv = webView;
+        if (wv != null) wv.evaluateJavascript("window.onFocusNotice?.("+FocusNotice.enabled(this)+","+changed+")",null);
+    }
     private volatile String permissionHint = "";
     private boolean requestPending;
 
@@ -44,11 +72,13 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     static void voiceBubble(String text, boolean listening) {
         MainActivity current = foreground;
-        if (current != null && current.webView != null) {
-            current.webView.evaluateJavascript(
-                "window.onVoiceReply?.(" + JSONObject.quote(text) + "," + listening + ")",
-                null
-            );
+        WebView wv = current != null ? current.webView : null;
+        if (wv != null) {
+            final String js = "window.onVoiceReply?.(" + JSONObject.quote(text) + "," + listening + ")";
+            wv.post(() -> {
+                WebView cur = current.webView;
+                if (cur != null) cur.evaluateJavascript(js, null);
+            });
         }
     }
 
@@ -70,6 +100,11 @@ public class MainActivity extends Activity implements SensorEventListener {
     @Override
     public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
         super.onRequestPermissionsResult(code, perms, results);
+        if (code == FOCUS_PERMISSION) {
+            FocusNotice.configure(this, results.length > 0 && results[0] == 0);
+            reportFocusNotice(true);
+            return;
+        }
         if (code != VOICE_PERMISSION) return;
         if (results.length == 0) { permissionHint = "已取消授权"; return; }
         for (int grant : results) {
@@ -82,14 +117,24 @@ public class MainActivity extends Activity implements SensorEventListener {
         if (foreground == this) { requestPending = false; enableVoice(); }
     }
 
-    private WebView webView;
+    private FrameLayout rootContainer;
+    private volatile WebView webView;
     private CommunityEngineHost communityHost;
     private SensorManager sensorManager;
     private Sensor accelSensor;
-    private boolean gyroEnabled = false;
+    private volatile PetAudioEngine audioEngine;
+    private final ExecutorService audioIo = Executors.newSingleThreadExecutor();
+    private final ExecutorService archiveIo = Executors.newSingleThreadExecutor();
+    private byte[] pendingExportBytes;
+    private volatile String importedGacha;
+    private volatile boolean gyroEnabled = false;
     private float smoothGx = 0f;
     private float smoothGy = 0f;
     private long lastSensorPushMs = 0L;
+    private volatile float safeTopDp = 0f;
+    private volatile float safeBottomDp = 0f;
+    private volatile float safeLeftDp = 0f;
+    private volatile float safeRightDp = 0f;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -97,17 +142,21 @@ public class MainActivity extends Activity implements SensorEventListener {
         super.onCreate(savedInstanceState);
 
         boolean light = getPreferences(MODE_PRIVATE).getBoolean("lightTheme", false);
+        audioEngine = new PetAudioEngine(this);
         sensorManager = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
         if (sensorManager != null) accelSensor = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
 
-        webView = new WebView(this);
-        webView.setVerticalScrollBarEnabled(false);
-        webView.setHorizontalScrollBarEnabled(false);
-        webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        applyAppearance(light);
-        webView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+        configureEdgeToEdgeWindow();
 
-        WebSettings ws = webView.getSettings();
+        rootContainer = new FrameLayout(this);
+        WebView wv = new WebView(this);
+        webView = wv;
+        wv.setVerticalScrollBarEnabled(false);
+        wv.setHorizontalScrollBarEnabled(false);
+        wv.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        wv.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+
+        WebSettings ws = wv.getSettings();
         ws.setJavaScriptEnabled(true);
         ws.setDomStorageEnabled(true);
         ws.setAllowFileAccess(false);
@@ -116,33 +165,143 @@ public class MainActivity extends Activity implements SensorEventListener {
         ws.setAllowUniversalAccessFromFileURLs(false);
         ws.setMediaPlaybackRequiresUserGesture(false);
 
-        webView.setWebViewClient(new LocalOnlyWebViewClient());
-        webView.setWebChromeClient(new WebChromeClient());
-        webView.addJavascriptInterface(new Bridge(), "AndroidPet");
-        webView.addJavascriptInterface(new Appearance(), "AndroidAppearance");
-        communityHost = new CommunityEngineHost(this, webView);
-        webView.addJavascriptInterface(communityHost, "OmniCommunityBridge");
+        wv.setWebViewClient(new LocalOnlyWebViewClient());
+        wv.setWebChromeClient(new WebChromeClient());
+        wv.addJavascriptInterface(new JourneyStore(this,wv,true), "AndroidJournal");
+        wv.addJavascriptInterface(new Bridge(), "AndroidPet");
+        wv.addJavascriptInterface(new Appearance(), "AndroidAppearance");
+        wv.addJavascriptInterface(new Archive(), "AndroidArchive");
+        communityHost = new CommunityEngineHost(this, wv);
+        wv.addJavascriptInterface(communityHost, "OmniCommunityBridge");
 
-        setContentView(webView);
-        webView.loadUrl("file:///android_asset/index.html");
+        rootContainer.addView(wv, new FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT,
+            FrameLayout.LayoutParams.MATCH_PARENT
+        ));
+        setContentView(rootContainer);
+        applyAppearance(light);
+        installInsetsListener(rootContainer);
+        wv.loadUrl("file:///android_asset/index.html");
+    }
+
+    private void configureEdgeToEdgeWindow() {
+        Window win = getWindow();
+        win.clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS | WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION);
+        win.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+        win.setStatusBarColor(Color.TRANSPARENT);
+        win.setNavigationBarColor(Color.TRANSPARENT);
+        if (Build.VERSION.SDK_INT >= 28) {
+            WindowManager.LayoutParams lp = win.getAttributes();
+            lp.layoutInDisplayCutoutMode = Build.VERSION.SDK_INT >= 30
+                ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+                : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            win.setAttributes(lp);
+        }
+        if (Build.VERSION.SDK_INT >= 29) {
+            win.setStatusBarContrastEnforced(false);
+            win.setNavigationBarContrastEnforced(false);
+        }
+        if (Build.VERSION.SDK_INT >= 30) {
+            win.setDecorFitsSystemWindows(false);
+        }
+    }
+
+    private void installInsetsListener(View target) {
+        target.setOnApplyWindowInsetsListener((v, insets) -> {
+            float density = Math.max(1f, getResources().getDisplayMetrics().density);
+            int topPx, bottomPx, leftPx, rightPx, imeBottomPx;
+            if (Build.VERSION.SDK_INT >= 30) {
+                Insets sys = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                Insets ime = insets.getInsets(WindowInsets.Type.ime());
+                topPx = sys.top;
+                bottomPx = sys.bottom;
+                leftPx = sys.left;
+                rightPx = sys.right;
+                imeBottomPx = ime.bottom > sys.bottom ? ime.bottom : 0;
+            } else {
+                topPx = insets.getSystemWindowInsetTop();
+                bottomPx = insets.getStableInsetBottom();
+                leftPx = insets.getSystemWindowInsetLeft();
+                rightPx = insets.getSystemWindowInsetRight();
+                if (Build.VERSION.SDK_INT >= 28) {
+                    DisplayCutout cutout = insets.getDisplayCutout();
+                    if (cutout != null) {
+                        topPx = Math.max(topPx, cutout.getSafeInsetTop());
+                        bottomPx = Math.max(bottomPx, cutout.getSafeInsetBottom());
+                        leftPx = Math.max(leftPx, cutout.getSafeInsetLeft());
+                        rightPx = Math.max(rightPx, cutout.getSafeInsetRight());
+                    }
+                }
+                int sysBottom = insets.getSystemWindowInsetBottom();
+                imeBottomPx = sysBottom > bottomPx ? sysBottom : 0;
+            }
+            if (v.getPaddingBottom() != imeBottomPx) {
+                v.setPadding(0, 0, 0, imeBottomPx);
+            }
+            safeTopDp = topPx / density;
+            safeBottomDp = imeBottomPx > 0 ? 0f : (bottomPx / density);
+            safeLeftDp = leftPx / density;
+            safeRightDp = rightPx / density;
+            pushSafeInsets();
+            if (Build.VERSION.SDK_INT >= 30 && imeBottomPx > 0) {
+                return insets.inset(0, 0, 0, imeBottomPx);
+            }
+            return insets;
+        });
+        target.requestApplyInsets();
+    }
+
+    protected final void pushSafeInsets() {
+        final WebView wv = webView;
+        if (wv == null) return;
+        final String js = String.format(
+            Locale.US,
+            "window.__applySafeInsets?.(%.1f,%.1f,%.1f,%.1f)",
+            safeTopDp, safeBottomDp, safeLeftDp, safeRightDp
+        );
+        wv.post(() -> {
+            WebView cur = webView;
+            if (cur != null) cur.evaluateJavascript(js, null);
+        });
     }
 
     private boolean stageVisible = true;
+    private boolean skyBright = false;
     private boolean lightAppearance;
 
     private void applyAppearance(boolean light) {
         lightAppearance = light;
         Window win = getWindow();
-        int color = stageVisible ? (light ? 0xffe9f0fd : 0xff111629) : (light ? 0xfff2f5fc : 0xff131828);
-        webView.setBackgroundColor(color);
-        win.setStatusBarColor(stageVisible ? 0xff111b37 : color);
-        win.setNavigationBarColor(color);
-        View decor = win.getDecorView();
-        int mask = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
-        int flags = decor.getSystemUiVisibility() & ~mask;
-        if (light) flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
-        if (light && !stageVisible) flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-        decor.setSystemUiVisibility(flags);
+        int bg = light ? 0xfff6f4ef : 0xff10131c;
+        if (rootContainer != null) rootContainer.setBackgroundColor(bg);
+        WebView wv = webView;
+        if (wv != null) wv.setBackgroundColor(bg);
+        win.setStatusBarColor(Color.TRANSPARENT);
+        win.setNavigationBarColor(Color.TRANSPARENT);
+
+        boolean lightStatusIcons = light && (!stageVisible || skyBright);
+        boolean lightNavIcons = light;
+
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController ic = win.getInsetsController();
+            if (ic != null) {
+                int mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                    | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                int val = (lightStatusIcons ? WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS : 0)
+                    | (lightNavIcons ? WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS : 0);
+                ic.setSystemBarsAppearance(val, mask);
+            }
+        } else {
+            View decor = win.getDecorView();
+            int base = View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION;
+            int mask = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+            int flags = (decor.getSystemUiVisibility() & ~mask) | base;
+            if (lightStatusIcons) flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+            if (lightNavIcons) flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+            decor.setSystemUiVisibility(flags);
+        }
     }
 
     public final class Appearance {
@@ -154,6 +313,18 @@ public class MainActivity extends Activity implements SensorEventListener {
             });
         }
 
+        @JavascriptInterface public void setSkyBright(boolean bright) {
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed() || skyBright == bright) return;
+                skyBright = bright;
+                applyAppearance(lightAppearance);
+            });
+        }
+
+        @JavascriptInterface public String getSafeInsets() {
+            return String.format(Locale.US, "%.1f,%.1f,%.1f,%.1f", safeTopDp, safeBottomDp, safeLeftDp, safeRightDp);
+        }
+
         @JavascriptInterface public void useLightTheme(boolean light) {
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
@@ -163,10 +334,110 @@ public class MainActivity extends Activity implements SensorEventListener {
         }
     }
 
+    private AtomicFile gachaArchiveFile(boolean previous) {
+        return new AtomicFile(new File(getFilesDir(), previous ? "gacha-before-import.json" : "gacha-archive.json"));
+    }
+
+    private void replaceAtomicFile(AtomicFile target, byte[] bytes) throws Exception {
+        FileOutputStream out = target.startWrite();
+        try {
+            out.write(bytes);
+            target.finishWrite(out);
+        } catch (Exception e) {
+            target.failWrite(out);
+            throw e;
+        }
+    }
+
+    private void notifyArchiveResult(String status) {
+        final WebView wv = webView;
+        if (wv == null) return;
+        final String js = "window.archiveResult?.(" + JSONObject.quote(status) + ")";
+        wv.post(() -> {
+            WebView cur = webView;
+            if (cur != null) cur.evaluateJavascript(js, null);
+        });
+    }
+
+    /** Private gacha archive bridge attached exclusively to MainActivity (never exposed to FloatingPetService). */
+    public final class Archive {
+        @JavascriptInterface public synchronized String read(boolean previous) {
+            AtomicFile target = gachaArchiveFile(previous);
+            try {
+                return new String(target.readFully(), StandardCharsets.UTF_8);
+            } catch (java.io.FileNotFoundException e) {
+                return target.getBaseFile().exists() ? "!" : "";
+            } catch (Exception e) {
+                return "!";
+            }
+        }
+
+        @JavascriptInterface public synchronized boolean save(String json, boolean snapshot) {
+            if (json == null || json.length() > 10 * 1024 * 1024) return false;
+            try {
+                byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
+                if (bytes.length > 10 * 1024 * 1024) return false;
+                AtomicFile current = gachaArchiveFile(false);
+                if (snapshot) {
+                    String before = read(false);
+                    if ("!".equals(before)) return false;
+                    if (!before.isEmpty()) replaceAtomicFile(gachaArchiveFile(true), before.getBytes(StandardCharsets.UTF_8));
+                }
+                replaceAtomicFile(current, bytes);
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
+        @JavascriptInterface public void choose() {
+            runOnUiThread(() -> {
+                Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                pick.addCategory(Intent.CATEGORY_OPENABLE);
+                pick.setType("*/*");
+                try { startActivityForResult(pick, REQ_OPEN_GACHA); }
+                catch (Exception e) { notifyArchiveResult("read-error"); }
+            });
+        }
+
+        @JavascriptInterface public String takeImport() {
+            String value = importedGacha;
+            importedGacha = null;
+            return value;
+        }
+
+        @JavascriptInterface public void exportLog(String json) {
+            if (json == null) return;
+            byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
+            runOnUiThread(() -> {
+                if (pendingExportBytes != null) return;
+                pendingExportBytes = bytes;
+                Intent pick = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                pick.addCategory(Intent.CATEGORY_OPENABLE);
+                pick.setType("application/json");
+                pick.putExtra(Intent.EXTRA_TITLE, "WuWa-Gacha-" + System.currentTimeMillis() + ".json");
+                try { startActivityForResult(pick, REQ_SAVE_GACHA); }
+                catch (Exception e) { pendingExportBytes = null; notifyArchiveResult("save-error"); }
+            });
+        }
+
+        @JavascriptInterface public void signal(int code) {
+            final String clip = code == 1 ? "cheer" : code == 2 ? "curious" : code == 3 ? "happy" : "nod";
+            FloatingPetService.notifyPetEvent(clip, "");
+        }
+    }
+
+    private void fileResult(String code) {
+        runOnUiThread(() -> {
+            if(webView!=null)webView.evaluateJavascript("window.onJourneyFile?.("+JSONObject.quote(code)+")",null);
+        });
+    }
+
     @Override
     public void onBackPressed() {
-        if (webView == null) { super.onBackPressed(); return; }
-        webView.evaluateJavascript("window.dismissPanel?.() || false", result -> {
+        WebView wv = webView;
+        if (wv == null) { super.onBackPressed(); return; }
+        wv.evaluateJavascript("window.dismissPanel?.() || false", result -> {
             if (!"true".equals(result) && !isFinishing()) moveTaskToBack(true);
         });
     }
@@ -174,30 +445,109 @@ public class MainActivity extends Activity implements SensorEventListener {
     private void updateGyroRegistration() {
         if (sensorManager == null || accelSensor == null) return;
         sensorManager.unregisterListener(this);
-        if (gyroEnabled) sensorManager.registerListener(this, accelSensor, SensorManager.SENSOR_DELAY_GAME);
+        if (gyroEnabled && foreground == this) {
+            sensorManager.registerListener(this, accelSensor, SensorManager.SENSOR_DELAY_UI);
+        }
     }
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if(requestCode==REQ_READ_JOURNEY || requestCode==REQ_WRITE_JOURNEY){
+            final Uri uri=data==null?null:data.getData();
+            final byte[] bytes=journeyBytes;
+            journeyBytes=null;
+            if(resultCode!=RESULT_OK||uri==null){fileResult("cancel");return;}
+            if(!"content".equals(uri.getScheme())){fileResult("error");return;}
+            archiveIo.execute(()->{
+                try {
+                    if(requestCode==REQ_READ_JOURNEY) {
+                        try(InputStream in=getContentResolver().openInputStream(uri)){journeyText=readUtf8(in);}
+                        fileResult("read");
+                    } else {
+                        try(OutputStream out=getContentResolver().openOutputStream(uri,"wt")){
+                            if(out==null||bytes==null)throw new java.io.IOException();
+                            out.write(bytes);
+                        }
+                        fileResult("saved");
+                    }
+                } catch(Exception e){fileResult("error");}
+            });
+            return;
+        }
+        if (requestCode == REQ_IMPORT_AUDIO && resultCode == RESULT_OK && data != null && data.getData() != null) {
+            final Uri uri = data.getData();
+            audioIo.execute(() -> {
+                PetAudioEngine eng = audioEngine;
+                PetAudioEngine.ImportResult res = eng != null
+                    ? eng.importCustomAudio(uri)
+                    : new PetAudioEngine.ImportResult(false, "", "音频引擎未就绪");
+                final String js = res.ok
+                    ? "window.__onCustomAudioImported && window.__onCustomAudioImported(" + JSONObject.quote(res.displayName) + ")"
+                    : "window.__onCustomAudioError && window.__onCustomAudioError(" + JSONObject.quote(res.error) + ")";
+                final WebView wv = webView;
+                if (wv != null) {
+                    wv.post(() -> {
+                        WebView cur = webView;
+                        if (cur != null) cur.evaluateJavascript(js, null);
+                    });
+                }
+            });
+            return;
+        }
+        if (requestCode == REQ_OPEN_GACHA || requestCode == REQ_SAVE_GACHA) {
+            final Uri uri = data == null ? null : data.getData();
+            final byte[] payload = pendingExportBytes;
+            if (requestCode == REQ_SAVE_GACHA) pendingExportBytes = null;
+            if (resultCode != RESULT_OK || uri == null) return;
+            if (!"content".equals(uri.getScheme())) { notifyArchiveResult("uri-error"); return; }
+            archiveIo.execute(() -> {
+                if (requestCode == REQ_OPEN_GACHA) {
+                    try (InputStream in = getContentResolver().openInputStream(uri)) {
+                        if (in == null) { notifyArchiveResult("read-error"); return; }
+                        importedGacha = readUtf8(in);
+                        notifyArchiveResult("read");
+                    } catch (Exception e) { notifyArchiveResult("read-error"); }
+                } else {
+                    if (payload == null) { notifyArchiveResult("save-error"); return; }
+                    try (OutputStream out = getContentResolver().openOutputStream(uri, "wt")) {
+                        if (out == null) { notifyArchiveResult("save-error"); return; }
+                        out.write(payload);
+                    } catch (Exception e) { notifyArchiveResult("save-error"); return; }
+                    notifyArchiveResult("saved");
+                }
+            });
+            return;
+        }
         if (requestCode == REQ_IMPORT_PACK && resultCode == RESULT_OK && data != null && data.getData() != null) {
-            Uri uri = data.getData();
-            try (InputStream is = getContentResolver().openInputStream(uri)) {
-                if (is == null) return;
-                String raw = readUtf8(is);
-                String seg = uri.getLastPathSegment();
-                String savedId = saveCustomPackToDisk(this, seg != null ? seg : "custom", raw);
-                if (savedId != null && webView != null) {
-                    final String js = "window.__onCustomPackImported && window.__onCustomPackImported(" + JSONObject.quote(savedId) + ")";
-                    webView.post(() -> { if (webView != null) webView.evaluateJavascript(js, null); });
-                } else if (webView != null) {
-                    webView.post(() -> { if (webView != null) webView.evaluateJavascript("window.__onPackImportError && window.__onPackImportError()", null); });
+            final Uri uri = data.getData();
+            if (!"content".equals(uri.getScheme())) {
+                final WebView wv = webView;
+                if (wv != null) {
+                    wv.post(() -> { WebView cur = webView; if (cur != null) cur.evaluateJavascript("window.__onPackImportError && window.__onPackImportError()", null); });
                 }
-            } catch (Exception e) {
-                if (webView != null) {
-                    webView.post(() -> { if (webView != null) webView.evaluateJavascript("window.__onPackImportError && window.__onPackImportError()", null); });
-                }
+                return;
             }
+            archiveIo.execute(() -> {
+                try (InputStream is = getContentResolver().openInputStream(uri)) {
+                    if (is == null) return;
+                    String raw = readUtf8(is);
+                    String seg = uri.getLastPathSegment();
+                    String savedId = saveCustomPackToDisk(this, seg != null ? seg : "custom", raw);
+                    final WebView wv = webView;
+                    if (savedId != null && wv != null) {
+                        final String js = "window.__onCustomPackImported && window.__onCustomPackImported(" + JSONObject.quote(savedId) + ")";
+                        wv.post(() -> { WebView cur = webView; if (cur != null) cur.evaluateJavascript(js, null); });
+                    } else if (wv != null) {
+                        wv.post(() -> { WebView cur = webView; if (cur != null) cur.evaluateJavascript("window.__onPackImportError && window.__onPackImportError()", null); });
+                    }
+                } catch (Exception e) {
+                    final WebView wv = webView;
+                    if (wv != null) {
+                        wv.post(() -> { WebView cur = webView; if (cur != null) cur.evaluateJavascript("window.__onPackImportError && window.__onPackImportError()", null); });
+                    }
+                }
+            });
         }
     }
 
@@ -205,33 +555,52 @@ public class MainActivity extends Activity implements SensorEventListener {
     protected void onResume() {
         super.onResume();
         foreground = this;
+        FocusNotice.sync(this);
+        reportFocusNotice(false);
+        FloatingPetService.setInApp(true);
         if (requestPending) { requestPending = false; enableVoice(); }
-        if (webView != null) {
-            webView.onResume();
-            webView.evaluateJavascript("window.__onHostResume && window.__onHostResume()", null);
+        WebView wv = webView;
+        if (wv != null) {
+            wv.onResume();
+            pushSafeInsets();
+            wv.evaluateJavascript("window.__onHostResume && window.__onHostResume()", null);
         }
         if (gyroEnabled) updateGyroRegistration();
     }
 
     @Override
     protected void onPause() {
-        if (foreground == this) foreground = null;
+        if (foreground == this) {foreground = null; FloatingPetService.setInApp(false);}
         if (sensorManager != null) sensorManager.unregisterListener(this);
-        if (webView != null) webView.onPause();
+        PetAudioEngine eng = audioEngine;
+        if (eng != null) eng.stopAll();
+        WebView wv = webView;
+        if (wv != null) {
+            wv.evaluateJavascript("window.shorePlayer?.send('stop')", null);
+            wv.onPause();
+        }
         super.onPause();
     }
 
     @Override
     protected void onDestroy() {
         if (sensorManager != null) sensorManager.unregisterListener(this);
+        audioIo.shutdown();
+        archiveIo.shutdown();
+        PetAudioEngine eng = audioEngine;
+        audioEngine = null;
+        if (eng != null) eng.release();
         if (communityHost != null) { communityHost.shutdown(); communityHost = null; }
-        if (webView != null) { webView.destroy(); webView = null; }
+        WebView wv = webView;
+        webView = null;
+        if (wv != null) wv.destroy();
         super.onDestroy();
     }
 
     @Override
     public void onSensorChanged(SensorEvent event) {
-        if (!gyroEnabled || webView == null || event.sensor.getType() != Sensor.TYPE_ACCELEROMETER) return;
+        WebView wv = webView;
+        if (!gyroEnabled || wv == null || event.sensor.getType() != Sensor.TYPE_ACCELEROMETER) return;
         long now = System.currentTimeMillis();
         float rawX = Math.max(-1.2f, Math.min(1.2f, -event.values[0] / 5.5f));
         float rawY = Math.max(-1.2f, Math.min(1.2f, (event.values[1] - 5.2f) / 5.5f));
@@ -240,13 +609,78 @@ public class MainActivity extends Activity implements SensorEventListener {
         if (now - lastSensorPushMs >= 32L) {
             lastSensorPushMs = now;
             final String js = "window.__onNativeTilt && window.__onNativeTilt(" + smoothGx + "," + smoothGy + ")";
-            webView.post(() -> { if (webView != null) webView.evaluateJavascript(js, null); });
+            wv.post(() -> {
+                WebView cur = webView;
+                if (cur != null) cur.evaluateJavascript(js, null);
+            });
         }
     }
 
     @Override public void onAccuracyChanged(Sensor sensor, int accuracy) {}
 
+    // Publish a complete file in scoped storage. A failed write has no public entry.
+    private void publishJourney(byte[] bytes, boolean image){
+        Uri uri=null;
+        try{
+            ContentValues row=new ContentValues();
+            row.put(MediaStore.MediaColumns.DISPLAY_NAME,"BlackShores-"+(image?"Postcard-":"Journey-")+System.currentTimeMillis()+(image?".png":".json"));
+            row.put(MediaStore.MediaColumns.MIME_TYPE,image?"image/png":"application/json");
+            row.put(MediaStore.MediaColumns.RELATIVE_PATH,(image?"Pictures":"Download")+"/BlackShores");
+            row.put(MediaStore.MediaColumns.IS_PENDING,1);
+            uri=getContentResolver().insert(image?MediaStore.Images.Media.EXTERNAL_CONTENT_URI:MediaStore.Downloads.EXTERNAL_CONTENT_URI,row);
+            if(uri==null)throw new java.io.IOException();
+            try(OutputStream out=getContentResolver().openOutputStream(uri,"w")){
+                if(out==null)throw new java.io.IOException();
+                out.write(bytes);
+            }
+            row.clear();
+            row.put(MediaStore.MediaColumns.IS_PENDING,0);
+            if(getContentResolver().update(uri,row,null,null)!=1)throw new java.io.IOException();
+            fileResult(image?"picture":"download");
+        }catch(Exception e){
+            if(uri!=null)try{getContentResolver().delete(uri,null,null);}catch(Exception ignored){}
+            fileResult("error");
+        }
+    }
     public final class Bridge {
+        @JavascriptInterface public boolean focusNotices() {
+            return FocusNotice.enabled(MainActivity.this);
+        }
+        @JavascriptInterface public void setFocusNotices(boolean enabled) {
+            runOnUiThread(()->{
+                if (enabled && Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != 0) {
+                    requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, FOCUS_PERMISSION);
+                    return;
+                }
+                FocusNotice.configure(MainActivity.this,enabled);
+                reportFocusNotice(enabled);
+            });
+        }
+        @JavascriptInterface public String takeJourney() {
+            String t=journeyText;journeyText="";return t;
+        }
+        @JavascriptInterface public void journeyFile(String action,String data){
+            boolean pick="pick".equals(action), image="card".equals(action);
+            try{
+                if(data==null||data.length()>8388608)throw new IllegalArgumentException();
+                byte[] output=pick?null:image?android.util.Base64.decode(data,android.util.Base64.DEFAULT):data.getBytes(StandardCharsets.UTF_8);
+                if(!pick&&Build.VERSION.SDK_INT>=29){
+                    archiveIo.execute(()->publishJourney(output,image));
+                    return;
+                }
+                journeyBytes=output;
+                runOnUiThread(()->{
+                    try{
+                        Intent intent=new Intent(pick?Intent.ACTION_OPEN_DOCUMENT:Intent.ACTION_CREATE_DOCUMENT);
+                        intent.addCategory(Intent.CATEGORY_OPENABLE);
+                        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|(pick?0:Intent.FLAG_GRANT_WRITE_URI_PERMISSION));
+                        intent.setType(pick?"*/*":image?"image/png":"application/json");
+                        if(!pick)intent.putExtra(Intent.EXTRA_TITLE,"BlackShores-"+(image?"Postcard-":"Journey-")+System.currentTimeMillis()+(image?".png":".json"));
+                        startActivityForResult(intent,pick?REQ_READ_JOURNEY:REQ_WRITE_JOURNEY);
+                    }catch(Exception e){journeyBytes=null;fileResult("error");}
+                });
+            }catch(Exception e){fileResult("error");}
+        }
         @JavascriptInterface public void toggleVoice(boolean enable) {
             runOnUiThread(() -> {
                 if (enable) enableVoice();
@@ -332,8 +766,78 @@ public class MainActivity extends Activity implements SensorEventListener {
             stopService(new Intent(MainActivity.this, FloatingPetService.class));
         }
         @JavascriptInterface public void setGyro(boolean enabled) {
-            gyroEnabled = enabled;
-            runOnUiThread(MainActivity.this::updateGyroRegistration);
+            runOnUiThread(() -> {
+                gyroEnabled = enabled;
+                updateGyroRegistration();
+            });
+        }
+        @JavascriptInterface public void notifyOverlay(String clip, String text) {
+            FloatingPetService.notifyPetEvent(clip, text);
+        }
+        @JavascriptInterface public void haptic(String kind) {
+            final int code;
+            if ("tick".equals(kind)) {
+                code = HapticFeedbackConstants.CLOCK_TICK;
+            } else if ("confirm".equals(kind)) {
+                code = Build.VERSION.SDK_INT >= 30 ? HapticFeedbackConstants.CONFIRM : HapticFeedbackConstants.VIRTUAL_KEY;
+            } else if ("medium".equals(kind)) {
+                code = HapticFeedbackConstants.LONG_PRESS;
+            } else {
+                code = HapticFeedbackConstants.KEYBOARD_TAP;
+            }
+            final WebView wv = webView;
+            if (wv != null) {
+                wv.post(() -> {
+                    WebView cur = webView;
+                    if (cur != null) cur.performHapticFeedback(code);
+                });
+            }
+        }
+        @JavascriptInterface public void playPetCry(String cue) {
+            PetAudioEngine eng = audioEngine;
+            if (eng != null) eng.play(cue);
+        }
+        @JavascriptInterface public String previewPetCry(String cue) {
+            PetAudioEngine eng = audioEngine;
+            return eng != null ? eng.preview(cue) : "error";
+        }
+        @JavascriptInterface public boolean canPlayUiSounds() {
+            PetAudioEngine eng = audioEngine;
+            return eng != null && !eng.isMutedBySystem();
+        }
+        @JavascriptInterface public boolean isPetSoundOn() {
+            PetAudioEngine eng = audioEngine;
+            return eng != null && eng.isEnabled();
+        }
+        @JavascriptInterface public void setPetSoundOn(boolean enabled) {
+            PetAudioEngine eng = audioEngine;
+            if (eng != null) eng.setEnabled(enabled);
+        }
+        @JavascriptInterface public String getCustomAudioName() {
+            PetAudioEngine eng = audioEngine;
+            return eng != null ? eng.getCustomName() : "";
+        }
+        @JavascriptInterface public void openAudioPicker() {
+            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+            intent.setType("audio/*");
+            intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{
+                "audio/wav", "audio/x-wav", "audio/ogg", "audio/mpeg", "audio/mp4", "audio/aac"
+            });
+            runOnUiThread(() -> {
+                try {
+                    startActivityForResult(intent, REQ_IMPORT_AUDIO);
+                } catch (Exception e) {
+                    WebView cur = webView;
+                    if (cur != null) {
+                        cur.evaluateJavascript("window.__onCustomAudioError && window.__onCustomAudioError('无法打开系统音频选择器')", null);
+                    }
+                }
+            });
+        }
+        @JavascriptInterface public void clearCustomAudio() {
+            PetAudioEngine eng = audioEngine;
+            if (eng != null) eng.clearCustomAudio();
         }
     }
 
@@ -396,7 +900,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         }
     }
 
-    static String readAssetText(Context ctx, String assetPath) {
+    public static String readAssetText(Context ctx, String assetPath) {
         try (InputStream is = ctx.getAssets().open(assetPath)) {
             return readUtf8(is);
         } catch (Exception e) {

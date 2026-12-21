@@ -62,6 +62,22 @@ public class FloatingPetService extends Service {
     private ShakeListener shakeListener;
     private BroadcastReceiver screenReceiver;
     private boolean screenOn = true;
+    private volatile PetAudioEngine audioEngine;
+
+    private static boolean inApp;
+    static void setInApp(boolean inside){
+        inApp=inside;
+        if(active!=null)active.syncVisibility();
+    }
+    private void syncVisibility(){
+        if(container==null||webView==null)return;
+        boolean visible=screenOn&&!inApp;
+        container.setVisibility(visible?View.VISIBLE:View.GONE);
+        if (!visible) closeCommands();
+        webView.evaluateJavascript("window.__screen?.("+visible+")",null);
+        if(visible)registerShakeIfScreenOn();
+        else if(sensorManager!=null&&shakeListener!=null)sensorManager.unregisterListener(shakeListener);
+    }
 
     public static boolean isRunning() { return active != null; }
 
@@ -69,6 +85,7 @@ public class FloatingPetService extends Service {
     public void onCreate() {
         super.onCreate();
         active = this;
+        audioEngine = new PetAudioEngine(this);
         SharedPreferences prefs = getSharedPreferences("dock", MODE_PRIVATE);
         dockedSide = prefs.getInt("side", 0);
         currentSizeDp = prefs.getInt("size", 150);
@@ -94,11 +111,14 @@ public class FloatingPetService extends Service {
                 if (Intent.ACTION_SCREEN_OFF.equals(action)) {
                     screenOn = false;
                     if (sensorManager != null && shakeListener != null) sensorManager.unregisterListener(shakeListener);
+                    PetAudioEngine eng = audioEngine;
+                    if (eng != null) eng.stopAll();
+                    syncVisibility();
                     if (webView != null) webView.onPause();
                 } else if (Intent.ACTION_SCREEN_ON.equals(action)) {
                     screenOn = true;
                     if (webView != null) webView.onResume();
-                    registerShakeIfScreenOn();
+                    syncVisibility();
                 }
             }
         };
@@ -110,7 +130,7 @@ public class FloatingPetService extends Service {
     }
 
     private void registerShakeIfScreenOn() {
-        if (screenOn && sensorManager != null && accelSensor != null && shakeListener != null) {
+        if (!inApp && screenOn && sensorManager != null && accelSensor != null && shakeListener != null) {
             sensorManager.registerListener(shakeListener, accelSensor, SensorManager.SENSOR_DELAY_UI);
         }
     }
@@ -171,7 +191,7 @@ public class FloatingPetService extends Service {
         Notification notif = nb
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentTitle("黑海岸终端运行中")
-            .setContentText("单点互动 · 双击切换全部角色 · 按住可拖动")
+            .setContentText("轻点互动 · 长按松手打开菜单 · 双击换宠")
             .setContentIntent(piOpen)
             .setOngoing(true)
             .addAction(new Notification.Action.Builder(0, "下一角色", piNext).build())
@@ -226,6 +246,7 @@ public class FloatingPetService extends Service {
     @Override
     public void onConfigurationChanged(Configuration cfg) {
         super.onConfigurationChanged(cfg);
+        closeCommands();
         density = getResources().getDisplayMetrics().density;
         if (layoutParams != null) place(centerX(), layoutParams.y, dockedSide, true);
     }
@@ -236,6 +257,21 @@ public class FloatingPetService extends Service {
         service.webView.evaluateJavascript("window.__voiceResponse?.(" + JSONObject.quote(text) + "," + listening + ")", null);
     }
 
+    static void notifyPetEvent(String clip, String text) {
+        FloatingPetService service = active;
+        if (service == null || service.webView == null || !service.screenOn) return;
+        String safeClip = clip != null ? clip : "cheer";
+        String safeText = text != null ? text : "";
+        service.mainHandler.post(() -> {
+            if (service.webView != null) {
+                service.webView.evaluateJavascript(
+                    "window.__petCommunityReact?.(" + JSONObject.quote(safeClip) + "," + JSONObject.quote(safeText) + ")",
+                    null
+                );
+            }
+        });
+    }
+
     private void configureOverlay() {
         webView.evaluateJavascript("window.__applyOverlayConfig?.(" + JSONObject.quote(currentCharacter) + "," + currentSizeDp + "," + dockedSide + ")", null);
     }
@@ -243,6 +279,7 @@ public class FloatingPetService extends Service {
     private void ensureOverlayMounted() {
         int spanPx = span();
         if (container != null && webView != null) {
+            closeCommands();
             place(centerX(), layoutParams.y, dockedSide, true);
             configureOverlay();
             return;
@@ -283,12 +320,15 @@ public class FloatingPetService extends Service {
             @Override
             public void onPageFinished(WebView view, String url) {
                 configureOverlay();
+                syncVisibility();
             }
         });
+        webView.addJavascriptInterface(new JourneyStore(this,webView,false), "AndroidJournal");
         webView.addJavascriptInterface(new OverlayBridge(), "AndroidOverlay");
         installTouchController(webView);
 
         container.addView(webView, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        if(inApp)container.setVisibility(View.GONE);
         windowManager.addView(container, layoutParams);
         webView.loadUrl("file:///android_asset/overlay.html");
     }
@@ -304,6 +344,7 @@ public class FloatingPetService extends Service {
 
             @Override
             public boolean onTouch(View v, MotionEvent ev) {
+                if(menuShowing)return false;
                 if (container == null || layoutParams == null) return false;
                 switch (ev.getActionMasked()) {
                     case MotionEvent.ACTION_DOWN:
@@ -357,6 +398,12 @@ public class FloatingPetService extends Service {
                             lastTapUpMs = 0;
                             return true;
                         }
+                        if(ev.getEventTime()-ev.getDownTime()>=480L){
+                            if(pendingSingleTap!=null){mainHandler.removeCallbacks(pendingSingleTap);pendingSingleTap=null;}
+                            lastTapUpMs=0L;
+                            openCommands();
+                            return true;
+                        }
                         long now = System.currentTimeMillis();
                         if (now - lastTapUpMs < 290L) {
                             if (pendingSingleTap != null) { mainHandler.removeCallbacks(pendingSingleTap); pendingSingleTap = null; }
@@ -375,7 +422,49 @@ public class FloatingPetService extends Service {
         });
     }
 
+    // Temporarily make room for the command strip without changing the saved position.
+    private boolean menuShowing;
+    private int restX, restY, restWidth, restHeight;
+    private final Runnable menuTimeout = this::closeCommands;
+    private void openCommands() {
+        if (menuShowing || webView == null || container == null || dockedSide != 0 || !screenOn || inApp) return;
+        DisplayMetrics dm = getResources().getDisplayMetrics();
+        restX = layoutParams.x;
+        restY = layoutParams.y;
+        restWidth = layoutParams.width;
+        restHeight = layoutParams.height;
+        int strip = dpToPx(72);
+        int w = Math.min(dm.widthPixels, Math.max(restWidth, dpToPx(272)));
+        int h = Math.min(dm.heightPixels, restHeight + strip);
+        boolean above = restY + restHeight + strip > dm.heightPixels && restY >= strip;
+        int x = Math.max(0, Math.min(dm.widthPixels - w, restX + (restWidth - w) / 2));
+        int y = Math.max(0, Math.min(dm.heightPixels - h, restY - (above ? strip : 0)));
+        int offset = Math.round((restX + restWidth / 2f - x) / density);
+        layoutParams.x = x;
+        layoutParams.y = y;
+        layoutParams.width = w;
+        layoutParams.height = h;
+        menuShowing = true;
+        windowManager.updateViewLayout(container, layoutParams);
+        webView.evaluateJavascript("window.__menu?.(" + above + "," + offset + ")", null);
+        mainHandler.postDelayed(menuTimeout, 10000L);
+    }
+
+    private void closeCommands() {
+        if (!menuShowing) return;
+        mainHandler.removeCallbacks(menuTimeout);
+        menuShowing = false;
+        if (webView == null || container == null || layoutParams == null) return;
+        layoutParams.x = restX;
+        layoutParams.y = restY;
+        layoutParams.width = restWidth;
+        layoutParams.height = restHeight;
+        webView.evaluateJavascript("window.__closeMenu?.()", null);
+        windowManager.updateViewLayout(container, layoutParams);
+    }
+
     public final class OverlayBridge {
+        @JavascriptInterface public void closeMenu(){ mainHandler.post(FloatingPetService.this::closeCommands); }
         @JavascriptInterface public String readRoster() { return MainActivity.readAssetText(FloatingPetService.this, "vendor/roster.json"); }
         @JavascriptInterface public String loadPack(String id) { return MainActivity.readPackJson(FloatingPetService.this, id); }
         @JavascriptInterface public String listCustomPacks() { return MainActivity.listCustomPacksJson(FloatingPetService.this); }
@@ -387,13 +476,22 @@ public class FloatingPetService extends Service {
                 VoiceService.followCharacter(FloatingPetService.this, safe);
             });
         }
+        @JavascriptInterface public void playCry(String cue) {
+            PetAudioEngine eng = audioEngine;
+            if (eng != null) eng.play(cue);
+        }
         @JavascriptInterface public void closeOverlay() { mainHandler.post(FloatingPetService.this::stopSelf); }
     }
 
     @Override
     public void onDestroy() {
+        menuShowing = false;
+        mainHandler.removeCallbacks(menuTimeout);
         if (active == this) active = null;
         mainHandler.removeCallbacksAndMessages(null);
+        PetAudioEngine eng = audioEngine;
+        audioEngine = null;
+        if (eng != null) eng.release();
         if (sensorManager != null && shakeListener != null) sensorManager.unregisterListener(shakeListener);
         if (screenReceiver != null) {
             try { unregisterReceiver(screenReceiver); } catch (Exception ignored) {}

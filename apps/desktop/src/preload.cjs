@@ -24,9 +24,13 @@ function publishMask(data) {
 }
 
 contextBridge.exposeInMainWorld('petAPI', {
+  journal: (op, data, id) => ipcRenderer.invoke('pet:journal', op, data, id),
+  onJournal: cb => ipcRenderer.on('pet:journal-change', (_ev, action) => cb(action)),
+  onMusic: cb => ipcRenderer.on('music:command', (_ev, op, value) => cb(op, value)),
+  reportMusic: state => ipcRenderer.send('music:state', state),
   onState: (cb) => ipcRenderer.on('pet:state', (_e, state) => cb(state)),
   onCursor: (cb) => ipcRenderer.on('pet:cursor', (_e, pt) => cb(pt)),
-  onPlayAction: (cb) => ipcRenderer.on('pet:play', (_e, action) => cb(action)),
+  onPlayAction: (cb) => ipcRenderer.on('pet:play', (_e, action, crop) => cb(action, crop)),
   onToast: (cb) => ipcRenderer.on('pet:toast', (_e, text) => cb(text)),
   onHud: (cb) => ipcRenderer.on('pet:hud', (_e, hud) => cb(hud)),
   onBridgeCmd: (cb) => ipcRenderer.on('pet:bridge-cmd', (_e, cmd) => cb(cmd)),
@@ -37,9 +41,14 @@ contextBridge.exposeInMainWorld('petAPI', {
   stopDrag: action => ipcRenderer.send('pet:drag-stop', action),
   moveMask: rect => ipcRenderer.send('pet:mask-rect', rect),
   resizeStep: (delta) => ipcRenderer.send('pet:resize-step', delta),
-  showContextMenu: () => ipcRenderer.send('pet:context-menu'),
+  showContextMenu: native => ipcRenderer.send('pet:context-menu', native),
+  onDial: cb => ipcRenderer.on('pet:show-dial', (_ev, edgeSnap, basket) => cb(edgeSnap, basket)),
+  feedCrop: crop => ipcRenderer.send('pet:feed-crop', crop),
+  dialAction: action => ipcRenderer.send('pet:dial-action', action),
   requestState: () => ipcRenderer.invoke('pet:get-state'),
   loadPack: async (id) => JSON.parse(await ipcRenderer.invoke('pet:load-pack', id)),
+  loadSfx: (cue) => ipcRenderer.invoke('pet:load-sfx', cue),
+  onTouchSound: cb => ipcRenderer.on('pet:touch-audio-changed', () => cb()),
   importPackJson: (fileName, rawJson) => ipcRenderer.invoke('pet:import-pack-json', { fileName, rawJson }),
   cycleCharacter: (delta) => ipcRenderer.send('pet:cycle-char', delta),
   // Phase 7: AI 共鸣对话胶囊 + SillyTavern 角色卡
@@ -49,7 +58,7 @@ contextBridge.exposeInMainWorld('petAPI', {
   onChatReset: cb => ipcRenderer.on('pet:chat-reset', () => cb()),
   chatClosed: () => ipcRenderer.send('pet:chat-closed'),
   clearChat: () => ipcRenderer.send('pet:chat-clear'),
-  openSettings: () => ipcRenderer.send('pet:open-settings'),
+  openSettings: tab => ipcRenderer.send('pet:open-settings', tab),
   // Phase 15: 双共鸣者贴贴对视
   onBuddyResonance: (cb) => ipcRenderer.on('pet:buddy-resonance', (_e, data) => cb(data)),
 });

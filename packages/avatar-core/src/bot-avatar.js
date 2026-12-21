@@ -192,6 +192,8 @@
   const EYE_SPRING = { stiffness: 520, damping: 0.85 };
   const LOCK_SPRING = { stiffness: 60, damping: 0.45 }; // side locks: a slower follower → a swing or two
   const BACK_EXTRA_SPRING = { stiffness: 85, damping: 0.75 }; // rear ornaments / floating ponytail lag
+  const AHOGE_SPRING = { stiffness: 135, damping: 0.28 }; // lively underdamped ahoge sway
+  const AHOGE_BOB_SPRING = { stiffness: 165, damping: 0.30 }; // elastic vertical ahoge bob
   const JELLY_SPRING = { stiffness: 360, damping: 0.3 }; // mouthless chibi jelly: underdamped squash & stretch
   const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
   const clamp = (v, [lo, hi]) => Math.min(hi, Math.max(lo, v));
@@ -339,7 +341,15 @@
     let rootZ = null;
     if (rig.locks) {
       const L = rig.locks;
-      const zAt = (u) => reliefAt(rig, u, L.root) + hairDzAt(rig, L.root, u) * insideAt(rig, u, L.root);
+      const useTempleRelief =
+        rig.backRecess !== false &&
+        (rig.backRecess || rig.eyes?.style === 'wuwa' || rig.backExtra || rig.frontExtra || rig.ahoge || rig.smoothShade);
+      const zAt = (u) => {
+        const baseZ = useTempleRelief
+          ? 0.45 * headReliefAt(rig.head, u, L.root) + 0.55 * reliefAt(rig, u, L.root)
+          : reliefAt(rig, u, L.root);
+        return baseZ + hairDzAt(rig, L.root, u) * insideAt(rig, u, L.root);
+      };
       const s = L.rootBlur ?? 0;
       const taps = s > 0 ? Array.from({ length: 25 }, (_, t) => ((t - 12) / 12) * 3 * s) : [0];
       const w = taps.map((d) => (s > 0 ? Math.exp(-0.5 * (d / s) ** 2) : 1));
@@ -588,16 +598,28 @@
     const [L, R] = B.map(box);
     const colors = [L, R].map(([u, v, hu, hv]) => {
       const color = [0, 0, 0];
+      const dark = [0, 0, 0];
       let m = 0;
+      let dm = 0;
       if (mode === 2)
         for (let y = Math.floor((v - hv) * N); y <= (v + hv) * N; y++)
           for (let x = Math.floor((u - hu) * N); x <= (u + hu) * N; x++) {
             const k = (y * N + x) * 4;
             const r2 = ((x + 0.5) / N - u) ** 2 / hu ** 2 + ((y + 0.5) / N - v) ** 2 / hv ** 2;
             if (x < 0 || y < 0 || x >= N || y >= N || r2 > 0.36 || d[k + 3] < 230) continue;
-            for (let c = 0; c < 3; c++) color[c] += d[k + c] / 255;
+            const r = d[k], g = d[k + 1], b = d[k + 2];
+            color[0] += r / 255;
+            color[1] += g / 255;
+            color[2] += b / 255;
             m++;
+            if (Math.min(r, g, b) < 215) {
+              dark[0] += r / 255;
+              dark[1] += g / 255;
+              dark[2] += b / 255;
+              dm++;
+            }
           }
+      if (dm >= 4) return dark.map((c) => c / dm);
       return m ? color.map((c) => c / m) : [0.3, 0.3, 0.35];
     });
     return { L, R, colors };
@@ -657,6 +679,9 @@
     uniform float uJellyX;    // mouthless jelly: horizontal volume-keeping scale about the pivot (1.0 = off)
     uniform float uWingFlap;  // backExtra wing fold amount (0.0 = off)
     uniform vec2 uFlapAnchor; // wing-fold UV anchor (the wing root)
+    uniform vec3 uBackRecess; // back hair lower recess: (v0, v1, targetZ) — decouples lower back hair from chin pitch
+    uniform vec4 uAhoge;      // ahoge independent spring: (pivotU, pivotV, angleRad, bobAmount)
+    uniform float uAhogeSpan; // ahoge UV reach from root pivot to tip (0 = off)
     varying vec2 vUV;
     varying float vShade;
     varying float vShadeIn; // back shell seen from the inside (see the end of main)
@@ -693,6 +718,23 @@
       if (uHang > 0.5 && uFloatK.x > 0.5) dz = mix(uRamp.z, dz, smoothstep(uFloatK.y, uFloatK.z, texture2D(uFloat, aUV).r));
       if (uSide.y > uSide.x) dz = mix(dz, uSide.z, smoothstep(uSide.x, uSide.y, abs(aUV.x - 0.5)));
       vec3 a = uFlatPlane > 0.5 ? vec3(aPos.xy, uDz) : aPos + vec3(0.0, 0.0, dz * inside);
+      // Lower back hair sits behind the skull pivot rather than inheriting the forward chin bump,
+      // so pitching up/down never drags hair near the chin along with the chin.
+      if (uBackRecess.y > uBackRecess.x) {
+        float rt = smoothstep(uBackRecess.x, uBackRecess.y, aUV.y);
+        a.z = mix(a.z, uBackRecess.z, rt);
+      }
+      // Independent ahoge spring-pendulum bend & elastic bob rooted at uAhoge.xy on the crown.
+      if (uAhogeSpan > 0.0 && (uAhoge.z != 0.0 || uAhoge.w != 0.0)) {
+        vec2 pivModel = vec2(uAhoge.x - 0.5, 0.5 - uAhoge.y);
+        float dist = length(aUV - uAhoge.xy);
+        float wb = smoothstep(0.0, uAhogeSpan * 0.85, dist);
+        vec2 rel = a.xy - pivModel;
+        float ang = uAhoge.z * wb;
+        float ca = cos(ang), sa = sin(ang);
+        a.xy = pivModel + vec2(ca * rel.x - sa * rel.y, sa * rel.x + ca * rel.y);
+        a.y += uAhoge.w * wb * uAhogeSpan * 0.65;
+      }
       // Side locks: the hanging part lies in its root's depth plane, a vertical strand.
       float wh = aHang * uHang;
       if (wh > 0.0) {
@@ -808,7 +850,7 @@
     uniform sampler2D uFringe;
     uniform vec4 uPortrait; // projected left/right eye centers, common baseline and signed turn
     uniform highp float uCam;
-    uniform float uEyeStyle;  // 0.0 = solid, 1.0 = wuwa
+    uniform float uEyeStyle;  // 0 = solid, 1 = wuwa, 2 = wuwa+portrait, 3 = painted, 4 = painted+portrait
     uniform float uBackPass;
     uniform float uBackFade;   // the back shell fades in as the head leaves the drawn pose
     uniform float uShellRim;   // analytical horizon rim feather on back shell (0 = off)
@@ -883,36 +925,15 @@
     }
 
     // WuWa Gen-2 Gemstone Eye Shader: upper lash vignette + concentric dark pupil core + lower crescent luminescence + 4-point Tacet-Star catchlights.
+    // When uEyeStyle > 2.5 (hand-painted sprite mode), preserves the sprite's bespoke iris gradients, emblems, and catchlights 1:1 while keeping starry sparkle active.
     vec4 wuwaEye(vec4 e, vec2 ts, bool right, float lidNow, float bendNow) {
       if (uEyeStyle <= 0.5 || e.a <= 0.001) return e;
       vec4 g = right ? uEyeR : uEyeL;
       vec2 n = (ts - g.xy) / max(g.zw, vec2(1e-4)); // ts = un-squashed eye-tex UV
       vec2 pShift = clamp(uEyeShift * 14.0, vec2(-0.14), vec2(0.14));
-      float topShadow = 1.0 - 0.24 * (1.0 - smoothstep(-0.82, 0.08, n.y));
-      // Concentric dark pupil core for crystalline anime depth
-      vec2 pc = (n - vec2(pShift.x * 0.45, -0.05 + pShift.y * 0.45)) * vec2(1.15, 0.92);
-      float pupilCore = 1.0 - 0.24 * (1.0 - smoothstep(0.16, 0.46, length(pc)));
-      // Luminous lower-iris crescent arc
-      float crescent = smoothstep(0.02, 0.82, n.y) * (1.0 - smoothstep(0.55, 1.02, abs(n.x)));
-      float rimArc = smoothstep(0.38, 0.88, length(n * vec2(1.0, 0.92))) * smoothstep(0.10, 0.65, n.y);
-      float botGlow = 0.24 * crescent + 0.14 * rimArc;
-      vec3 rawCol = e.rgb / e.a;
-      vec3 base = rawCol * topShadow * pupilCore;
-      // Enrich chroma slightly in the lower luminous crescent
-      vec3 vivid = clamp(rawCol * 1.18 + vec3(0.06, 0.04, 0.05), 0.0, 1.0);
-      base = clamp(base + botGlow * (0.40 + 0.60 * vivid), 0.0, 1.0);
-
       float hlFade = smoothstep(0.35, 0.75, lidNow) * (1.0 - smoothstep(0.0, 0.25, bendNow));
       float rMin = max(min(g.z, g.w), 1e-4);
       float aa = max(uPx / rMin, 1e-4);
-      vec2 d1 = (ts - (g.xy + vec2(-0.30, -0.34) * g.zw + pShift * g.zw)) / rMin;
-      vec2 d2 = (ts - (g.xy + vec2(0.28, 0.34) * g.zw - 0.5 * pShift * g.zw)) / rMin;
-      // Primary catchlight: crisp round core + delicate 4-point star flare
-      float h1Disk = 1.0 - smoothstep(0.19 - aa, 0.19 + aa, length(d1));
-      float starD1 = pow(abs(d1.x) + 1e-5, 0.60) + pow(abs(d1.y) + 1e-5, 0.60);
-      float h1Star = (1.0 - smoothstep(0.46 - aa * 1.4, 0.46 + aa * 1.4, starD1)) * (1.0 - smoothstep(0.26, 0.38, length(d1)));
-      float h1 = max(h1Disk, 0.78 * h1Star);
-      float h2 = 1.0 - smoothstep(0.098 - aa, 0.098 + aa, length(d2));
 
       // Optional central 4-point Resonator Tacet-Star sparkle (starry expression / action!)
       float starAmt = uEyeExtra.y * hlFade;
@@ -922,6 +943,35 @@
         float ast = pow(abs(ds.x) + 1e-5, 0.54) + pow(abs(ds.y) + 1e-5, 0.54);
         centerStar = starAmt * (1.0 - smoothstep(0.72 - aa * 1.5, 0.72 + aa * 1.5, ast)) * (1.0 - smoothstep(0.52, 0.75, length(ds)));
       }
+
+      vec3 rawCol = e.rgb / e.a;
+      if (uEyeStyle > 2.5) {
+        vec3 finalRgb = mix(rawCol, vec3(1.0), clamp(0.96 * centerStar, 0.0, 1.0));
+        e.rgb = min(finalRgb * e.a, vec3(e.a)); // strict premultiplied clamp
+        return e;
+      }
+
+      float topShadow = 1.0 - 0.24 * (1.0 - smoothstep(-0.82, 0.08, n.y));
+      // Concentric dark pupil core for crystalline anime depth
+      vec2 pc = (n - vec2(pShift.x * 0.45, -0.05 + pShift.y * 0.45)) * vec2(1.15, 0.92);
+      float pupilCore = 1.0 - 0.24 * (1.0 - smoothstep(0.16, 0.46, length(pc)));
+      // Luminous lower-iris crescent arc
+      float crescent = smoothstep(0.02, 0.82, n.y) * (1.0 - smoothstep(0.55, 1.02, abs(n.x)));
+      float rimArc = smoothstep(0.38, 0.88, length(n * vec2(1.0, 0.92))) * smoothstep(0.10, 0.65, n.y);
+      float botGlow = 0.24 * crescent + 0.14 * rimArc;
+      vec3 base = rawCol * topShadow * pupilCore;
+      // Enrich chroma slightly in the lower luminous crescent
+      vec3 vivid = clamp(rawCol * 1.18 + vec3(0.06, 0.04, 0.05), 0.0, 1.0);
+      base = clamp(base + botGlow * (0.40 + 0.60 * vivid), 0.0, 1.0);
+
+      vec2 d1 = (ts - (g.xy + vec2(-0.30, -0.34) * g.zw + pShift * g.zw)) / rMin;
+      vec2 d2 = (ts - (g.xy + vec2(0.28, 0.34) * g.zw - 0.5 * pShift * g.zw)) / rMin;
+      // Primary catchlight: crisp round core + delicate 4-point star flare
+      float h1Disk = 1.0 - smoothstep(0.19 - aa, 0.19 + aa, length(d1));
+      float starD1 = pow(abs(d1.x) + 1e-5, 0.60) + pow(abs(d1.y) + 1e-5, 0.60);
+      float h1Star = (1.0 - smoothstep(0.46 - aa * 1.4, 0.46 + aa * 1.4, starD1)) * (1.0 - smoothstep(0.26, 0.38, length(d1)));
+      float h1 = max(h1Disk, 0.78 * h1Star);
+      float h2 = 1.0 - smoothstep(0.098 - aa, 0.098 + aa, length(d2));
 
       float hlTotal = clamp((0.94 * h1 + 0.68 * h2) * hlFade + 0.96 * centerStar, 0.0, 1.0);
       if (uEyeStyle > 1.5) {
@@ -1041,7 +1091,8 @@
         bool left = p.x < 0.5 * (uEyeAt.x + uEyeAt.y);
         vec2 o = vec2(left ? uEyeAt.x : uEyeAt.y, uEyeAt.z);
         vec2 t = o + (p - o) * vec2(left ? uEyeWide.x : uEyeWide.y, 1.0) / uEyeAt.w;
-        if (!eyesOnly && uEyeStyle > 1.5) {
+        bool isPortrait = (uEyeStyle > 1.5 && uEyeStyle < 2.5) || uEyeStyle > 3.5;
+        if (!eyesOnly && isPortrait) {
           vec2 plane = portraitPlane();
           left = plane.x < (uPortrait.x + uPortrait.y) * 0.5;
           vec2 center = vec2(left ? uPortrait.x : uPortrait.y, uPortrait.z);
@@ -1209,6 +1260,9 @@
         uJellyX: U('uJellyX'),
         uWingFlap: U('uWingFlap'),
         uFlapAnchor: U('uFlapAnchor'),
+        uBackRecess: U('uBackRecess'),
+        uAhoge: U('uAhoge'),
+        uAhogeSpan: U('uAhogeSpan'),
         uChibiFx: U('uChibiFx'),
         uCutoff: U('uCutoff'),
         uAlpha: U('uAlpha'),
@@ -1259,6 +1313,9 @@
       gl.uniform1f(U('uJellyX'), 1);
       gl.uniform1f(U('uWingFlap'), 0);
       gl.uniform2f(U('uFlapAnchor'), 0.38, 0.42);
+      gl.uniform3f(U('uBackRecess'), 0, 0, 0);
+      gl.uniform4f(U('uAhoge'), 0.5, 0.25, 0, 0);
+      gl.uniform1f(U('uAhogeSpan'), 0);
       gl.uniform4f(U('uChibiFx'), 0, 0, 0, 0);
       gl.uniform1f(U('uSmoothShade'), 0);
       gl.uniform1f(U('uAlpha'), 1);
@@ -1529,7 +1586,7 @@
       const lk = rig.locks;
       // swing angle from how far the locks trail the head, softly capped at maxSwing
       const swing = lk && lk.maxSwing > 0 ? lk.maxSwing * Math.tanh(((av.lockYaw - yaw) * DEG * lk.swing) / lk.maxSwing) : 0;
-      gl.uniform1f(loc.uSwing, swing);
+      gl.uniform1f(loc.uSwing, swing + (lk ? av.breeze || 0 : 0));
       gl.uniform3fv(loc.uStraight, lk?.straighten ?? [0.5, 1, 0]);
       gl.uniform3fv(loc.uLockW, lk?.width ?? [1, 0, 1]);
       gl.uniform1f(loc.uLockC, lk?.center ?? 0);
@@ -1579,12 +1636,13 @@
       const hasExtraEye = (fx.wink || 0) > 0.001 || (fx.star || 0) > 0.001 || (fx.squeeze || 0) > 0.001 || (fx.shy || 0) > 0.001;
       const form = !!geo && (fx.lid < 0.999 || fx.bend > 0.001 || fx.cut > 0.001 || (fx.wink || 0) > 0.001 || (fx.squeeze || 0) > 0.001);
       const eyeStyle = av.getAttribute('eye-style') || rig.eyes?.style || 'solid';
-      const wuwaEyes = eyeMode === 2 && !!geo && (eyeStyle === 'wuwa' || (fx.star || 0) > 0.001);
+      const paintedEyes = eyeMode === 2 && !!geo && rig.eyes?.painted === true;
+      const wuwaEyes = eyeMode === 2 && !!geo && (paintedEyes || eyeStyle === 'wuwa' || (fx.star || 0) > 0.001);
       // Grok-style thinking star-orbit bean eyes need the measured eye geometry too.
       const thinking = av.agentState === 'thinking' && eyeMode === 2 && !!geo;
       gl.uniform1f(loc.uForm, form ? 1 : 0);
       const portrait = wuwaEyes && eyes.at && av.hairTex && rig.portrait;
-      gl.uniform1f(loc.uEyeStyle, portrait ? 2 : wuwaEyes ? 1 : 0);
+      gl.uniform1f(loc.uEyeStyle, paintedEyes ? (portrait ? 4 : 3) : (portrait ? 2 : wuwaEyes ? 1 : 0));
       if (portrait) {
         // Project a single binocular baseline before roll and squash. Curvature of
         // the relief still moves the face, but cannot shear or pinch the irises.
@@ -1745,9 +1803,46 @@
         gl.disable(gl.DEPTH_TEST);
         gl.depthMask(false);
         gl.uniform1f(loc.uCutoff, 0.002);
+        const useBackRecess =
+          rig.backRecess !== false &&
+          (rig.backRecess || rig.eyes?.style === 'wuwa' || rig.backExtra || rig.frontExtra || rig.ahoge || rig.smoothShade);
+        if (useBackRecess) {
+          const br = typeof rig.backRecess === 'object' ? rig.backRecess : null;
+          const v0 = br?.from ?? rig.head.y - 0.14 * rig.head.ry;
+          const v1 = br?.to ?? rig.head.y + 0.28 * rig.head.ry;
+          const tz = br?.z ?? -0.24 * rig.head.rx;
+          gl.uniform3f(loc.uBackRecess, v0, v1, tz);
+        }
         layer(av.backTex, rig.backDepth ?? -0.08, false);
         gl.drawElements(gl.TRIANGLES, m.count, gl.UNSIGNED_SHORT, 0);
+        if (useBackRecess) gl.uniform3f(loc.uBackRecess, 0, 0, 0);
       }
+
+      // Helper for optional independent spring-physics ahoge (呆毛) layer.
+      const drawAhoge = () => {
+        if (!av.ahogeTex) return;
+        const ah = rig.ahoge || {};
+        const piv = ah.pivot || [rig.head.x, Math.max(0.08, rig.head.y - rig.head.ry * 0.92)];
+        const span = ah.span ?? 0.14;
+        const maxAng = ah.maxAngle ?? 0.45;
+        const angle = clamp(
+          (yaw - av.ahogeYaw) * DEG * (ah.sway ?? 1.85) - (fx.roll || 0) * DEG * 0.45,
+          [-maxAng, maxAng],
+        );
+        const bob = clamp(
+          (pitch - av.ahogePitch) * DEG * (ah.bob ?? 1.5) + (av.jelly || 0) * 1.8,
+          [-0.38, 0.38],
+        );
+        gl.disable(gl.DEPTH_TEST);
+        gl.depthMask(false);
+        gl.uniform1f(loc.uCutoff, 0.002);
+        gl.uniform4f(loc.uAhoge, piv[0], piv[1], angle, bob);
+        gl.uniform1f(loc.uAhogeSpan, span);
+        layer(av.ahogeTex, ah.depth ?? (ah.behindHair ? rig.backDepth ?? -0.04 : rig.hairDepth ?? 0.03), false);
+        gl.drawElements(gl.TRIANGLES, m.count, gl.UNSIGNED_SHORT, 0);
+        gl.uniform4f(loc.uAhoge, 0.5, 0.25, 0, 0);
+        gl.uniform1f(loc.uAhogeSpan, 0);
+      };
 
       // Main layer (face, or the whole head without a back layer).
       // Pass 1: depth only, from its solid part. Whatever folds behind the front of the
@@ -1773,6 +1868,9 @@
       gl.drawElements(gl.TRIANGLES, m.count, gl.UNSIGNED_SHORT, 0);
       if (rig.faceShade != null) gl.uniform1f(loc.uShade, rig.shade ?? 0);
       gl.uniform4f(loc.uChibiFx, 0, 0, 0, 0);
+
+      // Back-sourced ahoge sprouts behind the front-hair crown contour so its tucked root stays hidden.
+      if (av.ahogeTex && rig.ahoge?.behindHair) drawAhoge();
 
       // Front hair, floating in front of the head so it slides over the forehead / cheeks
       // when the head turns. Always on top.
@@ -1853,6 +1951,9 @@
         gl.uniform3f(loc.uSide, 0, 0, 0);
         gl.uniform1f(loc.uSwing, swing);
       }
+
+      // Stage 7: front-sourced independent ahoge (呆毛) with lively spring sway & elastic bob.
+      if (av.ahogeTex && !rig.ahoge?.behindHair) drawAhoge();
 
       if (this.direct) return;
       // Viewport (0,0) is the bottom-left of the GL canvas.
@@ -2263,7 +2364,7 @@
     }
 
     static get observedAttributes() {
-      return ['pose', 'idle', 'src', 'eyes', 'hair', 'back', 'back-extra', 'front-extra', 'eye-style', 'rig', 'pack', 'track', 'expression', 'blink'];
+      return ['pose', 'idle', 'src', 'eyes', 'hair', 'back', 'back-extra', 'front-extra', 'ahoge', 'eye-style', 'rig', 'pack', 'track', 'expression', 'blink'];
     }
 
     constructor() {
@@ -2279,6 +2380,9 @@
       this.ex = this.ey = this.vex = this.vey = 0;
       this.lockYaw = this.vLock = 0; // the side locks trail the head yaw
       this.backExtraYaw = this.vBackExtra = 0; // rear ornaments trail with optional lag spring
+      this.ahogeYaw = this.vAhogeYaw = 0; // independent ahoge horizontal spring follower
+      this.ahogePitch = this.vAhogePitch = 0; // independent ahoge vertical elastic bob follower
+      this._pokeDir = 1;
       this.following = false; // looking at the pointer (else resting at the idle pose)
       // expression + playing actions (one clip per layer, see LAYERS) → this.fx, the current
       // value of every channel
@@ -2287,6 +2391,11 @@
       this.fading = [];
       this.fx = this.computeFx();
       this.blinkTimer = 0;
+      this.breathTimer = 0;
+      this.breathEnabled = false;
+      this.breathStart = 0;
+      this.breeze = 0;
+      this.onBreathVisibility = () => this.resumeBreath();
       // Mouthless chibi expressiveness: jelly spring, blush warmth, bounded wing/twinkle afterglow.
       this.jelly = 0;
       this.vJelly = 0;
@@ -2308,6 +2417,7 @@
       this.backTex = null;
       this.backExtraTex = null;
       this.frontExtraTex = null;
+      this.ahogeTex = null;
       this.onEnter = (e) => this.lookAt(e.clientX, e.clientY);
       this.onMove = (e) => this.lookAt(e.clientX, e.clientY);
       this.onLeave = () => this.rest();
@@ -2336,6 +2446,7 @@
       this.ro.observe(this);
       addEventListener('resize', this.onWindowResize); // zoom / DPR changes
       this.bindTracking();
+      this.listenBreath();
       this.expr = EXPRESSIONS[this.getAttribute('expression')] || EXPRESSIONS.neutral;
       this.fx = this.computeFx();
       this.reset();
@@ -2358,6 +2469,10 @@
         this.vLock = 0;
         this.backExtraYaw = this.yaw;
         this.vBackExtra = 0;
+        this.ahogeYaw = this.yaw;
+        this.vAhogeYaw = 0;
+        this.ahogePitch = this.pitch;
+        this.vAhogePitch = 0;
       }
       // (Re)start the mouthless chibi state from a clean, zero-energy slate.
       this.jelly = 0;
@@ -2380,6 +2495,7 @@
       removeEventListener('resize', this.onWindowResize);
       this.unbindTracking();
       currentRenderer(this)?.active.delete(this);
+      this.listenBreath(false);
       clearTimeout(this.blinkTimer);
       this.blinkTimer = 0;
       // Actions don't survive being taken off the page (their promises resolve).
@@ -2392,7 +2508,7 @@
     attributeChangedCallback(name) {
       if (!this.isConnected) return;
       if (name === 'rig' || name === 'pack') this.reset();
-      else if (['src', 'eyes', 'hair', 'back', 'back-extra', 'front-extra'].includes(name)) this.load();
+      else if (['src', 'eyes', 'hair', 'back', 'back-extra', 'front-extra', 'ahoge'].includes(name)) this.load();
       if (name === 'eye-style') currentRenderer(this)?.draw(this);
       if (name === 'track') {
         this.unbindTracking();
@@ -2443,13 +2559,14 @@
       const back = attr('back', 'back');
       const backExtra = attr('back-extra', 'backExtra');
       const frontExtra = attr('front-extra', 'frontExtra');
+      const ahoge = attr('ahoge', 'ahoge');
       if (!src) return;
       const token = (this.loading = {});
       try {
         const r = getRenderer(this);
         const optional = (url) => (url ? r.texture(url).catch(() => null) : null);
         const rig = this.config;
-        const layers = [src, eyes, hair, back, backExtra, frontExtra];
+        const layers = [src, eyes, hair, back, backExtra, frontExtra, ahoge];
         const [tex, floatTex, shellMap, eyeGeo] = await Promise.all([
           Promise.all([r.texture(src), ...layers.slice(1).map(optional)]),
           rig.hairFloat && hair ? r.floatMap(src, rig.hairFloat[0]) : null,
@@ -2461,7 +2578,7 @@
           this.style.removeProperty('background');
           this.append(this.canvas);
         }
-        [this.tex, this.eyesTex, this.hairTex, this.backTex, this.backExtraTex, this.frontExtraTex] = tex;
+        [this.tex, this.eyesTex, this.hairTex, this.backTex, this.backExtraTex, this.frontExtraTex, this.ahogeTex] = tex;
         this.eyeGeo = eyeGeo;
         this.floatTex = floatTex;
         this.shellMap = shellMap;
@@ -2469,7 +2586,7 @@
         [this.ex, this.ey] = this.eyeTarget();
         r.draw(this);
         if (this.direct) r.retainFrame(this.rigName, layers);
-        if (this.busy()) r.wake(this); // actions asked for before the layers were there
+        if (this.busy() || this.breathEnabled) r.wake(this); // actions asked for before the layers were there
         this.dispatchEvent(new Event('load'));
       } catch (err) {
         if (token !== this.loading) return;
@@ -2527,6 +2644,11 @@
       this.vLock = 0;
       this.backExtraYaw = this.lockYaw;
       this.vBackExtra = 0;
+      const [, headPitchNow] = this.headPose();
+      this.ahogeYaw = this.lockYaw;
+      this.vAhogeYaw = 0;
+      this.ahogePitch = headPitchNow;
+      this.vAhogePitch = 0;
       currentRenderer(this)?.draw(this);
     }
 
@@ -2573,26 +2695,88 @@
       if (this.tex) getRenderer(this).wake(this);
     }
 
+    // An opt-in layer for live companions only. Portraits, posed models, and
+    // workshop previews can still sleep indefinitely. Waking during the rest
+    // timer uses the regular high-frequency renderer immediately.
+    setBreathing(enabled, identity = '') {
+      if (identity && identity !== this.breathId) {
+        this.breathId = identity;
+        let hash = 0;
+        for (const letter of identity) hash = (hash * 31 + letter.charCodeAt(0)) >>> 0;
+        this.breathPeriod = 4300 + hash % 1040;
+      }
+      if (!!enabled === this.breathEnabled) return;
+      this.breathEnabled = !!enabled;
+      this.breathStart = performance.now();
+      this.listenBreath();
+      this.resumeBreath();
+    }
+
+    listenBreath(connected = this.isConnected) {
+      clearTimeout(this.breathTimer);
+      const method = connected && this.breathEnabled ? 'addEventListener' : 'removeEventListener';
+      document[method]('visibilitychange', this.onBreathVisibility);
+      reduceMotion?.[method]?.('change', this.onBreathVisibility);
+    }
+
+    resumeBreath() {
+      clearTimeout(this.breathTimer);
+      if (this.isConnected && this.tex && !this.suspended && !document.hidden) currentRenderer(this)?.wake(this);
+    }
+
+    breathe() {
+      clearTimeout(this.breathTimer);
+      this.breeze = 0;
+      if (!this.breathEnabled || document.hidden || this.suspended || reduceMotion?.matches ||
+          this.hasAttribute('pose') || this.grooveBpm || this.agentState !== 'idle') return false;
+      // Faster inhalation, longer exhalation and a short rest. The fringe
+      // follows the head with phase lag instead of scaling the canvas.
+      const cycles = (performance.now() - this.breathStart) / (this.breathPeriod || 4800);
+      const phase = cycles % 1;
+      const theta = Math.PI * (phase < .39 ? phase / .39 : 1 + Math.min(1,(phase-.39)/.54));
+      const volume = .5 - .5 * Math.cos(theta);
+      const drift = Math.sin(cycles * Math.PI);
+      const weight = this.layers.action ? .32 : 1;
+      const fx = this.fx;
+      fx.y += weight * (.025 * volume - .01);
+      fx.sy += weight * .009 * (volume - .5);
+      fx.pitch += weight * (1.0 - 2.45 * volume);
+      fx.roll += weight * drift * (this.following ? .68 : 1.42);
+      this.breeze = weight * (.021 * Math.sin(cycles * Math.PI * 2 - .75) + .013 * drift);
+      return true;
+    }
+
     // Advance the actions and the springs; returns true once everything has settled.
     step(dt) {
       this.advance(dt);
+      const breathing = this.breathe();
       const steps = Math.max(1, Math.ceil(dt / (1 / 240)));
       const h = dt / steps;
       const [hy, hp] = this.headTarget();
       const hasBackExtraLag = (this.config.backExtra?.lag ?? 0) > 0;
+      const hasAhoge = !!this.ahogeTex;
       for (let i = 0; i < steps; i++) {
         [this.yaw, this.vy] = spring(this.yaw, this.vy, hy, HEAD_SPRING, h);
         [this.pitch, this.vp] = spring(this.pitch, this.vp, hp, HEAD_SPRING, h);
         const [ex, ey] = this.eyeTarget();
         [this.ex, this.vex] = spring(this.ex, this.vex, ex, EYE_SPRING, h);
         [this.ey, this.vey] = spring(this.ey, this.vey, ey, EYE_SPRING, h);
-        const headYawNow = this.headPose()[0];
+        const [headYawNow, headPitchNow] = this.headPose();
         [this.lockYaw, this.vLock] = spring(this.lockYaw, this.vLock, headYawNow, LOCK_SPRING, h);
         if (hasBackExtraLag) {
           [this.backExtraYaw, this.vBackExtra] = spring(this.backExtraYaw, this.vBackExtra, headYawNow, BACK_EXTRA_SPRING, h);
         } else {
           this.backExtraYaw = headYawNow;
           this.vBackExtra = 0;
+        }
+        if (hasAhoge) {
+          [this.ahogeYaw, this.vAhogeYaw] = spring(this.ahogeYaw, this.vAhogeYaw, headYawNow, AHOGE_SPRING, h);
+          [this.ahogePitch, this.vAhogePitch] = spring(this.ahogePitch, this.vAhogePitch, headPitchNow, AHOGE_BOB_SPRING, h);
+        } else {
+          this.ahogeYaw = headYawNow;
+          this.vAhogeYaw = 0;
+          this.ahogePitch = headPitchNow;
+          this.vAhogePitch = 0;
         }
         // Underdamped jelly spring (volume-keeping squash & stretch), sub-stepped like the rest.
         [this.jelly, this.vJelly] = spring(this.jelly, this.vJelly, this.jellyTarget, JELLY_SPRING, h);
@@ -2631,7 +2815,12 @@
         Math.abs(this.vey) < 1e-4 &&
         Math.abs(this.lockYaw - this.yaw) < 0.05 &&
         Math.abs(this.vLock) < 0.2 &&
-        (!hasBackExtraLag || (Math.abs(this.backExtraYaw - this.yaw) < 0.05 && Math.abs(this.vBackExtra) < 0.2));
+        (!hasBackExtraLag || (Math.abs(this.backExtraYaw - this.yaw) < 0.05 && Math.abs(this.vBackExtra) < 0.2)) &&
+        (!hasAhoge ||
+          (Math.abs(this.ahogeYaw - this.yaw) < 0.05 &&
+            Math.abs(this.vAhogeYaw) < 0.2 &&
+            Math.abs(this.ahogePitch - this.pitch) < 0.05 &&
+            Math.abs(this.vAhogePitch) < 0.2));
       if (done) {
         this.yaw = hy;
         this.pitch = hp;
@@ -2641,11 +2830,17 @@
         this.vLock = 0;
         this.backExtraYaw = this.yaw;
         this.vBackExtra = 0;
+        this.ahogeYaw = this.yaw;
+        this.vAhogeYaw = 0;
+        this.ahogePitch = this.pitch;
+        this.vAhogePitch = 0;
         this.jelly = this.jellyTarget;
         this.vJelly = 0;
         this.blushBoost = 0;
         this.flapEnergy = 0;
         this.twinkleEnergy = 0;
+        // The ambient pass yields the animation loop between samples.
+        if (breathing) this.breathTimer = setTimeout(this.onBreathVisibility, this.breathDelay || 40);
       }
       return done;
     }
@@ -2660,9 +2855,14 @@
       if (!clip?.tracks) return Promise.reject(new Error(`bot-avatar: unknown action "${what}"`));
       // Charge a bounded wing-flap / twinkle afterglow for expressive clips on 6-layer packs
       // (never for blinks, never for v1 packs without extras → v1 baseline stays untouched).
-      if (what !== 'blink' && what !== 'blink2' && (this.backExtraTex || this.frontExtraTex)) {
+      if (what !== 'blink' && what !== 'blink2' && (this.backExtraTex || this.frontExtraTex || this.ahogeTex)) {
         this.flapEnergy = Math.min(1.0, this.flapEnergy + 0.65);
         this.twinkleEnergy = Math.min(1.0, this.twinkleEnergy + 0.75);
+        if (this.ahogeTex) {
+          this._pokeDir = -this._pokeDir;
+          this.vAhogeYaw += this._pokeDir * 95;
+          this.vAhogePitch -= 85;
+        }
       }
       const layer = clip.layer === 'blink' ? 'blink' : 'action';
       if (layer === 'blink' && this.fx.lid < 0.5) return Promise.resolve(); // eyes are shut already (^ ^)
@@ -2702,6 +2902,11 @@
     poke(strength = 0.14) {
       const s = Math.max(0.02, Math.min(0.3, Number(strength) || 0.14));
       this.vJelly -= s * 16.0;
+      if (this.ahogeTex) {
+        this._pokeDir = -this._pokeDir;
+        this.vAhogeYaw += this._pokeDir * s * 950;
+        this.vAhogePitch -= s * 780;
+      }
       this.blushBoost = Math.min(0.75, this.blushBoost + s * 2.2);
       this.flapEnergy = Math.min(1.0, this.flapEnergy + 0.85);
       this.twinkleEnergy = Math.min(1.0, this.twinkleEnergy + 0.95);
@@ -2819,9 +3024,31 @@
       ];
     }
 
+    // Snapshot a single, open-eyed frame while the companion is behind its journal.
+    // Use the existing device and textures, restoring the live pose before compositing.
+    printPortrait() {
+      const r=currentRenderer(this);
+      if(!r||!this.tex||!this.canvas.isConnected||!this.canvas.width)return null;
+      const old={fx:this.fx,yaw:this.yaw,pitch:this.pitch,ex:this.ex,ey:this.ey,
+        lockYaw:this.lockYaw,backExtraYaw:this.backExtraYaw,jelly:this.jelly};
+      try{
+        Object.assign(this,{fx:this.computeFx([]),yaw:0,pitch:-1,ex:0,ey:0,lockYaw:0,backExtraYaw:0,jelly:0});
+        r.draw(this);
+        const sheet=document.createElement('canvas');
+        sheet.width=sheet.height=Math.min(this.canvas.width,640);
+        const c=sheet.getContext('2d');
+        c.drawImage(this.canvas,0,0,sheet.width,sheet.height);
+        return sheet.toDataURL('image/png');
+      }finally{
+        Object.assign(this,old);
+        r.draw(this);
+      }
+    }
+
     setSuspended(value) {
       if (!!this.suspended === !!value) return;
       this.suspended = !!value;
+      clearTimeout(this.breathTimer);
       this.scheduleBlink();
       const r = currentRenderer(this);
       if (this.suspended) r?.active.delete(this);
@@ -2852,6 +3079,8 @@
       this.fx = this.computeFx();
       this.lockYaw = this.headPose()[0];
       this.backExtraYaw = this.lockYaw;
+      this.ahogeYaw = this.lockYaw;
+      this.ahogePitch = this.headPose()[1];
       currentRenderer(this)?.draw(this);
     }
   }
@@ -2870,6 +3099,7 @@
     back: 'back',
     backExtra: 'back-extra',
     frontExtra: 'front-extra',
+    ahoge: 'ahoge',
     eyeStyle: 'eye-style',
     fallback: 'fallback',
     expression: 'expression',

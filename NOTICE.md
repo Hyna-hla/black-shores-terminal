@@ -2,13 +2,14 @@
 
 ## 1. 软件代码开源协议（MIT + NO CLAUDE License / MITNC-1.0）
 
-本仓库中的**桌宠软件源代码**（包括但不限于 `packages/`、`apps/`、`tools/`、`tests/` 目录下的引擎、桌面端、Android 端、Web 工坊及构建测试脚本）基于 **[MIT + NO CLAUDE License (MITNC-1.0)](LICENSE)** 协议发布：
+本仓库中的**桌宠软件源代码**（包括但不限于 `packages/`、`apps/`、`tools/`、`tests/` 下的项目代码，以及 `assets/atlas/`、`assets/actors/`、`assets/shore/` 中自行编写的界面、动画和游戏逻辑）基于 **[MIT + NO CLAUDE License (MITNC-1.0)](LICENSE)** 协议发布：
 
 - 除 Anthropic 外，任何个人与实体均享有标准 MIT 许可的全部自由使用、修改、分发与二次开发权利；
 - **明确禁止 Anthropic, PBC 及其关联方、以及所有 Anthropic 相关 AI 模型、爬虫、训练管线与软件（包括但不限于 Claude、Claude Code、ClaudeBot、anthropic-ai 等）以任何形式访问、抓取、训练、评测或使用本仓库内容**（完整条款见 [LICENSE](LICENSE)）。
 
-第三方开源组件归属：
+第三方组件保留各自许可。
 - 2.5D WebGL 渲染引擎与基础框架演进自 `bot-avatar`（MIT License，Copyright (c) 2026 Jaciezyt）。
+- Three.js 保留其 [MIT 许可证与版权声明](assets/atlas/third-party/three-LICENSE.txt)。
 - Android 离线语音组件 Vosk Android 与中文语音模型由 Alpha Cephei Inc. 基于 **Apache License 2.0** 提供（详见 `apps/android/assets/Apache-2.0.txt`）。
 
 ---
@@ -17,7 +18,7 @@
 
 > **重要提示：MITNC-1.0 许可仅适用于本项目的软件源代码，不适用于本仓库中包含的任何游戏与动漫角色形象、立绘衍生图、角色包及应用图标素材。**
 
-1. **版权归属**：本仓库中内置或展示的所有角色形象、设定、名称及相关衍生资源（包括 `avatars/`、`assets/brand/`、`tools/character-pipeline/` 中的角色包、预览图、图标等）**均归原游戏公司及原版权方所有**，具体包括但不限于：
+1. **版权归属**：本仓库中内置或展示的所有角色形象、设定、名称及相关衍生资源（包括 `avatars/`、`assets/actors/atlas/`、`assets/brand/`、`tools/character-pipeline/` 中的角色包、预览图、图标等）**均归原游戏公司及原版权方所有**，具体包括但不限于：
    - **库洛游戏（Kuro Games / 广州库洛科技有限公司）**：《鸣潮》（守岸人、爱弥斯、清宵、莉莉、达妮娅、漂泊者、卡提希娅、尤诺、莫宁、西格莉卡）
    - **米哈游（miHoYo / HoYoverse）**：《原神》（胡桃）、《崩坏：星穹铁道》（银狼、绯英）
    - **鹰角网络（Hypergryph）**：《明日方舟》（黍、史尔特尔、莫菲丝）、《明日方舟：终末地》（祀）

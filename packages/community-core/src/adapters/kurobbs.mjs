@@ -1,12 +1,12 @@
 import { sha256Hex } from '../crypto-pure.mjs';
 import { DEFAULT_STAMINA_RULES } from '../daily-note.mjs';
 import { assertAllowedHost } from '../security.mjs';
-import { ADAPTER_MODES, RUN_STATUS, formatLocalDate } from '../types.mjs';
+import { ADAPTER_MODES, RUN_STATUS, formatLocalDate, loginFailure } from '../types.mjs';
 
 const KUROBBS_ADAPTER_ID = 'kurobbs';
 const KUROBBS_ALLOWED_HOSTS = Object.freeze(['api.kurobbs.com', 'www.kurobbs.com']);
-const KUROBBS_LOGIN_URL = 'https://www.kurobbs.com/';
 const KUROBBS_CHECKIN_PORTAL_URL = 'https://www.kurobbs.com/mc/home/9';
+const KUROBBS_LOGIN_URL = KUROBBS_CHECKIN_PORTAL_URL;
 const KUROBBS_WUWA_GAME_ID = 3;
 const KUROBBS_DEFAULT_FORUM_ID = 9;
 const KUROBBS_DEFAULT_COMMUNITY_GAME_ID = 3;
@@ -97,6 +97,18 @@ function kurobbsExtractCredFields(raw) {
   return bag;
 }
 
+function kurobbsLoginToken(bag) {
+  const value = String(bag.auth_token || bag.token || bag.kuro_token || '').trim();
+  // Some web storage providers JSON-encode strings.
+  if (value.startsWith('"')) {
+    try {
+      const token = JSON.parse(value);
+      return typeof token === 'string' ? token.trim() : '';
+    } catch { return ''; }
+  }
+  return value;
+}
+
 function kurobbsReadCredentials(bridge, accountId, defaultSource = KUROBBS_DEFAULT_SOURCE) {
   if (typeof bridge?.vault?.get !== 'function') {
     return null;
@@ -106,7 +118,7 @@ function kurobbsReadCredentials(bridge, accountId, defaultSource = KUROBBS_DEFAU
     return null;
   }
   const bag = kurobbsExtractCredFields(raw);
-  const token = String(bag.token || bag.kuro_token || '').trim();
+  const token = kurobbsLoginToken(bag);
   if (!token) {
     return null;
   }
@@ -607,7 +619,7 @@ export function createKurobbsAdapter(opts = {}) {
     if (kurobbsIsAuthExpired(res, payload)) {
       return {
         errorResult: {
-          status: RUN_STATUS.NEEDS_LOGIN,
+          ...loginFailure('roles', res, payload),
           adapterId: KUROBBS_ADAPTER_ID,
           message: payload?.msg || payload?.message || 'KuroBBS session expired',
         },
@@ -668,7 +680,7 @@ export function createKurobbsAdapter(opts = {}) {
     const existingObj = existing && typeof existing === 'object' ? existing : {};
 
     const bag = kurobbsExtractCredFields(result);
-    const token = String(bag.token || bag.kuro_token || '').trim();
+    const token = kurobbsLoginToken(bag);
     const userId = String(bag.userId || bag.user_id || '').trim();
     const devCode = String(bag.devCode || bag.dev_code || '').trim();
     const source = String(bag.source || '').trim();
@@ -682,13 +694,13 @@ export function createKurobbsAdapter(opts = {}) {
       toSave.cookiesByHost = result.cookiesByHost;
     }
 
-    const merged = { ...existingObj, ...toSave };
-    if (Object.keys(toSave).length > 0 && typeof bridge?.vault?.set === 'function') {
-      bridge.vault.set(KUROBBS_ADAPTER_ID, account.accountId, merged);
+    // Only a complete new login may replace the saved identity. Do not mix
+    // alternate token names or user IDs from two different sessions.
+    if (token && typeof bridge?.vault?.set === 'function') {
+      bridge.vault.set(KUROBBS_ADAPTER_ID, account.accountId, toSave);
     }
 
-    const mergedBag = kurobbsExtractCredFields(merged);
-    if (!String(mergedBag.token || mergedBag.kuro_token || '').trim()) {
+    if (!token && !kurobbsLoginToken(kurobbsExtractCredFields(existingObj))) {
       return {
         status: RUN_STATUS.NEEDS_LOGIN,
         adapterId: KUROBBS_ADAPTER_ID,
@@ -708,7 +720,7 @@ export function createKurobbsAdapter(opts = {}) {
     const creds = kurobbsReadCredentials(bridge, account.accountId, defaultSource);
     if (!creds) {
       return {
-        status: RUN_STATUS.NEEDS_LOGIN,
+        ...loginFailure('local'),
         adapterId: KUROBBS_ADAPTER_ID,
         roles: [],
       };
@@ -737,7 +749,7 @@ export function createKurobbsAdapter(opts = {}) {
     const creds = kurobbsReadCredentials(bridge, account.accountId, defaultSource);
     if (!creds) {
       return {
-        status: RUN_STATUS.NEEDS_LOGIN,
+        ...loginFailure('local'),
         adapterId: KUROBBS_ADAPTER_ID,
         results: [],
       };
@@ -768,7 +780,8 @@ export function createKurobbsAdapter(opts = {}) {
         };
       }
       return {
-        status: RUN_STATUS.ALREADY_DONE,
+        status: RUN_STATUS.FAILED,
+        reason: 'NO_BOUND_ROLE',
         adapterId: KUROBBS_ADAPTER_ID,
         results: [],
       };
@@ -797,7 +810,7 @@ export function createKurobbsAdapter(opts = {}) {
       }
       if (kurobbsIsAuthExpired(res, payload)) {
         return {
-          status: RUN_STATUS.NEEDS_LOGIN,
+          ...loginFailure('game', res, payload),
           adapterId: KUROBBS_ADAPTER_ID,
           message: payload?.msg || payload?.message || 'KuroBBS session expired',
           results,
@@ -891,7 +904,7 @@ export function createKurobbsAdapter(opts = {}) {
       }
       if (kurobbsIsAuthExpired(res, payload)) {
         return {
-          status: RUN_STATUS.NEEDS_LOGIN,
+          ...loginFailure('forum', res, payload),
           adapterId: KUROBBS_ADAPTER_ID,
           message: payload?.msg || payload?.message || 'KuroBBS token expired',
           requestsUsed,

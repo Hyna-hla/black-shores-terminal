@@ -1,0 +1,204 @@
+  <div class="app">
+    <header class="mast">
+      <div class="brand">
+        <div><h1>黑海岸终端</h1><small>BLACK SHORES</small></div>
+      </div>
+      <nav aria-label="控制中心">
+        <button class="nav-item active" data-tab="map" data-icon="map">潮汐群岛</button>
+        <button class="nav-item" data-tab="garden" data-icon="garden">岛上菜圃</button>
+        <button class="nav-item" data-tab="shelf" data-icon="books">角色卡带</button>
+        <button class="nav-item" data-tab="trial" data-icon="trial">深潮远征</button>
+        <button class="nav-item" data-tab="model" data-icon="archive">共鸣档案</button>
+      </nav>
+      <div class="head-tools">
+        <button id="atlasMusic" data-icon="audio" aria-label="播放配乐"></button>
+        <button id="toCommunity" data-icon="calendar">便笺签到</button>
+        <button id="optionsBtn" data-icon="settings" title="控制中心设置">设置</button>
+        <button id="closeBtn" data-icon="close" aria-label="关闭控制中心" title="关闭 (Esc)"></button>
+      </div>
+    </header>
+    <div id="lightTable" hidden aria-hidden="true"><i></i><i></i></div>
+    <main class="main" data-page="map">
+      <div class="content">
+        <section class="tab active" id="tab-map" aria-label="潮汐群岛">
+          <div id="sea" tabindex="0" role="group" aria-label="拖动旋转海图，滚轮缩放，双击复位"></div>
+          <div id="pins"></div>
+          <aside class="atlas-key">
+            <div class="atlas-id"><b>BS</b> / 01 &nbsp; FIELD NOTES</div>
+            <h2>潮汐群岛</h2>
+            <i lang="en">Tidal Atlas</i>
+            <div id="islandList" role="group" aria-label="选取岛屿"></div>
+            <button id="zoomHall" data-icon="guide"></button>
+            <div class="team">
+              <div>驻岛角色 <span id="teamSize"></span></div>
+              <div id="teamLine"></div>
+            </div>
+            <button id="visit" class="signal" data-icon="archive">查看档案</button>
+          </aside>
+          <div id="chartTools">
+            <button data-arcade data-icon="trial">游乐场</button>
+            <button id="north" data-icon="reset" title="回正 (Home)">回正</button>
+            <button id="aerial" data-icon="orbit" aria-pressed="false" title="切换视角 (O)">俯视</button>
+            <button id="profile" data-icon="layers" title="剖面 (V)">地形剖面</button>
+          </div>
+          <div id="waterline" hidden>
+            <div class="sample-head"><span>剖面采样</span><output id="sampleValue" for="sample"></output></div>
+            <svg viewBox="0 0 400 74" preserveAspectRatio="none" aria-hidden="true"><path id="sampleFill"/><path id="sampleTrace"/></svg>
+            <label for="sample">北</label><input id="sample" type="range" min="5" max="95" value="62" /><label for="sample">南</label>
+          </div>
+          <div id="mapNote"><span id="holding"></span><span id="mapTip">拖动旋转　/　滚轮缩放　/　再点岛标靠近</span></div>
+          <button id="saveScan" data-icon="save" hidden>保存剖面</button>
+        </section>
+        <section class="tab" id="tab-garden" aria-label="岛上菜圃">
+          <aside class="seed-paper">
+            <div class="atlas-id"><b>BS</b> / 02 &nbsp; SEED BANK</div>
+            <h2>岛上菜圃</h2>
+            <div id="gardenPet">
+              <div class="portrait"><img id="gardenFace" alt="" hidden><span id="tasteMark" data-icon="heart" hidden></span></div>
+              <div class="pet-copy">
+                <strong id="gardenName">主宠</strong>
+                <span id="tasteLog"></span>
+                <span id="tasteReply" role="status"></span>
+              </div>
+            </div>
+            <div id="seeds" role="group" aria-label="种子和库存"></div>
+            <button id="feedCrop" class="signal" data-icon="snack" disabled><span>喂给主宠</span></button>
+          </aside>
+          <div id="terrace">
+            <div id="gardenSites" role="group" aria-label="切换驻岛"></div>
+            <div id="beds" role="group" aria-label="六块菜地"></div>
+            <div class="field-tools">
+              <div id="gardenStatus"></div>
+              <div id="gardenBatch" role="group" aria-label="批量照料本岛菜地">
+                <button data-batch="plant" data-icon="garden" disabled>播种<b></b></button>
+                <button data-batch="water" data-icon="water" disabled>浇水<b></b></button>
+                <button data-batch="harvest" data-icon="basket" disabled>收获<b></b></button>
+              </div>
+            </div>
+          </div>
+        </section>
+        <section class="tab" id="tab-shelf" aria-label="角色选择">
+          <header class="library-head">
+            <div class="library-title"><h2>角色卡带</h2><small>BLACK SHORES &nbsp; / &nbsp; RESONANCE TAPES</small></div>
+            <div class="shelf-tools">
+              <label class="collection" data-icon="folder">
+                <select id="collection" aria-label="筛选角色">
+                  <option value="all">全部角色</option><option value="0">听潮屿</option>
+                  <option value="1">云帆岬</option><option value="2">星簇礁</option><option value="custom">自定义</option>
+                </select>
+              </label>
+              <span id="volumes"></span>
+              <label class="lookup" data-icon="search"><input id="findRole" type="search" aria-label="搜索角色" placeholder="搜索角色" /></label>
+              <button id="gridMode" aria-label="切换卡带网格" title="切换卡带网格" aria-pressed="false" data-icon="grid"></button>
+            </div>
+          </header>
+          <div class="library-rule">COLLECTION &nbsp; / &nbsp; <span id="collectionID"></span><span id="deckHint">按住抽出　·　拖入读带器自动装载</span></div>
+          <div id="bookcase" role="group" aria-label="方向键选择角色。按住卡带抽出，拖入读带器自动装载。也可以使用下方按钮。"></div>
+          <div class="shelf-foot">
+            <div class="index-track" id="indexTrack">
+              <div aria-hidden="true"><i id="bookFill"></i><b id="bookMarker"></b></div>
+              <input type="range" min="1" max="1" step="1" value="1" id="bookSeek" aria-label="滑动预览角色" />
+            </div>
+            <div class="volume-info"><h3 id="bookName"></h3><div id="bookLocation"></div></div>
+            <div class="book-controls">
+              <button id="ejectVolume" aria-pressed="false">取出卡带</button>
+              <button id="bookBack" data-icon="prev" aria-label="上一盘"></button>
+              <output id="bookPosition"></output>
+              <button id="bookNext" data-icon="next" aria-label="下一盘"></button>
+            </div>
+            <button id="readVolume" data-icon="archive">查看档案</button><button id="useVolume"></button>
+          </div>
+        </section>
+        <section class="tab" id="tab-trial" aria-label="深潮远征"></section>
+        <section class="tab" id="tab-model" aria-label="共鸣档案">
+          <div class="model-desk">
+            <h2 class="chapter" data-icon="archive">共鸣档案</h2>
+            <div class="model-touch" id="modelTouch" role="group" tabindex="0" aria-label="拖动或使用方向键转动模型，双击回正">
+              <svg class="inspection-scale" viewBox="0 0 500 500" aria-hidden="true">
+                <path d="M250 -70V570M-130 250H630" stroke-dasharray="1 6" opacity=".6"/>
+                <circle cx="250" cy="250" r="207" stroke-dasharray="1 4" opacity=".5"/>
+                <circle cx="250" cy="250" r="224" opacity=".24"/>
+                <path id="outerMarks" opacity=".7"/>
+                <circle cx="250" cy="250" r="238" stroke-width="2" stroke-dasharray="65 237 130 152 81 850" stroke="#ffdf9e"/>
+              </svg>
+              <div id="assembly"></div>
+              <div id="fileIndex"></div>
+            </div>
+            <div class="model-help" data-icon="orbit">拖动转头　·　双击回正</div>
+          </div>
+          <div class="record">
+            <div class="record-copy">
+              <div id="modelLatin"></div>
+              <small id="modelCode"></small>
+              <div class="record-line"><h3 id="modelName"></h3><button id="modelToMap"></button></div>
+              <div class="file-notes">
+                <p id="modelGreeting"></p>
+                <div><b>驻岛地点</b><span id="modelHall"></span></div>
+                <div><b>角色性格</b><span id="modelTraits"></span></div>
+              </div>
+              <div class="record-actions">
+                <button id="openArt" class="signal" data-icon="star">角色图版</button>
+                <button id="modelApply"></button>
+              </div>
+              <div class="inspect-control">
+                <button id="modelReset" data-icon="reset" title="回到正面">回正</button>
+                <label for="headAngle">转角</label>
+                <input id="headAngle" type="range" min="-30" max="30" value="0" />
+                <output for="headAngle" id="angleValue">0°</output>
+              </div>
+            </div>
+            <div id="modelThumbnails" role="group" aria-label="选择档案"></div>
+          </div>
+        </section>
+        <section class="tab" id="tab-archive" aria-label="角色图版">
+          <div class="poster" id="poster">
+            <svg class="land" viewBox="0 0 1000 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+              <defs>
+                <pattern id="registry" width="64" height="64" patternUnits="userSpaceOnUse">
+                  <path d="M29 32h6M32 29v6" stroke="#8495a3" stroke-width=".65"/>
+                </pattern>
+              </defs>
+              <g id="terrain" fill="none" stroke="#798fa1" stroke-width=".7"></g>
+              <path d="M0 0H1000V500H0z" fill="url(#registry)"/>
+            </svg>
+            <div class="bio">
+              <div class="file-line"><span>RESONATOR</span><b id="archiveCode"></b></div>
+              <div aria-live="polite" class="identity">
+                <div id="latinName" lang="en"></div>
+                <h2 id="displayName"></h2>
+              </div>
+              <div class="trace" aria-hidden="true">
+                <svg viewBox="0 0 240 24"><path d="M0 12h30l2-3 2 6 2-4 2 1h12l3-5 2 9 3-12 3 16 2-8 3 2 3-4 2 2h15l2-3 2 8 3-16 3 22 3-17 3 8 3-3 2 1h133"/></svg>
+              </div>
+              <p id="greeting"></p>
+              <div class="bio-actions">
+                <button class="signal" id="applyRole"></button>
+                <button class="guide" id="guideBtn" data-icon="guide" aria-pressed="false">构造线</button>
+              </div>
+            </div>
+            <div class="plate" id="plate" aria-hidden="true">
+              <div class="serial" id="plateNo"></div>
+              <div class="press" id="printBack"></div>
+              <div class="sprite" id="sprite"><span data-icon="star"></span><img id="portrait" alt="" draggable="false" hidden /></div>
+              <div class="press" id="printFront"></div>
+              <div class="sticker"><i></i><b id="stampId"></b></div>
+            </div>
+            <div class="folio">
+              <button id="prevRole" data-icon="prev" aria-label="上一位" title="上一位 (←)"></button>
+              <span id="folioNow"></span><i></i><span id="folioTotal"></span>
+              <button id="nextRole" data-icon="next" aria-label="下一位" title="下一位 (→)"></button>
+            </div>
+          </div>
+          <div class="roster" id="roster" role="group" aria-label="浏览角色"></div>
+        </section>
+      </div>
+    </main>
+    <footer>
+      <span id="portableBadge"></span>
+      <span id="versionText"></span>
+      <div class="ruler" aria-hidden="true"></div>
+      <span id="currentPet"></span>
+      <i aria-hidden="true"></i>
+    </footer>
+  </div>
+  <div class="toast" id="toast" role="status"></div>

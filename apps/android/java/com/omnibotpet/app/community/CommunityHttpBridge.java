@@ -38,7 +38,10 @@ public final class CommunityHttpBridge {
             "bbs-api.miyoushe.com",
             "passport-api.mihoyo.com",
             "act.mihoyo.com",
-            "www.miyoushe.com"
+            "www.miyoushe.com",
+            "user.mihoyo.com",
+            "account.mihoyo.com",
+            "bbs.mihoyo.com"
         )));
         map.put("kurobbs", Collections.unmodifiableList(Arrays.asList(
             "api.kurobbs.com",
@@ -50,14 +53,11 @@ public final class CommunityHttpBridge {
             "www.skland.com"
         )));
         map.put("nte", Collections.unmodifiableList(Arrays.asList(
-            "nte.wanmei.com",
-            "www.taptap.cn",
-            "bbs.wanmei.com"
-        )));
-        map.put("silver-palace", Collections.unmodifiableList(Arrays.asList(
-            "www.silverpalace.cn",
-            "silverpalace.cn",
-            "www.taptap.cn"
+            "bbs-api.tajiduo.com",
+            "www.tajiduo.com",
+            "tajiduo.com",
+            "yh.wanmei.com",
+            "user.laohu.com"
         )));
         return Collections.unmodifiableMap(map);
     }
@@ -226,7 +226,7 @@ public final class CommunityHttpBridge {
         if (scheme == null || !"https".equalsIgnoreCase(scheme)) {
             return false;
         }
-        if (uri.getRawUserInfo() != null) {
+        if (uri.getRawUserInfo() != null || (uri.getPort() != -1 && uri.getPort() != 443)) {
             return false;
         }
         String host = uri.getHost();

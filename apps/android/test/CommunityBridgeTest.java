@@ -92,8 +92,22 @@ public final class CommunityBridgeTest {
         testMiniJsonEscapesLineSeparators();
         testCredentialVaultAesGcmIsolationAndTraversal();
         testAuthSessionFlowCookieHygiene();
+        testLoginEvidence();
+        testPersistSessionMergesAndPreservesLocalStorage();
+        testPersistSessionPreservesTopLevelVaultFields();
         testPetUrlGuardBlocksNetwork();
         System.out.println("Community bridge checks passed: " + checks);
+    }
+
+    private static void testLoginEvidence() {
+        List<List<String>> rules = Arrays.asList(Collections.singletonList("SK_OAUTH_CRED_KEY"), Arrays.asList("cred", "token"));
+        Map<String, String> cookies = Collections.singletonMap("www.skland.com", "visitor=1; token=abc; SK_OAUTH_CRED_KEY=null");
+        ok(!AuthSessionFlow.hasLoginCredentials(rules, cookies, Collections.singletonMap("platform", "3")),
+            "visitor data or incomplete login fields cannot finish login");
+        ok(AuthSessionFlow.hasLoginCredentials(rules, cookies, Collections.singletonMap("cred", "test")),
+            "cookie and local storage can together form a valid login");
+        ok(AuthSessionFlow.hasLoginCredentials(rules, Collections.emptyMap(), Collections.singletonMap("SK_OAUTH_CRED_KEY", "test")),
+            "OAuth login does not require a cookie");
     }
 
     private static void testAllowlistAndRedirectValidation() {
@@ -328,12 +342,12 @@ public final class CommunityBridgeTest {
         Path tmp = Files.createTempDirectory("omni-cross-host-vault-");
         try {
             CredentialVault vault = new CredentialVault(tmp.toFile(), newAes256Key());
-            List<String> nteHosts = Arrays.asList("nte.wanmei.com", "www.taptap.cn");
+            List<String> nteHosts = Arrays.asList("bbs-api.tajiduo.com", "www.tajiduo.com", "yh.wanmei.com");
             RecordingCookieOps cookies = new RecordingCookieOps();
             AuthSessionFlow flow = new AuthSessionFlow("nte", "acc-nte", nteHosts, cookies, vault);
-            flow.beginSession("https://nte.wanmei.com/");
-            cookies.cookiesByOrigin.put("https://nte.wanmei.com/", "wanmei_sid=WM_SECRET");
-            cookies.cookiesByOrigin.put("https://www.taptap.cn/", "tap_sid=TAP_SECRET");
+            flow.beginSession("https://www.tajiduo.com/");
+            cookies.cookiesByOrigin.put("https://www.tajiduo.com/", "tjd_sid=TJD_SECRET");
+            cookies.cookiesByOrigin.put("https://yh.wanmei.com/", "wm_sid=WM_SECRET");
             ok(flow.completeAndExtract(), "nte auth extraction must persist cookiesByHost");
 
             String stored = vault.get("nte", "acc-nte");
@@ -342,42 +356,42 @@ public final class CommunityBridgeTest {
 
             // Direct request to host with no entry in cookiesByHost must NOT fall back to merged cookie
             vault.set("nte", "acc-mixed",
-                "{\"cookiesByHost\":{\"nte.wanmei.com\":\"wanmei_sid=WM_ONLY\"},\"cookie\":\"wanmei_sid=WM_ONLY; tap_sid=SHOULD_NOT_LEAK\",\"authorization\":\"Bearer NTE_TOK\"}");
+                "{\"cookiesByHost\":{\"www.tajiduo.com\":\"tjd_sid=TJD_ONLY\"},\"cookie\":\"tjd_sid=TJD_ONLY; wm_sid=SHOULD_NOT_LEAK\",\"authorization\":\"Bearer TJD_TOK\"}");
 
             List<CommunityHttpBridge.TransportRequest> seenDirect = new ArrayList<>();
             CommunityHttpBridge directBridge = new CommunityHttpBridge(vault, req -> {
                 seenDirect.add(req);
                 return new CommunityHttpBridge.TransportResponse(200, Collections.emptyMap(), "ok", req.url);
             });
-            directBridge.request("nte", "https://www.taptap.cn/home", "GET", null, null, "acc-mixed");
+            directBridge.request("nte", "https://yh.wanmei.com/home", "GET", null, null, "acc-mixed");
             ok(seenDirect.size() == 1 && !seenDirect.get(0).headers.containsKey("Cookie"),
                 "cookiesByHost missing target host must NOT fall back to merged flat cookie");
 
-            // Redirect nte.wanmei.com -> www.taptap.cn must strip Authorization and wanmei Cookie,
-            // and inject ONLY www.taptap.cn's cookiesByHost entry.
+            // Redirect www.tajiduo.com -> yh.wanmei.com must strip Authorization and tajiduo Cookie,
+            // and inject ONLY yh.wanmei.com's cookiesByHost entry.
             vault.set("nte", "acc-redir",
-                "{\"cookiesByHost\":{\"nte.wanmei.com\":\"wanmei_sid=WM_SECRET\",\"www.taptap.cn\":\"tap_sid=TAP_SECRET\"},\"authorization\":\"Bearer WM_BEARER\"}");
+                "{\"cookiesByHost\":{\"www.tajiduo.com\":\"tjd_sid=TJD_SECRET\",\"yh.wanmei.com\":\"wm_sid=WM_SECRET\"},\"authorization\":\"Bearer TJD_BEARER\"}");
             List<CommunityHttpBridge.TransportRequest> seenRedir = new ArrayList<>();
             CommunityHttpBridge redirBridge = new CommunityHttpBridge(vault, req -> {
                 seenRedir.add(req);
                 if (seenRedir.size() == 1) {
                     return new CommunityHttpBridge.TransportResponse(
                         302,
-                        Collections.singletonMap("Location", "https://www.taptap.cn/after-login"),
+                        Collections.singletonMap("Location", "https://yh.wanmei.com/after-login"),
                         "",
                         req.url
                     );
                 }
                 return new CommunityHttpBridge.TransportResponse(200, Collections.emptyMap(), "ok", req.url);
             });
-            redirBridge.request("nte", "https://nte.wanmei.com/start", "GET", null, null, "acc-redir");
+            redirBridge.request("nte", "https://www.tajiduo.com/start", "GET", null, null, "acc-redir");
             ok(seenRedir.size() == 2, "allowlisted cross-host redirect must execute 2 hops");
-            ok("wanmei_sid=WM_SECRET".equals(seenRedir.get(0).headers.get("Cookie")),
-                "first hop must receive nte.wanmei.com cookie");
-            ok("Bearer WM_BEARER".equals(seenRedir.get(0).headers.get("Authorization")),
+            ok("tjd_sid=TJD_SECRET".equals(seenRedir.get(0).headers.get("Cookie")),
+                "first hop must receive www.tajiduo.com cookie");
+            ok("Bearer TJD_BEARER".equals(seenRedir.get(0).headers.get("Authorization")),
                 "first hop must receive Authorization header");
-            ok("tap_sid=TAP_SECRET".equals(seenRedir.get(1).headers.get("Cookie")),
-                "second hop must receive ONLY www.taptap.cn cookie");
+            ok("wm_sid=WM_SECRET".equals(seenRedir.get(1).headers.get("Cookie")),
+                "second hop must receive ONLY yh.wanmei.com cookie");
             ok(!seenRedir.get(1).headers.containsKey("Authorization"),
                 "cross-host redirect must strip Authorization header");
 
@@ -388,14 +402,14 @@ public final class CommunityBridgeTest {
                 if (seenNoCookieHost.size() == 1) {
                     return new CommunityHttpBridge.TransportResponse(
                         302,
-                        Collections.singletonMap("Location", "https://bbs.wanmei.com/forum"),
+                        Collections.singletonMap("Location", "https://bbs-api.tajiduo.com/apihub/api/signin"),
                         "",
                         req.url
                     );
                 }
                 return new CommunityHttpBridge.TransportResponse(200, Collections.emptyMap(), "ok", req.url);
             });
-            noCookieBridge.request("nte", "https://nte.wanmei.com/start", "GET", null, null, "acc-redir");
+            noCookieBridge.request("nte", "https://www.tajiduo.com/start", "GET", null, null, "acc-redir");
             ok(seenNoCookieHost.size() == 2
                 && !seenNoCookieHost.get(1).headers.containsKey("Cookie")
                 && !seenNoCookieHost.get(1).headers.containsKey("Authorization"),
@@ -410,14 +424,14 @@ public final class CommunityBridgeTest {
                 if (seenLegacy.size() == 1) {
                     return new CommunityHttpBridge.TransportResponse(
                         302,
-                        Collections.singletonMap("Location", "https://www.taptap.cn/next"),
+                        Collections.singletonMap("Location", "https://yh.wanmei.com/next"),
                         "",
                         req.url
                     );
                 }
                 return new CommunityHttpBridge.TransportResponse(200, Collections.emptyMap(), "ok", req.url);
             });
-            legacyBridge.request("nte", "https://nte.wanmei.com/start", "GET", null, null, "acc-legacy");
+            legacyBridge.request("nte", "https://www.tajiduo.com/start", "GET", null, null, "acc-legacy");
             ok("legacy_sid=LEG_ONLY".equals(seenLegacy.get(0).headers.get("Cookie")),
                 "legacy vault without cookiesByHost must still inject cookie on initial host");
             ok(!seenLegacy.get(1).headers.containsKey("Cookie")
@@ -503,6 +517,15 @@ public final class CommunityBridgeTest {
             cookies.cookiesByOrigin.put("https://www.miyoushe.com/", "account_id=1001; cookie_token=STALE_A");
 
             AuthSessionFlow flowA = new AuthSessionFlow("miyoushe", "acc-a", allowed, cookies, vault);
+            List<List<String>> miRules = Arrays.asList(Collections.singletonList("ltoken"),
+                Collections.singletonList("stoken_v2"));
+            ok(flowA.loginProblem(miRules, Collections.emptyMap(),
+                Collections.singletonMap("stoken_v2", "forum")).contains("缺少游戏签到授权"),
+                "forum-only login cannot replace a game login");
+            ok(flowA.loginProblem(miRules, Collections.emptyMap(),
+                Collections.singletonMap("ltoken", "\"null\"")) != null, "quoted placeholders do not authorize login");
+            ok(flowA.loginProblem(miRules, Collections.singletonMap("api-takumi.mihoyo.com", "ltoken=test"),
+                Collections.emptyMap()) == null, "game session may finish login");
             expectThrows(SecurityException.class,
                 () -> flowA.beginSession("https://evil.example.com/login"),
                 "auth flow must reject unlisted start URL");
@@ -542,6 +565,134 @@ public final class CommunityBridgeTest {
             ok(!vault.has("miyoushe", "acc-b"), "cancelled auth must not save partial cookies");
             ok(storedA.equals(vault.get("miyoushe", "acc-a")),
                 "cancelling Account B must never affect Account A vault entry");
+        } finally {
+            deleteRecursively(tmp.toFile());
+        }
+    }
+
+    private static void testPersistSessionMergesAndPreservesLocalStorage() throws Exception {
+        Path tmp = Files.createTempDirectory("omni-persist-merge-");
+        try {
+            CredentialVault vault = new CredentialVault(tmp.toFile(), newAes256Key());
+            List<String> allowed = Arrays.asList("bbs-api.tajiduo.com", "www.tajiduo.com", "yh.wanmei.com");
+            RecordingCookieOps cookies = new RecordingCookieOps();
+            AuthSessionFlow flow = new AuthSessionFlow("nte", "acc-merge", allowed, cookies, vault);
+
+            AuthSessionFlow kuro = new AuthSessionFlow("kurobbs", "switched",
+                Collections.singletonList("www.kurobbs.com"), cookies, vault);
+            kuro.persistSession(Collections.emptyMap(), Collections.singletonMap("auth_token", "first"), true);
+            kuro.persistSession(Collections.emptyMap(), Collections.singletonMap("token", "second"), true);
+            String switched = vault.get("kurobbs", "switched");
+            ok(switched.contains("second") && !switched.contains("first"),
+                "a fresh Kuro login must not inherit an old account's auth_token");
+
+            for (String id : Arrays.asList("miyoushe", "nte")) {
+                AuthSessionFlow freshFlow = new AuthSessionFlow(id, "switch",
+                    CommunityHttpBridge.getAllowedHosts(id), cookies, vault);
+                vault.set(id, "switch", "{\"token\":\"previous\",\"localStorage\":{\"stoken\":\"previous\"}}");
+                freshFlow.persistSession(Collections.emptyMap(), Collections.singletonMap("token", "current"), true);
+                String current = vault.get(id, "switch");
+                ok(current.contains("current") && !current.contains("previous"),
+                    "full login replaces the old record for " + id);
+            }
+
+            AuthSessionFlow sk = new AuthSessionFlow("skland", "acc-sk",
+                Collections.singletonList("www.skland.com"), cookies, vault);
+            ok(!sk.canResumeProfile("acc-sk"), "missing account cannot resume WebView");
+            vault.set("skland", "acc-sk", "{\"cred\":\"OLD\",\"token\":\"OLD\"}");
+            sk.persistSession(Collections.emptyMap(), Collections.singletonMap("SK_OAUTH_CRED_KEY", "new-login"), true);
+            String fresh = vault.get("skland", "acc-sk");
+            ok(fresh.contains("new-login") && !fresh.contains("OLD"), "new login replaces previous Skland session");
+            ok(sk.canResumeProfile("acc-sk") && !sk.canResumeProfile("another") && !kuro.canResumeProfile("switched"),
+                "only the same Skland account may resume the profile");
+
+            // Seed initial session with cookiesByHost + multiple localStorage tokens.
+            Map<String, String> initialCookies = new LinkedHashMap<>();
+            initialCookies.put("www.tajiduo.com", "tjd_sid=OLD_SID");
+            Map<String, String> initialStorage = new LinkedHashMap<>();
+            initialStorage.put("kuro_token", "KURO_KEEP");
+            initialStorage.put("TJD_TOKEN", "TJD_KEEP");
+            initialStorage.put("SK_OAUTH_CRED_KEY", "SK_KEEP");
+            ok(flow.persistSession(initialCookies, initialStorage), "initial persistSession must save");
+
+            // Empty update must return false without clobbering existing vault entry.
+            String beforeEmpty = vault.get("nte", "acc-merge");
+            ok(!flow.persistSession(Collections.emptyMap(), Collections.emptyMap()),
+                "empty persistSession must return false");
+            ok(beforeEmpty.equals(vault.get("nte", "acc-merge")),
+                "empty persistSession must never clobber existing vault");
+
+            // Partial re-auth merges new host cookie + new storage key while keeping prior entries.
+            Map<String, String> partialCookies = new LinkedHashMap<>();
+            partialCookies.put("yh.wanmei.com", "wm_sid=WM_KEEP");
+            Map<String, String> partialStorage = new LinkedHashMap<>();
+            partialStorage.put("refreshToken", "REF_NEW");
+            ok(flow.persistSession(partialCookies, partialStorage), "partial persistSession must merge");
+
+            // Simulate MODE_HUMAN_VERIFY: refreshed cookiesByHost with empty localStorage.
+            Map<String, String> refreshedCookies = new LinkedHashMap<>();
+            refreshedCookies.put("www.tajiduo.com", "tjd_sid=REFRESHED_SID");
+            ok(flow.persistSession(refreshedCookies, Collections.emptyMap()),
+                "human verify persistSession must save refreshed cookies");
+
+            String finalJson = vault.get("nte", "acc-merge");
+            ok(finalJson != null && !finalJson.contains("\"cookie\":"),
+                "merged session must strictly omit flat cookie field");
+            ok(finalJson.contains("REFRESHED_SID") && finalJson.contains("WM_KEEP"),
+                "merged cookiesByHost must update target host and preserve sibling hosts");
+            ok(finalJson.contains("KURO_KEEP")
+                && finalJson.contains("TJD_KEEP")
+                && finalJson.contains("SK_KEEP")
+                && finalJson.contains("REF_NEW"),
+                "human verify with empty localStorage must preserve all previously saved localStorage tokens");
+        } finally {
+            deleteRecursively(tmp.toFile());
+        }
+    }
+
+    private static void testPersistSessionPreservesTopLevelVaultFields() throws Exception {
+        Path tmp = Files.createTempDirectory("omni-persist-toplevel-");
+        try {
+            CredentialVault vault = new CredentialVault(tmp.toFile(), newAes256Key());
+            List<String> allowed = Arrays.asList("bbs-api.tajiduo.com", "www.tajiduo.com", "yh.wanmei.com");
+            RecordingCookieOps cookies = new RecordingCookieOps();
+            AuthSessionFlow flow = new AuthSessionFlow("nte", "acc-toplevel", allowed, cookies, vault);
+
+            // Seed existing vault entry containing JS-adapter top-level fields plus a legacy flat "cookie".
+            vault.set(
+                "nte",
+                "acc-toplevel",
+                "{\"cred\":\"CRED_KEEP\",\"token\":\"TOK_KEEP\",\"tjdToken\":\"TJD_TOP_KEEP\","
+                    + "\"refreshToken\":\"REF_TOP_KEEP\",\"authorization\":\"Bearer AUTH_KEEP\","
+                    + "\"cookie\":\"legacy=DROP_ME\",\"cookiesByHost\":{\"www.tajiduo.com\":\"tjd_sid=OLD\"},"
+                    + "\"localStorage\":{\"TJD_TOKEN\":\"LS_KEEP\"},\"capturedAt\":100}"
+            );
+
+            Map<String, String> refreshedCookies = new LinkedHashMap<>();
+            refreshedCookies.put("bbs-api.tajiduo.com", "tjd_sid=REFRESHED");
+            ok(flow.persistSession(refreshedCookies, Collections.emptyMap()),
+                "persistSession with refreshed cookies must succeed");
+
+            String updatedRaw = vault.get("nte", "acc-toplevel");
+            ok(updatedRaw != null && !updatedRaw.contains("\"cookie\":"),
+                "persistSession must strictly omit flat cookie field");
+            Object parsed = CommunityHttpBridge.MiniJson.parse(updatedRaw);
+            ok(parsed instanceof Map, "updated vault JSON must parse as an object");
+            Map<?, ?> updated = (Map<?, ?>) parsed;
+            ok("CRED_KEEP".equals(updated.get("cred")), "top-level cred must survive persistSession");
+            ok("TOK_KEEP".equals(updated.get("token")), "top-level token must survive persistSession");
+            ok("TJD_TOP_KEEP".equals(updated.get("tjdToken")), "top-level tjdToken must survive persistSession");
+            ok("REF_TOP_KEEP".equals(updated.get("refreshToken")), "top-level refreshToken must survive persistSession");
+            ok("Bearer AUTH_KEEP".equals(updated.get("authorization")), "top-level authorization must survive persistSession");
+            ok(!updated.containsKey("cookie"), "flat cookie key must never remain in updated vault map");
+            ok(updated.get("cookiesByHost") instanceof Map, "cookiesByHost must be preserved");
+            Map<?, ?> savedCookies = (Map<?, ?>) updated.get("cookiesByHost");
+            ok("tjd_sid=OLD".equals(savedCookies.get("www.tajiduo.com"))
+                && "tjd_sid=REFRESHED".equals(savedCookies.get("bbs-api.tajiduo.com")),
+                "cookiesByHost must retain sibling hosts and merge refreshed host");
+            ok(updated.get("localStorage") instanceof Map
+                && "LS_KEEP".equals(((Map<?, ?>) updated.get("localStorage")).get("TJD_TOKEN")),
+                "localStorage entries must survive persistSession with empty storage map");
         } finally {
             deleteRecursively(tmp.toFile());
         }

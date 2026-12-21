@@ -51,13 +51,8 @@ function extractNotesArray(result) {
   return [];
 }
 
-function combineStatuses(gameStatus, forumStatus) {
-  const statuses = forumStatus ? [gameStatus, forumStatus] : [gameStatus];
-  if (statuses.includes(RUN_STATUS.FAILED)) return RUN_STATUS.FAILED;
-  if (statuses.includes(RUN_STATUS.NEEDS_LOGIN)) return RUN_STATUS.NEEDS_LOGIN;
-  if (statuses.includes(RUN_STATUS.DEGRADED_WEBVIEW)) return RUN_STATUS.DEGRADED_WEBVIEW;
-  if (statuses.includes(RUN_STATUS.SUCCESS)) return RUN_STATUS.SUCCESS;
-  return RUN_STATUS.ALREADY_DONE;
+function isComplete(status) {
+  return status === RUN_STATUS.SUCCESS || status === RUN_STATUS.ALREADY_DONE;
 }
 
 export function createCommunityOrchestrator({
@@ -88,6 +83,8 @@ export function createCommunityOrchestrator({
     const resolvedUrl = verifyUrl ?? null;
     store.updateAccount(account.accountId, {
       lastStatus: RUN_STATUS.NEEDS_HUMAN_VERIFICATION,
+      lastForumStatus: forumTasks?.status ?? null,
+      authHint: null,
       humanVerifyUrl: resolvedUrl,
       lastRunAt: new Date(clock()).toISOString(),
     });
@@ -101,6 +98,65 @@ export function createCommunityOrchestrator({
       gameCheckin,
       forumTasks,
       notes: [],
+    };
+  }
+
+  // Validate through a read-only lookup. A check is not an attendance action.
+  async function confirmLogin(accountId, { fresh = true } = {}) {
+    const account = store.getAccount(accountId);
+    const adapter = registry.get(account?.adapterId);
+    if (!account || !adapter) return { completed: false, message: '账号已移除' };
+    const name = adapter.nameZh;
+    if (!fresh && account.lastStatus === RUN_STATUS.NEEDS_HUMAN_VERIFICATION) {
+      return { completed: false, message: `${name}需要安全验证，请点「手动验证」` };
+    }
+    const target = {
+      kurobbs: '鸣潮', skland: '明日方舟或终末地', miyoushe: '原神或星穹铁道', nte: '异环',
+    }[adapter.id] ?? '游戏';
+    let result;
+    try {
+      result = await adapter.inspectAccount(wrapBridgeForAdapter(bridge, adapter), { ...account, roles: [] });
+    } catch {
+      // Keep the encrypted login available for a later retry.
+    }
+    if (!store.getAccount(accountId)) return { completed: false, message: '账号已移除' };
+    const verified = result?.status === RUN_STATUS.SUCCESS && Array.isArray(result.roles);
+    const roleIds = roles => (roles ?? []).map(r =>
+      [r.gameId, r.serverId ?? r.region, r.roleId ?? r.uid].join('/')).sort().join('|');
+    // Older accounts might not have stored any roles. A first read-only
+    // lookup must not erase a real check-in made before the upgrade.
+    const firstLookup = !fresh && !account.roles?.length && account.loginState !== 'unbound';
+    const changed = verified && !firstLookup && roleIds(account.roles) !== roleIds(result.roles);
+    if (changed || (fresh && !verified)) store.clearAccountProgress(accountId);
+    const reset = (fresh && !verified) || changed || !isComplete(account.lastStatus);
+    const patch = {
+      ...(verified ? { roles: result.roles } : fresh ? { roles: [] } : {}),
+      ...(reset ? { lastStatus: null, humanVerifyUrl: null } : {}),
+      ...(fresh || changed ? { lastForumStatus: null } : {}),
+      loginState: verified ? (result.roles.length ? 'verified' : 'unbound') : 'pending',
+      authHint: null,
+    };
+    if (result?.status === RUN_STATUS.NEEDS_LOGIN) {
+      const authHint = result.authHint ?? '游戏授权未通过';
+      store.updateAccount(accountId, { ...patch, lastStatus: result.status, authHint });
+      return { completed: false, message: `${name} · ${authHint}` };
+    }
+    if (result?.status === RUN_STATUS.NEEDS_HUMAN_VERIFICATION) {
+      store.updateAccount(accountId, { ...patch, lastStatus: result.status, lastForumStatus: null,
+        lastRunAt: new Date(clock()).toISOString(), humanVerifyUrl: result.humanVerifyUrl ?? adapter.loginUrl });
+      return { completed: false, message: `${name}需要安全验证，请点「手动验证」` };
+    }
+    store.updateAccount(accountId, patch);
+    if (!verified) {
+      return { completed: false, message: `${name}暂时无法读取角色，请稍后点「检查登录」` };
+    }
+    const roles = result.roles;
+    const label = roles.length === 1 ? roles[0].roleName || roles[0].nickname || '1 个角色' : `${roles.length} 个角色`;
+    return {
+      completed: true,
+      message: roles.length
+        ? `${name}已登录 · ${adapter.id === 'kurobbs' ? '鸣潮 ' : ''}${label}`
+        : `${name}已登录，未找到绑定的${target}角色`,
     };
   }
 
@@ -119,6 +175,12 @@ export function createCommunityOrchestrator({
       account.lastStatus === RUN_STATUS.NEEDS_HUMAN_VERIFICATION &&
       lastRunLocalDate === localDate
     ) {
+      const forumPaused = account.lastForumStatus === RUN_STATUS.NEEDS_HUMAN_VERIFICATION;
+      const paused = {
+        status: RUN_STATUS.NEEDS_HUMAN_VERIFICATION,
+        humanVerifyUrl: account.humanVerifyUrl ?? null,
+        skipped: true,
+      };
       return {
         accountId,
         adapterId: account.adapterId,
@@ -126,12 +188,8 @@ export function createCommunityOrchestrator({
         localDate,
         status: RUN_STATUS.NEEDS_HUMAN_VERIFICATION,
         humanVerifyUrl: account.humanVerifyUrl ?? null,
-        gameCheckin: {
-          status: RUN_STATUS.NEEDS_HUMAN_VERIFICATION,
-          humanVerifyUrl: account.humanVerifyUrl ?? null,
-          skipped: true,
-        },
-        forumTasks: null,
+        gameCheckin: forumPaused ? { status: RUN_STATUS.ALREADY_DONE, skipped: true } : paused,
+        forumTasks: forumPaused ? paused : null,
         notes: [],
       };
     }
@@ -183,6 +241,8 @@ export function createCommunityOrchestrator({
         gameCheckin = toDegradedResult(adapter, err);
         store.updateAccount(accountId, {
           lastStatus: RUN_STATUS.DEGRADED_WEBVIEW,
+          authHint: null,
+          lastForumStatus: null,
           lastRunAt: new Date(clock()).toISOString(),
         });
         return {
@@ -224,7 +284,10 @@ export function createCommunityOrchestrator({
     }
 
     let forumTasks = null;
-    if (includeForumTasks && account.enableForumTasks) {
+    const stopAfterLoginError = gameCheckin?.status === RUN_STATUS.NEEDS_LOGIN ||
+      gameCheckin?.reason === 'NO_BOUND_ROLE' ||
+      (adapter.id === 'skland' && gameCheckin?.status === RUN_STATUS.DEGRADED_WEBVIEW && !gameCheckin.partialSuccess);
+    if (isComplete(gameCheckin?.status) && includeForumTasks && account.enableForumTasks) {
       if (store.hasCompleted(forumDedupKey)) {
         forumTasks = { status: RUN_STATUS.ALREADY_DONE, skipped: true };
       } else {
@@ -265,7 +328,7 @@ export function createCommunityOrchestrator({
 
     let notes = [];
     let notesError = null;
-    if (refreshNotes && account.enableDailyNote) {
+    if (!stopAfterLoginError && refreshNotes && account.enableDailyNote) {
       try {
         const fetched = await adapter.fetchDailyNotes(guardedBridge, account, {
           localDate,
@@ -276,12 +339,15 @@ export function createCommunityOrchestrator({
       }
     }
 
-    const status = combineStatuses(
-      gameCheckin?.status ?? RUN_STATUS.FAILED,
-      forumTasks?.status ?? null,
-    );
+    // Forum authorization is independent of game attendance.
+    const status = gameCheckin?.status ?? RUN_STATUS.FAILED;
     store.updateAccount(accountId, {
       lastStatus: status,
+      lastForumStatus: forumTasks?.status ?? null,
+      authHint: gameCheckin?.authHint ?? forumTasks?.authHint ?? null,
+      ...(status === RUN_STATUS.NEEDS_LOGIN ? { loginState: 'pending' } : {}),
+      ...(gameCheckin?.reason === 'NO_BOUND_ROLE' ? { loginState: 'unbound', roles: [] } : {}),
+      ...(!gameCheckin?.skipped && isComplete(status) ? { loginState: 'verified' } : {}),
       humanVerifyUrl: null,
       lastRunAt: new Date(clock()).toISOString(),
     });
@@ -367,6 +433,7 @@ export function createCommunityOrchestrator({
       degraded === 0 &&
       failed === 0 &&
       needsLogin === 0 &&
+      accountResults.every(r => !r.forumTasks || isComplete(r.forumTasks.status)) &&
       succeeded + alreadyDone === totalAccounts;
 
     return {
@@ -468,6 +535,7 @@ export function createCommunityOrchestrator({
     const accounts = store.listAccounts();
 
     let uncheckedCount = 0;
+    let pendingForum = false;
     let needsHumanVerifyCount = 0;
 
     for (const account of accounts) {
@@ -482,9 +550,8 @@ export function createCommunityOrchestrator({
         store.hasCompleted(
           store.makeDedupKey(localDate, account.adapterId, account.accountId, FORUM_DEDUP_SCOPE),
         );
-      if (!(gameDone && forumDone)) {
-        uncheckedCount += 1;
-      }
+      if (!gameDone) uncheckedCount += 1;
+      if (!forumDone) pendingForum = true;
     }
 
     const nearCapGames = store
@@ -493,7 +560,7 @@ export function createCommunityOrchestrator({
       .filter((note) => note.isNearCap);
 
     const shouldCelebrate =
-      accounts.length > 0 && uncheckedCount === 0 && needsHumanVerifyCount === 0;
+      accounts.length > 0 && uncheckedCount === 0 && !pendingForum && needsHumanVerifyCount === 0;
 
     return {
       uncheckedCount,
@@ -504,6 +571,7 @@ export function createCommunityOrchestrator({
   }
 
   return {
+    confirmLogin,
     runAccount,
     runAll,
     resumeAfterHumanVerify,

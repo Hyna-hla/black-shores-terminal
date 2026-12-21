@@ -1,0 +1,197 @@
+#chartTools [data-arcade],#tab-trial .tryHead [data-arcade]{background:linear-gradient(127deg,#e8b96f,#ffefbf 53%,#ecb966);color:#152139;border-bottom:2px solid #b17b3f;font-weight:700}
+#tab-trial .tryHead [data-arcade]{padding:8px 13px;white-space:nowrap}
+#tab-trial [hidden]{display:none!important}
+#tab-trial #tryModes [data-do=fresh],#tab-trial #tryModes [data-do=exitBrawl]{color:#ffe4aa;border:1px solid #f0d8a661}
+#tryModes>span{align-self:center;color:#cddfeb}
+#kitGrid.fixedSlots{background:none;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(2,1fr);gap:8px;align-content:center;aspect-ratio:1.48;border:none;box-shadow:none;clip-path:none;padding:2px}
+#kitGrid.fixedSlots:before,#kitGrid.fixedSlots:after{display:none}
+#kitGrid .armSlot{position:relative;display:grid;grid-template-rows:1fr 25%;min-width:0;min-height:0;place-items:center;background:linear-gradient(155deg,#34547b82,#15264450);border-block:1px solid #adc4d62e}
+#kitGrid .armSlot span:not(.object){color:#b6cdde75;font-size:13px}
+#kitGrid .armSlot b{font:500 13px var(--sans);color:#cedbea}
+#kitGrid .armSlot button.spare{height:auto;width:88%;max-height:100%;aspect-ratio:1;pointer-events:auto}
+#tab-trial:not(.isBrawl) .piece.spare{cursor:pointer;touch-action:pan-x}
+#tab-trial .hasBody>.halo,#tab-trial .hasBody>img{display:none}
+.heroDisc canvas,.battler canvas{position:absolute;inset:0;display:none;pointer-events:none;height:100%;width:100%}
+.heroDisc.hasBody canvas,.battler.hasBody canvas{display:block}
+.battler.hasBody canvas{width:145%;height:145%;inset:-22.5%}
+#islePlay{--haze:#b4cadd;--ice:#93edeb;--mist:#92bbd642;--shine:#ffe1a2;--wash:#132841;--trim:1px solid var(--mist);--ser:"Source Han Serif SC","Noto Serif CJK SC",SimSun,serif;position:fixed;inset:0;z-index:86;background:radial-gradient(ellipse at 14% 25%,#1e3b55,transparent 58%),linear-gradient(153deg,#112940,#0b1628 75%);color:#eff8ff;isolation:isolate;font:clamp(14px,1.16vw,18px)/1.55 var(--sans);font-variant-numeric:tabular-nums;user-select:none;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;display:grid;grid-template-rows:auto 1fr auto}
+#islePlay[hidden],#islePlay [hidden]{display:none!important}
+#islePlay h2,#islePlay h3,#islePlay p{margin:0}
+#islePlay p{line-height:1.75;color:#daebf8}
+#islePlay small{font-size:clamp(12px,1vw,15px);color:var(--haze)}
+#islePlay button{touch-action:manipulation;cursor:pointer;padding:9px 17px;min-height:41px;font-size:1em;line-height:1.3;background:#87bee811;border:var(--trim);color:#e9f5fd;transition:background .14s}
+#islePlay button:hover:not(:disabled){background-color:#92d2ff2e}
+#islePlay button:active:not(:disabled){translate:0 1px}
+#islePlay button:focus-visible{outline:2px solid var(--ice);outline-offset:-2px}
+#islePlay button:disabled{opacity:.54;cursor:default}
+#islePlay button.arcPrimary{color:#222538;background:linear-gradient(115deg,#deb269,#fff1c7 47%,#efc780);min-width:8em;font-size:1.1em;letter-spacing:.09em;font-weight:700;min-height:47px;clip-path:polygon(0 9px,10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%)}
+#islePlay button.arcPrimary:hover{filter:brightness(1.09)}
+#islePlay[data-screen=run],#islePlay[data-screen=demo]{overflow:hidden}
+@media(max-width:800px) and (orientation:portrait){#islePlay .arcFoot{position:sticky;bottom:0;padding-block:10px;background:#0e2036;z-index:2}}
+#islePlay button.linkPlay,#islePlay button.arcBack{color:var(--shine);border:none;background:transparent;padding-inline:5px}
+#islePlay button.on,#islePlay button.breakNow{background:#9af3e6;color:#0c2f35;border-color:var(--ice)}
+#islePlay button.on:hover,#islePlay button.breakNow:hover{background:#c3fff7}
+#islePlay button.breakNow small{color:#195355}
+.arcLobby,.arcMatch{grid-row:1/-1;display:flex;flex-direction:column;width:100%;min-width:0;margin:auto;min-height:100%}
+.arcHead{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:clamp(7px,1.5vh,19px) 3.6vw;border-bottom:var(--trim);background:linear-gradient(0deg,#19314c66,#05162be6);white-space:nowrap}
+.arcHead h2{font:600 clamp(20px,2vw,30px)/1.2 var(--ser);letter-spacing:.12em}
+.arcLobby .arcHead h2{margin-right:auto}
+.arcLobby .arcHead .arcBack{order:3}
+.arcHead .arcNav,.arcMoves{display:flex;align-items:stretch;justify-content:center}
+#islePlay .arcNav button{padding:10px 1.35vw;color:var(--haze);background:none;border:0;border-bottom:2px solid transparent;font-weight:600}
+#islePlay .arcNav .here{color:var(--shine);border-color:#f8d584;background:linear-gradient(transparent,#ffd58617)}
+.arcColumns{max-width:1480px;display:grid;margin:auto;width:100%;grid-template-columns:minmax(0,1.33fr) minmax(354px,1fr);padding:clamp(16px,3.9vh,61px) 4.5vw;gap:4.1vw;align-items:center}
+.arcCast{min-width:0;isolation:isolate}
+.arcIllustration{height:clamp(222px,47vh,544px);position:relative;border-block:1px solid #f4cf8770;clip-path:polygon(0 0,96.5% 0,100% 5%,100% 100%,3.5% 100%,0 95%)}
+.arcLetter{position:absolute;inset:5% auto auto 4%;letter-spacing:.15em;color:var(--shine);font-size:.84em}
+.arcIllustration canvas,#arenaCanvas{display:block;width:100%;height:100%}
+.arcActors{display:flex;gap:6%;padding-top:2.1vh;text-align:left}
+.arcSlot{flex:1;min-width:0}
+.arcSlot label,.arcTitle,.arcFoot,.arcGear>div{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.arcSlot label{border-bottom:var(--trim);padding-bottom:5px}
+.arcSlot label b{font:600 14px var(--ser);color:#efcd8b}
+.arcSlot select{background:#10233aeb;color:white;border:none;min-width:0;width:100%;height:39px;font-weight:600;padding-inline:7px;border-radius:0;font-size:1.07em}
+#islePlay .arcSlot p{margin-top:8px;font-size:.9em}
+#islePlay .arcSlot button{min-height:30px;font-size:.94em;padding:3px 0}
+.arcRules{display:grid;gap:clamp(9px,2.05vh,28px)}
+.arcTag{color:var(--ice);letter-spacing:.15em;font-size:.86em}
+#islePlay h3{font:700 clamp(29px,3.2vw,52px)/1.1 var(--ser);letter-spacing:.09em}
+.armory{display:grid;grid-template-columns:minmax(119px,41%) auto;align-items:center;gap:1.5vw;margin:5px 0}
+.arcGrid{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:4px;aspect-ratio:1;width:100%;max-width:230px}
+#islePlay .arcGrid button{padding:0;touch-action:none;min-height:0;min-width:0;color:#9eb9cc}
+#islePlay .arcGrid .lit{background:#82f8ce12;color:#77dad0;border-color:#7accca80}
+#islePlay .arcGrid .unit{font:600 1.2em var(--ser);color:white;background:#283f60}
+#islePlay .arcGrid .unit.lit{background:linear-gradient(130deg,#34646e,#18475c);color:#bbfff2;border-color:#80eadb}
+#islePlay .arcGrid .item{color:var(--shine);border-color:#f3c87b;background:#e8c67b22}
+#islePlay .arcGrid .marked,#islePlay .arcGrid .drop{outline:2px solid var(--shine);outline-offset:-3px}
+.arcGear{display:grid;gap:8px;min-width:0}
+.arcGear>div{gap:4px}
+#islePlay .arcGear button{flex:1;padding:5px;white-space:nowrap;font-size:.93em}
+#islePlay .arcGear small{color:var(--ice)}
+#islePlay .arcGear small.dim{color:#ffa18d}
+.arcFoot{padding-top:2.1vh;border-top:var(--trim)}
+.brief{margin:2vh 0;padding:2vh 0;border-block:var(--trim);display:grid;gap:9px}
+.brief em{color:#ff9987;font-style:normal}.brief strong{color:var(--ice)}
+.arcMatch{margin:0;height:100%;min-height:0}
+.arcMeters{display:grid;grid-template-columns:1fr 1fr;gap:6vw;padding:1.2vh 5vw 1.8vh}
+.arcMeter b{float:right;font-weight:500}
+.arcMeter>i,.arcMeter i i{height:8px;display:block;background:#071321}
+.arcMeter>i{margin-top:5px;outline:1px solid #7190a5}
+.arcMeter i i{background:linear-gradient(90deg,#269caa,#89f0dc);transition:width .16s}
+#shellBar{background:linear-gradient(90deg,#b14845,#ffae70)}
+.arcWorld{flex:1;position:relative;min-height:0;overflow:hidden;isolation:isolate;background:#050e20}
+#arenaCanvas{position:absolute;inset:0;touch-action:none}
+.arcStats{padding:1.4vh 5vw;display:flex;justify-content:space-between;color:var(--shine)}
+#arcCue,.arcWarning{position:absolute;top:7%;left:50%;transform:translateX(-50%);font-size:clamp(15px,1.75vw,28px);text-shadow:0 2px 5px #020b18;color:var(--shine);white-space:nowrap;font-weight:600;pointer-events:none}
+.arcWarning{background:#70242be3;padding:6px 16px;border-inline:2px solid #ff907b;color:#fff5dd}
+.arcConsole{display:flex;justify-content:center;gap:2vw;padding:2.3vh 4vw;background:linear-gradient(#152742,#091627)}
+.tactic{display:flex;gap:7px;flex:1;max-width:457px}
+#islePlay .arcConsole button{flex:1;max-width:355px;min-height:52px}
+#islePlay .tactic button{color:var(--tint);border-top:2px solid var(--tint);padding-inline:4px}
+.tactic button small,.tactic button b{display:block}
+.tactic button small{margin-top:5px}
+#islePlay .tactic .finisher{border-color:#ffdb90;color:var(--shine)}
+#islePlay .tactic button.breakNow{color:#173847}
+#islePlay .arcSkip{display:none}
+#islePlay.cinema .arcWorld{position:absolute;inset:0;z-index:1;display:grid;place-items:center;background:#040a16}
+#islePlay.cinema #arenaCanvas,#showcase{position:relative;display:block;width:min(100vw,177.777vh);height:auto;aspect-ratio:16/9}
+#islePlay.cinema .arcSkip{display:block;position:absolute;right:4%;top:3%;background:#101c30aa;z-index:2}
+.cinema #arcCue,.cinema #arcWarning{display:none}
+#arcVeil{position:absolute;inset:0;display:grid;place-items:center;background:#061222cf;z-index:5;overflow:auto}
+.arcCard,.arcEnd,.arcMessage{margin:auto;display:grid;justify-items:center;text-align:center;gap:clamp(10px,2.3vh,23px);padding:17px}
+.arcCard{width:min(435px,95vw);background:linear-gradient(145deg,#193d59,#0d1f37);padding:4vh 4vw;border-block:1px solid #f8c98596}
+.arcCard button{width:100%}
+.arcCard .perk b{display:block;color:var(--shine);margin-bottom:5px}
+.arcCard .perk span{font-size:.9em}
+.arcEnd{grid-row:1/-1;color:var(--shine)}
+.arcEnd>div{display:flex;gap:10px}
+#bow{display:block;height:min(41vh,397px);width:min(90vw,695px)}
+.arcDemo{display:grid;place-items:center;min-height:0;overflow:hidden}
+#showcase{width:min(100vw,calc(177.777vh - 268px))}
+.arcMoves{gap:5px;padding:10px 0;align-items:center}
+#demoName{color:var(--shine)}
+@media(max-width:800px){
+ .arcLobby .arcHead{flex-wrap:wrap;gap:0}
+ .arcLobby .arcHead .arcBack{order:0}
+ .arcNav{width:100%;order:3}
+ #islePlay .arcNav button{flex:1;padding:6px 0;font-size:clamp(12px,3.56vw,15px)}
+ .arcColumns{grid-template-columns:100%;gap:16px;padding:14px 5vw 18px;max-width:560px}
+ .arcIllustration{height:clamp(156px,26vh,278px)}
+ .arcSlot select{height:34px;font-size:14px}
+ .arcActors{padding-top:10px;gap:4%}
+ .arcRules{gap:8px}
+ .arcTag{display:none}
+ #islePlay .arcTitle h3{font-size:24px}
+ #islePlay .arcRules p{line-height:1.45}
+ .arcFoot{padding-top:11px}.arcFoot small{max-width:54%}
+ .armory{gap:15px;margin:0}
+ .arcGear{gap:5px}
+ #islePlay .arcGear button{font-size:13px;min-height:35px;padding:3px}
+ .arcMeters{gap:4vw;font-size:13px}
+ .arcMeter b{display:block;float:none}
+ .arcHead{gap:5px}
+ .arcHead h2{font-size:18px}
+ #islePlay .arcHead button{padding:6px 7px;font-size:13px}
+ .arcConsole{padding:12px 2vw;gap:2vw}
+ .tactic{display:grid;gap:5px}
+ #islePlay .arcConsole button{padding:6px;font-size:14px}
+ #islePlay .arcMoves button{padding:7px 2vw}
+ #chartTools [data-arcade]{padding-inline:8px}
+}
+@media(max-width:420px){
+ #chartTools{right:2%;gap:3px}
+ #chartTools button{font-size:12px;padding-inline:7px}
+ #chartTools button .symbol{display:none}
+ #tab-trial .dust{min-width:0}
+ #tab-trial .tryHead [data-arcade]{padding-inline:6px;font-size:12px}
+ #tab-trial #tryModes span{font-size:11px}
+ .armory{gap:11px}
+ .arcRules{font-size:13px}
+}
+@media(max-height:515px) and (orientation:landscape){
+ #islePlay .arcHead{padding:3px 3vw}
+ #islePlay .arcHead button{min-height:32px}
+ .arcConsole{padding:5px 3vw}.tactic{display:flex}
+ #islePlay .arcConsole button{min-height:39px;padding:4px;font-size:12px}
+ #islePlay .tactic small{font-size:10px;margin-top:1px}
+ .arcMeters{padding:3px 4vw 8px}.arcMeter b{float:right}
+ .arcStats{padding:3px 5vw}
+ #showcase{width:min(100vw,calc(177.777vh - 188px))}
+}
+@media(max-width:650px) and (max-height:590px){
+ .app{grid-template-rows:82px minmax(0,1fr);grid-template-columns:minmax(0,1fr)}
+ .app .mast{display:grid;grid-template-columns:1fr auto;grid-template-rows:37px 40px}
+ .app .mast .head-tools{grid-column:2;grid-row:1}
+ .app .mast nav{grid-row:2;grid-column:1/-1;width:100%;min-width:0}
+ .app .mast nav .nav-item{font-size:11px}
+}
+@media(max-width:374px){
+ #tab-trial .summon{grid-template-columns:55px minmax(64px,1fr) minmax(118px,1.2fr);gap:5px}
+ .summon .heroDisc{width:55px}
+ #tryStats strong{font-size:13px}
+ #tryName{font-size:15px}
+ .app #tab-trial .tryHead h2{font-size:18px}
+ .tryBar .encounter{min-width:0}
+ .tryBar .encounter span{font-size:9px}
+ .tryBar .encounter b{font-size:12px}
+ .tryBar .launch{letter-spacing:0!important;min-width:72px;width:auto}
+ .tryBar .switch{width:19px}
+ .fightTop{font-size:15px}
+ .arcMeter b{font-size:11px}
+}
+
+@media(max-height:515px) and (min-width:720px){
+ #islePlay .arcLobby .arcHead{flex-wrap:nowrap;gap:8px;padding-block:3px}
+ .arcLobby .arcHead .arcBack{order:3}
+ #islePlay .arcNav{order:1;width:auto;gap:4px}
+ #islePlay .arcNav button{font-size:13px;min-width:72px}
+ .arcColumns{padding:8px 3vw;gap:2.8vw;grid-template-columns:1fr 1fr;max-width:1050px}
+ .arcIllustration{height:49vh}.arcActors{padding-top:5px}.arcSlot select{height:29px}
+ .arcTag{display:none}#islePlay .arcRules h3{font-size:23px}
+ #islePlay .arcSlot p,#islePlay .arcRules p{margin:0;line-height:1.5}
+ #islePlay .arcSlot label{padding:2px}
+ .arcRules{gap:5px;font-size:13px}.arcFoot{padding-top:6px}
+ .armory{grid-template-columns:min(33vh,38%) auto;margin:0}
+ #islePlay .arcGear button,#islePlay .arcRules button{min-height:32px;padding-block:4px}
+ #islePlay .arcRules .arcGrid button{min-height:0}
+}

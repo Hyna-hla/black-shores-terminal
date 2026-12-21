@@ -2,6 +2,11 @@ package com.omnibotpet.app.community;
 
 import android.content.Context;
 import android.content.Intent;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.ResultReceiver;
 import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
 import android.webkit.JavascriptInterface;
@@ -13,12 +18,12 @@ import org.json.JSONObject;
 import java.io.File;
 import java.security.Key;
 import java.security.KeyStore;
-import java.util.Collections;
-import java.util.LinkedHashMap;
+import com.omnibotpet.app.MainActivity;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 
 import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
@@ -34,17 +39,6 @@ import javax.crypto.SecretKey;
 public final class CommunityEngineHost {
     private static final String VAULT_DIR_NAME = "community_vault";
     private static final Object KEY_LOCK = new Object();
-    private static final Map<String, String> DEFAULT_LOGIN_URLS = createDefaultLoginUrls();
-
-    private static Map<String, String> createDefaultLoginUrls() {
-        Map<String, String> map = new LinkedHashMap<>();
-        map.put("miyoushe", "https://www.miyoushe.com/");
-        map.put("kurobbs", "https://www.kurobbs.com/");
-        map.put("skland", "https://www.skland.com/");
-        map.put("nte", "https://nte.wanmei.com/");
-        map.put("silver-palace", "https://www.silverpalace.cn/");
-        return Collections.unmodifiableMap(map);
-    }
 
     private final Context appContext;
     private volatile WebView webView;
@@ -121,6 +115,7 @@ public final class CommunityEngineHost {
             }
             JSONObject info = new JSONObject();
             info.put("platform", "android");
+            info.put("sharedLoginStorage", Build.VERSION.SDK_INT < 28);
             info.put("bridgeName", "OmniCommunityBridge");
             info.put("vaultBackend", "AndroidKeyStore-AES-256-GCM");
             info.put("maxRedirectHops", CommunityHttpBridge.MAX_REDIRECT_HOPS);
@@ -151,6 +146,20 @@ public final class CommunityEngineHost {
         }
     }
 
+    /**
+     * Reads decrypted vault JSON strictly for in-process community-core adapters attached to
+     * MainActivity's LocalOnlyWebViewClient WebView (never attached to FloatingPetService overlay).
+     */
+    @JavascriptInterface
+    public String vaultReadSecret(String adapterId, String accountId) {
+        try {
+            String raw = requireVault().get(adapterId, accountId);
+            return raw != null ? raw : "";
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
     @JavascriptInterface
     public boolean vaultSet(String adapterId, String accountId, String secretJson) {
         try {
@@ -172,15 +181,25 @@ public final class CommunityEngineHost {
 
     @JavascriptInterface
     public void httpRequest(String requestId, String reqJson) {
-        executor.execute(() -> {
-            String responseJson;
-            try {
-                responseJson = requireHttpBridge().requestJson(reqJson);
-            } catch (Exception e) {
-                responseJson = "{\"ok\":false,\"status\":0,\"code\":\"KEYSTORE_UNAVAILABLE\",\"error\":\"Keystore unavailable\",\"headers\":{},\"text\":\"\",\"url\":\"\"}";
-            }
-            dispatchCallback(requestId, responseJson);
-        });
+        if (requestId == null || requestId.isEmpty()) {
+            return;
+        }
+        try {
+            executor.execute(() -> {
+                String responseJson;
+                try {
+                    responseJson = requireHttpBridge().requestJson(reqJson);
+                } catch (Exception e) {
+                    responseJson = "{\"ok\":false,\"status\":0,\"code\":\"KEYSTORE_UNAVAILABLE\",\"error\":\"Keystore unavailable\",\"headers\":{},\"text\":\"\",\"url\":\"\"}";
+                }
+                dispatchCallback(requestId, responseJson);
+            });
+        } catch (RejectedExecutionException e) {
+            dispatchCallback(
+                requestId,
+                "{\"ok\":false,\"status\":0,\"code\":\"HOST_SHUTDOWN\",\"error\":\"Bridge is shut down\",\"headers\":{},\"text\":\"\",\"url\":\"\"}"
+            );
+        }
     }
 
     @JavascriptInterface
@@ -198,6 +217,7 @@ public final class CommunityEngineHost {
         String accountId;
         String startUrl;
         String successRegex;
+        boolean forceLogin;
         try {
             JSONObject opts = new JSONObject(optsJson != null ? optsJson : "{}");
             adapterId = CredentialVault.validateId(opts.optString("adapterId", ""), "adapterId");
@@ -208,12 +228,16 @@ public final class CommunityEngineHost {
                 return;
             }
             String requestedUrl = opts.optString("url", "").trim();
-            startUrl = requestedUrl.isEmpty() ? DEFAULT_LOGIN_URLS.get(adapterId) : requestedUrl;
+            startUrl = requestedUrl.isEmpty()
+                ? new JSONObject(MainActivity.readAssetText(appContext, "vendor/login-rules.json"))
+                    .getJSONObject(adapterId).getString("loginUrl")
+                : requestedUrl;
             if (!CommunityHttpBridge.isAllowedUrl(allowedHosts, startUrl)) {
                 dispatchAuthError(requestId, mode, adapterId, accountId, "HOST_NOT_ALLOWED", "Start URL is not allowlisted");
                 return;
             }
             successRegex = opts.optString("successRegex", "").trim();
+            forceLogin = CommunityAuthActivity.MODE_AUTH.equals(mode) && opts.optBoolean("forceLogin", false);
         } catch (Exception e) {
             dispatchAuthError(requestId, mode, "", "", "INVALID_REQUEST", "Invalid auth request");
             return;
@@ -221,38 +245,43 @@ public final class CommunityEngineHost {
 
         final String safeAdapterId = adapterId;
         final String safeAccountId = accountId;
-        CommunityAuthActivity.registerCallback(requestId, (ok, completed, savedToVault, error) -> {
-            try {
-                JSONObject res = new JSONObject();
-                res.put("ok", ok);
-                res.put("completed", completed);
-                res.put("savedToVault", savedToVault);
-                res.put("mode", mode);
-                res.put("adapterId", safeAdapterId);
-                res.put("accountId", safeAccountId);
-                if (error != null) {
-                    res.put("code", error);
+        // A ResultReceiver works across the isolated login process and carries
+        // only completion flags. The controller never receives page data here.
+        ResultReceiver callback = new ResultReceiver(new Handler(Looper.getMainLooper())) {
+            @Override protected void onReceiveResult(int resultCode, Bundle data) {
+                try {
+                    JSONObject res = new JSONObject();
+                    res.put("ok", data.getBoolean("ok"));
+                    res.put("completed", data.getBoolean("completed"));
+                    res.put("savedToVault", data.getBoolean("savedToVault"));
+                    res.put("mode", mode);
+                    res.put("adapterId", safeAdapterId);
+                    res.put("accountId", safeAccountId);
+                    res.put("code", data.getString("code"));
+                    dispatchCallback(requestId, res.toString());
+                } catch (Exception ignored) {
+                    dispatchAuthError(requestId, mode, safeAdapterId, safeAccountId, "CALLBACK_ERROR", "Callback serialization failed");
                 }
-                dispatchCallback(requestId, res.toString());
-            } catch (Exception ignored) {
-                dispatchAuthError(requestId, mode, safeAdapterId, safeAccountId, "CALLBACK_ERROR", "Callback serialization failed");
             }
-        });
+        };
 
         try {
-            Intent intent = new Intent(appContext, CommunityAuthActivity.class);
+            Class<?> target = Build.VERSION.SDK_INT < 28 ? CommunityAuthActivity.class
+                : "skland".equals(safeAdapterId) ? CommunityAuthActivity.Skland.class
+                : CommunityAuthActivity.Isolated.class;
+            Intent intent = new Intent(appContext, target);
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            intent.putExtra(CommunityAuthActivity.EXTRA_REQUEST_ID, requestId);
+            intent.putExtra(CommunityAuthActivity.EXTRA_CALLBACK, callback);
             intent.putExtra(CommunityAuthActivity.EXTRA_ADAPTER_ID, safeAdapterId);
             intent.putExtra(CommunityAuthActivity.EXTRA_ACCOUNT_ID, safeAccountId);
             intent.putExtra(CommunityAuthActivity.EXTRA_URL, startUrl);
             intent.putExtra(CommunityAuthActivity.EXTRA_MODE, mode);
+            intent.putExtra(CommunityAuthActivity.EXTRA_FORCE_LOGIN, forceLogin);
             if (!successRegex.isEmpty()) {
                 intent.putExtra(CommunityAuthActivity.EXTRA_SUCCESS_REGEX, successRegex);
             }
             appContext.startActivity(intent);
         } catch (Exception e) {
-            CommunityAuthActivity.removeCallback(requestId);
             dispatchAuthError(requestId, mode, safeAdapterId, safeAccountId, "LAUNCH_FAILED", "Unable to open auth activity");
         }
     }

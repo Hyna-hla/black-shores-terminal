@@ -50,7 +50,7 @@ export const GAMES = Object.freeze({
     nameZh: '白银之城',
     nameEn: 'Silver Palace',
     accentColor: '#9FB3D8',
-    communityAdapterId: 'silver-palace',
+    communityAdapterId: null,
   }),
   nte: Object.freeze({
     id: 'nte',

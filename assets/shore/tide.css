@@ -1,0 +1,86 @@
+/* A fixed, pointer-transparent illustration plane leaves the native hit region alone. */
+.moonFrame,.parallax,.tidalMoon,.undertow,.morpho,.littoral,.touchEcho {position:absolute;pointer-events:none}
+
+/* Palette. The default set is tuned for a dark desktop; `.moon-surface-light`
+   (set from prefers-color-scheme, or forced with data-surface on the host)
+   re-tunes the same shapes for a pale one. Nothing here is a new shape: on a
+   light surface the crescent simply stops being a white glow and becomes gold,
+   and every near-white stroke gets a value that can hold an edge against #fff. */
+.moonFrame,.touchEcho {
+  --moon-pearl-a:#5ec1e8; --moon-pearl-b:#fff6ce; --moon-pearl-c:#fffce3; --moon-pearl-d:#ffc989; --moon-pearl-d-o:.25;
+  --moon-lagoon-a:#b7fffe; --moon-lagoon-b:#61ebf0; --moon-lagoon-c:#509feb; --moon-lagoon-d:#9c9ffd;
+  --moon-sea-a:#5291eb; --moon-sea-b:#69c4ff; --moon-sea-c:#81f7ff; --moon-sea-d:#eefeff; --moon-sea-e:#70e1ff; --moon-sea-f:#9dcbff;
+  --moon-burnish-a:#efd28f; --moon-burnish-b:#edb876; --moon-burnish-c:#fffad2; --moon-burnish-d:#f3d193; --moon-burnish-e:#edc489;
+  --moon-shine-a:#ffe7aa; --moon-shine-b:#ffefbe; --moon-shine-c:#ffd177;
+  --moon-azure-a:#b9ffff; --moon-azure-b:#60e6ff; --moon-azure-c:#49bbff; --moon-azure-d:#40afff;
+  --moon-dust-gold:#ffecbd; --moon-dust-light:#d9ffff;
+  --moon-arc:#fffbd8;
+  --moon-wing-line:#ccffff; --moon-wing-hi:#e7ffff; --moon-wing-body:#fff9ce; --moon-wing-ant:#fdf5ce;
+  --moon-key:#0c1f3d; --moon-key-o:.42;
+  --moon-sickle-shadow:#0c254a85;
+  --moon-glow-a:#bff9ff80; --moon-glow-b:#99d9ff55; --moon-glow-c:#52acfa38; --moon-glow-d:#639fee19;
+  --moon-ripple-a:#d4ffff9c; --moon-ripple-b:rgba(88,212,255,.36); --moon-ripple-c:#65cdff16;
+  --moon-ripple-line:#b9f8ffad; --moon-ripple-shadow:#6bcafc6b;
+  --moon-morpho-glow:#36dcffbb;
+  --moon-echo-line:#fdffea; --moon-echo-glow:#58d4ff; --moon-echo-in:#83eeff;
+}
+.moon-surface-light .moonFrame,.moon-surface-light .touchEcho {
+  --moon-pearl-a:#2f74d8; --moon-pearl-b:#f0a23a; --moon-pearl-c:#ffd67e; --moon-pearl-d:#e8823a; --moon-pearl-d-o:.62;
+  --moon-lagoon-a:#3aa0e8; --moon-lagoon-b:#2f8fe0; --moon-lagoon-c:#2a6fd0; --moon-lagoon-d:#5a5ae0;
+  --moon-sea-a:#2a6fd0; --moon-sea-b:#3f9be8; --moon-sea-c:#58c8f0; --moon-sea-d:#c8ecff; --moon-sea-e:#4fb8ee; --moon-sea-f:#7fb8f0;
+  --moon-burnish-a:#d98a2b; --moon-burnish-b:#d98a2b; --moon-burnish-c:#f2b65a; --moon-burnish-d:#e09a3e; --moon-burnish-e:#d98a2b;
+  --moon-shine-a:#f5a83c; --moon-shine-b:#f5a83c; --moon-shine-c:#f5a83c;
+  --moon-azure-a:#5cc8f5; --moon-azure-b:#2f9be8; --moon-azure-c:#2f8fe0; --moon-azure-d:#2f8fe0;
+  --moon-dust-gold:#c9862a; --moon-dust-light:#2f8fd8;
+  --moon-arc:#d98a2b;
+  --moon-wing-line:#1f6fd6; --moon-wing-hi:#8fd4ff; --moon-wing-body:#e8a23a; --moon-wing-ant:#e8a23a;
+  --moon-key:#123a7a; --moon-key-o:.36; --moon-sickle-shadow:#2f8fe066;
+  --moon-glow-a:#7cc8f060; --moon-glow-b:#6cb8f048; --moon-glow-c:#4a9be830; --moon-glow-d:#4a8fd818;
+  --moon-ripple-a:#5cb8f070; --moon-ripple-b:rgba(47,143,224,.34); --moon-ripple-c:#3f9be818;
+  --moon-ripple-line:#2f8fe0a8; --moon-ripple-shadow:#2f8fe06b;
+  --moon-morpho-glow:#2f9be8aa;
+  --moon-echo-line:#2f8fe0; --moon-echo-glow:#2f9be8; --moon-echo-in:#8fd4ff;
+}
+
+.moonFrame {z-index:-1;left:50%;top:50%;width:var(--tide-size,100%);aspect-ratio:1;transform:translate(-50%,-50%);isolation:isolate}
+.parallax {inset:0;transition:transform .5s cubic-bezier(.23,1,.32,1)}
+.parallax:before {content:"";position:absolute;inset:-14%;border-radius:50%;background:radial-gradient(ellipse closest-side at 48% 58%,var(--moon-glow-a),var(--moon-glow-b) 36%,var(--moon-glow-c) 56%,var(--moon-glow-d) 65%,transparent 73%)}
+.moonFrame svg {display:block;max-width:none;overflow:visible;stroke:none;height:auto}
+.moonFrame .tidalMoon {inset:-13.5%;width:127%;color:#fdecca}
+.moonFrame .undertow {width:255%;top:-16.25%;left:-77.5%;z-index:-1}
+.tidalMoon .sickle,.tidalMoon .seaDust,.undertow g {transform-origin:center;transform-box:fill-box}
+.littoral {left:6%;bottom:-6%;width:88%;height:13%;border-radius:50%;background:radial-gradient(ellipse,var(--moon-ripple-a),var(--moon-ripple-b) 26%,var(--moon-ripple-c) 47%,transparent 70%);perspective:200px}
+.littoral i {position:absolute;display:block;left:15%;top:17%;width:70%;height:66%;border-radius:50%;border:1px solid var(--moon-ripple-line);box-shadow:0 1px 5px var(--moon-ripple-shadow),inset 0 -1px 5px var(--moon-ripple-shadow)}
+.littoral i:nth-child(2){inset:25%;width:50%;height:50%}
+.littoral i:nth-child(3){inset:36%;width:28%;height:28%}
+.morpho {width:13%;filter:drop-shadow(0 0 6px var(--moon-morpho-glow));perspective:155px}
+.morpho svg{width:100%;height:auto;transform:rotate(var(--tilt)) rotateX(20deg)}
+.morpho g{transform-origin:0 0}
+.morpho .wingR{transform:scaleX(-1)}
+.flight1{--tilt:31deg;left:-14%;top:59%}
+.flight2{--tilt:-27deg;right:-8%;top:12%;width:9.5%}
+.flight3{--tilt:11deg;right:-16%;top:5%;width:5%}
+.touchEcho{width:clamp(58px,26%,112px);aspect-ratio:1;border-radius:50%;translate:-50% -50%;z-index:6;border:2px solid var(--moon-echo-line);box-shadow:0 0 14px var(--moon-echo-glow),inset 0 0 16px var(--moon-echo-in)}
+.touchEcho:after{content:"";position:absolute;inset:10%;border-radius:50%;border:1px solid var(--moon-echo-line)}
+@media(prefers-reduced-motion:no-preference) {
+ .sickle{animation:seaTilt 14.4s ease-in-out infinite alternate}
+ .fold{animation:seaFold 8.4s ease-in-out infinite alternate}
+ .spindrift{animation:seaFold 7.1s -3.2s ease-in-out infinite alternate-reverse}
+ .seaDust{animation:seaLight 5.8s ease-in-out infinite alternate}
+ .littoral{animation:surfaceLight 4.8s ease-in-out infinite}
+ .littoral i{animation:surfaceWave 4.8s ease-out infinite}
+ .littoral i:nth-child(2){animation-delay:-1.6s}.littoral i:nth-child(3){animation-delay:-3.2s}
+ .morpho{animation:glide 5.8s ease-in-out infinite alternate}
+ .wingL{animation:wingLeft 1.6s ease-in-out infinite}.wingR{animation:wingRight 1.6s ease-in-out infinite}
+ .flight2,.flight2 g{animation-delay:-2.3s}.flight3,.flight3 g{animation-delay:-1.4s}
+ @keyframes seaTilt{from{transform:rotate(-4deg)}to{transform:rotate(6deg)}}
+ @keyframes seaFold{from{transform:translateY(-1%) scaleY(.94)}to{transform:translateY(1%) scaleY(1.04)}}
+ @keyframes seaLight{0%{opacity:.48;transform:translate(0,1%)}60%{opacity:1}100%{opacity:.76;transform:translate(2%,-2%)}}
+ @keyframes surfaceLight{0%,100%{transform:scaleX(.93);opacity:.8}39%{transform:scaleX(1.06);opacity:1}}
+ @keyframes surfaceWave{0%{transform:scale(.74);opacity:.05}26%{opacity:.95}100%{transform:scale(1.56);opacity:0}}
+ @keyframes wingLeft{0%,50%,100%{transform:rotateY(-6deg)}27%{transform:rotateY(-68deg)}69%{transform:rotateY(-49deg)}}
+ @keyframes wingRight{0%,50%,100%{transform:scaleX(-1) rotateY(-6deg)}27%{transform:scaleX(-1) rotateY(-68deg)}69%{transform:scaleX(-1) rotateY(-49deg)}}
+ @keyframes glide{0%{transform:translate(5%,-7%) rotate(10deg)}40%{transform:translate(-14%,17%) rotate(-6deg)}100%{transform:translate(15%,-32%) rotate(3deg)}}
+}
+:is(.obscured,.page-hidden,.paused) .moonFrame * {animation-play-state:paused!important}
+@media(prefers-reduced-motion:reduce){.parallax{transform:none!important;transition:none}}

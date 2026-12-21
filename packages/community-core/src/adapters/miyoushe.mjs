@@ -1,5 +1,5 @@
 import { DEFAULT_STAMINA_RULES } from '../daily-note.mjs';
-import { ADAPTER_MODES, RUN_STATUS } from '../types.mjs';
+import { ADAPTER_MODES, RUN_STATUS, loginFailure } from '../types.mjs';
 import {
   MIYOUSHE_APP_VERSION,
   MIYOUSHE_SALTS,
@@ -15,8 +15,11 @@ const MIYOUSHE_ALLOWED_HOSTS = Object.freeze([
   'passport-api.mihoyo.com',
   'act.mihoyo.com',
   'www.miyoushe.com',
+  'user.mihoyo.com',
+  'account.mihoyo.com',
+  'bbs.mihoyo.com',
 ]);
-const MIYOUSHE_LOGIN_URL = 'https://www.miyoushe.com/';
+const MIYOUSHE_LOGIN_URL = 'https://user.mihoyo.com/#/login';
 const MIYOUSHE_CHECKIN_PORTAL_URL = 'https://act.mihoyo.com/bbs/event/signin/hk4e/index.html';
 const MIYOUSHE_DEFAULT_DELAY_RANGE = Object.freeze([1200, 3200]);
 const MIYOUSHE_MAX_REQUESTS_CEILING = 20;
@@ -142,6 +145,8 @@ function miyousheReadCredentials(bridge, accountId) {
   }
 
   const jar = {};
+  miyousheParseCookieSource(raw.localStorage, jar);
+  miyousheParseCookieSource(raw.capturedTokens, jar);
   miyousheParseCookieSource(raw.cookie, jar);
   miyousheParseCookieSource(raw.cookies, jar);
   if (raw.cookiesByHost && typeof raw.cookiesByHost === 'object') {
@@ -277,7 +282,8 @@ function miyousheDetectRisk(payload, fallbackVerifyUrl = MIYOUSHE_LOGIN_URL) {
   return null;
 }
 
-function miyousheIsAuthExpired(payload) {
+function miyousheIsAuthExpired(payload, res) {
+  if (Number(res?.status) === 401) return true;
   const retcode = Number(payload?.retcode);
   return retcode === -100 || retcode === 10001 || retcode === -10001;
 }
@@ -574,7 +580,7 @@ export function createMiyousheAdapter(opts = {}) {
         timestampSec: Math.floor(clock() / 1000),
         random,
       });
-      const { payload } = await requestJson(bridge, account, {
+      const { res, payload } = await requestJson(bridge, account, {
         url,
         method: 'GET',
         headers: gameHeaders(gameCookie, game.signGame, ds),
@@ -583,10 +589,10 @@ export function createMiyousheAdapter(opts = {}) {
       if (risk) {
         return { errorResult: risk, roles, errors };
       }
-      if (miyousheIsAuthExpired(payload)) {
+      if (miyousheIsAuthExpired(payload, res)) {
         return {
           errorResult: {
-            status: RUN_STATUS.NEEDS_LOGIN,
+            ...loginFailure('roles', res, payload),
             adapterId: MIYOUSHE_ADAPTER_ID,
             message: payload?.message || 'MiYouShe session expired',
           },
@@ -594,7 +600,7 @@ export function createMiyousheAdapter(opts = {}) {
           errors,
         };
       }
-      if (payload && Number(payload.retcode) === 0) {
+      if (String(payload?.retcode) === '0' && Array.isArray(payload?.data?.list)) {
         roles.push(...miyousheExtractRoles(game, payload));
       } else {
         errors.push({
@@ -634,9 +640,17 @@ export function createMiyousheAdapter(opts = {}) {
     }
 
     const captured = {};
+    miyousheParseCookieSource(result.localStorage, captured);
+    for (const values of Object.values(result.cookiesByHost ?? {})) {
+      miyousheParseCookieSource(values, captured);
+    }
     miyousheParseCookieSource(result.cookie, captured);
     miyousheParseCookieSource(result.cookies, captured);
     miyousheParseCookieSource(result.capturedTokens, captured);
+    if (result.savedToVault !== true && !(captured.cookie_token || captured.cookie_token_v2 ||
+        captured.ltoken || captured.ltoken_v2 || captured.stoken || captured.stoken_v2)) {
+      return { status: RUN_STATUS.NEEDS_LOGIN, adapterId: MIYOUSHE_ADAPTER_ID, completed: false, loginUrl: MIYOUSHE_LOGIN_URL };
+    }
     if (Object.keys(captured).length > 0 && typeof bridge?.vault?.set === 'function') {
       const existing =
         typeof bridge?.vault?.get === 'function'
@@ -661,7 +675,7 @@ export function createMiyousheAdapter(opts = {}) {
     const creds = miyousheReadCredentials(bridge, account.accountId);
     if (!creds || !creds.hasGameCreds) {
       return {
-        status: RUN_STATUS.NEEDS_LOGIN,
+        ...loginFailure(creds?.hasForumCreds ? 'forumOnly' : 'local'),
         adapterId: MIYOUSHE_ADAPTER_ID,
         roles: [],
       };
@@ -690,7 +704,7 @@ export function createMiyousheAdapter(opts = {}) {
     const creds = miyousheReadCredentials(bridge, account.accountId);
     if (!creds || !creds.hasGameCreds) {
       return {
-        status: RUN_STATUS.NEEDS_LOGIN,
+        ...loginFailure(creds?.hasForumCreds ? 'forumOnly' : 'local'),
         adapterId: MIYOUSHE_ADAPTER_ID,
         results: [],
       };
@@ -711,7 +725,8 @@ export function createMiyousheAdapter(opts = {}) {
         };
       }
       return {
-        status: RUN_STATUS.ALREADY_DONE,
+        status: RUN_STATUS.FAILED,
+        reason: 'NO_BOUND_ROLE',
         adapterId: MIYOUSHE_ADAPTER_ID,
         results: [],
       };
@@ -731,7 +746,7 @@ export function createMiyousheAdapter(opts = {}) {
         timestampSec: Math.floor(clock() / 1000),
         random,
       });
-      const { payload } = await requestJson(bridge, account, {
+      const { res, payload } = await requestJson(bridge, account, {
         url: MIYOUSHE_ENDPOINTS.sign,
         method: 'POST',
         headers: gameHeaders(gameCookie, game.signGame, ds),
@@ -742,16 +757,16 @@ export function createMiyousheAdapter(opts = {}) {
       if (risk) {
         return { ...risk, results };
       }
-      if (miyousheIsAuthExpired(payload)) {
+      if (miyousheIsAuthExpired(payload, res)) {
         return {
-          status: RUN_STATUS.NEEDS_LOGIN,
+          ...loginFailure('game', res, payload),
           adapterId: MIYOUSHE_ADAPTER_ID,
           message: payload?.message || 'MiYouShe session expired',
           results,
         };
       }
 
-      const retcode = Number(payload?.retcode);
+      const retcode = Number(payload?.retcode ?? NaN);
       if (retcode === -5003) {
         results.push({
           gameId: role.gameId,
@@ -800,7 +815,7 @@ export function createMiyousheAdapter(opts = {}) {
     const creds = miyousheReadCredentials(bridge, account.accountId);
     if (!creds || !creds.hasForumCreds) {
       return {
-        status: RUN_STATUS.NEEDS_LOGIN,
+        ...loginFailure('noForumAuth'),
         adapterId: MIYOUSHE_ADAPTER_ID,
         message: 'missing stoken for MiYouBi forum tasks',
       };
@@ -824,13 +839,13 @@ export function createMiyousheAdapter(opts = {}) {
         timestampSec: Math.floor(clock() / 1000),
         random,
       });
-      const { payload } = await requestJson(bridge, account, {
+      const { res, payload } = await requestJson(bridge, account, {
         url,
         method,
         headers: forumHeaders(forumCookie, ds),
         body,
       });
-      return { capped: false, payload };
+      return { capped: false, res, payload };
     };
 
     const paceAction = async () => {
@@ -840,14 +855,14 @@ export function createMiyousheAdapter(opts = {}) {
       didAction = true;
     };
 
-    const checkImmediateStop = (payload) => {
+    const checkImmediateStop = ({ res, payload }) => {
       const risk = miyousheDetectRisk(payload, MIYOUSHE_LOGIN_URL);
       if (risk) {
         return { ...risk, requestsUsed, completed };
       }
-      if (miyousheIsAuthExpired(payload)) {
+      if (miyousheIsAuthExpired(payload, res)) {
         return {
-          status: RUN_STATUS.NEEDS_LOGIN,
+          ...loginFailure('forum', res, payload),
           adapterId: MIYOUSHE_ADAPTER_ID,
           message: payload?.message || 'MiYouShe stoken expired',
           requestsUsed,
@@ -871,7 +886,7 @@ export function createMiyousheAdapter(opts = {}) {
         completed,
       };
     }
-    const missionsStop = checkImmediateStop(missionsRes.payload);
+    const missionsStop = checkImmediateStop(missionsRes);
     if (missionsStop) return missionsStop;
     if (!missionsRes.payload || Number(missionsRes.payload.retcode) !== 0) {
       return {
@@ -907,7 +922,7 @@ export function createMiyousheAdapter(opts = {}) {
           body: JSON.stringify({ gids: Number(gid) || gid }),
         });
         if (signRes.capped) break;
-        const stop = checkImmediateStop(signRes.payload);
+        const stop = checkImmediateStop(signRes);
         if (stop) return stop;
         const retcode = Number(signRes.payload?.retcode);
         if (retcode === 0 || retcode === 1008) {
@@ -925,7 +940,7 @@ export function createMiyousheAdapter(opts = {}) {
         method: 'GET',
       });
       if (!listRes.capped) {
-        const stop = checkImmediateStop(listRes.payload);
+        const stop = checkImmediateStop(listRes);
         if (stop) return stop;
         const list = Array.isArray(listRes.payload?.data?.list) ? listRes.payload.data.list : [];
         postIds = list
@@ -949,7 +964,7 @@ export function createMiyousheAdapter(opts = {}) {
         method: 'GET',
       });
       if (readRes.capped) break;
-      const stop = checkImmediateStop(readRes.payload);
+      const stop = checkImmediateStop(readRes);
       if (stop) return stop;
       if (Number(readRes.payload?.retcode) === 0) {
         completed.read += 1;
@@ -970,7 +985,7 @@ export function createMiyousheAdapter(opts = {}) {
         body: JSON.stringify({ post_id: postIds[i], is_cancel: false }),
       });
       if (likeRes.capped) break;
-      const stop = checkImmediateStop(likeRes.payload);
+      const stop = checkImmediateStop(likeRes);
       if (stop) return stop;
       if (Number(likeRes.payload?.retcode) === 0) {
         completed.like += 1;
@@ -991,7 +1006,7 @@ export function createMiyousheAdapter(opts = {}) {
           body: JSON.stringify({ post_id: postId, is_cancel: true }),
         });
         if (unlikeRes.capped) break;
-        const stop = checkImmediateStop(unlikeRes.payload);
+        const stop = checkImmediateStop(unlikeRes);
         if (stop) return stop;
         if (Number(unlikeRes.payload?.retcode) === 0) {
           completed.unlike += 1;
@@ -1011,7 +1026,7 @@ export function createMiyousheAdapter(opts = {}) {
         method: 'GET',
       });
       if (shareRes.capped) break;
-      const stop = checkImmediateStop(shareRes.payload);
+      const stop = checkImmediateStop(shareRes);
       if (stop) return stop;
       if (Number(shareRes.payload?.retcode) === 0) {
         completed.share += 1;

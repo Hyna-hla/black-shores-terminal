@@ -1,6 +1,6 @@
 import { DEFAULT_ADAPTERS } from './adapters/registry.mjs';
 import { sanitizeBackupPayload } from './security.mjs';
-import { CHANNELS } from './types.mjs';
+import { CHANNELS, RUN_STATUS, formatLocalDate } from './types.mjs';
 
 const ALLOWED_UPDATE_FIELDS = new Set([
   'alias',
@@ -9,6 +9,9 @@ const ALLOWED_UPDATE_FIELDS = new Set([
   'enableForumTasks',
   'enableDailyNote',
   'lastStatus',
+  'lastForumStatus',
+  'authHint',
+  'loginState',
   'roles',
   'humanVerifyUrl',
   'lastRunAt',
@@ -77,6 +80,25 @@ export function createAccountStore(
       for (const [key, record] of Object.entries(initialState.dedupLedger)) {
         dedupLedger.set(key, deepClone(record));
       }
+      // 1.1.0 combined both statuses. Only recover success from a recorded
+      // game result. ALREADY_DONE without roles was ambiguous in that version.
+      for (const profile of accounts.values()) {
+        if ('lastForumStatus' in profile) continue;
+        profile.lastForumStatus = null;
+        if (!profile.lastRunAt || !Number.isFinite(Date.parse(profile.lastRunAt))) continue;
+        const key = makeDedupKey(formatLocalDate(profile.lastRunAt), profile.adapterId,
+          profile.accountId, 'game:checkins');
+        const previous = dedupLedger.get(key)?.status;
+        if (previous === RUN_STATUS.ALREADY_DONE && !profile.roles?.length &&
+            ['miyoushe', 'kurobbs'].includes(profile.adapterId)) {
+          dedupLedger.delete(key);
+          if (profile.lastStatus !== RUN_STATUS.NEEDS_HUMAN_VERIFICATION) profile.lastStatus = null;
+        } else if (profile.lastStatus === RUN_STATUS.NEEDS_LOGIN && profile.enableForumTasks &&
+            (previous === RUN_STATUS.SUCCESS || previous === RUN_STATUS.ALREADY_DONE)) {
+          profile.lastStatus = previous;
+          profile.lastForumStatus = RUN_STATUS.NEEDS_LOGIN;
+        }
+      }
     }
 
     if (Array.isArray(initialState.dailyNotes)) {
@@ -121,6 +143,8 @@ export function createAccountStore(
       vaultKey: `vault://${adapterId}/${accountId}`,
       roles: [],
       lastStatus: null,
+      lastForumStatus: null,
+      authHint: null,
       humanVerifyUrl: null,
       lastRunAt: null,
       createdAt: new Date(clock()).toISOString(),
@@ -156,7 +180,11 @@ export function createAccountStore(
       return false;
     }
     accounts.delete(accountId);
+    clearAccountProgress(accountId);
+    return true;
+  }
 
+  function clearAccountProgress(accountId) {
     for (const [key, entry] of dedupLedger.entries()) {
       const keyAccountId = key.split('|')[2];
       if (entry?.accountId === accountId || keyAccountId === accountId) {
@@ -169,8 +197,6 @@ export function createAccountStore(
         dailyNotes.delete(key);
       }
     }
-
-    return true;
   }
 
   function getAccount(accountId) {
@@ -262,6 +288,7 @@ export function createAccountStore(
     addAccount,
     updateAccount,
     removeAccount,
+    clearAccountProgress,
     getAccount,
     listAccounts,
     makeDedupKey,

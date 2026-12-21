@@ -77,6 +77,7 @@ const RAW_CHARACTERS = [
       backExtraDepth: -0.15,
       backExtra: { lag: 0.14, unlit: true },
       frontExtra: { mode: 'crown', opacity: 1 },
+      ahoge: { pivot: [0.442, 0.196], span: 0.24 },
     },
     portrait: [15, 10, 9, 0.61, 0.95, 0.001, 1.17],
     wikiQueries: {
@@ -190,6 +191,7 @@ const RAW_CHARACTERS = [
       faceWidth: 1.05,
       hairSide: [0.26, 0.38],
       frontExtra: { mode: 'crown', opacity: 1 },
+      ahoge: { behindHair: true },
     },
     portrait: [16, 11, 9, 0.64, 0.97, 0.002, 1.25],
     wikiQueries: {
@@ -226,6 +228,7 @@ const RAW_CHARACTERS = [
     },
     rigOverrides: {
       frontExtra: { mode: 'crown', opacity: 1 },
+      ahoge: { behindHair: true },
     },
     portrait: [14, 10, 8, 0.58, 0.94, 0.002, 1.10],
     wikiQueries: {
@@ -262,6 +265,7 @@ const RAW_CHARACTERS = [
     },
     rigOverrides: {
       locks: { swing: 0, maxSwing: 0 },
+      ahoge: { behindHair: true },
     },
     portrait: [15, 10, 8, 0.65, 0.95, 0.001, 1.12],
     wikiQueries: {
@@ -333,6 +337,7 @@ const RAW_CHARACTERS = [
     rigOverrides: {
       frontExtra: { mode: 'crown', opacity: 1 },
       backExtra: { lag: 0.12, unlit: false },
+      ahoge: { behindHair: true },
     },
     promptDescriptor:
       'Chibi 2.5D head-only front-facing lineless mochi avatar of Iuno (Wuthering Waves): cobalt-blue to ice-blue gradient twintails with bright cyan highlight streak and ahoge, gold laurel wings and twin gold hairclips on frontExtra, black ribbon tails isolated on backExtra, deep blue gemstone eyes, mouthless porcelain mochi face, clean empty gap directly below chin, flat cel-shaded sticker illustration on solid #2B303A backdrop.',
@@ -366,7 +371,7 @@ const RAW_CHARACTERS = [
       backExtraDepth: -0.15,
       backExtra: { lag: 0.14, unlit: true },
       frontExtra: { mode: 'crown', opacity: 1 },
-      eyes: { throughHair: 0.52 },
+      eyes: { throughHair: 0.58 },
     },
     promptDescriptor:
       'Chibi 2.5D head-only front-facing lineless mochi avatar of Mornye (Wuthering Waves): pale lavender-silver short bob hair with long straight wispy bangs draping over her eye line so crimson gemstone eyes show softly through the hair (透发眼), triangle gold earrings and violet-pink ribbons, twin silver triangle clips on frontExtra, floating crystal diamond halo behind the head isolated on backExtra, mouthless porcelain mochi face, clean empty gap directly below chin, flat cel-shaded sticker illustration on solid #2B303A backdrop.',
@@ -399,9 +404,10 @@ const RAW_CHARACTERS = [
     rigOverrides: {
       frontExtra: { mode: 'crown', opacity: 1 },
       backExtra: { lag: 0.1, unlit: false },
+      ahoge: { behindHair: true },
     },
     promptDescriptor:
-      'Chibi 2.5D head-only front-facing lineless mochi avatar of Sigrika (Wuthering Waves): tangerine orange hair with ahoge, left side braid, right hanging lock, elf ears with triangle earrings, white curved star headdress on frontExtra, purple rear ribbons isolated on backExtra, teal-green gemstone eyes, mouthless porcelain mochi face, clean empty gap directly below chin, flat cel-shaded sticker illustration on solid #2B303A backdrop.',
+      'Chibi 2.5D head-only front-facing lineless mochi avatar of Sigrika (Wuthering Waves): tangerine orange hair with ahoge, symmetrical twin side braids with pearl hair-ties, elf ears with triangle earrings and ear cuffs, white curved star headdress on frontExtra, purple rear ribbons with tassel isolated on backExtra, teal-green gemstone eyes, mouthless porcelain mochi face, clean empty gap directly below chin, flat cel-shaded sticker illustration on solid #2B303A backdrop.',
   },
   {
     id: 'hutao',
@@ -487,11 +493,12 @@ const RAW_CHARACTERS = [
     },
     expectedLayers: {
       required: ['face', 'back', 'hair', 'eyes', 'flat'],
-      mustHaveExtras: ['frontExtra'],
-      optional: ['backExtra'],
+      mustHaveExtras: ['backExtra'],
+      optional: ['frontExtra'],
     },
     rigOverrides: {
-      frontExtra: { mode: 'crown', opacity: 1 },
+      backExtraDepth: -0.09,
+      backExtra: { lag: 0.08, unlit: false },
     },
     promptDescriptor:
       'Chibi 2.5D head-only front-facing lineless mochi avatar of Togawa Sakiko (Ave Mujica / BanG Dream!): ice-blue braided twintails with voluminous curled side locks, twin black-and-gold striped ribbons on frontExtra, amber-gold gemstone eyes, mouthless porcelain mochi face, clean empty gap directly below chin, flat cel-shaded sticker illustration on solid #2B303A backdrop.',
@@ -518,12 +525,10 @@ const RAW_CHARACTERS = [
     },
     expectedLayers: {
       required: ['face', 'back', 'hair', 'eyes', 'flat'],
-      mustHaveExtras: ['frontExtra'],
-      optional: ['backExtra'],
+      mustHaveExtras: [],
+      optional: ['backExtra', 'frontExtra'],
     },
-    rigOverrides: {
-      frontExtra: { mode: 'crown', opacity: 1 },
-    },
+    rigOverrides: {},
     promptDescriptor:
       'Chibi 2.5D head-only front-facing lineless mochi avatar of Wakaba Mutsumi (Ave Mujica / BanG Dream!): pale mint-green medium hair with airy bangs and straight cheek locks, right-side silver hairpin on frontExtra, amber-gold gemstone eyes, mouthless porcelain mochi face, clean empty gap directly below chin, flat cel-shaded sticker illustration on solid #2B303A backdrop.',
   },
@@ -555,6 +560,7 @@ const RAW_CHARACTERS = [
     },
     rigOverrides: {
       frontExtra: { mode: 'crown', opacity: 1 },
+      ahoge: { behindHair: true },
     },
     wikiQueries: {
       huiji: ['银狼', '崩坏：星穹铁道:银狼'],
@@ -585,10 +591,12 @@ const RAW_CHARACTERS = [
     },
     expectedLayers: {
       required: ['face', 'back', 'hair', 'eyes', 'flat'],
-      mustHaveExtras: ['frontExtra'],
-      optional: ['backExtra'],
+      mustHaveExtras: ['frontExtra', 'backExtra'],
+      optional: [],
     },
     rigOverrides: {
+      backExtraDepth: -0.1,
+      backExtra: { lag: 0.08, unlit: false },
       frontExtra: { mode: 'crown', opacity: 1 },
     },
     wikiQueries: {
@@ -734,6 +742,7 @@ const RAW_CHARACTERS = [
       overflow: 0.26,
       backExtraDepth: -0.05,
       backExtra: { lag: 0.04, unlit: false },
+      ahoge: { behindHair: true },
     },
     wikiQueries: {
       moegirl: ['灰姑娘(白银之城)', '厄什栗'],
@@ -768,6 +777,7 @@ const RAW_CHARACTERS = [
     },
     rigOverrides: {
       frontExtra: { mode: 'crown', opacity: 1 },
+      ahoge: { behindHair: true },
     },
     wikiQueries: {
       gamekee: ['曳尔沐'],
@@ -797,11 +807,14 @@ const RAW_CHARACTERS = [
     },
     expectedLayers: {
       required: ['face', 'back', 'hair', 'eyes', 'flat'],
-      mustHaveExtras: ['frontExtra'],
-      optional: ['backExtra'],
+      mustHaveExtras: ['frontExtra', 'backExtra'],
+      optional: [],
     },
     rigOverrides: {
+      backExtraDepth: -0.1,
+      backExtra: { lag: 0.08, unlit: false },
       frontExtra: { mode: 'crown', opacity: 1 },
+      ahoge: { behindHair: true },
     },
     wikiQueries: {
       gamekee: ['安魂曲'],

@@ -16,29 +16,50 @@
       opacity: 0; transition: opacity 0.18s ease; pointer-events: none; z-index: 10;
     }
     #bubble.visible { opacity: 1; }
-    #emote-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 40; }
-    .emote { position: absolute; font-size: 20px; line-height: 1; animation: emote-float 1.15s cubic-bezier(0.22, 0.9, 0.3, 1) forwards; }
-    @keyframes emote-float {
-      0% { transform: translate(-50%, -50%) scale(0.4); opacity: 0; }
-      18% { transform: translate(-50%, -60%) scale(1.18); opacity: 1; }
-      100% { transform: translate(-50%, calc(-50% - 44px)) scale(0.85); opacity: 0; }
-    }
+    #bubble {background:linear-gradient(110deg,#0f233cee,#152e47f8);border-color:#ffdfa883!important;
+      padding:5px 10px;color:#fff5dd;font-weight:500;letter-spacing:.04em;transform:translate(-50%,4px);
+      transition:opacity .18s ease,transform .23s cubic-bezier(.2,.8,.19,1)}
+    #bubble.visible {transform:translate(-50%,0)}
+    @media(prefers-reduced-motion:reduce){#bubble,bot-avatar#pet{transition:none}}
+    #miniMenu {position:absolute;left:50%;bottom:5px;transform:translateX(-50%);z-index:81;
+      display:grid;grid-template-columns:1fr 1fr 1.32fr .94fr;align-items:stretch;width:min(268px,calc(100% - 6px));
+      height:61px;padding:4px;border-radius:19px;background:#171a2bf5;color:#fff9ef;
+      box-shadow:inset 0 0 0 1px #d0bfef42,0 2px 4px #19172930}
+    #miniMenu[hidden],.peeking #smallClock,.choosing #smallClock,.choosing #bubble{display:none}
+    #wrap.choosing #pet{position:absolute;left:var(--pet-x,50%);top:calc(50% - 36px);
+      transform:translate(-50%,-50%)!important;transition:none;max-width:calc((100vh - 72px) * .795)}
+    #wrap.choosing.above #pet{top:calc(50% + 36px)}
+    #wrap.above #miniMenu{top:5px;bottom:auto}
+    #miniMenu button{font:500 12px/1.25 system-ui;color:inherit;background:transparent;border-radius:14px;
+      padding:0 1px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;white-space:nowrap}
+    #miniMenu svg{width:20px;height:20px;fill:none;stroke:#e6d3f9;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+    #miniMenu button:active,#miniMenu button:focus-visible{background:#49415b}
+    #miniMenu button:last-child{color:#c7c6d6}
+    #miniMenu button:last-child svg{stroke:currentColor}
+    #smallClock:not(:empty){position:absolute;bottom:3px;left:50%;transform:translateX(-50%);color:#ccf6ff;background:#0b1b34e0;font:600 clamp(10px,6vmin,14px) monospace;z-index:7;letter-spacing:.03em;border-radius:13px;padding:3px 9px;pointer-events:none}
+    #wrap #bubble{max-height:50%;text-align:center;white-space:normal;width:max-content;font-size:clamp(10px,6.4vmin,15px)}
   </style>
 </head>
 <body>
   <div id="wrap">
     <div id="bubble"></div>
     <bot-avatar id="pet" blink="auto"></bot-avatar>
-    <div id="emote-layer"></div>
+    <div id="smallClock"></div>
+    <section id="miniMenu" hidden aria-label="桌宠快捷菜单">
+      <button data-act="cuddle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20S3 14.6 3 8.8C3 3.5 9.3 2 12 6.7 14.7 2 21 3.5 21 8.8 21 14.6 12 20 12 20Z"/></svg>摸摸头</button>
+      <button data-act="snack"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3a9 9 0 1 0 8 9q-5 0-5-4-4 0-3-5Z M8 10h.6m3.4 4h.6M8 16h.6M18 4h.6"/></svg>小点心</button>
+      <button data-act="clock"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7.7"/><path d="M10 2h4m-2 0v3m5.7 2.7 1.8-1.9M12 13.5v-4"/></svg><span>专注 25 分</span></button>
+      <button data-act="close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4-5 5 5 5M5 9h10a5 5 0 0 1 0 10h-4"/></svg>返回</button>
+    </section>
   </div>
 
   <script src="vendor/bot-avatar.js"></script>
+  <script src="vendor/floating.js"></script>
   <script>
     (() => {
       const CLIPS = ['wink', 'starry', 'happy', 'cheer', 'greet', 'curious', 'shy', 'surprised', 'dizzy', 'doze', 'nod', 'shake', 'angry'];
       const pet = document.getElementById('pet');
       const bubble = document.getElementById('bubble');
-      const emoteLayer = document.getElementById('emote-layer');
       pet.unbindTracking?.();
 
       const loaded = new Set();
@@ -81,22 +102,51 @@
         bubble.textContent = text;
         bubble.classList.add('visible');
         clearTimeout(timer);
-        timer = setTimeout(() => bubble.classList.remove('visible'), 1700);
+        timer = setTimeout(() => {bubble.classList.remove('visible');}, 1700);
       }
 
-      function spawnEmote(kind) {
-        const glyphs = { happy: '💖', love: '💕', dizzy: '💫', sleepy: '💤', alert: '❗', question: '❓' };
-        if (emoteLayer.childElementCount >= 6) emoteLayer.firstElementChild.remove();
-        const box = pet.getBoundingClientRect();
-        const el = document.createElement('span');
-        el.className = 'emote';
-        el.textContent = glyphs[kind] || '💖';
-        el.style.left = `${box.left + box.width * 0.5}px`;
-        el.style.top = `${box.top + box.height * 0.16}px`;
-        el.addEventListener('animationend', () => el.remove(), { once: true });
-        emoteLayer.appendChild(el);
+      const menu=document.getElementById('miniMenu');
+      const wrap=document.getElementById('wrap');
+      const shore=window.connectShore({
+        stage:document.getElementById('wrap'),pet,
+        visible:()=>!edge&&menu.hidden&&!bubble.classList.contains('visible'),
+        say,showError:say,
+        done:()=>{pet.play?.('cheer');say('专注完成，歇一下吧。');},
+        tick(t,stamp){
+          document.getElementById('smallClock').textContent=t?(t.left?'暂停 ': '')+stamp:'';
+          menu.querySelector('[data-act=clock] span').textContent=!t?'专注 25 分':t.left?'继续计时':'暂停专注';
+        }
+      });
+      window.__menu=(above=false,x=innerWidth/2)=>{
+        wrap.style.setProperty('--pet-x',x+'px');
+        wrap.classList.toggle('above',above);
+        wrap.classList.add('choosing');
+        menu.hidden=false;
+      };
+      window.__closeMenu=()=>{
+        menu.hidden=true;
+        wrap.classList.remove('choosing','above');
+      };
+      function dismiss(){
+        if(menu.hidden)return;
+        window.__closeMenu();
+        window.AndroidOverlay?.closeMenu?.();
       }
-
+      wrap.addEventListener('click',e=>{if(!menu.contains(e.target))dismiss();});
+      menu.onclick=async e=>{
+        const kind=e.target.closest('button')?.dataset.act;
+        dismiss();
+        if(!kind||kind==='close')return;
+        if(kind==='clock'){
+          const t=shore.value?.timer;
+          const result=await shore.act(t?(t.left?'resume':'pause'):'start',{minutes:25});
+          if(result)say(result.timer?.left?'已暂停':'我陪你专注。');
+        }else{
+          pet.play?.(kind==='cuddle'?'shy':'happy');
+          window.AndroidOverlay?.playCry?.(kind);
+          shore.touch(kind);
+        }
+      };
       async function setChar(id) {
         const order = getOrder();
         if (!order.length) return;
@@ -108,7 +158,14 @@
             loaded.add(id);
           }
         }
+        loaded.delete(id);loaded.add(id);
+        while(loaded.size>3){
+          const old=loaded.values().next().value;
+          loaded.delete(old);window.BotAvatar.undefine(old);
+        }
         currentId = id;
+        shore.identify(id,names[id]);
+        pet.setBreathing(!edge,id);
         pet.setAttribute('rig', id);
         pet.resize?.();
       }
@@ -123,10 +180,11 @@
       };
 
       window.__tapReact = () => {
+        shore.touch('tap');
         const clip = CLIPS[clipIdx++ % CLIPS.length];
         pet.play?.(clip);
         pet.poke?.(0.1);
-        spawnEmote(clip === 'doze' ? 'sleepy' : clip === 'dizzy' ? 'dizzy' : 'happy');
+        window.AndroidOverlay?.playCry?.('tap');
       };
 
       window.__nextCharacter = () => {
@@ -152,7 +210,13 @@
         if (edge) pet.setGaze(-edge * 26, -4);
         else pet.rest();
       };
-      window.__setEdgePeek = (side) => { edge = side; peek(); };
+      window.__setEdgePeek = (side) => {
+        edge=side;
+        if(edge)dismiss();
+        document.getElementById('wrap').classList.toggle('peeking',!!edge);
+        pet.setBreathing(!edge,currentId);
+        peek();
+      };
       window.addEventListener('resize', () => peek());
       window.__voiceResponse = (text, listening) => {
         clearTimeout(respondTimer);
@@ -161,11 +225,23 @@
         say(text);
         respondTimer = setTimeout(() => peek(), listening ? 6000 : 2400);
       };
+      window.__screen=on=>{
+        if(!on)dismiss();
+        pet.setSuspended(!on);
+        document.getElementById('wrap').classList.toggle('paused',!on);
+        if(on)shore.sync();
+      };
       window.__shakeDizzy = () => {
         pet.play?.('dizzy');
         pet.poke?.(0.18);
-        spawnEmote('dizzy');
+        window.AndroidOverlay?.playCry?.('dizzy');
         say('呜哇…要转晕啦！');
+      };
+      window.__petCommunityReact = (clip, text) => {
+        const safeClip = CLIPS.includes(clip) ? clip : 'cheer';
+        pet.play?.(safeClip);
+        pet.poke?.(0.14);
+        if (text) say(text);
       };
     })();
   </script>

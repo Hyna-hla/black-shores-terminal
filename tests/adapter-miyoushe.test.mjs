@@ -283,7 +283,7 @@ test('simultaneous Genshin + HSR check-in for official & bilibili UIDs, -5003 id
   assert.deepEqual(emptyVault.authCalls[0], {
     adapterId: 'miyoushe',
     accountId: 'acc-dual',
-    url: 'https://www.miyoushe.com/',
+    url: 'https://user.mihoyo.com/#/login',
   });
   const savedCreds = emptyVault.bridge.vault.get('miyoushe', 'acc-dual');
   assert.equal(savedCreds.cookie_token, 'ct_captured');

@@ -1,0 +1,143 @@
+/* Shared colour and type treatment for the self-contained atlas. */
+:host {
+  --ink:#12283c;--blue:#205c80;--yellow:#f3d69e;--line:#adc6d54a;--gold:#f4d79e;
+  --mist:#bbd3e7;--sky:#0b1c31;--shore:#f2f7ff;--dim:#c4d6e6;--wash:#10243a;
+  --tile:#ffffff0d;--link:#aee4f3;--surface:linear-gradient(155deg,#132c46,#0a1b30 75%);
+  --serif:"Noto Serif CJK SC","STSong","SimSun",serif;
+  background:var(--sky);
+}
+:host([day]){
+  --sky:#ebf3f9;--shore:#132c44;--dim:#446076;--wash:#f3f9fb;--tile:#5789b414;--link:#1a5a78;
+  --surface:linear-gradient(145deg,#f7fbfc,#dceaf4);--line:#12354d38;--mist:#48657b;
+}
+.app .mast,.app footer,.app:has([data-page="shelf"]) :is(.mast,footer) {
+  background:#0a1a2e;border-color:#aacaeb3d;color:#f4f8fc
+}
+.app .mast .brand .seal {fill:#f4d79e;color:var(--gold)}
+.brand h1{font-weight:600;letter-spacing:.13em}
+.brand small{font:10px/1.55 Georgia,serif;letter-spacing:.22em;color:#c4d9ec}
+#atlasMusic{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;color:#d5e4f2}
+#atlasMusic[aria-pressed=true]{color:var(--gold);background:#f5d39121}
+.app .mast nav .nav-item:not(.active),.app:has([data-page=shelf]) .mast nav .nav-item:not(.active) {color:#c4d3e4}
+.app .mast .nav-item.active{color:var(--gold)}
+.app .mast nav .nav-item:is(.active,:hover):before,.app:has([data-page=shelf]) .mast .nav-item.active::before{
+  transform:none;inset:0;background:linear-gradient(0deg,#f9d7a516,transparent)
+}
+.mast nav .nav-item.active:after{bottom:0;left:0;height:2px;background:linear-gradient(90deg,transparent,var(--gold) 18% 82%,transparent)}
+.app .mast :is(#toCommunity,#optionsBtn,#atlasMusic):hover {color:var(--gold);background:#ffffff10;border-radius:12px}
+#closeBtn .symbol {background:#e9effc14;color:#f4f8fa;stroke-width:1.5;border:1px solid #d6f3ff38}
+footer .ruler{height:1px;background:#98bdd840;border:none}
+footer i {width:6px;height:6px;transform:rotate(45deg);background:var(--gold)}
+footer #portableBadge:before{background:#85d3d9;border-radius:50%}
+.main {background:var(--sky)}
+.app .mast :focus-visible,#tab-map :focus-visible,#tab-garden :focus-visible,#tab-model :focus-visible{outline-color:#83d5ec}
+.app button.signal,.app #gardenBatch button[data-batch=plant]:enabled {border-radius:30px;color:var(--ink);background:linear-gradient(125deg,#ffefc7,#efc585);clip-path:none}
+.app .signal:after {display:none}
+.toast {background:#0b2038ef;border:1px solid #ffdd9f66;color:#fff4d2;border-radius:16px;box-shadow:0 12px 25px #0002}
+#lightTable{background:linear-gradient(115deg,#183a55,#081829)}
+#lightTable i {display:none}
+.library-title h2,.atlas-key h2,.seed-paper h2,#bookName,#modelName,.chapter {font-family:var(--serif);letter-spacing:.05em;font-weight:600}
+#tab-shelf.active{
+  --white:#f6f9ff;--soft:#bed3e7;background:
+  linear-gradient(180deg,#07192fe8,rgba(7,26,44,.34) 38%,#07172ba3 65%,#071426fa),
+  radial-gradient(ellipse at 48% 50%,#40628d35,#051528af),var(--observatory) 50% 41%/cover,#0b1b2f
+}
+#tab-shelf:before{mask-image:radial-gradient(ellipse at 50% 50%,#0008,transparent 75%)}
+.library-title small,.library-rule{font-family:Georgia,serif;color:#ddcba6;letter-spacing:.2em}
+.library-rule:after{background:#ebcfa1;transform:rotate(45deg)}
+#tab-shelf :is(.shelf-tools label,#gridMode,#readVolume) {background:#183349bd;border:1px solid #cce6ff47}
+#tab-shelf #gridMode[aria-pressed=true]{background:#436581}
+#tab-shelf :is(.shelf-tools label,#gridMode,#readVolume):hover{background:#314e65}
+#collection option {background:#102338}
+#bookPosition,#volumes {color:#ccdef0}
+.index-track b:before {box-shadow:0 0 0 3px #0f243a,0 0 9px #f5d69e75}
+#useVolume {background:linear-gradient(120deg,#ffedc8,#eac283);color:#112439}
+#readVolume,#useVolume{height:clamp(41px,7cqh,55px)}
+.book-controls button:hover {background:#fff2}
+#tab-model,#tab-garden,#tab-map{color:var(--shore)}
+.model-desk {background:radial-gradient(ellipse at 47% 50%,#42709825,#05192fbd 83%),var(--observatory) 50% 40%/cover}
+.model-desk .chapter{color:#fff4db}
+.inspection-scale{opacity:.77}
+#fileIndex {color:#ffdfa7}
+#modelLatin,#modelToMap {color:var(--link)}
+.record,.seed-paper {background:var(--surface)}
+#modelCode {color:var(--dim);letter-spacing:.15em;border-top:1px solid var(--line)}
+#modelName {letter-spacing:.07em}
+.file-notes,#tasteLog {color:var(--dim)}
+.file-notes b,#gardenName{color:var(--shore)}
+#modelReset,#modelApply {border-radius:28px;background:var(--tile);color:var(--shore);border:1px solid var(--line)}
+#modelReset:hover,#modelApply:hover {background:#85b9ce36}
+#modelThumbnails {border-color:var(--line);gap:5px}
+#modelThumbnails button:is([aria-pressed=true],:hover),#teamLine button:is([aria-pressed=true],:hover) {border-radius:12px;background:var(--tile);border-color:var(--yellow);color:var(--shore)}
+#headAngle::-webkit-slider-thumb {background:var(--link);box-shadow:none}
+#headAngle::-webkit-slider-runnable-track {background:linear-gradient(to right,var(--link) var(--fill),var(--line) var(--fill))}
+#tab-map,#tab-map.sliced{background:radial-gradient(ellipse at 64% 47%,#386382,#152f4b 45%,#091828 95%)}
+:host([day]) #tab-map {background:radial-gradient(ellipse at 64% 47%,#b1d6ec,#e7f2f6 70%)}
+#tab-map:before{background:radial-gradient(#b1deff4d .6px,transparent .9px) 0 0/10px 10px}
+.atlas-id {color:var(--dim);letter-spacing:.17em;font:12px Georgia}
+.atlas-id b{background:#5082a240;color:var(--shore);border-radius:6px}
+.atlas-key>i,#zoomHall{color:var(--link)}
+#islandList {border-top:1px solid var(--line)}
+#islandList button {border-bottom:1px solid var(--line);border-radius:10px}
+#islandList button[aria-pressed=true],#seeds button[aria-pressed=true]{background:#2d5a74;color:white}
+#islandList button:not([aria-pressed=true]):hover,#seeds button:not([aria-pressed=true]):hover {background:#98c5da2b}
+#islandList button small {border-radius:4px}
+#chartTools button,#chartTools #profile,#saveScan,#pins button {
+ border-radius:22px;border:1px solid #c7e8ff63;color:white;background:#112c46e8;box-shadow:0 4px 11px #05203838
+}
+#chartTools button[aria-pressed=true],#chartTools #profile[aria-pressed=true],#pins button[aria-pressed=true],#saveScan{background:var(--gold);color:#122840;box-shadow:0 3px 10px #082a413d}
+#mapNote{color:var(--dim)}
+#waterline{background:#f6fafaed;border-radius:16px;color:var(--ink)}
+#gardenSites {border-radius:30px;background:#0d203ae0;border:1px solid #def5ff50;gap:2px}
+#gardenSites button {height:clamp(38px,6cqh,52px);border-radius:30px}
+#gardenSites button:hover {box-shadow:none;background-color:#9accff17}
+#gardenBatch button {border-radius:16px;height:clamp(44px,7cqh,58px);border:1px solid #f5faff24}
+#gardenBatch button[data-batch=water]:enabled,#beds [data-action=water] span {background:#93e0ff;color:#0b2135}
+#gardenBatch button[data-batch=harvest]:enabled,#beds [data-action=harvest] span {background:#b3efca;color:#103740}
+#beds span {border-radius:24px;background:#0d2438ef;color:#ffedc9;overflow:hidden;font-weight:600;border:1px solid #d7edf743}
+#terrace{background:linear-gradient(#05193675,#14354d55 36%,#061729bd 86%),var(--view) center/cover,#284054}
+#seeds{border:0;gap:6px}
+#seeds button {border:1px solid var(--line);border-radius:14px;background:var(--tile);overflow:hidden;margin-bottom:6px}
+#seeds button[aria-pressed=true]{border-color:var(--gold);background:#25475f}
+#seeds button[aria-pressed=true]:before{display:none}
+#feedCrop:disabled{background:var(--tile);color:var(--dim);border:1px solid var(--line)}
+#tasteReply{color:var(--link)}
+#tab-archive .poster {background:linear-gradient(135deg,#f1f8f8,#c9dfed)}
+#tab-archive .roster {background:#102339}
+.roster button,.folio,.guide{border-radius:14px}
+#guideBtn[aria-pressed=true] {color:white}
+@media(max-width:1040px) {
+  .app .mast nav .nav-item {padding-inline:7px}
+  .mast nav .symbol {display:none}
+  #optionsBtn,#toCommunity {gap:3px}
+}
+@media(max-width:720px) {
+  #tab-map {background:radial-gradient(ellipse at 55% 31%,#375e7e,#122e49 50%,#091a2e 77%)}
+  #atlasMusic .symbol {display:block;width:17px;height:17px}
+  #tab-map .atlas-key{bottom:2%}
+  .app .mast .brand small{font-size:9px;letter-spacing:.13em}
+  .library-title small {font-size:10px;letter-spacing:.12em}
+  #tab-shelf .library-rule {font-size:10px}
+  #seeds button{margin:0}
+  .seed-paper {gap:10px}
+  .volume-info h3{font-size:22px}
+  #mapNote {top:58%}
+  #chartTools button {min-height:36px}
+  #modelThumbnails {gap:3px}
+  #modelName {font-size:21px}
+  .record{padding:1.3cqh 5cqw}
+  .model-help{font-size:12px}
+}
+@media(max-width:370px) {
+ .app .mast {padding-inline:9px}
+ .app .mast .brand h1{font-size:13px}
+ .app .mast .brand small{font-size:8px}
+ .app .head-tools #toCommunity,.app .head-tools #optionsBtn {font-size:12px;padding:8px 5px}
+ #atlasMusic {width:30px}
+ .library-title small{letter-spacing:.05em}
+}
+@media(max-height:590px) {
+ #gardenSites button {height:32px}
+ #gardenBatch button {height:38px}
+ .app .mast nav .nav-item {padding-inline:4px}
+}

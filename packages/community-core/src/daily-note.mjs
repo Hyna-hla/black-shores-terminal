@@ -5,7 +5,6 @@ export const DEFAULT_STAMINA_RULES = Object.freeze({
   arknights: Object.freeze({ label: '理智', max: 135, recoverySecPerPt: 360 }),
   endfield: Object.freeze({ label: '理智', max: 240, recoverySecPerPt: 360 }),
   nte: Object.freeze({ label: '活力', max: 240, recoverySecPerPt: 360 }),
-  'silver-palace': Object.freeze({ label: '体力', max: 240, recoverySecPerPt: 360 }),
 });
 
 export function createManualDailyNote({

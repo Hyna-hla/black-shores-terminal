@@ -16,6 +16,7 @@
   let historyOpen = false;
   let chatOpen = false;
   let chatBusy = false;
+  let localTurn=0;
 
   pet.unbindTracking?.();
 
@@ -23,7 +24,7 @@
     character: '',
     characterName: '黑海岸终端',
     size: 220,
-    followCursor: true,
+    followCursor: false,
     lockedClickThrough: false,
   };
 
@@ -42,19 +43,19 @@
   let reactionIdx = 0;
   let toastTimer = 0;
 
-  // Q 版漫符粒子：摸头💖 / 单击随机 / 摇晃💫 / 瞌睡💤 / 应援❗（纯 CSS 动画，上限 6 颗）
+  // Let the rig carry the expression. Only show the item that was actually fed.
   const emoteLayer = document.getElementById('emote-layer');
-  const EMOTE_GLYPHS = { snack: '🍓', happy: '💖', love: '💕', dizzy: '💫', sleepy: '💤', alert: '❗', question: '❓', sweat: '💧', angry: '💢', butterfly: '🦋' };
-  function spawnEmote(kind, x, y) {
-    if (currentState.peek || historyOpen) return;
-    const glyph = EMOTE_GLYPHS[kind] || EMOTE_GLYPHS.happy;
-    if (emoteLayer.childElementCount >= 6) emoteLayer.firstElementChild.remove();
+  function showFood(x, y, crop) {
+    if (currentState.peek || historyOpen || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    emoteLayer.replaceChildren();
     const box = pet.getBoundingClientRect();
     const px = typeof x === 'number' ? x : box.left + box.width * 0.5;
     const py = typeof y === 'number' ? y : box.top + box.height * 0.18;
     const el = document.createElement('span');
-    el.className = kind === 'snack' ? 'emote snack' : 'emote';
-    el.textContent = glyph;
+    el.className = 'emote snack';
+    if (Number.isInteger(crop) && plantArt[crop]) {
+      el.innerHTML = '<svg width="36" height="36" viewBox="-44 -46 88 85">' + plantArt[crop] + '</svg>';
+    } else el.innerHTML = window.reactionMark('snack');
     el.style.left = `${px}px`;
     el.style.top = `${py}px`;
     el.style.setProperty('--tilt', `${(Math.random() * 28 - 14).toFixed(1)}deg`);
@@ -70,65 +71,148 @@
     const ms = typeof duration === 'number'
       ? duration
       : Math.min(6500, Math.max(2000, 1400 + String(text).length * 55));
-    toastTimer = setTimeout(() => bubble.classList.remove('visible'), ms);
+    toastTimer = setTimeout(() => {bubble.classList.remove('visible');}, ms);
     if (!currentState.suspended) voice.speak(ttsMode, text);
   }
 
+  const shore=window.connectShore({stage,pet,say:showToast,showError:showToast,frameRate:()=>currentState.maxFps??60,
+    visible:()=>!currentState.isBuddy && currentState.ambientIdle && !currentState.peek &&
+      !currentState.lockedClickThrough && !currentState.suspended && !chatOpen && !dial.visible &&
+      !pointerDownPos && !bubble.classList.contains('visible') && !stage.classList.contains('dragging')
+  });
   let ttsMode = 'off';
   let sfxMute = false;
   let audioCtx;
   const context = () => audioCtx ??= new AudioContext();
   const voice = createVoicePlayer({ context, amplitude: value => pet.setVoiceAmplitude(value) });
-  window.addEventListener('pagehide', voice.stop);
+  window.addEventListener('pagehide', () => {
+    voice.stop();
+    ++soundRequest;
+    stopSfx();
+  });
 
   let pokeCombo = 0;
   let lastPokeAt = 0;
 
-  function playMochiBloop(combo = 1) {
-    if (sfxMute) return;
-    try {
-      context();
-      if (audioCtx.state === 'suspended') audioCtx.resume();
+  const RILING_CUES = ['tap', 'cheek', 'double', 'cuddle', 'snack'];
+  const sfxRawCache = new Map();
+  const sfxBufferCache = new Map();
+  const sfxDecodeInflight = new Map();
+  let activeSfxSource = null;
+  let lastSfxPlayAt = -Infinity;
 
-      const now = audioCtx.currentTime;
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      // 连击越高音调越清脆上扬，封顶 12 连击防刺耳
-      const baseFreq = 340 + Math.min(12, combo) * 28;
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(baseFreq, now);
-      osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.75, now + 0.085);
+  // Finish a replaced cry just below audibility, including when the user taps mid-vowel.
+  function stopSfx() {
+    if (!activeSfxSource) return;
+    const { src, gain } = activeSfxSource;
+    activeSfxSource = null;
+    const now = src.context.currentTime;
+    gain.gain.setTargetAtTime(0, now, .003);
+    src.stop(now + .020);
+  }
 
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.11, now + 0.012);
-      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.11);
-
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start(now);
-      osc.stop(now + 0.12);
-    } catch {
-      // 无声卡环境安全忽略
+  // Prefetch the allowlisted WAV files so touching the pet doesn't wait on IPC.
+  if (typeof window.petAPI?.loadSfx === 'function') {
+    for (const cue of RILING_CUES) {
+      window.petAPI.loadSfx(cue)
+        .then((bytes) => {
+          if (bytes && bytes.byteLength > 44) sfxRawCache.set(cue, bytes);
+        })
+        .catch(() => {});
     }
   }
 
-  function handleMochiClickCombo() {
+  function decodeRilingCue(cue) {
+    if (sfxBufferCache.has(cue)) return Promise.resolve(sfxBufferCache.get(cue));
+    if (sfxDecodeInflight.has(cue)) return sfxDecodeInflight.get(cue);
+    const task = (async () => {
+      let bytes = sfxRawCache.get(cue);
+      if (!bytes && typeof window.petAPI?.loadSfx === 'function') {
+        bytes = await window.petAPI.loadSfx(cue);
+        if (bytes && bytes.byteLength > 44) sfxRawCache.set(cue, bytes);
+      }
+      if (!bytes || !bytes.byteLength) return null;
+      const ctx = context();
+      const ab = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+      const decoded = await ctx.decodeAudioData(ab);
+      sfxBufferCache.set(cue, decoded);
+      return decoded;
+    })()
+      .catch(() => null)
+      .finally(() => sfxDecodeInflight.delete(cue));
+    sfxDecodeInflight.set(cue, task);
+    return task;
+  }
+
+  function startSfxBuffer(buffer) {
+    if (!buffer || sfxMute) return false;
+    window.duckMusic?.();
+    try {
+      const ctx = context();
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+      stopSfx();
+      const src = ctx.createBufferSource();
+      const gain = ctx.createGain();
+      src.buffer = buffer;
+      src.playbackRate.value = 1;
+      gain.gain.value = 0.88;
+      src.connect(gain);
+      gain.connect(ctx.destination);
+      src.onended = () => {
+        if (activeSfxSource?.src === src) activeSfxSource = null;
+      };
+      src.start();
+      activeSfxSource = { src, gain };
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  // Keep the user's recording at its original speed for every gesture and both pets.
+  // Each change gets a fresh promise. Old decodes cannot win a race against mute or replacement.
+  let soundRequest = 0;
+  let customClip;
+  function refreshTouchSound() {
+    ++soundRequest;
+    stopSfx();
+    customClip = window.petAPI.loadSfx('custom').then(bytes => {
+      if (!bytes?.byteLength) return null;
+      return context().decodeAudioData(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+    }).catch(() => null);
+  }
+  window.petAPI.onTouchSound(refreshTouchSound);
+  refreshTouchSound();
+
+  async function playRilingCue(cue = 'tap') {
+    if (sfxMute) return;
+    const now = performance.now();
+    if (cue !== 'snack' && now - lastSfxPlayAt < (cue === 'double' ? 80 : 180)) return;
+    lastSfxPlayAt = now;
+    const request = ++soundRequest;
+    const buffer = await customClip || await decodeRilingCue(RILING_CUES.includes(cue) ? cue : 'tap');
+    if (request === soundRequest && !sfxMute && buffer) startSfxBuffer(buffer);
+  }
+
+  function handleMochiClickCombo(isCheek = false) {
     const now = performance.now();
     pokeCombo = (now - lastPokeAt < 1400) ? (pokeCombo + 1) : 1;
     lastPokeAt = now;
-    playMochiBloop(pokeCombo);
+    if (isCheek) {
+      playRilingCue('cheek');
+    } else {
+      playRilingCue('tap');
+    }
 
     if (pokeCombo >= 10 && pokeCombo % 5 === 0) {
       motion.play('angry');
       motion.nudge(0.22);
-      if (typeof spawnEmote === 'function') spawnEmote('angry');
       showToast('呜…脸颊要被你戳扁啦！', 2200);
       return true; // 已接管高连击彩蛋反应
     }
     if (pokeCombo === 5) {
       motion.play('shy');
       motion.nudge(0.16);
-      if (typeof spawnEmote === 'function') spawnEmote('happy');
       showToast('怎、怎么一直戳我呀…', 2200);
       return true;
     }
@@ -142,6 +226,7 @@
 
   function updateZones() {
     const zones = [];
+    if (dial.visible) zones.push({ ...bounds(dial.element), round: true });
     if (chatOpen) zones.push(bounds(chatCapsule));
     if (historyOpen) zones.push(bounds(chatPanel));
     window.petAPI.setHitZones(zones);
@@ -275,9 +360,10 @@
 
   function clearChatMessages(notifyMain) {
     chatLog.textContent = '';
+    localTurn=0;
     const empty = document.createElement('div');
     empty.className = 'chat-empty';
-    empty.textContent = currentState.chatReady ? '想和我聊点什么？' : '请在设置中连接 OpenAI 或 Anthropic';
+    empty.textContent = currentState.chatReady ? '想和我聊点什么？' : '离线轻聊 · 试试问我哪些作物熟了，或者我们认识多久了。';
     chatLog.appendChild(empty);
     if (notifyMain) window.petAPI.clearChat?.();
   }
@@ -293,11 +379,13 @@
       el.textContent = text;
     }
     chatLog.appendChild(el);
+    while(chatLog.childElementCount>60)chatLog.firstElementChild.remove();
     scrollChatToEnd();
     return el;
   }
 
   function toggleChatCapsule(force) {
+    dial.close();
     chatOpen = typeof force === 'boolean' ? force : !chatOpen;
     chatCapsule.classList.toggle('open', chatOpen);
     setHistory(false);
@@ -305,7 +393,7 @@
     if (chatOpen) {
       if (!chatLog.childElementCount) clearChatMessages(false);
       chatTitle.textContent = currentState.characterName.split(' (')[0];
-      if (!currentState.chatReady) showToast('点左侧时钟，再选「设置」连接模型。', 3600);
+      if (!currentState.chatReady) showToast('离线轻聊，问问我今天的进度吧。', 2600);
       requestAnimationFrame(() => {
         chatInput.focus();
         scrollChatToEnd();
@@ -325,7 +413,7 @@
   window.petAPI.onChatReset(() => clearChatMessages(false));
   document.getElementById('chatSettings').addEventListener('click', (e) => {
     e.stopPropagation();
-    window.petAPI.openSettings?.();
+    window.petAPI.openSettings?.('assistant');
   });
   document.getElementById('chatClear').addEventListener('click', (e) => {
     e.stopPropagation();
@@ -350,7 +438,24 @@
     const msg = String(raw || '').trim();
     if (!msg || chatBusy) return;
     if (!currentState.chatReady) {
-      window.petAPI.openSettings();
+      const owner=currentState.character;
+      const session=currentState.chatRevision;
+      chatInput.value='';
+      const view=await shore.act('read');
+      if(owner!==currentState.character||session!==currentState.chatRevision||!chatOpen)return;
+      const result=window.shoreReply(view||shore.value,currentState.characterName.split(' (')[0],msg,localTurn++);
+      appendMessage('user',msg);
+      appendMessage('pet',result.reply);
+      motion.play(result.clip);
+      showToast(result.reply,4200);
+      if(result.jump){
+        const jump=document.createElement('button');
+        jump.type='button';jump.className='chip';
+        jump.textContent=({garden:'打开菜圃',trial:'打开试炼',focus:'陪我专注',history:'同行足迹',now:'记录心情',prefs:'设置称呼'})[result.jump];
+        jump.onclick=()=>window.petAPI.openSettings(['garden','trial'].includes(result.jump)?result.jump:'journal-'+result.jump+(result.minutes?'-'+result.minutes:''));
+        chatLog.lastElementChild.append(document.createElement('br'),jump);
+        scrollChatToEnd();
+      }
       return;
     }
     chatBusy = true;
@@ -418,7 +523,8 @@
             patFlips = 0;
             motion.play('happy');
             motion.nudge(0.12);
-            spawnEmote('happy', x, y);
+            playRilingCue('cuddle');
+            shore.touch('cuddle');
             nextPatAt = now + 1300;
           }
         }
@@ -479,17 +585,16 @@
 
   function cuddle() {
     motion.cuddle();
-    spawnEmote('love');
-    playMochiBloop(2);
+    playRilingCue('cuddle');
   }
 
-  function snack() {
-    if (performance.now() < snackReady) return;
+  function snack(crop) {
+    if (performance.now() < snackReady && crop == null) return;
     snackReady = performance.now() + 980;
     const box = pet.getBoundingClientRect();
     motion.snack();
-    spawnEmote('snack', box.left + box.width / 2, box.top + box.height * 0.8);
-    playMochiBloop(4);
+    showFood(box.left + box.width / 2, box.top + box.height * 0.8, crop);
+    playRilingCue('snack');
   }
 
   function stopPress() {
@@ -500,10 +605,11 @@
   }
 
   window.addEventListener('pointerdown', e => {
+    if (dial.visible) return;
     if (currentState.lockedClickThrough || currentState.suspended || pointerDownPos) return;
     if (e.button === 1) {
       e.preventDefault();
-      snack();
+      snack();shore.touch('snack');
       return;
     }
     if (e.button !== 0) return;
@@ -520,7 +626,7 @@
     holdTimer = setTimeout(() => {
       press.held = true;
       clearTimeout(singleTapTimer);
-      cuddle();
+      cuddle();shore.touch('cuddle');
     }, 520);
   });
 
@@ -553,7 +659,8 @@
     if (!released || moved || press.held || press.docked) {
       if (released && press.flips >= 4) {
         motion.play('dizzy');
-        spawnEmote('dizzy');
+        playRilingCue('cheek');
+        shore.touch('dizzy');
       }
       return;
     }
@@ -562,21 +669,21 @@
       clearTimeout(singleTapTimer);
       lastTapTime = -Infinity;
       motion.play('wink');
-      spawnEmote('love');
-      playMochiBloop(3);
+      playRilingCue('double');shore.touch('wink');
       return;
     }
     lastTapTime = now;
     singleTapTimer = setTimeout(() => {
-      if (handleMochiClickCombo()) return;
+      const isCheek = press.v > 0.50 && Math.abs(press.u - 0.5) > 0.115;
+      if (handleMochiClickCombo(isCheek)) return;
+      shore.touch(press.v<.37?'cuddle':isCheek?'cheek':'tap');
       if (press.v < 0.37) {
         motion.play('nod');
-      } else if (press.v > 0.50 && Math.abs(press.u - 0.5) > 0.115) {
+      } else if (isCheek) {
         motion.cheek(Math.sign(press.u - 0.5));
       } else {
         const reaction = REACTIONS[reactionIdx++ % REACTIONS.length];
         motion.play(reaction.clip);
-        showToast(reaction.lines[Math.floor(Math.random() * reaction.lines.length)], 2000);
       }
     }, 250);
   };
@@ -585,9 +692,19 @@
   window.addEventListener('pointercancel', endPointer);
   window.addEventListener('lostpointercapture', endPointer);
 
+  const dial = createDial(stage, updateZones, clip => {
+    shore.touch(clip);
+    if (clip === 'snack') snack();
+    else if (clip === 'cuddle') cuddle();
+    else motion.play(clip);
+  });
   window.addEventListener('contextmenu', (e) => {
     e.preventDefault();
-    window.petAPI.showContextMenu();
+    if (dial.visible) {
+      dial.close();
+      if (!e.shiftKey) return;
+    }
+    window.petAPI.showContextMenu(e.shiftKey || chatOpen);
   });
 
   window.addEventListener(
@@ -601,17 +718,22 @@
   );
 
   window.petAPI.onCursor(({ x, y, inside, hit }) => {
-    if (pointerDownPos) return;
+    if (pointerDownPos || dial.visible) return;
     if (currentState.followCursor) pet.lookAt?.(x, y);
     if (currentState.lockedClickThrough || currentState.suspended || chatOpen) return;
     if (currentState.peek) motion.approach(x, y);
-    else if (inside) checkHeadPat(x, y, hit);
+    else {
+      if (inside) checkHeadPat(x, y, hit);
+    }
   });
 
   window.petAPI.onState(st => {
     const previous = currentState;
     currentState = st;
     pet.setSuspended(st.suspended);
+    stage.classList.toggle('paused',Boolean(st.suspended));
+    pet.setBreathing(st.ambientIdle!==false && !st.peek,st.character);
+    if (st.suspended) window.stopMusic?.();
     const switched = previous.character !== st.character || previous.packVersion !== st.packVersion;
     if (st.suspended || st.lockedClickThrough) stopPress();
     if (switched || st.suspended || st.lockedClickThrough || (st.peek && !previous.peek)) {
@@ -619,18 +741,22 @@
       clearTimeout(holdTimer);
       lastTapTime = -Infinity;
       voice.stop();
+      ++soundRequest;
+      stopSfx();
       bubble.classList.remove('visible');
       emoteLayer.replaceChildren();
     }
     if (switched || st.chatRevision !== previous.chatRevision) clearChatMessages(false);
     if (st.characterName) chatTitle.textContent = st.characterName.split(' (')[0];
-    document.getElementById('chatProvider').textContent = st.chatReady ? st.provider : '未连接';
-    chatInput.placeholder = st.chatReady ? '和我聊聊…' : '发送前请先连接模型';
-    if (pet.maxFps !== (st.maxFps ?? 60)) pet.maxFps = st.maxFps ?? 60;
+    document.getElementById('chatProvider').textContent = st.chatReady ? st.provider : '离线轻聊';
+    chatInput.placeholder = st.chatReady ? '和我聊聊…' : '离线轻聊…';
+    pet.maxFps = shore.value?.prefs.economy ? 24 : (st.maxFps ?? 60);
+    shore.identify(st.character,st.characterName);
     if (st.size !== previous.size) pet.style.width = st.size + 'px';
     if (st.peek && chatOpen) toggleChatCapsule(false);
     stage.classList.toggle('ghost', st.lockedClickThrough);
     stage.classList.toggle('peeking', Boolean(st.peek));
+    if (st.peek || st.lockedClickThrough || st.suspended || switched) dial.close();
     motion.configure(st);
     if (!st.followCursor && previous.followCursor) pet.rest?.();
     chooseCharacter(st.character, st.packVersion);
@@ -642,19 +768,18 @@
     hud.classList.toggle('visible', parts.length > 0);
   });
 
-  window.petAPI.onPlayAction((clip) => {
+  window.petAPI.onPlayAction((clip, crop) => {
+    if (clip === 'cheek') { motion.cheek(1); playRilingCue('cheek'); return; }
+    if (clip === 'wink') playRilingCue('double');
     if (clip === 'cuddle') return cuddle();
-    if (clip === 'snack') return snack();
+    if (clip === 'snack') return snack(crop);
     if (clip === 'land') return motion.nudge(0.10);
     if (typeof clip === 'string' && clip.startsWith('expr:')) {
       pet.setAttribute('expression', clip.slice(5));
       return;
     }
-    if (clip === 'doze') {
-      spawnEmote('sleepy');
-    } else if (clip === 'cheer' || clip === 'surprised') {
+    if (clip === 'cheer' || clip === 'starry' || clip === 'surprised') {
       motion.nudge(0.16);
-      spawnEmote('alert');
     }
     motion.play(clip);
   });
@@ -669,7 +794,6 @@
     pet.setGaze?.(info.yaw || 0, info.pitch || 0);
     if (info.clip) motion.play(info.clip);
     motion.nudge(0.14);
-    if (info.emote && typeof spawnEmote === 'function') spawnEmote(info.emote);
     setTimeout(() => pet.rest?.(), 2600);
   });
 
@@ -678,15 +802,15 @@
     if (!cmd || typeof cmd !== 'object') return;
     if (cmd.type === 'agent') {
       pet.setAgentState?.(cmd.state);
-      if (cmd.state === 'thinking' && !chatOpen) spawnEmote('question');
     } else if (cmd.type === 'poke') {
       motion.nudge(cmd.strength);
     } else if (cmd.type === 'voice') {
       pet.setVoiceAmplitude?.(cmd.amp);
     } else if (cmd.type === 'groove') {
-      pet.setGrooveBpm?.(cmd.bpm);
+      window.underlyingGroove(cmd.bpm);
     } else if (cmd.type === 'sfx-mute') {
       sfxMute = cmd.mute;
+      if (sfxMute) { ++soundRequest; stopSfx(); }
     } else if (cmd.type === 'tts-mode') {
       if (ttsMode !== cmd.mode) voice.stop();
       ttsMode = cmd.mode || 'off';

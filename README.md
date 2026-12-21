@@ -4,6 +4,8 @@
 
 <h1 align="center">黑海岸终端 · Black Shores Terminal</h1>
 
+[下载 v3.1.0 · Windows / Android / 离线试玩](https://github.com/Hyna-hla/black-shores-terminal/releases/tag/v3.1.0) · [玩法与验证](V3.1.md) · [构建与签名](V3.md)
+
 <p align="center">
   跨游戏 2.5D 灵动桌宠、多社区签到与实时体力便笺整合平台（Windows + Android + Web 工坊）
 </p>
@@ -24,9 +26,17 @@
 
 ---
 
+## v3.1.0 群岛游乐场
+
+进入「潮汐群岛」，点右上角的「游乐场」。选好出战角色后，点「动作演练」就能看待机、普攻、技能、大招、战败和胜利六套动作。更换出战角色不会切换桌宠。
+
+- **深潮远征**保留八个部位的装备、强化、培养和通关记录。升级时，同类装备优先保留强化等级高、品质高的一件，其余放回仓库。
+- **背包乱斗**共五轮，每局从相同的八件装备开始。摆放和战利品只影响当局，离开或重开即清空，不读取远征养成。
+- **双人守潮、逐风航线、弹刃登塔**分别考验组队打断、换道和弹射时机。离线试玩页可直接在浏览器打开，存档与客户端分开。
+
 ## ✨ 角色阵容预览
 
-统一采用 6 层无 SVG 2.5D 麻糬团子画风与 Gen-2 星芒宝石瞳，收录跨 7 款游戏 + 番剧的 23 位内置角色，并支持拖入/导入自定义 `.json` 角色包：
+内置 23 位 2.5D 桌宠，支持导入自定义 `.json` 角色包。其中 11 位角色在六层基础上增加独立的呆毛层，可随转头和触碰回弹。
 
 ![23位角色统一阵容预览](tools/character-pipeline/qa/all-23-showcase.png)
 
@@ -55,8 +65,8 @@
 
 ```text
 ├── packages/
-│   ├── avatar-core/        # 6 层 2.5D WebGL 渲染引擎与 <bot-avatar> 组件
-│   ├── maker/              # 6 层角色包编译与 Rig 预设核心
+│   ├── avatar-core/        # 2.5D WebGL 渲染引擎与 <bot-avatar> 组件
+│   ├── maker/              # 分层角色包编译与 Rig 预设核心
 │   ├── roster/             # 跨游戏统一角色与作品名册（Single Source of Truth）
 │   ├── community-core/     # 双端共享的多账号社区签到与实时便笺引擎
 │   ├── vue/ & react/       # Vue 3 / React 组件封装
@@ -65,6 +75,8 @@
 │   ├── android/            # Android 主应用 + 系统悬浮窗 + 离线语音（黑海岸终端.apk）
 │   └── workbench/          # Web 在线预览台与 6 层 UGC 制作工坊
 ├── avatars/                # 23 位内置角色 AvatarPack v2 成品包
+├── assets/actors/          # 游乐场分层角色、动作与分镜
+├── assets/atlas/           # 双端共用的群岛、远征与游乐场
 ├── assets/brand/           # 黑海岸终端（莉莉团子）多端应用图标资产
 ├── tools/                  # 角色制包流水线、9 宫格视觉 QA、品牌图标生成与资源分发器
 └── tests/                  # 自动化单测、E2E 与安全回归测试套件
@@ -86,7 +98,7 @@ pnpm pet
 # 3. 打包 Windows 独立便携版（输出至 apps/desktop/release/黑海岸终端-win32-x64/黑海岸终端.exe）
 pnpm pet:exe
 
-# 4. 打包签名 Android APK（输出至 apps/android/release/黑海岸终端-v1.0.0.apk）
+# 4. 打包签名 Android APK（输出至 apps/android/release/黑海岸终端-v3.1.0.apk）
 pnpm pet:apk
 
 # 5. 启动 Web 角色工坊开发服务
@@ -94,6 +106,9 @@ pnpm dev
 
 # 6. 运行类型检查与全量自动化测试
 pnpm typecheck && pnpm test
+
+# 7. 生成可离线打开的游乐场试玩页
+node tools/arcade-preview.mjs
 ```
 
 ---

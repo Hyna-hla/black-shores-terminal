@@ -2,44 +2,41 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#10131C" />
   <script>document.documentElement.dataset.theme=localStorage.getItem('omni-theme')==='light'?'light':'dark';</script>
   <title>黑海岸终端</title>
   <link rel="stylesheet" href="vendor/theme.css" />
   <link rel="stylesheet" href="vendor/terminal.css" />
   <link rel="stylesheet" href="pet.css" />
-  <style>
-    .game-filters { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: none; }
-    .game-filters::-webkit-scrollbar { display: none; }
-    .game-pill {
-      flex: none; padding: 4px 10px; border-radius: 999px; font-size: 11px;
-      border: 1px solid rgba(140, 200, 255, 0.24); background: rgba(12, 20, 38, 0.65); color: #b8cee8;
-    }
-    .game-pill.active { background: rgba(80, 195, 245, 0.28); border-color: #7fe3ff; color: #fff; }
-    .comm-list { display: grid; gap: 8px; }
-    .comm-card {
-      padding: 10px; border-radius: 12px; border: 1px solid rgba(140, 200, 255, 0.2);
-      background: rgba(10, 18, 34, 0.72); display: grid; gap: 6px;
-    }
-    .note-bar { height: 6px; border-radius: 999px; background: rgba(130, 170, 210, 0.22); overflow: hidden; }
-    .note-bar > i { display: block; height: 100%; background: linear-gradient(90deg, #3fb6e8, #7ff0c0); }
-    .inline-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-    .inline-row input, .inline-row select {
-      flex: 1; min-width: 72px; padding: 5px 8px; border-radius: 8px;
-      border: 1px solid rgba(140, 200, 255, 0.22); background: rgba(6, 12, 24, 0.85); color: #eef7ff; font-size: 12px;
-    }
-    .acct-chip { font-size: 11.5px; display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 4px 6px; border-radius: 8px; background: rgba(25, 40, 68, 0.6); }
-    .sub-voice { margin-top: 10px; border-top: 1px solid rgba(140, 200, 255, 0.14); padding-top: 8px; }
-  </style>
 </head>
 <body data-tab="home">
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
     <symbol id="wave" viewBox="0 0 24 24"><path d="M14 1.5Q15 .6 15 2L13 9H20Q21 9 20 10L9 22.5Q8 23.4 8 22L10 14H4Q3 14 4 13Z" fill="currentColor" stroke="none"/></symbol>
     <symbol id="star" viewBox="0 0 24 24"><path d="M12 1c2 8 3 9 11 11-8 2-9 3-11 11C10 15 9 14 1 12 9 10 10 9 12 1Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+    <symbol id="next" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></symbol>
+    <symbol id="import" viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol>
+    <symbol id="save" viewBox="0 0 24 24"><path d="M12 15V3m0 0-4 4m4-4 4 4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol>
+    <symbol id="history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5m4-1v5l3 2"/></symbol>
+    <symbol id="sort" viewBox="0 0 24 24"><path d="M7 4v16m0 0-3-3m3 3 3-3M17 20V4m0 0-3 3m3-3 3 3"/></symbol>
+    <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.7 2.7 0 0 1 5.1.9c0 1.8-2.6 2.1-2.6 3.7M12 17.5h.01"/></symbol>
+    <symbol id="shield" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8.5-7 10-4-1.5-7-5-7-10V6l7-3Z"/></symbol>
+    <symbol id="back" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+    <symbol id="heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.6-9-8.7C1.5 8 3.6 5 6.8 5c1.9 0 3.6 1 5.2 2.9C13.6 6 15.3 5 17.2 5 20.4 5 22.5 8 21 11.3 19 15.4 12 20 12 20Z"/></symbol>
+    <symbol id="touch" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2m0 14v2M3 12h2m14 0h2"/></symbol>
+    <symbol id="snack" viewBox="0 0 24 24"><path d="M12 5c4.5 0 7 3.2 7 7.2 0 4.5-3.2 7.8-7 7.8s-7-3.3-7-7.8C5 8.2 7.5 5 12 5Z"/><path d="M9.5 5.5C9.5 3.6 11 2.5 12 2.5s2.5 1.1 2.5 3"/></symbol>
+    <symbol id="volume" viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7m3-10a9 9 0 0 1 0 13"/></symbol>
+    <symbol id="tilt" viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2.5" transform="rotate(-10 12 12)"/><path d="M3 15c2 2.5 5 4 9 4"/></symbol>
   </defs></svg>
+
   <div class="shell">
+    <div class="viewfinder" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <header>
-      <button id="btnBg" aria-label="切换背景"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="4"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m5 19 4-4 2.5 2.5L17 12l4 4"/></svg></button>
+      <div class="coastBrand"></div>
+      <button id="btnBg" data-action="scenes" aria-label="切换背景"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="4"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m5 19 4-4 2.5 2.5L17 12l4 4"/></svg></button>
       <button id="theme" aria-label="切换浅色"></button>
     </header>
     <main class="scrollArea">
@@ -57,37 +54,59 @@
 
       <section id="hero">
         <div id="stage" role="button" aria-label="与桌宠互动" tabindex="0">
+          <svg class="stage-arc" viewBox="0 0 200 200" aria-hidden="true"><path d="M 38 144 A 78 78 0 0 1 162 144"/></svg>
           <bot-avatar id="pet" blink="auto" idle="0 -1"></bot-avatar>
         </div>
         <div class="stage-summary">
+          <button class="journey" id="priorPet" aria-label="上一位主宠"></button>
           <div class="companion-label">
+            <span id="petRoman" lang="en"></span>
             <button class="petName" data-action="pet" aria-label="更换角色"><span id="petLabel">加载中</span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+            <div class="soundSigil" aria-hidden="true"></div>
             <div id="speech" aria-live="polite">今天也一起出发吧！</div>
           </div>
-          <button id="stageScene" aria-label="切换场景">
+          <button class="journey" id="nextPet" aria-label="下一位主宠"></button>
+          <button id="stageScene" data-action="scenes" aria-label="切换场景">
             <span class="scene-frame" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="7" y="3" width="14" height="14" rx="3"/><path d="M3 8v10a3 3 0 0 0 3 3h10"/></svg></span>
             <span class="place-label"></span>
           </button>
         </div>
+        <div id="touchKeys" role="group" aria-label="与主宠互动"></div>
       </section>
+      <div id="radio" role="group" aria-label="背景音乐"></div>
 
       <div class="terminal">
-        <div class="tabs" role="tablist">
-          <button class="tab-btn active" data-tab="roster">全角色库</button>
-          <button class="tab-btn" data-tab="appearance">动作与外观</button>
-          <button class="tab-btn" data-tab="community">便笺与社区签到</button>
+        <div class="tabs" id="drawerTabs" role="tablist">
+          <button class="tab-btn active" data-tab="roster" role="tab" aria-selected="true">全角色库</button>
+          <button class="tab-btn" data-tab="gacha" role="tab" aria-selected="false">唤取分析</button>
+          <button class="tab-btn" data-tab="appearance" role="tab" aria-selected="false">动作外观</button>
+          <button class="tab-btn" data-tab="community" role="tab" aria-selected="false">便笺签到</button>
           <button id="closeTools" aria-label="收起工具"><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></button>
         </div>
 
         <!-- Tab 1: Unified 23-Character Roster + Game Filter Pills + Import -->
         <div class="tab-pane active" id="pane-roster">
+          <nav id="atlas-shortcuts" aria-label="驻岛工具" style="display:flex;gap:8px;padding:6px 0 10px">
+            <button type="button" class="mini-btn" data-atlas="map">潮汐群岛</button>
+            <button type="button" class="mini-btn" data-atlas="shelf">角色卡带</button>
+            <button type="button" class="mini-btn" data-atlas="garden">岛上菜圃</button>
+          </nav>
           <div class="game-filters" id="gameFilters"></div>
           <div class="chips-grid" id="charList"></div>
           <input type="file" id="packFileInput" accept=".json,application/json" hidden />
         </div>
 
-        <!-- Tab 2: 14 Actions + 6 Expressions + Overlay Size + Tilt + Voice + Backup -->
+        <!-- Tab 2: WuWa Gacha Analysis & Local Multi-Archive -->
+        <div class="tab-pane" id="pane-gacha"></div>
+
+        <!-- Tab 3: Quick Gestures + 6 Expressions + 14 Actions + Overlay Size + Audio & Tilt + Voice + Backup -->
         <div class="tab-pane" id="pane-appearance">
+          <div class="gestures">
+            <button class="gesture" id="btnActCuddle"><span><svg aria-hidden="true"><use href="#heart"/></svg></span>摸摸头</button>
+            <button class="gesture" id="btnActCheek"><span><svg aria-hidden="true"><use href="#touch"/></svg></span>戳脸</button>
+            <button class="gesture" id="btnActSnack"><span><svg aria-hidden="true"><use href="#snack"/></svg></span>投喂</button>
+          </div>
+
           <span class="sub-label">常驻神态（6 种）</span>
           <div class="chips-scroll" id="exprList">
             <button class="chip active" data-expr="neutral">平静</button>
@@ -97,6 +116,7 @@
             <button class="chip" data-expr="sleepy">困倦</button>
             <button class="chip" data-expr="angry">鼓脸</button>
           </div>
+
           <span class="sub-label">互动动作（14 种）</span>
           <div class="chips-scroll">
             <button class="chip" data-clip="wink">俏皮</button>
@@ -114,48 +134,90 @@
             <button class="chip" data-clip="angry">生气</button>
             <button class="chip" data-clip="blink">眨眼</button>
           </div>
+
           <div class="slider-row">
             <span>悬浮窗尺寸</span>
             <input type="range" aria-label="悬浮窗尺寸" id="sizeRange" min="110" max="230" value="150" />
             <span id="sizeVal">150dp</span>
           </div>
+
+          <section class="audio-controls">
+            <button class="toggle-line" id="btnSoundToggle" role="switch" aria-checked="true">
+              <svg aria-hidden="true"><use href="#volume"/></svg>
+              <span class="toggle-text">
+                <strong>触碰叫声</strong>
+                <span class="audio-meta" id="audioSourceLabel">啾噜 · ElevenLabs 生成</span>
+              </span>
+              <span class="switch"></span>
+            </button>
+            <div class="audio-actions">
+              <button class="accent" id="btnPickAudio">导入本机音频</button>
+              <button id="btnPreviewAudio">试听</button>
+              <button id="btnResetAudio" hidden>恢复默认</button>
+            </div>
+            <button class="toggle-line" id="uiSounds" role="switch" aria-checked="true">
+              <svg aria-hidden="true"><use href="#volume"/></svg>
+              <span class="toggle-text">
+                <strong>界面音效</strong>
+                <span class="audio-meta">换宠、翻书、播种、浇水和收获</span>
+              </span>
+              <span class="switch"></span>
+            </button>
+            <button class="toggle-line" id="btnGyro" role="switch" aria-checked="true">
+              <svg aria-hidden="true"><use href="#tilt"/></svg>
+              <span class="toggle-text">
+                <strong>倾斜视差</strong>
+                <span class="audio-meta" id="tiltMetaLabel">首页随手机微倾产生轻度 2.5D 视差</span>
+              </span>
+              <span class="switch"></span>
+            </button>
+            <p>可导入 6 秒、2 MB 以内的 WAV、OGG 或 MP3，所有互动按原速播放。手机静音或振动时仅耳机发声。</p>
+          </section>
+
           <div class="chips-scroll">
-            <button class="chip" id="btnGyro">倾斜跟随 关</button>
             <button class="chip" id="btnPomo">25分钟专注</button>
             <button class="chip" id="btnExportBackup">导出脱敏备份</button>
           </div>
           <div class="sub-voice" id="voiceControls"></div>
         </div>
 
-        <!-- Tab 3: Live Daily Notes + 5-Community Multi-Account Cards -->
+        <!-- Tab 4: Live Daily Notes + Multi-Community Multi-Account Cards -->
         <div class="tab-pane" id="pane-community">
-          <div class="inline-row" style="margin-bottom:8px">
-            <select id="calibGame" aria-label="选择游戏">
+          <div class="inline-row" style="margin-bottom:10px">
+            <button class="mini-btn primary-action" id="btnRunAllCheckin">全部签到并刷新</button>
+            <button class="mini-btn" id="btnRefreshNotes">刷新便笺</button>
+            <label class="auto-toggle"><input type="checkbox" id="autoRunCommunity" />启动时自动签到</label>
+          </div>
+          <div class="inline-row" style="margin-bottom:10px">
+            <select id="calibGame" class="native-select" aria-label="选择游戏">
               <option value="wuwa">鸣潮 · 结晶波片</option>
               <option value="genshin">原神 · 原粹树脂</option>
               <option value="hsr">星穹铁道 · 开拓力</option>
               <option value="arknights">明日方舟 · 理智</option>
               <option value="endfield">终末地 · 理智</option>
               <option value="nte">异环 · 活力</option>
-              <option value="silver-palace">白银之城 · 体力</option>
             </select>
             <input type="number" id="calibVal" min="0" max="300" placeholder="当前体力" />
             <button class="mini-btn" id="btnCalib">校准</button>
           </div>
           <div class="comm-list" id="noteList"></div>
-          <span class="sub-label" style="margin-top:8px;display:block">五大社区多账号管理（Phase 1 离线安全降级）</span>
+          <span class="sub-label" style="margin:12px 0 6px;display:block">社区账号</span>
           <div class="comm-list" id="communityCards"></div>
+          <span class="sub-label" style="margin:12px 0 6px;display:block">执行日志</span>
+          <div class="comm-log" id="communityLog">暂无执行记录</div>
         </div>
       </div>
     </main>
 
     <div class="dock" id="quickGrid">
+      <button id="jump-map" data-atlas="map"><span></span><small>群岛</small></button>
+      <button id="jump-garden" data-atlas="garden"><span></span><small>菜圃</small></button>
       <button id="btnFloat" data-action="float">
         <span><svg viewBox="0 0 24 24"><path d="M5 18a3 3 0 0 1-3-3V6.5a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3V8"/><rect x="9" y="11" width="13" height="9.5" rx="2.5"/><path d="m6 7 3 3"/></svg></span>
         <small>悬浮窗</small>
       </button>
       <button id="quickVoice" data-action="voice">
-        <span><svg viewBox="0 0 32 32"><path d="M4 14v4m6-10v16m6-21v26m6-19v12m6-9v6"/></svg></span>
+        <span><svg viewBox="0 0 32 32"><line x1="4" y1="14" x2="4" y2="18"/><line x1="10" y1="8" x2="10" y2="24"/><line x1="16" y1="3" x2="16" y2="29"/><line x1="22" y1="10" x2="22" y2="22"/><line x1="28" y1="13" x2="28" y2="19"/></svg></span>
         <small>语音唤醒</small>
       </button>
       <button id="toolbox">
@@ -165,14 +227,31 @@
     </div>
   </div>
 
+  <div id="mask" hidden>
+    <section id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"></section>
+  </div>
+  <div role="status" id="toast" aria-live="polite"></div>
+  <input id="gachaFile" type="file" accept="application/json,.json" hidden />
+
   <script src="vendor/bot-avatar.js"></script>
   <script src="vendor/community-core.js"></script>
   <script src="vendor/motion.js"></script>
+  <script src="vendor/pet-stage.js"></script>
+  <script src="records.js"></script>
+  <script src="vendor/voice-controls.js"></script>
+  <script src="vendor/terminal.js"></script>
+  <script src="vendor/atlas.js"></script>
   <script>
     (() => {
       const core = window.OmniCommunityCore;
       const pet = document.getElementById('pet');
+      const stage = document.getElementById('stage');
+      const shell = document.querySelector('.shell');
+      const mask = document.getElementById('mask');
+      const sheet = document.getElementById('sheet');
+      const toastEl = document.getElementById('toast');
       const bubble = document.getElementById('speech');
+      const drawerTabs = document.getElementById('drawerTabs');
       const charList = document.getElementById('charList');
       const gameFilters = document.getElementById('gameFilters');
       const packFileInput = document.getElementById('packFileInput');
@@ -181,7 +260,14 @@
       const btnFloat = document.getElementById('btnFloat');
       const btnGyro = document.getElementById('btnGyro');
       const btnPomo = document.getElementById('btnPomo');
+      const btnSoundToggle = document.getElementById('btnSoundToggle');
+      const btnPickAudio = document.getElementById('btnPickAudio');
+      const btnPreviewAudio = document.getElementById('btnPreviewAudio');
+      const btnResetAudio = document.getElementById('btnResetAudio');
+      const audioSourceLabel = document.getElementById('audioSourceLabel');
+      const tiltMetaLabel = document.getElementById('tiltMetaLabel');
       const touchZone = document.getElementById('hero');
+      const motionOff = matchMedia('(prefers-reduced-motion: reduce)');
 
       pet.unbindTracking?.();
       const gestures = createPetGestures(pet);
@@ -191,22 +277,505 @@
       let thumbMap = {};
       let customChars = [];
       let activeFilter = 'all';
-      let loaded = new Set();
+      const loaded = new Set();
+      let currentGreeting="";
+      let roleTurn = 0, direction = 1, desiredId = '';
       let activeId = localStorage.getItem('omni_mobile_char') || '';
       let floatSizeDp = Number(localStorage.getItem('omni_mobile_size') || 150);
-      let gyroOn = false;
+      let speechTimer = 0;
       let toastTimer = 0;
 
       sizeRange.value = String(floatSizeDp);
       sizeVal.textContent = floatSizeDp + 'dp';
 
-      // Community store persisted locally (Phase 1 offline-safe).
+      /* ---------- Smooth Toast + Companion Whisper ---------- */
+      function showToast(msg, ms = 3000) {
+        if (!msg) return;
+        clearTimeout(toastTimer);
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), ms);
+      }
+      function hideToast() {
+        clearTimeout(toastTimer);
+        toastEl.classList.remove('show');
+      }
+      function updateGreeting() {
+        if (speechTimer) return;
+        const on = Boolean(window.AndroidPet?.voiceOn?.());
+        const greeting = on ? ('叫我“嗨，' + (window.wakeName?.() || '小灵') + '”吧。') : '今天也一起出发吧！';
+        const line = on ? greeting : currentGreeting || (rosterChars.find(c => c.id === activeId)?.greet || greeting);
+        if (bubble.textContent !== line) ShoreInk.replace(bubble,line);
+      }
+      window.updateGreeting = updateGreeting;
+
+      function showWhisper(msg, ms = 2400) {
+        if (!msg) return;
+        clearTimeout(speechTimer);
+        ShoreInk.replace(bubble,msg);
+        speechTimer = setTimeout(() => { speechTimer = 0; updateGreeting(); }, ms);
+      }
+      function toast(msg, ms = 2600) {
+        if (!msg) return;
+        if (document.body.classList.contains('toolsOpen') || !mask.hidden) showToast(msg, ms);
+        else showWhisper(msg, ms);
+      }
+
+      /* ---------- Shared Bottom Sheet + Scene Framing ---------- */
+      let closing = null;
+      let sheetOrigin = null;
+      let sheetDrag = null;
+      let framing = null;
+      let pan = null;
+      let suppressMaskClick = false;
+
+      function finishScene(commit = false) {
+        if (!framing) return;
+        const { id, positions } = framing;
+        if (commit) {
+          const position = positions.get(id);
+          window.landscapes.select(id, position == null ? null : Math.round(position));
+        } else {
+          window.landscapes.restore();
+        }
+        pan = null;
+        framing = null;
+        document.body.classList.remove('framing');
+      }
+
+      function detachSheet() {
+        closing = null;
+        mask.hidden = true;
+        sheet.replaceChildren();
+        mask.className = '';
+        delete mask.dataset.kind;
+        sheet.style.removeProperty('transform');
+        document.body.classList.remove('sheet-up');
+        shell.inert = false;
+        if (sheetOrigin?.isConnected) sheetOrigin.focus({ preventScroll: true });
+        sheetOrigin = null;
+      }
+
+      function closeSheet(immediate = false) {
+        finishScene(false);
+        if (mask.hidden) return;
+        sheetDrag = null;
+        sheet.classList.remove('tracking');
+        clearTimeout(closing);
+        if (immediate === true) return detachSheet();
+        mask.classList.remove('open');
+        sheet.style.removeProperty('transform');
+        document.body.classList.remove('sheet-up');
+        closing = setTimeout(detachSheet, motionOff.matches ? 140 : 300);
+      }
+
+      function modal(label, contentNode, kind = 'form') {
+        if (closing) closeSheet(true);
+        hideToast();
+        const first = mask.hidden;
+        if (first) sheetOrigin = document.activeElement;
+        sheet.textContent = '';
+
+        const titleBar = document.createElement('div');
+        titleBar.className = 'title';
+        const h2 = document.createElement('h2');
+        h2.id = 'sheetTitle';
+        h2.textContent = label;
+        titleBar.appendChild(h2);
+
+        if (kind === 'scenes') {
+          const actions = document.createElement('div');
+          actions.className = 'frame-actions';
+          const cancelBtn = document.createElement('button');
+          cancelBtn.type = 'button';
+          cancelBtn.className = 'plain';
+          cancelBtn.textContent = '取消';
+          cancelBtn.onclick = () => closeSheet();
+          const applyBtn = document.createElement('button');
+          applyBtn.type = 'button';
+          applyBtn.className = 'plain';
+          applyBtn.dataset.action = 'applyScene';
+          applyBtn.textContent = '完成';
+          applyBtn.onclick = () => {
+            finishScene(true);
+            closeSheet();
+            window.petHaptic?.('confirm');
+          };
+          actions.append(cancelBtn, applyBtn);
+          titleBar.appendChild(actions);
+        } else {
+          const closeBtn = document.createElement('button');
+          closeBtn.type = 'button';
+          closeBtn.className = 'plain';
+          closeBtn.setAttribute('aria-label', '关闭');
+          const ns = 'http://www.w3.org/2000/svg';
+          const svg = document.createElementNS(ns, 'svg');
+          svg.setAttribute('aria-hidden', 'true');
+          const use = document.createElementNS(ns, 'use');
+          use.setAttribute('href', '#close');
+          svg.appendChild(use);
+          closeBtn.appendChild(svg);
+          closeBtn.onclick = () => closeSheet();
+          titleBar.appendChild(closeBtn);
+        }
+
+        const errEl = document.createElement('div');
+        errEl.id = 'err';
+        errEl.setAttribute('role', 'alert');
+
+        sheet.append(titleBar, contentNode, errEl);
+        mask.hidden = false;
+        mask.dataset.kind = kind;
+        shell.inert = true;
+        sheet.scrollTop = 0;
+        document.body.classList.toggle('sheet-up', kind === 'scenes');
+        if (first) void sheet.offsetHeight;
+        mask.classList.add('open');
+        sheet.setAttribute('tabindex', '-1');
+        sheet.focus({ preventScroll: true });
+      }
+
+      function positionScene(position) {
+        if (!framing) return;
+        const value = position ?? window.landscapes.defaultFocus();
+        framing.positions.set(framing.id, position);
+        window.landscapes.frame(position);
+        const slider = document.getElementById('frameX');
+        const resetBtn = document.getElementById('btnResetFrame');
+        if (slider) {
+          slider.value = String(value);
+          slider.style.setProperty('--amount', value + '%');
+          slider.setAttribute('aria-valuetext', '画面位置 ' + Math.round(value) + '%');
+        }
+        if (resetBtn) resetBtn.disabled = value === window.landscapes.defaultFocus();
+      }
+
+      function previewScene(id) {
+        const scenes = window.landscapes;
+        if (!framing || !Object.prototype.hasOwnProperty.call(scenes.places, id)) return;
+        framing.id = id;
+        if (!framing.positions.has(id)) framing.positions.set(id, scenes.focus(id));
+        scenes.preview(id, framing.positions.get(id));
+        for (const tile of sheet.querySelectorAll('.scene-option')) {
+          tile.setAttribute('aria-pressed', String(tile.dataset.sky === id));
+        }
+        positionScene(framing.positions.get(id));
+      }
+
+      function openSceneFraming() {
+        if (closing) closeSheet(true);
+        const curId = document.documentElement.dataset.sky || 'shores';
+        framing = { id: curId, positions: new Map() };
+        document.body.classList.add('framing');
+
+        const frag = document.createDocumentFragment();
+        const list = document.createElement('div');
+        list.className = 'scene-list';
+        for (const [key, name] of Object.entries(window.landscapes.places)) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'scene-option';
+          btn.dataset.sky = key;
+          btn.setAttribute('aria-label', name);
+          btn.setAttribute('aria-pressed', String(key === curId));
+          const span = document.createElement('span');
+          span.textContent = name.split(' · ').pop();
+          btn.appendChild(span);
+          btn.onclick = () => {
+            window.petHaptic?.('tick');
+            previewScene(key);
+          };
+          list.appendChild(btn);
+        }
+
+        const ctrl = document.createElement('div');
+        ctrl.className = 'frame-controls';
+        const lbl = document.createElement('label');
+        lbl.setAttribute('for', 'frameX');
+        lbl.textContent = '水平取景';
+        const slider = document.createElement('input');
+        slider.id = 'frameX';
+        slider.type = 'range';
+        slider.min = '0';
+        slider.max = '100';
+        slider.step = '0.1';
+        slider.oninput = () => positionScene(Number(slider.value));
+        const resetBtn = document.createElement('button');
+        resetBtn.type = 'button';
+        resetBtn.id = 'btnResetFrame';
+        resetBtn.className = 'plain';
+        resetBtn.textContent = '复位';
+        resetBtn.onclick = () => positionScene(null);
+        ctrl.append(lbl, slider, resetBtn);
+
+        frag.append(list, ctrl);
+        modal('切换场景', frag, 'scenes');
+        previewScene(curId);
+      }
+
+      document.getElementById('btnBg').onclick = openSceneFraming;
+      document.getElementById('stageScene').onclick = openSceneFraming;
+
+      mask.addEventListener('pointerdown', (e) => {
+        if (!framing || e.target !== mask || !e.isPrimary || e.button !== 0) return;
+        const canvas = shell.querySelector('.backdrop');
+        const imageSize = parseFloat(getComputedStyle(canvas).backgroundSize) || (canvas.clientHeight * 16) / 9;
+        const slider = document.getElementById('frameX');
+        pan = {
+          id: e.pointerId,
+          x: e.clientX,
+          offset: Number(slider?.value || 50),
+          span: Math.max(1, imageSize - canvas.clientWidth),
+          moved: false,
+        };
+        try { mask.setPointerCapture(e.pointerId); } catch {}
+      });
+      mask.addEventListener('pointermove', (e) => {
+        if (!framing || pan?.id !== e.pointerId) return;
+        const dx = e.clientX - pan.x;
+        if (!pan.moved && Math.abs(dx) < 4) return;
+        pan.moved = true;
+        const pos = Math.round(100 * (pan.offset - (100 * dx) / pan.span)) / 100;
+        positionScene(Math.max(0, Math.min(100, pos)));
+      });
+      function endPan(e) {
+        if (pan?.id !== e.pointerId) return;
+        const wasMoved = pan.moved;
+        pan = null;
+        if (wasMoved && framing) {
+          positionScene(Math.round(Number(document.getElementById('frameX')?.value || 50)));
+          suppressMaskClick = true;
+          setTimeout(() => { suppressMaskClick = false; }, 0);
+        }
+      }
+      mask.addEventListener('pointerup', endPan);
+      mask.addEventListener('pointercancel', endPan);
+      mask.addEventListener('lostpointercapture', endPan);
+      mask.addEventListener('click', (e) => {
+        if (e.target === mask) {
+          if (suppressMaskClick) { suppressMaskClick = false; return; }
+          closeSheet();
+        }
+      });
+
+      sheet.addEventListener('pointerdown', (e) => {
+        if (sheetDrag || closing || e.target.closest('button') || (!e.target.closest('.title') && e.target !== sheet)) return;
+        const rect = sheet.getBoundingClientRect();
+        const gap = parseFloat(getComputedStyle(sheet).marginBottom) || 0;
+        const offset = rect.bottom - mask.getBoundingClientRect().bottom + gap;
+        sheetDrag = { id: e.pointerId, y: e.clientY - offset, prev: e.clientY, time: e.timeStamp, speed: 0, dy: offset };
+        sheet.classList.add('tracking');
+        sheet.style.transform = `translateY(${offset}px)`;
+        try { sheet.setPointerCapture(e.pointerId); } catch {}
+      });
+      sheet.addEventListener('pointermove', (e) => {
+        if (sheetDrag?.id !== e.pointerId) return;
+        const d = e.clientY - sheetDrag.y;
+        sheetDrag.dy = d >= 0 ? d : -Math.sqrt(-d);
+        sheetDrag.speed = (e.clientY - sheetDrag.prev) / Math.max(1, e.timeStamp - sheetDrag.time);
+        sheetDrag.prev = e.clientY;
+        sheetDrag.time = e.timeStamp;
+        sheet.style.transform = `translateY(${sheetDrag.dy}px)`;
+      });
+      function releaseSheet(e) {
+        if (sheetDrag?.id !== e.pointerId) return;
+        const flick = sheetDrag.speed > 0.55 && e.timeStamp - sheetDrag.time < 90 && sheetDrag.dy > 12;
+        const dismiss = e.type === 'pointerup' && (sheetDrag.dy > sheet.offsetHeight * 0.26 || flick);
+        sheetDrag = null;
+        sheet.classList.remove('tracking');
+        if (dismiss) closeSheet();
+        else sheet.style.removeProperty('transform');
+      }
+      sheet.addEventListener('pointerup', releaseSheet);
+      sheet.addEventListener('pointercancel', releaseSheet);
+      sheet.addEventListener('lostpointercapture', releaseSheet);
+
+      window.OmniUI = {
+        toast: showToast,
+        hideToast,
+        modal,
+        closeSheet,
+        isSheetOpen: () => !mask.hidden,
+        reactPet(code) {
+          const clip = ['nod', 'cheer', 'curious', 'happy'][code] || 'nod';
+          pet.play?.(clip);
+        },
+      };
+
+      /* ---------- Pet Stage Touch Gestures + Riling Audio ---------- */
+      const stageCtrl = window.bindPetStage({
+        zone: touchZone,
+        stage,
+        pet,
+        gestures,
+        getMode: () => (!mask.hidden ? 'off' : document.body.classList.contains('toolsOpen') ? 'mini' : 'full'),
+        onSpeech: (msg, ms) => showWhisper(msg, ms),
+      });
+
+      /* ---------- Community Store (credentials exclusively in AndroidKeyStore vault) ---------- */
       const COMM_KEY = 'omni_community_state';
+      const AUTO_RUN_KEY = 'omni_auto_run_community';
+      const GAME_LABELS = {
+        wuwa: '鸣潮',
+        genshin: '原神',
+        hsr: '星穹铁道',
+        arknights: '明日方舟',
+        endfield: '终末地',
+        nte: '异环',
+      };
+      const STATUS_META = {
+        SUCCESS: { label: '已完成', cls: 'done' },
+        ALREADY_DONE: { label: '已签到', cls: 'done' },
+        NEEDS_HUMAN_VERIFICATION: { label: '需人工验证', cls: 'warn' },
+        NEEDS_LOGIN: { label: '需登录', cls: 'warn' },
+        DEGRADED_WEBVIEW: { label: '网页降级', cls: 'warn' },
+        FAILED: { label: '失败', cls: 'warn' },
+      };
       let savedComm = null;
       try { savedComm = JSON.parse(localStorage.getItem(COMM_KEY) || 'null'); } catch {}
       const commStore = core.createAccountStore(savedComm);
-      const saveComm = () => localStorage.setItem(COMM_KEY, JSON.stringify(commStore.exportState()));
+      const saveComm = () => localStorage.setItem(COMM_KEY, JSON.stringify(core.sanitizeBackupPayload(commStore.exportState())));
+      const commLogs = [];
+      let lastCelebratedDate = '';
+      const staminaAlertAt = new Map();
+      const ALERT_COOLDOWN_MS = 30 * 60 * 1000;
 
+      function pushCommLog(msg) {
+        commLogs.unshift(`[${new Date().toLocaleTimeString()}] ${msg}`);
+        if (commLogs.length > 20) commLogs.length = 20;
+        const box = document.getElementById('communityLog');
+        if (box) box.textContent = commLogs.length ? commLogs.join('\n') : '暂无执行记录';
+      }
+
+      function createAndroidPlatformBridge() {
+        const pending = new Map();
+        let seq = 0;
+
+        window.__onOmniCommunityCallback = (requestId, res) => {
+          const entry = pending.get(requestId);
+          if (!entry) return;
+          clearTimeout(entry.timer);
+          pending.delete(requestId);
+          entry.resolve(res);
+        };
+
+        const nativeBridge = () => window.OmniCommunityBridge || null;
+
+        function invokeAsync(callNative, timeoutMs = 25000, fallback = { ok: false, status: 0, code: 'BRIDGE_UNAVAILABLE' }) {
+          const b = nativeBridge();
+          if (!b) return Promise.resolve(fallback);
+          const id = `req_${Date.now()}_${++seq}`;
+          return new Promise((resolve) => {
+            const timer = setTimeout(() => {
+              pending.delete(id);
+              resolve({ ok: false, status: 0, code: 'TIMEOUT', error: 'Request timed out' });
+            }, timeoutMs);
+            pending.set(id, { resolve, timer });
+            try {
+              callNative(b, id);
+            } catch (err) {
+              clearTimeout(timer);
+              pending.delete(id);
+              resolve({ ok: false, status: 0, code: 'INVOKE_ERROR', error: String(err) });
+            }
+          });
+        }
+
+        async function openOfficialPage(method, opts) {
+          // Android 8 uses the same WebStorage for both WebViews. Restore only
+          // the local UI preferences that the platform cleared during login.
+          let preferences = [];
+          try {
+            if (JSON.parse(nativeBridge()?.getBridgeInfo?.() || '{}').sharedLoginStorage) {
+              preferences = Object.entries(localStorage).filter(([key]) => /^omni[-_]/.test(key));
+            }
+          } catch {}
+          const result = await invokeAsync(
+            (bridge, id) => bridge[method](id, JSON.stringify(opts)),
+            600000,
+            { ok: false, completed: false, code: 'BRIDGE_UNAVAILABLE' },
+          );
+          for (const [key, value] of preferences) {
+            if (localStorage.getItem(key) == null) localStorage.setItem(key, value);
+          }
+          return result;
+        }
+
+        return {
+          vault: {
+            has(adapterId, accountId) {
+              try { return Boolean(nativeBridge()?.vaultHas?.(adapterId, accountId)); } catch { return false; }
+            },
+            get(adapterId, accountId) {
+              try {
+                const raw = nativeBridge()?.vaultReadSecret?.(adapterId, accountId) || '';
+                return raw ? JSON.parse(raw) : null;
+              } catch {
+                return null;
+              }
+            },
+            set(adapterId, accountId, secretObj) {
+              try {
+                return Boolean(nativeBridge()?.vaultSet?.(adapterId, accountId, JSON.stringify(secretObj)));
+              } catch {
+                return false;
+              }
+            },
+            delete(adapterId, accountId) {
+              try { return Boolean(nativeBridge()?.vaultDelete?.(adapterId, accountId)); } catch { return false; }
+            },
+          },
+          http: {
+            request(req) {
+              return invokeAsync((b, id) => b.httpRequest(id, JSON.stringify(req)), 20000);
+            },
+          },
+          interactiveWebView: {
+            openAuth(opts) {
+              return openOfficialPage('openAuth', opts);
+            },
+            openHumanVerify(opts) {
+              return openOfficialPage('openHumanVerify', opts);
+            },
+          },
+        };
+      }
+
+      const platformBridge = createAndroidPlatformBridge();
+      const orchestrator = core.createCommunityOrchestrator({ bridge: platformBridge, store: commStore });
+
+      function makeNoteChip(text, cls = '') {
+        const el = document.createElement('span');
+        el.className = 'note-chip' + (cls ? ' ' + cls : '');
+        el.textContent = text;
+        return el;
+      }
+
+      function handlePetNotifications(notify) {
+        if (!notify) return;
+        const now = Date.now();
+        const today = core.formatLocalDate(now);
+        if (notify.shouldCelebrate === true && lastCelebratedDate !== today) {
+          lastCelebratedDate = today;
+          const msg = '全部社区签到和日常任务都完成啦~ ♪';
+          pet.play?.('cheer');
+          toast(msg, 3200);
+          window.AndroidPet?.notifyOverlay?.('cheer', msg);
+        }
+        for (const n of notify.nearCapGames || []) {
+          const key = `${n.accountId}:${n.gameId}`;
+          if (now - (staminaAlertAt.get(key) || 0) >= ALERT_COOLDOWN_MS) {
+            staminaAlertAt.set(key, now);
+            const gName = GAME_LABELS[n.gameId] || n.gameId;
+            const msg = `体力提醒：${gName} ${n.stamina?.label || '体力'} 已达 ${n.projectedCurrent}/${n.stamina.max}`;
+            pet.play?.('curious');
+            toast(msg, 3200);
+            window.AndroidPet?.notifyOverlay?.('curious', msg);
+          }
+        }
+      }
+
+      /* ---------- Dynamic Roster & Thumbnails ---------- */
       function loadThumbMap() {
         try {
           if (window.AndroidPet?.readThumbs) {
@@ -267,43 +836,177 @@
         ];
       }
 
-      function toast(msg, ms = 2400) {
-        if (!msg) return;
-        bubble.textContent = msg;
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => { bubble.textContent = '今天也一起出发吧！'; }, ms);
+      /* ---------- 4-Tab Drawer & Sliding Thumb ---------- */
+      function syncDrawerThumb() {
+        const activeBtn = drawerTabs.querySelector('.tab-btn.active');
+        if (activeBtn && activeBtn.offsetWidth) window.syncSegThumb?.(drawerTabs, activeBtn);
       }
 
-      for (const tb of document.querySelectorAll('.tab-btn')) {
-        tb.addEventListener('click', () => {
-          const target = tb.getAttribute('data-tab');
-          for (const b of document.querySelectorAll('.tab-btn')) b.classList.toggle('active', b === tb);
-          for (const p of document.querySelectorAll('.tab-pane')) p.classList.toggle('active', p.id === 'pane-' + target);
+      function selectDrawerTab(target, withHaptic = true) {
+        const before = drawerTabs.querySelector('.tab-btn.active')?.dataset.tab;
+        if (before !== target) {
+          const old = document.getElementById('pane-' + before);
+          if (old && old.offsetHeight) old.dataset.offset = String(old.scrollTop);
+          const incoming = document.getElementById('pane-' + target);
+          if (incoming) requestAnimationFrame(() => { incoming.scrollTop = Number(incoming.dataset.offset || 0); });
+        }
+        const tabBtn = drawerTabs.querySelector('.tab-btn[data-tab="' + target + '"]');
+        if (!tabBtn) return;
+        for (const b of drawerTabs.querySelectorAll('.tab-btn')) {
+          const isCur = b === tabBtn;
+          b.classList.toggle('active', isCur);
+          b.setAttribute('aria-selected', String(isCur));
+        }
+        for (const p of document.querySelectorAll('.tab-pane')) {
+          p.classList.toggle('active', p.id === 'pane-' + target);
+        }
+        if (withHaptic) window.petHaptic?.('tick');
+        requestAnimationFrame(() => {
+          syncDrawerThumb();
+          if (target === 'appearance') {
+            syncAudioAndTiltUI();
+            window.refreshVoice?.();
+          } else if (target === 'gacha') {
+            window.OmniGacha?.reveal?.();
+          }
         });
+      }
+
+      for (const tb of drawerTabs.querySelectorAll('.tab-btn')) {
+        tb.addEventListener('click', () => selectDrawerTab(tb.getAttribute('data-tab'), true));
       }
 
       const openTools = (tab) => {
         document.body.classList.add('toolsOpen');
-        document.querySelector('[data-tab="' + tab + '"]').click();
-        requestAnimationFrame(() => pet.resize?.());
+        selectDrawerTab(tab, false);
+        requestAnimationFrame(() => {
+          pet.resize?.();
+          syncDrawerThumb();
+        });
       };
+
       window.dismissPanel = () => {
-        if (!document.body.classList.contains('toolsOpen')) return false;
-        document.body.classList.remove('toolsOpen');
-        requestAnimationFrame(() => pet.resize?.());
-        return true;
+        if (book.back()) return true;
+        if (coast.player.close()) return true;
+        if (window.OmniAtlas?.hide()) return true;
+        if (!mask.hidden) {
+          closeSheet();
+          return true;
+        }
+        if (document.body.classList.contains('toolsOpen')) {
+          const pane = document.querySelector('.tab-pane.active');
+          if (pane) pane.dataset.offset = String(pane.scrollTop);
+          document.body.classList.remove('toolsOpen');
+          requestAnimationFrame(() => pet.resize?.());
+          return true;
+        }
+        return false;
       };
-      document.querySelector('.petName').onclick = () => openTools('roster');
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !e.defaultPrevented) {
+          if (!mask.hidden) closeSheet(true);
+          else window.dismissPanel();
+        }
+      });
+      window.addEventListener('resize', () => {
+        if (document.body.classList.contains('toolsOpen')) syncDrawerThumb();
+      }, { passive: true });
+
+      function atlasSnapshot() {
+        return {
+          mobile: true, current: { character: activeId },
+          characters: allChars().map(c => ({
+            ...c, nameEn: rosterChars.find(r => r.id === c.id)?.nameEn,
+            gameName: rosterGames.find(g => g.id === c.gameId)?.nameZh,
+          })),
+        };
+      }
+      async function readAtlasModel(id) {
+        if (!allChars().some(c => c.id === id)) return null;
+        const pack = window.AndroidPet?.loadPack
+          ? JSON.parse(window.AndroidPet.loadPack(id))
+          : await fetch('vendor/avatars/' + encodeURIComponent(id) + '.json').then(r => r.json());
+        return pack && { layers: pack.layers, rig: pack.rig || {} };
+      }
+      function openAtlas(page) {
+        if (!activeId || !window.OmniAtlas) return openTools('roster');
+        window.OmniAtlas.open(page, atlasSnapshot(), {
+          go: openTools, surface: shell,
+          getModel: readAtlasModel,
+          async getPortrait(id) {
+            if (thumbMap[id]) return thumbMap[id];
+            const pack = await readAtlasModel(id);
+            return pack?.layers.flat || pack?.layers.face;
+          },
+          async update({ character }) {
+            try {
+              await loadCharacter(character);
+              window.OmniAtlas.refresh(atlasSnapshot());
+              return activeId === character;
+            } catch { return false; }
+          },
+          runAction(action) {
+            if (action === 'snack') stageCtrl.triggerGesture('snack', { speech: false });
+            if (action === 'greet') {
+              pet.play?.('greet');
+              window.OmniAtlas.hide();
+              document.body.classList.remove('toolsOpen');
+              requestAnimationFrame(() => pet.resize?.());
+              showWhisper(allChars().find(c => c.id === activeId)?.greet);
+            }
+          },
+        });
+      }
+      document.querySelector('.petName').onclick = () => openAtlas('shelf');
+      for (const btn of document.querySelectorAll('[data-atlas]')) btn.onclick = () => openAtlas(btn.dataset.atlas);
       document.getElementById('toolbox').onclick = () => openTools('roster');
-      document.getElementById('closeTools').onclick = window.dismissPanel;
-      document.getElementById('quickVoice').onclick = () => openTools('appearance');
+      document.getElementById('closeTools').onclick = () => window.dismissPanel();
+      document.getElementById('quickVoice').onclick = () => {
+        openTools('appearance');
+        requestAnimationFrame(() => {
+          document.getElementById('voiceControls')?.scrollIntoView({
+            block: 'start',
+            behavior: motionOff.matches ? 'auto' : 'smooth',
+          });
+        });
+      };
       document.getElementById('waveCard').onclick = () => openTools('community');
 
-      async function loadCharacter(id) {
+      const coast = window.Shore.install({
+        announce: showToast,
+        react(kind, line) {
+          if (kind === 'starry') { pet.play?.('starry'); window.petHaptic?.('tick'); }
+          else stageCtrl.triggerGesture(kind==='wink'?'double':kind, { speech: false });
+          book.touch(kind);
+        },
+        step(delta) {
+          const roles = allChars();
+          if (!roles.length) return;
+          const i = roles.findIndex(c => c.id === (desiredId || activeId));
+          loadCharacter(roles[(i+delta+roles.length)%roles.length].id,delta).catch(() => {
+            desiredId = '';
+            showToast('暂时无法加载角色');
+          });
+        },
+      });
+      window.shorePlayer = coast.player;
+      const book=window.installShoreBook({
+        stage,pet,say:showWhisper,go:openAtlas,error:showToast,
+        scene:()=>['beacon','shores','mist','rinascita'].indexOf(document.documentElement.dataset.sky),
+        resolve:id=>allChars().find(c=>c.id===id)?.name,
+        portrait:async id=>{const pack=await readAtlasModel(id);return pack?.layers.flat||pack?.layers.face;},
+        react:kind=>{const clip=kind==='cuddle'?'happy':kind;pet.play?.(clip);window.AndroidPet?.notifyOverlay?.(clip,'');},
+        greet:(line,id)=>{if(activeId===id){currentGreeting=line;updateGreeting();}}
+      });
+      stage.addEventListener('shore-touch',e=>book.touch(e.detail==='double'?'wink':e.detail));
+      async function loadCharacter(id, dir = 1) {
+        const turn = ++roleTurn;
         refreshCustomChars();
         const list = allChars();
         if (!list.length) return;
         if (!list.some((c) => c.id === id)) id = list[0].id;
+        desiredId = id;
         if (!loaded.has(id)) {
           let pack = null;
           if (window.AndroidPet?.loadPack) {
@@ -312,12 +1015,22 @@
           } else {
             pack = await fetch(`vendor/avatars/${id}.json`).then((r) => r.json());
           }
+          if (turn !== roleTurn) return;
+          if (!pack) throw Error('找不到角色包');
           if (pack) {
             window.BotAvatar.define(id, pack);
             loaded.add(id);
           }
         }
+        loaded.delete(id);loaded.add(id);
+        while(loaded.size>3){
+          const old=loaded.values().next().value;
+          loaded.delete(old);window.BotAvatar.undefine(old);
+        }
+        currentGreeting='';
         activeId = id;
+        desiredId = '';
+        direction = dir;
         window.AndroidPet?.characterChanged?.(id);
         localStorage.setItem('omni_mobile_char', id);
         pet.setAttribute('rig', id);
@@ -327,12 +1040,54 @@
         renderRoster();
         const meta = list.find((c) => c.id === id);
         if (meta) {
-          document.getElementById('petLabel').textContent = meta.name;
-          toast(meta.greet);
+          const label = document.getElementById('petLabel');
+          if(label.textContent==='加载中') { label.textContent=meta.name; bubble.textContent=meta.greet; }
+          else ShoreInk.replace(label,meta.name,dir);
+          coast.identify(id, rosterChars.find(c => c.id === id)?.nameEn, direction);
+          book.identify(id,meta.name);
+          showWhisper(meta.greet);
         }
         if (window.AndroidPet?.isFloatingRunning?.()) {
           window.AndroidPet.startFloatingPet(activeId, floatSizeDp, false);
         }
+      }
+
+      function confirmDeleteCustomPack(c) {
+        const frag = document.createDocumentFragment();
+        const desc = document.createElement('p');
+        desc.textContent = `确认删除自定义角色「${c.name}」吗？删除后可随时重新导入 .json 角色包。`;
+        const row = document.createElement('div');
+        row.className = 'tools';
+        const cancelBtn = document.createElement('button');
+        cancelBtn.type = 'button';
+        cancelBtn.textContent = '取消';
+        cancelBtn.onclick = () => closeSheet();
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'primary';
+        delBtn.textContent = '确认删除';
+        delBtn.onclick = () => {
+          const ok = window.AndroidPet?.deleteCustomPack?.(c.id);
+          closeSheet();
+          if (ok === false) {
+            showToast('删除自定义角色失败');
+            return;
+          }
+          loaded.delete(c.id);
+          window.BotAvatar?.undefine?.(c.id);
+          refreshCustomChars();
+          if (activeFilter === 'custom' && customChars.length === 0) activeFilter = 'all';
+          if (activeId === c.id) {
+            loadCharacter(rosterChars[0]?.id || '');
+          } else {
+            renderRoster();
+          }
+          window.petHaptic?.('confirm');
+          showToast(`已删除「${c.name}」`);
+        };
+        row.append(cancelBtn, delBtn);
+        frag.append(desc, row);
+        modal('删除自定义角色', frag, 'form');
       }
 
       function renderRoster() {
@@ -340,7 +1095,7 @@
         const counts = { all: list.length };
         for (const c of list) counts[c.gameId] = (counts[c.gameId] || 0) + 1;
 
-        gameFilters.innerHTML = '';
+        gameFilters.textContent = '';
         const pills = [
           { id: 'all', label: `全部 (${counts.all})` },
           ...rosterGames.map((g) => ({ id: g.id, label: `${g.nameZh} (${counts[g.id] || 0})` })),
@@ -348,16 +1103,22 @@
         if (counts.custom) pills.push({ id: 'custom', label: `自定义 (${counts.custom})` });
         for (const p of pills) {
           const btn = document.createElement('button');
+          btn.type = 'button';
           btn.className = 'game-pill' + (activeFilter === p.id ? ' active' : '');
           btn.textContent = p.label;
-          btn.onclick = () => { activeFilter = p.id; renderRoster(); };
+          btn.onclick = () => {
+            activeFilter = p.id;
+            window.petHaptic?.('tick');
+            renderRoster();
+          };
           gameFilters.appendChild(btn);
         }
 
-        charList.innerHTML = '';
+        charList.textContent = '';
         const visible = activeFilter === 'all' ? list : list.filter((c) => c.gameId === activeFilter);
         for (const c of visible) {
           const btn = document.createElement('button');
+          btn.type = 'button';
           btn.className = 'chip' + (c.id === activeId ? ' active' : '');
           const thumb = document.createElement('span');
           thumb.className = 'portrait';
@@ -366,14 +1127,54 @@
             thumb.style.backgroundImage = 'url(' + JSON.stringify(src) + ')';
           } else {
             thumb.textContent = '★';
+            btn.title = '长按可删除自定义角色';
           }
           btn.append(thumb, document.createTextNode(c.name));
-          btn.onclick = () => loadCharacter(c.id);
+          let holdTimer = 0;
+          let holdFired = false;
+          let holdStart = null;
+          if (c.custom) {
+            const cancelHold = () => {
+              if (holdTimer) { clearTimeout(holdTimer); holdTimer = 0; }
+              holdStart = null;
+            };
+            btn.addEventListener('pointerdown', (e) => {
+              if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
+              holdFired = false;
+              holdStart = { x: e.clientX, y: e.clientY };
+              holdTimer = setTimeout(() => {
+                holdTimer = 0;
+                holdFired = true;
+                window.petHaptic?.('medium');
+                confirmDeleteCustomPack(c);
+              }, 550);
+            });
+            btn.addEventListener('pointermove', (e) => {
+              if (holdStart && Math.hypot(e.clientX - holdStart.x, e.clientY - holdStart.y) > 10) cancelHold();
+            });
+            btn.addEventListener('pointerup', cancelHold);
+            btn.addEventListener('pointercancel', cancelHold);
+            btn.addEventListener('contextmenu', (e) => {
+              e.preventDefault();
+              cancelHold();
+              holdFired = true;
+              confirmDeleteCustomPack(c);
+            });
+          }
+          btn.onclick = () => {
+            if (holdFired) { holdFired = false; return; }
+            window.petHaptic?.('tick');
+            loadCharacter(c.id);
+          };
           charList.appendChild(btn);
         }
         const addBtn = document.createElement('button');
+        addBtn.type = 'button';
         addBtn.className = 'chip import-chip';
-        addBtn.innerHTML = '<span class="portrait">＋</span>导入角色包(.json)';
+        const plus = document.createElement('span');
+        plus.className = 'portrait';
+        plus.textContent = '＋';
+        addBtn.append(plus, document.createTextNode('导入角色包(.json)'));
         addBtn.onclick = () => {
           if (window.AndroidPet?.openPackPicker) window.AndroidPet.openPackPicker();
           else packFileInput.click();
@@ -397,42 +1198,96 @@
       window.__onCustomPackImported = (id) => { loaded.delete(id); loadCharacter(id); pet.play?.('cheer'); toast('自定义角色导入成功'); };
       window.__onPackImportError = () => toast('导入失败：请选择有效 .json 角色包');
 
+      /* ---------- Tab 3: Gestures, Expressions, Actions, Audio & Tilt ---------- */
+      document.getElementById('btnActCuddle').onclick = () => stageCtrl.triggerGesture('cuddle', { speech: false });
+      document.getElementById('btnActCheek').onclick = () => stageCtrl.triggerGesture('cheek', { side: 1, speech: false });
+      document.getElementById('btnActSnack').onclick = () => stageCtrl.triggerGesture('snack', { speech: false });
+
       for (const btn of document.querySelectorAll('[data-expr]')) {
         btn.addEventListener('click', () => {
           for (const b of document.querySelectorAll('[data-expr]')) b.classList.toggle('active', b === btn);
           pet.setAttribute('expression', btn.getAttribute('data-expr'));
+          window.petHaptic?.('tick');
         });
       }
       for (const btn of document.querySelectorAll('[data-clip]')) {
-        btn.addEventListener('click', () => pet.play?.(btn.getAttribute('data-clip')));
+        btn.addEventListener('click', () => {
+          pet.play?.(btn.getAttribute('data-clip'));
+          window.petHaptic?.('light');
+        });
       }
 
-      btnGyro.addEventListener('click', () => {
-        gyroOn = !gyroOn;
-        btnGyro.classList.toggle('active', gyroOn);
-        btnGyro.textContent = '倾斜跟随 ' + (gyroOn ? '开' : '关');
-        window.AndroidPet?.setGyro?.(gyroOn);
-        if (!gyroOn) pet.rest?.();
+      const samples = [['tap','轻点'], ['cheek','戳脸'], ['double','双击'], ['cuddle','摸头'], ['snack','投喂']];
+      window.OmniAtlas.bindEffects(document.getElementById('uiSounds'), window.petAudio.isEnabled(),
+        () => window.AndroidPet?.canPlayUiSounds?.() ?? true);
+      let nextSample = 0;
+      function syncAudioAndTiltUI() {
+        const soundOn = window.petAudio ? window.petAudio.isEnabled() : true;
+        const customName = window.petAudio ? window.petAudio.customName() : '';
+        btnSoundToggle.setAttribute('aria-checked', String(soundOn));
+        audioSourceLabel.textContent = customName ? ('原速播放 · ' + customName) : '啾噜 · ElevenLabs 生成';
+        btnPreviewAudio.textContent = customName ? '试听' : '试听 · ' + samples[nextSample][1];
+        btnResetAudio.hidden = !customName;
+
+        const tiltOn = window.petTilt ? window.petTilt.isEnabled() : true;
+        const reduced = motionOff.matches;
+        btnGyro.setAttribute('aria-checked', String(tiltOn && !reduced));
+        btnGyro.disabled = reduced;
+        tiltMetaLabel.textContent = reduced
+          ? '已随系统「减少动态效果」自动关闭'
+          : '首页随手机微倾产生轻度 2.5D 视差';
+      }
+
+      btnSoundToggle.addEventListener('click', () => {
+        const next = !(window.petAudio?.isEnabled() ?? true);
+        window.petAudio?.setEnabled(next);
+        window.petHaptic?.('tick');
+        syncAudioAndTiltUI();
+        if (next) window.petAudio?.play('tap');
       });
 
-      let pomoEnd = 0;
-      let pomoTimer = 0;
-      btnPomo.addEventListener('click', () => {
-        if (pomoEnd > Date.now()) {
-          pomoEnd = 0;
-          clearInterval(pomoTimer);
-          btnPomo.textContent = '25分钟专注';
-          return;
-        }
-        pomoEnd = Date.now() + 25 * 60 * 1000;
-        const tick = () => {
-          const rem = Math.max(0, Math.ceil((pomoEnd - Date.now()) / 1000));
-          if (!rem) { pomoEnd = 0; clearInterval(pomoTimer); btnPomo.textContent = '25分钟专注'; pet.play?.('cheer'); toast('专注完成！'); return; }
-          btnPomo.textContent = `${String(Math.floor(rem / 60)).padStart(2, '0')}:${String(rem % 60).padStart(2, '0')}`;
-        };
-        tick();
-        pomoTimer = setInterval(tick, 1000);
+      btnPickAudio.addEventListener('click', () => {
+        if (!window.petAudio?.openPicker()) showToast('请在 Android 安装版中导入本机音频');
       });
+
+      btnPreviewAudio.addEventListener('click', () => {
+        window.petHaptic?.('light');
+        const st = window.petAudio?.preview(samples[nextSample][0]) || 'ok';
+        if (st === 'silent') showToast('手机当前处于静音或震动模式，调至响铃或连接耳机后可听见');
+        else if (st === 'error') showToast('音频尚未就绪，请稍后再试');
+        else {
+          stageCtrl.pulseArc();
+          if (!window.petAudio?.customName()) {
+            nextSample = (nextSample + 1) % samples.length;
+            btnPreviewAudio.textContent = '试听 · ' + samples[nextSample][1];
+          }
+        }
+      });
+
+      btnResetAudio.addEventListener('click', () => {
+        window.petAudio?.clearCustom();
+        window.petHaptic?.('tick');
+        syncAudioAndTiltUI();
+        showToast('已恢复内置叫声');
+      });
+
+      window.__onCustomAudioImported = (name) => {
+        syncAudioAndTiltUI();
+        const st = window.petAudio?.preview();
+        if (st === 'silent') showToast('已更换叫声（当前手机静音/震动，响铃或连耳机可听见）');
+        else showToast('已更换叫声：' + (name || '自定义音频'));
+      };
+      window.__onCustomAudioError = (msg) => showToast(msg || '导入音频失败，请选择 6 秒以内的短音频');
+
+      btnGyro.addEventListener('click', () => {
+        if (!window.petTilt || motionOff.matches) return;
+        window.petTilt.setEnabled(!window.petTilt.isEnabled());
+        window.petHaptic?.('tick');
+        syncAudioAndTiltUI();
+      });
+      motionOff.addEventListener?.('change', syncAudioAndTiltUI);
+
+      btnPomo.onclick=()=>book.open(1);
 
       document.getElementById('btnExportBackup').onclick = () => {
         const sanitized = core.sanitizeBackupPayload({
@@ -446,48 +1301,156 @@
         const json = JSON.stringify(sanitized, null, 2);
         if (window.AndroidPet?.saveSanitizedBackup) {
           const path = window.AndroidPet.saveSanitizedBackup(json);
-          toast(path ? '已导出脱敏备份' : '导出失败');
+          showToast(path ? '已导出脱敏备份' : '导出失败');
         } else {
           const blob = new Blob([json], { type: 'application/json' });
           const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: 'omnibotpet-backup.json' });
           a.click();
           setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+          showToast('已导出脱敏备份');
         }
       };
 
+      /* ---------- Tab 4: Live Daily Notes & Multi-Community Cards ---------- */
       function renderDailyNotes() {
         const nowMs = Date.now();
         const notes = commStore.listDailyNotes().map((n) => core.projectDailyNote(n, nowMs));
         const noteList = document.getElementById('noteList');
+        const meter = window.OmniMotion.noteMeters(noteList, 'i');
         noteList.textContent = '';
+        const waveCardEl = document.getElementById('waveCard');
         if (notes.length > 0) {
           const first = notes[0];
+          waveCardEl.classList.remove('unbound');
           document.getElementById('value').textContent = first.projectedCurrent;
           document.getElementById('valueMax').textContent = ' / ' + first.stamina.max;
           document.getElementById('eta').textContent = first.isFull ? '已回满' : Math.ceil(first.remainingSecToFull / 60) + 'm后满';
-          document.getElementById('waveCard').style.setProperty('--charge', (first.projectedCurrent / first.stamina.max) * 100);
+          waveCardEl.style.setProperty('--charge', (first.projectedCurrent / Math.max(1, first.stamina.max)) * 100);
+        } else {
+          waveCardEl.classList.add('unbound');
+          document.getElementById('value').textContent = '—';
+          document.getElementById('eta').textContent = '点按校准';
+          waveCardEl.style.setProperty('--charge', 0);
         }
+        const nearCap = [];
         for (const n of notes) {
+          if (n.isNearCap) nearCap.push(n);
           const card = document.createElement('div');
-          card.className = 'comm-card';
+          card.className = 'comm-card' + (n.isNearCap ? ' near-cap' : '');
           const row = document.createElement('div');
           row.style.display = 'flex';
           row.style.justifyContent = 'space-between';
           row.style.alignItems = 'center';
           const label = document.createElement('strong');
-          label.textContent = `${n.gameId} · ${n.stamina.label}`;
+          label.textContent = `${GAME_LABELS[n.gameId] || n.gameId} · ${n.stamina.label}`;
           const val = document.createElement('span');
+          val.style.fontWeight = '650';
           val.textContent = `${n.projectedCurrent}/${n.stamina.max}`;
           row.append(label, val);
-          const bar = document.createElement('div');
-          bar.className = 'note-bar';
-          const fill = document.createElement('i');
-          const pct = Math.min(100, Math.round((n.projectedCurrent / Math.max(1, n.stamina.max)) * 100));
-          fill.style.width = `${pct}%`;
-          bar.appendChild(fill);
-          card.append(row, bar);
+
+          const meta = document.createElement('div');
+          meta.className = 'note-chips';
+          meta.appendChild(makeNoteChip(n.source === 'api' ? '实时接口' : '手动校准', n.source === 'api' ? 'done' : ''));
+          if (n.isFull) meta.appendChild(makeNoteChip('已回满', 'warn'));
+          else if (n.isNearCap) meta.appendChild(makeNoteChip('≥90% 提醒', 'warn'));
+
+          const bar = meter(n, n, label.textContent);
+
+          const eta = document.createElement('small');
+          eta.textContent = n.isFull ? '已回满，记得及时清理哦！' : `预计 ${Math.floor(n.remainingSecToFull / 3600)}h${Math.ceil((n.remainingSecToFull % 3600) / 60)}m 后回满`;
+
+          card.append(row, meta, bar, eta);
+
+          if (n.reserve && Number(n.reserve.max) > 0) {
+            const resLine = document.createElement('small');
+            resLine.textContent = `${n.reserve.label || '储备'}：${n.reserve.current}/${n.reserve.max}`;
+            card.appendChild(resLine);
+          }
+
+          const chips = document.createElement('div');
+          chips.className = 'note-chips';
+          if (n.dailies && Number(n.dailies.max) > 0) {
+            const done = Boolean(n.dailies.claimed) || Number(n.dailies.current) >= Number(n.dailies.max);
+            chips.appendChild(makeNoteChip(`${n.dailies.label || '日常'} ${n.dailies.current}/${n.dailies.max}${done ? ' ✓' : ''}`, done ? 'done' : ''));
+          }
+          if (n.weeklyBosses && Number(n.weeklyBosses.max) > 0) {
+            chips.appendChild(makeNoteChip(`${n.weeklyBosses.label || '周本'} 剩 ${n.weeklyBosses.remaining}/${n.weeklyBosses.max}`, Number(n.weeklyBosses.remaining) === 0 ? 'done' : ''));
+          }
+          if (Array.isArray(n.extras)) {
+            for (const ex of n.extras) {
+              if (!ex?.label) continue;
+              chips.appendChild(makeNoteChip(`${ex.label}: ${ex.valueText || ''}`, ex.status === 'done' ? 'done' : ex.status === 'warn' ? 'warn' : ''));
+            }
+          }
+          if (chips.childElementCount > 0) card.appendChild(chips);
           noteList.appendChild(card);
         }
+        if (nearCap.length > 0) {
+          handlePetNotifications({ shouldCelebrate: false, nearCapGames: nearCap });
+        }
+      }
+
+      const activeAccounts = new Set();
+      let runningAll = false;
+      const isSigned = status => status === 'SUCCESS' || status === 'ALREADY_DONE';
+      function gameLabel(status) {
+        if (isSigned(status)) return '游戏已签到';
+        return ({
+          NEEDS_LOGIN: '游戏授权未通过',
+          NEEDS_HUMAN_VERIFICATION: '游戏需验证',
+          DEGRADED_WEBVIEW: '游戏签到未确认',
+          FAILED: '游戏签到失败',
+        })[status] || '待签到';
+      }
+      function forumLabel(status) {
+        if (isSigned(status)) return '社区任务已完成';
+        return ({
+          NEEDS_LOGIN: '社区任务未授权',
+          NEEDS_HUMAN_VERIFICATION: '社区任务需验证',
+          DEGRADED_WEBVIEW: '社区任务未确认',
+          FAILED: '社区任务失败',
+        })[status] || '';
+      }
+      function describeRun(result) {
+        const game = result.gameCheckin;
+        const forum = result.forumTasks;
+        const label = game?.reason === 'NO_BOUND_ROLE' ? '未找到绑定角色，未提交签到' :
+          game?.authHint || gameLabel(game?.status ?? result.status);
+        return [label, forum?.authHint || forumLabel(forum?.status)].filter(Boolean).join(' · ');
+      }
+
+      async function runAllAccounts() {
+        if (runningAll || activeAccounts.size) return toast('请等当前操作完成');
+        runningAll = true;
+        let res;
+        try { res = await orchestrator.runAll(); } finally { runningAll = false; }
+        saveComm();
+        if (res.accountResults.length === 0) {
+          pushCommLog('尚未添加任何社区账号');
+        } else {
+          for (const item of res.accountResults) {
+            const profile = commStore.getAccount(item.accountId);
+            pushCommLog(`${profile?.alias || item.adapterId} · ${describeRun(item)}`);
+          }
+        }
+        renderDailyNotes();
+        renderCommunityCards();
+        handlePetNotifications(orchestrator.getPetNotificationState());
+        const done = res.accountResults.filter(r => isSigned(r.gameCheckin?.status)).length;
+        const pending = res.accountResults.filter(r => r.forumTasks && !isSigned(r.forumTasks.status)).length;
+        toast(res.accountResults.length
+          ? `游戏已签到 ${done}/${res.accountResults.length}` + (pending ? ` · ${pending} 个账号的社区任务未完成` : '')
+          : '尚未添加任何社区账号');
+      }
+
+      async function refreshAllNotes() {
+        if (runningAll || activeAccounts.size) return toast('请等当前操作完成');
+        await orchestrator.refreshDailyNotes();
+        saveComm();
+        pushCommLog('已刷新全部实时便笺');
+        renderDailyNotes();
+        handlePetNotifications(orchestrator.getPetNotificationState());
+        toast('已更新便笺恢复推演');
       }
 
       function renderCommunityCards() {
@@ -504,20 +1467,197 @@
           const titleName = document.createElement('strong');
           titleName.textContent = adapter.nameZh;
           const titleCount = document.createElement('span');
-          titleCount.style.opacity = '0.7';
-          titleCount.textContent = `${accts.length} 账号`;
+          titleCount.style.color = 'var(--text-secondary)';
+          titleCount.style.fontSize = '12px';
+          titleCount.textContent = `${adapter.mode === 'webview-only' ? '网页降级 · ' : ''}${accts.length} 账号`;
           title.append(titleName, titleCount);
           card.appendChild(title);
           for (const a of accts) {
             const chip = document.createElement('div');
             chip.className = 'acct-chip';
+            const top = document.createElement('div');
+            top.className = 'acct-top';
             const txt = document.createElement('span');
-            txt.textContent = `${a.alias} (${a.channel})`;
+            const chLabel = a.channel === 'official' ? '官服' : a.channel === 'bilibili' ? 'B服' : '国际服';
+            txt.textContent = `${a.alias} (${chLabel})`;
+            const badges = document.createElement('div');
+            badges.className = 'note-chips';
+            const hasCred = platformBridge.vault.has(a.adapterId, a.accountId);
+            const today = a.lastRunAt && core.formatLocalDate(a.lastRunAt) === core.formatLocalDate();
+            const forum = today && a.enableForumTasks ? a.lastForumStatus : null;
+            const game = today && a.lastForumStatus === 'NEEDS_HUMAN_VERIFICATION' ? 'ALREADY_DONE' :
+              today || a.lastStatus === 'NEEDS_LOGIN' ? a.lastStatus : null;
+            const needsAuth = game === 'NEEDS_LOGIN' && !!a.authHint;
+            const verifying = a.lastStatus === 'NEEDS_HUMAN_VERIFICATION';
+            if (!hasCred) {
+              badges.appendChild(makeNoteChip('未登录', 'warn'));
+            } else {
+              if (game !== 'NEEDS_LOGIN' && !isSigned(game)) {
+                const loginLabel = ({ verified: '登录已确认', unbound: '未绑定角色' })[a.loginState] || '登录待确认';
+                badges.appendChild(makeNoteChip(loginLabel, a.loginState === 'verified' ? 'done' : 'warn'));
+              }
+              if (a.loginState !== 'unbound' || game) {
+                badges.appendChild(makeNoteChip(game === 'NEEDS_LOGIN' && !a.authHint ? '请检查登录' :
+                  a.loginState === 'unbound' && game === 'FAILED' ? '未提交签到' : gameLabel(game), STATUS_META[game]?.cls || ''));
+              }
+              if (forum) badges.appendChild(makeNoteChip(forumLabel(forum), STATUS_META[forum]?.cls || ''));
+            }
+            top.append(txt, badges);
+            chip.appendChild(top);
+            if (hasCred && a.authHint && (game === 'NEEDS_LOGIN' || forum === 'NEEDS_LOGIN')) {
+              const hint = document.createElement('div');
+              hint.className = 'acct-hint';
+              hint.textContent = a.authHint === '社区任务未授权' ? '游戏签到不受影响，可关闭「社区任务」。' : a.authHint;
+              chip.appendChild(hint);
+            }
+
+            const actions = document.createElement('div');
+            actions.className = 'acct-actions';
+            const loginBtn = document.createElement('button');
+            loginBtn.type = 'button';
+            loginBtn.className = 'mini-btn';
+            loginBtn.textContent = !hasCred ? '登录' : needsAuth ? '重新授权' :
+              a.adapterId === 'skland' ? '打开森空岛' : '切换账号';
+            const showChecking = () => {
+              badges.replaceChildren(makeNoteChip('正在核对登录和绑定角色…'));
+              chip.querySelector('.acct-hint')?.remove();
+              loginBtn.textContent = '核对中…';
+            };
+            const begin = () => {
+              if (runningAll || activeAccounts.has(a.accountId)) {
+                toast('请等当前操作完成');
+                return false;
+              }
+              activeAccounts.add(a.accountId);
+              for (const control of actions.querySelectorAll('button,input')) control.disabled = true;
+              return true;
+            };
+            const finish = () => {
+              activeAccounts.delete(a.accountId);
+              renderCommunityCards();
+              renderDailyNotes();
+            };
+            loginBtn.onclick = async () => {
+              if (!begin()) return;
+              try {
+                const authRes = await platformBridge.interactiveWebView.openAuth({
+                  adapterId: a.adapterId,
+                  accountId: a.accountId,
+                  url: adapter.loginUrl,
+                  forceLogin: needsAuth,
+                });
+                let message;
+                if (authRes?.ok && authRes.completed && authRes.savedToVault) {
+                  showChecking();
+                  toast(`正在检查${adapter.nameZh}授权和绑定角色…`);
+                  ({ message } = await orchestrator.confirmLogin(a.accountId));
+                  saveComm();
+                } else if (authRes?.ok && !authRes.completed) {
+                  message = `已取消${adapter.nameZh}登录`;
+                } else {
+                  message = ({
+                    AUTH_BUSY: '已有登录窗口，请先完成或取消登录',
+                    TIMEOUT: '登录等待超时，请检查账号状态',
+                    VAULT_WRITE_FAILED: '登录信息保存失败，请重试',
+                    KEYSTORE_UNAVAILABLE: '无法打开设备的加密存储',
+                    HOST_NOT_ALLOWED: '该地址不属于当前社区的登录入口',
+                  })[authRes?.code] || '未能完成登录，请重试';
+                }
+                pushCommLog(message);
+                toast(message, 3800);
+              } finally {
+                finish();
+              }
+            };
+
+            const runBtn = document.createElement('button');
+            runBtn.type = 'button';
+            runBtn.className = 'mini-btn primary-action';
+            runBtn.textContent = '签到';
+            runBtn.onclick = async () => {
+              if (!begin()) return;
+              runBtn.textContent = '签到中…';
+              try {
+                const res = await orchestrator.runAccount(a.accountId);
+                saveComm();
+                const label = describeRun(res);
+                pushCommLog(`${adapter.nameZh} · ${a.alias} · ${label}`);
+                handlePetNotifications(orchestrator.getPetNotificationState());
+                toast(`${adapter.nameZh} · ${label}`, 4200);
+              } finally { finish(); }
+            };
+
+            if (hasCred && !verifying) actions.appendChild(runBtn);
+            if (hasCred && !verifying) {
+              const check = document.createElement('button');
+              check.type = 'button';
+              check.className = 'mini-btn';
+              check.textContent = '检查登录';
+              check.onclick = async () => {
+                if (!begin()) return;
+                try {
+                  showChecking();
+                  toast(`正在读取${adapter.nameZh}绑定角色…`);
+                  const { message } = await orchestrator.confirmLogin(a.accountId, { fresh: false });
+                  saveComm();
+                  pushCommLog(message);
+                  toast(message, 3800);
+                } finally { finish(); }
+              };
+              actions.appendChild(check);
+            }
+            actions.appendChild(loginBtn);
+            if (verifying) {
+              const verifyBtn = document.createElement('button');
+              verifyBtn.type = 'button';
+              verifyBtn.className = 'mini-btn verify';
+              verifyBtn.textContent = '手动验证';
+              verifyBtn.onclick = async () => {
+                if (!begin()) return;
+                try {
+                  const res = await orchestrator.resumeAfterHumanVerify(a.accountId);
+                  saveComm();
+                  const label = res.accountResult ? describeRun(res.accountResult) : '验证未完成';
+                  pushCommLog(`${adapter.nameZh} · ${label}`);
+                  handlePetNotifications(orchestrator.getPetNotificationState());
+                  toast(label, 4200);
+                } finally { finish(); }
+              };
+              actions.appendChild(verifyBtn);
+            }
+
+            const makeChk = (lbl, checked, onChange) => {
+              const wrap = document.createElement('label');
+              wrap.className = 'auto-toggle';
+              const cb = document.createElement('input');
+              cb.type = 'checkbox';
+              cb.checked = Boolean(checked);
+              cb.onchange = () => { onChange(cb.checked); saveComm(); };
+              wrap.append(cb, document.createTextNode(lbl));
+              return wrap;
+            };
+            actions.append(
+              makeChk('社区任务', a.enableForumTasks, (v) => {
+                commStore.updateAccount(a.accountId, { enableForumTasks: v });
+                renderCommunityCards();
+              }),
+              makeChk('实时便笺', a.enableDailyNote, (v) => commStore.updateAccount(a.accountId, { enableDailyNote: v })),
+            );
+
             const rm = document.createElement('button');
+            rm.type = 'button';
             rm.className = 'mini-btn';
             rm.textContent = '移除';
-            rm.onclick = () => { commStore.removeAccount(a.accountId); saveComm(); renderCommunityCards(); };
-            chip.append(txt, rm);
+            rm.onclick = () => {
+              if (runningAll || activeAccounts.has(a.accountId)) return toast('请等当前操作完成');
+              platformBridge.vault.delete(a.adapterId, a.accountId);
+              commStore.removeAccount(a.accountId);
+              saveComm();
+              renderCommunityCards();
+            };
+            actions.appendChild(rm);
+
+            chip.appendChild(actions);
             card.appendChild(chip);
           }
           const addRow = document.createElement('div');
@@ -525,6 +1665,7 @@
           const inp = document.createElement('input');
           inp.placeholder = '备注名';
           const sel = document.createElement('select');
+          sel.className = 'native-select';
           for (const ch of core.CHANNELS) {
             const opt = document.createElement('option');
             opt.value = ch;
@@ -532,11 +1673,13 @@
             sel.appendChild(opt);
           }
           const add = document.createElement('button');
+          add.type = 'button';
           add.className = 'mini-btn';
           add.textContent = '+ 添加';
           add.onclick = () => {
-            commStore.addAccount({ adapterId: adapter.id, alias: inp.value.trim() || adapter.nameZh + '账号', channel: sel.value });
+            const added = commStore.addAccount({ adapterId: adapter.id, alias: inp.value.trim() || adapter.nameZh + '账号', channel: sel.value });
             saveComm();
+            pushCommLog(`已添加账号「${added.alias}」(${adapter.id})`);
             renderCommunityCards();
           };
           addRow.append(inp, sel, add);
@@ -545,69 +1688,82 @@
         }
       }
 
+      const autoRunCb = document.getElementById('autoRunCommunity');
+      autoRunCb.checked = localStorage.getItem(AUTO_RUN_KEY) === 'true';
+      autoRunCb.addEventListener('change', () => {
+        localStorage.setItem(AUTO_RUN_KEY, autoRunCb.checked ? 'true' : 'false');
+      });
+      document.getElementById('btnRunAllCheckin').onclick = () => { runAllAccounts().catch(() => {}); };
+      document.getElementById('btnRefreshNotes').onclick = () => { refreshAllNotes().catch(() => {}); };
+
       document.getElementById('btnCalib').onclick = () => {
         const val = Number(document.getElementById('calibVal').value);
-        if (!Number.isFinite(val) || val < 0) return toast('请输入有效体力数值');
+        if (!Number.isFinite(val) || val < 0) return showToast('请输入有效体力数值');
         const gameId = document.getElementById('calibGame').value;
         const note = core.createManualDailyNote({ accountId: 'local-manual', gameId, current: val });
         commStore.saveDailyNote(note);
         saveComm();
         renderDailyNotes();
-        toast('已更新便笺恢复推演');
+        showToast('已更新便笺恢复推演');
       };
 
       btnFloat.addEventListener('click', () => {
-        if (!window.AndroidPet) return toast('请在 Android 安装 APK 后开启系统悬浮窗');
+        if (!window.AndroidPet) return showToast('请在 Android 安装 APK 后开启系统悬浮窗');
         if (window.AndroidPet.isFloatingRunning()) { window.AndroidPet.stopFloatingPet(); return; }
         if (!window.AndroidPet.canDrawOverlays()) { window.AndroidPet.requestOverlayPermission(); return; }
         window.AndroidPet.startFloatingPet(activeId, floatSizeDp, true);
       });
 
+      let resizeTimer, appliedSize = floatSizeDp;
+      function resizeOverlay() {
+        clearTimeout(resizeTimer);
+        resizeTimer = null;
+        if (appliedSize === floatSizeDp) return;
+        appliedSize = floatSizeDp;
+        localStorage.setItem('omni_mobile_size', String(floatSizeDp));
+        if (window.AndroidPet?.isFloatingRunning?.()) window.AndroidPet.startFloatingPet(activeId, floatSizeDp, false);
+      }
       sizeRange.addEventListener('input', () => {
         floatSizeDp = Number(sizeRange.value);
         sizeVal.textContent = floatSizeDp + 'dp';
-        localStorage.setItem('omni_mobile_size', String(floatSizeDp));
-        if (window.AndroidPet?.isFloatingRunning?.()) window.AndroidPet.startFloatingPet(activeId, floatSizeDp, false);
+        if (!resizeTimer) resizeTimer = setTimeout(resizeOverlay, 72);
       });
+      sizeRange.addEventListener('change', resizeOverlay);
+      window.addEventListener('pagehide', resizeOverlay);
 
-      window.__onNativeTilt = (gx, gy) => {
-        if (!gyroOn) return;
-        const box = pet.getBoundingClientRect();
-        pet.lookAt?.(box.left + box.width * (0.5 + gx * 1.35), box.top + box.height * (0.5 + gy * 1.35));
-      };
-      window.petVoiceToast = (msg) => toast(msg);
+      window.petVoiceToast = (msg) => toast(msg, 3400);
       window.__onHostResume = () => {
+        book.link.sync();
         const host = window.AndroidPet;
         const id = host?.isFloatingRunning?.() && host.floatingCharacter?.();
         if (id && id !== activeId) loadCharacter(id);
+        window.refreshTerminal?.();
+        window.refreshVoice?.();
+        window.petTilt?.sync?.();
+        syncAudioAndTiltUI();
         renderDailyNotes();
       };
 
-      let downPt = null;
-      touchZone.addEventListener('pointerdown', (e) => {
-        if (e.target.closest('button')) return;
-        downPt = { x: e.clientX, y: e.clientY };
-        const b = pet.getBoundingClientRect();
-        pet.lookAt?.(b.left + b.width / 2 + 2 * (e.clientX - b.left - b.width / 2), b.top + b.height / 2 + 2.2 * (e.clientY - b.top - b.height / 2));
-      });
-      touchZone.addEventListener('pointerup', (e) => {
-        if (!downPt) return;
-        const moved = Math.hypot(e.clientX - downPt.x, e.clientY - downPt.y) > 10;
-        downPt = null;
-        if (!moved) gestures.cuddle();
-        setTimeout(() => { if (!gyroOn) pet.rest?.(); }, 1000);
-      });
-
+      syncAudioAndTiltUI();
       loadRosterManifest().then(() => {
         renderDailyNotes();
         renderCommunityCards();
         const host = window.AndroidPet;
         loadCharacter((host?.isFloatingRunning?.() && host.floatingCharacter?.()) || activeId || rosterChars[0]?.id);
+        if (autoRunCb.checked && commStore.listAccounts().length > 0) {
+          runAllAccounts().catch(() => {});
+        } else {
+          const notify = orchestrator.getPetNotificationState();
+          if (notify.nearCapGames.length > 0) {
+            handlePetNotifications(notify);
+          } else if (notify.uncheckedCount > 0) {
+            showWhisper(`今日还有 ${notify.uncheckedCount} 个社区账号待签到~`, 2800);
+          }
+        }
       });
       setInterval(renderDailyNotes, 30000);
     })();
   </script>
-  <script src="vendor/voice-controls.js"></script>
-  <script src="vendor/terminal.js"></script>
+  <script src="gacha.js"></script>
 </body>
 </html>

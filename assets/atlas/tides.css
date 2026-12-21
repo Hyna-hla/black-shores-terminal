@@ -1,0 +1,93 @@
+[hidden] { display:none !important }
+.app { grid-template-rows:clamp(56px,8.8vh,76px) minmax(0,1fr) 30px; }
+.head-tools,#optionsBtn,.atlas-id,#chartTools,#islandList button,#teamLine,#pins button,#chartTools button,#mapNote,.sample-head,#saveScan {
+  display:flex;align-items:center;
+}
+.mast { padding:0 3vw; }
+#optionsBtn { gap:7px;padding:10px;font-weight:700; }
+#optionsBtn[aria-pressed=true],#optionsBtn:hover { background:var(--yellow); }
+.preferences { flex:none;height:51px;justify-content:center;background:#edf0ef;border-bottom:1px solid var(--line); }
+.preferences .nav-item::before { inset-block:6px; }
+.app:not(.preferences-open) :is(.topbar,.preferences) { display:none }
+.app:not(.preferences-open) .content { overflow:hidden; }
+#tab-map.active,#tab-model.active,#tab-garden.active,#tab-shelf.active {
+  position:relative;height:100%;width:100%;max-width:none;padding:0;overflow:hidden;container-type:size;
+}
+#tab-map {
+  background:radial-gradient(ellipse at 64% 46%,#c1dcef 0%,#e1eef2 50%,#f7f7f0 87%);
+}
+#tab-map::before {
+  content:"";position:absolute;inset:0;background:radial-gradient(#33598f5e .7px,transparent .95px) 0 0/5px 5px;
+  mask-image:linear-gradient(113deg,#000,transparent 28%,transparent 76%,#000);
+}
+#sea,#pins { position:absolute;inset:3% 0 5% 22%; }
+#sea { cursor:grab;touch-action:none;outline-offset:-3px; }
+#sea:active { cursor:grabbing; }
+#sea canvas { width:100%;height:100%;mask-image:radial-gradient(ellipse closest-side,#000 87%,#000 103%,transparent 143%); }
+#sea p { display:grid;place-items:center; height:100%;font-size:18px; }
+#pins { pointer-events:none; }
+#pins button {
+  position:absolute;translate:-50% -50%;white-space:nowrap;gap:7px;pointer-events:auto;
+  background:#fbfcfa;color:#1c355a;box-shadow:0 2px 5px #173c6e2b;border:1px solid #192b4c;
+  padding:6px 12px;font-weight:700;font-size:clamp(12px,1.22cqw,18px);
+}
+#pins button:before {
+  content:"";position:absolute;bottom:100%;left:50%;height:calc(var(--reach) - 50%);border-left:1px solid #182846;
+}
+#pins button.above:before { bottom:auto;top:100%; }
+#pins button[aria-pressed=true] { background:var(--blue);color:white;box-shadow:3px 3px 0 var(--yellow);z-index:2; }
+#pins button:hover { border-color:var(--blue);box-shadow:0 0 0 3px white; }
+.atlas-key { position:absolute;left:3.8%;top:50%;translate:0 -50%;width:19.8%; }
+.atlas-id { font:700 clamp(10px,1.04cqw,14px) var(--mono);letter-spacing:.09em;gap:7px;color:var(--muted); }
+.atlas-id b { color:white;background:#182137;padding:4px 7px;letter-spacing:0; }
+.atlas-key h2 { font-size:4.2cqw;font-weight:900;letter-spacing:-.055em;margin:2.8cqh 0 .1em;line-height:1.05; }
+.atlas-key>i { font:italic 4.45cqw/.97 "Times New Roman",serif;color:var(--blue);white-space:nowrap;letter-spacing:-.06em; }
+#islandList { margin:3.3cqh 0 1.2cqh;border-top:2px solid var(--ink); }
+#zoomHall { display:flex;gap:8px;align-items:center;color:#1a43c5;font-weight:bold;height:5cqh;margin-bottom:2.2cqh; }
+#zoomHall:hover { text-decoration:underline; }
+.sliced #islandList { margin-bottom:4cqh; }
+#islandList button {
+  width:100%;height:clamp(36px,7.7cqh,68px);gap:13px;font-size:clamp(14px,1.56cqw,23px);font-weight:700;
+  border-bottom:1px solid #70809875;padding:0 9px;
+}
+#islandList small { font:700 .82em var(--mono);padding:2px; }
+#islandList span { margin-left:auto;font:italic 1.12em "Times New Roman"; }
+#islandList [aria-pressed=true] { background:#1d2b44;color:white; }
+#islandList [aria-pressed=true] small { color:var(--ink);background:var(--yellow); }
+#islandList button:not([aria-pressed=true]):hover { background:#fff; }
+.team>div:first-child { font-size:13px;font-weight:700;display:flex;justify-content:space-between; }
+#teamSize { font:12px var(--mono); }
+#teamLine { margin:1.2cqh 0 3.2cqh;gap:6px;overflow-x:auto;scrollbar-width:thin; }
+#teamLine button { display:grid;place-items:center;flex:none;width:31%;border-bottom:2px solid transparent; }
+#teamLine img { width:100%;height:min(8.8cqh,5cqw);object-fit:contain; }
+#teamLine span { overflow:hidden;white-space:nowrap;text-overflow:ellipsis;width:100%;font-size:clamp(11px,1.12vw,18px);padding:4px 0; }
+#teamLine button:hover,#teamLine [aria-pressed=true] { color:var(--blue);border-color:var(--blue);background:#ffffff85; }
+#visit { width:100%;justify-content:center;gap:12px;height:clamp(40px,8cqh,62px);font-size:clamp(14px,1.46cqw,22px);font-weight:700; }
+#visit::after { margin-left:7%; }
+#chartTools { position:absolute;top:4%;right:3%;gap:5px; }
+#chartTools button,#saveScan {
+  padding:0 14px;background:#fcfcf9ed;gap:6px;min-height:clamp(36px,6.7cqh,56px);font-weight:700;
+  font-size:clamp(12px,1.24cqw,18px);border-bottom:2px solid #a1b4ca;
+}
+#chartTools #profile,#chartTools [aria-pressed=true] { background:#1d2b44;color:white;border-color:var(--yellow); }
+#chartTools #profile[aria-pressed=true],#saveScan { color:white;background:var(--blue); }
+#chartTools button:hover,#chartTools #profile:hover,#saveScan:hover,#visit:hover { background:var(--yellow);color:var(--ink); }
+#mapNote { position:absolute;bottom:3.4%;right:3%;color:#31445f;font:600 12px var(--sans);gap:20px; }
+#holding { font:700 13px var(--mono);white-space:pre; }
+#tab-map.sliced { background:linear-gradient(110deg,#f8f9f6,#e0e9f0); }
+.sliced #sea { inset:0 0 19% 23%; }
+.sliced #mapNote { bottom:8.5%;flex-direction:column;gap:5px; }
+.sliced #saveScan {position:absolute;bottom:16%;right:3%; }
+#waterline {
+  position:absolute;left:29%;bottom:3%;width:45%;padding:8px 14px;background:#fbfcf7c9;border-left:3px solid var(--blue);
+}
+#waterline svg { display:block;width:100%;height:10cqh;background:repeating-linear-gradient(90deg,#7496b838 0 1px,transparent 1px 5%); }
+.sample-head { justify-content:space-between;font-weight:bold; }
+#sampleValue { font:bold 21px var(--mono);color:var(--blue); }
+#sampleFill { fill:var(--yellow); }
+#sampleTrace { fill:none;stroke:#173bbd;stroke-width:2.1px; }
+#sample { width:calc(100% - 52px);margin:10px 12px;vertical-align:middle;background:#1e395b; }
+#waterline label { font-size:12px; }
+@media(max-width:1020px) { .sliced #mapTip { max-width:160px;line-height:1.8; } .sliced #mapNote { bottom:3%; } }
+@media(max-aspect-ratio: 1/1) { .atlas-key { width:23%; } #sea,#pins { left:26%; } }
+@media(min-aspect-ratio: 2/1) { .atlas-key h2,.atlas-key>i { font-size:7cqh; } }

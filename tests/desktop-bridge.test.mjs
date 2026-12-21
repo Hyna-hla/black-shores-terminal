@@ -177,6 +177,20 @@ test('http.request accepts both call signatures, enforces allowlist/HTTPS, and b
           url,
         });
       }
+      if (url.includes('/redirect-303-head')) {
+        return makeResponse({
+          status: 303,
+          headers: { location: 'https://api-takumi.mihoyo.com/ok-json' },
+          url,
+        });
+      }
+      if (url.includes('/redirect-cross-host-nte')) {
+        return makeResponse({
+          status: 302,
+          headers: { location: 'https://yh.wanmei.com/ok-json' },
+          url,
+        });
+      }
       if (url.includes('/redirect-loop')) {
         const hop = Number(new URL(url).searchParams.get('hop') || '0');
         return makeResponse({
@@ -291,6 +305,43 @@ test('http.request accepts both call signatures, enforces allowlist/HTTPS, and b
   assert.equal(calls[before303 + 1].init.method, 'GET');
   assert.equal(calls[before303 + 1].init.body, undefined);
 
+  // 303 redirect after HEAD preserves HEAD instead of rewriting to GET
+  const before303Head = calls.length;
+  const res303Head = await bridge.http.request('miyoushe', {
+    url: 'https://api-takumi.mihoyo.com/redirect-303-head',
+    method: 'HEAD',
+    headers: { Cookie: 'stoken=OK', Authorization: 'Bearer OK' },
+  });
+  assert.equal(res303Head.status, 200);
+  assert.equal(calls[before303Head + 1].url, 'https://api-takumi.mihoyo.com/ok-json');
+  assert.equal(calls[before303Head + 1].init.method, 'HEAD');
+  assert.equal(calls[before303Head + 1].init.body, undefined);
+
+  // Allowlisted cross-host 302 redirect strips credential headers case-insensitively on hop 2
+  const beforeCrossHost = calls.length;
+  const resCrossHost = await bridge.http.request('nte', {
+    url: 'https://bbs-api.tajiduo.com/redirect-cross-host-nte',
+    method: 'GET',
+    headers: {
+      Cookie: 'tjd_sid=SECRET_COOKIE',
+      Authorization: 'Bearer SECRET_AUTH',
+      token: 'SECRET_TOKEN',
+      cred: 'SECRET_CRED',
+      sign: 'SECRET_SIGN',
+      'X-Custom-Trace': 'keep-me',
+    },
+  });
+  assert.equal(resCrossHost.status, 200);
+  assert.equal(calls[beforeCrossHost].url, 'https://bbs-api.tajiduo.com/redirect-cross-host-nte');
+  assert.equal(calls[beforeCrossHost + 1].url, 'https://yh.wanmei.com/ok-json');
+  const hop1HeaderNames = Object.keys(calls[beforeCrossHost].init.headers).map((k) => k.toLowerCase());
+  const hop2HeaderNames = Object.keys(calls[beforeCrossHost + 1].init.headers).map((k) => k.toLowerCase());
+  for (const h of ['cookie', 'authorization', 'token', 'cred', 'sign']) {
+    assert.ok(hop1HeaderNames.includes(h), `expected hop 1 to include ${h}`);
+    assert.ok(!hop2HeaderNames.includes(h), `expected cross-host hop 2 to strip ${h}`);
+  }
+  assert.equal(calls[beforeCrossHost + 1].init.headers['X-Custom-Trace'], 'keep-me');
+
   // Redirect loop capped at <= 3 hops
   const beforeLoop = calls.length;
   await assert.rejects(
@@ -350,7 +401,8 @@ test('interactiveWebView isolates partitions per account and enforces allowlist 
     accountId: 'acc-b',
     url: 'https://act.mihoyo.com/bbs/event/signin/hk4e/index.html',
   });
-  assert.deepEqual(verifyRes, { completed: true, partition: partB });
+  assert.equal(verifyRes.completed, true);
+  assert.equal(verifyRes.partition, partB);
   assert.equal(opened[1].partition, partB);
 
   const countBefore = opened.length;
@@ -421,8 +473,8 @@ test('community-ipc persists sanitized state in community-state.json and routes 
       opts.mode === 'auth'
         ? {
             completed: true,
-            cookies: [{ name: 'stoken_v2', value: 'TOP_SECRET_COOKIE' }],
-            capturedTokens: { stoken_v2: 'TOP_SECRET_STOKEN', cookie_token: 'TOP_SECRET_CTOKEN' },
+            cookies: [{ name: 'kuro_token', value: 'TOP_SECRET_COOKIE' }],
+            localStorage: { auth_token: 'TOP_SECRET_WEB_TOKEN' },
           }
         : { completed: true },
     onPetStateChange: (notify) => petEvents.push(notify),
@@ -491,6 +543,7 @@ test('community-ipc persists sanitized state in community-state.json and routes 
     'SHOULD_NOT_PERSIST',
     'NEVER_IN_STATE_JSON',
     'TOP_SECRET_COOKIE',
+    'TOP_SECRET_WEB_TOKEN',
     'TOP_SECRET_STOKEN',
     'TOP_SECRET_CTOKEN',
     '"stoken_v2"',
@@ -523,11 +576,10 @@ test('community-ipc persists sanitized state in community-state.json and routes 
     accountId,
     url: 'https://www.kurobbs.com/',
   });
-  assert.deepEqual(verifyRes, {
-    ok: true,
-    completed: true,
-    partition: `persist:community-kurobbs-${accountId}`,
-  });
+  assert.equal(verifyRes.ok, true);
+  assert.equal(verifyRes.completed, true);
+  assert.equal(verifyRes.partition, `persist:community-kurobbs-${accountId}`);
+  assert.ok(verifyRes.community && Array.isArray(verifyRes.community.accounts));
 
   const resumeRes = await controller.handle('resumeAfterHumanVerify', { accountId });
   assert.equal(resumeRes.ok, true);
@@ -537,6 +589,142 @@ test('community-ipc persists sanitized state in community-state.json and routes 
   assert.equal((await controller.handle('listAccounts')).accounts.length, 0);
   assert.equal(controller.bridge.vault.has('kurobbs', accountId), false);
   assert.ok(petEvents.length >= 2);
+});
+
+test('guest visits cannot authorize accounts, replace a prior login, or trigger sign-in tasks', async t => {
+  let snapshot;
+  const requests = [];
+  const { createCommunityIpcController } = loadIpcModule();
+  const controller = createCommunityIpcController({
+    userDataDir: makeTempDir(t),
+    safeStorage: createMockSafeStorage(),
+    openWindow: async () => ({ completed: true, ...snapshot }),
+    fetchImpl: async (url, init) => {
+      requests.push({ url, token: init.headers.token });
+      return makeResponse({ url, body: JSON.stringify({ code: 200, data: [{ roleId: '101', serverId: 'cn', roleName: '漂泊者' }] }) });
+    },
+  });
+  for (const adapterId of ['miyoushe', 'skland', 'nte', 'kurobbs']) {
+    const { account } = await controller.handle('addAccount', { adapterId });
+    const guest = { cookies: [{ name: 'visitor', value: '1' }], localStorage: { userId: '10', platform: '3' } };
+    snapshot = guest;
+    const auth = await controller.handle('openAuth', account);
+    assert.equal(auth.completed, false);
+    assert.equal(auth.savedToVault, false);
+    assert.equal(controller.bridge.vault.has(adapterId, account.accountId), false);
+    if (adapterId !== 'kurobbs') continue;
+    snapshot = { localStorage: { auth_token: '"browser-test"' } };
+    const valid = await controller.handle('openAuth', account);
+    assert.equal(valid.savedToVault, true);
+    assert.match(valid.message, /漂泊者/);
+    assert.ok(!JSON.stringify(valid).includes('browser-test'));
+    const profile = valid.community.accounts.find(a => a.accountId === account.accountId);
+    assert.equal(profile.roles[0].roleId, '101');
+    assert.equal(profile.lastStatus, null);
+    snapshot = guest;
+    assert.equal((await controller.handle('openAuth', account)).completed, false);
+    assert.equal(controller.bridge.vault.get(adapterId, account.accountId).localStorage.auth_token, '"browser-test"');
+  }
+  assert.deepEqual(requests, [{ url: 'https://api.kurobbs.com/user/role/findRoleList', token: 'browser-test' }]);
+});
+
+test('switching Kuro accounts replaces stale credentials and distinguishes empty, failed and expired role lookups', async t => {
+  const { createCommunityIpcController } = loadIpcModule();
+  const replies = [
+    { code: 200, data: [{ roleId: '100', roleName: '原角色', serverId: 'cn' }] },
+    { code: 200, data: [] },
+    { code: 500 },
+    { code: 401 },
+  ];
+  const tokens = [];
+  const controller = createCommunityIpcController({
+    userDataDir: makeTempDir(t),
+    safeStorage: createMockSafeStorage(),
+    openWindow: async () => ({
+      completed: true,
+      localStorage: tokens.length ? { token: 'new' } : { auth_token: 'old', userId: '10' },
+    }),
+    fetchImpl: async (url, init) => {
+      tokens.push(init.headers.token);
+      const data = replies.shift();
+      return makeResponse({ url, status: data.code, body: JSON.stringify(data) });
+    },
+  });
+  const { account } = await controller.handle('addAccount', { adapterId: 'kurobbs' });
+  const login = () => controller.handle('openAuth', account);
+  assert.match((await login()).message, /原角色/);
+  const empty = await login();
+  assert.match(empty.message, /未找到绑定/);
+  assert.deepEqual(empty.community.accounts[0].roles, []);
+  assert.deepEqual(controller.bridge.vault.get('kurobbs', account.accountId).localStorage, { token: 'new' });
+  assert.match((await login()).message, /暂时无法读取/);
+  const expired = await login();
+  assert.equal(expired.completed, false);
+  assert.equal(expired.community.accounts[0].lastStatus, 'NEEDS_LOGIN');
+  assert.deepEqual(tokens, ['old', 'new', 'new', 'new']);
+});
+
+test('Skland login survives a restart, revalidates read-only and discards stale identity on sign-in', async t => {
+  const { createCommunityIpcController } = loadIpcModule();
+  const userDataDir = makeTempDir(t);
+  const safeStorage = createMockSafeStorage();
+  const profiles = [], requests = [];
+  const start = () => createCommunityIpcController({
+    userDataDir, safeStorage,
+    openWindow: async ({ partition, resumeSite }) => {
+      profiles.push({ partition, resumeSite });
+      return { completed: true, localStorage: profiles.length === 1
+        ? { cred: 'first', token: 'first' } : { SK_OAUTH_CRED_KEY: '"second"' } };
+    },
+    fetchImpl: async (url, init) => {
+      const route = new URL(url).pathname.split('/').pop();
+      requests.push(route);
+      const answer = {
+        grant: { status: 0, data: { code: 'mock-code' } },
+        generate_cred_by_code: { code: 0, data: { cred: 'second', token: 'second' } },
+        binding: { code: 0, data: { list: [{ appCode: 'arknights', bindingList: [
+          { uid: init.headers.cred === 'first' ? '100' : '200', nickName: '测试角色' },
+        ] }] } },
+        attendance: { code: 0, data: {} },
+      }[route];
+      assert.ok(answer);
+      return makeResponse({ url, status: 200, body: JSON.stringify(answer) });
+    },
+  });
+  let host = start();
+  const { account } = await host.handle('addAccount', {
+    adapterId: 'skland', enableForumTasks: false, enableDailyNote: false,
+  });
+  assert.equal((await host.handle('openAuth', account)).completed, true);
+  assert.deepEqual(requests, ['binding']);
+  host = start();
+  assert.equal(host.snapshot().accounts[0].hasCredential, true);
+  assert.equal(host.snapshot().accounts[0].roles[0].uid, '100');
+  assert.equal((await host.handle('confirm-login', account)).completed, true);
+  assert.deepEqual(requests, ['binding', 'binding']);
+  assert.equal((await host.handle('run-account', account)).result.status, 'SUCCESS');
+  assert.equal((await host.handle('openAuth', account)).community.accounts[0].roles[0].uid, '200');
+  assert.equal(profiles[0].partition, profiles[1].partition);
+  assert.deepEqual(profiles.map(p => p.resumeSite), [false, true]);
+  assert.deepEqual(requests.slice(2), ['attendance', 'grant', 'generate_cred_by_code', 'binding']);
+  assert.equal((await start().handle('run-account', account)).result.status, 'SUCCESS');
+});
+
+test('Perfect World OAuth is navigation-only for the NTE login window', () => {
+  const { attachNavigationGuards } = loadBridgeModule();
+  const adapter = createAdapterRegistry().get('nte');
+  const allowed = 'https://id.wanmei.com/oauth2/authorize';
+  assert.throws(() => assertAllowedHost(adapter, allowed), HostNotAllowedError);
+  for (const mode of ['auth', 'human-verify']) {
+    const contents = new EventEmitter();
+    contents.setWindowOpenHandler = () => {};
+    attachNavigationGuards(contents, adapter, assertAllowedHost, mode);
+    for (const url of [allowed, 'https://id.wanmei.com.evil.test/', 'https://id.wanmei.com:4433/', 'https://id@id.wanmei.com/']) {
+      let blocked = false;
+      contents.emit('will-redirect', { preventDefault() { blocked = true; } }, url);
+      assert.equal(blocked, mode !== 'auth' || url !== allowed);
+    }
+  }
 });
 
 test('extractAllowedCookies queries per allowedHost, accepts parent-domain cookies, rejects .evil.com/.com, and deduplicates', async () => {
@@ -638,4 +826,144 @@ test('pet preload exposes zero community credential or network APIs while settin
   assert.ok(mainSrc.includes('isStrictlyLocalPetUrl'), 'main.cjs must keep isStrictlyLocalPetUrl');
   assert.ok(mainSrc.includes('createCommunityIpcController'), 'main.cjs must wire createCommunityIpcController');
   assert.ok(mainSrc.includes("'community:run-all'"), 'main.cjs must wire community:* IPC handlers');
+});
+
+test('desktop captureAuthWindowCredentials captures cookiesByHost + allowlisted localStorage and IPC merges without clobbering', async (t) => {
+  const { captureAuthWindowCredentials } = loadBridgeModule();
+  const { createCommunityIpcController } = loadIpcModule();
+  const adapter = createAdapterRegistry().get('nte');
+
+  const fakeWebContents = {
+    getURL: () => 'https://www.tajiduo.com/home',
+    session: {
+      cookies: {
+        async get(filter) {
+          if (filter.url === 'https://www.tajiduo.com/') {
+            return [
+              { name: 'tjd_sid', value: 'SID_1', domain: '.tajiduo.com', path: '/', secure: true, httpOnly: true },
+              { name: 'evil_ck', value: 'NO', domain: '.evil.com', path: '/', secure: true, httpOnly: true },
+            ];
+          }
+          if (filter.url === 'https://bbs-api.tajiduo.com/') {
+            return [
+              { name: 'tjd_sid', value: 'SID_1', domain: '.tajiduo.com', path: '/', secure: true, httpOnly: true },
+              { name: 'api_ver', value: '2', domain: 'bbs-api.tajiduo.com', path: '/', secure: true, httpOnly: false },
+            ];
+          }
+          return [];
+        },
+      },
+    },
+    async executeJavaScript() {
+      return {
+        TJD_TOKEN: 'tjd_tok_live',
+        refreshToken: 'tjd_ref_live',
+        unrelated_secret: 'must_be_filtered',
+        kuro_token: '   ',
+      };
+    },
+  };
+
+  const captured = await captureAuthWindowCredentials({
+    webContents: fakeWebContents,
+    adapter,
+    allowedHosts: [...adapter.allowedHosts],
+    assertAllowedHost,
+  });
+  assert.equal(captured.cookiesByHost['www.tajiduo.com'], 'tjd_sid=SID_1');
+  assert.equal(captured.cookiesByHost['bbs-api.tajiduo.com'], 'tjd_sid=SID_1; api_ver=2');
+  assert.ok(!captured.cookies.some((c) => c.name === 'evil_ck'));
+  assert.deepEqual(captured.localStorage, {
+    TJD_TOKEN: 'tjd_tok_live',
+    refreshToken: 'tjd_ref_live',
+  });
+
+  // Non-allowlisted current URL must NOT execute localStorage snapshot.
+  let evalCalled = false;
+  const blockedCaptured = await captureAuthWindowCredentials({
+    webContents: {
+      ...fakeWebContents,
+      getURL: () => 'https://evil.example.com/',
+      async executeJavaScript() {
+        evalCalled = true;
+        return { TJD_TOKEN: 'nope' };
+      },
+    },
+    adapter,
+    allowedHosts: [...adapter.allowedHosts],
+    assertAllowedHost,
+  });
+  assert.equal(evalCalled, false);
+  assert.deepEqual(blockedCaptured.localStorage, {});
+
+  // IPC openAuth without successMatcher saves captured cookiesByHost + localStorage,
+  // and subsequent openAuth / openHumanVerify merges without wiping existing localStorage tokens.
+  const userDataDir = makeTempDir(t);
+  let callIdx = 0;
+  const controller = createCommunityIpcController({
+    userDataDir,
+    safeStorage: createMockSafeStorage(),
+    fetchImpl: async url => {
+      assert.ok(url.endsWith('/getGameRoles'));
+      return makeResponse({ url, body: JSON.stringify({ code: 0, data: { roles: [{ uid: '101' }] } }) });
+    },
+    openWindow: async (opts) => {
+      callIdx += 1;
+      assert.equal(opts.successMatcher, undefined);
+      if (opts.mode === 'auth' && callIdx === 1) {
+        return {
+          completed: true,
+          cookies: [{ name: 'tjd_sid', value: 'SID_INITIAL', domain: '.tajiduo.com', path: '/' }],
+          cookiesByHost: { 'www.tajiduo.com': 'tjd_sid=SID_INITIAL' },
+          localStorage: { TJD_TOKEN: 'tjd_tok_keep', refreshToken: 'tjd_ref_keep' },
+          capturedTokens: {},
+        };
+      }
+      if (opts.mode === 'human-verify') {
+        return {
+          completed: true,
+          cookies: [{ name: 'tjd_sid', value: 'SID_REFRESHED', domain: '.tajiduo.com', path: '/' }],
+          cookiesByHost: { 'bbs-api.tajiduo.com': 'tjd_sid=SID_REFRESHED' },
+          localStorage: {},
+          capturedTokens: {},
+        };
+      }
+      return {
+        completed: true,
+        cookies: [{ name: 'tjd_sid', value: 'SID_REAUTH', domain: '.tajiduo.com', path: '/' }],
+        cookiesByHost: { 'yh.wanmei.com': 'wm_sid=WM_NEW' },
+        localStorage: {},
+        capturedTokens: {},
+      };
+    },
+  });
+
+  const added = await controller.handle('addAccount', { adapterId: 'nte', alias: '塔吉多主号', channel: 'official' });
+  const accountId = added.account.accountId;
+
+  const firstAuth = await controller.handle('openAuth', { accountId });
+  assert.equal(firstAuth.ok, true);
+  assert.equal(firstAuth.completed, true);
+  assert.equal(firstAuth.savedToVault, true);
+
+  const afterFirst = controller.bridge.vault.get('nte', accountId);
+  assert.deepEqual(afterFirst.cookiesByHost, { 'www.tajiduo.com': 'tjd_sid=SID_INITIAL' });
+  assert.deepEqual(afterFirst.localStorage, { TJD_TOKEN: 'tjd_tok_keep', refreshToken: 'tjd_ref_keep' });
+
+  // Human verify refreshes cookies on bbs-api.tajiduo.com with empty localStorage -> must keep existing tokens & sibling host cookie.
+  const verify = await controller.handle('openHumanVerify', { accountId });
+  assert.equal(verify.ok, true);
+  assert.equal(verify.completed, true);
+  const afterVerify = controller.bridge.vault.get('nte', accountId);
+  assert.equal(afterVerify.cookiesByHost['www.tajiduo.com'], 'tjd_sid=SID_INITIAL');
+  assert.equal(afterVerify.cookiesByHost['bbs-api.tajiduo.com'], 'tjd_sid=SID_REFRESHED');
+  assert.deepEqual(afterVerify.localStorage, { TJD_TOKEN: 'tjd_tok_keep', refreshToken: 'tjd_ref_keep' });
+
+  // Re-auth on another allowlisted host with empty localStorage -> must preserve TJD_TOKEN/refreshToken and prior host cookies.
+  await controller.handle('openAuth', { accountId });
+  const afterReauth = controller.bridge.vault.get('nte', accountId);
+  assert.equal(afterReauth.cookiesByHost['www.tajiduo.com'], 'tjd_sid=SID_INITIAL');
+  assert.equal(afterReauth.cookiesByHost['bbs-api.tajiduo.com'], 'tjd_sid=SID_REFRESHED');
+  assert.equal(afterReauth.cookiesByHost['yh.wanmei.com'], 'wm_sid=WM_NEW');
+  assert.deepEqual(afterReauth.localStorage, { TJD_TOKEN: 'tjd_tok_keep', refreshToken: 'tjd_ref_keep' });
 });

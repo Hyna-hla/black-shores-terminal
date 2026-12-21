@@ -10,3 +10,7 @@ build/
 .superpowers/sdd/
 tools/character-pipeline/work/*/raw_*.png
 tools/character-pipeline/refs/
+# Local secrets written by `elevenlabs onboard`
+/.env
+
+/proof/

@@ -58,7 +58,8 @@ export function stylePortrait(id, pack, customPortrait) {
     ?? (Object.hasOwn(portraits, id) ? portraits[id] : null)
     ?? [15, 10, 9, 0.62, 0.96, 0.001, rig.zoom ?? 1.16];
   const [yaw, up, down, depth, spacing, lift, zoom] = calibration;
-  const layers = id === 'aemeath' ? repairAemeathLayers(pack.layers) : pack.layers;
+  const isLegacyAemeath = id === 'aemeath' && !rig.eyes?.painted && pack.meta?.source !== 'handoff';
+  const layers = isLegacyAemeath ? repairAemeathLayers(pack.layers) : pack.layers;
   // Increase eye travel without changing head angles or spring timing.
   // Allow a larger upward glance under the bangs than down toward the blush.
   const eyes = rig.eyes;

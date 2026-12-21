@@ -24,6 +24,7 @@ const LAYER_CANDIDATES = {
   eyes: ['eyes', 'eye'],
   backExtra: ['backExtra', 'back-extra', 'back_extra'],
   frontExtra: ['frontExtra', 'front-extra', 'front_extra'],
+  ahoge: ['ahoge'],
 };
 
 function isPlainObject(v) {
@@ -524,7 +525,7 @@ export async function compileCharacterPack({ charId, layersDir, outPath }) {
             }
           }
 
-          const orderedRoles = ['backExtra', 'back', 'face', 'eyes', 'hair', 'frontExtra'];
+          const orderedRoles = ['backExtra', 'back', 'face', 'eyes', 'hair', 'frontExtra', 'ahoge'];
           const items = [];
           for (const role of orderedRoles) {
             const s = role === 'eyes' ? eyeSrc : sources[role];
@@ -580,6 +581,11 @@ export async function compileCharacterPack({ charId, layersDir, outPath }) {
   compiledPack.rig = deepMerge(compiledPack.rig, spec.rigOverrides || {});
   if (compiledPack.rig.eyes) {
     compiledPack.rig.eyes.style = 'wuwa';
+    if (discovered.mode === 'layers' && discovered.sources.eyes) {
+      compiledPack.rig.eyes.painted = true;
+      compiledPack.rig.eyes.scale = 1;
+      delete compiledPack.rig.eyes.light;
+    }
   }
   for (const [role, val] of Object.entries(compiledPack.layers)) {
     if (val != null && (typeof val !== 'string' || !val.startsWith('data:image/'))) {

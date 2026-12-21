@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stagePet } from '../../../tools/lib/stage-pet.mjs';
+import { stageAtlas } from '../../../tools/lib/stage-atlas.mjs';
 import { writeCommunityCoreBundle } from '../../../tools/lib/bundle-community-core.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -12,6 +13,7 @@ const brandDir = path.join(repoRoot, 'assets', 'brand');
 
 const { stagedIds } = stagePet(vendorDir, { repoRoot });
 writeCommunityCoreBundle(path.join(vendorDir, 'community-core.js'), { repoRoot });
+stageAtlas(repoRoot, vendorDir, { desktop: true });
 
 for (const iconFile of ['tray-icon.png', 'app-icon.png', 'app-icon.ico']) {
   const srcIcon = path.join(brandDir, iconFile);
@@ -19,6 +21,17 @@ for (const iconFile of ['tray-icon.png', 'app-icon.png', 'app-icon.ico']) {
     throw new Error(`Missing brand icon asset: ${srcIcon}. Run "node tools/lib/build-brand-icons.mjs" first.`);
   }
   fs.copyFileSync(srcIcon, path.join(vendorDir, iconFile));
+}
+
+const sfxSrcDir = path.join(repoRoot, 'assets', 'sfx');
+const sfxDestDir = path.join(vendorDir, 'sfx');
+fs.mkdirSync(sfxDestDir, { recursive: true });
+for (const wavFile of ['riling_tap.wav', 'riling_cheek.wav', 'riling_double.wav', 'riling_cuddle.wav', 'riling_snack.wav']) {
+  const srcWav = path.join(sfxSrcDir, wavFile);
+  if (!fs.existsSync(srcWav)) {
+    throw new Error(`Missing shared Riling SFX asset: ${srcWav}`);
+  }
+  fs.copyFileSync(srcWav, path.join(sfxDestDir, wavFile));
 }
 
 const workbenchDist = path.resolve(repoRoot, 'apps/workbench/dist');

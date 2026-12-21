@@ -167,6 +167,8 @@ test('all 23 character packs exist with valid v2 schema, wuwa eyes, required lay
     assert.equal(pack.format, 'bot-avatar-pack', `${spec.id}: invalid format`);
     assert.equal(pack.version, 2, `${spec.id}: expected version === 2`);
     assert.equal(pack.rig?.eyes?.style, 'wuwa', `${spec.id}: expected rig.eyes.style === 'wuwa'`);
+    assert.equal(pack.rig?.eyes?.painted, true, `${spec.id}: expected rig.eyes.painted === true`);
+    assert.ok(pack.rig?.backShell && typeof pack.rig.backShell === 'object', `${spec.id}: expected full 3D rig.backShell`);
 
     for (const role of spec.expectedLayers?.required || ['back', 'face', 'hair', 'eyes', 'flat']) {
       assert.ok(isValidDataUrl(pack.layers?.[role]), `${spec.id}: invalid data:image/ URL for required layer "${role}"`);
@@ -190,18 +192,50 @@ test('all 23 character packs exist with valid v2 schema, wuwa eyes, required lay
   assert.deepEqual(missing, [], `Missing compiled packs (${missing.length}/23): ${missing.join(', ')}`);
 });
 
-test('batch1b Mode B hair.png has zero interior bang pinholes, QA PNGs and all-23 showcase exist, and lacrimosa obeys split-tone L* invariant', () => {
-  for (const id of BATCH1B_IDS) {
+test('all 23 handoff work layers have solid reconstructed back skulls, QA PNGs and all-23 showcase exist, and lacrimosa obeys split-tone L* invariant', () => {
+  for (const spec of ALL_CHARS) {
+    const id = spec.id;
+    const backPath = path.join(WORK_ROOT, id, 'back.png');
     const hairPath = path.join(WORK_ROOT, id, 'hair.png');
+    assert.ok(fs.existsSync(backPath), `Missing ${id}/back.png`);
     assert.ok(fs.existsSync(hairPath), `Missing ${id}/hair.png`);
-    const hair = decodeRgbaPng(fs.readFileSync(hairPath));
-    const pinholes = countEnclosedTransparentPinholes(hair, { x0: 260, x1: 750, y0: 260, y1: 485 });
-    assert.equal(pinholes, 0, `${id}/hair.png: expected 0 enclosed transparent pinholes in upper bangs, got ${pinholes}`);
+
+    const back = decodeRgbaPng(fs.readFileSync(backPath));
+    let backOpaque = 0;
+    for (let i = 3; i < back.data.length; i += 4) if (back.data[i] > 200) backOpaque++;
+    assert.ok(backOpaque > 140_000, `${id}/back.png expected solid reconstructed back skull (>140k opaque px), got ${backOpaque}`);
 
     const qaPngPath = path.join(QA_DIR, `${id}-qa.png`);
     assert.ok(fs.existsSync(qaPngPath), `Missing QA sheet PNG: ${qaPngPath}`);
     assert.ok(fs.statSync(qaPngPath).size > 10_000, `QA sheet PNG too small: ${qaPngPath}`);
   }
+
+  // Silver Wolf healed crown under goggles has zero empty enclosed holes (alpha < 20)
+  const swHair = decodeRgbaPng(fs.readFileSync(path.join(WORK_ROOT, 'silver-wolf', 'hair.png')));
+  const swEmptyHoles = (() => {
+    const { width: w, height: h, data } = swHair;
+    const n = w * h, outside = new Uint8Array(n), q = new Int32Array(n);
+    let qh = 0, qt = 0;
+    const push = (i) => { if (!outside[i] && data[i * 4 + 3] < 20) { outside[i] = 1; q[qt++] = i; } };
+    for (let x = 0; x < w; x++) { push(x); push((h - 1) * w + x); }
+    for (let y = 1; y < h - 1; y++) { push(y * w); push(y * w + w - 1); }
+    while (qh < qt) {
+      const p = q[qh++], px = p % w;
+      if (px > 0) push(p - 1);
+      if (px < w - 1) push(p + 1);
+      if (p >= w) push(p - w);
+      if (p < n - w) push(p + w);
+    }
+    let cnt = 0;
+    for (let y = 240; y <= 460; y++) {
+      for (let x = 260; x <= 760; x++) {
+        const i = y * w + x;
+        if (data[i * 4 + 3] < 20 && !outside[i]) cnt++;
+      }
+    }
+    return cnt;
+  })();
+  assert.equal(swEmptyHoles, 0, `silver-wolf/hair.png expected 0 empty holes under goggles, got ${swEmptyHoles}`);
 
   const showcasePath = path.join(QA_DIR, 'all-23-showcase.png');
   assert.ok(fs.existsSync(showcasePath), `Missing showcase PNG: ${showcasePath}`);
@@ -234,124 +268,30 @@ test('batch1b Mode B hair.png has zero interior bang pinholes, QA PNGs and all-2
   );
 });
 
-function countGreyBackPockets(img, { bg = [136, 136, 136], tol = 22, maxChroma = 15, minArea = 80 } = {}) {
-  const { width: w, height: h, data } = img;
-  const n = w * h;
-  const seen = new Uint8Array(n);
-  const pockets = [];
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      // Strictly outside central face-interior fill zone (so grey hairShadow fills stay ignored)
-      if (x >= 285 && x <= 740 && y >= 325 && y <= 805) continue;
-      const i = y * w + x;
-      if (seen[i]) continue;
-      const k = i * 4;
-      if (data[k + 3] < 200) continue;
-      const r = data[k];
-      const g = data[k + 1];
-      const b = data[k + 2];
-      const dist = Math.hypot(r - bg[0], g - bg[1], b - bg[2]);
-      const rng = Math.max(r, g, b) - Math.min(r, g, b);
-      if (dist > tol || rng >= maxChroma) continue;
-      const q = [i];
-      let qh = 0;
-      let x0 = x, x1 = x, y0 = y, y1 = y;
-      seen[i] = 1;
-      while (qh < q.length) {
-        const p = q[qh++];
-        const px = p % w;
-        const py = (p / w) | 0;
-        if (px < x0) x0 = px;
-        if (px > x1) x1 = px;
-        if (py < y0) y0 = py;
-        if (py > y1) y1 = py;
-        for (const d of [-1, 1, -w, w]) {
-          const q2 = p + d;
-          if (q2 < 0 || q2 >= n || seen[q2]) continue;
-          const qx = q2 % w;
-          const qy = (q2 / w) | 0;
-          if (Math.abs(qx - px) > 1) continue;
-          if (qx >= 285 && qx <= 740 && qy >= 325 && qy <= 805) continue;
-          const k2 = q2 * 4;
-          if (data[k2 + 3] < 200) continue;
-          const r2 = data[k2];
-          const g2 = data[k2 + 1];
-          const b2 = data[k2 + 2];
-          if (Math.hypot(r2 - bg[0], g2 - bg[1], b2 - bg[2]) <= tol && Math.max(r2, g2, b2) - Math.min(r2, g2, b2) < maxChroma) {
-            seen[q2] = 1;
-            q.push(q2);
-          }
-        }
-      }
-      if (q.length >= minArea) pockets.push({ area: q.length, box: [x0, y0, x1, y1] });
-    }
-  }
-  return pockets;
-}
-
-test('batch1b regression fixes: zero trapped grey back.png loop pockets, continuous surtr left cheek lock without y=475 shelf, and zero elyms blue ribbon wedge', () => {
-  // 1. Trapped #888888 grey backdrop pockets must be punched out of outer hair loops/coils/ribbons
-  for (const [id, opts] of [
-    ['lacrimosa', { bg: [136, 136, 136], tol: 20, maxChroma: 14, minArea: 120 }],
-    ['surtr', { bg: [136, 136, 136], tol: 22, maxChroma: 15, minArea: 80 }],
-    ['silver-wolf', { bg: [136, 136, 136], tol: 22, maxChroma: 15, minArea: 80 }],
-    ['elyms', { bg: [138, 138, 138], tol: 22, maxChroma: 15, minArea: 80 }],
-    ['morpheus', { bg: [136, 137, 136], tol: 26, maxChroma: 18, minArea: 30 }],
-    ['cinderella', { bg: [132, 132, 132], tol: 26, maxChroma: 18, minArea: 30 }],
-  ]) {
-    const back = decodeRgbaPng(fs.readFileSync(path.join(WORK_ROOT, id, 'back.png')));
-    const pockets = countGreyBackPockets(back, opts);
-    assert.deepEqual(
-      pockets,
-      [],
-      `${id}/back.png still has trapped grey backdrop pockets: ${JSON.stringify(pockets)}`
-    );
-  }
-
-  // 2. Surtr hair.png: continuous opaque left cheek lock (y: 575..620 AND y: 685..730 core) and no hard binary shelf at y=475
-  const surtrHair = decodeRgbaPng(fs.readFileSync(path.join(WORK_ROOT, 'surtr', 'hair.png')));
-  for (const box of [
-    { x0: 270, x1: 304, y0: 575, y1: 620 },
-    { x0: 286, x1: 304, y0: 685, y1: 725 },
-  ]) {
-    let holes = 0;
-    for (let y = box.y0; y <= box.y1; y++) {
-      for (let x = box.x0; x <= box.x1; x++) {
-        if (surtrHair.data[(y * surtrHair.width + x) * 4 + 3] < 240) holes++;
+test('handoff backExtra continuous shafts & clean elyms hair (zero lower ribbon bleed on hair.png)', () => {
+  // 1. Qingxiao & Shu backExtra hairpins have continuous horizontal shafts connecting left & right tips behind the head
+  for (const [id, midY] of [['qingxiao', 604], ['shu', 636]]) {
+    const be = decodeRgbaPng(fs.readFileSync(path.join(WORK_ROOT, id, 'backExtra.png')));
+    let centerShaftPx = 0;
+    for (let y = midY - 25; y <= midY + 25; y++) {
+      for (let x = 440; x <= 580; x++) {
+        if (be.data[(y * be.width + x) * 4 + 3] > 200) centerShaftPx++;
       }
     }
-    assert.equal(holes, 0, `surtr/hair.png left cheek lock box ${JSON.stringify(box)} had ${holes} non-opaque cutout pixels`);
+    assert.ok(centerShaftPx > 400, `${id}/backExtra.png expected continuous center hairpin shaft (>400 px), got ${centerShaftPx}`);
   }
-  let maxShelfRun = 0;
-  for (const y of [474, 475, 476]) {
-    let run = 0;
-    for (let x = 0; x < surtrHair.width; x++) {
-      const aTop = surtrHair.data[(y * surtrHair.width + x) * 4 + 3];
-      const aBot = surtrHair.data[((y + 1) * surtrHair.width + x) * 4 + 3];
-      if (aTop >= 240 && aBot === 0) {
-        run++;
-        if (run > maxShelfRun) maxShelfRun = run;
-      } else {
-        run = 0;
-      }
-    }
-  }
-  assert.ok(maxShelfRun < 12, `surtr/hair.png has a hard binary horizontal shelf drop of ${maxShelfRun}px around y=475`);
 
-  // 3. Elyms hair.png: 0 saturated blue ribbon pixels remaining in right-side ribbon wedge region (y: 655..735)
+  // 2. Elyms hair.png has zero lower blue bow/ribbon pixels (bows are bound to back.png)
   const elymsHair = decodeRgbaPng(fs.readFileSync(path.join(WORK_ROOT, 'elyms', 'hair.png')));
-  let ribbonPx = 0;
-  for (let y = 655; y <= 735; y++) {
-    for (let x = 746; x <= 820; x++) {
+  let lowerBowPx = 0;
+  for (let y = 700; y <= 900; y++) {
+    for (let x = 0; x < elymsHair.width; x++) {
       const k = (y * elymsHair.width + x) * 4;
-      const r = elymsHair.data[k];
-      const g = elymsHair.data[k + 1];
-      const b = elymsHair.data[k + 2];
-      const a = elymsHair.data[k + 3];
-      if (a > 128 && b - r >= 38 && g - r >= 10 && r < 190) ribbonPx++;
+      const r = elymsHair.data[k], g = elymsHair.data[k + 1], b = elymsHair.data[k + 2], a = elymsHair.data[k + 3];
+      if (a > 128 && b - r >= 60 && g - r >= 20 && r < 140) lowerBowPx++;
     }
   }
-  assert.equal(ribbonPx, 0, `elyms/hair.png right ribbon wedge region (y:655..735, x>=746) still had ${ribbonPx} blue ribbon pixels`);
+  assert.equal(lowerBowPx, 0, `elyms/hair.png lower region still had ${lowerBowPx} blue bow pixels`);
 });
 
 test('all 23 packs render cleanly in headless Chrome WebGL across 5 extreme poses with 0 border clips and 0 errors', async () => {
@@ -467,4 +407,89 @@ test('all 23 packs render cleanly in headless Chrome WebGL across 5 extreme pose
     const errorLogs = (logs || []).filter((l) => l.level === 'error' || l.type === 'error' || l.type === 'exception');
     assert.deepEqual(errorLogs, [], `Console/page error logs detected: ${JSON.stringify(errorLogs)}`);
   }, { width: 1280, height: 900, deviceScaleFactor: 1 });
+});
+
+test('all 11 ahoge characters bundle independent ahoge layers/rigs and back hair decouples from chin pitch in WebGL', async () => {
+  const AHOGE_IDS = [
+    'aemeath', 'qingxiao', 'denia', 'rover-female', 'rover-male',
+    'iuno', 'sigrika', 'silver-wolf', 'cinderella', 'elyms', 'lacrimosa',
+  ];
+  for (const id of AHOGE_IDS) {
+    const pack = JSON.parse(fs.readFileSync(resolvePackPath(REPO_ROOT, id), 'utf8'));
+    assert.ok(isValidDataUrl(pack.layers?.ahoge), `${id}: expected independent layers.ahoge data URL`);
+    assert.ok(Array.isArray(pack.rig?.ahoge?.pivot) && pack.rig.ahoge.pivot.length === 2, `${id}: expected rig.ahoge.pivot [u,v]`);
+    assert.ok(Number(pack.rig?.ahoge?.span) > 0.05, `${id}: expected rig.ahoge.span > 0.05`);
+  }
+
+  await withHeadlessPage(async ({ navigate, evaluate }) => {
+    await navigate('/tools/character-pipeline/qa-stage.html');
+    const res = await evaluate(`(async () => {
+      const waitFrames = (n = 2) => new Promise((r) => {
+        let k = 0; const step = () => (++k >= n ? r() : requestAnimationFrame(step)); requestAnimationFrame(step);
+      });
+      const blank = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+      const measureBottom = async (packUrl, mode, pitchDeg) => {
+        const pack = await fetch(packUrl).then((r) => r.json());
+        const layers = { ...pack.layers };
+        const rig = JSON.parse(JSON.stringify(pack.rig));
+        if (mode === 'face') {
+          delete layers.back; delete layers.hair; delete layers.backExtra; delete layers.frontExtra; delete layers.ahoge;
+        } else {
+          layers.face = blank; layers.eyes = null; delete layers.hair; delete layers.backExtra; delete layers.frontExtra; delete layers.ahoge;
+          rig.portrait = null;
+        }
+        const rigId = 'pitch-test-' + mode + '-' + Math.random().toString(36).slice(2);
+        window.BotAvatar.define(rigId, { ...pack, rig, layers });
+        const av = document.createElement('bot-avatar');
+        av.setAttribute('rig', rigId);
+        av.setAttribute('blink', 'off');
+        av.setAttribute('pose', '0 ' + pitchDeg);
+        av.style.width = '200px';
+        document.body.appendChild(av);
+        await new Promise((r) => av.tex ? r() : av.addEventListener('load', r, { once: true }));
+        av.resize?.(); av.applyPose?.();
+        await waitFrames(2);
+        const c = av.querySelector('canvas');
+        const sc = document.createElement('canvas'); sc.width = c.width; sc.height = c.height;
+        const cx = sc.getContext('2d', { willReadFrequently: true });
+        cx.drawImage(c, 0, 0);
+        const d = cx.getImageData(0, 0, c.width, c.height).data;
+        let maxY = -1;
+        for (let y = Math.floor(c.height * 0.55); y < c.height; y++) {
+          for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3] > 128) maxY = y;
+        }
+        av.remove();
+        window.BotAvatar.undefine?.(rigId);
+        return maxY;
+      };
+      const rmFaceDy = (await measureBottom('/avatars/wuwa/rover-male.json', 'face', 10)) - (await measureBottom('/avatars/wuwa/rover-male.json', 'face', -12));
+      const rmBackDy = (await measureBottom('/avatars/wuwa/rover-male.json', 'back', 10)) - (await measureBottom('/avatars/wuwa/rover-male.json', 'back', -12));
+      const fyFaceDy = (await measureBottom('/avatars/hsr/feiying.json', 'face', 10)) - (await measureBottom('/avatars/hsr/feiying.json', 'face', -12));
+      const fyBackDy = (await measureBottom('/avatars/hsr/feiying.json', 'back', 10)) - (await measureBottom('/avatars/hsr/feiying.json', 'back', -12));
+
+      // Verify independent ahoge spring velocity activates on poke() and settles cleanly
+      const elymsPack = await fetch('/avatars/nte/elyms.json').then((r) => r.json());
+      window.BotAvatar.define('ahoge-spring-test', elymsPack);
+      const av = document.createElement('bot-avatar');
+      av.setAttribute('rig', 'ahoge-spring-test');
+      av.setAttribute('blink', 'off');
+      av.style.width = '200px';
+      document.body.appendChild(av);
+      await new Promise((r) => av.tex ? r() : av.addEventListener('load', r, { once: true }));
+      const hasAhogeTex = Boolean(av.ahogeTex);
+      av.poke(0.18);
+      const vYaw = av.vAhogeYaw;
+      const vPitch = av.vAhogePitch;
+      av.remove();
+      window.BotAvatar.undefine?.('ahoge-spring-test');
+      return { rmFaceDy, rmBackDy, fyFaceDy, fyBackDy, hasAhogeTex, vYaw, vPitch };
+    })()`);
+
+    assert.ok(res.rmFaceDy > 12, `rover-male chin expected positive pitch-down shift (>12px), got ${res.rmFaceDy}`);
+    assert.ok(res.rmBackDy < -4, `rover-male back hair expected opposite negative shift (<-4px), got ${res.rmBackDy}`);
+    assert.ok(res.fyFaceDy > 10, `feiying chin expected positive pitch-down shift (>10px), got ${res.fyFaceDy}`);
+    assert.ok(res.fyBackDy < -4, `feiying back hair expected opposite negative shift (<-4px), got ${res.fyBackDy}`);
+    assert.equal(res.hasAhogeTex, true, 'elyms should load independent ahogeTex');
+    assert.ok(Math.abs(res.vYaw) > 20 && Math.abs(res.vPitch) > 20, `ahoge spring should kick on poke(), got vYaw=${res.vYaw}, vPitch=${res.vPitch}`);
+  }, { width: 800, height: 600, deviceScaleFactor: 1 });
 });

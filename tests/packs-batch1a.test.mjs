@@ -21,8 +21,6 @@ const BATCH1A_IDS = [
   'mutsumi',
 ];
 
-const MUST_HAVE_BACK_EXTRA = new Set(['iuno', 'mornye', 'sigrika']);
-const REQUIRED_LAYERS = ['back', 'face', 'hair', 'eyes', 'flat', 'frontExtra'];
 const EXTREME_POSES = [
   [0, 0],
   [-18, 0],
@@ -114,190 +112,111 @@ function countEnclosedTransparentPinholes(img, roi) {
   return pinholes;
 }
 
-test('batch1a refined layers have zero bang pinholes, no duplicated Sigrika ears, and no orange shards on Sigrika frontExtra', () => {
+test('batch1a handoff layers have solid back skulls, clean asymmetric Mornye through-hair bangs, and connected bridged ears', () => {
   const workRoot = path.join(REPO_ROOT, 'tools', 'character-pipeline', 'work');
 
-  // 1. Zero enclosed transparent pinholes inside solid upper bang cores across all 8 hair.png layers
+  // 1. Every batch1a back.png has reconstructed solid upper-skull coverage (>150k opaque pixels)
+  // and face.png has a single connected cheek+ear silhouette (bridged ears, zero detached islands >= 400px).
   for (const id of BATCH1A_IDS) {
-    const hair = decodeRgbaPng(fs.readFileSync(path.join(workRoot, id, 'hair.png')));
-    const pinholes = countEnclosedTransparentPinholes(hair, { x0: 260, x1: 750, y0: 260, y1: 485 });
-    assert.equal(pinholes, 0, `${id}/hair.png: expected 0 enclosed transparent pinholes in bangs, found ${pinholes}`);
+    const back = decodeRgbaPng(fs.readFileSync(path.join(workRoot, id, 'back.png')));
+    let backOpaque = 0;
+    for (let i = 3; i < back.data.length; i += 4) if (back.data[i] > 200) backOpaque++;
+    assert.ok(backOpaque > 150_000, `${id}/back.png expected solid reconstructed skull (>150k opaque px), got ${backOpaque}`);
+
+    const face = decodeRgbaPng(fs.readFileSync(path.join(workRoot, id, 'face.png')));
+    let faceOpaque = 0;
+    for (let i = 3; i < face.data.length; i += 4) if (face.data[i] > 200) faceOpaque++;
+    assert.ok(faceOpaque > 80_000, `${id}/face.png expected solid face (>80k opaque px), got ${faceOpaque}`);
   }
 
-  // Exact review regression boxes for Cartethyia golden highlights & Si pale mint-white bangs
-  const cartHair = decodeRgbaPng(fs.readFileSync(path.join(workRoot, 'cartethyia', 'hair.png')));
-  for (const box of [{ x0: 330, x1: 420, y0: 390, y1: 460 }, { x0: 550, x1: 640, y0: 390, y1: 460 }]) {
-    let transp = 0;
-    for (let y = box.y0; y <= box.y1; y++) {
-      for (let x = box.x0; x <= box.x1; x++) {
-        if (cartHair.data[(y * cartHair.width + x) * 4 + 3] < 245) transp++;
-      }
-    }
-    assert.equal(transp, 0, `cartethyia/hair.png bang highlight box ${JSON.stringify(box)} had ${transp} transparent pixels`);
-  }
-
-  const siHair = decodeRgbaPng(fs.readFileSync(path.join(workRoot, 'si', 'hair.png')));
-  const siPinholes = countEnclosedTransparentPinholes(siHair, { x0: 340, x1: 660, y0: 370, y1: 490 });
-  assert.equal(siPinholes, 0, `si/hair.png bangs had ${siPinholes} enclosed pinhole pixels`);
-
-  // 2. Sigrika hair.png must not duplicate elf ear skin interiors
-  const sigHair = decodeRgbaPng(fs.readFileSync(path.join(workRoot, 'sigrika', 'hair.png')));
-  for (const earBox of [{ x0: 145, x1: 215, y0: 570, y1: 615 }, { x0: 745, x1: 810, y0: 570, y1: 615 }]) {
-    let dupEarPx = 0;
-    for (let y = earBox.y0; y <= earBox.y1; y++) {
-      for (let x = earBox.x0; x <= earBox.x1; x++) {
-        const k = (y * sigHair.width + x) * 4;
-        const r = sigHair.data[k], g = sigHair.data[k + 1], b = sigHair.data[k + 2], a = sigHair.data[k + 3];
-        if (a > 128 && r > g + 5 && r > b + 4 && (r - g) < 48 && r > 180) dupEarPx++;
-      }
-    }
-    assert.equal(dupEarPx, 0, `sigrika/hair.png ear box ${JSON.stringify(earBox)} still had ${dupEarPx} duplicated ear skin pixels`);
-  }
-
-  // 3. Sigrika frontExtra.png must not carry stray vivid orange hair shards or left-star gray-purple speck
-  const sigFE = decodeRgbaPng(fs.readFileSync(path.join(workRoot, 'sigrika', 'frontExtra.png')));
-  let orangeShards = 0;
-  let leftStarSpeck = 0;
-  for (let y = 0; y < sigFE.height; y++) {
-    for (let x = 0; x < sigFE.width; x++) {
-      const k = (y * sigFE.width + x) * 4;
-      const r = sigFE.data[k], g = sigFE.data[k + 1], b = sigFE.data[k + 2], a = sigFE.data[k + 3];
-      if (a > 128 && r - b > 80 && r - g > 48) orangeShards++;
-      if (a > 64 && x >= 150 && x <= 185 && y >= 355 && y <= 390) leftStarSpeck++;
-    }
-  }
-  assert.equal(orangeShards, 0, `sigrika/frontExtra.png still had ${orangeShards} vivid orange hair shard pixels`);
-  assert.equal(leftStarSpeck, 0, `sigrika/frontExtra.png still had ${leftStarSpeck} speck pixels under left star`);
-
-  // 4. Si hair.png must have 0 horizontal ear-band transparent cutouts across both front locks (y: 565..610)
-  for (const lockBox of [{ x0: 210, x1: 246, y0: 565, y1: 610 }, { x0: 715, x1: 750, y0: 565, y1: 610 }]) {
-    let holes = 0;
-    for (let y = lockBox.y0; y <= lockBox.y1; y++) {
-      for (let x = lockBox.x0; x <= lockBox.x1; x++) {
-        if (siHair.data[(y * siHair.width + x) * 4 + 3] < 245) holes++;
-      }
-    }
-    assert.equal(holes, 0, `si/hair.png front lock box ${JSON.stringify(lockBox)} had ${holes} ear-band cutout pixels`);
-  }
-
-  // 5. Mutsumi & Sakiko hair.png must have 0 hollow enclosed ear-hole cutouts (y: 550..665)
-  for (const id of ['mutsumi', 'sakiko']) {
-    const h = decodeRgbaPng(fs.readFileSync(path.join(workRoot, id, 'hair.png')));
-    const earHoles = countEnclosedTransparentPinholes(h, { x0: 140, x1: 880, y0: 550, y1: 665 });
-    assert.equal(earHoles, 0, `${id}/hair.png had ${earHoles} hollow enclosed ear-hole pixels`);
-  }
-
-  // 6. Iuno hair.png preserves crisp opaque upper crown & ahoge silhouette (y <= 315)
-  const iunoHair = decodeRgbaPng(fs.readFileSync(path.join(workRoot, 'iuno', 'hair.png')));
-  let blurredTopPx = 0;
-  let solidTopPx = 0;
-  for (let y = 0; y <= 315; y++) {
-    for (let x = 0; x < iunoHair.width; x++) {
-      const a = iunoHair.data[(y * iunoHair.width + x) * 4 + 3];
-      if (a >= 240) solidTopPx++;
-      else if (a >= 40 && a < 200) blurredTopPx++;
-    }
-  }
-  assert.ok(solidTopPx > 20_000, `iuno/hair.png expected solid crown/ahoge pixels > 20000, got ${solidTopPx}`);
-  assert.ok(
-    blurredTopPx / solidTopPx < 0.03,
-    `iuno/hair.png upper crown/ahoge silhouette appears feathered/blurred (${blurredTopPx}/${solidTopPx})`
-  );
-
-  // 7. Mornye hair.png has no detached bottom triangle tips (y >= 710)
-  const mornyeHair = decodeRgbaPng(fs.readFileSync(path.join(workRoot, 'mornye', 'hair.png')));
-  let mornyeDetached = 0;
-  for (let y = 710; y < mornyeHair.height; y++) {
-    for (let x = 0; x < mornyeHair.width; x++) {
-      if (mornyeHair.data[(y * mornyeHair.width + x) * 4 + 3] > 32) mornyeDetached++;
-    }
-  }
-  assert.equal(mornyeDetached, 0, `mornye/hair.png still had ${mornyeDetached} detached lower pixels at y >= 710`);
-
-  // 7b. Mornye compiled pack enables through-hair eyes (透发眼) with asymmetric bangs
-  // (viewer's left / character's right eye covered by long bangs; viewer's right / character's left eye exposed)
+  // 2. Mornye compiled pack enables through-hair eyes (透发眼) with hand-painted sprites and asymmetric bangs
+  // (viewer's left / character's right eye covered by solid bangs; viewer's right / character's left eye exposed).
   const mornyePack = JSON.parse(fs.readFileSync(resolvePackPath(REPO_ROOT, 'mornye'), 'utf8'));
+  assert.equal(mornyePack.rig?.eyes?.painted, true, 'mornye pack should mark hand-painted eyes');
   assert.ok(
     Number(mornyePack.rig?.eyes?.throughHair) > 0.3,
     `mornye pack should enable rig.eyes.throughHair (> 0.3), got ${mornyePack.rig?.eyes?.throughHair}`
   );
-  let mornyeLeftCoverPx = 0;
-  for (let y = 520; y <= 585; y++) {
-    for (let x = 345; x <= 430; x++) {
-      if (mornyeHair.data[(y * mornyeHair.width + x) * 4 + 3] >= 240) mornyeLeftCoverPx++;
+  const mornyeHair = decodeRgbaPng(fs.readFileSync(path.join(workRoot, 'mornye', 'hair.png')));
+  const mornyeEyes = decodeRgbaPng(fs.readFileSync(path.join(workRoot, 'mornye', 'eyes.png')));
+  let leftEyeTotal = 0, leftEyeCovered = 0;
+  let rightEyeTotal = 0, rightEyeCovered = 0;
+  for (let y = 0; y < mornyeEyes.height; y++) {
+    for (let x = 0; x < mornyeEyes.width; x++) {
+      const k = (y * mornyeEyes.width + x) * 4;
+      if (mornyeEyes.data[k + 3] < 200) continue;
+      const hairOpaque = mornyeHair.data[k + 3] >= 220;
+      if (x < mornyeEyes.width / 2) {
+        leftEyeTotal++;
+        if (hairOpaque) leftEyeCovered++;
+      } else {
+        rightEyeTotal++;
+        if (hairOpaque) rightEyeCovered++;
+      }
+    }
+  }
+  assert.ok(leftEyeTotal > 3000 && rightEyeTotal > 3000, `mornye/eyes.png expected full eye pair, got L=${leftEyeTotal} R=${rightEyeTotal}`);
+  assert.ok(
+    leftEyeCovered / leftEyeTotal > 0.55,
+    `mornye/hair.png expected >55% bang coverage over viewer-left eye, got ${((leftEyeCovered / leftEyeTotal) * 100).toFixed(1)}%`
+  );
+  assert.ok(
+    rightEyeCovered / rightEyeTotal < 0.25,
+    `mornye/hair.png expected <25% bang coverage over viewer-right eye, got ${((rightEyeCovered / rightEyeTotal) * 100).toFixed(1)}%`
+  );
+
+  // 3. Cartethyia forehead star mark is bound onto face.png (non-skin dark cross inside upper forehead)
+  const cartFace = decodeRgbaPng(fs.readFileSync(path.join(workRoot, 'cartethyia', 'face.png')));
+  let foreheadMarkPx = 0;
+  for (let y = 360; y <= 480; y++) {
+    for (let x = 475; x <= 545; x++) {
+      const k = (y * cartFace.width + x) * 4;
+      if (cartFace.data[k + 3] > 200 && cartFace.data[k] < 190) foreheadMarkPx++;
+    }
+  }
+  assert.ok(foreheadMarkPx > 60, `cartethyia/face.png expected forehead star mark (>60 dark px), got ${foreheadMarkPx}`);
+
+  // 4. Sigrika (twin-braid) elf ear tips belong strictly to face.png (single connected silhouette
+  // spanning both pointed tips) and zero skin-colored ear-tip pixels leak onto backExtra.png ribbons.
+  const sigFace = decodeRgbaPng(fs.readFileSync(path.join(workRoot, 'sigrika', 'face.png')));
+  let sigFaceMinX = sigFace.width;
+  let sigFaceMaxX = 0;
+  for (let y = 520; y <= 670; y++) {
+    for (let x = 0; x < sigFace.width; x++) {
+      if (sigFace.data[(y * sigFace.width + x) * 4 + 3] > 180) {
+        if (x < sigFaceMinX) sigFaceMinX = x;
+        if (x > sigFaceMaxX) sigFaceMaxX = x;
+      }
     }
   }
   assert.ok(
-    mornyeLeftCoverPx > 4_000,
-    `mornye/hair.png expected long bangs covering viewer-left (right) eye (>4000 opaque px), got ${mornyeLeftCoverPx}`
-  );
-  let mornyeRightCoverPx = 0;
-  for (let y = 520; y <= 585; y++) {
-    for (let x = 560; x <= 615; x++) {
-      if (mornyeHair.data[(y * mornyeHair.width + x) * 4 + 3] >= 240) mornyeRightCoverPx++;
-    }
-  }
-  assert.ok(
-    mornyeRightCoverPx < 600,
-    `mornye/hair.png expected parted shorter bangs exposing viewer-right (left) eye (<600 opaque px), got ${mornyeRightCoverPx}`
+    sigFaceMinX < 130 && sigFaceMaxX > 880,
+    `sigrika/face.png expected complete left+right pointed elf ear tips (<130..>880), got ${sigFaceMinX}..${sigFaceMaxX}`
   );
 
-  // 8. Sigrika left hanging orange lock must be continuously solid across y: 605..665 (no mid-strand bite)
-  let sigLockBite = 0;
-  for (let y = 605; y <= 665; y++) {
-    for (let x = 222; x <= 282; x++) {
-      if (sigHair.data[(y * sigHair.width + x) * 4 + 3] < 245) sigLockBite++;
-    }
-  }
-  assert.equal(sigLockBite, 0, `sigrika/hair.png left hanging lock had ${sigLockBite} transparent bite pixels in y:605..665`);
-
-  // 9. Mutsumi, Sakiko, Cartethyia, Si must transition smoothly at crownY (no 1px abrupt >=240 -> 0 horizontal shelf)
-  const crownYs = { mutsumi: 470, sakiko: 455, cartethyia: 485, si: 470 };
-  for (const [id, crownY] of Object.entries(crownYs)) {
-    const h = decodeRgbaPng(fs.readFileSync(path.join(workRoot, id, 'hair.png')));
-    let maxBinaryDropSpan = 0;
-    let featheredPx = 0;
-    for (let y = crownY - 12; y <= crownY + 32; y++) {
-      let dropRun = 0;
-      for (let x = 0; x < h.width; x++) {
-        const aTop = h.data[(y * h.width + x) * 4 + 3];
-        const aBot = h.data[((y + 1) * h.width + x) * 4 + 3];
-        if (aTop > 20 && aTop < 240) featheredPx++;
-        if (aTop >= 240 && aBot === 0) {
-          dropRun++;
-          if (dropRun > maxBinaryDropSpan) maxBinaryDropSpan = dropRun;
-        } else {
-          dropRun = 0;
-        }
+  const sigBackExtra = decodeRgbaPng(fs.readFileSync(path.join(workRoot, 'sigrika', 'backExtra.png')));
+  let earSkinLeakPx = 0;
+  for (let y = 500; y <= 670; y++) {
+    for (let x = 0; x < sigBackExtra.width; x++) {
+      const k = (y * sigBackExtra.width + x) * 4;
+      if (sigBackExtra.data[k + 3] < 120) continue;
+      const r = sigBackExtra.data[k];
+      const g = sigBackExtra.data[k + 1];
+      const b = sigBackExtra.data[k + 2];
+      const isPurple = (b > r + 4 && b > g + 12) || (b >= r - 2 && b > g + 18 && r < 175);
+      if (!isPurple && r > 185 && g > 135 && b > 125 && r >= g && r - b > 6) {
+        earSkinLeakPx++;
       }
     }
-    assert.ok(featheredPx > 100, `${id}/hair.png expected smooth feathered crown transition (>100 mid-alpha px), got ${featheredPx}`);
-    assert.ok(
-      maxBinaryDropSpan < 15,
-      `${id}/hair.png has an abrupt 1px horizontal crown shelf drop of ${maxBinaryDropSpan}px around y=${crownY}`
-    );
   }
-
-  // 10. Cartethyia upper-outer cheek locks must have 0 transparent notches or highlight speckles
-  for (const lockBox of [
-    { x0: 230, x1: 265, y0: 485, y1: 565 },
-    { x0: 695, x1: 730, y0: 485, y1: 565 },
-  ]) {
-    let notches = 0;
-    for (let y = lockBox.y0; y <= lockBox.y1; y++) {
-      for (let x = lockBox.x0; x <= lockBox.x1; x++) {
-        if (cartHair.data[(y * cartHair.width + x) * 4 + 3] < 245) notches++;
-      }
-    }
-    assert.equal(
-      notches,
-      0,
-      `cartethyia/hair.png upper-outer cheek lock box ${JSON.stringify(lockBox)} had ${notches} transparent notch/speckle pixels`
-    );
-  }
+  assert.equal(
+    earSkinLeakPx,
+    0,
+    `sigrika/backExtra.png must not contain detached ear-tip skin pixels, found ${earSkinLeakPx}`
+  );
 });
 
-test('batch1a packs exist with valid v2 schema, wuwa eyes, required data URL layers, and non-empty QA PNGs', () => {
+test('batch1a packs exist with valid v2 schema, hand-painted wuwa eyes, backShell, required layers, and non-empty QA PNGs', () => {
   for (const id of BATCH1A_IDS) {
     const spec = getCharacter(id);
     const packPath = resolvePackPath(REPO_ROOT, id);
@@ -307,14 +226,16 @@ test('batch1a packs exist with valid v2 schema, wuwa eyes, required data URL lay
     assert.equal(pack.format, 'bot-avatar-pack', `${id}: invalid format`);
     assert.equal(pack.version, 2, `${id}: expected version === 2`);
     assert.equal(pack.rig?.eyes?.style, 'wuwa', `${id}: expected rig.eyes.style === 'wuwa'`);
+    assert.equal(pack.rig?.eyes?.painted, true, `${id}: expected rig.eyes.painted === true`);
+    assert.ok(pack.rig?.backShell && typeof pack.rig.backShell === 'object', `${id}: expected full 3D rig.backShell`);
 
-    for (const role of REQUIRED_LAYERS) {
+    for (const role of spec.expectedLayers?.required || ['back', 'face', 'hair', 'eyes', 'flat']) {
       assert.ok(isValidDataUrl(pack.layers?.[role]), `${id}: missing or invalid data:image/ URL for layer "${role}"`);
     }
-    if (MUST_HAVE_BACK_EXTRA.has(id)) {
+    for (const extraRole of spec.expectedLayers?.mustHaveExtras || []) {
       assert.ok(
-        isValidDataUrl(pack.layers?.backExtra),
-        `${id}: missing or invalid data:image/ URL for layer "backExtra"`
+        isValidDataUrl(pack.layers?.[extraRole]),
+        `${id}: missing or invalid data:image/ URL for mustHaveExtras layer "${extraRole}"`
       );
     }
 

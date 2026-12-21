@@ -12,7 +12,7 @@ function normalizeSettings(raw, characters) {
     size: 220,
     x: null,
     y: null,
-    followCursor: true,
+    followCursor: false,
     maxFps: 60,
     lockedClickThrough: false,
     ambientIdle: true,
@@ -37,6 +37,7 @@ function normalizeSettings(raw, characters) {
     },
     perchOnActiveWindow: false,
     pomodoroEndsAt: 0,
+    autoRunCommunityOnStart: false,
     communityState: { version: 1, accounts: [], dedupLedger: {}, dailyNotes: [] },
   };
   const result = { ...defaults, ...raw };

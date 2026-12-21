@@ -1,0 +1,11 @@
+.flipBoard {position:absolute;inset:0;overflow:hidden;background:#061325;pointer-events:none;z-index:0}
+.flipBoard>span {position:absolute;perspective:680px}
+.flipBoard>span>i {display:block;position:absolute;inset:-.3px;transform-style:preserve-3d;animation:tileTurn 490ms cubic-bezier(.32,.72,0,1) var(--lag) both}
+.flipBoard b {display:block;position:absolute;inset:0;overflow:hidden;backface-visibility:hidden;background:#092238;transform:translateZ(.75px)}
+.flipBoard b+b {transform:var(--end) translateZ(.75px)}
+.turnY{--end:rotateY(-180deg);--half:rotateY(-87deg)}
+.turnX{--end:rotateX(180deg);--half:rotateX(87deg)}
+.flipBoard b:after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,#b6ecff70 0%,#07112888 34%,#041224e3 90%);animation:shadeTurn 490ms linear var(--lag) both;box-shadow:inset 1px 1px #fff4c8ba,inset -1px -1px #152e54}
+@keyframes tileTurn{0%{transform:none}45%{transform:translateZ(12px) var(--half);box-shadow:10px 10px 32px #040b1dde}100%{transform:var(--end)}}
+@keyframes shadeTurn{0%,100%{opacity:0}20%,63%{opacity:.86}45%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.flipBoard{display:none}}

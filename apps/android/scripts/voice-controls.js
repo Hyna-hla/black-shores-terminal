@@ -38,6 +38,7 @@
       picker.appendChild(opt);
     }
     picker.value = names.includes(prev) ? prev : '';
+    picker._syncCustomList?.();
   }
 
   window.__setVoiceRoster = (chars) => {
@@ -83,6 +84,9 @@
     const wake = '嗨，' + name + '，';
     const prefix = panel.querySelector('.call-name');
     if (prefix.textContent !== wake) prefix.textContent = wake;
+    const exBox = panel.querySelector('.examples');
+    const activeEx = exBox?.querySelector('button[aria-pressed=true]');
+    if (exBox && activeEx && activeEx.offsetWidth) window.syncSegThumb?.(exBox, activeEx);
   }
 
   window.mountVoice = () => {
@@ -93,19 +97,29 @@
       '<button aria-pressed="' + (index === 0) + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + glyph + '</svg>' + label + '</button>'
     ).join('');
     panel.innerHTML =
-      '<div class="utterance"><b aria-live="polite"><span class="call-name"></span><span class="question">' + prompts[0][1] + '</span></b>' +
+      '<div class="utterance"><div class="utterance-head"><b aria-live="polite"><span class="call-name"></span><span class="question">' + prompts[0][1] + '</span></b>' +
+      '<span class="listen-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></div>' +
       '<div class="examples" role="group" aria-label="切换语音示例">' + examples + '</div></div>' +
       '<div class="wake-field"><label for="wakePick">唤醒名字</label><select id="wakePick"></select></div>' +
       '<output></output><div id="voiceReply" role="status"></div>' +
       '<button class="wide primary"></button><small class="privacy">持续使用麦克风 · 本机离线识别，不保存录音</small>';
     syncWakeOptions();
+    const exBox = panel.querySelector('.examples');
     const tabs = panel.querySelectorAll('.examples button');
+    const syncExamples = () => {
+      const active = exBox.querySelector('button[aria-pressed=true]') || tabs[0];
+      window.syncSegThumb?.(exBox, active);
+    };
     tabs.forEach((button, index) => {
       button.onclick = () => {
         tabs.forEach((tab) => tab.setAttribute('aria-pressed', String(button === tab)));
         panel.querySelector('.question').textContent = prompts[index][1];
+        syncExamples();
+        window.petHaptic?.('tick');
       };
     });
+    syncExamples();
+    requestAnimationFrame(syncExamples);
     const picker = panel.querySelector('select');
     const toggle = panel.querySelector('button.wide');
     picker.onchange = () => {
@@ -130,4 +144,9 @@
   window.mountVoice();
   setInterval(refresh, 1600);
   document.addEventListener('visibilitychange', refresh);
+  window.addEventListener('resize', () => {
+    const exBox = byId('voiceControls')?.querySelector('.examples');
+    const active = exBox?.querySelector('button[aria-pressed=true]');
+    if (exBox && active && active.offsetWidth) window.syncSegThumb?.(exBox, active);
+  }, { passive: true });
 })();
