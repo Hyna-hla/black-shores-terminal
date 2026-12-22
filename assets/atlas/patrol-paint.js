@@ -340,7 +340,7 @@ export function renderer(canvas,labels,mini,actor,portrait){
       block(c,ax-len/2,by,Math.max(1,len*a.hp/life),3,hero?foam:a.shell?'#8dea8e':'#ff665b');
       if(!hero){
         const lock=P.shielded(s,a);
-        const label=lock?'守卫 '+P.left(s):'+'+(a.attr===2?a.gain*.25:P.compact(a.gain))+(a.attr===3?'%':'')+P.attributes[a.attr];
+        const label=lock?'守卫 '+P.left(s):'+'+P.gainText(a.attr,a.gain)+P.attributes[a.attr];
         textAt(label,clamp(ax,21,W-21),by-3,a.shell?'#dbffab':'#fff2c2',7);
         if(!a.shell&&(!lock||a.boss))textAt(P.compact(a.hp),ax,by+3.7,white,6);
         if(!a.shell&&!lock)textAt(P.types[a.weak],ax-len/2-5,by+4,P.colors[a.weak],7);
@@ -363,7 +363,7 @@ export function renderer(canvas,labels,mini,actor,portrait){
       if(e.kind==='break'){
         e.toX=h.x;e.toY=h.y;
         const [dx,dy]=space(X-9,Y-33-k*19,25,5);
-        textAt('+'+(e.attr===2?e.gain*.25:P.compact(e.gain))+(e.attr===3?'%':'')+P.attributes[e.attr],dx,dy,'#ebff9a',9);
+        textAt('+'+P.gainText(e.attr,e.gain)+P.attributes[e.attr],dx,dy,'#ebff9a',9);
       }
       if(e.kind==='interrupt'||e.kind==='counter'){
         const [dx,dy]=space(X,Y-54-10*k,22,6);

@@ -10,20 +10,19 @@ const zones=[
 ];
 const types=['火','水','雷','风'],colors=['#ff9260','#68d5ff','#cc9cff','#8df6ae'];
 const gems=['#70edb8','#69cbff','#d3a3ff','#ffd572'];
+// Base attack follows maximum HP, including the guard's position and armour.
+// Keep it separate from the permanent attack earned on defeat.
+const monsterPower=(life,boss)=>Math.max(1,Math.round(life*(boss?54/960:29/142)));
+const incoming=(g,power)=>power>0?Math.max(4,Math.round(power*45/(45+g.guard)*(g.ward?.80:1))):0;
 function scale(z,cycle) {
   const wave=cycle-1;
-  // Keep the first five maps' steep jump. Once all six slots are open,
-  // continue above the last guardian without running out of safe integers.
-  if(wave>0){
-    const band=(wave-1)*5+z+1;
-    const boss=Math.round(960*225**4*1.11**band);
-    return {boss,mob:Math.round(boss*.012),damage:Math.round(86*1.035**band),
-      attack:Math.round(205031250*1.064**band),life:Math.round(24*1.033**band)};
-  }
+  const band=(wave-1)*5+z+1;
   const step=225**Math.max(0,z-1);
-  return {boss:Math.round(960*225**z),mob:Math.round(z?2450*step:142),
-    damage:Math.round(29*1.36**z),attack:Math.max(1,Math.round(z?18*step:2)),
-    life:12+z*6};
+  const boss=Math.round(wave?960*225**4*1.11**band:960*225**z);
+  const mob=Math.round(wave?boss*.012:z?2450*step:142);
+  const attack=Math.round(wave?205031250*1.064**band:z?18*step:2);
+  return {boss,mob,damage:monsterPower(mob,false),bossDamage:monsterPower(boss,true),
+    attack,life:Math.round(boss/80)};
 }
 const attributes=['攻击','生命','秒回','移速'],signs=['剑','心','泉','翼'];
 const mods=[
@@ -72,6 +71,10 @@ function compact(n){
   const num=Math.round(n);
   if(num<10000)return String(num);
   for(const [d,u] of [[1e12,'万亿'],[1e8,'亿'],[1e4,'万']])if(num>=d)return Number((num/d).toFixed(num>=d*100?1:2))+u;
+}
+function gainText(attr,gain){
+  const value=attr===2?gain*.25:gain;
+  return (value<10000?String(value):compact(value))+(attr===3?'%':'');
 }
 const whole=(x,min,max)=>Number.isInteger(x)&&x>=min&&x<=max;
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
@@ -125,7 +128,7 @@ function forged(p,forge){
 }
 function gear(b,p){
   const [attack,armor,life,crit,speed,bonus]=b.a;
-  return {atk:Math.round(15+attack*.68+p.boost[0]*Math.max(1,attack/55)),guard:armor,life:Math.round(110+life*.91)+p.boost[1],
+  return {atk:Math.round(15+attack*.68+p.boost[0]*Math.max(1,attack/55)),guard:armor,life:Math.min(Number.MAX_SAFE_INTEGER,Math.round(110+life*.91)+p.boost[1]),
     crit:Math.min(80,crit),speed:clamp(speed/100,.7,2.5),bonus:Math.min(bonus,360)/100,
     regen:2+Math.floor(b.heal/4)+p.boost[2]*.25,pace:1+Math.min(.85,p.boost[3]/100),
     ward:b.set[1]>=4,flame:b.set[0]>=4,thorn:b.thorn,storm:b.storm};
@@ -152,11 +155,14 @@ function create(build,profile,live=true,at=0){
   function add(kind,x,y,hp,weak) {
     const i=s.enemies.length,life=Math.round(hp);
     const boss=kind==='b',shell=kind==='s';
-    let attr=shell?1+((i+z)%3):0;
+    // The first fixed node on every island must be farmable for health
+    // before the higher-power guards. The other two grant regen and speed.
+    let attr=shell?i+1:0;
     if(attr===3&&p.boost[3]>=85)attr=1;
     const index=i-3,tier=(z||p.cycle>1)&&index>=0?Math.round(1+17*(index/Math.max(1,zone.foes.length-1))**2):1;
     const gain=shell?[0,curve.life,Math.ceil(curve.life/16),Math.min(2+Math.floor(z/2),85-p.boost[3])][attr]:curve.attack*(boss?(z||p.cycle>1?45:8):tier);
-    s.enemies.push({i,kind,shell,boss,x,y,home:x,homeY:y,attr,gain,weak,life,hp:p.until[z][i]>p.clock?0:life,face:-1,
+    const power=shell?0:monsterPower(life,boss);
+    s.enemies.push({i,kind,shell,boss,x,y,home:x,homeY:y,attr,gain,power,weak,life,hp:p.until[z][i]>p.clock?0:life,face:-1,
       cd:24+i*3,wind:0,swing:0,hurt:0,mode:0,beats:0,ax:x,ay:y,tx:x,ty:y,areas:[],marked:false,enraged:false,walk:0});
   }
   add('s',164,22,curve.mob*.43,2);add('s',338,78,curve.mob*.47,2);add('s',534,27,curve.mob*.52,2);
@@ -199,7 +205,8 @@ function finish(s,a){
   const ore=a.boss?0:a.shell?2:1;
   s.dust+=ore;
   const before=s.stats.life;
-  p.boost[a.attr]+=a.gain;s.earned[a.attr]+=a.gain;
+  const gain=Math.min(a.gain,Number.MAX_SAFE_INTEGER-p.boost[a.attr]);
+  p.boost[a.attr]+=gain;s.earned[a.attr]+=gain;
   s.stats=gear(s.build,p);
   h.hp+=s.stats.life-before;
   if(a.shell)heal(s,22);
@@ -208,7 +215,7 @@ function finish(s,a){
     s.dust+=first?8+z*3+(p.cycle-1)*2:3;
     s.end='clear';s.first=first;
   }
-  emit(s,'break',a.x,a.y,{ore,shell:a.shell,boss:a.boss,attr:a.attr,gain:a.gain,body:{...a,wind:0,swing:0,hurt:0}});
+  emit(s,'break',a.x,a.y,{ore,shell:a.shell,boss:a.boss,attr:a.attr,gain,body:{...a,wind:0,swing:0,hurt:0}});
 }
 function revive(s,a){
   const wait=s.p.until[s.p.area][a.i]-s.p.clock;
@@ -277,7 +284,8 @@ function attack(s,item){
     if(!a.hp||shielded(s,a))continue;
     const d=dist(h.x,h.y,a.x,a.y);
     if(d>reach(item)+(a.boss?8:0))continue;
-    const rank=(a.shell?400:0)+(k===3?100*a.hp/a.life:d);
+    // Stepping onto a crystal explicitly prioritises harvesting it.
+    const rank=(a.shell?(d<=16?-120:400):0)+(k===3?100*a.hp/a.life:d);
     if(rank<score){score=rank;target=a;}
   }
   if(!target)return;
@@ -395,12 +403,10 @@ function enemy(s,a){
       emit(s,'counter',a.x,a.y,{from:h.x,row:h.y});
       hit(s,a,null,s.stats.atk*(2+.4*s.p.kit.length)+s.stats.storm,true);
     }else if(!h.inv&&inside){
-      const g=s.stats;
-      const n=Math.max(4,Math.round(scale(s.p.area,s.p.cycle).damage*(a.boss?1.85:1)*
-        45/(45+g.guard)*(g.ward?.80:1)));
+      const g=s.stats,n=incoming(g,a.power);
       h.hp=Math.max(0,h.hp-n);h.hurt=14;h.inv=23;h.rest=0;
       emit(s,'hurt',h.x,h.y,{n,side:Math.sign(a.ax-h.x)||h.face});
-      if(!h.hp){s.end='lost';return;}
+      if(!h.hp){s.end='lost';s.fatal={boss:a.boss,n};return;}
       if(g.thorn)hit(s,a,null,g.thorn);
     }
     a.marked=false;
@@ -496,4 +502,4 @@ function replay(build,base,tape,dest,at=0){
   return s;
 }
 module.exports={compact,zones,types,arms,colors,gems,mods,strength,mod,signs,attributes,eligible,forged,spareOrder,weapon,roll,copy,scale,find,cooldown,reach,maxBag,width,depth,limit,maxCycle,valid,damage,slots,next,cleared,open,
-  fresh,create,step,act,replay,heading,shielded,left,winBit,pattern,danger,contact,returnTime,evadeCode,evadeCooldown,parryWindow,finishers};
+  fresh,create,step,act,replay,heading,shielded,left,winBit,pattern,danger,contact,returnTime,evadeCode,evadeCooldown,parryWindow,finishers,incoming,gainText};

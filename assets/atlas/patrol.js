@@ -131,8 +131,10 @@ export function openPatrol({pane,api,id,name,engine,exit}){
     art.paint(s,dt,quiet,shake,Math.min(1,bank/clock),cutscene);
     const p=s.p,h=s.hero,zone=P.zones[p.area],hp=Math.ceil(h.hp),life=s.stats.life;
     const boss=s.enemies.at(-1);
-    const danger=s.enemies.reduce((best,a)=>a.hp&&a.wind&&(!best||a.wind<best.wind)&&P.danger(a,h.x,h.y)?a:best,null);
+    const danger=s.enemies.reduce((best,a)=>a.hp&&a.wind&&a.wind>=h.inv&&(!best||a.wind<best.wind)&&P.danger(a,h.x,h.y)?a:best,null);
     const perfect=danger&&danger.wind<=P.parryWindow;
+    const loss=danger?P.incoming(s.stats,danger.power):0;
+    const lethal=loss>=hp&&hp>0;
     const cold=h.evadeCd>0;
     put(ui.cool,cold?(Math.ceil(h.evadeCd/6)/10).toFixed(1):'闪身');
     ui.evade.disabled=cold||!!s.end;
@@ -150,7 +152,7 @@ export function openPatrol({pane,api,id,name,engine,exit}){
       $('.ptBag').classList.toggle('new',p.bag.length>p.kit.length);
     }
     put(ui.hero,name+' · '+trim(s.stats.atk)+' 攻');
-    put(ui.sub,hp+' / '+life+'　'+(h.charge>=100?'回潮就绪':'回潮 '+Math.floor(h.charge)+'%'));
+    put(ui.sub,trim(hp)+' / '+trim(life)+'　'+(h.charge>=100?'回潮就绪':'回潮 '+Math.floor(h.charge)+'%'));
     ui.life.style.transform='scaleX('+hp/life+')';ui.charge.style.transform='scaleX('+h.charge/100+')';
     ui.fills.forEach((e,i)=>{const w=P.find(p,p.kit[i]);e.style.transform='scaleX('+Math.max(0,1-(s.cd[w.id]||0)/P.cooldown(s.stats,w))+')';});
     ui.boss.hidden=!boss.hp||Math.abs(h.x-boss.x)>153;
@@ -162,11 +164,12 @@ export function openPatrol({pane,api,id,name,engine,exit}){
     if(performance.now()>toastUntil)ui.toast.hidden=true;
     const bossGoal=Math.abs(boss.x-h.x)<50?'击败 '+zone.boss:boss.x<h.x?'← 击败 '+zone.boss:'击败 '+zone.boss+' →';
     const hint=!h.started?(matchMedia('(pointer:coarse)').matches?'拖动走位 · 靠近自动攻击':'WASD 走位 · 自动攻击 · Shift 闪身'):
-      danger&&!cold?(perfect?'现在闪身反击！':'离开红区，或等白边合拢闪身'):
+      danger?(perfect&&!cold?'现在闪身反击！':cold?'离开红区':'白边合拢时闪身')+' · '+(lethal?'致命 ':'')+'−'+trim(loss):
       h.charge>=100&&h.walking?'松开方向，释放回潮':P.cleared(p,p.area)?'右上角海图 · 选择下一站':
       P.left(s)&&h.x>505?'← 回头清除剩余守卫':P.left(s)?'清除守卫 '+(zone.foes.length-P.left(s))+' / '+zone.foes.length+'　·　弱'+P.types[zone.weak]:bossGoal;
     if(hint!==lastHint){put(ui.hint,hint);lastHint=hint;}
     ui.hint.classList.toggle('charged',h.charge>=100||!!perfect);
+    ui.hint.classList.toggle('lethal',lethal);
   }
   function event(e){
     art.event(e,quiet);
@@ -280,24 +283,26 @@ export function openPatrol({pane,api,id,name,engine,exit}){
   }
   function mapView(p){
     const suggested=P.next(p);
-    let html=head('航路图','选择已开放岛屿前往。转场会存档并恢复生命，受伤的敌人也会恢复。');
+    let html=head('航路图','首领单次伤害已计入当前防御和套装减伤。换岛会存档，双方恢复满血。');
     html+='<div class="ptRoute">'+P.zones.map((z,i)=>{
-      const boss=P.scale(i,p.cycle).boss;
+      const {boss,bossDamage}=P.scale(i,p.cycle);
+      const loss=P.incoming(s.stats,bossDamage);
       const time=Math.max(0,Math.ceil((p.until[i].at(-1)-p.clock)/60));
       const has=P.open(p,i);
-      return b('travel','<i>0'+(i+1)+'</i><span><b>'+z.name+'　<em style="color:'+P.colors[z.weak]+'">弱'+P.types[z.weak]+'</em></b><small>'+z.boss+'　'+trim(boss)+' 生命</small></span><small>'+(p.area===i?'所在岛 ':describe(p,i))+(time?' · '+time+'s':'')+'</small>',i,i===suggested?'recommended':'',!has);
-    }).join('')+'</div><p>海图红点为敌人，绿色为资源，黄色为首领。击败守卫可解除首领护盾，击败后可回旧岛采集。</p>';
+      const threat='<small>'+z.boss+' · 生命 '+trim(boss)+'</small><small class="'+(loss>=s.stats.life?'ptRisk':'')+'">攻击 '+(bossDamage<100000?bossDamage:trim(bossDamage))+' · 单次 −'+trim(loss)+'</small>';
+      return b('travel','<i>0'+(i+1)+'</i><span><b>'+z.name+'　<em style="color:'+P.colors[z.weak]+'">弱'+P.types[z.weak]+'</em></b>'+threat+'</span><small>'+(p.area===i?'所在岛 ':describe(p,i))+(time?' · '+time+'s':'')+'</small>',i,i===suggested?'recommended':'',!has);
+    }).join('')+'</div><p>橙色伤害表示满血也扛不住一击。每岛第一处是生命红晶，站到晶体旁可优先采集。</p>';
     if(suggested===-1&&p.cycle<P.maxCycle)html+=b('travel','启航下一潮 · 保留属性与武器，重开航路',5,'ptPrimary');
     return html;
   }
   function statsView(p){
     const g=s.stats;
-    const lines=[['通用攻击',trim(g.atk)],['生命上限',g.life],['生命恢复',g.regen+' / 秒'],['移动速度',num(g.pace*100)+'%'],
+    const lines=[['通用攻击',trim(g.atk)],['生命上限',trim(g.life)],['生命恢复',(g.regen<10000?g.regen:trim(g.regen))+' / 秒'],['移动速度',num(g.pace*100)+'%'],
       ['攻击速度',num(g.speed*100)+'%'],['暴击率',g.crit+'%'],['暴击伤害',num(g.bonus*100)+'%'],['防御',g.guard]];
     const total=Object.values(s.totals).reduce((a,b)=>a+b,0);
     return head(safe(name)+' · 巡潮记录','远征穿戴与培养已生效。敌人增加通用攻击，三种潮晶分别增加生命上限、每秒恢复和移速。')+
       '<div class="ptNumbers">'+lines.map(([l,n])=>'<span>'+l+' <b>'+n+'</b></span>').join('')+'</div>'+
-      '<h3>巡潮永久加成</h3><p>'+p.boost.map((x,i)=>P.attributes[i]+' +'+(i===2?x*.25:trim(x))+(i===3?'%':'')).join('　')+'</p>'+
+      '<h3>巡潮永久加成</h3><p>'+p.boost.map((x,i)=>P.attributes[i]+' +'+P.gainText(i,x)).join('　')+'</p>'+
       '<h3>本次武器伤害 · 含溢出</h3><p>闪身反击 '+s.counters+' 次 · '+trim(s.counterDamage)+' 伤害</p>'+p.bag.filter(w=>p.kit.includes(w.id)||s.totals[w.id]).map(w=>{
         const n=s.totals[w.id]||0;
         return '<div class="ptShare"><span>'+label(w)+'</span><i><i style="width:'+n/(total||1)*100+'%;background:'+P.colors[w.element]+'"></i></i><b>'+trim(n)+'</b></div>';
@@ -329,10 +334,13 @@ export function openPatrol({pane,api,id,name,engine,exit}){
   }
   function summary(p){
     const z=P.zones[p.area],r=resultStats,n=P.next(p),title=r.won?z.boss+' 已击破':'退回岸边';
-    const earned=r.count.map((v,k)=>v?P.attributes[k]+' +'+(k===2?v*.25:trim(v))+(k===3?'%':''):'').filter(Boolean);
+    const earned=r.count.map((v,k)=>v?P.attributes[k]+' +'+P.gainText(k,v):'').filter(Boolean);
+    const fatal=s.fatal;
+    const needed=fatal?Math.ceil((fatal.n+1-s.stats.life)/P.scale(p.area,p.cycle).life):0;
     return head(title)+
       (r.first&&p.cycle===1?'<h3 class="ptUnlock">解锁第 '+p.kit.length+' 武器槽　'+label(P.find(p,p.kit.at(-1)))+'</h3>':'')+
       '<p>'+z.name+'　·　'+num(r.time)+' 秒　·　晶砂 +'+r.dust+'</p><p>'+(earned.join('　')||'本次没有属性掉落')+'</p>'+
+      (fatal?'<p>'+(fatal.boss?z.boss:'守卫')+'造成 '+trim(fatal.n)+' 伤害。'+(needed>0?'再采 '+needed+' 次本岛红晶，满血可扛住这一下。':'靠近入口红晶可优先采集，永久增加生命。')+'</p>':'')+
       (s.counters?'<p>闪身反击 '+s.counters+' 次，造成 '+trim(s.counterDamage)+' 伤害。</p>':'')+
       '<p>已存档。'+(r.won?(n===-1?'本潮所有航路已通。':'武器与属性可带往下一站。'):'已收取的奖励全部保留。可去旧岛采集和强化。')+'</p>'+
       '<div class="ptRow">'+b('map','航路图')+b('stats','伤害统计')+b('camp','回岛配装')+'</div>'+

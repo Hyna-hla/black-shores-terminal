@@ -128,6 +128,62 @@ test('map HP and real attack growth at repeated fixed points',()=>{
   assert.ok(P.create(build(again),again.patrol).stats.atk>a.stats.atk);
   assert.equal(again.patrol.kit.length,2);
 });
+test('guard and boss power track their own max HP across all islands and tides, separate from loot',()=>{
+  const p=base();
+  let last=0;
+  for(let cycle=1;cycle<=P.maxCycle;cycle++)for(let area=0;area<P.zones.length;area++){
+    const s=P.create(build(p),{...p.patrol,area,cycle});
+    const first=s.enemies[3],boss=s.enemies.at(-1);
+    assert.ok(boss.power>last);last=boss.power;
+    assert.equal(boss.power,P.scale(area,cycle).bossDamage);
+    assert.ok(Math.abs(boss.power-boss.life*54/960)<=.51);
+    for(const a of s.enemies.slice(3,-1)){
+      assert.ok(Number.isSafeInteger(a.power)&&a.power<boss.power);
+      assert.ok(Math.abs(a.power-a.life*29/142)<=.51);
+    }
+    assert.ok(s.enemies.slice(0,3).every(a=>a.power===0));
+    if(cycle===1&&area===1){
+      assert.deepEqual([first.life,first.power,first.gain],[2450,500,18]);
+      assert.deepEqual([boss.life,boss.power,boss.gain],[216000,12150,810]);
+      assert.equal(s.enemies[0].gain,2700);
+      assert.equal(P.gainText(2,s.enemies[1].gain),'42.25');
+    }
+  }
+});
+test('actual unblocked strikes use max HP even on a wounded boss and respect armour and ward',()=>{
+  const p=base(),r=p.patrol;
+  r.area=1;r.marks[0]=P.winBit(0);r.marks[1]=P.winBit(1)-1;
+  r.kit.push(P.weapon(r,1,1,1).id);
+  for(const [ward,red,damage] of [[0,3,9113],[0,4,9113],[4,3,7290]]){
+    const loadout=build(p);loadout.set[1]=ward;
+    r.boost[1]=12+red*2700;
+    const s=P.create(loadout,r),a=s.enemies.at(-1),h=s.hero;
+    Object.assign(h,{x:a.x-30,y:a.y,started:true});
+    for(const wid of r.kit)s.cd[wid]=1000;
+    a.hp=100;a.cd=0;
+    P.step(s,0);assert.ok(a.wind);
+    const before=h.hp;run(s,a.wind);
+    assert.equal(s.events.find(e=>e.kind==='hurt').n,damage);
+    assert.equal(h.hp,Math.max(0,before-damage));
+    assert.equal(s.end,damage>=before?'lost':'');
+    if(!h.hp)assert.deepEqual(s.fatal,{n:damage,boss:true});
+  }
+});
+test('an early red node can be harvested while guards are alive and the gain replays exactly',()=>{
+  const p=base(),{tape}=clearFirst(p);
+  const next=session(p,{tape,dest:1}).p;
+  const s=P.create(build(next),next.patrol);
+  const before=s.stats.life,route=[];
+  while(!s.end&&s.tick<600&&!s.earned[1]){
+    const h=s.hero,ore=s.enemies[0];
+    const warn=s.enemies.some(a=>a.wind&&a.wind<=8&&P.danger(a,h.x,h.y));
+    const d=warn&&!h.evadeCd?P.evadeCode+13:Math.hypot(h.x-ore.x,h.y-ore.y)>6?P.heading(ore.x-h.x,ore.y-h.y):0;
+    P.step(s,d);route.push(d,1);
+  }
+  assert.equal(s.stats.life-before,2700);assert.equal(P.left(s),4);
+  assert.deepEqual(P.replay(build(next),next.patrol,route,-1).p,s.p);
+  assert.ok(P.valid(s.p));
+});
 test('later tides retain all six slots and keep the next guardian above the last',()=>{
   const p=base(),r=p.patrol;
   r.marks=P.zones.map((_,z)=>P.winBit(z));
