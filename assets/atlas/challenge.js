@@ -1,7 +1,6 @@
-// The three offline modes run on a fixed clock. No inventory writes or renderer-owned loot.
+// The independent arcade modes run on a fixed clock. No inventory writes or renderer-owned loot.
 export const games=[
  ['双人守潮','两人迎击三波寄居蟹。亮红时用技能打断，终潮选一人施放大招。'],
- ['逐风航线','点航道或左右换道。收集星火，避开红门。抵达灯塔时至少带回 40 枚。'],
  ['弹刃登塔','看准起跳时机，亮青色时架起下一层。避开滑动护板，连续登上 12 层。']
 ];
 export const charms=[['潮锋','相邻角色伤害 +18%'],['回音','相邻角色技能冷却 −25%'],['息铃','相邻角色施技时回复 6 点']];
@@ -156,38 +155,6 @@ export function defend(s,dt){
  }
 }
 
-// Keep one reachable good gate per row. Each row has a crossing time, not a frame index.
-export function route(random=Math.random){
- const s={...ticket(1),lane:1,target:1,cargo:4,chain:0,best:0,row:0,rows:[],hit:-1,good:true};
- let t=.85;
- for(let j=0;j<21;j++){
-   t+=1.67-.033*j;
-   const a=Math.floor(random()*3),b=(a+1+Math.floor(random()*2))%3,c=3-a-b;
-   const gates=[];
-   gates[a]=j%5===3?'×2':'+'+(2+Math.floor(4*random()));
-   gates[b]=j%4===1?'+2':j%4===2?'÷2':'−'+(3+j%4);
-   gates[c]=j%3===0?'·':j%3===1?'−5':'+1';
-   s.rows.push({t,gates});
- }
- s.end=t+1;return s;
-}
-export function sail(s,dt){
- if(s.phase!=='play')return;
- const old=s.t;s.t+=dt;
- const start=s.lane,at=t=>start+Math.sign(s.target-start)*Math.min(Math.abs(s.target-start),Math.max(0,t-old)*5.25);
- s.lane=at(s.t);
- while(s.row<s.rows.length&&s.t>=s.rows[s.row].t){
-   const r=s.rows[s.row++],g=r.gates[Math.round(at(r.t))],op=g[0],v=+g[1];
-   s.hit=r.t;s.good=op==='+'||op==='×';
-   if(s.good){s.chain++;s.best=Math.max(s.best,s.chain);}else s.chain=0;
-   s.cargo=Math.min(99,Math.max(0,op==='+'?s.cargo+v:op==='×'?s.cargo*v:op==='÷'?Math.floor(s.cargo/v):op==='−'?s.cargo-v:s.cargo));
-   if(s.good)s.score+=s.cargo+10*s.chain;
-   note(s,g==='·'?'安全通过':g+'　'+(s.chain>1?s.chain+' 连携':''),.73);
-   if(!s.cargo){finish(s,false);return;}
- }
- if(s.t>=s.end){s.score+=s.cargo*10;finish(s,s.cargo>=40);}
-}
-
 // A blade passes the jumper, then reaches the wall. The sight predicts both contacts.
 export const jumpTime=s=>1.49-.025*s.floor;
 const bounce=(s,t)=>{
@@ -196,7 +163,7 @@ const bounce=(s,t)=>{
 };
 export const leap=s=>s.t<s.beat?s.landing*(1-((s.t-s.last)/.17)**2):bounce(s,s.t);
 export function tower(){
- return {...ticket(2),floor:0,beat:0,combo:0,best:0,hearts:3,blade:null,ready:0,last:-2};
+ return {...ticket(1),floor:0,beat:0,combo:0,best:0,hearts:3,blade:null,ready:0,last:-2};
 }
 export function plate(s,t=s.t){return s.floor>=3&&s.floor%3!==1?Math.sin(t*(3.27+.057*s.floor)+s.floor*2.31):null;}
 export function aim(s){

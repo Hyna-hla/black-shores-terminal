@@ -11,7 +11,7 @@ export function stageAtlas(repoRoot, vendor, { desktop = false } = {}) {
   const dest = path.join(vendor,'actors');
   const cast=JSON.parse(read('cast.json'));
   fs.mkdirSync(path.join(dest,'atlas'),{recursive:true});
-  for (const img of [...cast.map(a=>a.img),'atlas/tide-crab.webp']) {
+  for (const img of [...cast.map(a=>a.img),'atlas/tide-crab.webp','atlas/harbor.png','atlas/wardens.png']) {
     fs.copyFileSync(path.join(assets,img),path.join(dest,img));
   }
   const parts=['rig','choreo','fx','clouds','jian','forms','tide-crab','cinder','relish','stage','runtime'];
@@ -38,7 +38,7 @@ export function stageAtlas(repoRoot, vendor, { desktop = false } = {}) {
     fs.copyFileSync(path.join(repoRoot, 'assets/music', song + '.ogg'), path.join(vendor, song + '.ogg'));
   }
   if (desktop) {
-    for (const file of ['farm.cjs', 'voyage.cjs', 'letters.cjs', 'talk.cjs', 'tidepack.cjs', 'pet.css', 'instruments.css']) {
+    for (const file of ['farm.cjs', 'voyage.cjs', 'letters.cjs', 'talk.cjs', 'tidepack.cjs', 'harbor.cjs', 'pet.css', 'instruments.css']) {
       fs.copyFileSync(path.join(source, file), path.join(vendor, file));
     }
     fs.mkdirSync(path.join(vendor, 'scenes'), { recursive: true });

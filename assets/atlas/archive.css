@@ -67,9 +67,9 @@
   font: min(30cqw,60cqh)/.78 "Times New Roman",serif; letter-spacing: -.125em;
   -webkit-text-stroke: 1px #163bd182; transform: translate(2px,2px);
 }
-.press, .press svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.press { transition: transform var(--slide); pointer-events: none; }
-.press svg { transform-origin: center; }
+.plate > .press, .plate > .press svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.plate > .press { transition: transform var(--slide); pointer-events: none; }
+.plate > .press svg { transform-origin: center; }
 .sprite { position: absolute; inset: 24.5%; display: grid; place-items: center; }
 .sprite img, .sprite span { width: 100%; height: 100%; object-fit: contain; grid-area: 1 / 1; }
 .sprite img { filter: drop-shadow(0 5px 1px #0f20653b); }

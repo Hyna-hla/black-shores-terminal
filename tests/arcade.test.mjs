@@ -53,16 +53,6 @@ test('A single ultimate costs the team one charge, the clock freezes and a late 
  play.project(s,0,true);assert.equal(s.life,hit);assert.equal(s.t,time);
  assert.equal(play.cast(s,1,true),false);
 });
-test('Crossing the gate uses the player position and is stable across display refresh rates',()=>{
- const results=[30,60,120].map(hz=>{
-  const s=play.route(()=>.1);s.target=0;
-  while(s.phase==='play')play.sail(s,1/hz);
-  return [s.won,s.score,s.row,s.cargo];
- });
- assert.deepEqual(results[1],results[0]);assert.deepEqual(results[2],results[0]);assert.equal(results[0][0],true);
- const s=play.route(()=>0);s.t=s.rows[0].t-.01;s.target=0;play.sail(s,.1);
- assert.equal(s.cargo,1);
-});
 test('Blade and shield use the same impact clock as the indicator, all twelve platforms are reachable',()=>{
  const s=play.tower();
  for(let i=0;i<36*120&&s.phase==='play';i++){

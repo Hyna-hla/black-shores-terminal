@@ -1,5 +1,6 @@
 'use strict';
 // Only the host rolls, settles and saves. The renderer replays a receipt.
+const harbor=require('./harbor.cjs');
 const W=5,H=4;
 const chance=.20, materials=3, supplyCost=8;
 const gradeOK=n=>Number.isSafeInteger(n)&&n>=0;
@@ -71,6 +72,7 @@ function read(saved,id){
     (p.offers!==undefined&&(!Array.isArray(p.offers)||p.offers.length!==3||
       p.offers.some(i=>!i||(i.plus!==undefined&&!gradeOK(i.plus))||!int(i.t,0,7)||!int(i.q,0,3)||!int(i.s,0,2)||!int(i.m,0,5))))||
     new Set(p.items.map(i=>i.id)).size!==p.items.length||p.items.some(i=>placed(i)&&!fits(p,i)))throw Error('Invalid loadout');
+  if(p.harbor!==undefined&&!int(p.harbor,0,harbor.maxDepth))throw Error('Invalid harbor depth');
   if(p.outfit!==undefined&&(!Array.isArray(p.outfit)||p.outfit.length!==gear.length||
     !p.outfit.every((id,t)=>id===0||p.items.some(i=>i.id===id&&i.t===t))))throw Error('Invalid expedition slots');
   return p;
@@ -168,6 +170,18 @@ function battle(p,id,mode,floor,rng,fixed=false){
   const duration=Math.min(ticks,time);
   return {mode,floor,won,kills,log,total,hits,damageIn,healing,max,hp,duration};
 }
+// One quality roll, pity counter and enhancement ceiling across both expedition paths.
+function offer(p,floor,first,it,rng,focus) {
+  const pick=n=>Math.floor(rng()*n);
+  const roll=rng()+floor*.021;
+  const q=p.pity>=9||roll>.993?3:roll>.78?2:roll>.43||first?1:0;
+  p.pity=q===3?0:p.pity+1;
+  const pool=gear.map((_,n)=>n);
+  p.offers=[p.peak,it?.plus||0,0].map((plus,i)=>{
+    const pos=i===0&&focus!==undefined?focus:pick(pool.length);
+    return {t:pool.splice(pos,1)[0],q,s:pick(3),m:pick(6),plus};
+  });
+}
 function change(current,id,stock,cmd,rng=Math.random){
   const p={...current,peak:peak(current),train:current.train.slice(),items:current.items.map(i=>({...i}))};
   const error=message=>({error:message});
@@ -175,7 +189,20 @@ function change(current,id,stock,cmd,rng=Math.random){
   const {op,index}=cmd;
   const it=p.items.find(i=>i.id===index);
   let receipt=null,message='',drop=null,forge=null;
-  if(op==='fight'){
+  if(op==='harbor'){
+    if(p.offers)return error('请先选择上次试炼的奖励');
+    const {depth,focus,tape}=cmd;
+    if(!int(depth,1,Math.min((p.harbor||0)+1,harbor.maxDepth))||!int(focus,0,7))
+      return error('未解锁该难度或部位无效');
+    const run=harbor.replay(build(p,id,true),depth,tape);
+    if(!run||run.phase!=='won')return error('本局复核未通过，未改动存档');
+    const first=depth>(p.harbor||0);
+    const dust=10+depth*2+(first?10:0);
+    p.harbor=Math.max(depth,p.harbor||0);
+    p.dust+=dust;
+    offer(p,Math.min(12,depth+2),first,it,rng,focus);
+    receipt={mode:3,won:true,dust,first,depth,tick:run.tick,score:run.score,hp:run.hero.hp};
+  }else if(op==='fight'){
     const {mode,floor}=cmd;
     if(!int(mode,0,2)||!int(floor,1,Math.min(waves.length,p.cleared+1)))return error('尚未解锁此关');
     if(p.offers)return error('请先选择上次试炼的奖励');
@@ -186,14 +213,7 @@ function change(current,id,stock,cmd,rng=Math.random){
       const first=p.cleared<floor;
       p.cleared=Math.max(p.cleared,floor);
       dust=5+floor+(first?6:0);
-      const pick=n=>Math.floor(rng()*n);
-      const roll=rng()+floor*.021;
-      const q=p.pity>=9||roll>.993?3:roll>.78?2:roll>.43||first?1:0;
-      p.pity=q===3?0:p.pity+1;
-      const pool=gear.map((_,n)=>n);
-      // One drop tracks the best level already earned, one matches the
-      // selected item, one stays at base. Only forging can set a new peak.
-      p.offers=[p.peak,it?.plus||0,0].map(plus=>({t:pool.splice(pick(pool.length),1)[0],q,s:pick(3),m:pick(6),plus}));
+      offer(p,floor,first,it,rng);
     }else if(mode===1){
       receipt.last=p.best;p.best=Math.max(p.best,kills);
       dust=kills*3+(p.best-receipt.last)*4;

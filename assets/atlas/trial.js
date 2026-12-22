@@ -5,8 +5,10 @@ import {mechanical} from './foley.js';
 import {plantArt} from './produce.js';
 import {fresh,actInRun,rivals} from './brawl.js';
 import {trialActor} from './players.js';
+import {openHarbor} from './harbor.js';
+import Harbor from './harbor.cjs';
 const {W,H,gear,sets,stats,grades,placed,cells,coords,magnitude,affix}=G;
-const modes=['逐层试炼','无尽守潮','限时试刀'];
+const modes=['逐层试炼','无尽守潮','限时试刀','沉钟遗港'];
 const code=n=>String(n).padStart(2,'0');
 const grade=i=>rarity[i.q];
 const name=i=>sets[i.s][0]+' · '+gear[i.t][0];
@@ -44,7 +46,7 @@ export function installTrial({root,desktop:d,settingsAPI:api}){
  const active=()=>d.page==='trial'&&!!hero();
  let role='',p,stock,crops,sel=1,mode=0,floor=1,action='',busy=false,version=0,drag,anim=0,stopped=false;
  let rotation=0,confirm=0,face='',ending;
- let brawl=false,requested=false;
+ let brawl=false,requested=false,port,requestedPort=false,preferredPart=0;
  const pageTitle=b=>{
    const name=b?'背包乱斗':'深潮远征';
    const nav=root.querySelector('[data-tab=trial]');
@@ -134,9 +136,9 @@ export function installTrial({root,desktop:d,settingsAPI:api}){
    info.innerHTML=`<div class="tryLine"><b>${equipped?'已装备':'备用装备'}</b><span style="color:${grade(i)}">◆ ${grades[i.q]}</span></div>
     <div class="itemFace" style="${style(i)}"><div>${relic(i,i.t===0?-42:0)}</div><section><h3>${name(i)}</h3><b>${brawl?shape(i).length+" 格":"+"+i.plus+"　远征装备"}</b></section></div>
     <div class="props"><b>${quantity(i)}</b><b>${stats[i.m]} +${fmt(affix(i),i.m)}</b></div>
-    <p>${brawl?gear[i.t][3]:G.effects[i.t]}。${brawl&&equipped?`<strong>${reason(i)}</strong>`:''}</p>
+    <p>${brawl?gear[i.t][3]:G.effects[i.t]+(mode===3&&[0,4,7].includes(i.t)?'，冷却结束后由攻击命中触发':'')}。${brawl&&equipped?`<strong>${reason(i)}</strong>`:''}</p>
     <div class="setDetail"><b style="color:${hue(i)}">${detail[0]}套装　${num} 件</b>
-    <p class="${num>=2?'live':''}">Ⅱ　${detail[1]}</p><p class="${num>=4?'live':''}">Ⅳ　${detail[2]}</p></div>
+    <p class="${num>=2?'live':''}">Ⅱ　${detail[1]}</p><p class="${num>=4?'live':''}">Ⅳ　${detail[2]}${mode===3?'，'+Harbor.setExtras[i.s]:''}</p></div>
     <div class="tryActions">${brawl?act('rotate','旋转 ↻')+act(equipped?'store':'equip',equipped?'卸下':'自动放入','glint'):act(equipped?'remove':'wear',equipped?'卸下':G.outfit(p)[i.t]?'替换同类装备':'穿戴','glint')}</div>
     ${brawl?'':act('up','装备强化　·　成功率 '+G.chance*100+'%','full')}
     ${brawl||equipped?'':act('break',(confirm===sel?'确认分解':'分解')+'　+'+G.salvage(i)+' 晶砂','salvage full')}`;
@@ -146,6 +148,11 @@ export function installTrial({root,desktop:d,settingsAPI:api}){
     const enemy=G.enemy(rivals[p.round]);
     $('tryBar').innerHTML='<div class="encounter"><b>第 '+(p.round+1)+' / 5 轮　'+enemy.name+'</b><span>生命 '+enemy.hp+'　攻击 '+enemy.atk+'　防御 '+enemy.def+'</span></div><span class="barNote">胜利后从三件装备中挑一件</span>'+act('fight','迎战','launch');
     return;
+   }
+   if(mode===3){
+     $('tryBar').innerHTML='<div class="encounter"><b>沉钟遗港 · 手动突围</b><span>已通关 '+(p.harbor||0)+' 阶 · 定向掉落</span></div>'+
+       '<span class="barNote">三处战区　·　带入当前角色装备</span>'+act('harbor','选择难度','launch');
+     return;
    }
    const e=G.enemy(floor);
    const body=mode===0?
@@ -168,10 +175,24 @@ export function installTrial({root,desktop:d,settingsAPI:api}){
     statsFor();grid();inspect();bar();
  }
  function cancel(){
+   port?.dispose();port=null;
    model.stage(null);model.pause(false);
    forge.reset();
    cancelAnimationFrame(anim);anim=0;stopped=true;ending=null;
    arena.hidden=true;arena.replaceChildren();el.firstElementChild.inert=false;
+ }
+ function enterPort(){
+   if(!p||busy||brawl||port||!active())return;
+   requestedPort=false;
+   if(p.offers){choose();return;}
+   mode=3;action='';paint();model.pause(true);
+   arena.hidden=false;el.firstElementChild.inert=true;
+   const index=sel;
+   port=openHarbor({arena,id:role,pack:p,name:hero().name.split(' (')[0],focus:preferredPart,
+     scenes:d.scenes,getPortrait:id=>api.getPortrait(id),
+     exit:()=>{cancel();$('tryBar').querySelector('.launch')?.focus({preventScroll:true});},
+     submit:args=>{preferredPart=args.focus;commit('harbor',index,args);}
+   });
  }
  function startBrawl(){
    version++;cancel();endDrag();busy=false;role=guest||myId(d);mode=0;action='';confirm=0;
@@ -205,7 +226,7 @@ export function installTrial({root,desktop:d,settingsAPI:api}){
      }
      el.firstElementChild.inert=false;paint();
      model.show(id);
-     if(p.offers)choose();
+     if(requestedPort)enterPort();else if(p.offers)choose();
    }catch{if(token===version)notify('无法读取试炼存档，请检查数据目录',true);}
  }
  async function commit(op,index=sel,args={}){
@@ -226,7 +247,7 @@ export function installTrial({root,desktop:d,settingsAPI:api}){
      if(token!==version||role!==myId(d))return;
      if(data?.error){
        notify(data.error,true);
-       if(data.error.includes('背包已变化')||data.error.includes('库存不足'))sync(true);
+       if(op==='harbor'||data.error.includes('背包已变化')||data.error.includes('库存不足'))sync(true);
        else paint();
        return;
      }
@@ -235,12 +256,21 @@ export function installTrial({root,desktop:d,settingsAPI:api}){
      if(data.drop){cancel();sel=data.drop.id;supply.scrollLeft=0;action='';}
      if(data.receipt&&data.receipt.won&&!mode)floor=Math.min(G.waves.length,floor+1);
      paint();
+     if(op==='harbor'){
+        const {score,dust,tick,depth,first}=data.receipt;
+        cancel();
+        const summary='<div class="tally">'+[['用时',(tick/60).toFixed(1)+'s'],['最高连击',score.best],
+          ['装备伤害',score.gear],['极限闪避',score.perfect],['破甲',score.breaks],['晶砂','+'+dust]]
+          .map(([label,value])=>'<span>'+label+'<b>'+value+'</b></span>').join('')+'</div>';
+        choose(summary,'遗港 '+code(depth)+(first?' 阶首通':' 阶通关'));
+        return;
+      }
      if(data.receipt){play(data.receipt);return;}
      if(data.forge){await forge.settle(data.forge);return;}
      if(op==='supply'&&forge.visible){forge.render();mechanical('lock');return;}
      if(data.message)notify(data.message);
      mechanical(op==='store'?'release':'lock');
-   }catch(e){if(token===version)notify('试炼存档写入失败，请检查数据目录',true);}
+   }catch(e){if(token===version){notify('试炼存档写入失败，请检查数据目录',true);if(op==='harbor')port?.failed();}}
    finally{if(token===version)busy=false;}
  }
  function select(n){
@@ -337,7 +367,7 @@ export function installTrial({root,desktop:d,settingsAPI:api}){
  window.addEventListener('blur',endDrag);
  window.addEventListener('resize',()=>{endDrag();if(active()&&p)grid();});
  window.addEventListener('keydown',e=>{
-   if(el.closest('.app').inert||!active()||e.altKey||e.ctrlKey||e.metaKey||busy||!p)return;
+   if(port||el.closest('.app').inert||!active()||e.altKey||e.ctrlKey||e.metaKey||busy||!p)return;
    if(e.key==='Escape'&&forge.visible){e.preventDefault();e.stopImmediatePropagation();cancel();return;}
    if(e.key==='Escape'&&(drag||ending)){
      e.preventDefault();e.stopImmediatePropagation();if(drag)endDrag();else restore();return;
@@ -381,6 +411,7 @@ export function installTrial({root,desktop:d,settingsAPI:api}){
     case 'up':case 'moreForge':$('toast').classList.remove('visible');model.pause(true);forge.open();break;
     case 'ignite':case 'fill':case 'fuel':forge.click(op,+v);break;
     case 'leaveForge':cancel();$('tryInfo').querySelector('[data-do=up]')?.focus({preventScroll:true});break;
+    case 'harbor':enterPort();break;
     case 'fight':action='';commit('fight',sel,{mode,floor});break;
     case 'left':case 'right':supply.scrollBy({left:(op==='left'?-1:1)*supply.clientWidth*.8,behavior:motion.matches?'instant':'smooth'});break;
     case 'take':commit('take',+v);break;
@@ -520,5 +551,15 @@ export function installTrial({root,desktop:d,settingsAPI:api}){
  window.addEventListener('pet-page',()=>{if(!active())p=null;sync();});
  window.addEventListener('pet-snapshot',()=>{if(active())sync();});
  api.onGardenChange?.(()=>{if(!brawl&&active()&&!busy&&arena.hidden)sync(true);});
- return id=>{guest=d.snapshot.characters.some(c=>c.id===id)?id:myId(d);if(active())startBrawl();else{requested=true;d.openPage('trial');}};
+ function startGuest(id){
+   requestedPort=false;
+   guest=d.snapshot.characters.some(c=>c.id===id)?id:myId(d);
+   if(active())startBrawl();else{requested=true;d.openPage('trial');}
+ }
+ function harbor(){
+   if(brawl){notify('请先退出本局乱斗，再带远征装备出战');return;}
+   requestedPort=true;
+   if(active()&&p)enterPort();else if(!active())d.openPage('trial');
+ }
+ return {brawl:startGuest,harbor,back:()=>port?.back()};
 }

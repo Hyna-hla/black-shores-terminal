@@ -33,6 +33,28 @@ async function load(id,options={}){
   const {m,u,ended,contact}=inspect(key,time)
   const p=sample(a,m,u)
   // Interactive movement is layered onto the idle track before solving the knees and elbows.
+  if(m===1&&options.part>1){
+    const beat=Math.sin(Math.PI*u)
+    if(options.part===2){
+      p.tilt-=7*beat;p.head+=5*beat;p.arm[2]+=27*beat;p.arm[3]+=18*beat
+      p.feet[0]-=16*beat;p.feet[2]+=13*beat
+    }else{
+      const up=Math.sin(Math.PI*Math.min(1,u*1.35))
+      p.air-=53*up;p.tilt+=(u-.45)*33*beat;p.arm[2]-=27*beat;p.arm[3]-=31*beat
+      p.feet[1]-=26*up;p.arm[0]+=24*beat
+    }
+  }
+  if(options.run!==undefined&&m<2){
+    const stride=Math.sin(options.run),lift=Math.cos(options.run)
+    p.y-=9*Math.abs(lift);p.tilt+=5;p.lag+=7
+    for(let i=0;i<2;i++){
+      const side=i?-1:1
+      p.feet[i*2]+=side*stride*43
+      p.feet[i*2+1]-=Math.max(0,side*lift)*39
+      p.toe[i]+=side*stride*13
+      if(!m)p.arm[i*2]-=side*stride*16
+    }
+  }
   if(m===0&&options.jump!==undefined){
    const lift=limits(options.jump),squash=(1-lift)**5
    p.y+=21*squash;p.tilt+=4*lift-5*squash;p.head-=5*lift
@@ -82,5 +104,16 @@ function enemy(ctx,t,{x,y,height,raise=0,strike=0,hurt=0,fold=0,enter=0}){
  g.blink=Math.max(g.blink,hurt)
  paintCrab(ctx,g)
 }
-root.IslandActors=Object.freeze({load,roster:actors.map(a=>({id:a.id,name:a.name})),actions,
+// Loaded only when entering the manual expedition. Reuse decoded textures across runs.
+let harborRequest
+function harborArt(){
+ if(!harborRequest)harborRequest=Promise.all(['atlas/harbor.png','atlas/wardens.png'].map(async file=>{
+   const img=new Image()
+   img.src=new URL(file,here).href
+   await img.decode()
+   return img
+ })).then(([port,wardens])=>({port,wardens})).catch(err=>{harborRequest=null;throw err})
+ return harborRequest
+}
+root.IslandActors=Object.freeze({load,harborArt,roster:actors.map(a=>({id:a.id,name:a.name})),actions,
  coast,enemy,prepareEnemy:()=>readyCrab(here)})

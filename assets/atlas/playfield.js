@@ -39,7 +39,7 @@ function sky(api,c,w,h,light){
 export function lobby(canvas,api,actors,mode,t){
  const ctx=fitCanvas(canvas,1200);if(!ctx)return;
  const {c,w,h}=ctx;
- sky(api,c,w,h,mode===1);
+ sky(api,c,w,h,false);
  const dual=!mode;
  const height=Math.min(h*.675,w*(dual?.49:.76));
  const base=h*.853;
@@ -113,44 +113,6 @@ function defend(ctx,api,s,actors,reduce){
    c.restore();
  });
 }
-function sailing({c,w,h},api,s,a){
- sky(api,c,w,h,true);
- const span=Math.min(w*.97,h*1.54),middle=w/2;
- const y=h*.81,start=h*.085;
- const project=z=>span*(.33+.67*z);
- const coord=(i,z)=>middle+(i-1)*project(z)/3;
- const at=z=>start+(y-start)*z;
- for(let i=0;i<3;i++){
-  const l=i-.5,r=i+.5;
-  shape(c,[[coord(l,0),start],[coord(r,0),start],[coord(r,1.28),at(1.28)],[coord(l,1.28),at(1.28)]],
-   i===s.target?'#12669099':'#0b294990','#d1fcff8c',1.2);
- }
- for(let n=Math.min(s.row+4,s.rows.length-1);n>=s.row;n--){
-  const z=1-(s.rows[n].t-s.t)/3.35;if(z<0)continue;
-  const width=project(z)*.288,ht=Math.min(h*.115,width*.52);
-  for(const [i,val] of s.rows[n].gates.entries()){
-   const x=coord(i,z),py=at(z);
-   const good=['+','×'].includes(val[0]),col=good?teal:coral;
-   if(val==='·'){text(c,'—',x,py-ht*.5,ht*.54);continue;}
-   const edge=width*.49;
-   shape(c,[[x-edge,py],[x-edge*.92,py-ht*.92],[x-edge*.78,py-ht],[x+edge*.78,py-ht],[x+edge*.92,py-ht*.92],[x+edge,py]],
-    good?'#0a595bf2':'#80233bed',col,1.5);
-   text(c,val,x,py-.52*ht,Math.max(11,ht*.65),col);
-  }
- }
- const px=coord(s.lane,1),r=Math.min(span*.18,h*.215),py=y+h*.084;
- const drift=(s.target-s.lane)*.12;
- c.save();c.translate(px,py);c.rotate(drift);
- shape(c,[[-r,.15*r],[-.58*r,-.2*r],[0,-.33*r],[.58*r,-.2*r],[r,.15*r],[.32*r,.09*r],[0,.24*r],[-.32*r,.09*r]],'#315a82',amber,2);
- shape(c,[[-.89*r,.108*r],[0,-.18*r],[.89*r,.108*r],[0,.05*r]],'#9dfffb');
- a.draw(c,0,s.t,{x:0,y:r*.019,height:r*1.35,lean:s.target-s.lane,effects:false});
- c.restore();
- for(let j=0;j<Math.min(6,Math.ceil(s.cargo/15));j++){
-   const d=j%2?-1:1;
-   gem(c,px+d*r*(.5+.13*Math.floor(j/2)),py+r*(.28+.082*j),r*.069,amber);
- }
- burst(c,px,py-r*.57,r,s.t-s.hit,s.good?teal:coral);
-}
 function climbing({c,w,h},api,s,a){
  sky(api,c,w,h,false);
  const x=w*.46,base=h*.825,ht=Math.min(h*.31,w*.32),rise=h*.21;
@@ -196,7 +158,6 @@ export function field(canvas,api,s,actors,reduce){
  }
  const ctx=fitCanvas(canvas);if(!ctx)return;
  if(!s.mode)defend(ctx,api,s,actors,reduce);
- else if(s.mode===1)sailing(ctx,api,s,actors[0]);
  else climbing(ctx,api,s,actors[0]);
 }
 export function curtain(canvas,actors,won,t){
