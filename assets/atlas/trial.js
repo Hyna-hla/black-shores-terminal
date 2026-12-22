@@ -561,5 +561,5 @@ export function installTrial({root,desktop:d,settingsAPI:api}){
    requestedPort=true;
    if(active()&&p)enterPort();else if(!active())d.openPage('trial');
  }
- return {brawl:startGuest,harbor,back:()=>port?.back()};
+ return {brawl:startGuest,harbor,refreshPatrol:()=>{if(active()&&!brawl)sync(true);},back:()=>port?.back()};
 }

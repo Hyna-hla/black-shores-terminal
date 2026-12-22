@@ -204,7 +204,7 @@ function checkSave(s){
   for(const id of Object.keys(s.tidepacks||{})){
     requireValid(safeId(id));
     const p=tide.read(s,id);
-    checkKeys(p,['items','serial','peak','dust','train','cleared','best','record','pity','rev','offers','outfit','harbor']);
+    checkKeys(p,['items','serial','peak','dust','train','cleared','best','record','pity','rev','offers','outfit','harbor','patrol']);
     for(const i of p.items)checkKeys(i,['id','t','s','q','m','x','y','r','plus']);
     for(const i of p.offers||[])checkKeys(i,['t','s','q','m','plus']);
   }

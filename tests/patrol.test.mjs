@@ -1,0 +1,147 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import P from '../assets/atlas/patrol.cjs';
+import G from '../assets/atlas/tidepack.cjs';
+import {gardenAction} from '../assets/atlas/farm.cjs';
+import {encode,decode} from '../assets/atlas/voyage.cjs';
+
+const id='qingxiao',time=1_800_000_000_000;
+const base=()=>({...G.read({},id),patrol:P.fresh(54)});
+const build=p=>G.patrolBuild(p,id);
+const session=(p,opts={},roll=.1,now=time)=>G.change(p,id,[],
+  {op:'patrol',rev:p.rev,at:now,dest:-1,tape:[],...opts},()=>roll,now);
+const run=(s,n,dir=0)=>{for(let i=0;i<n;i++)P.step(s,dir);};
+const clearFirst=p=>{
+  const s=P.create(build(p),p.patrol,false),tape=[];
+  while(!s.end&&s.tick<3500){
+    const h=s.hero,delta=a=>Math.hypot(h.x-a.x,h.y-a.y);
+    const a=s.enemies.filter(a=>a.hp&&!a.shell&&!P.shielded(s,a)).sort((a,b)=>delta(a)-delta(b))[0];
+    const d=delta(a)>33?P.heading(a.x-h.x,a.y-h.y):0;
+    P.step(s,d);
+    if(tape.at(-2)===d)tape[tape.length-1]++;else tape.push(d,1);
+  }
+  assert.equal(s.end,'clear');
+  return {s,tape};
+};
+test('a real first crossing grants the next weapon slot, safely replays once and survives backup',()=>{
+  const p=base(),{s,tape}=clearFirst(p);
+  let writes=0,saved={plots:Array(18).fill(null),stock:[0,0,0],tidepacks:{[id]:p}};
+  const cmd={op:'patrol',at:time,tape,rev:0,dest:1};
+  const send=op=>gardenAction(saved,v=>{saved=v;writes++;},'tune',id,op,time,id);
+  assert.ok(send({...cmd,dest:4}).error);
+  assert.ok(send({...cmd,tape:[1,P.limit+1]}).error);
+  assert.ok(send({...cmd,tape:[1,2,30,1]}).error);
+  assert.equal(writes,0);
+  const res=send(cmd);
+  assert.equal(res.receipt.won,true);
+  const pack=saved.tidepacks[id],game=pack.patrol;
+  assert.equal(game.area,1);assert.deepEqual(game.kit,s.p.kit);
+  assert.equal(game.kit.length,2);assert.equal(pack.dust,p.dust+s.dust);
+  assert.equal(game.boost[0],22);assert.deepEqual(pack.items,p.items);
+  assert.ok(send(cmd).error);assert.equal(writes,1);
+  assert.deepEqual(decode(encode(saved)).data.tidepacks[id],pack);
+  const corrupted=JSON.parse(encode(saved));
+  corrupted.data.tidepacks[id].patrol.kit=[1,1];
+  assert.throws(()=>decode(JSON.stringify(corrupted)));
+  assert.equal(G.read(saved,'aya').patrol,undefined);
+});
+test('elemental weapons resolve overkill together without slot priority or double drops',()=>{
+  const p=base(),r=p.patrol;
+  r.marks[0]=P.winBit(0);
+  const w=P.weapon(r,0,1,2);r.kit.push(w.id);
+  const check=()=>{
+    const s=P.create(build(p),r);
+    const target=s.enemies[3];target.hp=1;
+    s.hero.x=131;s.hero.y=54;P.step(s,1);run(s,7);
+    const hits=s.events.filter(e=>e.kind==='hit'&&e.y===target.y);
+    assert.equal(hits.length,2);
+    assert.deepEqual(hits.map(e=>e.weak),[true,false]);
+    assert.equal(s.earned[0],target.gain);
+    assert.equal(s.events.filter(e=>e.kind==='break'&&!e.shell).length,1);
+    assert.equal(s.p.bag.length,3);return s.totals;
+  };
+  const a=check();r.kit.reverse();assert.deepEqual(check(),a);
+});
+test('the same fixed resource and enemy points respawn on schedule, including elapsed time outside the game',()=>{
+  const p=base(),input=[1,38,0,145];
+  const first=session(p,{tape:input,dest:-2}).p;
+  const state=first.patrol;
+  assert.equal(state.boost[0],2);assert.equal(state.boost[1],12);
+  assert.ok(state.anchor);
+  const early=P.create(build(first),state,true,time+5000);
+  assert.equal(early.enemies[3].hp,0);assert.equal(early.enemies[0].hp,0);
+  const later=P.create(build(first),state,true,time+46000);
+  assert.equal(later.enemies[3].x,145);
+  assert.equal(later.enemies[0].x,164);
+  run(later,180);
+  assert.equal(later.p.boost[0],4);assert.equal(later.p.boost[1],24);
+  assert.deepEqual(state.boost,[2,12,0,0]);
+});
+test('quality increases the count and pool of distinct random affixes. Sharpening never rerolls them',()=>{
+  const p=base(),r=p.patrol;
+  for(let q=0;q<4;q++){
+    const seen=new Set();
+    for(let i=0;i<300;i++){
+      const w=P.weapon(r,1,2,q);
+      const ids=w.mods.map(m=>m[0]);seen.add(ids.join('.'));
+      assert.equal(new Set(ids).size,q+1);
+      assert.ok(ids.some(k=>k>=3*q));
+      assert.ok(w.mods.every(m=>Number.isFinite(P.strength(w,m))));
+      r.bag.pop();
+    }
+    assert.ok(seen.size>3);
+  }
+  const ws=[0,1,2,3].map(q=>P.weapon(r,3,1,q));
+  const fuel=ws.slice(0,3).map(a=>a.id);
+  const before=structuredClone(p);
+  assert.ok(session(p,{forgeId:1,materials:[1,2,3]}).error);
+  assert.ok(session(p,{forgeId:1,materials:[2,2,3]}).error);
+  const a=session(p,{forgeId:1,materials:fuel},.199999),b=session(p,{forgeId:1,materials:fuel},.2);
+  assert.equal(a.forge.success,true);assert.equal(a.p.peak,1);
+  assert.equal(P.find(a.p.patrol,1).plus,1);
+  assert.deepEqual(P.find(a.p.patrol,1).mods,P.find(r,1).mods);
+  assert.equal(b.forge.success,false);assert.equal(P.find(b.p.patrol,1),undefined);
+  assert.deepEqual(b.p.patrol.kit,[ws[3].id]);assert.equal(b.p.patrol.bag.length,1);
+  assert.deepEqual(b.p.items,p.items);assert.deepEqual(p,before);
+  assert.ok(!P.eligible(a.p.patrol,P.find(a.p.patrol,1)).length);
+});
+test('fresh gear uses independent 20 percent forged stock, no stranded account after last loss',()=>{
+  let p=base();
+  for(let i=0;i<3;i++)p=session(p,{supply:true}).p;
+  const old=p.patrol.kit[0];
+  const res=session(p,{forgeId:old,materials:[2,3,4]},.5);
+  assert.equal(res.p.dust,12);
+  assert.equal(res.p.patrol.bag.length,1);
+  assert.ok(!P.find(res.p.patrol,old));
+  assert.ok(P.valid(res.p.patrol));
+  assert.ok(session(p,{tape:[20,2],forgeId:1,materials:[2,3,4]}).error);
+});
+test('map HP and real attack growth at repeated fixed points',()=>{
+  const p=base(),{tape}=clearFirst(p);
+  const next=session(p,{tape,dest:1}).p;
+  const a=P.create(build(next),next.patrol);
+  assert.equal(P.scale(0,1).boss,960);
+  assert.equal(a.enemies.at(-1).life,216000);
+  assert.equal(a.enemies[3].life,2450);
+  const farm=session(next,{dest:0},.5,time+100000).p;
+  const again=session(farm,{tape:[1,38,0,120],dest:1},.5,time+100001).p;
+  assert.ok(P.create(build(again),again.patrol).stats.atk>a.stats.atk);
+  assert.equal(again.patrol.kit.length,2);
+});
+test('later tides retain all six slots and keep the next guardian above the last',()=>{
+  const p=base(),r=p.patrol;
+  r.marks=P.zones.map((_,z)=>P.winBit(z));
+  for(let i=1;i<=5;i++)r.kit.push(P.weapon(r,i,i%4,3).id);
+  const next=session(p,{dest:5}).p.patrol;
+  assert.equal(next.cycle,2);assert.deepEqual(next.kit,r.kit);
+  let hp=0;
+  for(let cycle=1;cycle<=P.maxCycle;cycle++)for(let z=0;z<5;z++){
+    const n=P.scale(z,cycle).boss;
+    assert.ok(Number.isSafeInteger(n)&&n>hp);hp=n;
+  }
+  const s=P.create(build(p),next);
+  s.hero.x=125;s.hero.y=48;
+  P.step(s,1);run(s,7);
+  assert.equal(Object.keys(s.totals).length,6);
+  assert.ok(P.valid(s.p));
+});

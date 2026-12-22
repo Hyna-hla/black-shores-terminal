@@ -1,3 +1,4 @@
+import {openPatrol} from './patrol.js';
 import {players} from './players.js';
 import {mechanical} from './foley.js';
 import {lobby,field,curtain} from './playfield.js';
@@ -15,12 +16,13 @@ function set(el,v){if(el.textContent!==String(v))el.textContent=v;}
 function disable(el,v){if(el.disabled!==v)el.disabled=v;}
 const meters=(name,value,max,id)=>`<div class="arcMeter"><span>${name}</span><b id="${id}Num"></b><i><i id="${id}Bar" style="width:${100*value/max}%"></i></i></div>`;
 
-export function installArcade({root,desktop,brawl,harbor}){
+export function installArcade({root,desktop,brawl,harbor,settingsAPI,refreshPatrol}){
  const app=root.querySelector('.app');
  const pane=document.createElement('section');
  pane.id='islePlay';pane.hidden=true;pane.setAttribute('aria-label','群岛游乐场');pane.setAttribute('role','dialog');
  root.append(pane);
  const $=id=>pane.querySelector('#'+id);
+ let patrol;
  let caller,engine,game=0,state,actors=[],epoch=0,raf=0,t0,elapsed,bank,screen='',paused=false;
  let squad,grid,charm,hard,selected,local,origin,available,drag=null,swallowed=false;
  function release(){actors.forEach(a=>a.release());actors=[];}
@@ -30,11 +32,12 @@ export function installArcade({root,desktop,brawl,harbor}){
  }
  function close(){
   if(pane.hidden)return;
-  stop();release();screen='';state=null;pane.replaceChildren();pane.hidden=true;app.inert=false;
+  patrol?.dispose();patrol=null;stop();release();screen='';state=null;pane.replaceChildren();pane.hidden=true;app.inert=false;
   caller?.focus({preventScroll:true});window.dispatchEvent(new CustomEvent('isle-play',{detail:false}));
  }
  function back(){
   if(pane.hidden)return false;
+  if(patrol){patrol.back();return true;}
   if(screen==='run'&&state.film&&!paused)G.project(state,0,true);
   else if(screen==='run'&&!paused&&state.phase!=='pick')pause(true);
   else if(screen==='run'&&paused)pause(false);
@@ -48,7 +51,7 @@ export function installArcade({root,desktop,brawl,harbor}){
  }
  async function open(event){
   if(!pane.hidden)return;
-  caller=event.currentTarget;origin=desktop.page;
+  caller=event.currentTarget;const direct=caller?.dataset.arcade==='patrol';origin=desktop.page;
   app.inert=true;pane.hidden=false;
   window.dispatchEvent(new CustomEvent('isle-play',{detail:true}));
   pane.innerHTML='<div class="arcMessage">正在展开海图…　'+button('exit','返回')+'</div>';
@@ -66,7 +69,7 @@ export function installArcade({root,desktop,brawl,harbor}){
     local.grid.every(n=>Number.isInteger(n)&&n>=0&&n<=8)?local.grid.slice():[3,5,4];
    charm=Number.isInteger(local.charm)&&G.charms[local.charm]?local.charm:0;
    hard=local.hard===true;game=0;selected=-1;
-   prepare();
+   if(direct)roam();else prepare();
   }catch(e){if(key===epoch)failure(e);}
  }
  // Keep tower scores on their original storage key.
@@ -104,12 +107,19 @@ export function installArcade({root,desktop,brawl,harbor}){
    ${game?'':`<p>${type} · ${desc}</p>`}
    ${button('demo','动作演练　›','linkPlay',i)}</div>`;
  }
+ function roam(){
+   stop();release();screen='patrol';pane.scrollTop=0;
+   const id=desktop.snapshot.current.character;
+   const hero=desktop.snapshot.characters.find(c=>c.id===id);
+   patrol=openPatrol({pane,api:settingsAPI,id,name:hero?.name?.split(' (')[0]||id,engine,
+     exit(){patrol=null;close();refreshPatrol?.();}});
+ }
  async function prepare(){
   stop();state=null;release();selected=-1;screen='loading';const n=epoch;
   pane.dataset.screen='lobby';pane.scrollTop=0;
   try{
    const ids=squad.slice(0,game?1:2);
-   const nav=button('harbor','沉钟遗港')+G.games.map(([label],i)=>button('mode',label,i===game?'here':'',i)).join('')+button('brawl','背包乱斗');
+   const nav=button('patrol','巡潮行')+button('harbor','沉钟遗港')+G.games.map(([label],i)=>button('mode',label,i===game?'here':'',i)).join('')+button('brawl','背包乱斗');
    const best=Number(local.best?.[bestKey()])||0;
    pane.innerHTML=`<div class="arcLobby">${mast('群岛游乐场','<div class="arcNav">'+nav+'</div>')}
    <div class="arcColumns">
@@ -289,6 +299,7 @@ export function installArcade({root,desktop,brawl,harbor}){
   const op=el.dataset.play,n=+el.dataset.n;
   if(op==='exit'){close();return;}
   if(op==='lobby'){prepare();return;}
+  if(op==='patrol'){roam();return;}
   if(op==='harbor'){close();harbor();return;}
   if(op==='brawl'){close();brawl(squad[0]);return;}
   if(op==='mode'){game=n;prepare();return;}

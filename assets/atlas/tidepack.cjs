@@ -1,6 +1,7 @@
 'use strict';
 // Only the host rolls, settles and saves. The renderer replays a receipt.
 const harbor=require('./harbor.cjs');
+const patrol=require('./patrol.cjs');
 const W=5,H=4;
 const chance=.20, materials=3, supplyCost=8;
 const gradeOK=n=>Number.isSafeInteger(n)&&n>=0;
@@ -73,6 +74,7 @@ function read(saved,id){
       p.offers.some(i=>!i||(i.plus!==undefined&&!gradeOK(i.plus))||!int(i.t,0,7)||!int(i.q,0,3)||!int(i.s,0,2)||!int(i.m,0,5))))||
     new Set(p.items.map(i=>i.id)).size!==p.items.length||p.items.some(i=>placed(i)&&!fits(p,i)))throw Error('Invalid loadout');
   if(p.harbor!==undefined&&!int(p.harbor,0,harbor.maxDepth))throw Error('Invalid harbor depth');
+  if(p.patrol!==undefined&&!patrol.valid(p.patrol))throw Error('Invalid patrol progress');
   if(p.outfit!==undefined&&(!Array.isArray(p.outfit)||p.outfit.length!==gear.length||
     !p.outfit.every((id,t)=>id===0||p.items.some(i=>i.id===id&&i.t===t))))throw Error('Invalid expedition slots');
   return p;
@@ -182,14 +184,48 @@ function offer(p,floor,first,it,rng,focus) {
     return {t:pool.splice(pos,1)[0],q,s:pick(3),m:pick(6),plus};
   });
 }
-function change(current,id,stock,cmd,rng=Math.random){
+function patrolBuild(p,id){return {...build(p,id,true),peak:peak(p)};}
+// Both inventories use the same material check and one independent roll on the host.
+function attempt(target,options,ids,rng){
+  if(!Array.isArray(ids)||ids.length!==materials||new Set(ids).size!==materials)
+    return {error:'请选择三件不同的同阶装备'};
+  if(!ids.every(n=>options.some(i=>i.id===n)))
+    return {error:'只能使用仓库中与主装备强化等级相同的其他装备'};
+  return {success:rng()<chance,level:target.plus,target:{...target},consumed:ids.slice()};
+}
+function change(current,id,stock,cmd,rng=Math.random,now=Date.now()){
   const p={...current,peak:peak(current),train:current.train.slice(),items:current.items.map(i=>({...i}))};
   const error=message=>({error:message});
   if(!cmd||cmd.rev!==p.rev)return error('背包已变化，请重新操作');
   const {op,index}=cmd;
   const it=p.items.find(i=>i.id===index);
   let receipt=null,message='',drop=null,forge=null;
-  if(op==='harbor'){
+  if(op==='patrol'){
+    if(!p.patrol)p.patrol=patrol.fresh(Math.floor(rng()*0x100000000));
+    if(!Number.isSafeInteger(cmd.at)||cmd.at<0||cmd.at>now+2000)return error('请检查系统时间');
+    const run=patrol.replay(patrolBuild(p,id),p.patrol,cmd.tape,cmd.dest,Math.min(cmd.at,now));
+    if(!run)return error('巡潮记录无法复核，请重新进入');
+    p.patrol=run.p;p.patrol.saved=now;
+    p.dust+=run.dust;
+    const bag=p.patrol;
+    if(cmd.forgeId!==undefined){
+      const target=patrol.find(bag,cmd.forgeId);
+      if(!target)return error('找不到主武器');
+      forge=attempt(target,patrol.eligible(bag,target),cmd.materials,rng);
+      if(forge.error)return forge;
+      patrol.forged(bag,forge);
+      if(forge.success)p.peak=Math.max(p.peak,forge.level+1);
+    }else if(cmd.supply===true){
+      if(p.dust<supplyCost||bag.bag.length>=patrol.maxBag)return error('晶砂不足或武器库已满');
+      p.dust-=supplyCost;
+      patrol.weapon(bag,patrol.roll(bag,6),patrol.roll(bag,4),0);
+    }else if(cmd.recycle!==undefined){
+      const old=patrol.find(bag,cmd.recycle);
+      if(!old||bag.kit.includes(old.id))return error('只能分解备用武器');
+      bag.bag=bag.bag.filter(w=>w!==old);p.dust+=2+3*old.q+old.plus;
+    }
+    receipt={mode:4,won:run.end==='clear',dust:run.dust};
+  }else if(op==='harbor'){
     if(p.offers)return error('请先选择上次试炼的奖励');
     const {depth,focus,tape}=cmd;
     if(!int(depth,1,Math.min((p.harbor||0)+1,harbor.maxDepth))||!int(focus,0,7))
@@ -253,16 +289,9 @@ function change(current,id,stock,cmd,rng=Math.random){
   }else if(op==='store'){it.x=it.y=-1;}
   else if(op==='spin'&&!placed(it)){it.r=(it.r+1)%4;}
   else if(op==='up'){
-    const ids=cmd.materials;
-    if(!Array.isArray(ids)||ids.length!==materials||new Set(ids).size!==materials)
-      return error('请选择三件不同的同阶装备');
-    const options=eligible(p,it);
-    if(!ids.every(n=>options.some(j=>j.id===n)))
-      return error('只能使用仓库中与主装备强化等级相同的其他装备');
-    // A single independent trial. Quality, drops and past failures never
-    // modify this probability. The host saves all removals in one write.
-    const success=rng()<chance,level=it.plus;
-    forge={success,level,target:{...it},consumed:ids.slice()};
+    forge=attempt(it,eligible(p,it),cmd.materials,rng);
+    if(forge.error)return forge;
+    const {success,consumed:ids,level}=forge;
     p.outfit=outfit(p).map(id=>id===it.id&&!success?0:id);
     p.items=p.items.filter(i=>!ids.includes(i.id)&&(success||i.id!==it.id));
     if(success){
@@ -279,4 +308,4 @@ function change(current,id,stock,cmd,rng=Math.random){
   return {p,receipt,drop,message,forge};
 }
 module.exports={W,H,chance,materials,supplyCost,eligible,peak,gear,sets,grades,stats,waves,kinds,placed,coords,cells,fits,firstFit,read,neighbors,outfit,worn,effects,
-  magnitude,affix,salvage,price,build,enemy,battle,change};
+  magnitude,affix,salvage,price,build,patrolBuild,enemy,battle,change};

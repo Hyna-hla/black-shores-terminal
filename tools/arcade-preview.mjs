@@ -45,7 +45,7 @@ $('player').replaceChildren(...characters.map(c=>new Option(c.name,c.id,false,c.
 $('player').onchange=()=>{current.character=$('player').value;window.dispatchEvent(new Event('pet-snapshot'));};
 bindEffects($('chime'),true);
 const trial=installTrial({root,desktop,settingsAPI});
-const arcade=installArcade({root,desktop,...trial});
+const arcade=installArcade({root,desktop,settingsAPI,...trial});
 root.querySelector('[data-do=shelf]').remove();
 root.querySelector('.tryHead [data-arcade]').textContent='游乐场　↗';
 const syncPlayer=()=>{$('player').disabled=!!root.querySelector('.isBrawl,.portOpen');};
@@ -53,15 +53,17 @@ const monitor=new MutationObserver(syncPlayer);
 for(const node of [$('tab-trial'),$('combat')])monitor.observe(node,{attributes:true,attributeFilter:['class']});
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.defaultPrevented)arcade.back();});
 window.dispatchEvent(new Event('pet-snapshot'));
-if(location.hash==='#arcade')root.querySelector('[data-arcade]').click();else trial.harbor();
+if(location.hash==='#arcade')root.querySelector('[data-arcade]').click();
+else if(location.hash==='#harbor')trial.harbor();
+else {const start=root.querySelector('[data-arcade]');start.dataset.arcade='patrol';start.click();delete start.dataset.arcade;}
 `;
 const result=buildSync({stdin:{contents:src,resolveDir:root},write:false,format:'iife',bundle:true,minify:true,loader:{'.wav':'binary'},target:'chrome100'});
-const css=['instruments','trial','forge','arcade','harbor'].map(k=>read('assets/atlas/'+k+'.css')).join('\n').replace(':root',':host');
+const css=['instruments','trial','forge','arcade','harbor','patrol'].map(k=>read('assets/atlas/'+k+'.css')).join('\n').replace(':root',':host');
 const ui='<style>'+css+
  ':host{--serif:SimSun,serif;--observatory:url('+image('apps/android/scenes/beacon.png')+')} .app{background:linear-gradient(135deg,#142c4a,#091728);min-height:100vh}.cover{padding:7px 3.5%;display:flex;align-items:center;gap:15px;color:#dcebf5;font-size:14px}.cover label{margin-left:auto}.cover select{background:#0c243d;padding:4px}.cover small{color:#b1cbde}#toast{position:fixed;bottom:14vh;left:50%;transform:translateX(-50%);color:white;background:#0c1936;padding:12px;z-index:95}.cover:has(+.isBrawl) #player{pointer-events:none}@media(max-width:540px){.cover small{display:none}}</style>';
 const layout='<div class="app"><div class="cover"><strong>离线试玩</strong><small>存档与终端分开</small><label>角色 <select id="player"></select></label><label><input type="checkbox" id="chime">音效</label></div><section id="tab-trial" class="active"></section><div id="toast" hidden></div></div>';
 const script=(runtime+'\n'+result.outputFiles[0].text).replace(/<\/script/gi,'<\\/script');
 const notices = JSON.stringify({license:read('LICENSE'), notice:read('NOTICE.md')}).replaceAll('<','\\u003c');
 const out=process.argv[2]||'群岛游乐场-离线试玩.html';
-fs.writeFileSync(out,'<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>沉钟遗港 · 黑海岸终端</title><style>body{margin:0;background:#0b182b;color:white;user-select:none}</style><body><script id="project-notices" type="application/json">'+notices+'</script><template id="layout">'+ui+layout+'</template><script>'+script+'</script></body></html>');
+fs.writeFileSync(out,'<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>巡潮行 · 黑海岸终端</title><style>body{margin:0;background:#0b182b;color:white;user-select:none}</style><body><script id="project-notices" type="application/json">'+notices+'</script><template id="layout">'+ui+layout+'</template><script>'+script+'</script></body></html>');
 console.log(out,fs.statSync(out).size);

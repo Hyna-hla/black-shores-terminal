@@ -3,6 +3,7 @@ import tapeCSS from './cassette.css';
 import forgeCSS from './forge.css';
 import workshopCSS from './trial.css';
 import arcadeCSS from './arcade.css';
+import patrolCSS from './patrol.css';
 import harborCSS from './harbor.css';
 import { installArcade } from './arcade.js';
 import { installTrial } from './trial.js';
@@ -54,7 +55,7 @@ function mount(api) {
   document.head.append(pageStyle);
   const style = document.createElement('style');
   style.textContent = [instrumentsCSS.replace(':root', ':host').replace('body {', ':host {'),
-    shell, archiveCSS, tidesCSS, studioCSS, gardenCSS, shelfCSS, responsive, shoreCSS, jewelsCSS, tapeCSS, machineCSS, workshopCSS, forgeCSS, arcadeCSS, harborCSS].join('\n');
+    shell, archiveCSS, tidesCSS, studioCSS, gardenCSS, shelfCSS, responsive, shoreCSS, jewelsCSS, tapeCSS, machineCSS, workshopCSS, forgeCSS, arcadeCSS, harborCSS, patrolCSS].join('\n');
   root.innerHTML = view;
   root.querySelector('.brand').insertAdjacentHTML('afterbegin',seal);
   host.style.setProperty('--observatory', 'url("'+scenes+'beacon.png")');
@@ -150,7 +151,7 @@ function mount(api) {
     install({ root, desktop, settingsAPI, instruments });
   }
   const trial=installTrial({root,desktop,settingsAPI});
-  const arcade=installArcade({root,desktop,...trial});
+  const arcade=installArcade({root,desktop,settingsAPI,...trial});
   function refresh(next) {
     if (host.hidden || !next?.characters?.length) return;
     for (const id of portraits.keys()) {

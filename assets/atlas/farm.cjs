@@ -38,7 +38,7 @@ function gardenAction(saved, persist, op, slot, crop, now = Date.now(), recipien
   let message;
   if (op === 'tune') {
     if (typeof recipient !== 'string' || !recipient || slot !== recipient) return { error: '出战精灵已切换，请重新操作' };
-    const result = tide.change(tide.read(current, recipient), recipient, state.stock, crop);
+    const result = tide.change(tide.read(current, recipient), recipient, state.stock, crop, Math.random, now);
     if (result.error) return result;
     const { p, receipt, drop, forge } = result;
     state.tidepacks = { ...current.tidepacks, [recipient]: p };
