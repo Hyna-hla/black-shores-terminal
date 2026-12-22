@@ -475,6 +475,47 @@ test('Lily has a continuous cheek contour on both sides when the front locks swi
   });
 });
 
+test('the exposed lower cheek stays continuous when side locks move away', async () => {
+  // Measure the packed silhouette, independently of the original matte paths.
+  // Stop above the chin turn. Start below each ear or touching pendant.
+  const belowEar = {
+    anna: 66, 'rover-female': 105, 'rover-male': 112, qingxiao: 87, mornye: 57,
+    denia: 78, sigrika: 104, sakiko: 92, mutsumi: 95, morpheus: 113,
+  };
+  await withHeadlessPage(async ({ navigate, evaluate }) => {
+    await navigate('/tools/character-pipeline/qa-stage.html');
+    for (const { id, packRelPath } of ALL_CHARS) {
+      if (id === 'lily') continue; // Dedicated full-height check above.
+      const url = '/' + packRelPath.split(path.sep).join('/');
+      const result = await evaluate(`(async () => {
+        const img = new Image();
+        img.src = (await (await fetch(${JSON.stringify(url)})).json()).layers.face;
+        await img.decode();
+        const c = document.createElement('canvas');
+        c.width = c.height = 1024;
+        const g = c.getContext('2d');
+        g.drawImage(img, 0, 0, 1024, 1024);
+        const pixels = g.getImageData(0, 0, 1024, 1024).data;
+        const solid = (x, y) => pixels[(y * 1024 + x) * 4 + 3] >= 128;
+        let bottom = 1023;
+        while (bottom >= 0 && !solid(510, bottom)) bottom--;
+        let prev, jump = 0, minSpan = 1024;
+        for (let y = bottom - ${belowEar[id] ?? 161}; y < bottom - 29; y++) {
+          let l = 510, r = 510;
+          while (l > 0 && solid(l, y)) --l;
+          while (r < 1024 && solid(r, y)) ++r;
+          minSpan = Math.min(minSpan, r-l);
+          if (prev) jump = Math.max(jump, Math.abs(prev[0]-l), Math.abs(prev[1]-r));
+          prev = [l, r];
+        }
+        return { jump, minSpan };
+      })()`);
+      assert.ok(result.minSpan >= 180, id + ': gap inside the jaw');
+      assert.ok(result.jump <= 3, id + ': contour moved ' + result.jump + 'px in one row');
+    }
+  });
+});
+
 test('Aya keeps a single set of curls and Lucielle has a continuous tuft above a covered forehead', async () => {
   await withHeadlessPage(async ({ navigate, evaluate }) => {
     await navigate('/tools/character-pipeline/qa-stage.html');

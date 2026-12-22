@@ -35,7 +35,7 @@ export const rearShapes = {
 
 // Executed inside the existing maker page, only for the checked-in handoff
 // sheets. Keep work/*.png immutable and preserve the original eyes and pivot.
-export async function separateLocks(id, shape, sources) {
+export async function separateLocks(id, shape, sources, repairCheeks) {
   if (!shape) return;
   const [cx, cy, rx, ry, side, other] = shape;
   const layers = {};
@@ -320,6 +320,13 @@ export async function separateLocks(id, shape, sources) {
   // Tiny islands left behind on accessory cutouts. This pass is restricted
   // to the named sheets; detached jewellery, ribbons and halos stay intact.
   const scraps = {
+    // Disconnected eye outlines and flyaway specks on the front sheet.
+    si: ['hair', 52],
+    sakiko: ['hair', 64],
+    feiying: ['hair', 35],
+    surtr: ['hair', 20],
+    denia: ['hair', 20],
+    anna: ['hair', 30],
     'silver-wolf': ['back', 880],
     elyms: ['back', 1090],
     lily: ['frontExtra', 500],
@@ -343,5 +350,9 @@ export async function separateLocks(id, shape, sources) {
     }
     g.putImageData(im, 0, 0);
   }
+  if (id === 'elyms') {
+    cut(await plate('hair'), 'M338 604Q356 550 403 577L420 603V613H338Z M590 606Q594 586 608 581V606Z');
+  }
+  if (repairCheeks) await repairCheeks(id, plate, cut);
   return layers;
 }
