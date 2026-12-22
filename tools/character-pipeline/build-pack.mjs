@@ -178,6 +178,9 @@ export async function compileCharacterPack({ charId, layersDir, outPath }) {
 
   const discovered = discoverLayerSources(absLayersDir);
   const matte = absLayersDir === join(PIPELINE_DIR, 'work', spec.id) ? rearShapes[spec.id] : null;
+  if (matte && spec.id === 'lily') {
+    discovered.sources.cheeks = fileToSourceUrl(join(PIPELINE_DIR, 'specs', 'lily-cheeks.png'));
+  }
   const resolvedOutPath =
     outPath === null || outPath === false
       ? null

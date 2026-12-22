@@ -439,6 +439,42 @@ test('WuWa batch 2 preserves the ring pivot, fringe occlusion and rigid two-part
   assert.ok(!anna.layers.ahoge);
 });
 
+test('Lily has a continuous cheek contour on both sides when the front locks swing away', async () => {
+  await withHeadlessPage(async ({ navigate, evaluate }) => {
+    await navigate('/tools/character-pipeline/qa-stage.html');
+    const { splitRows, jump } = await evaluate(`(async () => {
+      const { layers } = await fetch('/avatars/wuwa/lily.json').then(r => r.json());
+      const face = new Image();
+      face.src = layers.face;
+      await face.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 1024;
+      const g = canvas.getContext('2d');
+      g.drawImage(face, 0, 0, 1024, 1024);
+      // The packed face is cropped differently from the original 1024px source.
+      const pixels = g.getImageData(0, 526, 1024, 189).data;
+      let splitRows = 0, jump = 0, prev;
+      for (let y = 0; y < 189; y++) {
+        const edges = [];
+        let inside = false;
+        for (let x = 0; x < 1024; x++) {
+          const covered = pixels[4 * (y * 1024 + x) + 3] >= 128;
+          if (covered !== inside) edges.push(x);
+          inside = covered;
+        }
+        if (edges.length !== 2) splitRows++;
+        if (prev && edges.length === 2 && prev.length === 2) {
+          jump = Math.max(jump, Math.abs(edges[0]-prev[0]), Math.abs(edges[1]-prev[1]));
+        }
+        prev = edges;
+      }
+      return { splitRows, jump };
+    })()`);
+    assert.equal(splitRows, 0, 'detached sliver of skin under a lock');
+    assert.ok(jump <= 3, 'hair-shaped notch along the jaw');
+  });
+});
+
 test('Aya keeps a single set of curls and Lucielle has a continuous tuft above a covered forehead', async () => {
   await withHeadlessPage(async ({ navigate, evaluate }) => {
     await navigate('/tools/character-pipeline/qa-stage.html');

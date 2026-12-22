@@ -93,6 +93,65 @@ export async function separateLocks(id, shape, sources) {
   const cut = (g, d) => {
     g.save(); g.globalCompositeOperation = 'destination-out'; g.fill(new Path2D(d)); g.restore();
   };
+  if (id === 'lily') {
+    // The handoff face is cut to both moving locks, including two points
+    // of their pink line art. Keep the central face and the original chin.
+    const face = await plate('face');
+    const patch = new Image();
+    patch.src = sources.cheeks;
+    await patch.decode();
+    // Register the underpaint to the existing two cheek glints at y=672.
+    m.setTransform(1, 0, 0, 1, 0, 0);
+    m.clearRect(0, 0, 1024, 1024);
+    m.drawImage(patch, 0, 0, 1024, 1024);
+    const cheeks = m.getImageData(0, 0, 1024, 1024).data;
+    const base = face.getImageData(0, 0, 1024, 1024);
+    const skin = base.data;
+    const ramp = x => Math.max(0, Math.min(1, x));
+    const jawTint = [160, 117, 146];
+    // Follow the tangents of the temples and the existing 2px jaw stroke.
+    // Sample inside the opaque paint, never the white fringe outside it.
+    for (let y = 545; y < 745; y++) {
+      const t = (y - 545) / 200;
+      const left = 305 - 11*t + 8*t*t + 43.5*t**6;
+      const right = 720 + 9*t - 9*t*t - 43*t**6;
+      const inset = Math.ceil(316 + 44*t**3);
+      for (const side of [1, -1]) {
+        const edge = side === 1 ? left : right;
+        const glint = side === 1 ? 345 : 658;
+        for (let u = 285; u < 380; u++) {
+          const x = side === 1 ? u : 1024-u;
+          const i = (1024*y + x)*4;
+          const d = (x + .5 - edge)*side;
+          const j = (1024*y + (side === 1 ? Math.max(inset,x) : Math.min(1024-inset,x)))*4;
+          const glintMask = ramp((Math.hypot(x-glint, (y-672)*1.5)-5)/3);
+          const w = ramp((380-u)/21)*ramp((y-545)/35)*glintMask;
+          const shade = ramp((2.25-d)/.97)*ramp((y-603)/110);
+          for (let c = 0; c < 3; c++) {
+            const color = cheeks[j+c]*(1-shade) + jawTint[c]*shade;
+            skin[i+c] += (color-skin[i+c])*w;
+          }
+          skin[i+3] += (255*ramp(d+.5)-skin[i+3])*ramp((y-545)/9);
+        }
+      }
+    }
+    face.putImageData(base, 0, 0);
+    // At the peak of a side swing, the old rear plate ended in a
+    // horizontal cut. Taper a little of the recessed hair shadow behind
+    // both roots, without copying the pink foreground tips onto the back.
+    for (const mirror of [false, true]) {
+      back.save();
+      if (mirror) back.setTransform(-1, 0, 0, 1, 1024, 0);
+      back.globalCompositeOperation = 'source-over';
+      const shade = back.createLinearGradient(233, 615, 300, 712);
+      shade.addColorStop(0, '#aa8ac1');
+      shade.addColorStop(.68, '#8d6b98');
+      shade.addColorStop(1, '#6b4b72');
+      back.fillStyle = shade;
+      back.fill(new Path2D('M235 590 Q294 610 373 580 L357 652 C324 699 286 713 256 721 C246 724 245 716 244 706 Q240 648 235 590Z'));
+      back.restore();
+    }
+  }
   if (id === 'lucielle') {
     // The tucked root triangle starts eight pixels below the actual stem.
     // Continue the original edge colours through that gap under the crown.
