@@ -68,6 +68,9 @@ async function load(id,options={}){
    p.tilt+=9*lean;p.head-=5*lean;p.lag-=7*lean;p.curl-=10*lean
    p.arm[0]+=19*lean;p.arm[2]+=15*lean
   }
+  // A field controller can author a pose in rig coordinates before IK.
+  // The returned hand/foot sockets then use exactly the pose being painted.
+  if(options.pose)options.pose(p)
   const {x=0,y=0,height=220,effects=true,bones=false,facing=1}=options
   const scale=height/a.idleHeight,sign=facing===-1?-1:1
   const worldPoint=([xx,yy])=>[x+(xx-500)*sign*scale,y+(yy-886)*scale]

@@ -161,7 +161,7 @@ function paintPuppet(c,a,p,opt={}){
   restore()
  }
  headBack()
- const behindBlade=n===3&&((p.kind===3&&p.phase>.305&&p.phase<.935)||
+ const behindBlade=n===3&&(p.sheathed||(p.kind===3&&p.phase>.305&&p.phase<.935)||
    (p.kind===2&&p.phase>.29&&p.phase<.926)||(p.kind===1&&p.phase>.25&&p.phase<.87))
  if(behindBlade){
   const sw=J.sword

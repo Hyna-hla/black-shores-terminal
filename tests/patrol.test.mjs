@@ -145,3 +145,71 @@ test('later tides retain all six slots and keep the next guardian above the last
   assert.equal(Object.keys(s.totals).length,6);
   assert.ok(P.valid(s.p));
 });
+test('a backstep may leave the area before contact, but only the last 10 ticks counter',()=>{
+  const p=base();
+  function attempt(window){
+    const s=P.create(build(p),p.patrol),h=s.hero,a=s.enemies[3];
+    Object.assign(h,{started:true,x:128,y:53});
+    a.cd=0;s.cd[1]=1000;
+    P.step(s,0);assert.ok(a.wind>window);
+    run(s,a.wind-window);
+    if(window){P.step(s,P.evadeCode);run(s,window-1);}
+    return s;
+  }
+  const idle=attempt(0),early=attempt(11),onTime=attempt(10);
+  assert.ok(idle.hero.hp<idle.stats.life);
+  assert.equal(early.counters,0);assert.equal(early.hero.hp,early.stats.life);
+  assert.equal(onTime.counters,1);assert.equal(onTime.hero.hp,onTime.stats.life);
+  assert.ok(!P.danger(onTime.enemies[3],onTime.hero.x,onTime.hero.y));
+  assert.ok(onTime.hero.evadeCd<early.hero.evadeCd&&onTime.counterDamage>0);
+  P.step(onTime,P.evadeCode+1);
+  assert.equal(onTime.events.filter(e=>e.kind==='evade').length,1);
+});
+test('journal replays a directional dash and a main-hand swap without resetting cooldown',()=>{
+  const p=base(),r=p.patrol;
+  r.marks[0]=P.winBit(0);
+  const w=P.weapon(r,1,1,1);r.kit.push(w.id);
+  const s=P.create(build(p),r);
+  run(s,15,1);const remaining=s.cd[w.id];assert.ok(remaining>1);
+  assert.ok(P.act(s,20,w.id));assert.equal(s.cd[w.id],remaining);
+  P.step(s,P.evadeCode+3);run(s,64);
+  const tape=[1,15,20,w.id,P.evadeCode+3,1,0,64];
+  const saved=P.replay(build(p),r,tape,-1);
+  for(const key of ['p','hero','totals','cd','counters'])assert.deepEqual(saved[key],s[key]);
+  assert.equal(P.replay(build(p),r,[P.evadeCode,2],-1),null);
+  assert.equal(P.replay(build(p),r,[P.evadeCode+17,1],-1),null);
+});
+test('the returning blade hits only on frames 8 and 18, with no extra drop or hit at recovery',()=>{
+  for(const rank of [0,3]){
+    const p=base(),r=p.patrol;
+    r.kit=[P.weapon(r,1,1,0,rank).id];
+    const s=P.create(build(p),r);
+    s.hero.started=true;s.enemies[3].hp=s.enemies[3].life=10000;
+    run(s,26);
+    const hits=s.events.filter(e=>e.kind==='hit'&&e.i===3);
+    assert.deepEqual(hits.map(e=>e.tick),rank?[8,18]:[8]);
+    assert.equal(s.active.length,0);
+  }
+});
+test('boss transitions preserve the current tell and expose a distinct dodge route on every island',()=>{
+  for(let z=0;z<5;z++){
+    const p=base(),r=p.patrol;r.area=z;r.marks[z]=P.winBit(z)-1;
+    const s=P.create(build(p),r),a=s.enemies.at(-1);
+    Object.assign(s.hero,{started:true,x:a.x-30,y:a.y,inv:300});
+    Object.assign(a,{hp:5001,life:10000,cd:0});
+    P.step(s,0);const locked=structuredClone(a.areas);
+    run(s,7);assert.ok(a.enraged);assert.deepEqual(a.areas,locked);
+    s.cd[1]=500;
+    run(s,a.wind);
+    for(let i=0;i<220&&!a.wind;i++)P.step(s,0);
+    assert.ok(a.wind>0);assert.equal(a.areas.length,[2,3,2,3,1][z]);
+    if(z===4){
+      assert.ok(!P.danger(a,a.ax,a.ay));
+      assert.ok(P.danger(a,a.ax-46,a.ay));
+      assert.ok(!P.danger(a,a.ax-87,a.ay));
+    }else{
+      assert.ok(P.danger(a,a.tx,a.ty));
+      assert.ok(!P.danger(a,a.tx,a.ty+74));
+    }
+  }
+});

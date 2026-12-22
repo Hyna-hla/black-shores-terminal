@@ -14,7 +14,7 @@ let runtime=['rig','choreo','fx','clouds','jian','forms','tide-crab','cinder','r
  .map(k=>read(assets+k+'.js')).join('\n').replace(/atlas\/(?:tide-crab\.webp|harbor\.png|wardens\.png)/g,file=>image(assets+file));
 runtime="(function(root){'use strict';const here=document.baseURI;const actors="+JSON.stringify(cast)+';\n'+runtime+'\n})(window);';
 const spirits=CHARACTER_LIST.filter(c=>!cast.some(a=>a.id===c.id)).map(c=>({
- id:c.id,name:c.nameZh,portrait:JSON.parse(read(c.packRelPath)).layers.flat
+ id:c.id,name:c.nameZh,model:JSON.parse(read(c.packRelPath))
 }));
 const src=String.raw`
 import {installArcade} from './assets/atlas/arcade.js';
@@ -26,7 +26,8 @@ root.append(document.getElementById('layout').content.cloneNode(true));
 const $=id=>root.getElementById(id);
 const spirits=${JSON.stringify(spirits)};
 const characters=[...window.IslandActors.roster,...spirits];
-const current={character:'qingxiao'};
+const requested=new URL(location.href).searchParams.get('actor');
+const current={character:characters.some(c=>c.id===requested)?requested:'qingxiao'};
 const bank='playtest.3.1.0.expedition';
 let saved=null;
 try{saved=JSON.parse(localStorage.getItem(bank));}catch{}
@@ -34,7 +35,8 @@ let timeout;
 const desktop={page:'trial',snapshot:{characters,current},scenes:document.baseURI,
  showToast(t){$('toast').hidden=false;$('toast').textContent=t;clearTimeout(timeout);timeout=setTimeout(()=>$('toast').hidden=true,2500);},
  openPage(k){if(k==='shelf')$('player').focus();else this.showToast('完整菜圃在终端内开放。');}};
-const settingsAPI={async getPortrait(id){return spirits.find(c=>c.id===id)?.portrait||null;},async garden(op,slot,crop){
+const settingsAPI={async getModel(id){return spirits.find(c=>c.id===id)?.model||null;},
+ async getPortrait(id){return spirits.find(c=>c.id===id)?.model.layers.flat||null;},async garden(op,slot,crop){
  const result=gardenAction(saved,next=>{
   localStorage.setItem(bank,JSON.stringify(next));
   saved=next;

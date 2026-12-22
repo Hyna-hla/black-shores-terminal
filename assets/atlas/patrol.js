@@ -2,6 +2,8 @@ import G from './tidepack.cjs';
 import P from './patrol.cjs';
 import {mechanical} from './foley.js';
 import {renderer,icon} from './patrol-paint.js';
+import {spirit} from './patrol-motion.js';
+import {practiceRoom} from './patrol-practice.js';
 
 const trim=P.compact;
 const b=(op,str,n='',cl='',off=false)=>'<button type="button" class="'+cl+'" data-pt="'+op+'" data-n="'+n+'" '+(off?'disabled':'')+'>'+str+'</button>';
@@ -21,7 +23,8 @@ export function openPatrol({pane,api,id,name,engine,exit}){
   const abort=new AbortController(),on=(el,ev,fn,cap=false)=>el.addEventListener(ev,fn,{signal:abort.signal,capture:cap});
   const $=q=>pane.querySelector(q),held=new Set();
   let actor,portrait,art,s,pack,at,tape,edits=0,t0=0,bank=0,freeze=0,frame=0,closed=false;
-  let stage='load',mode='',finger,x0=0,y0=0,pad=0,focus=0,inspect=0,materials=[];
+  let stage='load',mode='',finger,x0=0,y0=0,pad=0,focus=0,inspect=0,materials=[],dash=false;
+  let practice=null,lastStop=-60;
   let ui,stored=false,working=false,cutscene=0,toastUntil=0,last='',lastHint='',lastGear='',resultStats=null;
   let quiet=reduced.matches,shake=quiet?0:.58;
   try{const opt=JSON.parse(localStorage.getItem(key));if(opt){quiet=!!opt.quiet;shake=Math.min(1,Math.max(0,+opt.shake||0));}}catch{}
@@ -29,11 +32,11 @@ export function openPatrol({pane,api,id,name,engine,exit}){
   pane.dataset.screen='patrol';
   pane.innerHTML='<div class="arcMessage">正在靠岸…</div>';
   function resetInput(){
-    held.clear();pad=0;finger=null;
+    held.clear();pad=0;finger=null;dash=false;
     if(ui){ui.stick.classList.remove('dragging');ui.dot.style.transform='';ui.stick.style.left=ui.stick.style.top='';}
   }
   function dispose(){
-    closed=true;abort.abort();cancelAnimationFrame(frame);actor?.release();resetInput();
+    closed=true;abort.abort();cancelAnimationFrame(frame);practice?.close();actor?.release();resetInput();
     art=null;ui=null;s=null;
   }
   function leave(){if(!closed){dispose();exit();}}
@@ -53,6 +56,10 @@ export function openPatrol({pane,api,id,name,engine,exit}){
       <div class="ptBoss" hidden><b></b><span><i></i></span></div>
       <div class="ptNotice" aria-live="polite" hidden></div>
       <div class="ptStick"><i></i></div>
+      <button type="button" class="ptEvade" aria-label="闪身" title="闪身 · Shift 或 J">
+        <svg viewBox="0 0 36 30" aria-hidden="true"><path d="M4 12h10L9 20h7L6 28l8-5h6L32 7l-13 4 6-9z"/></svg>
+        <b>闪身</b><small></small>
+      </button>
       <div class="ptHint"></div>
       <div class="ptFoot"><section></section>${b('bag','<svg viewBox="0 0 28 25"><path d="M8 9V6Q8 2 14 2Q20 2 20 6V9M4 9H24L26 21L23 23H5L2 21ZM4 14H24M12 12H16V17H12Z" fill="none" stroke="currentColor" stroke-width="2"/></svg>武器','','ptBag')}</div>
       <div class="ptShade" hidden><section class="ptPanel" role="dialog" aria-modal="true"></section></div>
@@ -60,7 +67,14 @@ export function openPatrol({pane,api,id,name,engine,exit}){
     ui={world:$('.ptWorld'),labels:$('.ptText'),map:$('.ptMini canvas'),where:$('.ptMini span'),footer:$('.ptFoot section'),
       hero:$('.ptHero strong'),sub:$('.ptHero small'),life:$('.ptHp i'),charge:$('.ptCharge i'),hint:$('.ptHint'),
       boss:$('.ptBoss'),bossName:$('.ptBoss b'),bossHP:$('.ptBoss i'),toast:$('.ptNotice'),stick:$('.ptStick'),
-      dot:$('.ptStick i'),shade:$('.ptShade'),panel:$('.ptPanel')};
+      dot:$('.ptStick i'),shade:$('.ptShade'),panel:$('.ptPanel'),evade:$('.ptEvade'),cool:$('.ptEvade b'),hotkey:$('.ptEvade small')};
+    put(ui.hotkey,matchMedia('(pointer:coarse)').matches?'点按':'Shift');
+    on(ui.evade,'pointerdown',e=>{
+      if(e.button===0&&stage==='field'&&!mode&&!working&&!s.hero.evadeCd){
+        e.preventDefault();dash=true;
+      }
+    });
+    on(ui.evade,'click',e=>{if(!e.detail&&!s.hero.evadeCd)dash=true;});
     art=renderer(ui.world,ui.labels,ui.map,actor,portrait);
     on(ui.world,'pointerdown',e=>{
       if(mode||working||stage!=='field'||finger!=null||e.button!==0)return;
@@ -75,7 +89,10 @@ export function openPatrol({pane,api,id,name,engine,exit}){
       ui.dot.style.transform='translate('+Math.round(x*r)+'px,'+Math.round(y*r)+'px)';
     });
     for(const ev of ['pointerup','pointercancel','lostpointercapture'])on(ui.world,ev,e=>{
-      if(finger===e.pointerId)resetInput();
+      if(finger===e.pointerId){
+        pad=0;finger=null;ui.stick.classList.remove('dragging');
+        ui.dot.style.transform='';ui.stick.style.left=ui.stick.style.top='';
+      }
     });
   }
   async function init(){
@@ -93,9 +110,7 @@ export function openPatrol({pane,api,id,name,engine,exit}){
         if(closed){loaded.release();return;}
         actor=loaded;
       }else{
-        const src=await api.getPortrait(id);
-        if(!src)throw Error('找不到当前桌宠的形象');
-        portrait=new Image();portrait.src=src;await portrait.decode();
+        portrait=await spirit(api,id);
       }
       if(closed)return;
       mount();spawn();
@@ -109,13 +124,20 @@ export function openPatrol({pane,api,id,name,engine,exit}){
     stage='field';tape=[];edits=0;stored=false;working=false;
     resetInput();art.reset();art.size(s);
     lastGear=last=lastHint='';focus=0;inspect=s.p.kit[0];materials=[];resultStats=null;
-    cutscene=freeze=0;ui.toast.hidden=true;
+    cutscene=freeze=0;lastStop=-60;ui.toast.hidden=true;
     resume();paint(0);
   }
   function paint(dt){
-    art.paint(s,dt,quiet,shake);
+    art.paint(s,dt,quiet,shake,Math.min(1,bank/clock),cutscene);
     const p=s.p,h=s.hero,zone=P.zones[p.area],hp=Math.ceil(h.hp),life=s.stats.life;
     const boss=s.enemies.at(-1);
+    const danger=s.enemies.reduce((best,a)=>a.hp&&a.wind&&(!best||a.wind<best.wind)&&P.danger(a,h.x,h.y)?a:best,null);
+    const perfect=danger&&danger.wind<=P.parryWindow;
+    const cold=h.evadeCd>0;
+    put(ui.cool,cold?(Math.ceil(h.evadeCd/6)/10).toFixed(1):'闪身');
+    ui.evade.disabled=cold||!!s.end;
+    ui.evade.classList.toggle('ptReady',!!danger&&!cold);
+    ui.evade.style.setProperty('--charge',Math.round(100*(1-h.evadeCd/P.evadeCooldown))+'%');
     const stamp=p.kit.map(id=>id+'-'+P.find(p,id).plus).join(',')+'-'+p.bag.length;
     if(lastGear!==stamp){
       lastGear=stamp;
@@ -134,14 +156,17 @@ export function openPatrol({pane,api,id,name,engine,exit}){
     ui.boss.hidden=!boss.hp||Math.abs(h.x-boss.x)>153;
     if(!ui.boss.hidden){
       put(ui.bossName,zone.boss+'　'+(P.shielded(s,boss)?'剩余守卫 '+P.left(s):'弱'+P.types[zone.weak]+'　'+trim(boss.hp)+' / '+trim(boss.life)));
+      ui.boss.classList.toggle('enraged',boss.enraged);
       ui.bossHP.style.transform='scaleX('+(boss.hp/boss.life)+')';
     }
     if(performance.now()>toastUntil)ui.toast.hidden=true;
-    const hint=!h.started?(matchMedia('(pointer:coarse)').matches?'拖动屏幕走位 · 靠近自动攻击':'拖动或 WASD 走位 · 靠近自动攻击'):
-      h.charge>=100?'松开方向，释放回潮':P.cleared(p,p.area)?'右上角海图 · 选择下一站':
-      P.left(s)&&h.x>505?'← 回头清除剩余守卫':P.left(s)?'清除守卫 '+(zone.foes.length-P.left(s))+' / '+zone.foes.length+'　·　弱'+P.types[zone.weak]:'击败 '+zone.boss+'　→';
+    const bossGoal=Math.abs(boss.x-h.x)<50?'击败 '+zone.boss:boss.x<h.x?'← 击败 '+zone.boss:'击败 '+zone.boss+' →';
+    const hint=!h.started?(matchMedia('(pointer:coarse)').matches?'拖动走位 · 靠近自动攻击':'WASD 走位 · 自动攻击 · Shift 闪身'):
+      danger&&!cold?(perfect?'现在闪身反击！':'离开红区，或等白边合拢闪身'):
+      h.charge>=100&&h.walking?'松开方向，释放回潮':P.cleared(p,p.area)?'右上角海图 · 选择下一站':
+      P.left(s)&&h.x>505?'← 回头清除剩余守卫':P.left(s)?'清除守卫 '+(zone.foes.length-P.left(s))+' / '+zone.foes.length+'　·　弱'+P.types[zone.weak]:bossGoal;
     if(hint!==lastHint){put(ui.hint,hint);lastHint=hint;}
-    ui.hint.classList.toggle('charged',h.charge>=100);
+    ui.hint.classList.toggle('charged',h.charge>=100||!!perfect);
   }
   function event(e){
     art.event(e,quiet);
@@ -150,11 +175,23 @@ export function openPatrol({pane,api,id,name,engine,exit}){
       say('获得 '+G.grades[w.q]+' · '+P.types[w.element]+'系'+P.arms[w.k].name+' +'+w.plus,2100);
       mechanical('rise');
     }else if(e.kind==='full')say('武器库已满，本次掉落转为晶砂');
+    else if(e.kind==='phase')say('半血 · '+e.move,1300);
+    else if(e.kind==='unlock')say('守卫已清除，首领护盾解除',1500);
     else if(e.kind==='warn')mechanical('warn');
+    else if(e.kind==='evade')mechanical('evade');
+    else if(e.kind==='counter'){if(!quiet)freeze=Math.max(freeze,.072);mechanical('rise');}
     else if(e.kind==='break'){if(!quiet)freeze=Math.max(freeze,e.boss?.10:.044);mechanical(e.boss?'crash':'shatter');}
     else if(e.kind==='hurt'){if(!quiet)freeze=Math.max(freeze,.045);mechanical('cleave');}
     else if(e.kind==='recall')mechanical('evade');
-    else if(e.kind==='hit'&&s.tick!==last){mechanical(e.crit?'cleave':'cut');last=s.tick;}
+    else if(e.kind==='hit'){
+      if(!quiet&&(e.k===2||e.crit)&&s.tick-lastStop>=18){
+        freeze=Math.max(freeze,e.k===2?.041:.024);lastStop=s.tick;
+      }
+      if(s.tick!==last){
+        mechanical(e.counter?'cleave':['cut','pierce','slam','pluck','spark','spin'][e.k]||'cut');
+        last=s.tick;
+      }
+    }
   }
   const axis=(a,c)=>Number(held.has(a)||held.has(c));
   function frameStep(t){
@@ -165,17 +202,19 @@ export function openPatrol({pane,api,id,name,engine,exit}){
       bank+=Math.max(0,dt-freeze);freeze=Math.max(0,freeze-dt);
       while(bank>=clock){
         bank-=clock;
-        if(!s.hero.started&&!input&&!s.p.until[s.p.area].some(v=>v>s.p.clock))continue;
-        if(tape.length&&tape[tape.length-2]===input)tape[tape.length-1]++;
-        else tape.push(input,1);
-        P.step(s,input);
+        if(!s.hero.started&&!input&&!dash&&!s.p.until[s.p.area].some(v=>v>s.p.clock))continue;
+        const op=input+(dash?P.evadeCode:0);
+        dash=false;
+        if(op===input&&tape.length&&tape[tape.length-2]===input)tape[tape.length-1]++;
+        else tape.push(op,1);
+        P.step(s,op);
         for(const e of s.events)event(e);
         s.events.length=0;
         if(s.end||s.tick===P.limit||freeze>0){bank=0;break;}
       }
     }else cutscene+=dt;
     paint(dt);
-    if(s.end&&cutscene>.59){bankResult();return;}
+    if(s.end&&cutscene>1.40){bankResult();return;}
     if(!s.end){
       if(s.tick>=P.limit||edits>=500){checkpoint();return;}
       if(s.hero.x<=9&&s.p.area>0&&input===9||s.hero.x>=P.width-9&&P.cleared(s.p,s.p.area)&&input===1){
@@ -228,6 +267,7 @@ export function openPatrol({pane,api,id,name,engine,exit}){
   }
   function back(){
     if(working)return;
+    if(mode==='practice'){show('bag');return;}
     if(stage==='load'||stage==='fault'){leave();return;}
     if(s.end&&!stored){bankResult();return;}
     if(mode==='forge'||mode==='recycle'||mode==='forged'){materials=[];show('bag');return;}
@@ -258,7 +298,7 @@ export function openPatrol({pane,api,id,name,engine,exit}){
     return head(safe(name)+' · 巡潮记录','远征穿戴与培养已生效。敌人增加通用攻击，三种潮晶分别增加生命上限、每秒恢复和移速。')+
       '<div class="ptNumbers">'+lines.map(([l,n])=>'<span>'+l+' <b>'+n+'</b></span>').join('')+'</div>'+
       '<h3>巡潮永久加成</h3><p>'+p.boost.map((x,i)=>P.attributes[i]+' +'+(i===2?x*.25:trim(x))+(i===3?'%':'')).join('　')+'</p>'+
-      '<h3>本次武器伤害 · 含溢出</h3>'+p.bag.filter(w=>p.kit.includes(w.id)||s.totals[w.id]).map(w=>{
+      '<h3>本次武器伤害 · 含溢出</h3><p>闪身反击 '+s.counters+' 次 · '+trim(s.counterDamage)+' 伤害</p>'+p.bag.filter(w=>p.kit.includes(w.id)||s.totals[w.id]).map(w=>{
         const n=s.totals[w.id]||0;
         return '<div class="ptShare"><span>'+label(w)+'</span><i><i style="width:'+n/(total||1)*100+'%;background:'+P.colors[w.element]+'"></i></i><b>'+trim(n)+'</b></div>';
       }).join('')+'<p>元素命中弱点造成 1.5 倍伤害。回潮与反伤单独结算。未受伤一段时间后加速恢复。</p>'+b('resume','返回巡潮','','ptPrimary');
@@ -269,14 +309,14 @@ export function openPatrol({pane,api,id,name,engine,exit}){
     const g=s.stats;
     const mods=w.mods.map(m=>'<li>'+P.mods[m[0]][0]+'　'+P.mods[m[0]][1]+' <b>+'+P.strength(w,m)+'%</b></li>').join('');
     return head('武器库　<small>'+p.bag.length+' / '+P.maxBag+'　·　'+(pack.dust+s.dust)+' 晶砂</small>')+
-      '<div class="ptBagGrid"><section><h3>出战 · 全部自动攻击</h3><div class="ptRack">'+p.kit.map((id,i)=>card('select',P.find(p,id),i===focus,'<small>'+(i+1)+'</small>')).join('')+
+      '<div class="ptBagGrid"><section><h3>出战 · 首槽主手</h3><div class="ptRack">'+p.kit.map((id,i)=>card('select',P.find(p,id),i===focus,'<small>'+(i===0?'主':i+1)+'</small>')).join('')+
       '</div><h3>备用 · 选择一把换入第 '+(focus+1)+' 槽</h3><div class="ptRack ptReserve">'+(spare.map(a=>card('select',a,w.id===a.id)).join('')||'<p>击败敌人会掉落武器。</p>')+'</div>'+
       b('supply','兑换一件 +0 武器 · '+G.supplyCost+' 晶砂','','ptSlim',pack.dust+s.dust<G.supplyCost||p.bag.length>=P.maxBag)+
       '</section><section class="ptDesc"><h3 style="color:'+P.gems[w.q]+'">'+G.grades[w.q]+'　'+label(w)+'</h3>'+
       '<p>'+arm.info+'　·　'+trim(P.damage(g,w))+' 伤害　/　'+num(P.cooldown(g,w)/60,2)+' 秒</p><ul>'+mods+'</ul>'+
       '<p>'+(w.plus>=3?'已觉醒':'强化 +3')+' · '+arm.evo+'</p><div class="ptRow">'+
-      (equipped?'':b('equip','换入第 '+(focus+1)+' 槽','','ptPrimary'))+b('forge','强化 '+Math.min(3,P.eligible(p,w).length)+'/3')+
-      (equipped?'':b('recycle','分解'))+'</div></section></div>'+b('resume','返回巡潮','','ptSlim');
+      (equipped?(pos?b('lead','设为主手','','ptPrimary'):''):b('equip','换入第 '+(focus+1)+' 槽','','ptPrimary'))+b('forge','强化 '+Math.min(3,P.eligible(p,w).length)+'/3')+
+      (equipped?'':b('recycle','分解'))+'</div></section></div><div class="ptRow">'+b('practice','六武器试招')+b('resume','返回巡潮','','ptPrimary')+'</div>';
   }
   function forgeView(p,w){
     const list=P.eligible(p,w).sort(P.spareOrder);
@@ -293,6 +333,7 @@ export function openPatrol({pane,api,id,name,engine,exit}){
     return head(title)+
       (r.first&&p.cycle===1?'<h3 class="ptUnlock">解锁第 '+p.kit.length+' 武器槽　'+label(P.find(p,p.kit.at(-1)))+'</h3>':'')+
       '<p>'+z.name+'　·　'+num(r.time)+' 秒　·　晶砂 +'+r.dust+'</p><p>'+(earned.join('　')||'本次没有属性掉落')+'</p>'+
+      (s.counters?'<p>闪身反击 '+s.counters+' 次，造成 '+trim(s.counterDamage)+' 伤害。</p>':'')+
       '<p>已存档。'+(r.won?(n===-1?'本潮所有航路已通。':'武器与属性可带往下一站。'):'已收取的奖励全部保留。可去旧岛采集和强化。')+'</p>'+
       '<div class="ptRow">'+b('map','航路图')+b('stats','伤害统计')+b('camp','回岛配装')+'</div>'+
       (r.won&&n>=0?b('travel','前往 '+P.zones[n].name,n,'ptPrimary'):r.won&&p.cycle<P.maxCycle?b('travel','进入下一潮 · 保留养成',5,'ptPrimary'):b('travel','重新出发',p.area,'ptPrimary'))+
@@ -300,7 +341,8 @@ export function openPatrol({pane,api,id,name,engine,exit}){
   }
   function pauseView(){
     return head('巡潮行 · 已暂停')+
-      '<p>拖动任意空地，或用 WASD / 方向键走位。所有武器独立索敌，红色预警出现时离开攻击范围。移动蓄满后松开方向，触发回潮并短暂无敌。</p>'+
+      '<p>拖动空地或用 WASD / 方向键走位。武器独立索敌，同时攻击。第一个槽位决定主动作。移动蓄满后松开方向，触发回潮并短暂无敌。</p>'+
+      '<p>按 Shift、J 或点闪身，沿移动方向突进，原地则后撤。红区亮起白边的最后一刻闪身可反击，缩短冷却并积累回潮。首领半血后会变招。</p>'+
       '<p>头顶标记为永久增益。再生旗帜显示剩余秒数，原地刷新。每次换岛、击败首领、战败或保存离开时结算。强化、分解和兑换会回到本岛起点。</p>'+
       '<label>震动幅度<input aria-label="震动幅度" type="range" min="0" max="100" value="'+Math.round(100*shake)+'"></label>'+
       '<label><input type="checkbox" '+(quiet?'checked':'')+'> 减少闪光和镜头动效</label><div class="ptRow">'+b('stats','属性与伤害')+b('map','航路图')+b('bag','武器库')+'</div>'+
@@ -308,12 +350,18 @@ export function openPatrol({pane,api,id,name,engine,exit}){
   }
   function show(target,message=''){
     if(!ui||working||closed)return;
+    practice?.close();practice=null;
     if(s.end&&stage!=='result'){bankResult();return;}
     resetInput();cancelAnimationFrame(frame);
     for(const child of ui.shade.parentElement.children)if(child!==ui.shade)child.inert=true;
     mode=target;ui.shade.hidden=false;
     const p=s.p;
     ui.panel.dataset.tab=target;
+    if(target==='practice'){
+      const w=P.find(p,inspect)||P.find(p,p.kit[0]);
+      practice=practiceRoom(ui.panel,actor,portrait,s.build,w,quiet);
+      return;
+    }
     let html;
     if(target==='map')html=mapView(p);
     if(target==='stats')html=statsView(p);
@@ -372,7 +420,9 @@ export function openPatrol({pane,api,id,name,engine,exit}){
         if(p.kit.includes(n))focus=p.kit.indexOf(n);
         inspect=n;show('bag');$('.ptReserve').scrollTop=old;break;
       }
+      case 'lead':focus=0;equip();break;
       case 'equip':equip();break;
+      case 'practice':show('practice');break;
       case 'camp':spawn();show('bag');break;
       case 'forge':materials=[];show('forge');break;
       case 'fill':materials=materials.length?[]:P.eligible(p,P.find(p,inspect)).sort(P.spareOrder).slice(0,G.materials).map(x=>x.id);show('forge');break;
@@ -388,6 +438,7 @@ export function openPatrol({pane,api,id,name,engine,exit}){
     }
   });
   on(pane,'input',e=>{
+    if(mode==='practice')return;
     if(e.target.type==='checkbox')quiet=e.target.checked;
     if(e.target.type==='range')shake=+e.target.value/100;
     prefer();
@@ -395,17 +446,18 @@ export function openPatrol({pane,api,id,name,engine,exit}){
   on(window,'keydown',e=>{
     if(working||closed||stage!=='field'||e.altKey||e.metaKey||e.ctrlKey||e.isComposing)return;
     const k=e.key.toLowerCase();
-    if(mode||!keys.includes(k)&&!['p','m','b',' '].includes(k))return;
+    if(mode||!keys.includes(k)&&!['p','m','b',' ','shift','j'].includes(k))return;
     e.preventDefault();e.stopImmediatePropagation();
     if(e.repeat)return;
-    if(keys.includes(k))held.add(k);
+    if(k==='shift'||k==='j'){if(!s.hero.evadeCd)dash=true;}
+    else if(keys.includes(k))held.add(k);
     else show(k==='m'?'map':k==='b'?'bag':'pause');
   },true);
   on(window,'keyup',e=>held.delete(e.key.toLowerCase()),true);
   function pause(){if(stage==='field'&&!working&&!mode)show('pause');}
   on(window,'blur',pause);
   on(document,'visibilitychange',()=>{if(document.hidden){pause();if(mode==='pause')checkpoint();}});
-  on(window,'resize',()=>{if(ui&&art&&stage!=='fault'){resetInput();art.size(s);paint(0);}});
+  on(window,'resize',()=>{if(ui&&art&&stage!=='fault'){resetInput();art.size(s);paint(0);practice?.resize();}});
   init();
   return {back,dispose};
 }
