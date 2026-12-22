@@ -165,7 +165,12 @@ export function renderer(canvas,labels,mini,actor,portrait){
   const practice=!mini;
   const c=canvas.getContext('2d',{alpha:false}),txt=labels.getContext('2d'),map=mini?.getContext('2d');
   const scenery=document.createElement('canvas'),bg=scenery.getContext('2d',{alpha:false});
-  const fx=[];let W=0,H=0,land,zone,cam=0,cssW,cssH,zoom,ay,ah,trauma=0,etime=0;
+  const fx=[];let W=0,H=0,land,zone,room,cam=0,cssW,cssH,zoom,ay,ah,trauma=0,etime=0;
+  function camera(x){
+    if(W<P.width)return clamp(x-W*.46,-36,P.width+36-W);
+    const mid=(P.width-W)/2;
+    return mid+Math.max(0,36+mid)*(sat((x-P.width+72)/60)-sat((72-x)/60));
+  }
   function size(s){
     cssW=canvas.clientWidth;cssH=canvas.clientHeight;
     const dpr=Math.min(2,devicePixelRatio||1);
@@ -174,17 +179,18 @@ export function renderer(canvas,labels,mini,actor,portrait){
     const scale=small?Math.min(cssH/212,Math.max(1.82,ideal/dpr))*dpr:ideal;
     const w=practice?234:clamp(R(cssW*dpr/scale),192,735),h=practice?158:clamp(R(cssH*dpr/scale),202,614);
     const density=practice?3:Math.min(3,Math.max(2,Math.round(scale)));
-    if(w!==W||h!==H||zone!==s.p.area||canvas.width!==w*density){
+    if(w!==W||h!==H||zone!==s.p.area||room!==s.room||canvas.width!==w*density){
       W=scenery.width=w;H=scenery.height=h;
       canvas.width=w*density;canvas.height=h*density;
       c.setTransform(density,0,0,density,0,0);bg.imageSmoothingEnabled=false;zone=s.p.area;
-      land=landscape(w,h,zone);c.imageSmoothingEnabled=false;ay=land.top+8;ah=land.bot-ay-6;
+      room=s.room;land=landscape(w,h,zone,room);c.imageSmoothingEnabled=false;ay=land.top+8;ah=land.bot-ay-6;
     }
     labels.width=R(cssW*dpr);labels.height=R(cssH*dpr);zoom=labels.width/W;
     txt.setTransform(zoom,0,0,labels.height/H,0,0);
-    cam=clamp(s.hero.x-W*.40,0,P.width-W);
+    cam=camera(s.hero.x);
   }
   function event(e,quiet){
+    if(e.kind==='room'){fx.length=0;trauma=0;return;}
     if(!quiet){
       const power=e.kind==='break'?(e.boss?1:.50):e.kind==='hurt'?.67:
         e.kind==='counter'?.82:e.kind==='recall'?.58:e.kind==='hit'?(e.k===2?.52:e.crit?.32:.14):0;
@@ -196,7 +202,7 @@ export function renderer(canvas,labels,mini,actor,portrait){
       const same=fx.find(v=>v.kind==='hit'&&v.i===e.i&&v.tick===e.tick);
       if(same){same.n+=e.n;same.count++;same.crit||=e.crit;same.weak||=e.weak;return;}
     }
-    const span={break:1,hit:.50,hurt:.65,interrupt:.7,counter:.56,recall:.38,evade:.19,
+    const span={break:1,hit:.50,hurt:.65,counter:.56,recall:.38,evade:.19,
       slip:.45,phase:.48,spawn:.32,strike:.28}[e.kind]||.4;
     fx.push({...e,t:0,span,count:1});
     if(fx.length>72)fx.shift();
@@ -209,7 +215,8 @@ export function renderer(canvas,labels,mini,actor,portrait){
   function paint(s,dt,quiet,shake,sub=0,ending=0){
     etime+=dt;trauma=Math.max(0,trauma-dt*3.9);
     const h=s.hero,t=etime,amp=quiet?0:trauma**2*shake*4;
-    const goal=clamp(h.x-W*.4,0,P.width-W);
+    if(s.room!==room)size(s);
+    const goal=camera(h.x);
     cam+=(goal-cam)*(quiet?1:1-Math.exp(-dt*11));
     const off=R(cam+amp*sin(t*106)),sx=x=>R(x-off),v=R(amp*sin(t*128));
     const x=sx(h.x),y=R(sy(h.y)),u=practice?60:R(Math.min(62,H*.193,W*.249));
@@ -222,20 +229,40 @@ export function renderer(canvas,labels,mini,actor,portrait){
     for(let i=active.length-1;i>=0;i--)if(active[i].main){main=active[i];break;}
     const face=main?main.facing:h.face;
     c.save();c.translate(0,v);txt.clearRect(0,0,W,H);
-    land.paint(bg,off,quiet?0:t,quiet);
+    land.paint(bg,clamp(off+36,0,Math.max(0,P.width+72-W)),quiet?0:t,quiet);
     c.drawImage(scenery,0,-v,W,H);
     if(!practice){
-      portal(c,sx(21),sy(50),land.p,t,s.p.area>0);portal(c,sx(716),sy(50),land.p,t,P.cleared(s.p,zone));
+      for(const door of P.doors(s)){
+        const {dx,dy,to,locked,arrow}=door;
+        const gx=sx(door.x-dx*9),gy=sy(door.y)+dy*4;
+        if(gx<0||gx>=W)continue;
+        const tint=locked?'#ffc497':to===6?gold:to>2?foam:white;
+        if(dy===1){
+          for(let j=0;j<5;j++){
+            block(c,gx-18,gy-7+j*3,37,3,ink);
+            block(c,gx-17,gy-7+j*3,35,2,land.p[10]);
+          }
+          for(const side of [-1,1]){
+            block(c,gx+side*17-2,gy-8,5,14,land.p[4]);
+            block(c,gx+side*17-2,gy-9,5,3,tint);
+          }
+        }else portal(c,gx,gy,land.p,quiet?0:t,!locked);
+        const label=P.floor(s)[to].name;
+        const covered=Math.abs(x-gx)<u*.55&&y>=gy-19&&y-u<gy;
+        const ly=covered&&dy!==1?gy+15:gy+(dy===1?17:-13),lx=clamp(gx,20,W-20);
+        block(c,lx-19,ly-8,38,12,'#142335ed');
+        textAt((locked?'锁 ':arrow+' ')+label,lx,ly+1,tint,7.5);
+      }
     }
-    const list=s.enemies.filter(a=>a.hp&&sx(a.x)>-55&&sx(a.x)<W+55);
-    for(const a of s.enemies)if(!practice&&!a.hp&&sx(a.home)>-20&&sx(a.home)<W+20){
+    const list=s.local.filter(a=>a.hp&&sx(a.x)>-55&&sx(a.x)<W+55);
+    for(const a of s.local)if(!practice&&!a.hp&&sx(a.home)>-20&&sx(a.home)<W+20){
       const ax=sx(a.home),by=sy(a.homeY);
       block(c,ax-1,by-14,2,14,ink);block(c,ax,by-14,10,6,a.shell?'#2c716e':'#87434a');
       const covered=(Math.abs(ax-x)<u*.55&&by>y-u&&by<y+23)||
         list.some(m=>Math.abs(ax-sx(m.x))<(m.boss?52:28)&&by>sy(m.y)-baseHeight(m)&&by<sy(m.y)+23);
       if(!covered)textAt(Math.ceil((s.p.until[zone][a.i]-s.p.clock)/60)+'s',ax,by-17,white,7);
     }
-    for(const a of s.enemies)if(a.hp&&a.wind&&!s.end)tell(c,a,sx,sy,unit,quiet);
+
     function perch(i){
       const side=(i%2?-1:1)*face,j=Math.floor(i/2);
       return [x+side*(u*.39+7*j),y-u*.31-j*12+R(sin(t*3+i)*1.5),side*(.36+.12*j)];
@@ -284,9 +311,9 @@ export function renderer(canvas,labels,mini,actor,portrait){
         }else if(portrait)hand=portrait(c,x,y,u,h,main,t,sat(ending/.9),sub).rightHand;
         c.restore();
         // A short invulnerability cue remains readable with motion reduced.
-        if(h.inv>0&&!s.end){
+        if(h.dash>0&&!s.end){
           const col=h.hurt?'#ffbc9a':foam;
-          c.save();c.globalAlpha=.45+.4*sat(h.inv/12);
+          c.save();c.globalAlpha=.45+.4*sat(h.dash/12);
           arc(c,x,y-u*.37,u*.44,col,.14,1.19,1.7);
           arc(c,x,y-u*.37,u*.44,col,PI-1.19,PI-.14,1.7);c.restore();
         }
@@ -303,6 +330,10 @@ export function renderer(canvas,labels,mini,actor,portrait){
       }
     }
     for(const m of active)if(m.main)weapon(m);
+    if(!s.end){
+      const locks=s.local.filter(P.danger).sort((a,b)=>a.wind-b.wind);
+      for(const a of locks)tell(c,a,sx,sy,a===locks[0]);
+    }
     // Keep the reward, HP and damage on different rows near a crowded point.
     const boxes=[];
     function space(x,y,wide,high){
@@ -353,9 +384,9 @@ export function renderer(canvas,labels,mini,actor,portrait){
         const [dx,dy]=space(X-9,Y-33-k*19,25,5);
         textAt('+'+P.gainText(e.attr,e.gain)+P.attributes[e.attr],dx,dy,'#ebff9a',9);
       }
-      if(e.kind==='interrupt'||e.kind==='counter'||e.kind==='slip'){
+      if(e.kind==='counter'||e.kind==='slip'){
         const [dx,dy]=space(X,Y-54-10*k,22,6);
-        textAt(e.kind==='counter'?'闪身反击':e.kind==='slip'?'闪避':'打断',dx,dy,foam,10);
+        textAt(e.kind==='counter'?'闪身反击':'闪避',dx,dy,foam,10);
       }
       effect(c,e,k,X,Y,sx,sy,unit,quiet);
       c.globalAlpha=txt.globalAlpha=1;
@@ -366,13 +397,29 @@ export function renderer(canvas,labels,mini,actor,portrait){
   return {paint,size,event,reset(){fx.length=0;trauma=etime=0;}};
 }
 function drawMap(s,c,w,h,cam,span){
-  c.clearRect(0,0,w,h);const u=(w-10)/P.width,v=(h-10)/P.depth;
-  block(c,4,4,w-8,h-8,'#22435a');block(c,4,5,w-8,3,'#367f80');
-  block(c,4,h-8,w-8,3,'#397f80');
-  c.strokeStyle='#ffda88';c.lineWidth=1.5;c.strokeRect(4+R(cam*u),3,R(span*u),h-6);
-  for(const a of s.enemies)if(a.hp){
+  // Local radar on the left and the island's connected rooms on the right.
+  c.clearRect(0,0,w,h);
+  const mid=R(w*.52),u=(mid-10)/P.width,v=(h-10)/P.depth;
+  block(c,3,4,mid-6,h-8,'#22435a');
+  c.strokeStyle='#7dabb6';c.lineWidth=1;
+  c.strokeRect(4+R(clamp(cam,0,P.width)*u),3,R((clamp(cam+span,0,P.width)-clamp(cam,0,P.width))*u),h-6);
+  for(const d of P.doors(s))block(c,3+d.x*u,3+d.y*v,5,5,d.locked?'#ef997e':foam);
+  for(const a of s.local)if(a.hp){
     const r=a.boss?4:2;block(c,5+a.x*u-r,5+a.y*v-r,r*2,r*2,a.boss?gold:a.shell?'#7dffbf':'#ff7968');
   }
   const x=5+s.hero.x*u,y=5+s.hero.y*v;
   oval(c,x,y,4,4,ink);oval(c,x,y,3,3,white);
+  const rooms=P.floor(s);
+  const dx=(w-mid-22)/Math.max(...rooms.map(r=>r.x)),dy=(h-12)/Math.max(...rooms.map(r=>r.y));
+  const X=r=>mid+13+r.x*dx,Y=r=>6+r.y*dy;
+  for(const r of rooms)for(const d of r.exits)if(d.to>r.id){
+    const b=rooms[d.to];line(c,X(r),Y(r),X(b),Y(b),'#7694a3',2);
+  }
+  for(const r of rooms){
+    const here=s.room===r.id,side=r.id>2,n=here?4:3;
+    const tint=here?white:r.id===6?gold:side?foam:P.remaining(s,r.id)?'#fa8e7d':'#7394a9';
+    block(c,X(r)-n-1,Y(r)-n-1,n*2+3,n*2+3,ink);
+    block(c,X(r)-n,Y(r)-n,n*2+1,n*2+1,tint);
+    if(here)block(c,X(r)-1,Y(r)-1,3,3,ink);
+  }
 }

@@ -164,10 +164,61 @@ function shore(c,w,top,bot,p,r){
   }
   for(let x=4;x<w;x+=48+r(42))stone(c,x,bot-1,4+r(9),p);
 }
-export function landscape(w,h,area){
-  const p=palettes[area],r=random(7471+area*364);
-  const top=R(h*(w<h?.397:.374)),bot=R(h*(w<h?.682:.735)),horizon=top-20;
-  const night=area>2,sky=make(w,h),far=make(w+156,h),near=make(w+344,h),trees=make(w+540,h),ground=make(Math.max(w,P.width)+24,h);
+// Paint landmarks into the stationary shore once per room, below combat sprites.
+function landmark(g,w,top,bot,p,r,room){
+  if(!room)return;
+  const mid=R(w/2);
+  if([1,4,5].includes(room)){
+    // The bridge crosses the whole field. In port the boards are only on the quays.
+    const y1=room===5?bot-20:top+3,y2=room===4?top+21:bot-1;
+    for(let y=y1;y<y2;y+=6)for(let x=-R(r(27));x<w;x+=33){
+      const length=32;
+      block(g,x,y,length,5,blend(p[10],p[8],.38+r(.25)));
+      block(g,x,y,length,1,p[8]);block(g,x+1,y+2,1,1,p[10]);
+      block(g,x+4+r(7),y+3,7+r(10),1,blend(p[10],p[8],.31));
+    }
+    for(let x=13;x<w;x+=43){
+      block(g,x-3,y1-11,6,15,p[4]);block(g,x-2,y1-9,2,12,p[3]);block(g,x-4,y1-12,8,3,p[9]);
+      block(g,x-4,y1-7,8,2,p[10]);
+      if(x+43<w)for(let j=0;j<43;j++)block(g,x+j,y1-7+sin(j/43*Math.PI)*4,1,2,p[4]);
+    }
+    if(room===4||room===5)for(const x of [mid-116,mid+100]){
+      const mast=room===4?43:56;
+      block(g,x,top-mast,3,mast,p[4]);
+      for(let y=4;y<mast-7;y++){
+        const n=R((y-3)*.61);
+        block(g,x+4,top-mast+y,n,1,y%13===0?p[10]:p[9]);
+        block(g,x-n*.6,top-mast+y,n*.6,1,p[3]);
+      }
+      block(g,x+2,top-mast,10,4,'#ed6042');
+    }
+  }else if(room===3){
+    for(let j=0;j<22;j++){
+      const x=R(r(w)),h=R(8+r(27)),tilt=r()-.5;
+      const hue=j%3?'#69dbce':'#85c2ef';
+      for(let y=0;y<h;y++){
+        const u=x+tilt*y,n=Math.max(1,Math.min(5,(h-y)*.58));
+        block(g,u-n,top-y,n*2,1,blend(p[3],hue,.32));
+        block(g,u-n,top-y,n,1,hue);block(g,u-n,top-y,1,1,'#ccfff6');
+      }
+    }
+  }else{
+    for(const sign of [-1,1])for(let j=0;j<3;j++){
+      const x=mid+sign*(62+j*48),h=(room===6?50:32)-j*7;
+      block(g,x-7,top-h,15,h,p[4]);block(g,x-5,top-h,8,h,p[3]);block(g,x-5,top-h,2,h,p[2]);
+      for(const y of [top-6,top-h,top-h+5]){
+        block(g,x-9,y,19,4,p[4]);block(g,x-8,y,17,1,p[9]);
+      }
+      block(g,x-4,top-h+9,9,h-16,room===6?'#aa3841':p[5]);
+      oval(g,x,top-h+15,2,3,p[13]);oval(g,x,top-h-4,4,5,'#ef753b');oval(g,x,top-h-3,2,3,p[13]);
+    }
+  }
+}
+export function landscape(w,h,area,room=0){
+  const accent=[0,2,1,4,1,3,3][room],mix=[0,.13,.16,.44,.26,.21,.35][room];
+  const p=palettes[area].map((col,i)=>blend(col,palettes[accent][i],mix)),r=random(7471+area*364+room*953);
+  const top=R(h*(w<h?.358:.374)),bot=R(h*(w<h?.682:.735)),horizon=top-20;
+  const night=area>2,sky=make(w,h),far=make(w+156,h),near=make(w+344,h),trees=make(w+540,h),ground=make(Math.max(w,P.width+72)+24,h);
   const sunX=R(w*(area%2?.27:.62)),sunY=R(top*.57);
   ramp(sky,w,0,top,p[0],p[1],29);
   if(night)for(let j=0;j<w/2;j++)block(sky,r(w),r(horizon),1,1,r()>.7?p[13]:p[2]);
@@ -200,6 +251,7 @@ export function landscape(w,h,area){
   for(let x=R(w*.21);x<w+360;x+=226+r(100))tower(near,x,quay-11,R(Math.min(top*.50,72)),p,r,night||area===1);
   grove(trees,w+540,top+2,p,r,area);
   shore(ground,ground.canvas.width,top,bot,p,r);
+  landmark(ground,Math.max(P.width+72,w),top,bot,p,r,room);
   ramp(sky,w,bot,h-bot,p[11],p[12],24);
   const mirror=make(w,h);
   const motes=Array.from({length:Math.ceil(w*.19)},()=>[r(w),r(1),r(1),r(6.28)]);

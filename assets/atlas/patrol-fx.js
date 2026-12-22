@@ -86,20 +86,25 @@ export function swing(c,m,frame,blade){
   c.restore();
 }
 
-export function tell(c,a,sx,sy,unit,quiet){
+// An individual wind-up marker on each attacker, one timing ring on the target.
+export function tell(c,a,sx,sy,first){
   const q=sat(1-a.wind/a.total),hot=a.wind<=P.parryWindow;
-  const stroke=hot?'#fff8c5':'#ffb990';
-  c.save();c.translate(sx(a.x),sy(a.y));c.scale(1,unit/1.34);
-  for(const b of a.areas){
-    const u=b.angle-b.half,v=b.angle+b.half;
-    c.beginPath();if(b.half<PI)c.moveTo(0,0);c.arc(0,0,b.r,u,v);c.closePath();
-    c.fillStyle=hot?'#e72535b0':'#cb1e356e';c.fill();
-    c.strokeStyle='#8a1d2b';c.lineWidth=1.8;c.stroke();
-    c.beginPath();c.arc(0,0,b.r*(.1+.9*q),u,v);
-    c.strokeStyle=stroke;c.lineWidth=hot?2.4:1.35;c.stroke();
-    for(let i=1;i<4;i++){
-      const t=u+(v-u)*i/4;
-      trail(c,(b.r-4)*cos(t),(b.r-4)*sin(t),b.r*cos(t),b.r*sin(t),stroke,1.5);
+  const tint=hot?white:'#ff6449',x=sx(a.tx),y=sy(a.ty),u=sx(a.x),v=sy(a.y);
+  c.save();
+  const size=hot?6:4;
+  for(const side of [-1,1]){
+    trail(c,u+side*size,v+4,u,v+8,'#651830',4);
+    trail(c,u+side*size,v+4,u,v+8,tint,2);
+  }
+  if(first){
+    const r=hot?15:15+12*(1-q);
+    for(const [color,line] of [['#591328',4],[tint,hot?2.6:1.8]]){
+      c.beginPath();c.ellipse(x,y+1,r,r*.43,0,-PI/2,-PI/2+2*PI*(hot?1:.14+.86*q));
+      c.strokeStyle=color;c.lineWidth=line;c.stroke();
+    }
+    for(const sign of [-1,1]){
+      const tip=x+sign*(r+2);
+      for(const dir of [-1,1])trail(c,tip,y+1,tip+sign*4,y+1+dir*3,tint,2);
     }
   }
   c.restore();
@@ -134,7 +139,7 @@ export function effect(c,e,k,X,Y,sx,sy,unit,quiet){
       if(q<1)flash(c,tx,ty,3-i*.7,tint);
     }
   }
-  if(quiet||k>.56||!['hit','hurt','break','interrupt'].includes(e.kind))return;
+  if(quiet||k>.56||!['hit','hurt','break'].includes(e.kind))return;
   const impact=1-k/.56;
   if(k<.27)flash(c,X,Y,(e.crit?13:e.count>1?10:7)*impact,tint);
   for(let j=0;j<(e.kind==='break'?13:6);j++){

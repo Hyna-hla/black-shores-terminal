@@ -24,7 +24,7 @@ export function openPatrol({pane,api,id,name,engine,exit}){
   const $=q=>pane.querySelector(q),held=new Set();
   let actor,portrait,art,s,pack,at,tape,edits=0,t0=0,bank=0,freeze=0,frame=0,closed=false;
   let stage='load',mode='',finger,x0=0,y0=0,pad=0,focus=0,inspect=0,materials=[],dash=false;
-  let practice=null,lastStop=-60;
+  let practice=null,lastStop=-60,nextDoor=-1;
   let ui,stored=false,working=false,cutscene=0,toastUntil=0,last='',lastHint='',lastGear='',resultStats=null;
   let quiet=reduced.matches,shake=quiet?0:.58;
   try{const opt=JSON.parse(localStorage.getItem(key));if(opt){quiet=!!opt.quiet;shake=Math.min(1,Math.max(0,+opt.shake||0));}}catch{}
@@ -32,7 +32,7 @@ export function openPatrol({pane,api,id,name,engine,exit}){
   pane.dataset.screen='patrol';
   pane.innerHTML='<div class="arcMessage">正在靠岸…</div>';
   function resetInput(){
-    held.clear();pad=0;finger=null;dash=false;
+    held.clear();pad=0;finger=null;dash=false;nextDoor=-1;
     if(ui){ui.stick.classList.remove('dragging');ui.dot.style.transform='';ui.stick.style.left=ui.stick.style.top='';}
   }
   function dispose(){
@@ -131,9 +131,11 @@ export function openPatrol({pane,api,id,name,engine,exit}){
     art.paint(s,dt,quiet,shake,Math.min(1,bank/clock),cutscene);
     const p=s.p,h=s.hero,zone=P.zones[p.area],hp=Math.ceil(h.hp),life=s.stats.life;
     const boss=s.enemies.at(-1);
-    const danger=s.enemies.reduce((best,a)=>a.hp&&a.wind&&a.wind>=h.inv&&(!best||a.wind<best.wind)&&P.danger(a,h.x,h.y)?a:best,null);
+    const danger=s.local.reduce((best,a)=>P.danger(a)&&a.wind>=h.dash&&(!best||a.wind<best.wind)?a:best,null);
     const perfect=danger&&danger.wind<=P.parryWindow;
-    const loss=danger?P.incoming(s.stats,danger.power):0;
+    const loss=danger?s.local.reduce((n,a)=>n+(a.hp&&a.wind===danger.wind?P.incoming(s.stats,a.power):0),0):0;
+    const rooms=P.floor(s),room=rooms[s.room];
+    put(ui.where,zone.name+' · '+room.name);
     const lethal=loss>=hp&&hp>0;
     const cold=h.evadeCd>0;
     put(ui.cool,cold?(Math.ceil(h.evadeCd/6)/10).toFixed(1):'闪身');
@@ -144,7 +146,6 @@ export function openPatrol({pane,api,id,name,engine,exit}){
     if(lastGear!==stamp){
       lastGear=stamp;
       put(ui.hero,name+' · '+trim(s.stats.atk)+' 攻');
-      put(ui.where,zone.name+'  ⤢');
       let slots=p.kit.map((id,i)=>card('slot',P.find(p,id),false).replace('data-n="'+id+'"','data-n="'+i+'"')).join('');
       for(let j=p.kit.length;j<6;j++)slots+=b('locked','<svg viewBox="0 0 20 24"><path d="M5 10V7A5 5 0 0 1 15 7V10M3 10H17V21H3ZM10 14V17" stroke="currentColor" stroke-width="2" fill="none"/></svg>',j,'ptCard ptLocked').replace('<button','<button aria-label="未解锁的槽位 '+(j+1)+'"');
       ui.footer.innerHTML=slots+'<div class="ptBeat" aria-hidden="true"><i></i></div>';
@@ -155,7 +156,7 @@ export function openPatrol({pane,api,id,name,engine,exit}){
     put(ui.sub,trim(hp)+' / '+trim(life)+'　'+(h.charge>=100?'回潮就绪':'回潮 '+Math.floor(h.charge)+'%'));
     ui.life.style.transform='scaleX('+hp/life+')';ui.charge.style.transform='scaleX('+h.charge/100+')';
     ui.beat.style.transform='scaleX('+Math.max(0,1-s.cd/s.period)+')';
-    ui.boss.hidden=!boss.hp||Math.abs(h.x-boss.x)>153;
+    ui.boss.hidden=s.room!==6||!boss.hp;
     if(!ui.boss.hidden){
       put(ui.bossName,zone.boss+'　'+(P.shielded(s,boss)?'剩余守卫 '+P.left(s):'弱'+P.types[zone.weak]+'　'+trim(boss.hp)+' / '+trim(boss.life)));
       ui.boss.classList.toggle('enraged',boss.enraged);
@@ -163,23 +164,31 @@ export function openPatrol({pane,api,id,name,engine,exit}){
     }
     if(performance.now()>toastUntil)ui.toast.hidden=true;
     const bossGoal=Math.abs(boss.x-h.x)<50?'击败 '+zone.boss:boss.x<h.x?'← 击败 '+zone.boss:'击败 '+zone.boss+' →';
-    const hint=!h.started?(matchMedia('(pointer:coarse)').matches?'拖动走位 · 靠近自动攻击':'WASD 走位 · 自动攻击 · Shift 闪身'):
-      danger?(perfect&&!cold?'现在闪身！':cold?'离开红区':'白边合拢时闪身')+' · '+(lethal?'致命 ':'')+'−'+trim(loss):
-      h.charge>=100&&h.walking?'松开方向，释放回潮':P.cleared(p,p.area)?'右上角海图 · 选择下一站':
-      P.left(s)&&h.x>505?'← 回头清除剩余守卫':P.left(s)?'清除守卫 '+(zone.foes.length-P.left(s))+' / '+zone.foes.length+'　·　弱'+P.types[zone.weak]:bossGoal;
+    const left=P.left(s),remaining=P.remaining(s,s.room);
+    const exit=P.doors(s).find(d=>d.to===(s.room<2?s.room+1:6));
+    const route=s.room===6?boss.hp?bossGoal:'首领刷新中 · 航路图可换岛':
+      s.room<3&&remaining&&left?'房内守卫 '+remaining+'　·　清敌开门':
+      exit&&!exit.locked?exit.arrow+' 前往'+rooms[exit.to].name+'　·　岔路可采晶':
+      s.room<3?'主路剩余 '+left+' 名守卫 · 查看航路图':'支路 · 怪物掉攻击，晶体加属性';
+    const hint=danger?(perfect&&!cold?'现在闪身！':cold?'锁定中 · 闪身冷却':'已锁定 · 白环亮起时闪身')+' · '+(lethal?'致命 ':'')+'−'+trim(loss):
+      !h.started?(matchMedia('(pointer:coarse)').matches?'拖动走位 · 靠近自动攻击':'WASD 走位 · 自动攻击 · Shift 闪身'):
+      nextDoor>=0?'正在前往'+rooms[nextDoor].name+' · 移动可取消':
+      h.charge>=100&&h.walking?'松开方向，释放回潮':route;
     if(hint!==lastHint){put(ui.hint,hint);lastHint=hint;}
     ui.hint.classList.toggle('charged',h.charge>=100||!!perfect);
     ui.hint.classList.toggle('lethal',lethal);
   }
   function event(e){
     art.event(e,quiet);
-    if(e.kind==='found'){
+    if(e.kind==='room'){
+      nextDoor=-1;ui.toast.hidden=true;mechanical('guide');
+    }else if(e.kind==='found'){
       const w=P.find(s.p,e.id);
       say('获得 '+G.grades[w.q]+' · '+P.types[w.element]+'系'+P.arms[w.k].name+' +'+w.plus,2100);
       mechanical('rise');
     }else if(e.kind==='full')say('武器库已满，本次掉落转为晶砂');
     else if(e.kind==='phase')say('半血 · '+e.move,1300);
-    else if(e.kind==='unlock')say('守卫已清除，首领护盾解除',1500);
+    else if(e.kind==='unlock')say('主路已清，关隘的首领门已开',1500);
     else if(e.kind==='warn')mechanical('warn');
     else if(e.kind==='evade')mechanical('evade');
     else if(e.kind==='slip')mechanical('evade');
@@ -202,11 +211,13 @@ export function openPatrol({pane,api,id,name,engine,exit}){
   function frameStep(t){
     if(closed||mode||stage!=='field')return;
     const dt=Math.max(0,Math.min(.09,(t-t0)/1000));t0=t;
-    const input=pad||P.heading(axis('d','arrowright')-axis('a','arrowleft'),axis('s','arrowdown')-axis('w','arrowup'));
+    const manual=pad||P.heading(axis('d','arrowright')-axis('a','arrowleft'),axis('s','arrowdown')-axis('w','arrowup'));
+    if(manual)nextDoor=-1;
     if(!s.end){
       bank+=Math.max(0,dt-freeze);freeze=Math.max(0,freeze-dt);
       while(bank>=clock){
         bank-=clock;
+        const input=manual||(nextDoor>=0?P.towardDoor(s,nextDoor):0);
         if(!s.hero.started&&!input&&!dash&&!s.p.until[s.p.area].some(v=>v>s.p.clock))continue;
         const op=input+(dash?P.evadeCode:0);
         dash=false;
@@ -222,9 +233,6 @@ export function openPatrol({pane,api,id,name,engine,exit}){
     if(s.end&&cutscene>1.40){bankResult();return;}
     if(!s.end){
       if(s.tick>=P.limit||edits>=500){checkpoint();return;}
-      if(s.hero.x<=9&&s.p.area>0&&input===9||s.hero.x>=P.width-9&&P.cleared(s.p,s.p.area)&&input===1){
-        show('map');return;
-      }
     }
     frame=requestAnimationFrame(frameStep);
   }
@@ -283,9 +291,27 @@ export function openPatrol({pane,api,id,name,engine,exit}){
   function head(title,desc=''){
     return '<header><div><small>巡潮行　 /　第 '+s.p.cycle+' 潮</small><h2>'+title+'</h2></div>'+b('back','×','','ptClose').replace('<button','<button aria-label="关闭"')+'</header>'+(desc?'<p>'+desc+'</p>':'');
   }
+  function roomChart(){
+    const rooms=P.floor(s),exits=P.doors(s);
+    const cols=1+Math.max(...rooms.map(r=>r.x));
+    const tiles=rooms.map(r=>{
+      const here=r.id===s.room,exit=exits.find(d=>d.to===r.id),go=exit&&!exit.locked;
+      const alive=s.enemies.filter(a=>a.room===r.id&&a.hp);
+      const count=alive.filter(a=>!a.shell).length,ore=alive.length-count;
+      const status=exit?.locked?'未通行':r.id===6?(count?'首领在场':'等待刷新'):
+        count||ore?[count&&count+'怪',ore&&ore+'晶'].filter(Boolean).join(' '):'待刷新';
+      const cls=r.exits.map(e=>e.dx===1?' east':e.dy===1?' south':'').join('');
+      return '<div class="ptTile'+cls+'" style="grid-area:'+(r.y+1)+' / '+(r.x+1)+'">'+
+        b('walk',(here?'◆ ':go?exit.arrow+' ':'')+r.name+'<small>'+status+'</small>',r.id,
+          here?'here':go?'pass':'',!go)+'</div>';
+    }).join('');
+    return '<h3>'+P.zones[s.p.area].name+'　·　'+(P.left(s)?'主路还剩 '+P.left(s)+' 名守卫':'首领通道已开')+'</h3>'+
+      '<div class="ptRooms" style="--cols:'+cols+'">'+tiles+'</div>'+
+      '<p>◆ 标记当前位置。点箭头可自动走过去，手动移动可接管。清完浅滩、木栈桥和关隘的守卫就能挑战首领，支路可以反复刷。</p>';
+  }
   function mapView(p){
     const suggested=P.next(p);
-    let html=head('航路图','首领单次伤害已计入当前防御和套装减伤。换岛会存档，双方恢复满血。');
+    let html=head('航路图')+(s.end?'':roomChart())+'<h3>换岛出发</h3><p>换岛会保存收益并回到入口，双方恢复满血。单次伤害已计入防御和套装减伤。</p>';
     html+='<div class="ptRoute">'+P.zones.map((z,i)=>{
       const {boss,bossDamage}=P.scale(i,p.cycle);
       const loss=P.incoming(s.stats,bossDamage);
@@ -293,7 +319,7 @@ export function openPatrol({pane,api,id,name,engine,exit}){
       const has=P.open(p,i);
       const threat='<small>'+z.boss+' · 生命 '+trim(boss)+'</small><small class="'+(loss>=s.stats.life?'ptRisk':'')+'">攻击 '+(bossDamage<100000?bossDamage:trim(bossDamage))+' · 单次 −'+trim(loss)+'</small>';
       return b('travel','<i>0'+(i+1)+'</i><span><b>'+z.name+'　<em style="color:'+P.colors[z.weak]+'">弱'+P.types[z.weak]+'</em></b>'+threat+'</span><small>'+(p.area===i?'所在岛 ':describe(p,i))+(time?' · '+time+'s':'')+'</small>',i,i===suggested?'recommended':'',!has);
-    }).join('')+'</div><p>橙色伤害表示满血也扛不住一击。每岛第一处是生命红晶，站到晶体旁可优先采集。</p>';
+    }).join('')+'</div><p>橙色伤害表示满血也扛不住一击。浅滩左下方有生命红晶，站到晶体旁可优先采集。</p>';
     if(suggested===-1&&p.cycle<P.maxCycle)html+=b('travel','启航下一潮 · 保留属性与武器，重开航路',5,'ptPrimary');
     return html;
   }
@@ -351,7 +377,8 @@ export function openPatrol({pane,api,id,name,engine,exit}){
   }
   function pauseView(){
     return head('巡潮行 · 已暂停')+
-      '<p>拖动空地或用 WASD / 方向键走位。敌我近战距离相同。所有刀剑同时出手，共用底部一条冷却。首槽决定主动作。移动蓄满后松开方向，触发回潮并短暂无敌。</p>'+
+      '<p>拖动空地或用 WASD / 方向键移动，穿过箭头进入相邻房间。点右上角或按 M 查看支路。主路守卫只需清一次。</p>'+
+      '<p>敌我近战起手距离相同，起手即锁定，跑开或过门都躲不掉。刀剑共用冷却，同帧命中。蓄满后松开方向会释放回潮，仍会受伤。</p>'+
       '<p>按 Shift、J 或点闪身，沿移动方向突进，原地则后撤。最后一刻闪身能缩短冷却并积累回潮，仍在近战范围内时会反击。首领半血后会变招。</p>'+
       '<p>头顶标记为永久增益。再生旗帜显示剩余秒数，原地刷新。每次换岛、击败首领、战败或保存离开时结算。强化、分解和兑换会回到本岛起点。</p>'+
       '<label>震动幅度<input aria-label="震动幅度" type="range" min="0" max="100" value="'+Math.round(100*shake)+'"></label>'+
@@ -421,7 +448,10 @@ export function openPatrol({pane,api,id,name,engine,exit}){
       case 'pause':case 'stats':case 'map':case 'bag':case 'recycle':show(op);break;
       case 'back':back();break;
       case 'resume':if(stage==='result')show('result');else resume();break;
-      case 'bank':commit(-1,{},leave);break;
+      case 'bank':commit(-2,{},leave);break;
+      case 'walk':
+        if(!s.end&&P.doors(s).some(d=>d.to===n&&!d.locked)){resume();nextDoor=n;}
+        break;
       case 'travel':navigate(n);break;
       case 'slot':focus=n;inspect=p.kit[n];show('bag');break;
       case 'locked':say('首次击败新岛首领，解锁下一个武器槽');break;

@@ -87,6 +87,22 @@
 #pt .ptPrimary,#pt .ptPrimary:hover:not(:disabled){background:#ffda91;color:#19293d;border-color:#ffe7b4;box-shadow:0 2px #af783b}
 #pt .ptPanel>.ptPrimary,#pt .ptSlim{width:100%;margin-top:12px}
 #pt .ptSlim{background:none;box-shadow:none;border:none;color:#c6dfec;min-height:38px;padding:7px}
+#pt .ptRooms{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:12px 14px;padding:9px 0}
+#pt .ptTile{position:relative}
+#pt .ptTile.east::after,#pt .ptTile.south::before{content:"";position:absolute;background:#7499aa}
+#pt .ptTile.east::after{top:calc(50% - 1px);left:100%;width:14px;height:2px}
+#pt .ptTile.south::before{left:calc(50% - 1px);top:100%;width:2px;height:12px}
+#pt .ptTile button{font-size:13px;display:block;width:100%;padding:5px 0;line-height:1.35;white-space:nowrap;background:#142e44}
+#pt .ptTile button:disabled{opacity:1;color:#b4c7d6}
+#pt .ptTile button.here{color:var(--sun);border-color:var(--sun);background:#403a34}
+#pt .ptTile button.pass{color:#a6ffe9;border-color:#62d3bd;background:#1c524f}
+#pt .ptTile small{display:block;font-size:11px;margin-top:2px;color:#cae5ef}
+@media(max-width:415px){
+  #pt .ptRooms{column-gap:8px}
+  #pt .ptTile.east::after{width:8px}
+  #pt .ptTile button{font-size:11px}
+  #pt .ptMini span{font-size:12px}
+}
 #pt .ptRoute{display:grid;gap:6px}
 #pt .ptRoute button{display:grid;grid-template-columns:auto 1fr auto;text-align:left;align-items:center;gap:14px;width:100%;padding:9px 12px}
 #pt .ptRoute i{font:600 17px monospace;color:#8ebac7}

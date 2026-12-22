@@ -56,7 +56,7 @@ const maxBag=72;
 const arms=[
   {name:'听澜',type:'弧刀',power:1.12,arc:136,info:'横斩、上挑、踏斩轮换',evo:'每第三轮踏斩伤害提高 55%'},
   {name:'穿云',type:'刺剑',power:1.32,arc:0,info:'并步平刺，集中攻击一个目标',evo:'对首领伤害提高 45%'},
-  {name:'碎礁',type:'重剑',power:1.22,arc:90,info:'举剑下劈，重击正面',evo:'打断普通蓄力，延缓首领出手'},
+  {name:'碎礁',type:'重剑',power:1.22,arc:90,info:'举剑下劈，重击正面',evo:'延缓敌人出手，保留最后的闪身时机'},
   {name:'流萤',type:'短刀',power:1.27,arc:0,info:'反握抹刃，专攻单体',evo:'目标生命不高于三成时伤害翻倍'},
   {name:'照海',type:'长剑',power:1.10,arc:150,info:'沉肩挑剑，斜切身前',evo:'击中敌人时恢复自身 1% 生命'},
   {name:'回雪',type:'弯刀',power:.89,arc:360,info:'回身旋斩，扫过身边一圈',evo:'每次命中增加 10 点回潮'},
@@ -67,7 +67,7 @@ const arms=[
   {name:'斩鲸',type:'厚背刀',power:1.29,arc:62,info:'提膝压步，窄幅劈斩',evo:'对半血以上目标伤害提高 35%'},
   {name:'归燕',type:'护手剑',power:1.17,arc:116,info:'收身格挡后反手削斩',evo:'暴击时伤害额外提高 60%'}
 ];
-const width=740,depth=94,limit=60*180,maxCycle=12;
+const width=360,depth=140,limit=60*180,maxCycle=12;
 const melee=44,contact=8,recover=18,evadeCode=32,evadeCooldown=120;
 const rush=[2.1,4.1,5.9,6.6,6.5,5.6,4.7,3.4,2.3,1.6,1.1,.6];
 const parryWindow=10;
@@ -85,10 +85,50 @@ function gainText(attr,gain){
 const whole=(x,min,max)=>Number.isInteger(x)&&x>=min&&x<=max;
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
 const dist=(x,y,u,v)=>Math.hypot(x-u,(y-v)*1.34);
-const inReach=(a,b)=>dist(a.x,a.y,b.x,b.y)<=melee;
-const size=z=>zones[z].foes.length+4; // three harvestable shells plus a guardian
+const inReach=(a,b)=>(a.room==null||b.room==null||a.room===b.room)&&dist(a.x,a.y,b.x,b.y)<=melee;
+// Room 0 is the landing. 1 and 2 guard the only passage to 6.
+// Side rooms are always optional and their exits work in both directions.
+const names=['浅滩','木栈桥','关隘','晶窟','旧港','船坞','首领'];
+const plans=[
+  [[0,1],[1,1],[2,1],[0,0],[1,0],[2,2],[3,1]],
+  [[0,2],[1,2],[1,1],[0,1],[1,3],[2,2],[1,0]],
+  [[0,0],[1,0],[2,0],[0,1],[1,1],[3,0],[2,1]],
+  [[0,1],[1,1],[1,2],[0,2],[1,0],[2,1],[2,2]],
+  [[1,2],[1,1],[2,1],[0,2],[0,1],[2,2],[2,0]]
+];
+const counts=[[2,2,2,2,3,3],[2,3,3,2,3,3],[3,3,3,2,3,3],[3,3,3,3,3,4],[3,3,4,3,3,4]];
+const floors=plans.map(plan=>plan.map(([x,y],id)=>{
+  const exits=[];
+  plan.forEach(([u,v],to)=>{
+    const dx=u-x,dy=v-y;
+    if(Math.abs(dx)+Math.abs(dy)!==1||Math.max(id,to)===6&&Math.min(id,to)!==2)return;
+    exits.push({to,dx,dy,x:dx?dx<0?8:width-8:width/2,y:dy?dy<0?0:depth:depth/2,
+      arrow:dx?dx<0?'←':'→':dy<0?'↑':'↓'});
+  });
+  return {id,name:names[id],x,y,exits};
+}));
+const floor=s=>floors[s.p.area];
+const legacySize=z=>zones[z].foes.length+4;
+const size=z=>counts[z].reduce((a,b)=>a+b,10); // nine resources and one boss. At most 30 bits.
 const winBit=z=>1<<(size(z)-1);
-const cleared=(p,z)=>!!(p.marks[z]&winBit(z));
+const cleared=(p,z)=>!!(p.marks[z]&(1<<(p.until[z].length-1)));
+function upgrade(p){
+  if(p.until[0].length!==legacySize(0))return p;
+  // Old resources and guards retain their point IDs. Move the boss bit and timer together.
+  p.until=p.until.map((old,z)=>{
+    const last=old.length-1,mask=p.marks[z];
+    p.marks[z]=(mask&((1<<last)-1))|(mask&(1<<last)?winBit(z):0);
+    const timers=Array(size(z)).fill(0);
+    timers.splice(0,last,...old.slice(0,last));timers[timers.length-1]=old[last];
+    return timers;
+  });
+  if(p.anchor){
+    const [x,y,hp]=p.anchor;
+    const room=x>=580&&cleared(p,p.area)?6:Math.min(2,Math.floor(x/200));
+    p.anchor=[clamp((x%200)*1.6,24,width-24),y*depth/94,hp,room];
+  }
+  return p;
+}
 const open=(p,z)=>z===0||((z===1||z===2)&&cleared(p,0))||
   (z===3&&cleared(p,1)&&cleared(p,2))||(z===4&&cleared(p,3));
 const slots=p=>p.cycle>1?6:1+zones.reduce((n,_,i)=>n+Number(cleared(p,i)),0);
@@ -101,20 +141,22 @@ function fresh(seed=314159){
   p.kit.push(weapon(p,0,0,0).id);
   return p;
 }
-const keys=Object.keys(fresh());
+const keys=[...Object.keys(fresh()),'fight'];
 function valid(p) {
   const list=(a,n,test)=>Array.isArray(a)&&a.length===n&&Array.from(a).every(test);
   const good=w=>w&&Object.keys(w).length===6&&whole(w.id,1,p.serial)&&whole(w.k,0,arms.length-1)&&whole(w.element,0,3)&&
     whole(w.q,0,3)&&Number.isSafeInteger(w.plus)&&w.plus>=0&&list(w.mods,w.q+1,m=>list(m,2,(x,i)=>i?whole(x,80,120):whole(x,0,11)))&&
     new Set(w.mods.map(m=>m[0])).size===w.mods.length;
+  const legacy=p?.until?.[0]?.length===legacySize(0);
+  const capacity=legacy?legacySize:size;
   return p&&Object.keys(p).every(k=>keys.includes(k))&&whole(p.area,0,4)&&
     whole(p.cycle,1,maxCycle)&&list(p.boost,4,v=>whole(v,0,Number.MAX_SAFE_INTEGER))&&
     whole(p.seed,0,0xffffffff)&&whole(p.serial,1,1e9)&&whole(p.clock,0,1e12)&&whole(p.saved,0,1e15)&&
-    (p.anchor===null||list(p.anchor,3,(v,i)=>Number.isFinite(v)&&v>=0&&v<=[width,depth,1][i]))&&
-    list(p.until,5,(a,z)=>list(a,size(z),n=>whole(n,0,p.clock+7200)))&&
-    list(p.marks,5,(m,i)=>whole(m,0,(1<<size(i))-1))&&open(p,p.area)&&p.marks.every((m,i)=>!m||open(p,i))&&
+    (p.anchor===null||list(p.anchor,legacy?3:4,(v,i)=>i===3?whole(v,0,6):Number.isFinite(v)&&v>=0&&v<=(legacy?[740,94,1]:[width,depth,1])[i]))&&
+    list(p.until,5,(a,z)=>list(a,capacity(z),n=>whole(n,0,p.clock+7200)))&&
+    list(p.marks,5,(m,i)=>whole(m,0,(1<<capacity(i))-1))&&open(p,p.area)&&p.marks.every((m,i)=>!m||open(p,i))&&
     Array.isArray(p.bag)&&p.bag.length<=maxBag&&p.bag.every(good)&&new Set(p.bag.map(w=>w.id)).size===p.bag.length&&
-    list(p.kit,slots(p),id=>!!find(p,id))&&new Set(p.kit).size===p.kit.length;
+    list(p.kit,slots(p),id=>!!find(p,id))&&new Set(p.kit).size===p.kit.length&&validFight(p);
 }
 const eligible=(p,w)=>p.bag.filter(i=>!p.kit.includes(i.id)&&i.id!==w.id&&i.plus===w.plus);
 const spareOrder=(a,b)=>a.q-b.q||a.plus-b.plus||a.id-b.id;
@@ -145,46 +187,132 @@ function cooldown(g,p){
   const speed=p.kit.reduce((total,id)=>total+mod(find(p,id),1),0);
   return Math.max(recover,Math.round(45/(g.speed*(1+speed/100))));
 }
-const copy=p=>({...p,boost:p.boost.slice(),kit:p.kit.slice(),marks:p.marks.slice(),until:p.until.map(a=>a.slice()),
+const copy=p=>upgrade({...p,boost:p.boost.slice(),kit:p.kit.slice(),marks:p.marks.slice(),until:p.until.map(a=>a.slice()),
   bag:p.bag.map(w=>({...w,mods:w.mods.map(m=>m.slice())}))});
+// The pause checkpoint spans a short lock as well as a long boss fight.
+// Save identities and frame numbers only. Rebuild powers from the loadout.
+function checkpoint(s){
+  const h=s.hero;
+  return {
+    clock:[s.offset+s.tick,s.beat,s.cd,s.period,s.roomLock],
+    hero:[h.face,h.charge,h.dash,h.evadeDir,h.evadeCd,h.rest,+h.walking,h.faceLock,h.hurt],
+    live:s.local.filter(a=>a.hp).map(a=>[a.i,a.x,a.y,a.hp,a.face,a.cd,a.wind,a.total||0,
+      a.swing,a.mode,a.beats,+!!a.slowed,+a.enraged,a.hurt]),
+    swings:s.active.map(m=>[m.id,m.i,m.age,m.facing,+m.crowded,m.targets.map(a=>a.i)])
+  };
+}
+function validFight(p){
+  if(p.fight===undefined)return true;
+  if(!p.anchor||p.anchor.length!==4||!p.fight||Object.keys(p.fight).length!==4)return false;
+  const {clock,hero,live,swings}=p.fight;
+  const row=(v,limits)=>Array.isArray(v)&&v.length===limits.length&&limits.every((max,i)=>
+    max===-1?[1,-1].includes(v[i]):
+    max<0?Number.isFinite(v[i])&&v[i]>=0&&v[i]<=-max:whole(v[i],0,max));
+  const point=i=>whole(i,0,size(p.area)-1);
+  const unique=rows=>new Set(rows.map(a=>a[0])).size===rows.length;
+  return row(clock,[1e12,1e12,65,65,12])&&row(hero,[-1,-100,12,16,120,1e12,1,18,14])&&
+    Array.isArray(live)&&live.length<=6&&live.every(a=>row(a,[size(p.area)-1,-width,-depth,Number.MAX_SAFE_INTEGER,-1,
+      64,52,52,13,2,1e12,1,1,8])&&a[3]&&a[6]<=a[7])&&unique(live)&&
+    Array.isArray(swings)&&swings.length<=p.kit.length&&swings.every(m=>Array.isArray(m)&&m.length===6&&
+      find(p,m[0])&&point(m[1])&&whole(m[2],1,recover-1)&&[1,-1].includes(m[3])&&whole(m[4],0,1)&&
+      Array.isArray(m[5])&&m[5].length<=6&&m[5].includes(m[1])&&m[5].every(point)&&new Set(m[5]).size===m[5].length)&&unique(swings);
+}
+function resumeFight(s,fight){
+  const h=s.hero;
+  [s.offset,s.beat,s.cd,s.period,s.roomLock]=fight.clock;
+  [h.face,h.charge,h.dash,h.evadeDir,h.evadeCd,h.rest,h.walking,h.faceLock,h.hurt]=fight.hero;
+  h.walking=!!h.walking;h.glide=+h.walking;
+  for(const [i,x,y,hp,face,cd,wind,total,swing,mode,beats,slowed,enraged,hurt] of fight.live){
+    const a=s.enemies[i];
+    if(!a.hp||a.room!==s.room)continue;
+    Object.assign(a,{x,y,hp:Math.min(a.life,hp),face,cd,wind,total,swing,mode,beats,slowed:!!slowed,enraged:!!enraged,hurt,
+      ax:x,ay:y,tx:h.x,ty:h.y});
+    if(wind){a.aim=bearing(a,h);a.areas=pattern(a,s.p.area);}
+  }
+  for(const [slot,[id,i,age,facing,crowded,ids]] of fight.swings.entries()){
+    const item=find(s.p,id),target=s.enemies[i];
+    if(!item||target.room!==s.room)continue;
+    s.active.push({id,i,age,facing,crowded:!!crowded,slot,item,k:item.k,targets:ids.map(j=>s.enemies[j]),
+      main:!slot,beat:s.beat,power:damage(s.stats,item),x:target.x,y:target.y,delay:contact,life:recover});
+  }
+}
 function create(build,profile,live=true,at=0){
   const p=profile?copy(profile):fresh();
   if(p.saved>0)p.clock+=clamp(Math.floor((at-p.saved)*.06),0,7200);
   const z=p.area,zone=zones[z],stats=gear(build,p);
-  const s={p,build,stats,tick:0,end:'',dust:0,events:live?[]:null,
+  const s={p,build,stats,tick:0,offset:0,end:'',dust:0,events:live?[]:null,
     cd:0,period:cooldown(stats,p),beat:0,active:[],enemies:[],batch:[],totals:{},earned:[0,0,0,0],
     counters:0,counterDamage:0,
-    seed:37+p.cycle*301+z*67,hero:{x:74,y:50,face:1,hp:stats.life,charge:0,inv:0,hurt:0,stride:0,walking:false,rest:0,started:false,
+    seed:37+p.cycle*301+z*67,hero:{x:74,y:50,face:1,hp:stats.life,charge:0,hurt:0,stride:0,walking:false,rest:0,started:false,
       dash:0,evadeCd:0,glide:0,evadeDir:0,perfect:0,recall:0,faceLock:0}};
   if(p.anchor){
     const [x,y,ratio]=p.anchor;
-    Object.assign(s.hero,{x,y,hp:Math.max(1,Math.round(ratio*stats.life)),started:true,inv:45});
+    Object.assign(s.hero,{x,y,hp:Math.max(1,Math.round(ratio*stats.life)),started:true});
   }
-  const curve=scale(z,p.cycle);
-  function add(kind,x,y,hp,weak) {
+  s.room=p.anchor?.[3]??0;s.hero.room=s.room;s.roomLock=0;
+  const curve=scale(z,p.cycle),strong=z||p.cycle>1;
+  function add(room,kind,x,y,hp,weak,attr=0,tier=1) {
     const i=s.enemies.length,life=Math.round(hp);
     const boss=kind==='b',shell=kind==='s';
-    // The first fixed node on every island must be farmable for health
-    // before the higher-power guards. The other two grant regen and speed.
-    let attr=shell?i+1:0;
     if(attr===3&&p.boost[3]>=85)attr=1;
-    const index=i-3,tier=(z||p.cycle>1)&&index>=0?Math.round(1+17*(index/Math.max(1,zone.foes.length-1))**2):1;
-    const gain=shell?[0,curve.life,Math.ceil(curve.life/16),Math.min(2+Math.floor(z/2),85-p.boost[3])][attr]:curve.attack*(boss?(z||p.cycle>1?45:8):tier);
+    const gain=shell?[0,curve.life,Math.ceil(curve.life/16),Math.min(2+Math.floor(z/2),85-p.boost[3])][attr]:curve.attack*(boss?(strong?45:8):tier);
     const power=shell?0:monsterPower(life,boss);
-    s.enemies.push({i,kind,shell,boss,x,y,home:x,homeY:y,attr,gain,power,weak,life,hp:p.until[z][i]>p.clock?0:life,face:-1,
-      cd:24+i*3,wind:0,swing:0,hurt:0,mode:0,beats:0,ax:x,ay:y,tx:x,ty:y,areas:[],marked:false,enraged:false,walk:0});
+    s.enemies.push({room,i,kind,shell,boss,x,y,home:x,homeY:y,attr,gain,power,weak,life,hp:p.until[z][i]>p.clock?0:life,face:-1,
+      cd:24+i%5*3,wind:0,swing:0,hurt:0,mode:0,beats:0,ax:x,ay:y,tx:x,ty:y,areas:[],enraged:false,walk:0});
   }
-  add('s',164,22,curve.mob*.43,2);add('s',338,78,curve.mob*.47,2);add('s',534,27,curve.mob*.52,2);
-  for(let j=0;j<zone.foes.length;j++){
-    const kind=zone.foes[j],n=zone.foes.length;
-    add(kind,145+j*(353/(n-1)),[53,28,69,43,29,64][j],
-      (z||p.cycle>1?curve.mob*(1+10*(j/(zone.foes.length-1))**2):curve.mob+j*23)*(kind==='a'?1.34:1),j%3===0?zone.weak:kind==='a'?2:kind==='f'?1:0);
+  add(0,'s',35,109,curve.mob*.43,2,1);add(1,'s',78,110,curve.mob*.47,2,2);add(2,'s',270,115,curve.mob*.52,2,3);
+  const spots=[
+    [[145,53],[249,78],[288,26]],
+    [[139,40],[244,96],[289,34]],
+    [[126,84],[227,26],[301,54],[82,25]],
+    [[113,94],[244,64],[296,24]],
+    [[140,77],[256,27],[220,109]],
+    [[114,96],[246,60],[301,25],[177,30]]
+  ];
+  for(const [room,n] of counts[z].entries()){
+    for(let j=0;j<n;j++){
+      const kind=zone.foes[(s.enemies.length-3)%zone.foes.length];
+      const [x,y]=spots[room][j];
+      const t=room<3?(room+j/(n-1))/3:(room-3+j/(n-1))/5;
+      const hp=strong?curve.mob*(1+10*t*t):curve.mob+Math.round(t*46);
+      add(room,kind,x,y,hp*(kind==='a'?1.34:1),j===0?zone.weak:kind==='a'?2:kind==='f'?1:0,0,strong?Math.round(1+17*t*t):1);
+    }
   }
-  add('b',650,48,curve.boss,zone.weak);
+  for(let room=3;room<=5;room++){
+    add(room,'s',74,31,curve.mob*.38,2,1);
+    add(room,'s',279,116,curve.mob*.47,2,room===4?3:2);
+  }
+  add(6,'b',235,70,curve.boss,zone.weak);
+  s.local=s.enemies.filter(a=>a.room===s.room);
+  if(p.fight){resumeFight(s,p.fight);delete p.fight;}
   return s;
 }
-const left=s=>s.enemies.filter(a=>!a.boss&&!a.shell&&!(s.p.marks[s.p.area]&(1<<a.i))).length;
+const unbeaten=(s,a)=>!a.boss&&!a.shell&&!(s.p.marks[s.p.area]&(1<<a.i));
+const remaining=(s,id)=>s.enemies.filter(a=>a.room===id&&unbeaten(s,a)).length;
+const left=s=>cleared(s.p,s.p.area)?0:s.enemies.filter(a=>a.room<3&&unbeaten(s,a)).length;
 const shielded=(s,a)=>a.boss&&left(s)>0;
+function doors(s){
+  return floor(s)[s.room].exits.map(d=>({...d,locked:d.to===6?left(s)>0:
+    d.to===s.room+1&&d.to<=2&&!cleared(s.p,s.p.area)&&remaining(s,s.room)>0}));
+}
+function towardDoor(s,to){
+  const d=doors(s).find(o=>o.to===to);
+  if(!d||d.locked)return 0;
+  return heading(d.x-s.hero.x+d.dx*5,d.y-s.hero.y+d.dy*5);
+}
+const pending=s=>s.active[0]?.age<contact||s.local.some(a=>a.hp&&a.wind);
+function cross(s,h,x,y){
+  if(h.dash||s.roomLock||h.x>8&&h.x<width-8&&h.y>0&&h.y<depth)return;
+  const next=doors(s).find(d=>!d.locked&&d.dx*x+d.dy*y>.45&&
+    (d.dx?h.x===d.x&&Math.abs(h.y-d.y)<=22:h.y===d.y&&Math.abs(h.x-d.x)<=29));
+  if(!next||pending(s))return;
+  s.room=h.room=next.to;s.roomLock=12;
+  h.x=next.dx?next.dx>0?27:width-27:width/2;
+  h.y=next.dy?next.dy>0?18:depth-18:depth/2;
+  s.local=s.enemies.filter(a=>a.room===s.room);
+  s.active.length=0;h.faceLock=0;
+  emit(s,'room',h.x,h.y,{room:s.room});
+}
 function emit(s,kind,x,y,data={}) {if(s.events)s.events.push({kind,x,y,...data});}
 function loot(s,a,first){
   const p=s.p,z=p.area;
@@ -208,14 +336,18 @@ function loot(s,a,first){
 function finish(s,a){
   const p=s.p,h=s.hero,z=p.area,first=!(p.marks[z]&(1<<a.i));
   p.marks[z]|=1<<a.i;
-  if(first&&!a.boss&&!a.shell&&!left(s))emit(s,'unlock',a.x,a.y);
-  const seconds=a.boss?90:a.shell?38+a.i*7:26+a.i*2;
+  if(first&&a.room<3&&!a.shell&&!cleared(p,z)&&!left(s))emit(s,'unlock',a.x,a.y);
+  const seconds=a.boss?90:a.shell?38+a.i%3*7:32+a.i%6*2;
   p.until[z][a.i]=p.clock+seconds*60;
   const ore=a.boss?0:a.shell?2:1;
   s.dust+=ore;
   const before=s.stats.life;
-  const gain=Math.min(a.gain,Number.MAX_SAFE_INTEGER-p.boost[a.attr]);
+  const gain=Math.min(a.gain,(a.attr===3?85:Number.MAX_SAFE_INTEGER)-p.boost[a.attr]);
   p.boost[a.attr]+=gain;s.earned[a.attr]+=gain;
+  if(a.attr===3)for(const node of s.enemies)if(node.attr===3&&node.hp){
+    if(p.boost[3]>=85){node.attr=1;node.gain=scale(z,p.cycle).life;}
+    else node.gain=Math.min(node.gain,85-p.boost[3]);
+  }
   s.stats=gear(s.build,p);
   h.hp+=s.stats.life-before;
   if(a.shell)heal(s,22);
@@ -229,18 +361,21 @@ function finish(s,a){
 function revive(s,a){
   const wait=s.p.until[s.p.area][a.i]-s.p.clock;
   if(a.hp||wait>0)return;
-  if(a.attr===3&&s.p.boost[3]>=85){a.attr=1;a.gain=scale(s.p.area,s.p.cycle).life;}
-  Object.assign(a,{x:a.home,y:a.homeY,hp:a.life,wind:0,cd:50,swing:0,hurt:0,beats:0,areas:[],marked:false,enraged:false,walk:0});
-  emit(s,'spawn',a.x,a.y);
+  if(a.attr===3){
+    if(s.p.boost[3]>=85){a.attr=1;a.gain=scale(s.p.area,s.p.cycle).life;}
+    else a.gain=Math.min(a.gain,85-s.p.boost[3]);
+  }
+  Object.assign(a,{x:a.home,y:a.homeY,hp:a.life,wind:0,cd:50,swing:0,hurt:0,beats:0,areas:[],enraged:false,walk:0});
+  if(a.room===s.room)emit(s,'spawn',a.x,a.y);
 }
 function heal(s,n){const h=s.hero;h.hp=Math.min(s.stats.life,h.hp+n);}
 // Snapshot all contacts first. Reordering slots never gives a weapon earlier
 // access to lifesteal, low-life bonuses or a kill. Each node pays only once.
 function hit(s,a,w,base,counter=false){
-  if(a.hp<=0||shielded(s,a)||!inReach(s.hero,a))return;
+  if(a.hp<=0||a.room!==s.room||shielded(s,a)||(!w&&!inReach(s.hero,a)))return;
   const g=s.stats,k=w?.k??-1,awake=w?.plus>=3,weak=w?.element===a.weak;
   const attr=n=>w?mod(w,n):0;
-  const dice=hash(s.seed^Math.imul(s.tick,31337)^Math.imul(w?.id||0,9239)^a.i);
+  const dice=hash(s.seed^Math.imul(s.tick+s.offset,31337)^Math.imul(w?.id||0,9239)^a.i);
   const crit=dice%100<g.crit+attr(2);
   let mult=weak?1.5+attr(5)/100:1;
   if(a.boss)mult*=1+attr(6)/100;
@@ -258,12 +393,9 @@ function settle(s){
   const targets=new Map();
   s.batch.sort((l,r)=>l.a.i-r.a.i||(l.w?.id||0)-(r.w?.id||0));
   for(const {a,w,k,n,awake,weak,crit,drain,counter} of s.batch){
-    if(k===2&&awake&&a.wind>0){
-      if(a.boss){
-        // Never move the advertised parry window.
-        if(a.wind>parryWindow&&!a.slowed){a.wind+=10;a.total+=10;a.slowed=true;}
-      }
-      else{a.wind=0;a.cd=52;a.marked=false;emit(s,'interrupt',a.x,a.y);}
+    // Heavy blades may delay a tell once, never cancel it or move its perfect window.
+    if(k===2&&awake&&a.wind>parryWindow&&!a.slowed){
+      a.wind+=10;a.total+=10;a.slowed=true;
     }
     if(drain)heal(s,drain);
     if(k===5&&awake)s.hero.charge=Math.min(100,s.hero.charge+10);
@@ -292,7 +424,7 @@ function settle(s){
 function attack(s){
   const h=s.hero;
   let target,score=Infinity;
-  for(const a of s.enemies){
+  for(const a of s.local){
     if(!a.hp||shielded(s,a)||!inReach(h,a))continue;
     const d=dist(h.x,h.y,a.x,a.y);
     const rank=(a.shell?(d<=16?-120:400):0)+d;
@@ -302,23 +434,26 @@ function attack(s){
   s.period=s.cd=cooldown(s.stats,s.p);
   const beat=++s.beat,facing=Math.sign(target.x-h.x)||h.face;
   h.face=facing;h.faceLock=recover;
+  // Acquire every primary and sweep contact now. Walking cannot lose a target
+  // or bring a new enemy into a swing already in flight.
+  const angle=target.x===h.x&&target.y===h.y?(facing>0?0:Math.PI):bearing(h,target);
+  const near=s.local.filter(a=>a.hp&&!shielded(s,a)&&inReach(h,a));
+  const crowded=near.filter(a=>!a.shell).length>=2;
   for(const [slot,id] of s.p.kit.entries()){
     const item=find(s.p,id),k=item.k;
-    s.active.push({k,id,item,slot,main:!slot,beat,facing,power:damage(s.stats,item),
+    const arc=arms[k].arc;
+    const targets=near.filter(a=>a===target||(arc&&Math.cos(bearing(h,a)-angle)>=Math.cos(arc*Math.PI/360)));
+    s.active.push({k,id,item,slot,targets,crowded,main:!slot,beat,facing,power:damage(s.stats,item),
       x:target.x,y:target.y,i:target.i,delay:contact,age:0,life:recover});
   }
   emit(s,'attack',h.x,h.y,{beat,facing,count:s.p.kit.length});
 }
 const bearing=(a,b)=>Math.atan2((b.y-a.y)*1.34,b.x-a.x);
 function resolve(s){
-  const h=s.hero,m=s.active[0],target=s.enemies[m.i];
-  const angle=target.x===h.x&&target.y===h.y?(m.facing>0?0:Math.PI):bearing(h,target);
-  const near=s.enemies.filter(a=>a.hp&&!shielded(s,a)&&inReach(h,a));
-  const crowded=near.filter(a=>!a.shell).length>=2;
+  const h=s.hero;
   for(const swing of s.active){
-    const {item,k,beat,power}=swing,arc=arms[k].arc,awake=item.plus>=3;
-    for(const a of near){
-      if(a!==target&&(!arc||Math.cos(bearing(h,a)-angle)<Math.cos(arc*Math.PI/360)))continue;
+    const {item,k,beat,power,targets,crowded}=swing,awake=item.plus>=3;
+    for(const a of targets){
       let mult=1;
       if(awake){
         if(k===0&&beat%3===0)mult=1.55;
@@ -335,9 +470,9 @@ function resolve(s){
 }
 function recall(s) {
   const h=s.hero;
-  h.charge=0;h.inv=Math.max(h.inv,25);h.recall=22;
+  h.charge=0;h.recall=22;
   emit(s,'recall',h.x,h.y);
-  for(const a of s.enemies)if(a.hp&&inReach(h,a))
+  for(const a of s.local)if(a.hp&&inReach(h,a))
     hit(s,a,null,s.stats.atk*(1.08+.34*s.p.kit.length+s.p.kit.reduce((r,id)=>r+mod(find(s.p,id),10)/100,0))+s.stats.storm);
 }
 function act(s,op,n){
@@ -351,8 +486,7 @@ function act(s,op,n){
   p.kit[pos]=n;
   return true;
 }
-// Every tell is a sector of the same melee disc used by player attacks.
-// Lock facing at wind-up. Stepping outside the radius always evades the hit.
+// The blade arcs describe the animation. Once acquired, the target stays locked.
 function pattern(a,z){
   const angle=bearing(a,{x:a.tx,y:a.ty});
   const sector=(offset,half)=>({x:a.x,y:a.y,angle:angle+offset,half,r:melee});
@@ -365,21 +499,13 @@ function pattern(a,z){
   }
   return [sector(0,[1.27,.63,.93][a.mode])];
 }
-function danger(a,x,y){
-  if(!inReach(a,{x,y}))return false;
-  if(x===a.x&&y===a.y)return true;
-  const angle=bearing(a,{x,y});
-  return a.areas.some(b=>Math.cos(angle-b.angle)>=Math.cos(b.half));
-}
+const danger=a=>!!a.hp&&a.wind>0;
 function evade(s,dir){
   const h=s.hero;
   if(h.evadeCd)return;
   // With no direction held, backstep without turning.
   h.evadeDir=dir||(h.face>0?9:1);
-  h.dash=rush.length;h.evadeCd=evadeCooldown;h.inv=Math.max(h.inv,rush.length);h.hurt=0;
-  for(const a of s.enemies){
-    if(a.hp&&a.wind&&a.wind<=parryWindow&&danger(a,h.x,h.y))a.marked=true;
-  }
+  h.dash=rush.length;h.evadeCd=evadeCooldown;h.hurt=0;
   const [dx,dy]=dirs[h.evadeDir];
   emit(s,'evade',h.x,h.y,{dx,dy});
 }
@@ -388,11 +514,19 @@ function enemy(s,a){
   const h=s.hero,dx=h.x-a.x,dy=h.y-a.y,d=dist(h.x,h.y,a.x,a.y);
   if(a.swing>0)a.swing--;
   if(a.wind>0){
+    // Follow the committed strike into contact instead of projecting a ranged hit.
+    if(d>melee&&!h.dash){
+      const travel=Math.min(d-melee,3.2);
+      a.x+=dx/d*travel;a.y+=dy/d*travel;a.walk+=travel*.34;
+    }
+    a.tx=h.x;a.ty=h.y;a.face=Math.sign(dx)||a.face;
     if(--a.wind>0)return;
+    // Rotate the original flourish with the target. A phase change applies next turn.
+    const delta=bearing(a,h)-a.aim;
+    a.areas=a.areas.map(b=>({...b,x:a.x,y:a.y,angle:b.angle+delta}));
     a.cd=a.enraged?28:a.boss?38:55;a.swing=13;
     emit(s,'strike',a.tx,a.ty,{boss:a.boss,areas:a.areas,mode:a.mode});
-    const inside=danger(a,h.x,h.y);
-    if((a.marked||inside)&&h.dash>0&&h.dash>rush.length-parryWindow){
+    if(h.dash>rush.length-parryWindow){
       h.perfect=18;h.evadeCd=Math.min(h.evadeCd,47);
       h.charge=Math.min(100,h.charge+34);
       if(inReach(h,a)){
@@ -400,17 +534,16 @@ function enemy(s,a){
         emit(s,'counter',a.x,a.y,{from:h.x,row:h.y});
         hit(s,a,null,s.stats.atk*(2+.4*s.p.kit.length)+s.stats.storm,true);
       }else emit(s,'slip',h.x,h.y);
-    }else if(!h.inv&&inside){
+    }else if(!h.dash){
       const g=s.stats,n=incoming(g,a.power);
-      h.hp=Math.max(0,h.hp-n);h.hurt=14;h.inv=23;h.rest=0;
+      h.hp=Math.max(0,h.hp-n);h.hurt=14;h.rest=0;
       emit(s,'hurt',h.x,h.y,{n,side:Math.sign(a.ax-h.x)||h.face});
       if(!h.hp){s.end='lost';s.fatal={boss:a.boss,n};return;}
       if(g.thorn)hit(s,a,null,g.thorn);
     }
-    a.marked=false;
     return;
   }
-  if(a.swing||d>(a.boss?148:111)||shielded(s,a))return;
+  if(a.swing||d>(a.boss?148:a.i===3?70:111)||shielded(s,a))return;
   a.face=Math.sign(dx)||a.face;
   if(a.cd>0)a.cd--;
   if(!inReach(h,a)){
@@ -419,8 +552,8 @@ function enemy(s,a){
   }else if(!a.cd){
     a.mode=a.boss?(a.beats+s.p.area)%3:a.kind==='a'?1:a.kind==='f'?2:0;
     a.wind=a.total=a.boss?(a.enraged?38:42):a.kind==='f'?36:33;
-    a.beats++;a.marked=false;a.slowed=false;
-    a.ax=a.x;a.ay=a.y;a.tx=h.x;a.ty=h.y;
+    a.beats++;a.slowed=false;
+    a.ax=a.x;a.ay=a.y;a.tx=h.x;a.ty=h.y;a.aim=bearing(a,h);
     a.areas=pattern(a,s.p.area);
     if(a.boss)emit(s,'warn',a.x,a.y);
   }
@@ -434,8 +567,9 @@ function step(s,input){
   for(const a of s.enemies)if(!a.hp)revive(s,a);
   if(!h.started&&!input)return true;
   h.started=true;
-  if(h.inv)h.inv--;if(h.hurt)h.hurt--;
-  for(const a of s.enemies)if(a.hurt)a.hurt--;
+  if(h.hurt)h.hurt--;
+  if(s.roomLock)s.roomLock--;
+  for(const a of s.local)if(a.hurt)a.hurt--;
   for(const k of ['evadeCd','perfect','dash','recall','faceLock'])if(h[k])h[k]--;
   const pressed=input>=evadeCode;
   if(pressed){input-=evadeCode;evade(s,input);}
@@ -452,7 +586,7 @@ function step(s,input){
   h.walking=!h.dash&&moved>.01;
   h.glide=clamp(h.glide+(h.walking?.25:-.20),0,1);
   h.rest++;
-  if(s.tick%60===0)heal(s,s.stats.regen+(h.rest>200?10:0));
+  if((s.tick+s.offset)%60===0)heal(s,s.stats.regen+(h.rest>200?10:0));
   if(s.end)return true;
   if(s.cd>0)s.cd--;
   if(!s.cd)attack(s);
@@ -467,8 +601,9 @@ function step(s,input){
     if(s.active[0].age>=recover)s.active.length=0;
   }
   settle(s);
-  for(const a of s.enemies){if(s.end)break;enemy(s,a);}
+  for(const a of s.local){if(s.end)break;enemy(s,a);}
   settle(s);
+  if(!s.end)cross(s,h,x,y);
   return true;
 }
 // The input journal holds [direction, ticks], [evadeCode + direction, 1]
@@ -488,7 +623,10 @@ function replay(build,base,tape,dest,at=0){
   const p=s.p;
   p.anchor=null;
   if(dest===-2&&!s.end){
-    if(s.hero.started)p.anchor=[s.hero.x,s.hero.y,s.hero.hp/s.stats.life];
+    if(s.hero.started){
+      p.anchor=[s.hero.x,s.hero.y,s.hero.hp/s.stats.life,s.room];
+      p.fight=checkpoint(s);
+    }
   }else if(dest===5&&cleared(p,4)&&p.cycle<maxCycle){
     p.cycle++;p.area=0;p.marks.fill(0);for(const times of p.until)times.fill(0);
   }else if(whole(dest,0,4)&&open(p,dest))p.area=dest;
@@ -496,4 +634,4 @@ function replay(build,base,tape,dest,at=0){
   return s;
 }
 module.exports={compact,zones,types,arms,colors,gems,mods,strength,mod,signs,attributes,eligible,forged,spareOrder,weapon,roll,copy,scale,find,cooldown,melee,inReach,maxBag,width,depth,limit,maxCycle,valid,damage,slots,next,cleared,open,
-  fresh,create,step,act,replay,heading,shielded,left,winBit,pattern,danger,contact,recover,evadeCode,evadeCooldown,parryWindow,finishers,incoming,gainText};
+  floor,doors,towardDoor,remaining,pending,fresh,create,step,act,replay,heading,shielded,left,winBit,pattern,danger,contact,recover,evadeCode,evadeCooldown,parryWindow,finishers,incoming,gainText};
