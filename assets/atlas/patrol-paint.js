@@ -1,50 +1,45 @@
 import P from './patrol.cjs';
 import {landscape,block,oval,pixelLine as line} from './patrol-land.js';
 import {poseFor,ease,sat} from './patrol-motion.js';
-import {flight,tell,effect,trail} from './patrol-fx.js';
+import {swing,tell,effect,trail} from './patrol-fx.js';
 const {sin,cos,round:R,PI}=Math;
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const ink='#18223c',white='#fff5cf',gold='#ffbf53',foam='#76fceb';
-const outlines=['M5 21L8 14L22 2L19 10L10 17Z','M5 19L7 13L22 2L15 17L10 18Z','M4 20L15 9M7 8L11 3L22 13L17 18Z','M3 21L19 5M5 4Q22 4 20 20L5 4M14 5L21 3L19 10','M4 20L14 10M7 8L15 2L22 9L14 16Z','M4 16L9 4L19 3L23 12L15 21Z M9 14L15 16L18 10L12 8Z'];
+// Local hilt at (0,0). The same silhouettes are used on the rack and the field.
+const profiles=[
+  'M-2 0 Q-4 -14 3 -24 Q2 -14 3 -4 L2 0Z',
+  'M-1.6 0 L0 -26 L1.6 0Z',
+  'M-5 0 L-6 -18 L0 -24 L6 -18 L5 0 L0 -3Z',
+  'M-2 0 L-4 -11 L3 -18 L2 -4Z',
+  'M-2 0 L-2.4 -17 L0 -25 L2.4 -17 L2 0Z',
+  'M-3 0 Q-8 -12 7 -23 Q1 -13 3 -3 L1 0Z',
+  'M-3 0 L-6 -15 L1 -24 L5 -23 L3 0Z',
+  'M-1.4 0 Q-6 -13 2 -24 Q5 -12 1.4 0Z',
+  'M-2 0 L-2 -13 Q-8 -17 -4 -23 L-2 -19 L4 -22 Q2 -10 3 -4 L1 0Z',
+  'M-2 0 L-4 -6 L-2 -8 L-4 -16 L0 -24 L4 -16 L2 -8 L4 -6 L2 0Z',
+  'M-4 0 L-6 -8 L-5 -9 L-6 -13 L-4 -22 L5 -23 L4 -4Z',
+  'M-2 0 L-3 -4 L-1 -21 L1 -24 L2 -6 L3 -4 L2 0Z'
+];
+const shapes=profiles.map(d=>new Path2D(d));
+const guard=k=>k===11?'M-5 -1 Q-7 7 0 7 M-5 -1 Q0 1 5 -1':
+  k===1||k===7?'M-4 -1 Q0 4 4 -1':'M-5 0 L5 0';
+const guards=profiles.map((_,k)=>new Path2D(guard(k)));
 export function icon(w){
-  return '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+outlines[w.k]+'" fill="'+P.colors[w.element]+'" fill-rule="evenodd" stroke="#eafaff" stroke-width="1.2" stroke-linejoin="round"/><path d="M3 21L8 16M4 13L11 20" stroke="#f5ba63" stroke-width="2.6"/></svg>';
+  return '<svg aria-hidden="true" viewBox="0 0 30 30"><g transform="translate(8 22) rotate(43)" stroke-linejoin="round" stroke-linecap="round"><path d="'+profiles[w.k]+'" fill="'+P.colors[w.element]+'" stroke="#e9fbff" stroke-width="1.25"/><path d="M0 0V7 '+guard(w.k)+'" stroke="#ffd081" stroke-width="2.5" fill="none"/></g></svg>';
 }
 function blade(c,k,x,y,angle,tint,scale=1){
-  c.save();c.translate(R(x),R(y));c.rotate(angle);c.scale(scale,scale);
-  block(c,-1,-3,3,11,ink);block(c,0,1,1,6,gold);
-  if(k===2){
-    block(c,-1,-18,3,17,ink);block(c,0,-18,1,17,gold);
-    block(c,-8,-18,17,10,ink);block(c,-7,-17,15,7,tint);block(c,-4,-16,9,6,ink);
-    for(const sign of [-1,1]){
-      block(c,sign*7-2,-19,5,12,ink);block(c,sign*7-1,-18,3,10,tint);
-      block(c,sign*7-1,-18,2,3,white);block(c,sign*7-1,-10,3,2,gold);
-    }
-    line(c,-3,-13,0,-16,gold,1);line(c,0,-16,3,-13,gold,1);
-    block(c,-1,-14,3,3,white);
-  }else if(k===3){
-    for(let j=-9;j<=9;j++){
-      const v=R(-9-j*j*.065);
-      block(c,j,v,1,2,tint);block(c,j,-13,1,1,white);
-    }
-    block(c,0,-16,1,16,tint);
-  }else if(k===4||k===5){
-    const n=k===4?4:7;
-    for(let i=0;i<n;i++){
-      const a=i/n*2*PI,b=(i+1)/n*2*PI;
-      line(c,sin(a)*7,-10+cos(a)*7,sin(b)*7,-10+cos(b)*7,ink,3);
-      line(c,sin(a)*7,-10+cos(a)*7,sin(b)*7,-10+cos(b)*7,tint,2);
-    }
-    block(c,-1,-12,3,5,white);block(c,-2,-11,5,2,white);
-  }else{
-    for(let i=0;i<21;i++){
-      const z=k===1?R(Math.min(3,(21-i)*.41)):R(Math.min(2,(21-i)*.5)),u=k===0?R(i*i*.010):0;
-      block(c,u-z-1,-i-2,z*2+3,1,ink);
-      block(c,u-z,-i-2,z*2+1,1,tint);block(c,u-z,-i-2,1,1,white);
-      if(k===1&&i<14)block(c,u,-i-2,1,1,white);
-    }
-    block(c,-5,-2,11,4,ink);block(c,-4,-1,9,2,gold);block(c,-1,-2,3,3,white);
-    block(c,-1,6,3,2,ink);block(c,0,6,1,1,tint);
-  }
+  c.save();c.translate(x,y);c.rotate(angle);c.scale(scale,scale);
+  c.lineJoin='round';c.lineCap='round';
+  const steel=shapes[k],cross=guards[k];
+  c.strokeStyle=ink;c.lineWidth=2.3;c.stroke(steel);c.fillStyle=tint;c.fill(steel);
+  c.save();c.clip(steel);
+  c.fillStyle='#1b2a4e7a';c.fillRect(-8,-26,8,26);
+  c.translate(1,0);c.lineWidth=1.8;c.strokeStyle=white;c.stroke(steel);c.restore();
+  if(k===2||k===10||k===9)trail(c,0,-5,0,-17,'#fff8cb',1);
+  trail(c,0,0,0,6,ink,3.7);trail(c,0,1,0,6,gold,1.35);
+  c.strokeStyle=ink;c.lineWidth=4;c.stroke(cross);
+  c.strokeStyle=gold;c.lineWidth=1.9;c.stroke(cross);
+  block(c,-1,-1,2,2,white);
   c.restore();
 }
 function resource(c,a,x,y,t){
@@ -202,7 +197,7 @@ export function renderer(canvas,labels,mini,actor,portrait){
       if(same){same.n+=e.n;same.count++;same.crit||=e.crit;same.weak||=e.weak;return;}
     }
     const span={break:1,hit:.50,hurt:.65,interrupt:.7,counter:.56,recall:.38,evade:.19,
-      jump:.17,phase:.48,spawn:.32,strike:.28}[e.kind]||.4;
+      slip:.45,phase:.48,spawn:.32,strike:.28}[e.kind]||.4;
     fx.push({...e,t:0,span,count:1});
     if(fx.length>72)fx.shift();
   }
@@ -225,20 +220,14 @@ export function renderer(canvas,labels,mini,actor,portrait){
     const active=!s.end?s.active:ending<tail?s.active.map(m=>({...m,age:m.age+Math.max(0,ending-.044)*72})).filter(m=>m.age<m.life):[];
     let main;
     for(let i=active.length-1;i>=0;i--)if(active[i].main){main=active[i];break;}
-    const face=main&&(main.k===0||main.age<=11)?main.facing:h.face;
+    const face=main?main.facing:h.face;
     c.save();c.translate(0,v);txt.clearRect(0,0,W,H);
     land.paint(bg,off,quiet?0:t,quiet);
     c.drawImage(scenery,0,-v,W,H);
     if(!practice){
       portal(c,sx(21),sy(50),land.p,t,s.p.area>0);portal(c,sx(716),sy(50),land.p,t,P.cleared(s.p,zone));
     }
-    // Carry the charging body, label and depth order together. The combat
-    // state keeps the original telegraph until the contact tick.
-    const list=s.enemies.filter(a=>a.hp&&sx(a.x)>-55&&sx(a.x)<W+55).map(a=>{
-      if(a.mode!==1||!a.wind||a.wind>6)return a;
-      const lunge=ease((6-a.wind+sub)/6);
-      return {...a,x:a.ax+(a.tx-a.ax)*lunge,y:a.ay+(a.ty-a.ay)*lunge};
-    });
+    const list=s.enemies.filter(a=>a.hp&&sx(a.x)>-55&&sx(a.x)<W+55);
     for(const a of s.enemies)if(!practice&&!a.hp&&sx(a.home)>-20&&sx(a.home)<W+20){
       const ax=sx(a.home),by=sy(a.homeY);
       block(c,ax-1,by-14,2,14,ink);block(c,ax,by-14,10,6,a.shell?'#2c716e':'#87434a');
@@ -253,8 +242,7 @@ export function renderer(canvas,labels,mini,actor,portrait){
     }
     let hand=[x+face*10,y-19];
     const weapon=m=>{
-      const i=s.p.kit.indexOf(m.id);
-      flight(c,m,{sx,sy,quiet,sub,t,hand,home:perch(i<0?0:i),floor:y},blade);
+      swing(c,m,{sx,sy,quiet,sub,hand,home:perch(m.slot),floor:y,x,unit},blade);
     };
     for(const e of fx)if(e.kind==='break'&&e.t<.29&&!e.shell){
       const q=sat(e.t/.29);
@@ -281,11 +269,11 @@ export function renderer(canvas,labels,mini,actor,portrait){
           }
         }
         if(!s.end)s.p.kit.forEach((id,i)=>{
-          if(active.some(m=>m.id===id))return;
+          if(active.length)return;
           const item=P.find(s.p,id),[px,py,angle]=perch(i);
           blade(c,item.k,px,py,angle,P.colors[item.element],i?.64:.85);
         });
-        for(const m of active)if(!m.main||m.k===5)weapon(m);
+        for(const m of active)if(!m.main)weapon(m);
         c.save();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='medium';
         if(actor){
           const kind=s.end==='lost'?4:s.end==='clear'&&ending>=tail?5:0;
@@ -314,7 +302,7 @@ export function renderer(canvas,labels,mini,actor,portrait){
         }
       }
     }
-    for(const m of active)if(m.main&&m.k!==5)weapon(m);
+    for(const m of active)if(m.main)weapon(m);
     // Keep the reward, HP and damage on different rows near a crowded point.
     const boxes=[];
     function space(x,y,wide,high){
@@ -365,9 +353,9 @@ export function renderer(canvas,labels,mini,actor,portrait){
         const [dx,dy]=space(X-9,Y-33-k*19,25,5);
         textAt('+'+P.gainText(e.attr,e.gain)+P.attributes[e.attr],dx,dy,'#ebff9a',9);
       }
-      if(e.kind==='interrupt'||e.kind==='counter'){
+      if(e.kind==='interrupt'||e.kind==='counter'||e.kind==='slip'){
         const [dx,dy]=space(X,Y-54-10*k,22,6);
-        textAt(e.kind==='counter'?'闪身反击':'打断',dx,dy,foam,10);
+        textAt(e.kind==='counter'?'闪身反击':e.kind==='slip'?'闪避':'打断',dx,dy,foam,10);
       }
       effect(c,e,k,X,Y,sx,sy,unit,quiet);
       c.globalAlpha=txt.globalAlpha=1;

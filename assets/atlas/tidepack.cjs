@@ -218,7 +218,7 @@ function change(current,id,stock,cmd,rng=Math.random,now=Date.now()){
     }else if(cmd.supply===true){
       if(p.dust<supplyCost||bag.bag.length>=patrol.maxBag)return error('晶砂不足或武器库已满');
       p.dust-=supplyCost;
-      patrol.weapon(bag,patrol.roll(bag,6),patrol.roll(bag,4),0);
+      patrol.weapon(bag,patrol.roll(bag,patrol.arms.length),patrol.roll(bag,4),0);
     }else if(cmd.recycle!==undefined){
       const old=patrol.find(bag,cmd.recycle);
       if(!old||bag.kit.includes(old.id))return error('只能分解备用武器');

@@ -63,7 +63,7 @@ test('elemental weapons resolve overkill together without slot priority or doubl
   const a=check();r.kit.reverse();assert.deepEqual(check(),a);
 });
 test('the same fixed resource and enemy points respawn on schedule, including elapsed time outside the game',()=>{
-  const p=base(),input=[1,38,0,145];
+  const p=base(),input=[1,46,0,145];
   const first=session(p,{tape:input,dest:-2}).p;
   const state=first.patrol;
   assert.equal(state.boost[0],2);assert.equal(state.boost[1],12);
@@ -159,7 +159,7 @@ test('actual unblocked strikes use max HP even on a wounded boss and respect arm
     r.boost[1]=12+red*2700;
     const s=P.create(loadout,r),a=s.enemies.at(-1),h=s.hero;
     Object.assign(h,{x:a.x-30,y:a.y,started:true});
-    for(const wid of r.kit)s.cd[wid]=1000;
+    s.cd=1000;
     a.hp=100;a.cd=0;
     P.step(s,0);assert.ok(a.wind);
     const before=h.hp;run(s,a.wind);
@@ -201,18 +201,20 @@ test('later tides retain all six slots and keep the next guardian above the last
   assert.equal(Object.keys(s.totals).length,6);
   assert.ok(P.valid(s.p));
 });
-test('a backstep may leave the area before contact, but only the last 10 ticks counter',()=>{
+test('only a last-moment dodge ending inside melee can deal counter damage',()=>{
   const p=base();
-  function attempt(window){
+  function attempt(window,dir=0){
     const s=P.create(build(p),p.patrol),h=s.hero,a=s.enemies[3];
     Object.assign(h,{started:true,x:128,y:53});
-    a.cd=0;s.cd[1]=1000;
+    a.cd=0;s.cd=1000;
     P.step(s,0);assert.ok(a.wind>window);
     run(s,a.wind-window);
-    if(window){P.step(s,P.evadeCode);run(s,window-1);}
+    if(window){P.step(s,P.evadeCode+dir);run(s,window-1);}
     return s;
   }
-  const idle=attempt(0),early=attempt(11),onTime=attempt(10);
+  const idle=attempt(0),early=attempt(11),onTime=attempt(10,1),out=attempt(10);
+  assert.equal(out.counters,0);assert.equal(out.counterDamage,0);
+  assert.ok(out.hero.evadeCd<early.hero.evadeCd);
   assert.ok(idle.hero.hp<idle.stats.life);
   assert.equal(early.counters,0);assert.equal(early.hero.hp,early.stats.life);
   assert.equal(onTime.counters,1);assert.equal(onTime.hero.hp,onTime.stats.life);
@@ -226,26 +228,87 @@ test('journal replays a directional dash and a main-hand swap without resetting 
   r.marks[0]=P.winBit(0);
   const w=P.weapon(r,1,1,1);r.kit.push(w.id);
   const s=P.create(build(p),r);
-  run(s,15,1);const remaining=s.cd[w.id];assert.ok(remaining>1);
-  assert.ok(P.act(s,20,w.id));assert.equal(s.cd[w.id],remaining);
+  run(s,17,1);const remaining=s.cd;assert.ok(remaining>1);
+  assert.ok(P.act(s,20,w.id));assert.equal(s.cd,remaining);
   P.step(s,P.evadeCode+3);run(s,64);
-  const tape=[1,15,20,w.id,P.evadeCode+3,1,0,64];
+  const tape=[1,17,20,w.id,P.evadeCode+3,1,0,64];
   const saved=P.replay(build(p),r,tape,-1);
   for(const key of ['p','hero','totals','cd','counters'])assert.deepEqual(saved[key],s[key]);
   assert.equal(P.replay(build(p),r,[P.evadeCode,2],-1),null);
   assert.equal(P.replay(build(p),r,[P.evadeCode+17,1],-1),null);
 });
-test('the returning blade hits only on frames 8 and 18, with no extra drop or hit at recovery',()=>{
-  for(const rank of [0,3]){
-    const p=base(),r=p.patrol;
-    r.kit=[P.weapon(r,1,1,0,rank).id];
-    const s=P.create(build(p),r);
-    s.hero.started=true;s.enemies[3].hp=s.enemies[3].life=10000;
-    run(s,26);
-    const hits=s.events.filter(e=>e.kind==='hit'&&e.i===3);
-    assert.deepEqual(hits.map(e=>e.tick),rank?[8,18]:[8]);
-    assert.equal(s.active.length,0);
+test('six equipped blades start together, hit once per shared interval and never add a delayed projectile',()=>{
+  const p=base(),r=p.patrol;
+  r.marks=P.zones.map((_,z)=>P.winBit(z));
+  r.kit=[0,1,2,3,4,5].map(k=>P.weapon(r,k,k%4,3,3).id);
+  // Unequal attack-speed rolls contribute to one party clock.
+  P.find(r,r.kit[2]).mods=[[1,110],[0,94],[2,80],[9,110]];
+  const s=P.create(build(p),r),period=P.cooldown(s.stats,r);
+  assert.ok(period<45);
+  Object.assign(s.hero,{x:109,y:53,started:true});
+  Object.assign(s.enemies[3],{hp:1e8,life:1e8,cd:900});
+  const starts=[],contacts=[];
+  for(let i=1;i<=4*period;i++){
+    P.step(s,0);
+    if(s.events.some(e=>e.kind==='attack')){
+      starts.push(i);assert.equal(s.active.length,6);
+      assert.ok(s.active.every(m=>m.age===1&&m.beat===starts.length));
+    }
+    const hits=s.events.filter(e=>e.kind==='hit');
+    if(hits.length){
+      contacts.push(i);assert.deepEqual(hits.map(e=>e.k).sort(),[0,1,2,3,4,5]);
+    }
+    s.events.length=0;
   }
+  assert.deepEqual(starts,[0,1,2,3].map(j=>1+period*j));
+  assert.deepEqual(contacts,[0,1,2,3].map(j=>P.contact+period*j));
+});
+test('every blade and monster uses the same reach for initiating, contact, secondary hits and recall',()=>{
+  const p=base();
+  function scene(k,kind,offset){
+    const r=P.fresh(96);r.kit=[P.weapon(r,k,1,3,3).id];
+    const s=P.create(build(p),r),h=s.hero;
+    const a=kind==='b'?s.enemies.at(-1):s.enemies[3];
+    s.p.marks[0]=P.winBit(0)-1;
+    Object.assign(a,{kind,cd:0,hp:10000,life:10000});
+    Object.assign(h,{started:true,x:a.x-P.melee-offset,y:a.y});
+    return {s,h,a};
+  }
+  assert.ok(P.arms.length>6);
+  for(let k=0;k<P.arms.length;k++)for(const kind of ['c','f','a','b']){
+    const far=scene(k,kind,.01);P.step(far.s,0);
+    assert.equal(far.a.wind,0);assert.equal(far.s.active.length,0);
+    const {s,h,a}=scene(k,kind,0);
+    P.step(s,0);assert.ok(a.wind&&s.active.length===1);
+    assert.equal(P.danger(a,h.x,h.y),true);
+    assert.equal(P.danger(a,h.x-.01,h.y),false);
+    const other=s.enemies[4];
+    Object.assign(other,{x:h.x+P.melee+1,y:h.y,hp:10000,life:10000,wind:100,cd:100});
+    run(s,P.contact-1);assert.ok(a.hp<10000);assert.equal(other.hp,10000);
+    const target=scene(k,kind,-.5);
+    P.step(target.s,0);
+    target.h.x-=2;
+    run(target.s,target.a.wind);
+    assert.equal(target.a.hp,10000);assert.equal(target.h.hp,target.s.stats.life);
+    assert.ok(!target.s.events.some(e=>e.kind==='hit'));
+  }
+  const {s,h,a}=scene(0,'a',.5);
+  h.charge=100;h.walking=true;
+  P.step(s,0);assert.ok(h.recall);assert.equal(a.hp,a.life);
+});
+test('expanded drops, exchange and old affix indices round-trip without changing a weapon',()=>{
+  const p=base(),r=p.patrol;
+  const old=P.find(r,1);old.mods=[[3,107]];old.plus=4;
+  const extra=P.weapon(r,P.arms.length-1,2,3,4);r.kit=[extra.id];
+  const save={plots:Array(18).fill(null),stock:[0,0,0],tidepacks:{[id]:p}};
+  assert.deepEqual(decode(encode(save)).data.tidepacks[id].patrol,r);
+  p.dust=5000;let pack=p;
+  for(let j=0;j<32;j++)pack=session(pack,{supply:true}).p;
+  assert.ok(pack.patrol.bag.slice(2).some(w=>w.k>=6));
+  assert.deepEqual(P.find(pack.patrol,1),old);
+  const g=P.create(build(p),r).stats;
+  assert.equal(P.cooldown(g,{...r,kit:[old.id]}),45);
+  r.bag.at(-1).k=P.arms.length;assert.equal(P.valid(r),false);
 });
 test('boss transitions preserve the current tell and expose a distinct dodge route on every island',()=>{
   for(let z=0;z<5;z++){
@@ -255,17 +318,13 @@ test('boss transitions preserve the current tell and expose a distinct dodge rou
     Object.assign(a,{hp:5001,life:10000,cd:0});
     P.step(s,0);const locked=structuredClone(a.areas);
     run(s,7);assert.ok(a.enraged);assert.deepEqual(a.areas,locked);
-    s.cd[1]=500;
+    s.cd=500;
     run(s,a.wind);
     for(let i=0;i<220&&!a.wind;i++)P.step(s,0);
-    assert.ok(a.wind>0);assert.equal(a.areas.length,[2,3,2,3,1][z]);
-    if(z===4){
-      assert.ok(!P.danger(a,a.ax,a.ay));
-      assert.ok(P.danger(a,a.ax-46,a.ay));
-      assert.ok(!P.danger(a,a.ax-87,a.ay));
-    }else{
-      assert.ok(P.danger(a,a.tx,a.ty));
-      assert.ok(!P.danger(a,a.tx,a.ty+74));
-    }
+    assert.ok(a.wind>0);assert.equal(a.areas.length,[2,3,1,2,1][z]);
+    assert.ok(P.danger(a,a.tx,a.ty));
+    assert.ok(!P.danger(a,a.x-P.melee-.01,a.y));
+    assert.equal(P.danger(a,a.x,a.y-20),z===0||z===1||z===4);
+    assert.equal(P.danger(a,a.x+23,a.y),z===3||z===4);
   }
 });

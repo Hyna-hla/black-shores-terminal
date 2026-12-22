@@ -1,6 +1,5 @@
 // Field actions use the same 60 Hz clock as collision. The drawing rig solves
 // upper/lower limbs after applying these tracks. Positions are in rig units.
-import P from './patrol.cjs';
 
 const pi=Math.PI,sin=Math.sin,cos=Math.cos;
 export const sat=v=>Math.min(1,Math.max(0,v));
@@ -25,33 +24,57 @@ const cuts=[
 ];
 const tracks=[
  cuts[0],
- // Flying sword: lead with the wrist, then extend and draw the hand back.
+ // Forward lunge, lead arm fully extended.
  [[-14,9,136,156, 54,-60,-15,14,-16, 0,-32,0],
   [ 20,-15,147,183, -5, -8, 44,14, 43,33,-14,0],
   [ 13,-12,152,169,  5,  7, 43,17, 43,19,  4,0]],
- // Hammer: lift the whole centre, plant both soles, absorb the bounce.
+ // Greatsword: high guard then a heavy planted finish.
  [[-20,12, 73,-26,-34,-92,-23, 2,  5,14,-34,38],
   [ 29,-18, 66, 16, 41, 46, 44,44, 54,12, 25,0],
   [ 27,-10, 72, 24, 45, 59, 41,56, 54, 4,  8,0]],
- // Bow: draw hand to cheek, release, absorb recoil.
- [[ -9,7, 142,-38,  4,-12,-21,22, 25, 0, 4,0],
-  [-13,8, 167,164, -1, -8,-25,16, 33, 4, 0,0],
-  [ -8,3, 151,144,  4, -1,-16,10, 33, 7, 6,0]],
- // Thunder: two-hand seal above the shoulder, downward point.
- [[ -6,4, 104,-31,-38,-92, -9, 0,-12,21,-22,24],
-  [ 14,-8,133, 89, 18, 20, 25,25, 28, 3, 14,0],
-  [ 15,-6,129,117, 36, 42, 26,33, 28, 2, 30,0]],
- // Ring: compress into the spin then open both arms in flight.
+ // Short reverse grip. Crouch low and rise out of the cut.
+ [[  6, 5,127, 96, 90,153, -9,48,-17,13, 28,0],
+  [ 18,-9,166,147, 18,-30, 36,41, 60,10,-19,0],
+  [ 11,-8,148,157,  4,-32, 28,21, 47, 9,-38,0]],
+ // Longsword rising diagonal.
+ [[-10, 6,145,151, 74, 37, -9,37,  1,0,23,0],
+  [  5, 2, 88, 24, 14,-19, 24, 0, 22,29,-31,13],
+  [ -8, 4,125,151, -2,-40, 13, 1, 19,36,-22,13]],
+ // Circular cut.
  [[12,-9, 62,-18,105,159, -7,38,  3, 0,13,0],
   [-8, 7,179,171, -8, -4, 10, 0, 36,21,-9,56],
-  [10,-4,154,134, 24, 29, 21,31, 39, 3,19,9]]
+  [10,-4,154,134, 24, 29, 21,31, 39, 3,19,9]],
+ // Two-handed passing step.
+ [[-24,18,85,  3,-56,-104,-29,8,-37,0,-27,0],
+  [ 27,-21,48,  0, 22,  14, 58,27,71,39,19,16],
+  [ 29,-16,53, 13, 46,  44, 62,55,63,22,36,0]],
+ // Pivot on the rear foot.
+ [[ 13,-9,107,135, 83, 46,  8,44, 20,0,26,0],
+  [ -9,12,159, 98, 12, -6,  8, 1, 23,8,-32,8],
+  [-16,12,167,124,  7,-29,-11, 4, 18,4,-41,0]],
+ // Hook the wrist back into the ribs.
+ [[ -9,8, 60,-24, -9,-32, -9, 2,  7,30, 21,18],
+  [  9,-6,110,151, 20, 15, 28,22, 40, 8, 42,0],
+  [ -7,7, 86,-11, 74,-15, -8,24, 10, 2, 40,0]],
+ // Broad sweep with the off arm spread.
+ [[ 10,-4, 68, 31, 76,162,-15,25,-26,16,-21,0],
+  [ 10,-9,166,184,  4, -2, 26,17, 52, 8, 14,0],
+  [ 18,-6,124,169, 37, 43, 31,34, 38, 6, 22,0]],
+ // A short leap under a high guard.
+ [[-25,20,124, 63,-66,-92,-18,12,-10, 0,-21,54],
+  [ 23,-15,132,170, 33, 29, 31,32, 36,32,22,4],
+  [ 30,-15,100,155, 52, 53, 48,55, 45,10,32,0]],
+ // Deflect and riposte, keep the back heel planted.
+ [[-20, 9,116, 12, 34,-72,-29,24, 17, 0,-32,0],
+  [  4,-6,135,149,-10,  9, 28,13, 42, 0, 14,0],
+  [ -4, 5,111,133, -4,-19, 19, 8, 26, 2,-12,0]]
 ];
-const gather=[4,4,5,5,5,3];
+const gather=[4,4,5,3,5,3,5,4,4,3,5,4];
 function between(a,b,t){return a.map((v,i)=>i>=2&&i<=5?angle(v,b[i],t):mix(v,b[i],t));}
 export function stroke(m,sub=0){
   const age=m.age+sub,k=m.k;
   const [wind,hit,over]=k===0?cuts[(m.beat-1)%3]:tracks[k];
-  const at=m.delay,back=k===2?4:2.5;
+  const at=m.delay,back=k===2||k===10?4:2.5;
   const contact=ease((age-gather[k])/(at-gather[k]));
   const recoil=ease((age-at)/back);
   const pose=age<=at?between(wind,hit,contact):between(hit,over,recoil);

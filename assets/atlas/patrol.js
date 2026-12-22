@@ -145,16 +145,16 @@ export function openPatrol({pane,api,id,name,engine,exit}){
       lastGear=stamp;
       put(ui.hero,name+' · '+trim(s.stats.atk)+' 攻');
       put(ui.where,zone.name+'  ⤢');
-      let slots=p.kit.map((id,i)=>card('slot',P.find(p,id),false,'<u></u>').replace('data-n="'+id+'"','data-n="'+i+'"')).join('');
+      let slots=p.kit.map((id,i)=>card('slot',P.find(p,id),false).replace('data-n="'+id+'"','data-n="'+i+'"')).join('');
       for(let j=p.kit.length;j<6;j++)slots+=b('locked','<svg viewBox="0 0 20 24"><path d="M5 10V7A5 5 0 0 1 15 7V10M3 10H17V21H3ZM10 14V17" stroke="currentColor" stroke-width="2" fill="none"/></svg>',j,'ptCard ptLocked').replace('<button','<button aria-label="未解锁的槽位 '+(j+1)+'"');
-      ui.footer.innerHTML=slots;
-      ui.fills=Array.from(ui.footer.querySelectorAll('u'));
+      ui.footer.innerHTML=slots+'<div class="ptBeat" aria-hidden="true"><i></i></div>';
+      ui.beat=ui.footer.querySelector('.ptBeat i');
       $('.ptBag').classList.toggle('new',p.bag.length>p.kit.length);
     }
     put(ui.hero,name+' · '+trim(s.stats.atk)+' 攻');
     put(ui.sub,trim(hp)+' / '+trim(life)+'　'+(h.charge>=100?'回潮就绪':'回潮 '+Math.floor(h.charge)+'%'));
     ui.life.style.transform='scaleX('+hp/life+')';ui.charge.style.transform='scaleX('+h.charge/100+')';
-    ui.fills.forEach((e,i)=>{const w=P.find(p,p.kit[i]);e.style.transform='scaleX('+Math.max(0,1-(s.cd[w.id]||0)/P.cooldown(s.stats,w))+')';});
+    ui.beat.style.transform='scaleX('+Math.max(0,1-s.cd/s.period)+')';
     ui.boss.hidden=!boss.hp||Math.abs(h.x-boss.x)>153;
     if(!ui.boss.hidden){
       put(ui.bossName,zone.boss+'　'+(P.shielded(s,boss)?'剩余守卫 '+P.left(s):'弱'+P.types[zone.weak]+'　'+trim(boss.hp)+' / '+trim(boss.life)));
@@ -164,7 +164,7 @@ export function openPatrol({pane,api,id,name,engine,exit}){
     if(performance.now()>toastUntil)ui.toast.hidden=true;
     const bossGoal=Math.abs(boss.x-h.x)<50?'击败 '+zone.boss:boss.x<h.x?'← 击败 '+zone.boss:'击败 '+zone.boss+' →';
     const hint=!h.started?(matchMedia('(pointer:coarse)').matches?'拖动走位 · 靠近自动攻击':'WASD 走位 · 自动攻击 · Shift 闪身'):
-      danger?(perfect&&!cold?'现在闪身反击！':cold?'离开红区':'白边合拢时闪身')+' · '+(lethal?'致命 ':'')+'−'+trim(loss):
+      danger?(perfect&&!cold?'现在闪身！':cold?'离开红区':'白边合拢时闪身')+' · '+(lethal?'致命 ':'')+'−'+trim(loss):
       h.charge>=100&&h.walking?'松开方向，释放回潮':P.cleared(p,p.area)?'右上角海图 · 选择下一站':
       P.left(s)&&h.x>505?'← 回头清除剩余守卫':P.left(s)?'清除守卫 '+(zone.foes.length-P.left(s))+' / '+zone.foes.length+'　·　弱'+P.types[zone.weak]:bossGoal;
     if(hint!==lastHint){put(ui.hint,hint);lastHint=hint;}
@@ -182,6 +182,7 @@ export function openPatrol({pane,api,id,name,engine,exit}){
     else if(e.kind==='unlock')say('守卫已清除，首领护盾解除',1500);
     else if(e.kind==='warn')mechanical('warn');
     else if(e.kind==='evade')mechanical('evade');
+    else if(e.kind==='slip')mechanical('evade');
     else if(e.kind==='counter'){if(!quiet)freeze=Math.max(freeze,.072);mechanical('rise');}
     else if(e.kind==='break'){if(!quiet)freeze=Math.max(freeze,e.boss?.10:.044);mechanical(e.boss?'crash':'shatter');}
     else if(e.kind==='hurt'){if(!quiet)freeze=Math.max(freeze,.045);mechanical('cleave');}
@@ -191,7 +192,8 @@ export function openPatrol({pane,api,id,name,engine,exit}){
         freeze=Math.max(freeze,e.k===2?.041:.024);lastStop=s.tick;
       }
       if(s.tick!==last){
-        mechanical(e.counter?'cleave':['cut','pierce','slam','pluck','spark','spin'][e.k]||'cut');
+        const k=s.active[0]?.k??e.k;
+        mechanical(e.counter?'cleave':['cut','pierce','slam','cut','cleave','spin','slam','cut','cleave','spin','slam','pierce'][k]||'cut');
         last=s.tick;
       }
     }
@@ -298,7 +300,7 @@ export function openPatrol({pane,api,id,name,engine,exit}){
   function statsView(p){
     const g=s.stats;
     const lines=[['通用攻击',trim(g.atk)],['生命上限',trim(g.life)],['生命恢复',(g.regen<10000?g.regen:trim(g.regen))+' / 秒'],['移动速度',num(g.pace*100)+'%'],
-      ['攻击速度',num(g.speed*100)+'%'],['暴击率',g.crit+'%'],['暴击伤害',num(g.bonus*100)+'%'],['防御',g.guard]];
+      ['齐击间隔',num(P.cooldown(g,p)/60,2)+' 秒'],['暴击率',g.crit+'%'],['暴击伤害',num(g.bonus*100)+'%'],['防御',g.guard]];
     const total=Object.values(s.totals).reduce((a,b)=>a+b,0);
     return head(safe(name)+' · 巡潮记录','远征穿戴与培养已生效。敌人增加通用攻击，三种潮晶分别增加生命上限、每秒恢复和移速。')+
       '<div class="ptNumbers">'+lines.map(([l,n])=>'<span>'+l+' <b>'+n+'</b></span>').join('')+'</div>'+
@@ -314,14 +316,14 @@ export function openPatrol({pane,api,id,name,engine,exit}){
     const g=s.stats;
     const mods=w.mods.map(m=>'<li>'+P.mods[m[0]][0]+'　'+P.mods[m[0]][1]+' <b>+'+P.strength(w,m)+'%</b></li>').join('');
     return head('武器库　<small>'+p.bag.length+' / '+P.maxBag+'　·　'+(pack.dust+s.dust)+' 晶砂</small>')+
-      '<div class="ptBagGrid"><section><h3>出战 · 首槽主手</h3><div class="ptRack">'+p.kit.map((id,i)=>card('select',P.find(p,id),i===focus,'<small>'+(i===0?'主':i+1)+'</small>')).join('')+
+      '<div class="ptBagGrid"><section><h3>出战 · 每 '+num(P.cooldown(g,p)/60,2)+' 秒齐击</h3><div class="ptRack">'+p.kit.map((id,i)=>card('select',P.find(p,id),i===focus,'<small>'+(i===0?'主':i+1)+'</small>')).join('')+
       '</div><h3>备用 · 选择一把换入第 '+(focus+1)+' 槽</h3><div class="ptRack ptReserve">'+(spare.map(a=>card('select',a,w.id===a.id)).join('')||'<p>击败敌人会掉落武器。</p>')+'</div>'+
       b('supply','兑换一件 +0 武器 · '+G.supplyCost+' 晶砂','','ptSlim',pack.dust+s.dust<G.supplyCost||p.bag.length>=P.maxBag)+
-      '</section><section class="ptDesc"><h3 style="color:'+P.gems[w.q]+'">'+G.grades[w.q]+'　'+label(w)+'</h3>'+
-      '<p>'+arm.info+'　·　'+trim(P.damage(g,w))+' 伤害　/　'+num(P.cooldown(g,w)/60,2)+' 秒</p><ul>'+mods+'</ul>'+
+      '</section><section class="ptDesc"><h3 style="color:'+P.gems[w.q]+'">'+G.grades[w.q]+'　'+label(w)+' · '+arm.type+'</h3>'+
+      '<p>'+arm.info+'　·　'+trim(P.damage(g,w))+' 伤害</p><ul>'+mods+'</ul>'+
       '<p>'+(w.plus>=3?'已觉醒':'强化 +3')+' · '+arm.evo+'</p><div class="ptRow">'+
       (equipped?(pos?b('lead','设为主手','','ptPrimary'):''):b('equip','换入第 '+(focus+1)+' 槽','','ptPrimary'))+b('forge','强化 '+Math.min(3,P.eligible(p,w).length)+'/3')+
-      (equipped?'':b('recycle','分解'))+'</div></section></div><div class="ptRow">'+b('practice','六武器试招')+b('resume','返回巡潮','','ptPrimary')+'</div>';
+      (equipped?'':b('recycle','分解'))+'</div></section></div><div class="ptRow">'+b('practice','刀剑试招')+b('resume','返回巡潮','','ptPrimary')+'</div>';
   }
   function forgeView(p,w){
     const list=P.eligible(p,w).sort(P.spareOrder);
@@ -349,8 +351,8 @@ export function openPatrol({pane,api,id,name,engine,exit}){
   }
   function pauseView(){
     return head('巡潮行 · 已暂停')+
-      '<p>拖动空地或用 WASD / 方向键走位。武器独立索敌，同时攻击。第一个槽位决定主动作。移动蓄满后松开方向，触发回潮并短暂无敌。</p>'+
-      '<p>按 Shift、J 或点闪身，沿移动方向突进，原地则后撤。红区亮起白边的最后一刻闪身可反击，缩短冷却并积累回潮。首领半血后会变招。</p>'+
+      '<p>拖动空地或用 WASD / 方向键走位。敌我近战距离相同。所有刀剑同时出手，共用底部一条冷却。首槽决定主动作。移动蓄满后松开方向，触发回潮并短暂无敌。</p>'+
+      '<p>按 Shift、J 或点闪身，沿移动方向突进，原地则后撤。最后一刻闪身能缩短冷却并积累回潮，仍在近战范围内时会反击。首领半血后会变招。</p>'+
       '<p>头顶标记为永久增益。再生旗帜显示剩余秒数，原地刷新。每次换岛、击败首领、战败或保存离开时结算。强化、分解和兑换会回到本岛起点。</p>'+
       '<label>震动幅度<input aria-label="震动幅度" type="range" min="0" max="100" value="'+Math.round(100*shake)+'"></label>'+
       '<label><input type="checkbox" '+(quiet?'checked':'')+'> 减少闪光和镜头动效</label><div class="ptRow">'+b('stats','属性与伤害')+b('map','航路图')+b('bag','武器库')+'</div>'+

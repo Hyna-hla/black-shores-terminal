@@ -26,7 +26,7 @@ function scale(z,cycle) {
 }
 const attributes=['攻击','生命','秒回','移速'],signs=['剑','心','泉','翼'];
 const mods=[
-  ['锋芒','伤害',9],['轻羽','攻速',7],['凝神','暴击率',5],['锋域','射程',7],
+  ['锋芒','伤害',9],['轻羽','整体攻速',7],['凝神','暴击率',5],['破势','对蓄力目标增伤',7],
   ['穿心','暴击伤害',19],['逐浪','克制增伤',18],['猎王','对首领增伤',18],
   ['鲸饮','伤害吸血',2],['追猎','残血增伤',23],['双响','追加一次伤害概率',8],
   ['潮涌','回潮额外伤害',35],['破晓','满血目标增伤',47]
@@ -51,21 +51,27 @@ const strength=(w,m)=>Math.round(mods[m[0]][2]*(1+.34*w.q+.08*Math.floor(w.plus/
 const mod=(w,n)=>{const m=w.mods.find(pair=>pair[0]===n);return m?strength(w,m):0;};
 const find=(p,id)=>p.bag.find(w=>w.id===id);
 const maxBag=72;
+// IDs 0..5 and the original affix indices stay stable for existing saves.
+// A sweep is the full arc in degrees. Zero means a single, locked target.
 const arms=[
-  {name:'听澜',power:1.12,reach:55,gap:45,info:'弧斩近身目标',evo:'第三斩追加海浪'},
-  {name:'穿云',power:1.14,reach:105,gap:74,info:'飞剑沿直线贯穿',evo:'折返时再次命中'},
-  {name:'碎礁',power:1.67,reach:53,gap:89,info:'重锤砸向敌群',evo:'打断蓄力，首领减速'},
-  {name:'流萤',power:.54,reach:122,gap:33,info:'优先追击残血目标',evo:'低于三成生命时双倍伤害'},
-  {name:'照海',power:1.06,reach:80,gap:80,info:'落雷跳至第二个目标',evo:'雷电每次击中恢复生命'},
-  {name:'回雪',power:.85,reach:68,gap:51,info:'向身周所有方向旋斩',evo:'旋斩命中加快回潮'}
+  {name:'听澜',type:'弧刀',power:1.12,arc:136,info:'横斩、上挑、踏斩轮换',evo:'每第三轮踏斩伤害提高 55%'},
+  {name:'穿云',type:'刺剑',power:1.32,arc:0,info:'并步平刺，集中攻击一个目标',evo:'对首领伤害提高 45%'},
+  {name:'碎礁',type:'重剑',power:1.22,arc:90,info:'举剑下劈，重击正面',evo:'打断普通蓄力，延缓首领出手'},
+  {name:'流萤',type:'短刀',power:1.27,arc:0,info:'反握抹刃，专攻单体',evo:'目标生命不高于三成时伤害翻倍'},
+  {name:'照海',type:'长剑',power:1.10,arc:150,info:'沉肩挑剑，斜切身前',evo:'击中敌人时恢复自身 1% 生命'},
+  {name:'回雪',type:'弯刀',power:.89,arc:360,info:'回身旋斩，扫过身边一圈',evo:'每次命中增加 10 点回潮'},
+  {name:'断潮',type:'斩马刀',power:1.19,arc:106,info:'跨步压刃，斜劈近敌',evo:'攻击满血目标时伤害提高 65%'},
+  {name:'惊鸿',type:'柳叶剑',power:1.14,arc:124,info:'转腕反撩，切向侧前方',evo:'回潮不低于一半时伤害提高 35%'},
+  {name:'逆鳞',type:'钩刀',power:1.20,arc:96,info:'屈肘回勾，刃口向内收',evo:'对蓄力中的敌人伤害提高 65%'},
+  {name:'霜华',type:'双刃剑',power:.99,arc:224,info:'展臂横扫，兼顾两侧',evo:'身边有两名以上敌人时伤害提高 50%'},
+  {name:'斩鲸',type:'厚背刀',power:1.29,arc:62,info:'提膝压步，窄幅劈斩',evo:'对半血以上目标伤害提高 35%'},
+  {name:'归燕',type:'护手剑',power:1.17,arc:116,info:'收身格挡后反手削斩',evo:'暴击时伤害额外提高 60%'}
 ];
 const width=740,depth=94,limit=60*180,maxCycle=12;
-// All weapons share a contact tick even if the pose or projectile takes
-// a different path. A returning blade has a second, independent hit.
-const contact=8,returnTime=10,evadeCode=32,evadeCooldown=120;
+const melee=44,contact=8,recover=18,evadeCode=32,evadeCooldown=120;
 const rush=[2.1,4.1,5.9,6.6,6.5,5.6,4.7,3.4,2.3,1.6,1.1,.6];
 const parryWindow=10;
-const finishers=['双钳合围','赤羽三连','破礁冲锋','雾隙射线','吞月潮环'];
+const finishers=['双钳合围','赤羽分爪','破礁重劈','雾翼双斩','鲸尾横扫'];
 const finisherMode=[0,2,1,2,0];
 function compact(n){
   const num=Math.round(n);
@@ -79,6 +85,7 @@ function gainText(attr,gain){
 const whole=(x,min,max)=>Number.isInteger(x)&&x>=min&&x<=max;
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
 const dist=(x,y,u,v)=>Math.hypot(x-u,(y-v)*1.34);
+const inReach=(a,b)=>dist(a.x,a.y,b.x,b.y)<=melee;
 const size=z=>zones[z].foes.length+4; // three harvestable shells plus a guardian
 const winBit=z=>1<<(size(z)-1);
 const cleared=(p,z)=>!!(p.marks[z]&winBit(z));
@@ -97,7 +104,7 @@ function fresh(seed=314159){
 const keys=Object.keys(fresh());
 function valid(p) {
   const list=(a,n,test)=>Array.isArray(a)&&a.length===n&&Array.from(a).every(test);
-  const good=w=>w&&Object.keys(w).length===6&&whole(w.id,1,p.serial)&&whole(w.k,0,5)&&whole(w.element,0,3)&&
+  const good=w=>w&&Object.keys(w).length===6&&whole(w.id,1,p.serial)&&whole(w.k,0,arms.length-1)&&whole(w.element,0,3)&&
     whole(w.q,0,3)&&Number.isSafeInteger(w.plus)&&w.plus>=0&&list(w.mods,w.q+1,m=>list(m,2,(x,i)=>i?whole(x,80,120):whole(x,0,11)))&&
     new Set(w.mods.map(m=>m[0])).size===w.mods.length;
   return p&&Object.keys(p).every(k=>keys.includes(k))&&whole(p.area,0,4)&&
@@ -134,8 +141,10 @@ function gear(b,p){
     ward:b.set[1]>=4,flame:b.set[0]>=4,thorn:b.thorn,storm:b.storm};
 }
 function damage(g,w){return Math.round(g.atk*arms[w.k].power*(1+w.plus*.21+w.q*.36)*(1+mod(w,0)/100));}
-const cooldown=(g,w)=>Math.max(17,Math.round(arms[w.k].gap/g.speed/(1+mod(w,1)/100)));
-const reach=w=>Math.round(arms[w.k].reach*(1+mod(w,3)/100));
+function cooldown(g,p){
+  const speed=p.kit.reduce((total,id)=>total+mod(find(p,id),1),0);
+  return Math.max(recover,Math.round(45/(g.speed*(1+speed/100))));
+}
 const copy=p=>({...p,boost:p.boost.slice(),kit:p.kit.slice(),marks:p.marks.slice(),until:p.until.map(a=>a.slice()),
   bag:p.bag.map(w=>({...w,mods:w.mods.map(m=>m.slice())}))});
 function create(build,profile,live=true,at=0){
@@ -143,7 +152,7 @@ function create(build,profile,live=true,at=0){
   if(p.saved>0)p.clock+=clamp(Math.floor((at-p.saved)*.06),0,7200);
   const z=p.area,zone=zones[z],stats=gear(build,p);
   const s={p,build,stats,tick:0,end:'',dust:0,events:live?[]:null,
-    cd:{},hits:{},active:[],enemies:[],batch:[],totals:{},earned:[0,0,0,0],
+    cd:0,period:cooldown(stats,p),beat:0,active:[],enemies:[],batch:[],totals:{},earned:[0,0,0,0],
     counters:0,counterDamage:0,
     seed:37+p.cycle*301+z*67,hero:{x:74,y:50,face:1,hp:stats.life,charge:0,inv:0,hurt:0,stride:0,walking:false,rest:0,started:false,
       dash:0,evadeCd:0,glide:0,evadeDir:0,perfect:0,recall:0,faceLock:0}};
@@ -189,7 +198,7 @@ function loot(s,a,first){
     p.kit.push(spare.id);
     s.dust+=2+q*3;emit(s,'full',a.x,a.y);return;
   }
-  const k=a.boss&&zones[z].drop>=0?zones[z].drop:roll(p,6);
+  const k=a.boss&&zones[z].drop>=0?zones[z].drop:roll(p,arms.length);
   const element=a.boss&&first?[1,2,3,0,1][z]:roll(p,4);
   const drop=roll(p,3);
   const w=weapon(p,k,element,q,a.boss||drop===0?s.build.peak||0:drop===1?find(p,p.kit[0]).plus:0);
@@ -228,19 +237,21 @@ function heal(s,n){const h=s.hero;h.hp=Math.min(s.stats.life,h.hp+n);}
 // Snapshot all contacts first. Reordering slots never gives a weapon earlier
 // access to lifesteal, low-life bonuses or a kill. Each node pays only once.
 function hit(s,a,w,base,counter=false){
-  if(a.hp<=0||shielded(s,a))return;
+  if(a.hp<=0||shielded(s,a)||!inReach(s.hero,a))return;
   const g=s.stats,k=w?.k??-1,awake=w?.plus>=3,weak=w?.element===a.weak;
   const attr=n=>w?mod(w,n):0;
   const dice=hash(s.seed^Math.imul(s.tick,31337)^Math.imul(w?.id||0,9239)^a.i);
   const crit=dice%100<g.crit+attr(2);
   let mult=weak?1.5+attr(5)/100:1;
   if(a.boss)mult*=1+attr(6)/100;
+  if(a.wind)mult*=1+attr(3)/100;
+  if(k===11&&awake&&crit)mult*=1.60;
   if(a.hp===a.life)mult*=1+attr(11)/100;
   if(a.hp<=.30*a.life)mult*=(k===3&&awake?2:1)+attr(8)/100;
   if((dice>>>12)%100<attr(9))mult*=2;
   if(g.flame&&w?.element===0)mult*=1.28;
   const n=Math.max(1,Math.round(base*mult*(crit?g.bonus+attr(4)/100:1)));
-  s.batch.push({a,w,k,n,awake,crit,weak,counter,drain:Math.min(Math.ceil(g.life*.024),Math.round(n*attr(7)/100))+(k===4&&awake?5:0)});
+  s.batch.push({a,w,k,n,awake,crit,weak,counter,drain:Math.min(Math.ceil(g.life*.024),Math.round(n*attr(7)/100))+(k===4&&awake&&!a.shell?Math.ceil(g.life*.01):0)});
 }
 function settle(s){
   if(!s.batch.length)return;
@@ -249,7 +260,7 @@ function settle(s){
   for(const {a,w,k,n,awake,weak,crit,drain,counter} of s.batch){
     if(k===2&&awake&&a.wind>0){
       if(a.boss){
-        // Never rewind a committed charge or move the advertised parry window.
+        // Never move the advertised parry window.
         if(a.wind>parryWindow&&!a.slowed){a.wind+=10;a.total+=10;a.slowed=true;}
       }
       else{a.wind=0;a.cd=52;a.marked=false;emit(s,'interrupt',a.x,a.y);}
@@ -258,14 +269,13 @@ function settle(s){
     if(k===5&&awake)s.hero.charge=Math.min(100,s.hero.charge+10);
     if(w)s.totals[w.id]=(s.totals[w.id]||0)+n;
     if(counter)s.counterDamage+=n;
-    const group=targets.get(a)||{n:0,push:0,count:0};
-    group.n+=n;group.push=Math.max(group.push,k===2?8:3);
+    const group=targets.get(a)||{n:0,count:0};
+    group.n+=n;
     emit(s,'hit',a.x,a.y,{n,k,i:a.i,element:w?.element,weak,crit,counter,boss:a.boss,stack:group.count++,tick:s.tick});
     targets.set(a,group);
   }
-  for(const [a,{n,push}] of targets){
+  for(const [a,{n}] of targets){
     a.hp=Math.max(0,a.hp-n);a.hurt=8;
-    if(!a.shell&&!a.boss&&!a.wind)a.x=clamp(a.x+Math.sign(a.x-s.hero.x)*push,18,width-18);
     if(!a.hp)finish(s,a);
     else if(a.boss&&!a.enraged&&a.hp*2<=a.life){
       a.enraged=true;
@@ -277,51 +287,49 @@ function settle(s){
   }
   s.batch.length=0;
 }
-function attack(s,item){
-  const {k,id}=item,w=arms[k],h=s.hero;
+// One clock, one target and one contact frame for the entire equipped set.
+// A swap never clears the current interval or replaces an in-flight swing.
+function attack(s){
+  const h=s.hero;
   let target,score=Infinity;
   for(const a of s.enemies){
-    if(!a.hp||shielded(s,a))continue;
+    if(!a.hp||shielded(s,a)||!inReach(h,a))continue;
     const d=dist(h.x,h.y,a.x,a.y);
-    if(d>reach(item)+(a.boss?8:0))continue;
-    // Stepping onto a crystal explicitly prioritises harvesting it.
-    const rank=(a.shell?(d<=16?-120:400):0)+(k===3?100*a.hp/a.life:d);
+    const rank=(a.shell?(d<=16?-120:400):0)+d;
     if(rank<score){score=rank;target=a;}
   }
   if(!target)return;
-  const a=target,delay=contact,beat=s.hits[id]=(s.hits[id]||0)+1,evo=item.plus>=3;
-  const power=damage(s.stats,item);
-  s.cd[id]=cooldown(s.stats,item);
-  const main=id===s.p.kit[0],facing=Math.sign(a.x-h.x)||h.face;
-  if(main){h.face=facing;h.faceLock=delay+3;}
-  const m={k,id,item,from:h.x,row:h.y,x:a.x,y:a.y,i:a.i,delay,age:0,beat,power,main,facing,
-    wide:k===0&&evo&&beat%3===0,returning:k===1&&evo};
-  m.life=delay+(m.returning?16:10);
-  s.active.push(m);
-  emit(s,'attack',h.x,h.y,{k,main,delay,beat,facing});
+  s.period=s.cd=cooldown(s.stats,s.p);
+  const beat=++s.beat,facing=Math.sign(target.x-h.x)||h.face;
+  h.face=facing;h.faceLock=recover;
+  for(const [slot,id] of s.p.kit.entries()){
+    const item=find(s.p,id),k=item.k;
+    s.active.push({k,id,item,slot,main:!slot,beat,facing,power:damage(s.stats,item),
+      x:target.x,y:target.y,i:target.i,delay:contact,age:0,life:recover});
+  }
+  emit(s,'attack',h.x,h.y,{beat,facing,count:s.p.kit.length});
 }
-function resolve(s,m){
-  const {k,x,y,from,row,power,i}=m;
-  const target=s.enemies[i];
-  const extra=reach(m.item)-arms[k].reach;
-  const len=Math.hypot(x-from,y-row),dx=len?(x-from)/len:m.facing,dy=len?(y-row)/len:0;
-  let chain=0;
-  for(const a of s.enemies){
-    if(!a.hp||shielded(s,a))continue;
-    const d=dist(x,y,a.x,a.y),near=dist(from,row,a.x,a.y);
-    const along=(a.x-from)*dx+(a.y-row)*dy;
-    const across=Math.abs((a.x-from)*dy-(a.y-row)*dx);
-    const reaches=[
-      near<=(m.wide?106:65)+extra+(a.boss?7:0)&&along>=-12&&across<(m.wide?44:36),
-      along>=-10&&along<123+extra&&across<19,
-      d<46,
-      a===target,
-      a===target||(d<68&&chain++===0),
-      near<82+extra
-    ];
-    if(reaches[k]){
-      hit(s,a,m.item,power*(m.age>m.delay?.64:1));
-      if(k===4&&a!==target)emit(s,'jump',a.x,a.y,{from:x,row:y,element:m.item.element});
+const bearing=(a,b)=>Math.atan2((b.y-a.y)*1.34,b.x-a.x);
+function resolve(s){
+  const h=s.hero,m=s.active[0],target=s.enemies[m.i];
+  const angle=target.x===h.x&&target.y===h.y?(m.facing>0?0:Math.PI):bearing(h,target);
+  const near=s.enemies.filter(a=>a.hp&&!shielded(s,a)&&inReach(h,a));
+  const crowded=near.filter(a=>!a.shell).length>=2;
+  for(const swing of s.active){
+    const {item,k,beat,power}=swing,arc=arms[k].arc,awake=item.plus>=3;
+    for(const a of near){
+      if(a!==target&&(!arc||Math.cos(bearing(h,a)-angle)<Math.cos(arc*Math.PI/360)))continue;
+      let mult=1;
+      if(awake){
+        if(k===0&&beat%3===0)mult=1.55;
+        if(k===1&&a.boss)mult=1.45;
+        if(k===6&&a.hp===a.life)mult=1.65;
+        if(k===7&&h.charge>=50)mult=1.35;
+        if(k===8&&a.wind)mult=1.65;
+        if(k===9&&crowded)mult=1.5;
+        if(k===10&&a.hp*2>a.life)mult=1.35;
+      }
+      hit(s,a,item,power*mult);
     }
   }
 }
@@ -329,7 +337,7 @@ function recall(s) {
   const h=s.hero;
   h.charge=0;h.inv=Math.max(h.inv,25);h.recall=22;
   emit(s,'recall',h.x,h.y);
-  for(const a of s.enemies)if(a.hp&&dist(h.x,h.y,a.x,a.y)<90)
+  for(const a of s.enemies)if(a.hp&&inReach(h,a))
     hit(s,a,null,s.stats.atk*(1.08+.34*s.p.kit.length+s.p.kit.reduce((r,id)=>r+mod(find(s.p,id),10)/100,0))+s.stats.storm);
 }
 function act(s,op,n){
@@ -343,36 +351,25 @@ function act(s,op,n){
   p.kit[pos]=n;
   return true;
 }
-// Freeze the geometry at tell time. Rendering, evasion and damage all use
-// these same world coordinates, including the safe centre of the whale ring.
+// Every tell is a sector of the same melee disc used by player attacks.
+// Lock facing at wind-up. Stepping outside the radius always evades the hit.
 function pattern(a,z){
-  const {ax,ay,tx,ty,radius:r,mode}=a;
-  const disc=(x,y,r,inner=0)=>({x,y,r,inner});
-  const ray=(x,y,X,Y,r)=>({x,y,X,Y,r});
-  const single=mode===0?disc(tx,ty,r):ray(ax,ay,tx,ty,r);
-  if(!a.enraged)return [single];
-  const dx=tx-ax,dy=(ty-ay)*1.34,d=Math.hypot(dx,dy),ux=d?dx/d:a.face,uy=d?dy/d:0;
-  if(z===0&&mode===0)return [-1,1].map(i=>disc(tx+i*24,ty,29));
-  if(z===1&&mode===2)return [-.53,0,.53].map(t=>ray(ax,ay,ax+144*(ux*Math.cos(t)-uy*Math.sin(t)),
-    ay+144*(uy*Math.cos(t)+ux*Math.sin(t))/1.34,14));
-  if(z===2&&mode===1)return [ray(ax,ay,tx,ty,20),disc(tx,ty,37)];
-  if(z===3&&mode===2)return [-1,0,1].map(i=>{
-    const x=-uy*41*i,y=ux*41*i/1.34;
-    return ray(ax+x,ay+y,tx+x,ty+y,11);
-  });
-  if(z===4&&mode===0)return [disc(ax,ay,83,26)];
-  return [single];
+  const angle=bearing(a,{x:a.tx,y:a.ty});
+  const sector=(offset,half)=>({x:a.x,y:a.y,angle:angle+offset,half,r:melee});
+  if(a.enraged&&a.mode===finisherMode[z]){
+    if(z===0)return [sector(-.98,1.04),sector(.98,1.04)];
+    if(z===1)return [-1.23,0,1.23].map(t=>sector(t,.47));
+    if(z===2)return [sector(0,.79)];
+    if(z===3)return [sector(0,1.02),sector(Math.PI,1.02)];
+    return [sector(0,Math.PI)];
+  }
+  return [sector(0,[1.27,.63,.93][a.mode])];
 }
 function danger(a,x,y){
-  return a.areas.some(b=>{
-    if(b.X===undefined){
-      const d=dist(x,y,b.x,b.y);
-      return d>=b.inner&&d<b.r;
-    }
-    const vx=b.X-b.x,vy=(b.Y-b.y)*1.34;
-    const t=clamp(((x-b.x)*vx+(y-b.y)*1.34*vy)/(vx*vx+vy*vy||1),0,1);
-    return dist(x,y,b.x+vx*t,b.y+(b.Y-b.y)*t)<b.r;
-  });
+  if(!inReach(a,{x,y}))return false;
+  if(x===a.x&&y===a.y)return true;
+  const angle=bearing(a,{x,y});
+  return a.areas.some(b=>Math.cos(angle-b.angle)>=Math.cos(b.half));
 }
 function evade(s,dir){
   const h=s.hero;
@@ -392,16 +389,17 @@ function enemy(s,a){
   if(a.swing>0)a.swing--;
   if(a.wind>0){
     if(--a.wind>0)return;
-    if(a.mode===1){a.x=a.tx;a.y=a.ty;}
     a.cd=a.enraged?28:a.boss?38:55;a.swing=13;
     emit(s,'strike',a.tx,a.ty,{boss:a.boss,areas:a.areas,mode:a.mode});
     const inside=danger(a,h.x,h.y);
     if((a.marked||inside)&&h.dash>0&&h.dash>rush.length-parryWindow){
       h.perfect=18;h.evadeCd=Math.min(h.evadeCd,47);
       h.charge=Math.min(100,h.charge+34);
-      s.counters++;
-      emit(s,'counter',a.x,a.y,{from:h.x,row:h.y});
-      hit(s,a,null,s.stats.atk*(2+.4*s.p.kit.length)+s.stats.storm,true);
+      if(inReach(h,a)){
+        s.counters++;
+        emit(s,'counter',a.x,a.y,{from:h.x,row:h.y});
+        hit(s,a,null,s.stats.atk*(2+.4*s.p.kit.length)+s.stats.storm,true);
+      }else emit(s,'slip',h.x,h.y);
     }else if(!h.inv&&inside){
       const g=s.stats,n=incoming(g,a.power);
       h.hp=Math.max(0,h.hp-n);h.hurt=14;h.inv=23;h.rest=0;
@@ -415,20 +413,14 @@ function enemy(s,a){
   if(a.swing||d>(a.boss?148:111)||shielded(s,a))return;
   a.face=Math.sign(dx)||a.face;
   if(a.cd>0)a.cd--;
-  const ranged=a.kind==='f',dash=a.kind==='a'||a.boss&&(a.beats+s.p.area)%3===1;
-  const bolt=ranged||a.boss&&(a.beats+s.p.area)%3===2;
-  const reach=dash?90:bolt?94:a.boss?49:31;
-  if(d>reach){
+  if(!inReach(h,a)){
     const v=(a.boss?.74:a.kind==='c'?.63:.52)*(a.hurt>0?.3:1);
     a.x+=dx/d*v;a.y+=dy/d*v;a.walk+=v*.34;
   }else if(!a.cd){
-    a.mode=dash?1:bolt?2:0;
-    a.radius=(a.boss?32:22)+(a.mode===0?5:-7);
-    a.wind=a.total=a.boss?(a.enraged?38:42):ranged?44:33;a.beats++;a.marked=false;a.slowed=false;
-    a.ax=a.x;a.ay=a.y;
-    const len=dash?Math.max(1,101/Math.max(d,1)):bolt?144/Math.max(d,1):1;
-    a.tx=clamp(a.x+(!d&&(dash||bolt)?a.face*(dash?101:144):dx*len),10,width-10);
-    a.ty=clamp(a.y+dy*len,0,depth);
+    a.mode=a.boss?(a.beats+s.p.area)%3:a.kind==='a'?1:a.kind==='f'?2:0;
+    a.wind=a.total=a.boss?(a.enraged?38:42):a.kind==='f'?36:33;
+    a.beats++;a.marked=false;a.slowed=false;
+    a.ax=a.x;a.ay=a.y;a.tx=h.x;a.ty=h.y;
     a.areas=pattern(a,s.p.area);
     if(a.boss)emit(s,'warn',a.x,a.y);
   }
@@ -462,15 +454,17 @@ function step(s,input){
   h.rest++;
   if(s.tick%60===0)heal(s,s.stats.regen+(h.rest>200?10:0));
   if(s.end)return true;
-  for(const id of s.p.kit)if(s.cd[id]>1)s.cd[id]--;else attack(s,find(s.p,id));
-  for(let i=s.active.length-1;i>=0;i--){
-    const m=s.active[i];m.age++;
-    if(m.k===3&&m.age<=m.delay){
-      const a=s.enemies[m.i];
-      if(a.hp){m.x=a.x;m.y=a.y;}
+  if(s.cd>0)s.cd--;
+  if(!s.cd)attack(s);
+  if(s.active.length){
+    const target=s.enemies[s.active[0].i];
+    if(target.hp&&s.active[0].age<contact&&Math.abs(target.x-h.x)>4)h.face=Math.sign(target.x-h.x);
+    for(const m of s.active){
+      m.age++;
+      if(target.hp&&m.age<=contact){m.x=target.x;m.y=target.y;m.facing=h.face;}
     }
-    if(m.age===m.delay||m.returning&&m.age===m.delay+returnTime)resolve(s,m);
-    if(m.age>=m.life)s.active.splice(i,1);
+    if(s.active[0].age===contact)resolve(s);
+    if(s.active[0].age>=recover)s.active.length=0;
   }
   settle(s);
   for(const a of s.enemies){if(s.end)break;enemy(s,a);}
@@ -501,5 +495,5 @@ function replay(build,base,tape,dest,at=0){
   else if(dest!==-1)return null;
   return s;
 }
-module.exports={compact,zones,types,arms,colors,gems,mods,strength,mod,signs,attributes,eligible,forged,spareOrder,weapon,roll,copy,scale,find,cooldown,reach,maxBag,width,depth,limit,maxCycle,valid,damage,slots,next,cleared,open,
-  fresh,create,step,act,replay,heading,shielded,left,winBit,pattern,danger,contact,returnTime,evadeCode,evadeCooldown,parryWindow,finishers,incoming,gainText};
+module.exports={compact,zones,types,arms,colors,gems,mods,strength,mod,signs,attributes,eligible,forged,spareOrder,weapon,roll,copy,scale,find,cooldown,melee,inReach,maxBag,width,depth,limit,maxCycle,valid,damage,slots,next,cleared,open,
+  fresh,create,step,act,replay,heading,shielded,left,winBit,pattern,danger,contact,recover,evadeCode,evadeCooldown,parryWindow,finishers,incoming,gainText};
