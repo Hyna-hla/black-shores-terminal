@@ -258,6 +258,11 @@ export const CHAR_CONFIGS = [
     id: 'mutsumi',
     compName: '若叶睦.png',
     bridgeDetachedEars: true,
+    // Original 1254px sheet. Clean strand samples above/below each ear.
+    earUnderpaint: [[218, 621, 321, 841], [920, 619, 1031, 847]],
+    preserveOuterLockGap: 0.155,
+    jawInset: 0.054,
+    cleanSideLockStubs: true,
   },
   {
     folder: '16-银狼',
@@ -1573,6 +1578,56 @@ export async function importHandoffCharacters({
         // ── 3. Clean & Reconstruct Solid Upper-Skull + Behind-Face back.png ──
         {
           const bd = backId.data;
+          if (cfg.cleanSideLockStubs) {
+            // The last few pixels of the left tip are an isolated island in the
+            // handoff. The intact matching tip is already on the back lock.
+            const front = hairId.data;
+            const silhouette = new Uint8Array(N);
+            for (let i = 0; i < N; ++i) silhouette[i] = front[i * 4 + 3] > 8;
+            const { lb, comps } = labelMask(silhouette, W, H);
+            const main = comps.sort((a, b) => b.area - a.area)[0];
+            if (main) for (let i = 0; i < N; ++i) if (lb[i] !== main.id) front[4 * i + 3] = 0;
+          }
+          // A painted ear rim on the rear layer otherwise moves against the live ear.
+          // Keep a narrow contact shadow on the ear, and continue each mint strand
+          // from its own clean endpoints before constructing the back-shell fill.
+          if (cfg.earUnderpaint) {
+            const fd = faceId.data;
+            const earMask = new Uint8Array(N);
+            for (let i = 0; i < N; ++i) earMask[i] = fd[4 * i + 3] >= 128;
+            const rim = dilate(earMask, W, H, Math.max(2, Math.round(W / 390)));
+            const shade = new ImageData(W, H);
+            for (const box of cfg.earUnderpaint) {
+              const [x0, y0, x1, y1] = box.map((v, n) => Math.round(v * (n % 2 ? H : W) / 1254));
+              for (let x = x0; x <= x1; ++x) {
+                const top = 4 * (y0 * W + x), bottom = 4 * (y1 * W + x);
+                for (let y = y0 + 1; y < y1; ++y) {
+                  const i = y * W + x, k = 4 * i;
+                  if (rim[i] && !earMask[i] && bd[k] - bd[k + 1] > 5) {
+                    shade.data.set(bd.subarray(k, k + 3), k);
+                    shade.data[k + 3] = Math.round(bd[k + 3] * 0.58);
+                  }
+                  // The inner edge of a lock may have no opaque endpoint above it.
+                  // Use the other anchor or let the normal hair fill reconstruct it.
+                  const a = bd[top + 3] >= 190 ? top : bottom;
+                  const b = bd[bottom + 3] >= 190 ? bottom : top;
+                  if (bd[a + 3] < 190) { bd[k + 3] = 0; continue; }
+                  const t = (y - y0) / (y1 - y0);
+                  // Fill the cutout itself as well as its chromatic fringe. Leaving
+                  // alpha at zero would let the darker generic skull show through.
+                  const w = Math.min(1, (x - x0) / 7, (x1 - x) / 7, (y - y0) / 15, (y1 - y) / 15);
+                  const paint = w > 0 && bd[k + 3] < 175 ? 1 : w;
+                  bd[k + 3] = Math.max(bd[k + 3], 255 * w);
+                  for (let c = 0; c < 3; ++c) {
+                    const color = bd[a + c] * (1 - t) + bd[b + c] * t;
+                    bd[k + c] += (color - bd[k + c]) * paint;
+                  }
+                }
+              }
+            }
+            underOnto(faceId, shade);
+            log.push('ear-shadow-on-face');
+          }
           // 3a. Clean known back.png artifacts before reconstruction
           if (cfg.cleanBackCyanShards) {
             const cyan = new Uint8Array(N);
@@ -1828,6 +1883,15 @@ export async function importHandoffCharacters({
             if (upperHairSil[i] || faceSil[i] || bd[i * 4 + 3] > 140) rawUnion[i] = 1;
           }
           const filledUnion = fillHolesMask(rawUnion, W, H);
+          // Keep the newly filled skull inside the jaw at maximum upward pitch.
+          const jaw = new Int32Array(W);
+          if (cfg.jawInset) {
+            for (let x = 0; x < W; x++) {
+              let y = fYmax;
+              while (y > fYmin && !faceSil[y * W + x]) --y;
+              jaw[x] = y - Math.round(cfg.jawInset * H);
+            }
+          }
           // Restrict reconstructed fill to pixels inside eroded filledUnion AND above lower chin
           const safeFill = erode(filledUnion, W, H, 2);
           // Build hair color seed map: every opaque pixel of hairId or backId provides exact local hair color
@@ -1854,6 +1918,9 @@ export async function importHandoffCharacters({
             for (let x = 0; x < W; x++) {
               const i = y * W + x;
               if (!safeFill[i]) continue;
+              // The open loop at the left of Mutsumi's bob is real negative space.
+              if (cfg.preserveOuterLockGap && x < W * cfg.preserveOuterLockGap) continue;
+              if (cfg.jawInset && x > 0.28 * W && x < 0.72 * W && y > jaw[x]) continue;
               if (!upperHairSil[i] && !faceSil[i] && bd[i * 4 + 3] < 10 && y > eyeMidY + 40) continue;
               const j = nearHair[i];
               const shade = faceSil[i] && hairId.data[i * 4 + 3] < 128 ? 0.72 : 0.90;
@@ -1882,6 +1949,21 @@ export async function importHandoffCharacters({
           }
           // Composite dome UNDER original backId so 100% of original hand-painted back hair stays intact!
           underOnto(backId, domeId);
+          if (cfg.cleanSideLockStubs) {
+            // Follow the inner edge of the right rear lock. A second, squared-off
+            // strip beside the ear belongs to the old static fringe shadow.
+            for (let y = Math.round(736 * H / 1254); y <= Math.round(966 * H / 1254); y++) {
+              const v = y * 1254 / H;
+              const t = Math.min(1, Math.max(0, (v - 736) / 79));
+              const inner = 900 + 28 * t * t * (3 - 2 * t) - Math.max(0, v - 815) * 0.24;
+              const edge = Math.max(895, inner) * W / 1254;
+              const amount = Math.max(0, Math.min(1, (v - 736) / 32, (966 - v) / 10));
+              const start = v < 816 ? 0.714 : 0.66;
+              for (let x = Math.floor(start * W); x < edge; x++) {
+                bd[4 * (y * W + x) + 3] *= 1 - amount * Math.min(1, (edge - x) / 2);
+              }
+            }
+          }
           // Drop tiny detached dust specks (< 1200px) outside main head/back silhouette
           {
             const bm = new Uint8Array(N);

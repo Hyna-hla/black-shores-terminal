@@ -8,7 +8,7 @@ export type GameId =
   | 'nte'
   | 'anime';
 
-export type CharacterBatch = 'migrated' | 'desktop-reset' | 'new-cross-game';
+export type CharacterBatch = 'migrated' | 'desktop-reset' | 'new-cross-game' | 'batch2-wuwa';
 
 export type AvatarPresetId =
   | 'veil-drape'

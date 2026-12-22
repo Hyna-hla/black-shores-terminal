@@ -1712,11 +1712,22 @@
         gl.uniform1f(loc.uEyeMode, withEyes ? eyeMode : 0);
       };
 
-      // Stage 1: backExtra (floating rear halo, hairpin, ribbons) on a rigid flat plane, isolated
-      // from backShell outline sampling.
+      // A single rigid hat may be split for draw order. Both passes must project
+      // the same seam; a plane for the lining would slide against the curved brim.
+      const setCrownDepth = () => {
+        const fe = rig.frontExtra;
+        const side = fe?.side ?? rig.hairSide;
+        if (side) gl.uniform3f(loc.uSide, side[0], side[1], rig.backDepth ?? -0.08);
+        const r = fe?.ramp ?? rig.hairRamp ?? [0.25, 0.55];
+        gl.uniform1f(loc.uHang, 0);
+        gl.uniform3f(loc.uRamp, r[0], r[1], rig.backDepth ?? -0.08);
+      };
+
+      // Stage 1: other back extras keep their independent plane and motion.
       if (av.backExtraTex) {
         const be = rig.backExtra;
-        const lagYaw = be?.lag > 0 ? yaw + (av.backExtraYaw - yaw) * Math.min(1, be.lag / 0.15) : yaw;
+        const paired = be?.matchFront && av.frontExtraTex && rig.frontExtra?.mode === 'crown';
+        const lagYaw = !paired && be?.lag > 0 ? yaw + (av.backExtraYaw - yaw) * Math.min(1, be.lag / 0.15) : yaw;
         const beRot = lagYaw === yaw ? rot : headMatrix(rig, lagYaw, pitch);
         if (beRot !== rot) {
           const [bsx, bsy] = outlineStretch(rig, beRot);
@@ -1731,16 +1742,21 @@
         gl.disable(gl.DEPTH_TEST);
         gl.depthMask(false);
         gl.uniform1f(loc.uCutoff, 0.002);
-        gl.uniform1f(loc.uFlatPlane, 1);
+        if (paired) setCrownDepth();
+        else gl.uniform1f(loc.uFlatPlane, 1);
         gl.uniform1f(loc.uUnlit, be?.unlit === false ? 0 : 1);
         // Bounded wing micro-flap + starry twinkle while the afterglow energy lasts.
-        const flapE = av.flapEnergy || 0;
+        const flapE = paired ? 0 : av.flapEnergy || 0;
         if (flapE > 1e-3) {
           gl.uniform1f(loc.uWingFlap, Math.sin((av.fxClock || 0) * 11.0) * flapE);
           gl.uniform4f(loc.uChibiFx, 0, 0, av.twinkleEnergy || 0, av.fxClock || 0);
         }
-        layer(av.backExtraTex, rig.backExtraDepth ?? -0.14, false);
+        layer(av.backExtraTex, paired ? rig.frontExtraDepth ?? 0.085 : rig.backExtraDepth ?? -0.14, false);
         gl.drawElements(gl.TRIANGLES, m.count, gl.UNSIGNED_SHORT, 0);
+        if (paired) {
+          gl.uniform3f(loc.uRamp, 0, 0, 0);
+          gl.uniform3f(loc.uSide, 0, 0, 0);
+        }
         gl.uniform1f(loc.uWingFlap, 0);
         gl.uniform4f(loc.uChibiFx, 0, 0, 0, 0);
         gl.uniform1f(loc.uFlatPlane, 0);
@@ -1932,14 +1948,12 @@
         gl.uniform1f(loc.uCutoff, 0.002);
         gl.uniform1f(loc.uAlpha, fe?.opacity ?? 1.0);
         layer(av.frontExtraTex, rig.frontExtraDepth ?? 0.085, false);
-        if (feSide) gl.uniform3f(loc.uSide, feSide[0], feSide[1], rig.backDepth ?? -0.08);
         if (isVeil) {
+          if (feSide) gl.uniform3f(loc.uSide, feSide[0], feSide[1], rig.backDepth ?? -0.08);
           gl.uniform1f(loc.uHang, 1);
           gl.uniform1f(loc.uSwing, swing * (fe?.swingScale ?? 0.65));
         } else {
-          const r = fe?.ramp ?? rig.hairRamp ?? [0.25, 0.55];
-          gl.uniform1f(loc.uHang, 0);
-          gl.uniform3f(loc.uRamp, r[0], r[1], rig.backDepth ?? -0.08);
+          setCrownDepth();
         }
         // Starry veil / crown highlight twinkle (bounded afterglow energy).
         gl.uniform4f(loc.uChibiFx, 0, 0, av.twinkleEnergy || 0, av.fxClock || 0);

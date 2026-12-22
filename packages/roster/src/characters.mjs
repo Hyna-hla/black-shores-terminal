@@ -823,6 +823,117 @@ const RAW_CHARACTERS = [
     promptDescriptor:
       'Chibi 2.5D head-only front-facing lineless mochi avatar of Lacrimosa (Neverness to Everness): left-white and right-black yin-yang split twintails and M-shaped bangs with ahoge, X-shaped hairpins on frontExtra, deep crimson diamond gemstone eyes, mouthless porcelain mochi face, clean empty gap directly below chin, flat cel-shaded sticker illustration on solid #2B303A backdrop.',
   },
+
+  // ── Batch: batch2-wuwa (3 WuWa 4.0 resonators: Aya, Lucielle, Anna) ──────
+  {
+    id: 'aya',
+    gameId: 'wuwa',
+    nameZh: '艾娅',
+    nameEn: 'Aya',
+    tags: [],
+    greet: '星轨校准完毕，一起去宇宙漫游吧！',
+    packRelPath: 'avatars/wuwa/aya.json',
+    batch: 'batch2-wuwa',
+    preset: 'spiral-locks',
+    backdrop: '#888888',
+    palette: {
+      skin: '#FDF6F0',
+      hairPrimary: '#A5D6FF',
+      hairSecondary: '#F8EA6E',
+      hairShadow: '#5D8ED6',
+      eyes: '#4EA6E8',
+      extra: '#F7F8FC',
+    },
+    expectedLayers: {
+      required: ['face', 'back', 'hair', 'eyes', 'flat'],
+      mustHaveExtras: ['frontExtra'],
+      optional: ['backExtra', 'ahoge'],
+    },
+    rigOverrides: {
+      frontExtra: { mode: 'crown', opacity: 1 },
+      ahoge: { behindHair: false, pivot: [0.4673, 0.293], span: 0.34, maxAngle: 0.34 },
+    },
+    wikiQueries: {
+      huiji: ['艾娅'],
+      moegirl: ['鸣潮:艾娅', '艾娅'],
+      fandom: ['Aya'],
+    },
+    promptDescriptor:
+      'Chibi 2.5D head-only front-facing lineless mochi avatar of Aya (Wuthering Waves): icy sky-blue wavy hair with lemon-yellow underside accents and twin front hanging cheek tails, white curved sci-fi headband with twin white-and-yellow cone clips and small white wing hairpin on frontExtra, giant looping sky-blue-to-yellow ahoge threaded through an iridescent rainbow planet ring and pearl orb on ahoge, starry sky-blue-to-gold gemstone eyes, mouthless porcelain mochi face, clean empty gap directly below chin, flat cel-shaded sticker illustration on solid #888888 neutral gray backdrop.',
+  },
+  {
+    id: 'lucielle',
+    gameId: 'wuwa',
+    nameZh: '露希儿',
+    nameEn: 'Lucielle',
+    tags: [],
+    greet: '喵哼~ 今天也要打起精神一起出发哦！',
+    packRelPath: 'avatars/wuwa/lucielle.json',
+    batch: 'batch2-wuwa',
+    preset: 'beast-ears',
+    backdrop: '#888888',
+    palette: {
+      skin: '#FDF6F0',
+      hairPrimary: '#EED6B4',
+      hairSecondary: '#FFFDF8',
+      hairShadow: '#B48D64',
+      eyes: '#269B66',
+      extra: '#E4683E',
+    },
+    expectedLayers: {
+      required: ['face', 'back', 'hair', 'eyes', 'flat'],
+      mustHaveExtras: ['frontExtra'],
+      optional: ['backExtra', 'ahoge'],
+    },
+    rigOverrides: {
+      frontExtra: { mode: 'crown', opacity: 1 },
+      ahoge: { behindHair: true },
+    },
+    wikiQueries: {
+      huiji: ['露希儿'],
+      moegirl: ['鸣潮:露希儿', '露希儿'],
+      fandom: ['Lucielle'],
+    },
+    promptDescriptor:
+      'Chibi 2.5D head-only front-facing lineless mochi avatar of Lucielle (Wuthering Waves): warm champagne-blonde hair with iconic pure-white center bang highlight streak, twin coiled side buns with silver bands and black geometric ribbon tassels on back layer, twin slim hanging front braids tied with orange-red bows, tabby-striped pointed cat ears with fluffy white inner fur and tiny red-orange M hairclip on frontExtra, curved center champagne-blonde ahoge on ahoge, glowing emerald-mint gemstone eyes, mouthless porcelain mochi face, clean empty gap directly below chin, flat cel-shaded sticker illustration on solid #888888 neutral gray backdrop.',
+  },
+  {
+    id: 'anna',
+    gameId: 'wuwa',
+    nameZh: '安娜',
+    nameEn: 'Anna',
+    tags: [],
+    greet: '红茶已经沏好，要坐下来听听今夜的故事吗？',
+    packRelPath: 'avatars/wuwa/anna.json',
+    batch: 'batch2-wuwa',
+    preset: 'hat-crown',
+    backdrop: '#888888',
+    palette: {
+      skin: '#FDF6F0',
+      hairPrimary: '#F7D9A4',
+      hairSecondary: '#FFF0CB',
+      hairShadow: '#B88450',
+      eyes: '#C8223C',
+      extra: '#231D22',
+    },
+    expectedLayers: {
+      required: ['face', 'back', 'hair', 'eyes', 'flat'],
+      mustHaveExtras: ['frontExtra', 'backExtra'],
+      optional: [],
+    },
+    rigOverrides: {
+      backExtraDepth: -0.06,
+      backExtra: { lag: 0, unlit: false, matchFront: true },
+      frontExtra: { mode: 'crown', opacity: 1 },
+    },
+    wikiQueries: {
+      huiji: ['安娜'],
+      moegirl: ['鸣潮:安娜', '安娜'],
+      fandom: ['Anna'],
+    },
+    promptDescriptor:
+      'Chibi 2.5D head-only front-facing lineless mochi avatar of Anna (Wuthering Waves): wavy champagne-blonde hair with flowing lower curls on back layer, pointed elf ears with ornate crimson-ruby floral rose earrings rigidly attached to face, tilted wide-brimmed jet-black gothic hat with studded hatband, black bow, crimson diamond brooch and black sheer ruffled lace on frontExtra, sweeping crimson-rose underside hat brim on backExtra, glowing ruby-scarlet gemstone eyes, mouthless porcelain mochi face, clean empty gap directly below chin, flat cel-shaded sticker illustration on solid #888888 neutral gray backdrop.',
+  },
 ];
 
 export const CHARACTER_LIST = deepFreeze(RAW_CHARACTERS);

@@ -2060,7 +2060,7 @@ ipcMain.handle('settings:model', async (ev, id) => {
   try {
     const { layers, rig } = JSON.parse(await readPack(id));
     const images = {};
-    for (const key of ['backExtra', 'back', 'face', 'eyes', 'hair', 'frontExtra', 'flat']) {
+    for (const key of ['backExtra', 'back', 'face', 'eyes', 'hair', 'frontExtra', 'ahoge', 'flat']) {
       if (isImage(layers[key])) images[key] = layers[key];
     }
     return { layers: images, rig };

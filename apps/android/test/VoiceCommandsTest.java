@@ -44,6 +44,12 @@ public final class VoiceCommandsTest {
         }
         ok(VoiceCommands.forCharacter("silver-wolf").equals("银狼"));
         ok(VoiceCommands.forCharacter("hutao").equals("胡桃"));
+        for (String[] pair : new String[][] {{"aya", "艾娅"}, {"lucielle", "露希儿"}, {"anna", "安娜"}}) {
+            ok(VoiceCommands.forCharacter(pair[0]).equals(pair[1]));
+            ok(VoiceCommands.validName(pair[1]));
+            VoiceCommands listener = new VoiceCommands(pair[1]);
+            ok(listener.accept("嗨，" + pair[1] + "，现在几点了", now, wall).text.contains("13点7分"));
+        }
         ok(VoiceCommands.forCharacter("unknown-id").equals("小灵"));
         ok(say("停止监听").kind == VoiceCommands.STOP);
 

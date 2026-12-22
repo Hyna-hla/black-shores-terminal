@@ -4,7 +4,7 @@
 
 <h1 align="center">黑海岸终端 · Black Shores Terminal</h1>
 
-[下载 v3.1.0 · Windows / Android / 离线试玩](https://github.com/Hyna-hla/black-shores-terminal/releases/tag/v3.1.0) · [玩法与验证](V3.1.md) · [构建与签名](V3.md)
+[下载已发布版本](https://github.com/Hyna-hla/black-shores-terminal/releases/latest) · [玩法与验证](V3.1.md) · [构建与签名](V3.md)
 
 <p align="center">
   跨游戏 2.5D 灵动桌宠、多社区签到与实时体力便笺整合平台（Windows + Android + Web 工坊）
@@ -26,7 +26,13 @@
 
 ---
 
-## v3.1.0 群岛游乐场
+## v3.1.1 新增三位桌宠
+
+在角色库中选择「鸣潮」可找到艾娅、露希儿和安娜。Windows 陪伴主页、悬浮桌宠、Android 和工坊都使用同一份角色名册。三位新角色有独立的桌宠互动，游乐场保留原有 23 套全身动作。切换桌宠不会替换战斗素材。
+
+若叶睦转头时，双耳的轮廓和阴影会随脸一起移动。Windows 陪伴主页也会加载角色的独立呆毛层。
+
+## 群岛游乐场
 
 进入「潮汐群岛」，点右上角的「游乐场」。选好出战角色后，点「动作演练」就能看待机、普攻、技能、大招、战败和胜利六套动作。更换出战角色不会切换桌宠。
 
@@ -36,9 +42,9 @@
 
 ## ✨ 角色阵容预览
 
-内置 23 位 2.5D 桌宠，支持导入自定义 `.json` 角色包。其中 11 位角色在六层基础上增加独立的呆毛层，可随转头和触碰回弹。
+内置 26 位 2.5D 桌宠，支持导入自定义 `.json` 角色包。其中 13 位角色在六层基础上增加独立的呆毛层，可随转头和触碰回弹。
 
-![23位角色统一阵容预览](tools/character-pipeline/qa/all-23-showcase.png)
+![26位角色统一阵容预览](tools/character-pipeline/qa/all-23-showcase.png)
 
 ---
 
@@ -57,7 +63,7 @@
   - 支持同社区多账号隔离（凭证仅保存在本机 OS 加密库 `safeStorage` / Android Keystore，脱敏备份递归剔除全部密钥）；
   - 本地时钟推演实时体力回满倒计时（零后台轮询），触发人机验证时立即暂停并交由官方可见窗口人工完成。
 - **🎨 Web 预览台与 6 层角色制作工坊 (`apps/workbench`)**
-  - 内置全部 23 位角色实时交互预览与 6 层 UGC `.json` 角色包制作导出，支持本地一键热推送至桌面端。
+  - 内置全部 26 位角色实时交互预览与 6 层 UGC `.json` 角色包制作导出，支持本地一键热推送至桌面端。
 
 ---
 
@@ -74,7 +80,7 @@
 │   ├── desktop/            # Windows Electron 桌宠与控制中心（黑海岸终端.exe）
 │   ├── android/            # Android 主应用 + 系统悬浮窗 + 离线语音（黑海岸终端.apk）
 │   └── workbench/          # Web 在线预览台与 6 层 UGC 制作工坊
-├── avatars/                # 23 位内置角色 AvatarPack v2 成品包
+├── avatars/                # 26 位内置角色 AvatarPack v2 成品包
 ├── assets/actors/          # 游乐场分层角色、动作与分镜
 ├── assets/atlas/           # 双端共用的群岛、远征与游乐场
 ├── assets/brand/           # 黑海岸终端（莉莉团子）多端应用图标资产
@@ -98,7 +104,7 @@ pnpm pet
 # 3. 打包 Windows 独立便携版（输出至 apps/desktop/release/黑海岸终端-win32-x64/黑海岸终端.exe）
 pnpm pet:exe
 
-# 4. 打包签名 Android APK（输出至 apps/android/release/黑海岸终端-v3.1.0.apk）
+# 4. 打包签名 Android APK（输出至 apps/android/release/黑海岸终端-v3.1.1.apk）
 pnpm pet:apk
 
 # 5. 启动 Web 角色工坊开发服务

@@ -61,6 +61,10 @@ const EXPECTED_CHARACTER_SPECS = [
   { id: 'cinderella', gameId: 'silver-palace', batch: 'new-cross-game', preset: 'spiral-locks' },
   { id: 'elyms', gameId: 'nte', batch: 'new-cross-game', preset: 'spiral-locks' },
   { id: 'lacrimosa', gameId: 'nte', batch: 'new-cross-game', preset: 'twin-tails' },
+  // batch2-wuwa (3)
+  { id: 'aya', gameId: 'wuwa', batch: 'batch2-wuwa', preset: 'spiral-locks' },
+  { id: 'lucielle', gameId: 'wuwa', batch: 'batch2-wuwa', preset: 'beast-ears' },
+  { id: 'anna', gameId: 'wuwa', batch: 'batch2-wuwa', preset: 'hat-crown' },
 ];
 
 const MIGRATED_IDS = EXPECTED_CHARACTER_SPECS.filter((c) => c.batch === 'migrated').map((c) => c.id);
@@ -81,17 +85,17 @@ test('listGames exposes exact 8 frozen games with required metadata', () => {
   }
 });
 
-test('listCharacters exposes exact 23 unique specs matching Section 5.3', () => {
+test('listCharacters exposes exact 26 unique specs matching roster contract', () => {
   const list = listCharacters();
   assert.equal(Object.isFrozen(CHARACTER_IDS), true);
   assert.equal(Object.isFrozen(CHARACTERS), true);
   assert.equal(Object.isFrozen(CHARACTER_LIST), true);
-  assert.equal(list.length, 23);
-  assert.equal(CHARACTER_IDS.length, 23);
-  assert.equal(new Set(list.map((c) => c.id)).size, 23);
+  assert.equal(list.length, 26);
+  assert.equal(CHARACTER_IDS.length, 26);
+  assert.equal(new Set(list.map((c) => c.id)).size, 26);
 
   const validation = validateRoster();
-  assert.deepEqual(validation, { valid: true, count: 23 });
+  assert.deepEqual(validation, { valid: true, count: 26 });
 
   for (const expected of EXPECTED_CHARACTER_SPECS) {
     const spec = getCharacter(expected.id);
@@ -121,17 +125,19 @@ test('listCharacters exposes exact 23 unique specs matching Section 5.3', () => 
   assert.deepEqual(listCharacters({ batch: 'migrated' }).map((c) => c.id), MIGRATED_IDS);
   assert.equal(listCharacters({ batch: 'desktop-reset' }).length, 8);
   assert.equal(listCharacters({ batch: 'new-cross-game' }).length, 8);
+  assert.deepEqual(listCharacters({ batch: 'batch2-wuwa' }).map(c => c.id), ['aya', 'lucielle', 'anna']);
+  assert.equal(filterCharactersByGame('wuwa').length, 14);
   assert.throws(() => getCharacter('does-not-exist'), /does-not-exist/);
 });
 
-test('filterCharactersByGame filters by gameId and returns all 23 for all/falsy', () => {
+test('filterCharactersByGame filters by gameId and returns all 26 for all/falsy', () => {
   assert.deepEqual(filterCharactersByGame('nte').map((c) => c.id), ['elyms', 'lacrimosa']);
-  assert.equal(filterCharactersByGame('all').length, 23);
-  assert.equal(filterCharactersByGame('').length, 23);
-  assert.equal(filterCharactersByGame(undefined).length, 23);
+  assert.equal(filterCharactersByGame('all').length, 26);
+  assert.equal(filterCharactersByGame('').length, 26);
+  assert.equal(filterCharactersByGame(undefined).length, 26);
   assert.deepEqual(filterCharactersByGame('unknown-game'), []);
   assert.deepEqual(listCharacters({ gameId: 'nte' }).map((c) => c.id), ['elyms', 'lacrimosa']);
-  assert.equal(listCharacters({ gameId: 'all' }).length, 23);
+  assert.equal(listCharacters({ gameId: 'all' }).length, 26);
   assert.deepEqual(listCharacters({ gameId: 'wuwa', batch: 'desktop-reset' }).map((c) => c.id), [
     'cartethyia',
     'iuno',
@@ -217,7 +223,7 @@ test('stagePet stages all available packs, preserves immutable source SHA-256, a
   for (const id of MIGRATED_IDS) {
     assert.ok(availableIds.includes(id), `expected migrated pack to be available: ${id}`);
   }
-  assert.equal(availableIds.length, 23);
+  assert.equal(availableIds.length, 26);
 
   const sourceHashesBefore = Object.fromEntries(
     availableIds.map((id) => [id, sha256File(resolvePackPath(REPO_ROOT, id))]),
@@ -263,12 +269,12 @@ test('stagePet stages all available packs, preserves immutable source SHA-256, a
   const stagedAemeathRun2 = JSON.parse(fs.readFileSync(path.join(tmpDir, 'avatars', 'aemeath.json'), 'utf8'));
   assert.equal(stagedAemeathRun2.rig.eyes.perDeg, sourceAemeath.rig.eyes.perDeg * 1.2);
 
-  // includePending: true lists all 23 characters with accurate available flags.
+  // includePending: true lists all 26 characters with accurate available flags.
   const runPending = stagePet(tmpDir, { repoRoot: REPO_ROOT, includePending: true });
   const manifestPending = JSON.parse(fs.readFileSync(runPending.manifestPath, 'utf8'));
-  assert.equal(manifestPending.characters.length, 23);
+  assert.equal(manifestPending.characters.length, 26);
   assert.equal(manifestPending.characters.filter((c) => c.available).length, availableIds.length);
-  assert.equal(manifestPending.characters.filter((c) => !c.available).length, 23 - availableIds.length);
+  assert.equal(manifestPending.characters.filter((c) => !c.available).length, 26 - availableIds.length);
 
   // Source packs MUST remain byte-identical.
   for (const id of availableIds) {

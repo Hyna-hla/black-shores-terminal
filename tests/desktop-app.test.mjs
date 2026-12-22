@@ -14,7 +14,7 @@ const REPO_ROOT = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const DESKTOP_ROOT = path.join(REPO_ROOT, 'apps', 'desktop');
 const require = createRequire(import.meta.url);
 
-test('desktop stage-assets stages all 23 unified packs, roster.json, community-core, and icons', () => {
+test('desktop stage-assets stages all 26 unified packs, roster.json, community-core, and icons', () => {
   const stageScript = path.join(DESKTOP_ROOT, 'scripts', 'stage-assets.mjs');
   assert.ok(fs.existsSync(stageScript), 'missing apps/desktop/scripts/stage-assets.mjs');
 
@@ -27,7 +27,7 @@ test('desktop stage-assets stages all 23 unified packs, roster.json, community-c
   assert.equal(roster.games.length, listGames().length);
   assert.equal(roster.games.length, 8);
   assert.equal(roster.characters.length, listCharacters().length);
-  assert.equal(roster.characters.length, 23);
+  assert.equal(roster.characters.length, 26);
 
   for (const c of listCharacters()) {
     const stagedPack = path.join(vendorDir, 'avatars', `${c.id}.json`);
@@ -106,7 +106,7 @@ test('desktop main.cjs uses dynamic roster.json, 黑海岸终端 branding, Lily 
   assert.ok(mainSrc.includes('黑海岸终端 · 角色制作工坊'), 'main.cjs must title workshop window 黑海岸终端 · 角色制作工坊');
   assert.ok(mainSrc.includes('tray.setToolTip(`黑海岸终端'), 'main.cjs must set tray tooltip to 黑海岸终端');
 
-  // Verify no hardcoded 23-character array or cross-game IDs baked into main.cjs.
+  // Verify no hardcoded character array or cross-game IDs baked into main.cjs.
   for (const id of ['silver-wolf', 'cinderella', 'lacrimosa', 'morpheus', 'surtr', 'hutao']) {
     assert.ok(!mainSrc.includes(`id: '${id}'`) && !mainSrc.includes(`'${id}'`), `main.cjs must not hardcode character "${id}"`);
   }

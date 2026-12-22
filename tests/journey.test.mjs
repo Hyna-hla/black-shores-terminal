@@ -16,7 +16,7 @@ function storage(initial=null){
     }
   };
 }
-test('23 first encounters, personal lines, separate journals, no repeated taps restoring deleted thoughts',()=>{
+test('Unique first encounters, personal lines, separate journals, no repeated taps restoring deleted thoughts',()=>{
   const run=engine(storage());
   const replies=new Set();
   for (const {id} of characters){
@@ -27,7 +27,7 @@ test('23 first encounters, personal lines, separate journals, no repeated taps r
     assert.notEqual(two.reply,one.reply);
     assert.equal(two.p.touches,2);
   }
-  assert.equal(replies.size,23);
+  assert.equal(replies.size,characters.length);
   const p=run('custom-小明','mood',{mood:2,text:'<b>text</b>'},T);
   assert.equal(p.p.entries.length,1);
   assert.equal(run('shorekeeper','read',{},T).p.entries.length,0);

@@ -56,7 +56,7 @@ test('Android unified UI: Direction A+, 4-tab drawer, gacha, custom pack delete,
       await navigate('/index.html');
       await sleep(700);
 
-      // 1. Dark Home + safe areas + 23-char voice roster + tap gesture
+      // 1. Dark Home + safe areas + 26-name voice roster + tap gesture
       const boot = await evaluate(`({
         theme: document.documentElement.dataset.theme,
         sky: document.documentElement.dataset.sky,
@@ -68,7 +68,7 @@ test('Android unified UI: Direction A+, 4-tab drawer, gacha, custom pack delete,
       assert.equal(boot.theme, 'dark');
       assert.equal(boot.sky, 'shores');
       assert.equal(boot.safeTop, '34px');
-      assert.equal(boot.voiceRosterLen, 23);
+      assert.equal(boot.voiceRosterLen, 26);
       assert.equal(boot.motes, 6);
       assert.equal(boot.voiceBars, 5);
 

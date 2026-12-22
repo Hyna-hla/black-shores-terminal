@@ -242,11 +242,11 @@ export async function renderAll23Showcase(outPath = join(QA_DIR, 'all-23-showcas
         const header = document.createElement('div');
         header.style.cssText = 'display:flex;align-items:baseline;justify-content:space-between;margin:0 0 18px;';
         const title = document.createElement('h1');
-        title.textContent = 'Omni-Bot-Pet Unified 23-Character Roster (7 Migrated + 8 Mode A + 8 Mode B)';
+        title.textContent = '黑海岸终端 · ' + entries.length + ' 位桌宠';
         title.style.cssText = 'margin:0;font-size:19px;font-weight:700;letter-spacing:0.01em;';
         const legend = document.createElement('div');
         legend.style.cssText = 'font:12px/1 ui-monospace,Consolas,monospace;color:#9fb0c8;display:flex;gap:16px;';
-        legend.innerHTML = '<span><b style="color:#7cc4ff">■</b> migrated (7)</span><span><b style="color:#8fd8b8">■</b> mode-A (8)</span><span><b style="color:#f49ac1">■</b> mode-B (8)</span>';
+        legend.innerHTML = '<span><b style="color:#7cc4ff">■</b> migrated (7)</span><span><b style="color:#8fd8b8">■</b> mode-A (8)</span><span><b style="color:#f49ac1">■</b> mode-B (8)</span><span><b style="color:#ffd787">■</b> 鸣潮第二批 (' + entries.filter(item => item.batch === 'batch2-wuwa').length + ')</span>';
         header.append(title, legend);
         document.body.appendChild(header);
 
@@ -254,8 +254,8 @@ export async function renderAll23Showcase(outPath = join(QA_DIR, 'all-23-showcas
         grid.style.cssText = 'display:grid;grid-template-columns:repeat(6, 1fr);gap:14px;';
         document.body.appendChild(grid);
 
-        const batchColor = { migrated: '#4a7ec7', 'desktop-reset': '#3d8f72', 'new-cross-game': '#b05d88' };
-        const batchLabel = { migrated: 'MIG', 'desktop-reset': 'A', 'new-cross-game': 'B' };
+        const batchColor = { migrated: '#4a7ec7', 'desktop-reset': '#3d8f72', 'new-cross-game': '#b05d88', 'batch2-wuwa': '#c79848' };
+        const batchLabel = { migrated: 'MIG', 'desktop-reset': 'A', 'new-cross-game': 'B', 'batch2-wuwa': 'WUWA 2' };
 
         const els = [];
         for (const item of entries) {
@@ -272,7 +272,7 @@ export async function renderAll23Showcase(outPath = join(QA_DIR, 'all-23-showcas
           const tag = document.createElement('div');
           tag.style.cssText =
             'position:absolute;top:8px;right:8px;padding:2px 6px;border-radius:5px;background:rgba(12,15,22,0.82);font:10px/1.2 ui-monospace,Consolas,monospace;color:' +
-            (item.batch === 'migrated' ? '#7cc4ff' : item.batch === 'desktop-reset' ? '#8fd8b8' : '#f49ac1') +
+            (item.batch === 'batch2-wuwa' ? '#ffd787' : item.batch === 'migrated' ? '#7cc4ff' : item.batch === 'desktop-reset' ? '#8fd8b8' : '#f49ac1') +
             ';';
           tag.textContent = batchLabel[item.batch] || item.batch;
 

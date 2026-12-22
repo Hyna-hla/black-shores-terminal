@@ -52,7 +52,7 @@ const en: Messages = {
     },
     play: {
       title: 'Cross-Game Pet Stage',
-      lead: 'Switch across 23 unified characters spanning 8 categories, tweak size, backdrop or eye style, and copy live embed code',
+      lead: 'Switch across 26 unified characters spanning 8 categories, tweak size, backdrop or eye style, and copy live embed code',
       avatar: 'Character',
       expression: 'Expression',
       track: 'Track',

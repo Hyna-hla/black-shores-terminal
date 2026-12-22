@@ -154,8 +154,8 @@ function countEnclosedTransparentPinholes(img, roi) {
   return pinholes;
 }
 
-test('all 23 character packs exist with valid v2 schema, wuwa eyes, required layers, and extras', () => {
-  assert.equal(ALL_CHARS.length, 23, `expected 23 roster characters, got ${ALL_CHARS.length}`);
+test('all 26 character packs exist with valid v2 schema, wuwa eyes, required layers, and extras', () => {
+  assert.equal(ALL_CHARS.length, 26, `expected 26 roster characters, got ${ALL_CHARS.length}`);
   const missing = [];
   for (const spec of ALL_CHARS) {
     const packPath = resolvePackPath(REPO_ROOT, spec.id);
@@ -189,10 +189,10 @@ test('all 23 character packs exist with valid v2 schema, wuwa eyes, required lay
       assert.ok(isValidDataUrl(pack.layers?.backExtra), 'shu: must include backExtra');
     }
   }
-  assert.deepEqual(missing, [], `Missing compiled packs (${missing.length}/23): ${missing.join(', ')}`);
+  assert.deepEqual(missing, [], `Missing compiled packs (${missing.length}/26): ${missing.join(', ')}`);
 });
 
-test('all 23 handoff work layers have solid reconstructed back skulls, QA PNGs and all-23 showcase exist, and lacrimosa obeys split-tone L* invariant', () => {
+test('all 26 handoff work layers have solid reconstructed back skulls, QA PNGs and showcase exist, and lacrimosa obeys split-tone L* invariant', () => {
   for (const spec of ALL_CHARS) {
     const id = spec.id;
     const backPath = path.join(WORK_ROOT, id, 'back.png');
@@ -294,7 +294,7 @@ test('handoff backExtra continuous shafts & clean elyms hair (zero lower ribbon 
   assert.equal(lowerBowPx, 0, `elyms/hair.png lower region still had ${lowerBowPx} blue bow pixels`);
 });
 
-test('all 23 packs render cleanly in headless Chrome WebGL across 5 extreme poses with 0 border clips and 0 errors', async () => {
+test('all 26 packs render cleanly in headless Chrome WebGL across 5 extreme poses with 0 border clips and 0 errors', async () => {
   const missing = ALL_CHARS.filter((c) => !fs.existsSync(resolvePackPath(REPO_ROOT, c.id))).map((c) => c.id);
   assert.deepEqual(missing, [], `Cannot run WebGL checks; missing packs: ${missing.join(', ')}`);
 
@@ -409,10 +409,41 @@ test('all 23 packs render cleanly in headless Chrome WebGL across 5 extreme pose
   }, { width: 1280, height: 900, deviceScaleFactor: 1 });
 });
 
-test('all 11 ahoge characters bundle independent ahoge layers/rigs and back hair decouples from chin pitch in WebGL', async () => {
+test('Mutsumi retains both shaded ears on the face, with uninterrupted mint hair underneath', () => {
+  const load = layer => decodeRgbaPng(fs.readFileSync(path.join(WORK_ROOT, 'mutsumi', layer + '.png')));
+  const back = load('back'), face = load('face');
+  // Rectangles bound the ears at the handoff pipeline's 1024px working size.
+  for (const [left, right] of [[185, 246], [759, 836]]) {
+    let ghost = 0, innerEar = 0, gaps = 0;
+    for (let y = 524; y < 675; ++y) for (let x = left; x < right; ++x) {
+      const i = (y * back.width + x) * 4;
+      if (back.data[i + 3] < 200) ++gaps;
+      if (back.data[i] - back.data[i + 1] > 4 && back.data[i + 3] > 96) ++ghost;
+      if (face.data[i] - face.data[i + 1] > 14 && face.data[i + 3] > 120) ++innerEar;
+    }
+    assert.equal(ghost, 0, 'ear tint baked into rear hair at x=' + left);
+    assert.equal(gaps, 0, 'empty cutout behind ear at x=' + left);
+    assert.ok(innerEar > 2000, 'missing ear and shading on face at x=' + left);
+  }
+});
+
+test('WuWa batch 2 preserves the ring pivot, fringe occlusion and rigid two-part hat', () => {
+  const pack = id => JSON.parse(fs.readFileSync(resolvePackPath(REPO_ROOT, id), 'utf8'));
+  const aya = pack('aya'), lucielle = pack('lucielle'), anna = pack('anna');
+  assert.deepEqual(aya.rig.ahoge.pivot, [0.4673, 0.293]);
+  assert.equal(aya.rig.ahoge.behindHair, false);
+  assert.equal(lucielle.rig.ahoge.behindHair, true);
+  assert.equal(anna.rig.backExtra.lag, 0);
+  assert.equal(anna.rig.backExtra.matchFront, true);
+  assert.ok(isValidDataUrl(anna.layers.frontExtra) && isValidDataUrl(anna.layers.backExtra));
+  assert.ok(!anna.layers.ahoge);
+});
+
+test('all 13 ahoge characters bundle independent ahoge layers/rigs and back hair decouples from chin pitch in WebGL', async () => {
   const AHOGE_IDS = [
     'aemeath', 'qingxiao', 'denia', 'rover-female', 'rover-male',
     'iuno', 'sigrika', 'silver-wolf', 'cinderella', 'elyms', 'lacrimosa',
+    'aya', 'lucielle',
   ];
   for (const id of AHOGE_IDS) {
     const pack = JSON.parse(fs.readFileSync(resolvePackPath(REPO_ROOT, id), 'utf8'));

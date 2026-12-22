@@ -68,7 +68,7 @@ const keytoolExe = path.join(javaHome, 'bin', 'keytool.exe');
 const aapt2Exe = path.join(tools, 'aapt2.exe');
 const apksigJar = path.join(tools, 'lib/apksigner.jar');
 
-// 1. Stage all 23 packs + roster.json + bot-avatar.js + community-core.js + thumbnails + scenes + scripts
+// 1. Stage all roster packs + roster.json + bot-avatar.js + community-core.js + thumbnails + scenes + scripts
 const vendor = path.join(appRoot, 'assets/vendor');
 fs.rmSync(vendor, { recursive: true, force: true });
 const { stagedIds } = stagePet(vendor, { repoRoot });

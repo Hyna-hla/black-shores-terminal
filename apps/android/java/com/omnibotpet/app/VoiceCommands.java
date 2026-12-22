@@ -32,7 +32,8 @@ public final class VoiceCommands {
     private static final String[] NAMES = {
         "小灵", "守岸人", "爱弥斯", "清宵", "莉莉", "达妮娅", "漂泊者",
         "卡提希娅", "尤诺", "莫宁", "西格莉卡", "胡桃", "祀",
-        "银狼", "绯英", "黍", "史尔特尔", "莫菲丝", "灰姑娘", "曳尔沐", "安魂曲", "丰川祥子", "若叶睦"
+        "银狼", "绯英", "黍", "史尔特尔", "莫菲丝", "灰姑娘", "曳尔沐", "安魂曲", "丰川祥子", "若叶睦",
+        "艾娅", "露希儿", "安娜"
     };
     private static final String[] ALIASES = {
         "(?:小[灵铃林零琳])",
@@ -57,7 +58,10 @@ public final class VoiceCommands {
         "(?:[曳也夜]尔[沐木目])",
         "(?:安魂曲)",
         "(?:(?:丰川)?[祥翔想][子紫])",
-        "(?:(?:若叶)?[睦木幕])"
+        "(?:(?:若叶)?[睦木幕])",
+        "(?:[艾爱][娅亚雅])",
+        "(?:[露路陆][希西溪]儿)",
+        "(?:安[娜纳])"
     };
 
     public static String forCharacter(String id) {
@@ -83,6 +87,9 @@ public final class VoiceCommands {
         if ("lacrimosa".equals(id)) return "安魂曲";
         if ("sakiko".equals(id)) return "丰川祥子";
         if ("mutsumi".equals(id)) return "若叶睦";
+        if ("aya".equals(id)) return "艾娅";
+        if ("lucielle".equals(id)) return "露希儿";
+        if ("anna".equals(id)) return "安娜";
         return "小灵";
     }
 

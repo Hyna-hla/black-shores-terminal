@@ -49,7 +49,7 @@ await withHeadlessPage(async({send,evaluate,navigate,logs,setViewport,screenshot
   const ok=[];
   for (const c of hosts.filter(c=>c.id!=='lily')) {await pick(c.id,120);ok.push(c.id);}
   await pick('lily',120);ok.push('lily');
-  assert.equal(ok.length,23);
+  assert.equal(ok.length,hosts.length);
   console.log('Loaded all',ok.length,ok.join(','));
  }
  console.log('error events',await evaluate('errors'));

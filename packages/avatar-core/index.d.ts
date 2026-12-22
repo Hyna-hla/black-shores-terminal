@@ -12,7 +12,7 @@ export interface WuwaRig {
   smoothShade?: boolean;
   faceShade?: number;
   backExtraDepth?: number;
-  backExtra?: { lag?: number; unlit?: boolean };
+  backExtra?: { lag?: number; unlit?: boolean; matchFront?: boolean };
   frontExtraDepth?: number;
   frontExtra?: { mode?: 'veil' | 'crown'; opacity?: number; swingScale?: number; ramp?: [number, number]; side?: [number, number] };
   backShell?: { depth?: number; taper?: [number, number]; uv?: number; minDepth?: number; chinInset?: number; rimFeather?: number; fade?: number; flow?: number };
