@@ -31,4 +31,25 @@ function loadUnifiedRoster(vendorDir = path.join(__dirname, '..', 'vendor')) {
   return { games, characters };
 }
 
-module.exports = { loadUnifiedRoster };
+// Opening an EXE inside a ZIP puts it in a disposable directory. Closing the
+// archiver can remove the JSON files while Electron still has the window open.
+// Keep only the encoded bytes for that session. Normal installs stay lazy.
+function createBuiltinPacks(vendorDir, characters, temporary) {
+  const files = new Map(characters.map(({ id }) => [id, path.join(vendorDir, 'avatars', id + '.json')]));
+  const cached = new Map();
+  if (temporary) {
+    for (const [id, file] of files) {
+      try { cached.set(id, fs.readFileSync(file)); }
+      catch (err) { console.warn('Missing built-in avatar:', id, err.code); }
+    }
+  }
+  return {
+    available: id => cached.has(id) || (files.has(id) && fs.existsSync(files.get(id))),
+    async read(id) {
+      if (!files.has(id)) throw Error('未知角色');
+      return cached.get(id)?.toString('utf8') ?? fs.promises.readFile(files.get(id), 'utf8');
+    },
+  };
+}
+
+module.exports = { loadUnifiedRoster, createBuiltinPacks };

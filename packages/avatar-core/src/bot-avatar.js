@@ -252,6 +252,9 @@
   function buildBackMesh(rig) {
     const h = rig.head;
     const { depth, taper: [t0, t1], minDepth = 0.05, chinInset = 0 } = rig.backShell;
+    // Some painted packs already have a complete, independently shaded rear
+    // scalp. Its support mesh must stay inside that contour on a diagonal turn.
+    const radius = rig.backShell.radius ?? 1;
     const RINGS = [0, 0.25, 0.45, 0.6, 0.72, 0.82, 0.89, 0.94, 0.97, 0.985, 0.995, 1];
     const SEG = 192;
     const nv = 1 + (RINGS.length - 1) * SEG;
@@ -264,9 +267,9 @@
       const vRaw = h.y + ny * h.ry;
       const chinK = smoothstep(t0, t1, vRaw);
       const inset = chinInset > 0 && ny > 0 ? 1 - chinInset * chinK * ny : 1;
-      const u = h.x + nx * inset * h.rx;
-      const v = h.y + ny * inset * h.ry;
-      const d = depth * Math.max(minDepth, 1 - chinK);
+      const u = h.x + nx * inset * h.rx * radius;
+      const v = h.y + ny * inset * h.ry * radius;
+      const d = depth * Math.max(minDepth, 1 - chinK) * radius;
       const z = -d * Math.sqrt(Math.max(0, 1 - r * r));
       pos.set([u - 0.5, 0.5 - v, z], k * 3);
       uv.set([u, v], k * 2);
@@ -1854,7 +1857,8 @@
         gl.uniform1f(loc.uCutoff, 0.002);
         gl.uniform4f(loc.uAhoge, piv[0], piv[1], angle, bob);
         gl.uniform1f(loc.uAhogeSpan, span);
-        layer(av.ahogeTex, ah.depth ?? (ah.behindHair ? rig.backDepth ?? -0.04 : rig.hairDepth ?? 0.03), false);
+        // The strand may cross the band in front but share the crown's root depth.
+        layer(av.ahogeTex, ah.depth ?? (ah.behindHair || ah.matchCrown ? rig.backDepth ?? -0.04 : rig.hairDepth ?? 0.03), false);
         gl.drawElements(gl.TRIANGLES, m.count, gl.UNSIGNED_SHORT, 0);
         gl.uniform4f(loc.uAhoge, 0.5, 0.25, 0, 0);
         gl.uniform1f(loc.uAhogeSpan, 0);

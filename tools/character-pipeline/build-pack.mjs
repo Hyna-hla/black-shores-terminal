@@ -3,6 +3,7 @@ import { dirname, extname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { getCharacter, resolvePackPath } from '@omni-bot-pet/roster';
 import { withHeadlessPage } from '../lib/chrome-cdp.mjs';
+import { rearShapes, separateLocks } from './lock-mattes.mjs';
 
 const PIPELINE_DIR = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(PIPELINE_DIR, '../..');
@@ -176,6 +177,7 @@ export async function compileCharacterPack({ charId, layersDir, outPath }) {
   }
 
   const discovered = discoverLayerSources(absLayersDir);
+  const matte = absLayersDir === join(PIPELINE_DIR, 'work', spec.id) ? rearShapes[spec.id] : null;
   const resolvedOutPath =
     outPath === null || outPath === false
       ? null
@@ -186,6 +188,7 @@ export async function compileCharacterPack({ charId, layersDir, outPath }) {
     preset: spec.preset,
     eyeStyle: 'wuwa',
     throughHair: spec.rigOverrides?.eyes?.throughHair ?? 0,
+    ahogeBehindHair: spec.rigOverrides?.ahoge?.behindHair,
     frontExtraMode: spec.rigOverrides?.frontExtra?.mode,
     frontExtraOpacity: spec.rigOverrides?.frontExtra?.opacity,
   };
@@ -423,6 +426,7 @@ export async function compileCharacterPack({ charId, layersDir, outPath }) {
 
         // Zero-warp pipeline when pre-aligned transparent back + face + hair are present
         if (sources.back && sources.face && sources.hair) {
+          if (sources.eyes) opts.textureEdits = await (${separateLocks.toString()})(${JSON.stringify(charId)}, ${JSON.stringify(matte)}, sources);
           let eyeSrc = sources.eyes || null;
           if (!eyeSrc && (sources.flat || sources.rawNoBangs)) {
             const L = window.AvatarMaker._lib;
@@ -579,6 +583,9 @@ export async function compileCharacterPack({ charId, layersDir, outPath }) {
   compiledPack.version = 2;
   compiledPack.name = spec.nameZh;
   compiledPack.rig = deepMerge(compiledPack.rig, spec.rigOverrides || {});
+  if (matte && discovered.sources?.eyes && compiledPack.rig.backShell) {
+    compiledPack.rig.backShell.radius = 0.87;
+  }
   if (compiledPack.rig.eyes) {
     compiledPack.rig.eyes.style = 'wuwa';
     if (discovered.mode === 'layers' && discovered.sources.eyes) {

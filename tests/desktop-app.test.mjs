@@ -14,6 +14,25 @@ const REPO_ROOT = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const DESKTOP_ROOT = path.join(REPO_ROOT, 'apps', 'desktop');
 const require = createRequire(import.meta.url);
 
+test('an archive launch can still switch after its extracted avatars disappear', async t => {
+  const { createBuiltinPacks } = require(path.join(DESKTOP_ROOT, 'src', 'roster.cjs'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pet-archive-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const characters = [{ id: 'initial' }, { id: 'other' }];
+  fs.mkdirSync(path.join(dir, 'avatars'));
+  for (const { id } of characters) {
+    fs.writeFileSync(path.join(dir, 'avatars', id + '.json'), JSON.stringify({ id, name: '试用' }));
+  }
+  const archive = createBuiltinPacks(dir, characters, true);
+  const installed = createBuiltinPacks(dir, characters, false);
+  assert.equal(JSON.parse(await archive.read('initial')).id, 'initial');
+  fs.unlinkSync(path.join(dir, 'avatars/other.json'));
+  assert.equal(archive.available('other'), true);
+  assert.deepEqual(JSON.parse(await archive.read('other')), { id: 'other', name: '试用' });
+  assert.equal(installed.available('other'), false);
+  assert.equal(archive.available('../other'), false);
+});
+
 test('desktop stage-assets stages all 26 unified packs, roster.json, community-core, and icons', () => {
   const stageScript = path.join(DESKTOP_ROOT, 'scripts', 'stage-assets.mjs');
   assert.ok(fs.existsSync(stageScript), 'missing apps/desktop/scripts/stage-assets.mjs');

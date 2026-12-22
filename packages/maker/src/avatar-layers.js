@@ -897,7 +897,7 @@
       }
     }
     const kScale = OUT / side;
-    const encode = (Lr, quality = 0.92, png = false) => {
+    const sourceCanvas = (Lr) => {
       const id = new ImageData(w, h);
       for (let i = 0; i < n; i++) {
         id.data[i * 4] = Lr.r[i];
@@ -907,6 +907,12 @@
       }
       const c0 = canvas(w, h);
       c0.getContext('2d').putImageData(id, 0, 0);
+      return c0;
+    };
+    const encode = (Lr, quality = 0.92, png = false, role) => {
+      // Authoring masks provide the measurements. Clip only the final textures
+      // so removing occluded pixels never moves the eyes, hair roots or crop.
+      const c0 = opts.textureEdits?.[role] ?? sourceCanvas(Lr);
       const out = canvas(OUT, OUT);
       const ctx = out.getContext('2d');
       ctx.imageSmoothingQuality = 'high';
@@ -934,13 +940,13 @@
     const hasFrontExtra = hasNonEmptyAlpha(frontExtra, 0.01);
     const hasAhoge = hasNonEmptyAlpha(ahoge, 0.01);
     const layers = {
-      ...(hasBackExtra ? { backExtra: encode(backExtra, 0.96) } : {}),
-      back: encode(back, 0.94),
-      face: encode(faceL, 0.94),
-      hair: encode(hair, 0.94),
+      ...(hasBackExtra ? { backExtra: encode(backExtra, 0.96, false, 'backExtra') } : {}),
+      back: encode(back, 0.94, false, 'back'),
+      face: encode(faceL, 0.94, false, 'face'),
+      hair: encode(hair, 0.94, false, 'hair'),
       eyes: pair ? (eyeSpec ? encodeDrawnEyes(eyeSpec) : encode(eyesL, 0.95, losslessEyes)) : null,
-      ...(hasFrontExtra ? { frontExtra: encode(frontExtra, 0.96) } : {}),
-      ...(hasAhoge ? { ahoge: encode(ahoge, 0.96) } : {}),
+      ...(hasFrontExtra ? { frontExtra: encode(frontExtra, 0.96, false, 'frontExtra') } : {}),
+      ...(hasAhoge ? { ahoge: encode(ahoge, 0.96, false, 'ahoge') } : {}),
       flat: encode(F, 0.9),
     };
 
@@ -1596,16 +1602,18 @@
     const frontExtraItems = loaded.filter((it) => it.role === 'frontExtra');
     const ahogeItems = loaded.filter((it) => it.role === 'ahoge');
 
+    const corrected = it => opts.textureEdits?.[it.role] ? { ...it, img: opts.textureEdits[it.role] } : it;
     const F = composeBucket([
       ...backExtraItems,
       ...backItems,
       ...faceItems,
       ...eyeItems,
+      ...(opts.ahogeBehindHair ? ahogeItems : []),
       ...hairItems,
       ...(throughHair > 0 ? eyeItems.map((it) => ({ ...it, alpha: throughHair })) : []),
       ...frontExtraItems,
-      ...ahogeItems,
-    ]);
+      ...(opts.ahogeBehindHair ? [] : ahogeItems),
+    ].map(corrected));
     const backExtra = backExtraItems.length ? composeBucket(backExtraItems) : null;
     const back = composeBucket(backItems);
     const faceL = composeBucket(faceItems);

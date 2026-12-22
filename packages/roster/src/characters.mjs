@@ -596,7 +596,7 @@ const RAW_CHARACTERS = [
     },
     rigOverrides: {
       backExtraDepth: -0.1,
-      backExtra: { lag: 0.08, unlit: false },
+      backExtra: { lag: 0, unlit: false, matchFront: true },
       frontExtra: { mode: 'crown', opacity: 1 },
     },
     wikiQueries: {
@@ -851,7 +851,7 @@ const RAW_CHARACTERS = [
     },
     rigOverrides: {
       frontExtra: { mode: 'crown', opacity: 1 },
-      ahoge: { behindHair: false, pivot: [0.4673, 0.293], span: 0.34, maxAngle: 0.34 },
+      ahoge: { behindHair: false, matchCrown: true, pivot: [0.4673, 0.293], span: 0.34, maxAngle: 0.34 },
     },
     wikiQueries: {
       huiji: ['艾娅'],
@@ -888,6 +888,16 @@ const RAW_CHARACTERS = [
     rigOverrides: {
       frontExtra: { mode: 'crown', opacity: 1 },
       ahoge: { behindHair: true },
+      // One shallow dome across both buns. The automatic fit found a lump
+      // on only the right side, folding the parting on diagonal head turns.
+      bumps: [
+        { x: 0.4994, y: 0.5279, rx: 0.3365, ry: 0.3396, depth: 0.2767, power: 1, mode: 'max' },
+        { x: 0.4994, y: 0.6089, r: 0.2532, depth: 0.0253, mode: 'add' },
+        { x: 0.5, y: 0.36, rx: 0.445, ry: 0.33, depth: 0.239, power: 1.05, mode: 'max' },
+      ],
+      // Keep the temples attached until the free end of each braid.
+      locks: { root: 0.55, full: 0.66 },
+      backRecess: { from: 0.55, to: 0.72, z: -0.059 },
     },
     wikiQueries: {
       huiji: ['露希儿'],

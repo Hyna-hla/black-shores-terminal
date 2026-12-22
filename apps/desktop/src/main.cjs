@@ -21,7 +21,7 @@ const http = require('node:http');
 const path = require('node:path');
 const { isStrictlyLocalPetUrl, isAllowedBridgeOrigin } = require('./network-guard.cjs');
 const { startWorkshopServer } = require('./workshop-server.cjs');
-const { loadUnifiedRoster } = require('./roster.cjs');
+const { loadUnifiedRoster, createBuiltinPacks } = require('./roster.cjs');
 const { exportSanitizedBackup } = require('./backup.cjs');
 const { createCommunityIpcController } = require('./community-ipc.cjs');
 const {
@@ -43,9 +43,13 @@ let chatRevision = 0;
 let connectionTest;
 
 // Load games & unified characters dynamically from staged vendor/roster.json (zero hardcoded roster).
-const ROSTER = loadUnifiedRoster(path.join(__dirname, '../vendor'));
+const vendorDir = path.join(__dirname, '../vendor');
+const ROSTER = loadUnifiedRoster(vendorDir);
 const BUILTIN_GAMES = ROSTER.games;
 const BUILTIN_CHARACTERS = ROSTER.characters;
+const relativeExe = path.relative(require('node:os').tmpdir(), process.execPath);
+const temporaryLaunch = app.isPackaged && !path.isAbsolute(relativeExe) && !relativeExe.startsWith('..');
+const builtinPacks = createBuiltinPacks(vendorDir, BUILTIN_CHARACTERS, temporaryLaunch);
 const DEFAULT_MAIN_ID = BUILTIN_CHARACTERS[0]?.id || 'default';
 const DEFAULT_BUDDY_ID = BUILTIN_CHARACTERS[1]?.id || DEFAULT_MAIN_ID;
 
@@ -916,9 +920,20 @@ function pushStateToRenderer() {
   pushHudToRenderer();
 }
 
+function missingPack(id) {
+  const custom = customCharacters.find(c => c.id === id);
+  if (custom) return fs.existsSync(path.join(customPacksDir(), custom.file)) ? '' : '自定义角色包已移走，请重新导入';
+  return builtinPacks.available(id) ? '' : '角色文件缺失，请将压缩包完整解压后运行';
+}
+
 function setCharacter(id, showGreet = true) {
   const found = allCharacters().find((c) => c.id === id);
   if (!found) return;
+  const error = missingPack(id);
+  if (error) {
+    if (win && !win.isDestroyed()) win.webContents.send('pet:toast', error);
+    return;
+  }
   state.character = found.id;
   saveSettings();
   pushStateToRenderer();
@@ -1342,6 +1357,11 @@ function applySettingsUpdate(patch) {
   const checked = sanitizeSettingsPatch(patch, allCharacters(), state.llmConfig);
   if (!checked.ok) return checked;
   const clean = checked.clean;
+  for (const id of [clean.character, clean.buddyCharacter]) {
+    if (id === undefined) continue;
+    const error = missingPack(id);
+    if (error) return { ok: false, error };
+  }
   let needState = false;
   let needHud = false;
   let needAudio = false;
@@ -2041,7 +2061,7 @@ async function readPack(id) {
   const custom = customCharacters.find((c) => c.id === id);
   if (custom) return fs.promises.readFile(path.join(customPacksDir(), custom.file), 'utf8');
   const safeId = BUILTIN_CHARACTERS.find((c) => c.id === id)?.id || DEFAULT_MAIN_ID;
-  return fs.promises.readFile(path.join(__dirname, '../vendor/avatars', `${safeId}.json`), 'utf8');
+  return builtinPacks.read(safeId);
 }
 ipcMain.handle('pet:load-pack', (_ev, id) => readPack(id));
 

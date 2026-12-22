@@ -439,6 +439,51 @@ test('WuWa batch 2 preserves the ring pivot, fringe occlusion and rigid two-part
   assert.ok(!anna.layers.ahoge);
 });
 
+test('Aya keeps a single set of curls and Lucielle has a continuous tuft above a covered forehead', async () => {
+  await withHeadlessPage(async ({ navigate, evaluate }) => {
+    await navigate('/tools/character-pipeline/qa-stage.html');
+    const sample = await evaluate(`(async () => {
+      const { layers } = await fetch('/avatars/wuwa/aya.json').then(r => r.json());
+      const data = async src => {
+        const image = new Image();
+        image.src = src;
+        await image.decode();
+        const c = document.createElement('canvas');
+        c.width = c.height = 512;
+        const g = c.getContext('2d');
+        g.drawImage(image, 0, 0, 512, 512);
+        return g.getImageData(0, 0, 512, 512).data;
+      };
+      const [back, hair, face] = await Promise.all([layers.back, layers.hair, layers.face].map(data));
+      let front = 0, duplicate = 0, bare = 0, skull = 0;
+      for (let y = 0; y < 512; y++) for (let x = 0; x < 512; x++) {
+        const i = (y * 512 + x) * 4;
+        if (y > 369 && hair[i+3] > 160) {
+          front++;
+          if (back[i+3] > 96) duplicate++;
+        }
+        if (x > 225 && x < 285 && y > 225 && y < 270 && face[i+3] < 240) bare++;
+        if (x > 206 && x < 305 && y > 153 && y < 265 && back[i+3] > 210) skull++;
+      }
+      const lucielle = (await fetch('/avatars/wuwa/lucielle.json').then(r => r.json())).layers;
+      const [tuft, brow] = await Promise.all([data(lucielle.ahoge), data(lucielle.face)]);
+      const rows = new Set();
+      for (let i = 3; i < tuft.length; i += 4) {
+        if (tuft[i] > 128) rows.add(Math.floor(i / (512 * 4)));
+      }
+      const gap = Math.max(...rows) - Math.min(...rows) + 1 - rows.size;
+      const temples = [205, 305].map(x => brow[4 * (232 * 512 + x) + 3]);
+      return { front, duplicate, bare, skull, gap, temples };
+    })()`);
+    assert.ok(sample.front > 3000, 'the two original curls must remain on the swinging layer');
+    assert.equal(sample.duplicate, 0, 'long curls copied into the rear plate');
+    assert.equal(sample.bare, 0, 'missing forehead behind the parting');
+    assert.ok(sample.skull > 10000, 'preserve a solid crown for turns');
+    assert.equal(sample.gap, 0, 'Lucielle has a detached tuft root');
+    assert.ok(sample.temples.every(a => a > 240), 'tan rear layer exposed under Lucielle’s fringe');
+  });
+});
+
 test('all 13 ahoge characters bundle independent ahoge layers/rigs and back hair decouples from chin pitch in WebGL', async () => {
   const AHOGE_IDS = [
     'aemeath', 'qingxiao', 'denia', 'rover-female', 'rover-male',
