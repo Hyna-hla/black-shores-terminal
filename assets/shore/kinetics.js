@@ -84,6 +84,7 @@ function syncTarget(el) {
   el.dataset.theme = state.theme;
   el.dataset.accent = state.accent;
   el.dataset.motion = effectiveMotion();
+  el.dataset.planet = state.planet;
 }
 
 export function applyPrefs() {
@@ -445,7 +446,7 @@ let retRaf = 0;
 let retLast = 0;
 let burstBusy = false;
 
-const INTERACTIVE_SEL = '[data-r], button:not(:disabled), a[href], select:not(:disabled), input[type="range"]:not(:disabled), .switch, #cove';
+const INTERACTIVE_SEL = '[data-r], button:not(:disabled), a[href], select:not(:disabled), input[type="range"]:not(:disabled), .switch';
 
 function resolveTarget(ev) {
   const path = ev.composedPath ? ev.composedPath() : [ev.target];

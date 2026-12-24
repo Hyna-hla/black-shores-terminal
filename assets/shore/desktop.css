@@ -871,14 +871,21 @@ svg { display: block; }
 .coord b { color: var(--accT); font-weight: 400; }
 
 /* Live Pet Container inside Stage */
+#cove {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+}
 #petbox {
   position: absolute;
   left: 50%;
   top: 48%;
-  width: clamp(230px, min(33vw, 46vh), 330px);
+  width: clamp(186px, min(24vw, 35vh), 256px);
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
   cursor: pointer;
+  pointer-events: auto;
   z-index: 5;
   transition: transform .65s var(--expo);
 }
@@ -1954,6 +1961,10 @@ svg { display: block; }
 .status-inline { font: 11px var(--mono); color: var(--mute); }
 .status-inline.ok { color: var(--ok); }
 .status-inline.err { color: var(--danger); }
+.app.v37-opening-hold {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
 .hidden { display: none !important; }
 #toast { display: none !important; }
 

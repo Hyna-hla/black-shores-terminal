@@ -364,8 +364,8 @@ function mount(api) {
       if (api.surface && !desktopMode) api.surface.inert = true;
       document.documentElement.classList.add('atlas-visible');
       host.hidden = false;
-      apply(tab, true);
       refresh(next);
+      apply(tab, true);
       signal('pet-page');
       if (!desktopMode) root.querySelector('nav .active')?.focus({ preventScroll: true });
     },
