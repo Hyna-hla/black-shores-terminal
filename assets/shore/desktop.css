@@ -1973,6 +1973,14 @@ svg { display: block; }
    ============================================================ */
 @media (max-width: 1040px) {
   :root { --padX: 28px; --railw: 192px; }
+  .top { padding: 0 14px 0 20px; gap: 8px; }
+  .top .crumb { gap: 8px; min-width: 0; }
+  .top .crumb .tag { display: none; }
+  .top .crumb b { white-space: nowrap; }
+  .top-tools { gap: 6px; }
+  .top-tools #shore-key, .top-tools #spot, #cmdBtn { white-space: nowrap; padding: 0 9px; font-size: 11px; }
+  .top .clock { display: none; }
+  #tab-home { overflow: hidden; }
   .char-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .comm-grid { grid-template-columns: 1fr; }
   .tgs { grid-template-columns: 1fr; }

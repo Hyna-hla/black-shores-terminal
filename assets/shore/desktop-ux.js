@@ -78,9 +78,9 @@ export function installDesktopUX() {
   const cmdFoot = document.createElement('div');
   cmdFoot.className = 'v37-cmd-foot';
   const footL = document.createElement('span');
-  footL.textContent = '↑↓ 选择 · ENTER 执行 · ESC 关闭';
+  footL.textContent = '↑↓ · ENTER 执行 · ESC 关闭';
   const footR = document.createElement('span');
-  footR.textContent = 'CLI: > theme | accent | motion | opening | planet | replay';
+  footR.textContent = '> theme | accent | motion | replay';
   cmdFoot.append(footL, footR);
 
   cmdBox.append(cmdHead, cmdList, cmdFoot);
