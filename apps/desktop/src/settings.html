@@ -1,308 +1,233 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="ink" data-accent="tide">
 <head>
   <meta charset="utf-8" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; frame-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;" />
   <link rel="icon" href="../vendor/app-icon.png" />
   <title>黑海岸终端 · 控制中心</title>
   <style>
-    :root { --bg:#17191e;--panel:#21242b;--line:#393d46;--line-strong:#747d8c;--text:#f3f4f6;--muted:#bec4cd;
-      --dim:#a3acb9;--cyan:#86dcf4;--yellow:#ffdf17;--gold:#ffd789;--danger:#ff93a5;--ok:#88e6c1;--radius:12px;
-      --ease:cubic-bezier(.2,.76,.24,1);color-scheme:dark; }
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
-    html, body {
-      height: 100%; overflow: hidden; background: var(--bg); color: var(--text);
-      font-family: "Microsoft YaHei UI", "PingFang SC", system-ui, -apple-system, sans-serif; font-size: 13px;
-    }
-    body { background:radial-gradient(ellipse at 96% 0%,#262a32 0%,transparent 66%),var(--bg); }
-    button { font: inherit; color: inherit; border: none; background: none; cursor: pointer; }
-    input, textarea, select { font: inherit; color: inherit; }
-    input[type="checkbox"] { accent-color: #4fc6f0; }
-
-    .app { display: flex; height: 100vh; }
-    .rail { width:191px;flex:none;display:flex;flex-direction:column;padding:24px 14px 16px;border-right:1px solid var(--line);background:#14161a; }
-    .brand { display: flex; align-items: center; gap: 11px; padding: 2px 8px 20px; }
-    .brand-star { width:40px;height:44px;flex:none; }
-    .brand-star img { width: 100%; height: 100%; object-fit: contain; display: block; }
-    .brand h1 { font-size: 14.5px; letter-spacing: 0.3px; }
-    .brand p { margin-top:4px;font:bold 10px Consolas,monospace;letter-spacing:1.4px;color:var(--dim); }
-
-    nav { display: flex; flex-direction: column; gap: 5px; }
-    .nav-item { display:flex;align-items:center;gap:13px;width:100%;min-height:44px;padding:0 15px;border-radius:7px;color:var(--muted);font-size:14px;transition:background-color 140ms var(--ease),color 140ms var(--ease); }
-    .symbol { width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round; }
-    nav::before,nav::after { content:"";height:1px;background:var(--line);margin:4px 0 12px; }
-    nav::after { margin:12px 0 4px; }
-    #closeBtn { display:grid;place-items:center;border-radius:50%;width:36px;height:36px; }
-    .nav-item:hover { background: rgba(120, 190, 255, 0.08); color: var(--text); }
-    .nav-item.active { color:#191b20;background:var(--yellow);font-weight:700; }
-    .rail-foot {
-      margin-top: auto; display: flex; align-items: center; justify-content: space-between;
-      padding: 12px 8px 0; border-top: 1px solid var(--line); font-size: 11px; color: var(--dim);
-    }
-    .badge { padding: 2px 8px; border-radius: 999px; border: 1px solid rgba(127, 227, 255, 0.28); color: var(--cyan); font-size: 10px; }
-    .badge.warn { border-color: rgba(255, 208, 138, 0.35); color: var(--gold); }
-    .badge.ok { border-color: rgba(127, 240, 192, 0.38); color: var(--ok); }
-    .badge.danger { border-color: rgba(255, 131, 145, 0.45); color: var(--danger); }
-
-    .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-    .topbar { display:flex;align-items:center;justify-content:space-between;padding:23px 28px 16px;gap:12px; }
-    .topbar h2 { font-size:26px;letter-spacing:.5px;line-height:1.25; }
-    .topbar p { margin-top:6px;color:var(--muted);font-size:13px; }
-    .ghost-btn {
-      padding: 7px 14px; border-radius: 10px; border: 1px solid var(--line); color: var(--muted); font-size: 12px;
-    }
-    .ghost-btn:hover { border-color: var(--line-strong); color: var(--text); background: rgba(120, 190, 255, 0.08); }
-
-    .content { flex: 1; overflow-y: auto; padding: 6px 28px 28px; scrollbar-width: thin; scrollbar-color: rgba(130, 200, 255, 0.28) transparent; }
-    .tab { display: none; flex-direction: column; gap: 14px; }
-    .tab.active { display: flex; }
-
-    .card { border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);padding:18px 20px; }
-    .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
-    .card-title { font-size: 13.5px; font-weight: 700; }
-    .card-sub { font-size: 11.5px; color: var(--muted); }
-
-    .row { display: flex; align-items: center; gap: 10px; }
-    .row.wrap { flex-wrap: wrap; }
-    .row.between { justify-content: space-between; }
-    .grow { flex: 1; min-width: 0; }
-    .divider { height: 1px; background: var(--line); margin: 13px 0; }
-    .hint { font-size: 11.5px; color: var(--dim); line-height: 1.55; }
-    .hidden { display: none !important; }
-
-    .btn {
-      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-      padding: 7px 13px; border-radius: 10px; border: 1px solid var(--line);
-      background: rgba(120, 190, 255, 0.08); color: var(--text); font-size: 12px; white-space: nowrap;
-    }
-    .btn:hover { background: rgba(120, 190, 255, 0.16); border-color: var(--line-strong); }
-    .btn.primary { color:#16191f;background:var(--yellow);font-weight:bold;border-color:transparent; }
-    .btn.sm { padding:5px 8px;font-size:12px;border-radius:6px; }
-    .btn.danger { border-color: rgba(255, 131, 145, 0.34); color: var(--danger); background: rgba(255, 110, 130, 0.07); }
-
-    .field input[type="text"], .field input[type="password"], .field input[type="number"], .field textarea, .field select, .inline-input, .inline-select {
-      padding: 7px 10px; border-radius: 9px; border: 1px solid var(--line);
-      background: rgba(6, 13, 25, 0.72); color: var(--text); outline: none; user-select: text;
-    }
-    .field input, .field textarea, .field select { width: 100%; }
-    .field textarea { min-height: 78px; resize: vertical; line-height: 1.5; }
-    .label { display: block; margin-bottom: 5px; font-size: 11.5px; color: var(--muted); }
-
-    .filter-pills { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
-    .filter-pill {
-      display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px;
-      border: 1px solid var(--line); background: rgba(8, 16, 30, 0.55); color: var(--muted); font-size: 11.5px;
-    }
-    .filter-pill.active { color:var(--text);border-color:#a4adba;background:#353b44; }
-    .dot { width: 7px; height: 7px; border-radius: 50%; flex: none; }
-
-    .char-grid { display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px; }
-    .char-card { display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--panel); }
-    .char-card.main-active { border-color:var(--yellow); }
-    .char-card-top { display:grid;grid-template-columns:62px minmax(0,1fr);grid-template-rows:1fr 1fr;gap:3px 10px;align-items:end; }
-    .char-card-name { font-size:15px;font-weight:700;text-overflow:ellipsis;white-space:nowrap;overflow:hidden; }
-    .char-game-tag { align-self:start;color:var(--muted);font-size:12px; }
-    .char-card-actions { display:flex;gap:6px;flex-wrap:wrap; }
-
-    /* Daily note stamina bars */
-    .note-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
-    .note-card {
-      padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: rgba(8, 16, 30, 0.58);
-      display: grid; gap: 7px;
-    }
-    .note-card.near-cap { border-color: rgba(255, 131, 145, 0.55); box-shadow: 0 0 0 1px rgba(255, 131, 145, 0.16); }
-    .note-chips { display: flex; flex-wrap: wrap; gap: 5px; }
-    .note-chip {
-      font-size: 10.5px; padding: 2px 7px; border-radius: 999px;
-      border: 1px solid var(--line); background: rgba(16, 30, 54, 0.65); color: var(--muted);
-    }
-    .note-chip.done { border-color: rgba(127, 240, 192, 0.35); color: var(--ok); }
-    .note-chip.warn { border-color: rgba(255, 208, 138, 0.42); color: var(--gold); }
-    .btn.verify { border-color: rgba(255, 208, 138, 0.58); color: var(--gold); background: rgba(255, 190, 90, 0.14); font-weight: 700; }
-    .note-bar { height:8px;border-radius:4px;background:#39414b;overflow:hidden; }
-    .note-fill { height:100%;background:linear-gradient(90deg,#58bcd7,#87e7c1);border-radius:inherit; }
-    .note-fill.near { background: linear-gradient(90deg, #f5b041, #ff8391); }
-
-    /* Community cards */
-    .comm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
-    .comm-card {
-      padding: 14px; border-radius: 14px; border: 1px solid var(--line); background: rgba(8, 16, 30, 0.58);
-      display: grid; gap: 10px;
-    }
-    .acct-row {
-      display: grid; gap: 6px; padding: 9px 10px; border-radius: 10px;
-      border: 1px solid rgba(138, 196, 255, 0.1); background: rgba(14, 24, 42, 0.65);
-    }
-    .log-box {
-      max-height: 140px; overflow-y: auto; padding: 10px 12px; border-radius: 10px;
-      background: rgba(5, 11, 22, 0.8); border: 1px solid var(--line);
-      font-family: ui-monospace, Consolas, monospace; font-size: 11px; color: var(--muted); line-height: 1.6; user-select: text;
-    }
-
-    /* Switches & segs */
-    .seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: 11px; border: 1px solid var(--line); background: rgba(6, 13, 25, 0.6); }
-    .seg button { padding: 5px 11px; border-radius: 8px; font-size: 12px; color: var(--muted); }
-    .seg button.active { background: rgba(96, 200, 245, 0.22); color: #f2fbff; }
-    .switch { position: relative; display: inline-flex; align-items: center; gap: 9px; cursor: pointer; }
-    .switch input { position: absolute; opacity: 0; pointer-events: none; }
-    .switch .track { width: 34px; height: 19px; flex: none; border-radius: 999px; background: rgba(110, 140, 175, 0.28); border: 1px solid var(--line); position: relative; }
-    .switch .track::after { content: ""; position: absolute; top: 2px; left: 2px; width: 13px; height: 13px; border-radius: 50%; background: #cfe6fa; transition: transform 150ms var(--ease); }
-    .switch input:checked + .track { background:var(--yellow); }
-    .switch input:checked + .track::after { transform:translateX(15px);background:#262629; }
-    .switch .txt { font-size: 12.5px; }
-
-    .preset-row { display: flex; flex-wrap: wrap; gap: 7px; }
-    .preset-btn { padding: 5px 11px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); font-size: 11.5px; }
-    .preset-btn.active { color: #f4fcff; border-color: rgba(127, 227, 255, 0.48); background: rgba(78, 190, 240, 0.2); }
-
-    details.tools-fold > summary {
-      cursor: pointer; list-style: none; font-size: 13.5px; font-weight: 700; display: flex; justify-content: space-between; align-items: center;
-    }
-    details.tools-fold[open] > summary { margin-bottom: 12px; }
-
-    .status { font-size: 11.5px; color: var(--muted); min-height: 16px; }
-    .status.ok { color: var(--ok); }
-    .status.err { color: var(--danger); }
-
-    .info-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 9px; }
-    .info-cell { padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: rgba(8, 16, 30, 0.45); }
-    .info-cell .k { font-size: 10.5px; color: var(--dim); margin-bottom: 3px; }
-    .info-cell .v { font-size: 12px; word-break: break-all; user-select: text; }
-
-    .toast {
-      position: fixed; right: 24px; bottom: 20px; padding: 9px 14px; border-radius: 11px;
-      background: rgba(16, 34, 56, 0.96); border: 1px solid rgba(127, 227, 255, 0.4);
-      color: #eefaff; font-size: 12px; opacity: 0; pointer-events: none; transition: opacity 180ms var(--ease); z-index: 50;
-    }
-    .toast.visible { opacity: 1; }
-    .toast.err { border-color: rgba(255, 131, 145, 0.5); }
-    #tab-roster .card { background:none;border:0;padding:0; }
-    #tab-roster .card-head { border-top:1px solid var(--line);padding-top:14px; }
-    #tab-roster .char-card-actions .btn { flex:1; }
-    #tab-roster .filter-pill { font-size:12px;background-color:#1e2229;min-height:30px; }
-    #tab-roster .filter-pill.active { background-color:#343942; }
-    .char-face { width:62px;height:62px;object-fit:contain;grid-row:span 2;transition:transform 200ms var(--ease); }
-    .char-card:hover .char-face { transform:translateY(-2px) scale(1.055); }
-    .char-card:not(.main-active):hover { border-color:#666e7c; }
-    .content { scrollbar-gutter:stable;scrollbar-color:#626978 transparent; }
-    .card-title { font-size:15px; }
-    .card-sub { margin-top:4px;font-size:12px; }
-    .btn,.preset-btn,.seg button,.filter-pill { min-height:31px;transition:transform 140ms var(--ease),background-color 140ms var(--ease); }
-    .btn:active,.filter-pill:active,.seg button:active { transform:scale(.96); }
-    .btn.primary:hover { background:#ffec71; }
-    .note-card,.comm-card,.info-cell,.filter-pill,.seg,.acct-row,.note-chip { background:#191c22; }
-    .seg button.active,.preset-btn.active { background:#e1e5eb;color:#17191f; }
-    [hidden] { display:none!important; }
-    #sizeRange { appearance:none;background:transparent;cursor:ew-resize;height:32px; }
-    #sizeRange::-webkit-slider-runnable-track { height:5px;border-radius:4px;background:linear-gradient(90deg,var(--yellow) var(--fill),#4a505b var(--fill)); }
-    #sizeRange::-webkit-slider-thumb { appearance:none;background:var(--yellow);width:16px;height:16px;margin-top:-5.5px;border-radius:50%;box-shadow:0 0 0 3px var(--panel);transition:transform 140ms var(--ease); }
-    #sizeRange:active::-webkit-slider-thumb { transform:scale(1.22); }
-    #sizeValue { font:600 14px Consolas,monospace;color:var(--yellow);width:60px;text-align:right; }
-    .switch input:focus-visible+.track,:is(button,input,select,textarea):focus-visible { outline:2px solid var(--yellow);outline-offset:3px; }
-    @media(prefers-reduced-motion:reduce) { *,*::after,*::before { transition:none!important; } .char-card:hover .char-face { transform:none; } }
+    html, body { height: 100%; overflow: hidden; background: #0b0d10; color: #ecebe6; font-family: "Microsoft YaHei UI", "Microsoft YaHei", sans-serif; font-size: 13px; }
+    [hidden] { display: none !important; }
   </style>
 </head>
 <body>
   <div class="app" data-active="home">
+    <div class="v37-dots" aria-hidden="true"></div>
+    <div class="v37-edge-rail" aria-hidden="true">
+      <span>BLACK SHORES TERMINAL · RESONANCE ARCHIVE</span>
+      <i></i>
+      <span>BS-07</span>
+    </div>
+
+    <!-- Unified 208px Sidebar (Always visible across all pages on desktop) -->
     <aside class="rail">
-      <div class="coastBrand"></div>
-      <nav aria-label="主要功能">
-        <button class="nav-item active" data-tab="home" data-icon="home">陪伴</button>
-        <button class="nav-item" data-tab="map" data-icon="map">潮汐群岛</button>
-        <button class="nav-item" data-tab="shelf" data-icon="books">角色卡带</button>
-        <button class="nav-item" data-tab="garden" data-icon="garden">岛上菜圃</button>
-        <button class="nav-item" data-tab="roster" data-icon="grid">全角色库</button>
-        <button class="nav-item" data-tab="community" data-icon="calendar" title="实时便笺与多社区签到中心">便笺签到</button>
-        <button class="nav-item" data-tab="appearance" data-icon="appearance">外观与互动</button>
+      <div class="coastBrand" data-open></div>
+      <nav id="mainNav" aria-label="主要功能">
+        <button class="nav-item active" data-tab="home" data-r data-code="NAV-00"><span class="n">00</span><span class="nav-ico" data-icon="home"></span><span class="nav-copy"><b>陪伴</b><small>COMPANION</small></span></button>
+        <button class="nav-item" data-tab="map" data-r data-code="NAV-01"><span class="n">01</span><span class="nav-ico" data-icon="map"></span><span class="nav-copy"><b>潮汐群岛</b><small>TIDAL ATLAS</small></span></button>
+        <button class="nav-item" data-tab="shelf" data-r data-code="NAV-02"><span class="n">02</span><span class="nav-ico" data-icon="books"></span><span class="nav-copy"><b>角色卡带</b><small>TAPE DECK</small></span></button>
+        <button class="nav-item" data-tab="garden" data-r data-code="NAV-03"><span class="n">03</span><span class="nav-ico" data-icon="garden"></span><span class="nav-copy"><b>岛上菜圃</b><small>SEED BANK</small></span></button>
+        <button class="nav-item" data-tab="roster" data-r data-code="NAV-04"><span class="n">04</span><span class="nav-ico" data-icon="grid"></span><span class="nav-copy"><b>全角色库</b><small>ROSTER</small></span></button>
+        <button class="nav-item" data-tab="community" data-r data-code="NAV-05" title="实时便笺与多社区签到中心"><span class="n">05</span><span class="nav-ico" data-icon="calendar"></span><span class="nav-copy"><b>便笺签到</b><small>DAILY NOTES</small></span></button>
+        <button class="nav-item" data-tab="appearance" data-r data-code="NAV-06"><span class="n">06</span><span class="nav-ico" data-icon="appearance"></span><span class="nav-copy"><b>外观与互动</b><small>APPEARANCE</small></span></button>
       </nav>
-      <button class="ghost-btn" id="closeBtn" data-icon="close" aria-label="关闭控制中心" title="关闭 (Esc)"></button>
-      <div class="rail-foot">
-        <span class="badge" id="portableBadge">本地运行</span>
-        <span id="versionText">v1.0.0</span>
+      <div class="rail-foot" data-open>
+        <div class="mainpet" id="railMainPet" role="button" tabindex="0" data-r data-code="MAIN-PET" title="回到陪伴主页">
+          <img class="face" id="mainFace" alt="" />
+          <div>
+            <small>MAIN · 主宠</small>
+            <b id="mainPetName">黑海岸终端</b>
+          </div>
+        </div>
+        <div class="rail-status">
+          <span class="badge" id="portableBadge">LOCAL</span>
+          <span id="versionText">v3.7.0</span>
+        </div>
       </div>
     </aside>
 
+    <!-- Main Viewport -->
     <main class="main">
       <div id="vista" aria-hidden="true"></div>
-      <header class="topbar">
-        <div>
-          <h2 id="pageTitle">陪伴</h2>
-          <p id="pageDesc">选择主宠和搭档，或将角色包拖到桌宠上导入。</p>
-        </div>
-        <button id="returnPet" data-icon="home">回到陪伴</button>
-      </header>
 
-      <div class="content">
-        <section class="tab active" id="tab-home" aria-label="陪伴主页">
-          <div class="coastTitle"><b>黑海岸终端</b><span>BLACK SHORES</span></div>
-          <button id="immerse" title="沉浸模式" aria-label="沉浸模式" aria-pressed="false">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/><path d="M12 7q0 5 5 5-5 0-5 5 0-5-5-5 5 0 5-5" fill="currentColor" stroke="none"/></svg>
-          </button>
+      <!-- Unified 64px Topbar -->
+      <header class="top" data-open>
+        <div class="crumb">
+          <span class="tag" id="crumbCode">00 / COMPANION</span>
+          <b id="crumbName">陪伴</b>
+          <span class="hidden" id="pageTitle">陪伴</span>
+          <span class="hidden" id="pageDesc"></span>
+        </div>
+        <div class="top-tools" id="topTools">
           <div id="landscape" aria-label="场景">
-            <button id="spot" aria-expanded="false" aria-controls="scenery"></button>
+            <button id="spot" type="button" data-r data-code="SCENE" aria-expanded="false" aria-controls="scenery"></button>
             <div id="scenery" role="group" aria-label="切换场景" hidden></div>
           </div>
-          <div class="introduction">
-            <div class="folioMark"><span id="petIndex"></span><i></i><span id="petOrigin"></span><button id="homeTrial">深潮远征　↗</button></div>
-            <div id="petRoman" lang="en"></div>
-            <h2 id="partnerName"></h2>
-            <div class="soundSigil" aria-hidden="true"></div>
-            <div class="utterance" id="shoreLine" role="status"></div>
+          <button id="cmdBtn" type="button" data-r data-code="CMD · CTRL+K" title="终端指令面板 (Ctrl+K)">&gt;_ CTRL+K</button>
+          <span class="clock" id="clock">00:00:00</span>
+          <button class="sq" id="immerse" type="button" data-r data-code="IMMERSE" title="沉浸模式" aria-label="沉浸模式" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M4 15v5h5M15 20h5v-5"/></svg>
+          </button>
+          <button class="sq x" id="closeBtn" type="button" data-r data-code="CLOSE" aria-label="关闭控制中心" title="关闭 (Esc)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+          <button id="returnPet" type="button" hidden>回到陪伴</button>
+        </div>
+        <i class="hl" style="left:0;right:0;bottom:0;height:1px"></i>
+      </header>
+
+      <div class="content" id="pages">
+        <!-- 00 COMPANION HOME -->
+        <section class="tab active" id="tab-home" aria-label="陪伴主页">
+          <div class="ghost-num p-layer" style="--d:.5" id="ghostNum">04</div>
+          <div class="big-arc p-layer" style="--d:.25"></div>
+          <i class="v37-plus" style="left:418px;top:16px"></i>
+          <i class="v37-plus" style="right:28px;top:290px"></i>
+          <i class="v37-plus" style="left:22px;bottom:112px"></i>
+
+          <div class="hero-l">
+            <div class="eyebrow" data-in>
+              <i class="gauge"></i>
+              <span class="chip" id="petIndex">N° 01</span>
+              <span class="tag" id="petOrigin">WUTHERING WAVES / 鸣潮</span>
+              <button id="homeTrial" type="button" data-r data-code="EXPEDITION">深潮远征 ↗</button>
+            </div>
+            <div class="titlewrap" data-in>
+              <span class="sk"><h2 class="title" id="partnerName"></h2></span>
+            </div>
+            <div class="sub-en" data-in>
+              <i></i>
+              <span id="petRoman" lang="en">COMPANION</span>
+              <svg class="star-4" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0C13 8 16 11 24 12 16 13 13 16 12 24 11 16 8 13 0 12 8 11 11 8 12 0Z"/></svg>
+            </div>
+            <div class="utterance" id="shoreLine" role="status" data-in></div>
+            <span class="tag" id="lineNo" data-in>LINE · 01 / 06</span>
             <div id="touchKeys" role="group" aria-label="与主宠互动"></div>
-            <div class="quickModes">
-              <button id="showFile" data-icon="archive">共鸣档案</button>
-              <button id="focusPet" data-icon="history">专注 25 分钟</button>
+            <div class="ctas quickModes">
+              <button class="cta cut" id="showFile" type="button" data-r data-code="ARCHIVE" data-in>
+                <span><b>共鸣档案</b><small>RESONANCE ARCHIVE</small></span>
+                <svg class="cta-arr" viewBox="0 0 34 14" aria-hidden="true"><path d="M0 7h31M25 1l6 6-6 6M19 1l6 6-6 6"/></svg>
+              </button>
+              <button class="ghostbtn" id="focusPet" type="button" data-r data-code="FOCUS" data-in>
+                <b id="focusTxt">专注 25:00</b>
+                <small>FOCUS SESSION</small>
+                <i class="prog" id="focusProg"></i>
+              </button>
+            </div>
+            <div class="data-rows" data-in>
+              <div class="data-row"><span class="tag">ORIGIN · 所属</span><span id="rowOrigin">黑海岸</span><span class="v" id="rowCode">BS-R01</span></div>
+              <div class="data-row"><span class="tag">BOND · 羁绊</span><span class="bond-bars" id="bondBars"></span><span class="v" id="bondLv">LV.01</span></div>
+              <div class="data-row"><span class="tag">TIME · 陪伴</span><span>同行记录</span><span class="v" id="onlineTime">0001 D</span></div>
             </div>
           </div>
-          <div id="cove" tabindex="0" role="button" aria-label="轻点互动，长按摸头，双击眨眼">
-            <div class="quiet-line"></div>
-            <bot-avatar id="companion" data-direct-webgl blink="auto" idle="0 -1"></bot-avatar>
+
+          <div class="stage p-layer" style="--d:-.32" id="stage">
+            <canvas id="planetCanvas" aria-hidden="true"></canvas>
+            <div class="planet-fallback" aria-hidden="true"></div>
+            <div class="ring r2"></div>
+            <div class="ring r1"></div>
+            <div class="ring r3"></div>
+            <div class="cross"></div>
+            <span class="brk" style="left:28px;top:16px;border-width:1px 0 0 1px"></span>
+            <span class="brk" style="right:28px;top:16px;border-width:1px 1px 0 0"></span>
+            <span class="brk" style="left:28px;bottom:50px;border-width:0 0 1px 1px"></span>
+            <span class="brk" style="right:28px;bottom:50px;border-width:0 1px 1px 0"></span>
+            <span class="coord" style="left:50px;top:20px">X <b id="cx">0612</b></span>
+            <span class="coord" style="right:50px;top:20px">Y <b id="cy">0388</b></span>
+            <span class="coord" style="right:50px;bottom:56px">FOCUS · <b id="focusState">READY</b></span>
+            <div id="cove" tabindex="0" role="button" aria-label="轻点互动，长按摸头，双击眨眼">
+              <div class="quiet-line"></div>
+              <div id="petbox" data-r data-code="PET · LIVE">
+                <div class="breathe">
+                  <bot-avatar id="companion" data-direct-webgl blink="auto" idle="0 -1"></bot-avatar>
+                </div>
+              </div>
+            </div>
+            <span class="paren">( <b>轻点</b> · 长按 · 双击 · 拖动切割 )</span>
           </div>
+
+          <div id="v37-split-lens" aria-hidden="true"></div>
+          <svg id="v37-split-line" aria-hidden="true"></svg>
+          <div class="standby-caption" id="standbyCaption" aria-hidden="true">
+            <small>STANDBY · TIDAL CORE</small>
+            <span id="standbyQuote">黑海岸终端待机中</span>
+          </div>
+
           <div id="bank">
-            <div id="radio" role="group" aria-label="背景音乐"></div>
+            <i class="hl" style="left:0;right:0;top:-1px;height:1px"></i>
+            <div class="count-box">
+              <span class="big-num" id="bigNum">01</span>
+              <span class="tag" id="totalNum">/ 26</span>
+              <div class="arrows">
+                <button class="sq journey" id="priorPet" type="button" data-r data-code="PREV" aria-label="上一位主宠"></button>
+                <button class="sq journey" id="nextPet" type="button" data-r data-code="NEXT" aria-label="下一位主宠"></button>
+              </div>
+            </div>
             <div class="parade">
-              <button id="priorPet" class="journey" aria-label="上一位主宠"></button>
               <div id="quickCast" role="group" aria-label="更换主宠"></div>
-              <button id="nextPet" class="journey" aria-label="下一位主宠"></button>
             </div>
-          </div>
-        </section>
-        <!-- Tab 1: Unified Character Library -->
-        <section class="tab" id="tab-roster">
-          <div class="card">
-            <div class="card-head">
-              <div>
-                <div class="card-title" id="rosterSummary">跨游统一名册</div>
-              </div>
-              <div class="row wrap">
-                <button class="btn" id="btnImportPack" data-icon="folder">导入角色包</button>
-                <button class="btn" id="btnOpenWorkshop" data-icon="layers">角色工坊</button>
-              </div>
-            </div>
-            <div class="filter-pills" id="rosterFilters"></div>
-            <div class="char-grid" id="charGrid"></div>
+            <div id="radio" role="group" aria-label="背景音乐"></div>
           </div>
         </section>
 
-        <!-- Tab 2: Live Daily Notes & 5-Community Multi-Account Check-in Center -->
-        <section class="tab" id="tab-community">
-          <div class="card">
-            <div class="card-head">
-              <div>
-                <div class="card-title">体力便笺</div>
-                <div class="card-sub">每 30 秒估算一次，体力达到 90% 时由桌宠提醒。</div>
+        <!-- 04 ROSTER -->
+        <section class="tab scroll" id="tab-roster" aria-label="全角色库">
+          <div class="phead">
+            <div class="phead-l">
+              <div class="eyebrow" data-in>
+                <i class="gauge"></i>
+                <span class="chip" id="rosterCountChip">26</span>
+                <span class="tag" id="rosterSummary">RESONATORS / 跨游名册</span>
               </div>
-              <div class="row wrap">
-                <button class="btn primary" id="btnRunAllCheckin">全部签到并刷新</button>
-                <button class="btn" id="btnRefreshNotes">刷新便笺</button>
-                <button class="btn" id="btnExportBackup">导出脱敏备份</button>
-                <label class="switch"><input type="checkbox" id="autoRunCommunityOnStart" /><span class="track"></span><span class="txt">启动时自动执行一次</span></label>
+              <div class="titlewrap" data-in>
+                <span class="sk"><h2 class="title" data-assemble>全角色库</h2></span>
               </div>
             </div>
+            <div class="phead-acts" data-in>
+              <button class="sq txt" id="btnImportPack" type="button" data-icon="folder" data-r data-code="IMPORT">导入角色包</button>
+              <button class="sq txt" id="btnOpenWorkshop" type="button" data-icon="layers" data-r data-code="WORKSHOP">角色工坊</button>
+            </div>
+          </div>
+          <div class="filters" id="rosterFilters" data-in></div>
+          <div class="char-grid" id="charGrid"></div>
+        </section>
+
+        <!-- 05 DAILY NOTES & COMMUNITY CHECK-IN -->
+        <section class="tab scroll" id="tab-community" aria-label="便笺签到">
+          <div class="phead">
+            <div class="phead-l">
+              <div class="eyebrow" data-in>
+                <i class="gauge"></i>
+                <span class="chip">05</span>
+                <span class="tag">DAILY NOTES / 多社区签到</span>
+              </div>
+              <div class="titlewrap" data-in>
+                <span class="sk"><h2 class="title" data-assemble>便笺签到</h2></span>
+              </div>
+              <span class="tag sub-tag" data-in data-scramble>STAMINA TIDE GAUGE · 4 COMMUNITIES</span>
+            </div>
+          </div>
+
+          <div class="section" data-in>
+            <div class="shead"><span class="num">01</span><b>体力便笺</b><span class="tag">30S ESTIMATE · 90% ALERT</span></div>
+            <div class="comm-actions-bar">
+              <button class="cta small cut" id="btnRunAllCheckin" type="button" data-r data-code="CHECKIN-ALL">
+                <span><b>全部签到并刷新</b><small>RUN ALL</small></span>
+                <svg class="cta-arr" viewBox="0 0 34 14" aria-hidden="true"><path d="M0 7h31M25 1l6 6-6 6"/></svg>
+              </button>
+              <button class="btn" id="btnRefreshNotes" type="button" data-r data-code="REFRESH">刷新便笺</button>
+              <button class="btn" id="btnExportBackup" type="button" data-r data-code="BACKUP">导出脱敏备份</button>
+              <label class="switch tg inline-tg" data-r data-code="AUTO-RUN">
+                <input type="checkbox" id="autoRunCommunityOnStart" />
+                <span class="track"><i class="sweep"></i><em class="on">ON</em><em class="off">OFF</em><i class="knob"></i></span>
+                <span class="lab"><b>启动时自动执行一次</b><small>AUTO STARTUP</small></span>
+              </label>
+            </div>
             <div class="note-grid" id="dailyNoteGrid"></div>
-            <div class="divider"></div>
-            <div class="row wrap">
-              <select class="inline-select" id="calibGame">
+            <div class="calib-bar">
+              <span class="tag">CALIBRATE · 手动校准</span>
+              <select class="inline-select" id="calibGame" data-r data-code="CALIB-GAME">
                 <option value="wuwa">鸣潮 · 结晶波片</option>
                 <option value="genshin">原神 · 原粹树脂</option>
                 <option value="hsr">星穹铁道 · 开拓力</option>
@@ -310,162 +235,380 @@
                 <option value="endfield">终末地 · 理智</option>
                 <option value="nte">异环 · 活力</option>
               </select>
-              <input class="inline-input" type="number" id="calibValue" min="0" max="300" placeholder="当前数值" style="width: 110px" />
-              <button class="btn" id="btnCalibNote">校准便笺</button>
+              <input class="inline-input" type="number" id="calibValue" min="0" max="300" placeholder="当前数值" style="width:110px" />
+              <button class="btn" id="btnCalibNote" type="button" data-r data-code="CALIB">校准便笺</button>
             </div>
           </div>
 
-          <div class="card">
-            <div class="card-head">
-              <div class="card-title">社区账号</div>
-              <div class="card-sub">米游社 · 库街区 · 森空岛 · 塔吉多（支持官服 / B 服 / 国际服多开）</div>
-            </div>
+          <div class="section" data-in>
+            <div class="shead"><span class="num">02</span><b>社区账号</b><span class="tag">MIYOUSHE · KUROBBS · SKLAND · NTE</span></div>
             <div class="comm-grid" id="communityGrid"></div>
-            <div class="divider"></div>
-            <div class="card-sub" style="margin-bottom: 6px">签到记录</div>
+          </div>
+
+          <div class="section" data-in>
+            <div class="shead"><span class="num">03</span><b>签到记录</b><span class="tag">EXECUTION LOG</span></div>
             <div class="log-box" id="communityLog">暂无执行记录</div>
           </div>
         </section>
 
-        <!-- Tab 3: Appearance, Interaction, Optional AI & Collapsible Daily Tools -->
-        <section class="tab" id="tab-appearance">
-          <div class="card">
-            <div class="card-head">
-              <div class="card-title">尺寸、帧率与桌面互动</div>
-              <div class="card-sub">Alt + 滚轮随时缩放 · 双击眨眼 · 拖到屏幕边缘自动探头</div>
-            </div>
-            <div class="row wrap">
-              <input type="range" id="sizeRange" min="130" max="420" step="10" class="grow" aria-label="桌宠尺寸" />
-              <output for="sizeRange" id="sizeValue">220 px</output>
-            </div>
-            <div class="preset-row" style="margin-top: 10px">
-              <button class="preset-btn size-chip" data-size="160">小巧 160</button>
-              <button class="preset-btn size-chip" data-size="220">标准 220</button>
-              <button class="preset-btn size-chip" data-size="290">大号 290</button>
-              <button class="preset-btn size-chip" data-size="360">特大 360</button>
-            </div>
-            <div class="divider"></div>
-            <div class="row between wrap">
-              <span class="label" style="margin: 0">动画帧率</span>
-              <div class="seg" id="fpsSeg">
-                <button data-fps="30">30 FPS</button>
-                <button data-fps="60">60 FPS</button>
-                <button data-fps="120">120 FPS</button>
-                <button data-fps="0">跟随显示器</button>
+        <!-- 06 APPEARANCE & INTERACTION -->
+        <section class="tab scroll" id="tab-appearance" aria-label="外观与互动">
+          <div class="phead">
+            <div class="phead-l">
+              <div class="eyebrow" data-in>
+                <i class="gauge"></i>
+                <span class="chip">SYS</span>
+                <span class="tag">APPEARANCE / INTERACTION</span>
               </div>
-            </div>
-            <div class="divider"></div>
-            <div class="row wrap" style="gap: 10px 24px">
-              <label class="switch"><input type="checkbox" id="followCursor" /><span class="track"></span><span class="txt">全屏鼠标视线跟随</span></label>
-              <label class="switch"><input type="checkbox" id="ambientIdle" /><span class="track"></span><span class="txt">待机呼吸与小动作</span></label>
-              <label class="switch"><input type="checkbox" id="edgeSnap" /><span class="track"></span><span class="txt">四边贴靠探头</span></label>
-              <label class="switch"><input type="checkbox" id="showHudPill" /><span class="track"></span><span class="txt">显示便笺/番茄钟 HUD</span></label>
-              <label class="switch"><input type="checkbox" id="lockedClickThrough" /><span class="track"></span><span class="txt">锁定鼠标全穿透</span></label>
-              <label class="switch" id="perchRow"><input type="checkbox" id="perchOnActiveWindow" /><span class="track"></span><span class="txt">窗口顶框栖息</span></label>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card-head">
-              <div class="card-title">双宠搭档与音频</div>
-              <div class="card-sub">拉近自动对视贴贴 · 语音 100% 本地播放</div>
-            </div>
-            <div class="row wrap" style="gap: 12px 22px">
-              <label class="switch"><input type="checkbox" id="buddyEnabled" /><span class="track"></span><span class="txt">启用同屏副宠</span></label>
-              <select class="inline-select" id="buddyChar"></select>
-              <label class="switch"><input type="checkbox" id="sfxMute" /><span class="track"></span><span class="txt">静音触碰叫声</span></label>
-                <label class="switch"><input type="checkbox" id="uiSounds" /><span class="track"></span><span class="txt">换宠、翻书与菜圃音效</span></label>
-            </div>
-            <div class="divider"></div>
-            <div class="row between wrap">
-              <div>
-                <strong id="soundSource">啾噜 · ElevenLabs 生成</strong>
-                <p class="card-sub">支持 6 秒、2 MB 以内的 WAV、MP3 或 OGG，双宠均按原速播放。</p>
-              </div>
-              <div class="row">
-                <input type="file" id="soundFile" accept=".wav,.ogg,.mp3" hidden>
-                <button class="btn" id="chooseSound" data-icon="folder">导入叫声</button>
-                <button class="btn" id="hearSound" data-icon="audio">试听</button>
-                <button class="btn" id="resetSound" hidden>恢复内置</button>
-              </div>
-            </div>
-            <div class="divider"></div>
-            <div class="row between wrap">
-              <div class="seg" id="ttsSeg">
-                <button data-tts="off">关闭语音</button>
-                <button data-tts="system">系统离线语音</button>
-                <button data-tts="sovits">本机 GPT-SoVITS</button>
-              </div>
-              <div class="seg" id="grooveSeg">
-                <button data-groove="0">关闭律动</button>
-                <button data-groove="96">96 BPM</button>
-                <button data-groove="124">124 BPM</button>
+              <div class="titlewrap" data-in>
+                <span class="sk"><h2 class="title" data-assemble>外观与互动</h2></span>
               </div>
             </div>
           </div>
 
-          <div class="card">
-            <div class="card-head">
-              <div class="card-title">可选 AI 对话（默认关闭）</div>
-              <div class="card-sub">API Key 仅保留在当前运行内存中，绝不落盘或写入备份</div>
-            </div>
-            <div class="row between wrap" style="margin-bottom: 10px">
-              <div class="preset-row">
-                <button class="preset-btn" data-preset="openai">OpenAI</button>
-                <button class="preset-btn" data-preset="anthropic">Anthropic</button>
+          <!-- 01 SIZE & FRAMERATE -->
+          <div class="section" id="sec-01" data-sec="01" data-in>
+            <div class="shead sticky"><span class="num">01</span><b>尺寸与帧率</b><span class="tag">SIZE · FRAMERATE</span></div>
+            <div class="srow" data-setting="桌宠尺寸 size">
+              <div class="k"><b>桌宠尺寸</b><small>ALT + WHEEL</small></div>
+              <div class="ctrl">
+                <div class="slider" id="sizeSlider" data-r data-code="SIZE">
+                  <div class="base"></div>
+                  <div class="fill"></div>
+                  <div class="ticks"></div>
+                  <div class="thumb"></div>
+                  <input type="range" id="sizeRange" class="sr-slider" min="130" max="420" step="10" aria-label="桌宠尺寸" />
+                </div>
+                <output for="sizeRange" class="readout" id="sizeValue">220<small>PX</small></output>
               </div>
-              <label class="switch"><input type="checkbox" id="llmEnabled" /><span class="track"></span><span class="txt">启用对话</span></label>
             </div>
-            <div class="row wrap">
-              <div class="field grow"><label class="label" for="llmBase">Base URL (HTTPS)</label><input type="text" id="llmBase" spellcheck="false" /></div>
-              <div class="field grow"><label class="label" for="llmModel">模型名称</label><input type="text" id="llmModel" spellcheck="false" /></div>
+            <div class="srow" data-setting="尺寸预设 preset">
+              <div class="k"><b>尺寸预设</b><small>PRESETS</small></div>
+              <div class="ctrl chips">
+                <button class="preset-btn size-chip" type="button" data-size="160" data-r data-code="160">小巧 160</button>
+                <button class="preset-btn size-chip" type="button" data-size="220" data-r data-code="220">标准 220</button>
+                <button class="preset-btn size-chip" type="button" data-size="290" data-r data-code="290">大号 290</button>
+                <button class="preset-btn size-chip" type="button" data-size="360" data-r data-code="360">特大 360</button>
+              </div>
             </div>
-            <div class="field" style="margin-top: 10px">
-              <label class="label" for="llmKey">API Key</label>
-              <input type="password" id="llmKey" autocomplete="off" placeholder="留空沿用当前内存密钥" />
-            </div>
-            <div class="row wrap" style="margin-top: 10px">
-              <button class="btn primary" id="btnSaveLlm">保存对话设置</button>
-              <button class="btn" id="btnTestLlm">测试连接</button>
-              <span class="status" id="llmStatus"></span>
+            <div class="srow" data-setting="动画帧率 fps">
+              <div class="k"><b>动画帧率</b><small>FRAMERATE</small></div>
+              <div class="ctrl">
+                <div class="seg" id="fpsSeg"><i class="ind"></i>
+                  <button type="button" data-fps="30" data-r data-code="30FPS">30</button>
+                  <button type="button" data-fps="60" data-r data-code="60FPS">60</button>
+                  <button type="button" data-fps="120" data-r data-code="120FPS">120</button>
+                  <button type="button" data-fps="0" data-r data-code="AUTO">跟随显示器</button>
+                </div>
+              </div>
             </div>
           </div>
 
-          <div class="card">
-            <details class="tools-fold">
-              <summary><span>日常小工具与系统设置</span><span class="hint">点击展开 / 收起</span></summary>
-              <div class="row wrap" style="margin-bottom: 10px">
-                <button class="btn" id="btnPomo25">专注 25 分钟</button>
-                <button class="btn" id="btnPomo45">专注 45 分钟</button>
-                <button class="btn" id="btnPomoStop">停止专注</button>
-                <span class="hint" id="pomoStatus">未开始</span>
+          <!-- 02 DESKTOP INTERACTION -->
+          <div class="section" id="sec-02" data-sec="02" data-in>
+            <div class="shead sticky"><span class="num">02</span><b>桌面互动</b><span class="tag">DESKTOP BEHAVIOUR</span></div>
+            <div class="tgs">
+              <label class="switch tg" data-r data-code="SW-01" data-setting="全屏鼠标视线跟随 cursor">
+                <input type="checkbox" id="followCursor" />
+                <span class="track"><i class="sweep"></i><em class="on">ON</em><em class="off">OFF</em><i class="knob"></i></span>
+                <span class="lab"><b>全屏鼠标视线跟随</b><small>CURSOR FOLLOW</small></span>
+                <span class="st">DISABLED</span>
+              </label>
+              <label class="switch tg" data-r data-code="SW-02" data-setting="待机呼吸与小动作 idle">
+                <input type="checkbox" id="ambientIdle" />
+                <span class="track"><i class="sweep"></i><em class="on">ON</em><em class="off">OFF</em><i class="knob"></i></span>
+                <span class="lab"><b>待机呼吸与小动作</b><small>IDLE BREATH</small></span>
+                <span class="st">ENABLED</span>
+              </label>
+              <label class="switch tg" data-r data-code="SW-03" data-setting="四边贴靠探头 edge">
+                <input type="checkbox" id="edgeSnap" />
+                <span class="track"><i class="sweep"></i><em class="on">ON</em><em class="off">OFF</em><i class="knob"></i></span>
+                <span class="lab"><b>四边贴靠探头</b><small>EDGE PEEK</small></span>
+                <span class="st">ENABLED</span>
+              </label>
+              <label class="switch tg" data-r data-code="SW-04" data-setting="显示便笺番茄钟 HUD">
+                <input type="checkbox" id="showHudPill" />
+                <span class="track"><i class="sweep"></i><em class="on">ON</em><em class="off">OFF</em><i class="knob"></i></span>
+                <span class="lab"><b>便笺 / 番茄钟 HUD</b><small>HUD PILL</small></span>
+                <span class="st">DISABLED</span>
+              </label>
+              <label class="switch tg" data-r data-code="SW-05" data-setting="锁定鼠标全穿透 ghost">
+                <input type="checkbox" id="lockedClickThrough" />
+                <span class="track"><i class="sweep"></i><em class="on">ON</em><em class="off">OFF</em><i class="knob"></i></span>
+                <span class="lab"><b>锁定鼠标全穿透</b><small>CLICK-THROUGH</small></span>
+                <span class="st">DISABLED</span>
+              </label>
+              <label class="switch tg" id="perchRow" data-r data-code="SW-06" data-setting="窗口顶框栖息 perch">
+                <input type="checkbox" id="perchOnActiveWindow" />
+                <span class="track"><i class="sweep"></i><em class="on">ON</em><em class="off">OFF</em><i class="knob"></i></span>
+                <span class="lab"><b>窗口顶框栖息</b><small>WINDOW PERCH</small></span>
+                <span class="st">DISABLED</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- 03 BUDDY & AUDIO -->
+          <div class="section" id="sec-03" data-sec="03" data-in>
+            <div class="shead sticky"><span class="num">03</span><b>双宠与音频</b><span class="tag">BUDDY · VOICE · GROOVE</span></div>
+            <div class="tgs">
+              <label class="switch tg" data-r data-code="SW-07" data-setting="启用同屏副宠 buddy">
+                <input type="checkbox" id="buddyEnabled" />
+                <span class="track"><i class="sweep"></i><em class="on">ON</em><em class="off">OFF</em><i class="knob"></i></span>
+                <span class="lab"><b>启用同屏副宠</b><small>DUAL COMPANION</small></span>
+                <span class="st">DISABLED</span>
+              </label>
+              <label class="switch tg" data-r data-code="SW-08" data-setting="静音触碰叫声 mute">
+                <input type="checkbox" id="sfxMute" />
+                <span class="track"><i class="sweep"></i><em class="on">ON</em><em class="off">OFF</em><i class="knob"></i></span>
+                <span class="lab"><b>静音触碰叫声</b><small>MUTE TOUCH SFX</small></span>
+                <span class="st">DISABLED</span>
+              </label>
+              <label class="switch tg" data-r data-code="SW-09" data-setting="换宠翻书菜圃音效 ui sounds">
+                <input type="checkbox" id="uiSounds" />
+                <span class="track"><i class="sweep"></i><em class="on">ON</em><em class="off">OFF</em><i class="knob"></i></span>
+                <span class="lab"><b>换宠、翻书与菜圃音效</b><small>UI FOLEY &amp; TICKS</small></span>
+                <span class="st">ENABLED</span>
+              </label>
+            </div>
+            <div class="srow" data-setting="副宠角色选择">
+              <div class="k"><b>副宠角色</b><small>BUDDY SELECTOR</small></div>
+              <div class="ctrl">
+                <select class="inline-select" id="buddyChar" data-r data-code="BUDDY"></select>
               </div>
-              <div class="row wrap" style="gap: 10px 22px; margin-bottom: 12px">
-                <label class="switch" id="autoGhostRow"><input type="checkbox" id="autoGhostInGame" /><span class="track"></span><span class="txt">游戏运行时自动穿透（可选）</span></label>
-                <label class="switch" id="autostartRow"><input type="checkbox" id="autostart" /><span class="track"></span><span class="txt">开机自动启动</span></label>
-                <label class="switch"><input type="checkbox" id="bridgeEnabled" /><span class="track"></span><span class="txt">本地桥接服务 (127.0.0.1)</span></label>
-                <input class="inline-input" type="number" id="bridgePort" min="1" max="65535" style="width: 96px" />
-                <button class="btn" id="btnSaveBridge">应用端口</button>
+            </div>
+            <div class="srow" data-setting="触碰叫声音频导入试听">
+              <div class="k"><b id="soundSource">啾噜 · ElevenLabs 生成</b><small>WAV / MP3 / OGG ≤ 6S</small></div>
+              <div class="ctrl">
+                <input type="file" id="soundFile" accept=".wav,.ogg,.mp3" hidden />
+                <button class="btn" id="chooseSound" type="button" data-icon="folder" data-r data-code="IMPORT-SFX">导入叫声</button>
+                <button class="btn" id="hearSound" type="button" data-icon="audio" data-r data-code="PREVIEW-SFX">试听</button>
+                <button class="btn" id="resetSound" type="button" data-r data-code="RESET-SFX" hidden>恢复内置</button>
               </div>
-              <div class="row wrap" style="margin-bottom: 12px">
-                <button class="btn" id="btnReloadPet">重新加载画面</button>
-                <button class="btn" id="btnResetPos">重置到右下角</button>
-                <button class="btn" id="btnOpenPacks">打开角色包目录</button>
-                <button class="btn" id="btnPortable">切换为便携模式</button>
-                <button class="btn danger" id="btnResetAll">恢复默认设置</button>
+            </div>
+            <div class="srow" data-setting="离线语音 TTS">
+              <div class="k"><b>语音引擎</b><small>TTS ENGINE</small></div>
+              <div class="ctrl">
+                <div class="seg" id="ttsSeg"><i class="ind"></i>
+                  <button type="button" data-tts="off" data-r data-code="TTS-OFF">关闭语音</button>
+                  <button type="button" data-tts="system" data-r data-code="TTS-SYS">系统离线语音</button>
+                  <button type="button" data-tts="sovits" data-r data-code="TTS-SOVITS">本机 GPT-SoVITS</button>
+                </div>
               </div>
-              <div class="info-grid">
-                <div class="info-cell"><div class="k">版本</div><div class="v" id="aboutVersion">—</div></div>
-                <div class="info-cell"><div class="k">存档目录</div><div class="v" id="aboutStorage">—</div></div>
-                <div class="info-cell"><div class="k">网络隔离</div><div class="v">桌宠渲染进程 100% 本地锁定</div></div>
+            </div>
+            <div class="srow" data-setting="节拍律动 groove bpm">
+              <div class="k"><b>节拍律动</b><small>GROOVE BPM</small></div>
+              <div class="ctrl">
+                <div class="seg" id="grooveSeg"><i class="ind"></i>
+                  <button type="button" data-groove="0" data-r data-code="BPM-0">关闭律动</button>
+                  <button type="button" data-groove="96" data-r data-code="BPM-96">96 BPM</button>
+                  <button type="button" data-groove="124" data-r data-code="BPM-124">124 BPM</button>
+                </div>
               </div>
-            </details>
+            </div>
+          </div>
+
+          <!-- 04 UI THEME, ACCENT, MOTION, OPENING, PLANET (NEW IN v3.7) -->
+          <div class="section" id="sec-04" data-sec="04" data-in>
+            <div class="shead sticky"><span class="num">04</span><b>界面主题</b><span class="tag">THEME · MOTION · TIDAL CORE</span></div>
+            <div class="srow" data-setting="界面主题 深色 浅色纸面 theme ink paper">
+              <div class="k"><b>主题基调</b><small>SURFACE THEME</small></div>
+              <div class="ctrl">
+                <div class="seg" id="uiThemeSeg"><i class="ind"></i>
+                  <button type="button" data-ui-theme="ink" data-r data-code="THEME-INK">深色墨面</button>
+                  <button type="button" data-ui-theme="paper" data-r data-code="THEME-PAPER">浅色纸面</button>
+                </div>
+              </div>
+            </div>
+            <div class="srow" data-setting="强调色 潮汐青 信标红 铃兰紫 accent">
+              <div class="k"><b>强调色</b><small>ACCENT COLOR</small></div>
+              <div class="ctrl">
+                <div class="seg" id="uiAccentSeg"><i class="ind"></i>
+                  <button type="button" data-ui-accent="tide" data-r data-code="ACC-TIDE">潮汐青</button>
+                  <button type="button" data-ui-accent="flare" data-r data-code="ACC-FLARE">信标红</button>
+                  <button type="button" data-ui-accent="bloom" data-r data-code="ACC-BLOOM">铃兰紫</button>
+                </div>
+              </div>
+            </div>
+            <div class="srow" data-setting="界面动效 完整 减弱 关闭 motion">
+              <div class="k"><b>界面动效</b><small>MOTION LEVEL</small></div>
+              <div class="ctrl">
+                <div class="seg" id="uiMotionSeg"><i class="ind"></i>
+                  <button type="button" data-ui-motion="full" data-r data-code="MOT-FULL">完整</button>
+                  <button type="button" data-ui-motion="reduced" data-r data-code="MOT-RED">减弱</button>
+                  <button type="button" data-ui-motion="off" data-r data-code="MOT-OFF">关闭</button>
+                </div>
+              </div>
+            </div>
+            <div class="srow" data-setting="开场动画 线框 opening">
+              <div class="k"><b>开场动画</b><small>WIREFRAME OPENING</small></div>
+              <div class="ctrl">
+                <div class="seg" id="uiOpeningSeg"><i class="ind"></i>
+                  <button type="button" data-ui-opening="launch" data-r data-code="OPEN-LAUNCH">每次启动</button>
+                  <button type="button" data-ui-opening="always" data-r data-code="OPEN-ALWAYS">每次打开</button>
+                  <button type="button" data-ui-opening="off" data-r data-code="OPEN-OFF">关闭</button>
+                </div>
+                <button class="btn" id="btnReplayOpening" type="button" data-r data-code="REPLAY">重播开场</button>
+              </div>
+            </div>
+            <div class="srow" data-setting="星核粒子 星球 planet particles">
+              <div class="k"><b>星核粒子</b><small>PARTICLE PLANET</small></div>
+              <div class="ctrl">
+                <div class="seg" id="uiPlanetSeg"><i class="ind"></i>
+                  <button type="button" data-ui-planet="high" data-r data-code="CORE-18K">高 18K</button>
+                  <button type="button" data-ui-planet="standard" data-r data-code="CORE-10K">标准 10K</button>
+                  <button type="button" data-ui-planet="off" data-r data-code="CORE-OFF">关闭</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 05 OPTIONAL AI CHAT -->
+          <div class="section" id="sec-05" data-sec="05" data-in>
+            <div class="shead sticky"><span class="num">05</span><b>可选 AI 对话</b><span class="tag">MEMORY-ONLY KEY · OPT-IN</span></div>
+            <div class="srow" data-setting="启用 AI 对话 llm">
+              <div class="k"><b>对话提供商</b><small>PROVIDER &amp; SWITCH</small></div>
+              <div class="ctrl" style="justify-content:space-between;width:100%">
+                <div class="chips">
+                  <button class="preset-btn" type="button" data-preset="openai" data-r data-code="OPENAI">OpenAI</button>
+                  <button class="preset-btn" type="button" data-preset="anthropic" data-r data-code="ANTHROPIC">Anthropic</button>
+                </div>
+                <label class="switch tg inline-tg" data-r data-code="LLM-ON">
+                  <input type="checkbox" id="llmEnabled" />
+                  <span class="track"><i class="sweep"></i><em class="on">ON</em><em class="off">OFF</em><i class="knob"></i></span>
+                  <span class="lab"><b>启用对话</b><small>DEFAULT OFF</small></span>
+                </label>
+              </div>
+            </div>
+            <div class="srow" data-setting="API Base URL 模型名称">
+              <div class="k"><b>接口配置</b><small>HTTPS ENDPOINT</small></div>
+              <div class="ctrl" style="width:100%">
+                <div class="field-grid">
+                  <div class="field"><label class="label" for="llmBase">Base URL (HTTPS)</label><input type="text" id="llmBase" spellcheck="false" /></div>
+                  <div class="field"><label class="label" for="llmModel">模型名称</label><input type="text" id="llmModel" spellcheck="false" /></div>
+                </div>
+              </div>
+            </div>
+            <div class="srow" data-setting="API Key">
+              <div class="k"><b>API Key</b><small>NEVER WRITTEN TO DISK</small></div>
+              <div class="ctrl" style="width:100%">
+                <div class="field" style="flex:1"><input type="password" id="llmKey" autocomplete="off" placeholder="留空沿用当前内存密钥" /></div>
+                <button class="btn primary" id="btnSaveLlm" type="button" data-r data-code="SAVE-LLM">保存对话设置</button>
+                <button class="btn" id="btnTestLlm" type="button" data-r data-code="TEST-LLM">测试连接</button>
+                <span class="status-inline" id="llmStatus"></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 06 DAILY TOOLS & SYSTEM (Expanded Section) -->
+          <div class="section" id="sec-06" data-sec="06" data-in>
+            <div class="shead sticky"><span class="num">06</span><b>日常小工具与系统</b><span class="tag">POMODORO · BRIDGE · SYSTEM</span></div>
+            <div class="srow" data-setting="番茄钟 专注 25 45 分钟">
+              <div class="k"><b>专注计时</b><small>POMODORO</small></div>
+              <div class="ctrl">
+                <button class="btn" id="btnPomo25" type="button" data-r data-code="POMO-25">专注 25 分钟</button>
+                <button class="btn" id="btnPomo45" type="button" data-r data-code="POMO-45">专注 45 分钟</button>
+                <button class="btn" id="btnPomoStop" type="button" data-r data-code="POMO-STOP">停止专注</button>
+                <span class="tag" id="pomoStatus">未开始</span>
+              </div>
+            </div>
+            <div class="tgs">
+              <label class="switch tg" id="autoGhostRow" data-r data-code="SW-10" data-setting="游戏运行时自动穿透">
+                <input type="checkbox" id="autoGhostInGame" />
+                <span class="track"><i class="sweep"></i><em class="on">ON</em><em class="off">OFF</em><i class="knob"></i></span>
+                <span class="lab"><b>游戏运行时自动穿透</b><small>AUTO GAME GHOST</small></span>
+                <span class="st">DISABLED</span>
+              </label>
+              <label class="switch tg" id="autostartRow" data-r data-code="SW-11" data-setting="开机自动启动">
+                <input type="checkbox" id="autostart" />
+                <span class="track"><i class="sweep"></i><em class="on">ON</em><em class="off">OFF</em><i class="knob"></i></span>
+                <span class="lab"><b>开机自动启动</b><small>LOGIN AUTOSTART</small></span>
+                <span class="st">DISABLED</span>
+              </label>
+              <label class="switch tg" data-r data-code="SW-12" data-setting="本地桥接服务 127.0.0.1">
+                <input type="checkbox" id="bridgeEnabled" />
+                <span class="track"><i class="sweep"></i><em class="on">ON</em><em class="off">OFF</em><i class="knob"></i></span>
+                <span class="lab"><b>本地桥接服务 (127.0.0.1)</b><small>LOOPBACK BRIDGE</small></span>
+                <span class="st">ENABLED</span>
+              </label>
+            </div>
+            <div class="srow" data-setting="桥接端口 port">
+              <div class="k"><b>桥接端口</b><small>LOOPBACK PORT</small></div>
+              <div class="ctrl">
+                <input class="inline-input" type="number" id="bridgePort" min="1" max="65535" style="width:110px" />
+                <button class="btn" id="btnSaveBridge" type="button" data-r data-code="PORT">应用端口</button>
+              </div>
+            </div>
+            <div class="srow" data-setting="窗口操作 便携模式 角色包目录">
+              <div class="k"><b>维护与数据</b><small>MAINTENANCE</small></div>
+              <div class="ctrl">
+                <button class="btn" id="btnReloadPet" type="button" data-r data-code="RELOAD">重新加载画面</button>
+                <button class="btn" id="btnResetPos" type="button" data-r data-code="RESET-POS">重置到右下角</button>
+                <button class="btn" id="btnOpenPacks" type="button" data-r data-code="OPEN-PACKS">打开角色包目录</button>
+                <button class="btn" id="btnPortable" type="button" data-r data-code="PORTABLE">切换为便携模式</button>
+              </div>
+            </div>
+            <div class="info-rows">
+              <div class="info-row"><span class="k">VERSION · 版本</span><span class="v" id="aboutVersion">—</span></div>
+              <div class="info-row"><span class="k">STORAGE · 存档</span><span class="v" id="aboutStorage">—</span></div>
+              <div class="info-row"><span class="k">FIREWALL · 隔离</span><span class="v">桌宠渲染进程 100% 本地锁定</span></div>
+            </div>
+          </div>
+
+          <div class="savebar">
+            <button class="btn danger" id="btnResetAll" type="button" data-r data-code="HOLD 1.2S">恢复默认设置</button>
           </div>
         </section>
       </div>
+
+      <!-- Sticky Right-Edge Chapter Index for Appearance Page (P1 #11) -->
+      <aside class="chapter-index" id="appearanceIndex" aria-label="设置章节索引">
+        <i class="ci-ind" id="ciInd"></i>
+        <button type="button" class="on" data-sec="01" data-r data-code="SEC-01">01</button>
+        <button type="button" data-sec="02" data-r data-code="SEC-02">02</button>
+        <button type="button" data-sec="03" data-r data-code="SEC-03">03</button>
+        <button type="button" data-sec="04" data-r data-code="SEC-04">04</button>
+        <button type="button" data-sec="05" data-r data-code="SEC-05">05</button>
+        <button type="button" data-sec="06" data-r data-code="SEC-06">06</button>
+      </aside>
     </main>
   </div>
+
+  <!-- Block-Decode Resonance Archive Quick Sheet (5.4 / 9.9) -->
+  <div id="v37-sheet-wrap" role="dialog" aria-modal="true" aria-label="共鸣档案概览">
+    <div class="v37-sheet" id="v37-sheet">
+      <div class="v37-sheet-paper">
+        <canvas class="v37-wire-frame" id="shWire" aria-hidden="true"></canvas>
+        <span class="tag">ARCHIVE — <span id="shNo">01</span></span>
+        <img id="shImg" alt="" />
+        <b id="shEn">RESONATOR</b>
+      </div>
+      <div class="v37-sheet-copy">
+        <span class="tag" style="color:var(--accT)">RESONANCE FILE / 共鸣档案</span>
+        <h3 id="shName">角色名</h3>
+        <p id="shGreet"></p>
+        <div class="v37-sheet-rows">
+          <div class="v37-sheet-row"><span class="tag">ORIGIN</span><span id="shOrigin">—</span></div>
+          <div class="v37-sheet-row"><span class="tag">ISLAND</span><span id="shIsland">—</span></div>
+          <div class="v37-sheet-row"><span class="tag">CODE</span><span class="mono" id="shCode">BS-R01</span></div>
+        </div>
+        <div class="v37-sheet-actions">
+          <button class="cta small cut" id="shOpen3D" type="button" data-r data-code="OPEN-2.5D">
+            <span><b>进入 2.5D 档案</b><small>FULL INSPECTOR</small></span>
+            <svg class="cta-arr" viewBox="0 0 34 14" aria-hidden="true"><path d="M0 7h31M25 1l6 6-6 6"/></svg>
+          </button>
+          <span class="tag" style="margin-left:auto">&gt; ESC 关闭</span>
+        </div>
+      </div>
+      <div class="v37-sheet-tiles" id="shTiles"></div>
+      <button class="sq x v37-sheet-close" id="shClose" type="button" data-r data-code="CLOSE" aria-label="关闭档案">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Compatibility toast hook (hidden; routed to ShoreKinetics.toast) -->
   <div class="toast" id="toast"></div>
+
   <script src="../vendor/bot-avatar.js"></script>
   <script src="../vendor/atlas.js"></script>
   <script src="./motion.js"></script>
