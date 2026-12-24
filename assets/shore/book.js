@@ -1,4 +1,5 @@
 import {connect,clock} from './link.js';
+import {registerShadowHost, A, E, isReduced} from './kinetics.js';
 import {localReply} from '../atlas/talk.cjs';
 import {decode,day,marks,moods,voice} from '../atlas/voyage.cjs';
 import {postcard} from './postcard.js';
@@ -57,6 +58,10 @@ export function installBook(opts) {
     '<div class="byline"><div id="rank"></div><h1 id="who"></h1><div id="greet"></div></div><div id="numbers"></div></aside>'+
     '<main id="page"></main></div></div><div role="status" id="message"></div></section>';
   document.body.append(host);
+  if (pc) {
+    host.setAttribute('desktop', '');
+    registerShadowHost(host);
+  }
   const q=id=>root.getElementById(id);
   const page=q('page'),scroll=q('scroll'),shell=pc?document.querySelector('.app'):document.querySelector('.shell');
   const openKey=document.createElement('button');
@@ -90,7 +95,18 @@ export function installBook(opts) {
     const label=openKey.querySelector('span');
     label.textContent=short || (link.value?'Lv.'+link.value.level:'');
     openKey.classList.toggle('timed',!!t);
-    if(pc)$('focusPet').lastChild.textContent=t?'专注 · '+short:'陪我专注';
+    if(pc){
+      const ft=$('focusTxt');
+      if(ft)ft.textContent=t?'专注 '+short:'专注 25:00';
+      else if($('focusPet')?.lastChild)$('focusPet').lastChild.textContent=t?'专注 · '+short:'陪我专注';
+      const fp=$('focusProg');
+      if(fp){
+        const pct=t?100*(1-Math.min(1,Math.max(t.left,t.end-Date.now())/(t.minutes*60000))):0;
+        fp.style.width=pct.toFixed(1)+'%';
+      }
+      const fs=$('focusState');
+      if(fs)fs.textContent=t?(t.left?'PAUSE':'ACTIVE'):'READY';
+    }
     else $('btnPomo').textContent=t?'专注 · '+short:'陪我专注';
     if(!host.hidden && tab===1){
       if(q('time')&&t)q('time').textContent=stamp;
@@ -187,7 +203,20 @@ export function installBook(opts) {
       if(+el.dataset.page===i)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current');
     });
     render();toTop();
-    if(!reduce.matches)page.animate([{opacity:.4,transform:'translateY(7px)'},{opacity:1,transform:'none'}],{duration:220,easing:'ease-out'});
+    if(pc && !isReduced()){
+      const grid=document.createElement('div');
+      grid.className='v37-book-tiles';
+      for(let k=0;k<80;k++){
+        const cell=document.createElement('i');
+        cell.style.background=Math.random()<.08?'var(--acc)':'var(--ink3)';
+        const col=k%10,row=(k/10)|0;
+        A(cell,[{opacity:1,transform:'scale(1)'},{opacity:0,transform:'scale(.4)'}],{duration:220,delay:col*22+Math.random()*90+row*6,easing:E.out,fill:'forwards'});
+        grid.append(cell);
+      }
+      page.style.position='relative';
+      page.append(grid);
+      setTimeout(()=>grid.remove(),650);
+    }else if(!reduce.matches)page.animate([{opacity:.4,transform:'translateY(7px)'},{opacity:1,transform:'none'}],{duration:220,easing:'ease-out'});
   }
   function heading(en,title) {return '<div class="kicker">'+en+'</div><h2>'+title+'</h2>';}
   function pick(group,choices,active){

@@ -1,0 +1,1004 @@
+/* Black Shores Terminal v3.7 — Desktop-Only Unified Shell & Page Reskin for Shadow DOM Atlas
+   STRICTLY SCOPED to :host([desktop]) so Android (:host([mobile])) remains 100% untouched.
+   Minigames (#islePlay internals, #tab-trial battle/kit internals) keep their own visual identity. */
+
+:host([desktop]) {
+  /* Explicit v3.7 token mirror so legacy :host { --ink/#12283c; --paper } never shadows root tokens */
+  --ink: #0b0d10;
+  --ink2: #111419;
+  --ink3: #191d23;
+  --paper: #ecebe6;
+  --mute: #8b919a;
+  --dim: #737984;
+  --line: rgba(236, 235, 230, .12);
+  --line2: rgba(236, 235, 230, .30);
+  --danger: #ff6b4a;
+  --danger2: rgba(255, 93, 59, .16);
+  --ok: #35e3c1;
+  --acc: #35e3c1;
+  --accT: #35e3c1;
+  --accInk: #03130f;
+  --acc2: rgba(53, 227, 193, .13);
+  --accRGB: 53, 227, 193;
+  --cn: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+  --lat: "Bahnschrift", "DIN Alternate", "Arial Narrow", sans-serif;
+  --mono: "Cascadia Mono", Consolas, "Courier New", monospace;
+  --c: 8px;
+  color-scheme: dark;
+
+  position: fixed !important;
+  left: var(--railw, 208px) !important;
+  top: 64px !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: auto !important;
+  height: auto !important;
+  inset: 64px 0 0 var(--railw, 208px) !important;
+  z-index: 20 !important;
+  background: var(--ink) !important;
+  color: var(--paper) !important;
+  font-family: var(--cn) !important;
+  padding: 0 !important;
+  transition: left .65s var(--expo);
+}
+:host([desktop][data-accent="flare"]) {
+  --acc: #ff5d3b;
+  --accT: #ff7254;
+  --accInk: #1c0602;
+  --acc2: rgba(255, 93, 59, .14);
+  --accRGB: 255, 93, 59;
+}
+:host([desktop][data-accent="bloom"]) {
+  --acc: #c5a3ff;
+  --accT: #c5a3ff;
+  --accInk: #150a26;
+  --acc2: rgba(197, 163, 255, .15);
+  --accRGB: 197, 163, 255;
+}
+:host([desktop][data-theme="paper"]) {
+  --ink: #e6e5e0;
+  --ink2: #eeede8;
+  --ink3: #dad9d3;
+  --paper: #111317;
+  --mute: #4d535c;
+  --dim: #5e646e;
+  --line: rgba(17, 19, 23, .13);
+  --line2: rgba(17, 19, 23, .32);
+  --danger: #c63012;
+  --danger2: rgba(198, 48, 18, .14);
+  --ok: #006f5c;
+  color-scheme: light;
+}
+:host([desktop][data-theme="paper"][data-accent="tide"]) {
+  --acc: #35e3c1;
+  --accT: #006c59;
+  --accInk: #03130f;
+  --acc2: rgba(0, 108, 89, .11);
+  --accRGB: 0, 140, 114;
+}
+:host([desktop][data-theme="paper"][data-accent="flare"]) {
+  --acc: #ff5d3b;
+  --accT: #c12e10;
+  --accInk: #1c0602;
+  --acc2: rgba(193, 46, 16, .11);
+  --accRGB: 214, 60, 28;
+}
+:host([desktop][data-theme="paper"][data-accent="bloom"]) {
+  --acc: #c5a3ff;
+  --accT: #6735c7;
+  --accInk: #150a26;
+  --acc2: rgba(103, 53, 199, .12);
+  --accRGB: 103, 53, 199;
+}
+:host([desktop]) .app {
+  grid-template-rows: 1fr !important;
+  background: var(--ink) !important;
+  color: var(--paper) !important;
+}
+:host([desktop]) .mast,
+:host([desktop]) footer,
+:host([desktop]) #lightTable {
+  display: none !important;
+}
+:host([desktop]) .main {
+  view-transition-name: none !important;
+  background: var(--ink) !important;
+  position: relative;
+}
+:host([desktop]) .main::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, var(--line2) .7px, transparent .9px) 0 0 / 14px 14px;
+  -webkit-mask: linear-gradient(115deg, transparent 18%, #000 55%, transparent 92%);
+  opacity: .42;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Shared desktop button/scrollbar/focus rules inside Atlas (excluding minigames) */
+:host([desktop]) .content {
+  scrollbar-width: thin;
+  scrollbar-color: var(--acc) transparent;
+}
+:host([desktop]) .content::-webkit-scrollbar { width: 4px; }
+:host([desktop]) .content::-webkit-scrollbar-thumb { background: var(--acc); }
+:host([desktop]) :is(#tab-map, #tab-shelf, #tab-garden, #tab-model, #tab-archive) :focus-visible {
+  outline: 2px solid var(--accT) !important;
+  outline-offset: 3px !important;
+}
+
+/* Strip ALL legacy gold inlay plaques, border-images, jewels on desktop Atlas */
+:host([desktop]) :is(#tab-map, #tab-shelf, #tab-garden, #tab-model, #tab-archive) :is(button, div, section, aside)::after {
+  border-image: none;
+}
+
+/* ============================================================
+   9.3 TIDAL ATLAS (#tab-map) — Keep 3D WebGL islands, reskin HUD
+   ============================================================ */
+:host([desktop]) #tab-map,
+:host([desktop]) #tab-map.sliced {
+  background: var(--ink) !important;
+  color: var(--paper) !important;
+}
+:host([desktop]) #tab-map::before {
+  background: radial-gradient(circle, var(--line2) .7px, transparent .9px) 0 0 / 14px 14px !important;
+  -webkit-mask: linear-gradient(115deg, transparent 16%, #000 56%, transparent 92%) !important;
+  opacity: .5 !important;
+}
+:host([desktop]) .atlas-key {
+  left: 36px !important;
+  top: 50% !important;
+  width: clamp(238px, 28%, 310px) !important;
+  z-index: 5;
+}
+:host([desktop]) .atlas-id {
+  font: 10px var(--mono) !important;
+  letter-spacing: .22em !important;
+  color: var(--mute) !important;
+  text-transform: uppercase;
+  gap: 8px !important;
+}
+:host([desktop]) .atlas-id b {
+  background: var(--acc) !important;
+  color: var(--accInk) !important;
+  border-radius: 0 !important;
+  padding: 2px 7px !important;
+  font: 700 10px var(--mono) !important;
+  letter-spacing: .14em !important;
+}
+:host([desktop]) .atlas-key h2 {
+  font: 700 clamp(34px, 4.2cqw, 48px) / 1.05 var(--cn) !important;
+  letter-spacing: .02em !important;
+  color: var(--paper) !important;
+  transform: skewX(-9deg);
+  transform-origin: left bottom;
+  margin: 12px 0 6px !important;
+}
+:host([desktop]) .atlas-key > i {
+  display: block;
+  font: 10px / 1.4 var(--mono) !important;
+  letter-spacing: .28em !important;
+  text-transform: uppercase;
+  color: var(--accT) !important;
+  font-style: normal !important;
+}
+:host([desktop]) #islandList {
+  margin: 18px 0 10px !important;
+  border-top: 1px solid var(--line) !important;
+}
+:host([desktop]) #islandList button {
+  height: 50px !important;
+  border-radius: 0 !important;
+  border-bottom: 1px solid var(--line) !important;
+  background: transparent !important;
+  color: var(--paper) !important;
+  padding: 0 10px !important;
+  font: 600 15px var(--cn) !important;
+  letter-spacing: .16em !important;
+  transition: padding-left .32s var(--expo), background .2s, color .2s !important;
+}
+:host([desktop]) #islandList button small {
+  font: 600 18px var(--lat) !important;
+  color: var(--accT) !important;
+  background: none !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  min-width: 28px;
+}
+:host([desktop]) #islandList button span {
+  font: italic 14px var(--lat) !important;
+  letter-spacing: .06em;
+  opacity: .72;
+}
+:host([desktop]) #islandList button:not([aria-pressed="true"]):hover {
+  padding-left: 18px !important;
+  background: var(--acc2) !important;
+}
+:host([desktop]) #islandList button[aria-pressed="true"] {
+  background: var(--paper) !important;
+  color: var(--ink) !important;
+  padding-left: 14px !important;
+}
+:host([desktop]) #islandList button[aria-pressed="true"] small {
+  color: var(--ink) !important;
+  background: none !important;
+}
+:host([desktop]) #zoomHall {
+  height: 34px !important;
+  padding: 0 10px;
+  font: 600 11.5px var(--mono) !important;
+  letter-spacing: .12em;
+  color: var(--accT) !important;
+  border-bottom: 1px dashed var(--line);
+  margin-bottom: 14px !important;
+  width: 100%;
+}
+:host([desktop]) #zoomHall:hover {
+  background: var(--acc2);
+  text-decoration: none !important;
+}
+:host([desktop]) .team > div:first-child {
+  font: 10px var(--mono) !important;
+  letter-spacing: .2em;
+  color: var(--mute) !important;
+  text-transform: uppercase;
+  padding-bottom: 6px;
+}
+:host([desktop]) #teamSize {
+  color: var(--accT) !important;
+  font: 700 11px var(--mono) !important;
+}
+:host([desktop]) #teamLine {
+  margin: 4px 0 16px !important;
+  gap: 6px !important;
+  padding-bottom: 4px;
+}
+:host([desktop]) #teamLine button {
+  width: 58px !important;
+  background: var(--ink2) !important;
+  box-shadow: inset 0 0 0 1px var(--line);
+  border: 0 !important;
+  border-radius: 0 !important;
+  padding: 4px 2px 3px !important;
+  color: var(--mute) !important;
+  position: relative;
+}
+:host([desktop]) #teamLine img { height: 38px !important; }
+:host([desktop]) #teamLine span { font: 10px var(--cn) !important; padding: 2px 0 0 !important; }
+:host([desktop]) #teamLine button:hover,
+:host([desktop]) #teamLine button[aria-pressed="true"] {
+  background: var(--ink3) !important;
+  color: var(--paper) !important;
+  box-shadow: inset 0 0 0 1.5px var(--acc) !important;
+}
+:host([desktop]) #visit {
+  height: 46px !important;
+  border-radius: 0 !important;
+  background: var(--acc) !important;
+  color: var(--accInk) !important;
+  font: 700 14px var(--cn) !important;
+  letter-spacing: .18em !important;
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px) !important;
+  padding-inline: 18px !important;
+  box-shadow: none !important;
+}
+:host([desktop]) #visit:hover { filter: brightness(1.06) !important; }
+
+/* Top-right Map Tool Buttons (including Arcade entry button) */
+:host([desktop]) #chartTools {
+  top: 22px !important;
+  right: 28px !important;
+  gap: 8px !important;
+  z-index: 6;
+}
+:host([desktop]) #chartTools button,
+:host([desktop]) #chartTools #profile,
+:host([desktop]) #chartTools [data-arcade],
+:host([desktop]) #saveScan {
+  min-height: 36px !important;
+  height: 36px !important;
+  padding: 0 13px !important;
+  border-radius: 0 !important;
+  background: var(--ink2) !important;
+  color: var(--paper) !important;
+  border: 1px solid var(--line2) !important;
+  box-shadow: none !important;
+  font: 600 12px var(--cn) !important;
+  letter-spacing: .08em;
+  transition: background .2s, color .2s, border-color .2s;
+}
+:host([desktop]) #chartTools [data-arcade] {
+  border-color: var(--acc) !important;
+  color: var(--accT) !important;
+  background: var(--acc2) !important;
+  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+}
+:host([desktop]) #chartTools button:hover,
+:host([desktop]) #chartTools #profile:hover,
+:host([desktop]) #saveScan:hover {
+  background: var(--paper) !important;
+  color: var(--ink) !important;
+  border-color: var(--paper) !important;
+}
+:host([desktop]) #chartTools [data-arcade]:hover,
+:host([desktop]) #chartTools button[aria-pressed="true"],
+:host([desktop]) #chartTools #profile[aria-pressed="true"] {
+  background: var(--acc) !important;
+  color: var(--accInk) !important;
+  border-color: var(--acc) !important;
+}
+:host([desktop]) #pins button {
+  border-radius: 0 !important;
+  background: var(--ink2) !important;
+  color: var(--paper) !important;
+  border: 1px solid var(--line2) !important;
+  box-shadow: none !important;
+  font: 600 12px var(--cn) !important;
+  letter-spacing: .1em;
+  padding: 5px 11px !important;
+}
+:host([desktop]) #pins button:before { border-left-color: var(--line2) !important; }
+:host([desktop]) #pins button[aria-pressed="true"] {
+  background: var(--acc) !important;
+  color: var(--accInk) !important;
+  border-color: var(--acc) !important;
+  box-shadow: none !important;
+}
+:host([desktop]) #mapNote {
+  bottom: 20px !important;
+  right: 28px !important;
+  color: var(--mute) !important;
+  font: 10.5px var(--mono) !important;
+  letter-spacing: .14em;
+  gap: 14px !important;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+:host([desktop]) #mapNote::before {
+  content: "";
+  display: inline-block;
+  width: 34px;
+  height: 10px;
+  color: var(--accT);
+  background: repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px 4px);
+}
+:host([desktop]) #holding {
+  color: var(--accT) !important;
+  font: 700 11.5px var(--mono) !important;
+}
+:host([desktop]) #waterline {
+  background: var(--ink2) !important;
+  color: var(--paper) !important;
+  border-radius: 0 !important;
+  border: 1px solid var(--line2) !important;
+  border-left: 3px solid var(--acc) !important;
+}
+:host([desktop]) #sampleValue { color: var(--accT) !important; font-family: var(--mono) !important; }
+:host([desktop]) #sampleFill { fill: var(--acc2) !important; }
+:host([desktop]) #sampleTrace { stroke: var(--acc) !important; }
+:host([desktop]) #sea, :host([desktop]) #pins {
+  inset: 2% 0 5% 30% !important;
+}
+
+/* ============================================================
+   9.4 TAPE DECK (#tab-shelf) — Preserve 3D extraction, reskin
+   ============================================================ */
+:host([desktop]) #tab-shelf.active {
+  background: var(--ink) !important;
+  color: var(--paper) !important;
+  padding: 24px 40px 22px !important;
+}
+:host([desktop]) #tab-shelf::before {
+  background: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px) !important;
+  background-size: 48px 48px !important;
+  opacity: .55;
+}
+:host([desktop]) .library-title h2 {
+  font: 700 40px / 1.05 var(--cn) !important;
+  letter-spacing: .02em !important;
+  transform: skewX(-9deg);
+  transform-origin: left bottom;
+  color: var(--paper) !important;
+}
+:host([desktop]) .library-title small,
+:host([desktop]) .library-rule {
+  font: 10px var(--mono) !important;
+  letter-spacing: .24em !important;
+  color: var(--mute) !important;
+}
+:host([desktop]) .library-rule::before { background: var(--line) !important; }
+:host([desktop]) .library-rule::after { background: var(--acc) !important; transform: none !important; }
+:host([desktop]) #deckHint {
+  font: 10.5px var(--mono) !important;
+  letter-spacing: .16em !important;
+  color: var(--accT) !important;
+}
+:host([desktop]) #tab-shelf :is(.shelf-tools label, #gridMode) {
+  background: var(--ink2) !important;
+  border: 1px solid var(--line2) !important;
+  border-radius: 0 !important;
+  height: 36px !important;
+  color: var(--paper) !important;
+}
+:host([desktop]) #tab-shelf #gridMode { width: 36px !important; }
+:host([desktop]) #tab-shelf #gridMode[aria-pressed="true"],
+:host([desktop]) #tab-shelf :is(.shelf-tools label, #gridMode):hover {
+  border-color: var(--acc) !important;
+  background: var(--acc2) !important;
+}
+:host([desktop]) #tab-shelf #collection,
+:host([desktop]) #tab-shelf #findRole {
+  color: var(--paper) !important;
+  font: 12px var(--cn) !important;
+}
+:host([desktop]) #collection option { background: var(--ink2) !important; color: var(--paper) !important; }
+:host([desktop]) #volumes { color: var(--accT) !important; font: 700 11px var(--mono) !important; }
+
+/* Tape Cassette Case & Jacket Reskin (Ink body, cut-corner window, accent active frame) */
+:host([desktop]) #bookcase:not(.covers) .books-track::before {
+  background: radial-gradient(ellipse, var(--acc2), transparent 64%) !important;
+  box-shadow: 0 -1px var(--line2), inset 0 -1px var(--line) !important;
+}
+:host([desktop]) #bookcase .caseHull { --foil: var(--line2) !important; --shine: var(--line2) !important; }
+:host([desktop]) #bookcase .volume[aria-pressed="true"] .caseHull { --foil: var(--acc) !important; --shine: var(--acc) !important; }
+:host([desktop]) .caseSide {
+  background: var(--ink2) !important;
+  color: var(--paper) !important;
+  box-shadow: inset 0 0 0 1px var(--line2) !important;
+}
+:host([desktop]) .caseSide strong { font-family: var(--cn) !important; font-weight: 700 !important; }
+:host([desktop]) .caseSide span { color: var(--accT) !important; font-family: var(--mono) !important; }
+:host([desktop]) .main-pet .caseSide i { background: var(--acc) !important; box-shadow: none !important; }
+:host([desktop]) .caseCap {
+  background: var(--ink3) !important;
+  box-shadow: inset 0 0 0 1px var(--line2) !important;
+}
+:host([desktop]) .caseFace {
+  background: var(--ink2) !important;
+  color: var(--paper) !important;
+  box-shadow: inset 0 0 0 1px var(--line2) !important;
+}
+:host([desktop]) #bookcase .volume[aria-pressed="true"] .caseFace {
+  box-shadow: inset 0 0 0 2px var(--acc) !important;
+}
+:host([desktop]) .porthole {
+  border-radius: 0 !important;
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  box-shadow: none !important;
+  background: var(--ink3) !important;
+  border: 1px solid var(--line2);
+}
+:host([desktop]) .porthole::before { display: none !important; }
+:host([desktop]) .caseFace .caseTitle {
+  font: 600 1em / 1.3 var(--lat) !important;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  font-style: normal !important;
+}
+:host([desktop]) .caseFace > small { color: var(--mute) !important; }
+:host([desktop]) #bookcase .jacket {
+  border-radius: 0 !important;
+  background: var(--ink2) !important;
+  border: 1.5px solid var(--acc) !important;
+  box-shadow: 0 .6em 1.2em rgba(0, 0, 0, .55) !important;
+}
+:host([desktop]) .tapeArt {
+  border-radius: 0 !important;
+  border: 1px solid var(--line2) !important;
+  background: var(--ink3) !important;
+}
+:host([desktop]) .tapeText { color: var(--paper) !important; }
+:host([desktop]) .tapeText strong { font-family: var(--cn) !important; }
+:host([desktop]) .tapeText .edition { font-family: var(--mono) !important; font-style: normal !important; color: var(--accT); }
+:host([desktop]) .tapeMark {
+  border-radius: 0 !important;
+  background: var(--ink) !important;
+  color: var(--paper) !important;
+  border-color: var(--line2) !important;
+}
+:host([desktop]) .main-pet .tapeMark { background: var(--acc) !important; color: var(--accInk) !important; border-color: var(--acc) !important; }
+:host([desktop]) #bookcase .deck,
+:host([desktop]) #bookcase .deckFront { --trim: var(--acc) !important; --lamp: var(--acc) !important; }
+:host([desktop]) .housing {
+  border-radius: 2px !important;
+  background: var(--ink2) !important;
+  border-color: var(--line2) !important;
+  box-shadow: 0 1em 2em rgba(0, 0, 0, .5) !important;
+}
+:host([desktop]) .deckTop b,
+:host([desktop]) .deckReadout { color: var(--accT) !important; text-shadow: none !important; }
+
+/* Shelf Ruler Timeline & Bottom Controls */
+:host([desktop]) .index-track > div {
+  background: var(--line) !important;
+  height: 2px !important;
+}
+:host([desktop]) .index-track > div::before {
+  background: linear-gradient(90deg, var(--line2) 1px, transparent 1px) 0 0 / var(--tick) 100% !important;
+  border-right-color: var(--line2) !important;
+}
+:host([desktop]) .index-track #bookFill {
+  background: var(--acc) !important;
+  box-shadow: none !important;
+}
+:host([desktop]) .index-track #bookMarker::before {
+  width: 12px !important;
+  height: 12px !important;
+  left: -6px !important;
+  top: -5px !important;
+  background: var(--acc) !important;
+  transform: rotate(45deg);
+  filter: none !important;
+  box-shadow: 0 0 0 3px var(--ink) !important;
+}
+:host([desktop]) .volume-info h3 {
+  font: 700 28px / 1.1 var(--cn) !important;
+  color: var(--paper) !important;
+}
+:host([desktop]) #bookLocation { color: var(--mute) !important; font: 11px var(--mono) !important; letter-spacing: .1em; }
+:host([desktop]) #bookPosition { font: 300 24px var(--lat) !important; color: var(--paper) !important; }
+:host([desktop]) .book-controls button {
+  width: 36px !important;
+  height: 36px !important;
+  border-radius: 0 !important;
+  border: 1px solid var(--line2) !important;
+  background: transparent !important;
+  color: var(--paper) !important;
+}
+:host([desktop]) .book-controls button:hover {
+  background: var(--paper) !important;
+  color: var(--ink) !important;
+}
+/* 取出卡带 (secondary), 查看档案 (primary), 打个招呼/设为主宠 (square/solid) */
+:host([desktop]) #tab-shelf #ejectVolume {
+  height: 44px !important;
+  min-width: 112px !important;
+  padding: 0 14px !important;
+  background: transparent !important;
+  color: var(--paper) !important;
+  border: 0 !important;
+  border-top: 1px solid var(--line2) !important;
+  border-bottom: 1px solid var(--line2) !important;
+  border-radius: 0 !important;
+  font: 600 13px var(--cn) !important;
+  letter-spacing: .1em;
+}
+:host([desktop]) #tab-shelf #ejectVolume:hover { background: var(--acc2) !important; color: var(--accT) !important; }
+:host([desktop]) #tab-shelf #ejectVolume::after { display: none !important; }
+:host([desktop]) #tab-shelf #readVolume {
+  height: 44px !important;
+  padding: 0 20px !important;
+  background: var(--acc) !important;
+  color: var(--accInk) !important;
+  border-radius: 0 !important;
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px) !important;
+  font: 700 13.5px var(--cn) !important;
+  letter-spacing: .14em;
+}
+:host([desktop]) #tab-shelf #useVolume {
+  height: 44px !important;
+  padding: 0 16px !important;
+  background: var(--ink2) !important;
+  color: var(--paper) !important;
+  border: 1px solid var(--line2) !important;
+  border-radius: 0 !important;
+  clip-path: none !important;
+  font: 600 13px var(--cn) !important;
+  letter-spacing: .1em;
+}
+:host([desktop]) #tab-shelf #useVolume:hover {
+  background: var(--paper) !important;
+  color: var(--ink) !important;
+}
+
+/* ============================================================
+   9.5 SEED BANK (#tab-garden) — Structured 3x2 fine-line grid
+   ============================================================ */
+:host([desktop]) #tab-garden.active {
+  background: var(--ink) !important;
+  color: var(--paper) !important;
+  grid-template-columns: 310px minmax(0, 1fr) !important;
+}
+:host([desktop]) .seed-paper {
+  background: var(--ink) !important;
+  border-right: 1px solid var(--line);
+  padding: 26px 26px !important;
+  justify-content: flex-start !important;
+}
+:host([desktop]) .seed-paper h2 {
+  font: 700 38px / 1.08 var(--cn) !important;
+  transform: skewX(-9deg);
+  transform-origin: left bottom;
+  color: var(--paper) !important;
+  margin: 10px 0 18px !important;
+}
+:host([desktop]) .portrait::before {
+  border-radius: 0 !important;
+  background: var(--ink3) !important;
+  border: 1px solid var(--line2) !important;
+  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+}
+:host([desktop]) #gardenName { font: 700 18px var(--cn) !important; color: var(--paper) !important; }
+:host([desktop]) #tasteLog { color: var(--mute) !important; font: 11px var(--mono) !important; }
+:host([desktop]) #tasteReply { color: var(--accT) !important; font: 600 12px var(--cn) !important; }
+:host([desktop]) #seeds {
+  border-top: 1px solid var(--line) !important;
+  margin: 18px 0 !important;
+  gap: 0 !important;
+}
+:host([desktop]) #seeds button {
+  min-height: 60px !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--line) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: var(--paper) !important;
+  margin: 0 !important;
+  padding: 8px 10px !important;
+  font: 600 14px var(--cn) !important;
+  transition: background .2s, padding-left .25s var(--expo);
+}
+:host([desktop]) #seeds button:hover { background: var(--acc2) !important; }
+:host([desktop]) #seeds button[aria-pressed="true"] {
+  background: var(--ink2) !important;
+  color: var(--paper) !important;
+  box-shadow: inset 3px 0 0 var(--acc);
+}
+:host([desktop]) #seeds small { color: var(--mute) !important; font: 10px var(--mono) !important; }
+:host([desktop]) #seeds b { color: var(--accT) !important; font: 700 14px var(--mono) !important; }
+:host([desktop]) .tasted { background: var(--acc) !important; color: var(--accInk) !important; border-radius: 0 !important; }
+:host([desktop]) #feedCrop {
+  height: 46px !important;
+  border-radius: 0 !important;
+  background: var(--acc) !important;
+  color: var(--accInk) !important;
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px) !important;
+  font: 700 13.5px var(--cn) !important;
+  letter-spacing: .14em;
+  margin-top: auto;
+}
+:host([desktop]) #feedCrop:disabled {
+  background: var(--ink2) !important;
+  color: var(--dim) !important;
+  box-shadow: inset 0 0 0 1px var(--line) !important;
+  clip-path: none !important;
+}
+:host([desktop]) #terrace {
+  background: var(--ink) !important;
+  padding: 24px 36px !important;
+}
+/* Segmented Island Switcher */
+:host([desktop]) #gardenSites {
+  border-radius: 0 !important;
+  background: var(--ink2) !important;
+  border: 1px solid var(--line2) !important;
+  padding: 0 !important;
+  gap: 0 !important;
+  margin-top: 0 !important;
+}
+:host([desktop]) #gardenSites button {
+  height: 36px !important;
+  padding: 0 22px !important;
+  border-radius: 0 !important;
+  font: 600 13px var(--cn) !important;
+  letter-spacing: .1em;
+  color: var(--mute) !important;
+}
+:host([desktop]) #gardenSites button[aria-pressed="true"] {
+  background: var(--acc) !important;
+  color: var(--accInk) !important;
+}
+:host([desktop]) #gardenSites b:not(:empty) {
+  background: var(--paper) !important;
+  color: var(--ink) !important;
+  border-radius: 0 !important;
+  font: 700 10px var(--mono) !important;
+}
+
+/* 3x2 Numbered Fine-Line Garden Plots */
+:host([desktop]) #beds {
+  width: 100% !important;
+  max-width: 680px !important;
+  gap: 14px !important;
+  margin: 18px 0 !important;
+}
+:host([desktop]) #beds button {
+  aspect-ratio: 1.28 !important;
+  background: var(--ink2) !important;
+  border: 1px solid var(--line2) !important;
+  filter: none !important;
+  padding: 12px 10px 38px !important;
+  display: grid;
+  place-items: center;
+  position: relative;
+  overflow: hidden;
+  transition: border-color .22s, background .22s !important;
+}
+:host([desktop]) #beds button:hover {
+  transform: none !important;
+  border-color: var(--acc) !important;
+  background: var(--ink3) !important;
+}
+:host([desktop]) #beds button > svg {
+  max-height: 112px;
+  width: auto !important;
+  max-width: 90%;
+}
+:host([desktop]) #beds span {
+  position: absolute !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  transform: none !important;
+  height: 32px;
+  border-radius: 0 !important;
+  border: 0 !important;
+  border-top: 1px solid var(--line) !important;
+  background: var(--ink) !important;
+  color: var(--paper) !important;
+  font: 600 12px var(--cn) !important;
+  justify-content: space-between !important;
+  padding: 0 12px !important;
+}
+:host([desktop]) #beds b {
+  font: 700 11px var(--mono) !important;
+  color: var(--accT) !important;
+  opacity: 1 !important;
+}
+:host([desktop]) #beds [data-action="water"] span {
+  background: var(--acc2) !important;
+  color: var(--accT) !important;
+}
+:host([desktop]) #beds [data-action="harvest"] span {
+  background: var(--acc) !important;
+  color: var(--accInk) !important;
+}
+:host([desktop]) #beds [data-action="harvest"] b { color: var(--accInk) !important; }
+:host([desktop]) #beds [data-action="grow"] span {
+  background: var(--ink) !important;
+  color: var(--paper) !important;
+}
+:host([desktop]) #beds .growth {
+  background: repeating-linear-gradient(90deg, var(--acc) 0 2px, transparent 2px 5px) !important;
+  opacity: .38;
+}
+:host([desktop]) .field-tools { width: 100% !important; max-width: 680px !important; margin-bottom: 0 !important; }
+:host([desktop]) #gardenStatus {
+  color: var(--mute) !important;
+  text-shadow: none !important;
+  font: 11px var(--mono) !important;
+  letter-spacing: .12em;
+  margin-bottom: 12px !important;
+}
+:host([desktop]) #gardenBatch { gap: 10px !important; }
+:host([desktop]) #gardenBatch button {
+  height: 46px !important;
+  border-radius: 0 !important;
+  font: 600 13.5px var(--cn) !important;
+  letter-spacing: .12em;
+  border: 0 !important;
+  border-top: 1px solid var(--line2) !important;
+  border-bottom: 1px solid var(--line2) !important;
+  background: transparent !important;
+  color: var(--paper) !important;
+}
+:host([desktop]) #gardenBatch button[data-batch="plant"]:enabled {
+  background: var(--acc) !important;
+  color: var(--accInk) !important;
+  border: 0 !important;
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px) !important;
+}
+:host([desktop]) #gardenBatch button[data-batch="water"]:enabled,
+:host([desktop]) #gardenBatch button[data-batch="harvest"]:enabled {
+  background: transparent !important;
+  color: var(--paper) !important;
+  border-top: 1px solid var(--acc) !important;
+  border-bottom: 1px solid var(--acc) !important;
+}
+:host([desktop]) #gardenBatch button[data-batch="water"]:enabled:hover,
+:host([desktop]) #gardenBatch button[data-batch="harvest"]:enabled:hover {
+  background: var(--acc2) !important;
+  color: var(--accT) !important;
+}
+:host([desktop]) #gardenBatch button:disabled {
+  background: transparent !important;
+  color: var(--dim) !important;
+  border-color: var(--line) !important;
+}
+
+/* SVG Garden Stem Draw-In & Mature Fruit Pop (P1 #14) */
+:host([desktop]) #beds svg .v37-stem {
+  stroke-dasharray: 90;
+  stroke-dashoffset: 90;
+  animation: v37-grow-draw .7s var(--expo) forwards;
+}
+:host([desktop]) #beds svg .v37-mature {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: v37-fruit-pop .58s var(--bounce) both;
+}
+@keyframes v37-grow-draw { to { stroke-dashoffset: 0; } }
+@keyframes v37-fruit-pop {
+  0% { transform: scale(.35); opacity: .2; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* ============================================================
+   9.9 RESONANCE ARCHIVE (#tab-model & #tab-archive)
+   ============================================================ */
+:host([desktop]) #tab-model.active {
+  background: var(--ink) !important;
+  color: var(--paper) !important;
+  grid-template-columns: 44% 56% !important;
+}
+:host([desktop]) .record {
+  background: var(--ink) !important;
+  border-right: 1px solid var(--line);
+  padding: 28px 34px !important;
+}
+:host([desktop]) .model-desk {
+  background: var(--ink2) !important;
+  color: var(--paper) !important;
+}
+:host([desktop]) .model-desk .chapter {
+  font: 700 12px var(--mono) !important;
+  letter-spacing: .24em !important;
+  color: var(--accT) !important;
+  text-transform: uppercase;
+}
+:host([desktop]) #fileIndex {
+  font: 700 11px var(--mono) !important;
+  letter-spacing: .16em;
+  color: var(--accT) !important;
+}
+:host([desktop]) .inspection-scale {
+  stroke: var(--line2) !important;
+}
+:host([desktop]) .inspection-scale circle:last-of-type {
+  stroke: var(--acc) !important;
+}
+:host([desktop]) #modelLatin {
+  font: 600 13px var(--lat) !important;
+  letter-spacing: .38em !important;
+  text-transform: uppercase;
+  font-style: normal !important;
+  color: var(--accT) !important;
+}
+:host([desktop]) #modelCode {
+  font: 10px var(--mono) !important;
+  letter-spacing: .2em !important;
+  color: var(--mute) !important;
+  border-top: 1px solid var(--line) !important;
+}
+:host([desktop]) #modelName {
+  font: 700 44px / 1.05 var(--cn) !important;
+  transform: skewX(-9deg);
+  transform-origin: left bottom;
+  color: var(--paper) !important;
+}
+:host([desktop]) #modelToMap {
+  color: var(--accT) !important;
+  font: 600 11.5px var(--mono) !important;
+  border: 1px solid var(--line2);
+  padding: 5px 10px;
+}
+:host([desktop]) #modelToMap:hover { background: var(--acc2); border-color: var(--acc); }
+:host([desktop]) .file-notes { color: var(--mute) !important; font-size: 13px !important; }
+:host([desktop]) .file-notes b { color: var(--paper) !important; font: 600 11px var(--mono) !important; letter-spacing: .12em; }
+:host([desktop]) .app #tab-model #openArt {
+  height: 44px !important;
+  border-radius: 0 !important;
+  background: var(--acc) !important;
+  color: var(--accInk) !important;
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px) !important;
+  font: 700 13.5px var(--cn) !important;
+  letter-spacing: .14em;
+}
+:host([desktop]) .app #tab-model #modelApply {
+  height: 44px !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: var(--paper) !important;
+  border-top: 1px solid var(--line2) !important;
+  border-bottom: 1px solid var(--line2) !important;
+  font: 600 13.5px var(--cn) !important;
+  letter-spacing: .12em;
+}
+:host([desktop]) .app #tab-model #modelApply:hover { background: var(--acc2) !important; color: var(--accT) !important; }
+:host([desktop]) #modelReset {
+  border-radius: 0 !important;
+  background: var(--ink2) !important;
+  border: 1px solid var(--line2) !important;
+  color: var(--paper) !important;
+}
+:host([desktop]) #headAngle::-webkit-slider-runnable-track {
+  background: linear-gradient(90deg, var(--acc) var(--fill, 50%), var(--line2) var(--fill, 50%)) center / 100% 2px no-repeat,
+    repeating-linear-gradient(90deg, var(--line2) 0 1px, transparent 1px 8px) center / 100% 8px !important;
+  height: 10px !important;
+}
+:host([desktop]) #headAngle::-webkit-slider-thumb {
+  width: 12px !important;
+  height: 22px !important;
+  margin-top: -6px !important;
+  background: var(--paper) !important;
+  clip-path: polygon(3px 0, 100% 0, 100% calc(100% - 3px), calc(100% - 3px) 100%, 0 100%, 0 3px);
+  filter: none !important;
+}
+:host([desktop]) #modelThumbnails { border-top-color: var(--line) !important; }
+:host([desktop]) #modelThumbnails button {
+  border-radius: 0 !important;
+  background: var(--ink2) !important;
+  border: 1px solid var(--line) !important;
+}
+:host([desktop]) #modelThumbnails button[aria-pressed="true"],
+:host([desktop]) #modelThumbnails button:hover {
+  border-color: var(--acc) !important;
+  background: var(--ink3) !important;
+}
+
+/* Character Plate (#tab-archive) */
+:host([desktop]) #tab-archive .poster { background: var(--ink) !important; color: var(--paper) !important; }
+:host([desktop]) #tab-archive .roster { background: var(--ink2) !important; border-top-color: var(--line) !important; }
+:host([desktop]) #tab-archive .roster button {
+  border-radius: 0 !important;
+  background: var(--ink3) !important;
+  color: var(--paper) !important;
+  border-color: var(--line) !important;
+}
+:host([desktop]) #tab-archive .roster button[aria-pressed="true"] {
+  background: var(--acc) !important;
+  color: var(--accInk) !important;
+  border-color: var(--acc) !important;
+}
+:host([desktop]) #tab-archive .roster span {
+  background: var(--ink) !important;
+  color: var(--paper) !important;
+}
+:host([desktop]) #tab-archive #latinName { color: var(--accT) !important; font-family: var(--lat) !important; }
+:host([desktop]) #tab-archive #greeting { color: var(--mute) !important; }
+:host([desktop]) #tab-archive .signal {
+  background: var(--acc) !important;
+  color: var(--accInk) !important;
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px) !important;
+}
+:host([desktop]) #tab-archive .guide {
+  border-radius: 0 !important;
+  border: 1px solid var(--line2) !important;
+  color: var(--paper) !important;
+}
+:host([desktop]) #tab-archive .guide[aria-pressed="true"] {
+  background: var(--acc) !important;
+  color: var(--accInk) !important;
+}
+
+/* ============================================================
+   Arcade & Deep Tide Expedition: ONLY integrate entry/return buttons
+   Keep #islePlay lobby/games and #tab-trial combat/pack untouched!
+   ============================================================ */
+:host([desktop]) #islePlay {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 2147483360 !important;
+}
+:host([desktop]) #islePlay button.arcBack {
+  font: 600 12px var(--mono) !important;
+  letter-spacing: .12em;
+  color: var(--paper) !important;
+  border: 1px solid var(--line2) !important;
+  background: var(--ink2) !important;
+  padding: 6px 14px !important;
+}
+:host([desktop]) #islePlay button.arcBack:hover {
+  background: var(--acc) !important;
+  color: var(--accInk) !important;
+  border-color: var(--acc) !important;
+}
+:host([desktop]) #tab-trial .tryHead [data-arcade] {
+  background: var(--acc) !important;
+  color: var(--accInk) !important;
+  border: 0 !important;
+  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+  font: 700 12.5px var(--cn) !important;
+  letter-spacing: .1em;
+}

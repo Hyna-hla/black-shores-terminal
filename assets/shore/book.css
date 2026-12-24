@@ -172,3 +172,98 @@ canvas{display:block;width:100%;height:auto}
 @media(max-height:700px) and (min-width:761px){.prompts button{min-height:35px}}
 @media(max-width:760px) and (min-height:501px){:host([data-view="4"]) #layout{margin-top:0}:host([data-view="4"]) #talkStream{height:clamp(135px,calc(100dvh - 430px - var(--safe-top,0px)),630px)}}
 @media(prefers-reduced-motion:reduce){#talkStream{scroll-behavior:auto}}
+
+/* Desktop v3.7 Cold-Precision Theme Override (strictly scoped to :host([desktop])) */
+:host([desktop]){
+  --bg:#0b0d10;--bg2:#111419;--bg3:#191d23;--fg:#ecebe6;--mute:#8b919a;
+  --line:rgba(236,235,230,.12);--line2:rgba(236,235,230,.30);
+  --acc:#35e3c1;--accT:#35e3c1;--accInk:#03130f;--acc2:rgba(53,227,193,.13);
+  --danger:#ff6b4a;--cn:"Microsoft YaHei UI","Microsoft YaHei","PingFang SC",sans-serif;
+  --lat:"Bahnschrift","DIN Alternate","Arial Narrow",sans-serif;
+  --mono:"Cascadia Mono",Consolas,"Courier New",monospace;
+  --ink:var(--fg);--deep:var(--bg);--base:var(--bg2);--wash:var(--bg2);
+  --press:var(--bg3);--lit:var(--acc2);
+  --soft:var(--mute);--gold:var(--accT);--aqua:var(--accT);
+  --accent:var(--acc);--red:var(--danger);
+  --serif:var(--cn);
+  color-scheme:dark;color:var(--fg);background:var(--bg);
+  font-family:var(--cn);
+}
+:host([desktop][data-accent="flare"]){
+  --acc:#ff5d3b;--accT:#ff7254;--accInk:#1c0602;--acc2:rgba(255,93,59,.14);
+}
+:host([desktop][data-accent="bloom"]){
+  --acc:#c5a3ff;--accT:#c5a3ff;--accInk:#150a26;--acc2:rgba(197,163,255,.15);
+}
+:host([desktop][data-theme="paper"]){
+  --bg:#e6e5e0;--bg2:#eeede8;--bg3:#dad9d3;--fg:#111317;--mute:#4d535c;
+  --line:rgba(17,19,23,.13);--line2:rgba(17,19,23,.32);--danger:#c63012;
+  color-scheme:light;
+}
+:host([desktop][data-theme="paper"][data-accent="tide"]){
+  --acc:#35e3c1;--accT:#006c59;--accInk:#03130f;--acc2:rgba(0,108,89,.11);
+}
+:host([desktop][data-theme="paper"][data-accent="flare"]){
+  --acc:#ff5d3b;--accT:#c12e10;--accInk:#1c0602;--acc2:rgba(193,46,16,.11);
+}
+:host([desktop][data-theme="paper"][data-accent="bloom"]){
+  --acc:#c5a3ff;--accT:#6735c7;--accInk:#150a26;--acc2:rgba(103,53,199,.12);
+}
+:host([desktop]) .wrap{background:var(--bg)}
+:host([desktop]) .wrap:before{opacity:0}
+:host([desktop]) header{height:64px;border-bottom:1px solid var(--line)}
+:host([desktop]) header>b{font:700 16px var(--cn);letter-spacing:.16em;color:var(--fg)}
+:host([desktop]) nav button{font:600 13px var(--cn);letter-spacing:.12em;color:var(--mute);min-height:40px}
+:host([desktop]) nav button[aria-current]{color:var(--accT)}
+:host([desktop]) nav button[aria-current]:before{background:var(--acc);inset:auto 0 -1px;height:2px}
+:host([desktop]) nav button[aria-current]:after{display:none}
+:host([desktop]) #exit{border-radius:0;width:36px;min-height:36px;border:1px solid var(--line2);color:var(--fg)}
+:host([desktop]) #exit:hover{background:var(--fg);color:var(--bg)}
+:host([desktop]) aside{
+  border-radius:0;background:var(--bg2);border:1px solid var(--line2);box-shadow:none;color:var(--fg);
+}
+:host([desktop]) aside:before{opacity:0}
+:host([desktop]) aside:after{inset:6px;border-radius:0;border:1px solid var(--line)}
+:host([desktop]) .where{font:10px var(--mono);letter-spacing:.22em;color:var(--mute)}
+:host([desktop]) .ring{
+  border:1px dashed var(--line2);background:none;box-shadow:none;
+}
+:host([desktop]) .ring:before,:host([desktop]) .ring:after{background:var(--acc)}
+:host([desktop]) .byline{text-shadow:none}
+:host([desktop]) #rank{color:var(--accT);font:700 11px var(--mono);letter-spacing:.16em}
+:host([desktop]) h1{font:700 44px/1.1 var(--cn);transform:skewX(-9deg);color:var(--fg)}
+:host([desktop]) #greet{color:var(--mute)}
+:host([desktop]) #numbers{border-top:1px solid var(--line)}
+:host([desktop]) #numbers span{color:var(--mute);font:10px var(--mono);letter-spacing:.14em}
+:host([desktop]) #numbers span+span{border-left:1px solid var(--line)}
+:host([desktop]) #numbers b{font:300 34px/1 var(--lat);color:var(--fg)}
+:host([desktop]) .kicker{font:10px var(--mono);letter-spacing:.24em;color:var(--accT)}
+:host([desktop]) h2{font:700 34px/1.15 var(--cn);transform:skewX(-7deg);transform-origin:left bottom;color:var(--fg)}
+:host([desktop]) button{border-radius:0}
+:host([desktop]) .choices button,:host([desktop]) .ghost,:host([desktop]) .trips button,:host([desktop]) .stamp,:host([desktop]) .timeOptions label,:host([desktop]) .note,:host([desktop]) .field,:host([desktop]) .nick input,:host([desktop]) #composer,:host([desktop]) .prompts button,:host([desktop]) .prompt{
+  border-radius:0;background:var(--bg2);border:1px solid var(--line2);color:var(--fg);
+}
+:host([desktop]) .choices [aria-pressed=true]{background:var(--acc);color:var(--accInk);border-color:var(--acc)}
+:host([desktop]) .choices [aria-pressed=true]:after{display:none}
+:host([desktop]) .primary{
+  border-radius:0;background:var(--acc);color:var(--accInk);
+  clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);
+}
+:host([desktop]) .primary:hover:not(:disabled){color:var(--accInk);filter:brightness(1.06)}
+:host([desktop]) .letter{border-radius:0;background:var(--bg2);color:var(--fg);border:1px solid var(--line2);border-left:4px solid var(--acc)}
+:host([desktop]) .letter>div,:host([desktop]) .letter small,:host([desktop]) .letter p{color:var(--fg);opacity:.82}
+:host([desktop]) .stamp.owned{border-radius:0;background:var(--acc2);color:var(--fg);border-color:var(--acc);box-shadow:none}
+:host([desktop]) .stamp.owned small{color:var(--accT);font-family:var(--mono)}
+:host([desktop]) #time{font:300 46px/1.1 var(--lat);color:var(--fg)}
+:host([desktop]) #arc{stroke:var(--acc)}
+:host([desktop]) .week>div i{border-radius:0;background:var(--line2)}
+:host([desktop]) .week>div:last-child i{background:var(--acc)}
+:host([desktop]) #talkStream>div{border-radius:0}
+:host([desktop]) #talkStream .mine{background:var(--acc);color:var(--accInk)}
+:host([desktop]) .v37-book-tiles{
+  position:absolute;inset:0;display:grid;grid-template-columns:repeat(10,1fr);grid-template-rows:repeat(8,1fr);pointer-events:none;z-index:10;
+}
+:host([desktop]) .v37-book-tiles i{display:block}
+:host([desktop]) #message:not(:empty){
+  border-radius:0;background:var(--fg);color:var(--bg);border:0;border-left:4px solid var(--acc);font:600 12.5px var(--cn);
+}

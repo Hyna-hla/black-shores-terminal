@@ -8,10 +8,10 @@ export function installGarden({root, desktop, settingsAPI, instruments}) {
   const $=id=>root.getElementById(id);
   const beds=$('beds'), seeds=$('seeds'), sites=$('gardenSites');
   let site=0,chosen=0,garden,timer,pending=false;
-  const sprout=`<path d="M0 9V-12" stroke="#417437" stroke-width="4"/>
-    <path fill="#6fb52f" d="M0 -6Q-27 -3 -26 -26Q-3 -28 0 -6"/>
-    <path fill="#b0df45" d="M0 -9Q30 -10 24 -32Q1 -33 0 -9"/>
-    <path d="M-18 -21L0 -7L16 -25" fill="none" stroke="#438441" stroke-width="2"/>`;
+  const sprout=`<path class="v37-stem" d="M0 9V-12" stroke="#417437" stroke-width="4" stroke-linecap="round"/>
+    <path class="v37-stem" fill="#6fb52f" d="M0 -6Q-27 -3 -26 -26Q-3 -28 0 -6"/>
+    <path class="v37-stem" fill="#b0df45" d="M0 -9Q30 -10 24 -32Q1 -33 0 -9"/>
+    <path class="v37-stem" d="M-18 -21L0 -7L16 -25" fill="none" stroke="#438441" stroke-width="2"/>`;
   // Curved enamel trays. Prefix every paint server with the slot so partially
   // grown plots never borrow the gradients of another bed.
   const leaves=Array.from({length:17},(_,i)=>{
@@ -28,7 +28,7 @@ export function installGarden({root, desktop, settingsAPI, instruments}) {
     else if(!stage)plant='<path d="M78 88q-3 -10 8 -5q2 9 -8 5M109 81q-3 -10 8 -5q2 9 -8 5M98 92q-3 -10 8 -5q2 9 -8 5" fill="#ffdf82"/>';
     else plant=[-1,1,0].map((n,i)=>`<g transform="translate(${100+n*39} ${i===2?89:77}) scale(${i===2?1:.74})">
       <ellipse cy="6" rx="23" ry="6" fill="#281b35" opacity=".36"/>
-      <g transform="translate(0 ${stage===3?-19:0}) scale(${[0,.5,1,.94][stage]})">${stage===3?plantArt[crop]:sprout}</g></g>`).join('');
+      <g class="${stage===3?'v37-mature':'v37-sprout'}" transform="translate(0 ${stage===3?-19:0}) scale(${[0,.5,1,.94][stage]})">${stage===3?plantArt[crop]:sprout}</g></g>`).join('');
     const id='tray'+i;
     return `<svg viewBox="0 0 200 146" aria-hidden="true">
       <defs>
@@ -226,6 +226,31 @@ export function installGarden({root, desktop, settingsAPI, instruments}) {
       updatePet();
       if(result.fed)reply(crop);
       if(result.effect&&desktop.page==='garden')playEffect(result.effect);
+      if((op==='harvest'||op==='harvestAll')&&window.settingsAPI&&window.ShoreKinetics&&!window.ShoreKinetics.isReduced()){
+        const sourceBtn=op==='harvest'&&slot!=null?beds.children[slot%bedsPerIsland]:beds;
+        const targetEl=seeds.children[crop]?.querySelector('b');
+        if(sourceBtn&&targetEl){
+          const fr=sourceBtn.getBoundingClientRect(),tr=targetEl.getBoundingClientRect();
+          const fx=document.getElementById('v37-fx');
+          if(fx&&fr.width&&tr.width){
+            for(let k=0;k<8;k++){
+              const p=document.createElement('i');
+              p.style.cssText=`position:fixed;left:${fr.left+fr.width/2}px;top:${fr.top+fr.height/2}px;width:6px;height:6px;background:var(--acc);pointer-events:none;`;
+              fx.append(p);
+              const ang=k/8*Math.PI*2,rad=28+Math.random()*36;
+              const dx=tr.left-fr.left-fr.width/2,dy=tr.top-fr.top-fr.height/2;
+              const a=window.ShoreKinetics.A(p,[
+                {transform:'translate(0,0) scale(1)',opacity:1},
+                {transform:`translate(${(Math.cos(ang)*rad).toFixed(1)}px,${(Math.sin(ang)*rad).toFixed(1)}px) scale(1.3)`,opacity:1,offset:.35},
+                {transform:`translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px) scale(.4)`,opacity:0}
+              ],{duration:640+k*28,easing:window.ShoreKinetics.E.swift,fill:'forwards'});
+              const rm=()=>p.remove();
+              if(a)a.finished.then(rm,rm);else rm();
+            }
+            window.ShoreKinetics.A(targetEl,[{transform:'scale(1.4)',color:'var(--accT)'},{transform:'none'}],{duration:440,delay:480,easing:window.ShoreKinetics.E.bounce});
+          }
+        }
+      }
       if(result.message&&location===site)announce(result.message);
       refresh();
     }catch{desktop.showToast('无法读写菜圃存档，请检查数据目录',true);}

@@ -5,8 +5,20 @@
 #shore-key.unread:after{content:"";position:absolute;right:0;top:2px;width:7px;height:7px;border:1px solid #624323;background:#ffd77d;border-radius:50%;box-shadow:0 0 8px #ffc354}
 #shore-key:active{transform:scale(.97)}
 #shore-key:focus-visible{outline:2px solid #ffdfa6;outline-offset:2px}
-#tab-home #shore-key{right:calc(var(--gutter) + 238px);top:calc(clamp(18px,3.8vh,56px) - 2px)}
-#tab-home #spot{height:44px;margin-top:-2px}
+#tab-home #shore-key{
+  right:134px;top:-50px;
+  min-height:36px;height:36px;padding:0 12px;border-radius:0;
+  background:var(--ink2);color:var(--paper);border:1px solid var(--line2);
+  box-shadow:none;font:600 12px var(--cn);letter-spacing:.08em;gap:8px;
+}
+#tab-home #shore-key span{
+  font:700 10px var(--mono);color:var(--accT);border-left:1px solid var(--line);padding-left:8px;font-style:normal;
+}
+#tab-home #shore-key svg{width:15px;height:15px}
+#tab-home #shore-key:hover{background:var(--paper);color:var(--ink);border-color:var(--paper);transform:none}
+#tab-home #shore-key:hover span{color:var(--ink);border-left-color:var(--line)}
+#tab-home #shore-key.unread:after{border:0;background:var(--acc);box-shadow:none;right:4px;top:4px;width:6px;height:6px;border-radius:0}
+#tab-home #spot{height:36px;margin-top:0}
 .immersive #shore-key,.toolsOpen #shore-key,.sheet-up #shore-key,.framing #shore-key,.compact #shore-key{display:none}
 #hero #shore-key{right:0;top:2px;font-size:12px;gap:6px;min-height:44px;padding:0 11px}
 #hero #shore-key span{font-size:12px;padding-left:6px}

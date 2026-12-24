@@ -1217,6 +1217,7 @@ function openLocalWorkshopWindow() {
 }
 
 let settingsWin = null;
+const APP_BOOT_ID = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
 
 function getAutostartEnabled() {
   if (!(process.platform === 'win32' || process.platform === 'darwin')) return false;
@@ -1309,7 +1310,7 @@ function openSettingsWindow(page) {
     minWidth: 900,
     minHeight: 650,
     title: '黑海岸终端 · 控制中心',
-    backgroundColor: '#0a1120',
+    backgroundColor: '#0b0d10',
     autoHideMenuBar: true,
     show: false,
     icon: fs.existsSync(appIconPath) ? appIconPath : undefined,
@@ -1331,7 +1332,7 @@ function openSettingsWindow(page) {
   });
   settingsWin.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   settingsWin.webContents.on('will-navigate', (event) => event.preventDefault());
-  settingsWin.loadFile(path.join(__dirname, 'settings.html'), { hash: tab });
+  settingsWin.loadFile(path.join(__dirname, 'settings.html'), { hash: tab, query: { boot: APP_BOOT_ID } });
 }
 
 function resetChatSessions() {
