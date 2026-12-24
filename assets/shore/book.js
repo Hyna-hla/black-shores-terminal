@@ -125,7 +125,8 @@ export function installBook(opts) {
   function identity(v) {
     if(host.hidden)return;
     q('date').textContent=day(Date.now()).replaceAll('-',' . ');
-    q('who').textContent=displayName();
+    if (pc && window.Lettering) window.Lettering.name(q('who'), displayName(), 46);
+    else q('who').textContent=displayName();
     q('rank').innerHTML=icon('spark')+status[v.level-1]+'　Lv.'+v.level;
     q('greet').textContent=v.greet;
     q('rank').title='默契 '+v.bond+(v.nextLevel?' / '+v.nextLevel:' · 已满级');
@@ -188,7 +189,7 @@ export function installBook(opts) {
     host.hidden=false;shell.inert=true;
     openKey.classList.remove('unread');openKey.removeAttribute('aria-label');
     const theme=document.documentElement.dataset.theme;
-    host.toggleAttribute('light',theme==='light');
+    host.toggleAttribute('light',pc || theme==='light');
     document.documentElement.classList.add('journal-open');
     window.dispatchEvent(new Event('pet-page'));
     host.style.setProperty('--photo','url("'+asset(['beacon.png','shores.png','mist.webp','rinascita.jpg'][opts.scene?.()??0]||'beacon.png')+'")');

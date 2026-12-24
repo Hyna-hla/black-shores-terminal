@@ -161,18 +161,16 @@
     const [num, en, cn, desc] = ROUTE_META[tab] || ['--', tab.toUpperCase(), tab, ''];
     const crumbCode = $('crumbCode');
     const crumbName = $('crumbName');
-    if (K) {
-      K.scramble(crumbCode, `${num} / ${en}`, 500);
-      K.scramble(crumbName, cn, 420);
-    } else {
-      if (crumbCode) crumbCode.textContent = `${num} / ${en}`;
-      if (crumbName) crumbName.textContent = cn;
-    }
+    crumbCode.textContent = num + ' / ' + en;
+    crumbName.textContent = cn;
     $('pageTitle').textContent = cn;
     $('pageDesc').textContent = desc;
     const navMatch = ROUTE_ORDER.includes(tab) ? tab : (tab === 'model' || tab === 'archive') ? 'home' : 'map';
     document.querySelectorAll('.rail .nav-item').forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.tab === navMatch);
+      const selected = btn.dataset.tab === navMatch;
+      btn.classList.toggle('active', selected);
+      if (selected) btn.setAttribute('aria-current', 'page');
+      else btn.removeAttribute('aria-current');
     });
     const app = document.querySelector('.app');
     app.dataset.active = tab;
@@ -182,38 +180,22 @@
 
   function moveSegIndicator(seg, instant = false) {
     if (!seg) return;
+    seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed',String(b.classList.contains('active'))));
     const btn = seg.querySelector('button.active');
     const ind = seg.querySelector('.ind');
     if (!btn || !ind) return;
-    if (instant || K?.isOff?.()) ind.style.transition = 'none';
+    if (instant || K?.isReduced?.()) ind.style.transition = 'none';
     ind.style.width = btn.offsetWidth + 'px';
     ind.style.transform = `translateX(${btn.offsetLeft}px)`;
-    if (instant || K?.isOff?.()) {
+    if (instant || K?.isReduced?.()) {
       void ind.offsetWidth;
       ind.style.transition = '';
     }
   }
 
-  function syncSwitchState(input, animate = false) {
-    const label = input?.closest('.switch.tg');
-    if (!label) return;
-    const st = label.querySelector('.st');
-    const checked = Boolean(input.checked);
-    const txt = checked ? 'ENABLED' : 'DISABLED';
-    if (st) {
-      if (animate && K) K.scramble(st, txt, 360);
-      else st.textContent = txt;
-    }
-    if (animate && K && !K.isReduced()) {
-      const sweep = label.querySelector('.sweep');
-      const knob = label.querySelector('.knob');
-      if (checked && sweep) {
-        K.A(sweep, [{ transform: 'translateX(-101%)' }, { transform: 'translateX(101%)' }], { duration: 500, easing: K.E.swift });
-      }
-      if (knob) {
-        K.A(knob, [{ scale: '1' }, { scale: '1.25 .8' }, { scale: '1' }], { duration: 400, easing: K.E.settle });
-      }
-    }
+  function syncSwitchState(input) {
+    const status = input?.closest('.switch.tg')?.querySelector('.st');
+    if (status) status.textContent = input.checked ? '已开启' : '已关闭';
   }
 
   // Create Companion Home Controller
@@ -231,7 +213,7 @@
     if (instant || K?.isOff?.()) ul.style.transition = 'none';
     ul.style.width = active.offsetWidth + 'px';
     ul.style.transform = `translateX(${active.offsetLeft}px)`;
-    if (instant || K?.isOff?.()) {
+    if (instant || K?.isReduced?.()) {
       void ul.offsetWidth;
       ul.style.transition = '';
     }
@@ -343,14 +325,11 @@
       btnMain.dataset.r = '';
       btnMain.dataset.code = 'SET-MAIN';
       btnMain.textContent = isMain ? '当前主宠' : '设为主宠';
+      btnMain.setAttribute('aria-pressed', String(isMain));
       btnMain.onclick = () => {
         if (isMain) return;
-        const doUpdate = () => update({ character: c.id }, `主宠已切换 · ${c.name}`);
-        if (K?.flyBadge) {
-          K.flyBadge(chip, $('mainFace'), `${numStr} · ${c.name}`, doUpdate);
-        } else {
-          doUpdate();
-        }
+        if (!K?.isReduced()) K?.flyBadge(chip, $('mainFace'), numStr + ' · ' + c.name);
+        update({ character: c.id }, '主宠已切换 · ' + c.name);
       };
 
       const btnBuddy = document.createElement('button');
@@ -358,6 +337,7 @@
       btnBuddy.dataset.r = '';
       btnBuddy.dataset.code = 'SET-BUDDY';
       btnBuddy.textContent = isBuddy ? '当前副宠' : '设为副宠';
+      btnBuddy.setAttribute('aria-pressed', String(isBuddy));
       btnBuddy.onclick = () => update({ buddyCharacter: c.id, buddyEnabled: true }, `已召唤副宠 · ${c.name}`);
 
       actions.append(btnMain, btnBuddy);
@@ -397,14 +377,14 @@
       card.append(ghostn, head, pic, nm, actions);
       grid.append(card);
 
-      if (animateStagger && K && !K.isOff()) {
+      if (animateStagger && K && !K.isReduced()) {
         K.A(
           card,
           [
-            { opacity: 0, transform: 'translateY(24px) scale(.97)', filter: 'blur(5px)' },
-            { opacity: 1, transform: 'none', filter: 'blur(0)' },
+            { opacity: .32, translate: '0 8px' },
+            { opacity: 1, translate: 'none' },
           ],
-          { duration: 640, delay: Math.min(idx, 12) * 42, easing: K.E.expo },
+          { duration: 200, delay: Math.min(Math.floor(idx / 4), 2) * 36, easing: K.E.expo },
         );
       }
     });
@@ -859,12 +839,16 @@
   function renderUiPrefsControls(instant = false) {
     if (!K) return;
     const p = K.getPrefs();
+    const tide = document.querySelector('[data-ui-accent="tide"]');
+    if (tide) tide.textContent = p.theme === 'qinglan' ? '潮汐蓝' : '潮汐青';
     document.querySelectorAll('#uiThemeSeg button').forEach((b) => b.classList.toggle('active', b.dataset.uiTheme === p.theme));
+    $('qinglanToneRow').hidden = p.theme !== 'qinglan';
+    document.querySelectorAll('#uiToneSeg button').forEach(b => b.classList.toggle('active', b.dataset.uiTone === p.tone));
     document.querySelectorAll('#uiAccentSeg button').forEach((b) => b.classList.toggle('active', b.dataset.uiAccent === p.accent));
     document.querySelectorAll('#uiMotionSeg button').forEach((b) => b.classList.toggle('active', b.dataset.uiMotion === p.motion));
     document.querySelectorAll('#uiOpeningSeg button').forEach((b) => b.classList.toggle('active', b.dataset.uiOpening === p.opening));
     document.querySelectorAll('#uiPlanetSeg button').forEach((b) => b.classList.toggle('active', b.dataset.uiPlanet === p.planet));
-    for (const id of ['uiThemeSeg', 'uiAccentSeg', 'uiMotionSeg', 'uiOpeningSeg', 'uiPlanetSeg']) {
+    for (const id of ['uiThemeSeg', 'uiToneSeg', 'uiAccentSeg', 'uiMotionSeg', 'uiOpeningSeg', 'uiPlanetSeg']) {
       moveSegIndicator($(id), instant);
     }
   }
@@ -896,9 +880,9 @@
       const el = $(id);
       if (!el) continue;
       el.checked = Boolean(val);
-      syncSwitchState(el, false);
+      syncSwitchState(el);
     }
-    syncSwitchState($('uiSounds'), false);
+    syncSwitchState($('uiSounds'));
 
     $('perchRow').classList.toggle('hidden', !snap.capabilities.perch);
     $('soundSource').textContent = cur.hasTouchSound ? '本机音频 · 原速播放' : '啾噜 · ElevenLabs 生成';
@@ -925,7 +909,7 @@
     if (!dirtyLlm) {
       provider = llm.provider;
       $('llmEnabled').checked = Boolean(llm.enabled);
-      syncSwitchState($('llmEnabled'), false);
+      syncSwitchState($('llmEnabled'));
       $('llmBase').value = llm.baseUrl;
       $('llmModel').value = llm.model;
     }
@@ -956,10 +940,9 @@
   }
 
   // ============================================================
-  // UNIFIED PAGE ROUTER (GATE WIPE + RADIAL BURST FOR MAP)
+  // Route changes commit synchronously. Motion never owns navigation state.
   // ============================================================
   const lastScroll = new Map();
-  let navBusy = false;
 
   function openPage(tab) {
     if (!tab) return;
@@ -977,90 +960,37 @@
       return;
     }
 
-    const dir = (ROUTE_ORDER.indexOf(tab) >= ROUTE_ORDER.indexOf(prev)) ? 1 : -1;
-    const [num, en] = ROUTE_META[tab] || ['--', tab.toUpperCase()];
+    const dir = ROUTE_ORDER.indexOf(tab) >= ROUTE_ORDER.indexOf(prev) ? 1 : -1;
+    const prior = document.querySelector('.tab.active');
+    if (prior && !window.OmniAtlas.has(prev)) lastScroll.set(prior.id, prior.scrollTop);
+    window.ShoreInk?.clear?.();
 
     // Atlas-backed tabs (map / shelf / garden / model / archive / trial)
     if (window.OmniAtlas.has(tab)) {
       if (!snap) return;
       stopTideCanvasLoop();
-      const doOpenAtlas = () => {
-        syncShellChrome(tab);
-        window.OmniAtlas.open(tab, snap, {
-          ...api,
-          update,
-          runAction,
-          go: openPage,
-          surface: document.querySelector('.app'),
-        });
-      };
-      if (tab === 'map' && K?.playBurst && !K.isReduced()) {
-        K.playBurst(doOpenAtlas);
-      } else {
-        doOpenAtlas();
-        if (K?.playGateBand && !K.isOff()) {
-          const atlasEl = document.getElementById('omni-atlas');
-          K.playGateBand(num, en, dir, atlasEl);
-        }
-      }
+      window.OmniAtlas.open(tab, snap, {
+        ...api, update, runAction, go: openPage, surface: document.querySelector('.app'),
+      });
       return;
     }
 
-    // Desktop-native tabs (home / roster / community / appearance)
-    const wasAtlas = window.OmniAtlas.hide(true);
-    const prior = document.querySelector('.tab.active');
+    window.OmniAtlas.hide(true);
     const next = $('tab-' + tab);
     if (!next) return;
 
-    window.ShoreInk?.clear?.();
-    if (prior && prior !== next) lastScroll.set(prior.id, prior.scrollTop);
-
-    const switchDom = () => {
-      document.querySelectorAll('.tab').forEach((s) => s.classList.toggle('active', s === next));
-      syncShellChrome(tab);
-      home.render(snap);
-      if (tab === 'roster' && snap) renderRoster(true);
-      if (tab === 'community') startTideCanvasLoop();
-      else stopTideCanvasLoop();
-      if (tab === 'appearance') {
-        requestAnimationFrame(() => {
-          for (const id of ['fpsSeg', 'ttsSeg', 'grooveSeg', 'uiThemeSeg', 'uiAccentSeg', 'uiMotionSeg', 'uiOpeningSeg', 'uiPlanetSeg']) {
-            moveSegIndicator($(id), true);
-          }
-          syncChapterIndex();
-        });
-      }
-      next.scrollTop = lastScroll.get(next.id) || 0;
-    };
-
-    if (prev === 'roster' && tab === 'home' && window.ShoreUX?.consumeHeroTransition?.(switchDom)) {
-      return;
+    document.querySelectorAll('.tab').forEach(el => el.classList.toggle('active', el === next));
+    syncShellChrome(tab);
+    home.render(snap);
+    if (tab === 'roster' && snap) renderRoster();
+    if (tab === 'community') startTideCanvasLoop();
+    else stopTideCanvasLoop();
+    next.scrollTop = lastScroll.get(next.id) || 0;
+    if (tab === 'appearance') {
+      next.querySelectorAll('.seg').forEach(seg => moveSegIndicator(seg, true));
+      syncChapterIndex();
     }
-
-    if (!wasAtlas && prior && prior !== next && K && !K.isOff() && !navBusy) {
-      navBusy = true;
-      next.classList.add('active');
-      next.style.zIndex = '4';
-      prior.style.zIndex = '2';
-      syncShellChrome(tab);
-      if (tab === 'roster' && snap) renderRoster(true);
-      const D = K.playGateBand(num, en, dir, next, prior);
-      K.enterPage(next, Math.round(D * 0.42));
-      setTimeout(() => {
-        prior.classList.remove('active');
-        prior.style.zIndex = '';
-        next.style.zIndex = '';
-        prior.getAnimations().forEach((a) => a.cancel());
-        navBusy = false;
-        switchDom();
-      }, D + 24);
-    } else {
-      switchDom();
-      if (K && !K.isOff()) {
-        K.playGateBand(num, en, dir, next);
-        K.enterPage(next, 180);
-      }
-    }
+    K?.enterPage(next, dir);
   }
 
   api.onPage(openPage);
@@ -1069,13 +999,8 @@
     if (tab && ROUTE_META[tab]) syncShellChrome(tab);
   });
 
-  // Sidebar navigation clicks + hover English scramble (5.4)
-  document.querySelectorAll('.rail .nav-item').forEach((item) => {
+  document.querySelectorAll('.rail .nav-item').forEach(item => {
     item.addEventListener('click', () => openPage(item.dataset.tab));
-    item.addEventListener('mouseenter', () => {
-      const sm = item.querySelector('.nav-copy small');
-      if (sm && K) K.scramble(sm, null, 320);
-    });
   });
   $('railMainPet')?.addEventListener('click', () => openPage('home'));
   $('railMainPet')?.addEventListener('keydown', (e) => {
@@ -1122,7 +1047,6 @@
   $('btnOpenWorkshop').onclick = () => runAction('open-workshop', null, '正在打开离线角色工坊…');
 
   // Community actions
-  K?.registerMagnetic?.($('btnRunAllCheckin'));
   $('btnRunAllCheckin').onclick = async () => {
     const btn = $('btnRunAllCheckin');
     btn.classList.add('busy');
@@ -1136,7 +1060,7 @@
   };
   $('btnRefreshNotes').onclick = () => runCommunity('refresh-notes', null, '已刷新全部实时便笺');
   $('autoRunCommunityOnStart').addEventListener('change', () => {
-    syncSwitchState($('autoRunCommunityOnStart'), true);
+    syncSwitchState($('autoRunCommunityOnStart'));
     update({ autoRunCommunityOnStart: $('autoRunCommunityOnStart').checked });
   });
   $('btnExportBackup').onclick = async () => {
@@ -1273,7 +1197,11 @@
     if (!b || !K) return;
     K.setPref('theme', b.dataset.uiTheme);
     renderUiPrefsControls(false);
-    showToast(b.dataset.uiTheme === 'paper' ? '已切换至浅色纸面' : '已切换至深色墨面');
+    showToast(b.dataset.uiTheme === 'paper' ? '已切换至浅色纸面' : '已切换至晴岚');
+  });
+  $('uiToneSeg').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-ui-tone]');
+    if (b) K?.setPref('tone', b.dataset.uiTone);
   });
   $('uiAccentSeg')?.addEventListener('click', (e) => {
     const b = e.target.closest('button[data-ui-accent]');
@@ -1303,27 +1231,29 @@
     renderUiPrefsControls(false);
     showToast('星核粒子档位已更新 · ' + b.textContent);
   });
-  $('btnReplayOpening')?.addEventListener('click', () => {
+  function replayOpening(classic) {
     openPage('home');
-    setTimeout(() => window.ShoreOpening?.replay?.(), 80);
-  });
+    window.ShoreOpening?.replay({ classic });
+  }
+  $('btnReplayOpening')?.addEventListener('click', () => replayOpening(false));
+  $('btnClassicOpening')?.addEventListener('click', () => replayOpening(true));
   window.addEventListener('v37-prefs', () => renderUiPrefsControls(false));
 
   // Switches
   for (const id of ['followCursor', 'ambientIdle', 'edgeSnap', 'showHudPill', 'lockedClickThrough', 'perchOnActiveWindow', 'buddyEnabled', 'sfxMute', 'autoGhostInGame', 'bridgeEnabled']) {
     $(id).addEventListener('change', () => {
-      syncSwitchState($(id), true);
+      syncSwitchState($(id));
       update({ [id]: $(id).checked });
     });
   }
-  $('uiSounds').addEventListener('change', () => syncSwitchState($('uiSounds'), true));
+  $('uiSounds').addEventListener('change', () => syncSwitchState($('uiSounds')));
   $('buddyChar').addEventListener('change', () => update({ buddyCharacter: $('buddyChar').value }));
 
   // LLM opt-in
   for (const id of ['llmBase', 'llmModel', 'llmKey', 'llmEnabled']) {
     $(id).addEventListener('input', () => {
       dirtyLlm = true;
-      if (id === 'llmEnabled') syncSwitchState($('llmEnabled'), true);
+      if (id === 'llmEnabled') syncSwitchState($('llmEnabled'));
     });
   }
   document.querySelectorAll('[data-preset]').forEach((b) =>
@@ -1363,7 +1293,7 @@
   $('btnPomo45').onclick = () => runAction('start-pomodoro', { minutes: 45 }, '已开启 45 分钟专注');
   $('btnPomoStop').onclick = () => runAction('start-pomodoro', { minutes: 0 }, '已停止专注');
   $('autostart').onchange = () => {
-    syncSwitchState($('autostart'), true);
+    syncSwitchState($('autostart'));
     runAction('set-autostart', { enabled: $('autostart').checked }, '开机自启设置已更新');
   };
   $('btnSaveBridge').onclick = () => update({ bridgePort: Number($('bridgePort').value) }, '桥接端口已应用');
@@ -1395,10 +1325,16 @@
       const head = sec.querySelector('.shead.sticky');
       if (head) head.classList.toggle('is-stuck', scrollTop > sec.offsetTop - 4);
     });
-    ciBtns.forEach((b, i) => b.classList.toggle('on', i === currentIdx));
+    if (scrollTop + appTab.clientHeight >= appTab.scrollHeight - 2) currentIdx = secs.length - 1;
+    ciBtns.forEach((b, i) => {
+      const selected = i === currentIdx;
+      b.classList.toggle('on', selected);
+      if (selected) b.setAttribute('aria-current','location');
+      else b.removeAttribute('aria-current');
+    });
     const activeBtn = ciBtns[currentIdx];
     if (activeBtn && ciInd) {
-      ciInd.style.transform = `translateY(${activeBtn.offsetTop - 6}px)`;
+      ciInd.style.transform = `translateY(${activeBtn.offsetTop}px)`;
     }
   }
   appTab?.addEventListener('scroll', syncChapterIndex, { passive: true });
@@ -1439,7 +1375,7 @@
   });
   window.addEventListener('resize', () => {
     moveRosterUnderline(true);
-    for (const id of ['fpsSeg', 'ttsSeg', 'grooveSeg', 'uiThemeSeg', 'uiAccentSeg', 'uiMotionSeg', 'uiOpeningSeg', 'uiPlanetSeg']) {
+    for (const id of ['fpsSeg', 'ttsSeg', 'grooveSeg', 'uiThemeSeg', 'uiToneSeg', 'uiAccentSeg', 'uiMotionSeg', 'uiOpeningSeg', 'uiPlanetSeg']) {
       moveSegIndicator($(id), true);
     }
   });

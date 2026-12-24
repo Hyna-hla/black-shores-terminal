@@ -3,6 +3,7 @@ import kineticsCSS from './kinetics.css';
 
 const PREF_KEYS = {
   theme: 'omni-ui-theme',
+  tone: 'omni-ui-qinglan-tone',
   accent: 'omni-ui-accent',
   motion: 'omni-ui-motion',
   opening: 'omni-ui-opening',
@@ -11,7 +12,8 @@ const PREF_KEYS = {
 };
 
 const VALID = {
-  theme: ['ink', 'paper'],
+  theme: ['qinglan', 'paper'],
+  tone: ['low', 'soft', 'bright'],
   accent: ['tide', 'flare', 'bloom'],
   motion: ['full', 'reduced', 'off'],
   opening: ['launch', 'always', 'off'],
@@ -54,13 +56,18 @@ const shadowMirrors = new Set();
 function readPref(key, fallback) {
   try {
     const v = localStorage.getItem(PREF_KEYS[key]);
+    if (key === 'theme' && v === 'ink' && window.settingsAPI) {
+      localStorage.setItem(PREF_KEYS.theme, 'qinglan');
+      return 'qinglan';
+    }
     if (v && VALID[key].includes(v)) return v;
   } catch {}
   return fallback;
 }
 
 const state = {
-  theme: readPref('theme', 'ink'),
+  theme: readPref('theme', 'qinglan'),
+  tone: readPref('tone', 'soft'),
   accent: readPref('accent', 'tide'),
   motion: readPref('motion', sysReduced.matches ? 'reduced' : 'full'),
   opening: readPref('opening', 'launch'),
@@ -82,6 +89,7 @@ export const isReduced = () => effectiveMotion() !== 'full';
 function syncTarget(el) {
   if (!el) return;
   el.dataset.theme = state.theme;
+  el.dataset.tone = state.tone;
   el.dataset.accent = state.accent;
   el.dataset.motion = effectiveMotion();
   el.dataset.planet = state.planet;
@@ -128,14 +136,15 @@ export function setPref(key, value) {
 }
 
 export function resetUiPrefs() {
-  state.theme = 'ink';
+  state.theme = 'qinglan';
+  state.tone = 'soft';
   state.accent = 'tide';
   state.motion = sysReduced.matches ? 'reduced' : 'full';
   state.opening = 'launch';
   state.planet = 'high';
   state.hasExplicitMotion = false;
   try {
-    for (const k of ['theme', 'accent', 'motion', 'opening', 'planet']) {
+    for (const k of ['theme', 'tone', 'accent', 'motion', 'opening', 'planet']) {
       localStorage.removeItem(PREF_KEYS[k]);
     }
   } catch {}
@@ -313,7 +322,7 @@ export function glitch(el) {
 export function roll(el, next, dir = 1, lineH = 56) {
   if (!el) return;
   const nextStr = String(next);
-  const old = el.textContent;
+  const old = el.firstElementChild?.dataset.rollValue ?? el.textContent;
   if (old === nextStr || isReduced()) {
     el.textContent = nextStr;
     return;
@@ -321,6 +330,7 @@ export function roll(el, next, dir = 1, lineH = 56) {
   el.textContent = '';
   const rt = document.createElement('span');
   rt.className = 'rt';
+  rt.dataset.rollValue = nextStr;
   rt.style.display = 'flex';
   rt.style.flexDirection = 'column';
   const a = document.createElement('span');
@@ -336,10 +346,10 @@ export function roll(el, next, dir = 1, lineH = 56) {
     dir > 0
       ? [{ transform: 'translateY(0)' }, { transform: `translateY(${-lineH}px)` }]
       : [{ transform: `translateY(${-lineH}px)` }, { transform: 'translateY(0)' }],
-    { duration: 520, easing: E.snap, fill: 'forwards' },
+    { duration: 245, easing: E.out, fill: 'forwards' },
   );
   const done = () => {
-    if (el.isConnected) el.textContent = nextStr;
+    if (rt.parentNode === el) el.textContent = nextStr;
   };
   if (anim) anim.finished.then(done, done);
   else done();
@@ -439,12 +449,9 @@ export function createWireframeEngine(width, height) {
 
 // Desktop Runtime Singleton
 let installed = false;
-let fxLayer, retEl, retTxt, gateWrap, bandEl, bandNum, bandTxt, burstCanvas, toastStack;
-let retTarget = null;
-let retState = { x: 0, y: 0, w: 0, h: 0 };
-let retRaf = 0;
-let retLast = 0;
-let burstBusy = false;
+let fxLayer, toastStack;
+let keyboardInput = false;
+let entrance;
 
 const INTERACTIVE_SEL = '[data-r], button:not(:disabled), a[href], select:not(:disabled), input[type="range"]:not(:disabled), .switch';
 
@@ -464,63 +471,6 @@ function resolveTarget(ev) {
   return null;
 }
 
-function getTargetCode(el) {
-  if (!el) return '';
-  if (el.dataset?.code) return el.dataset.code;
-  if (el.dataset?.tab) return 'NAV · ' + el.dataset.tab.toUpperCase();
-  if (el.id) return el.id.replace(/([A-Z])/g, '-$1').toUpperCase().slice(0, 18);
-  const label = el.getAttribute('aria-label') || el.textContent?.trim() || '';
-  return label.slice(0, 14).toUpperCase();
-}
-
-function showReticleFor(el) {
-  if (!retEl) return;
-  if (el === retTarget) return;
-  retTarget = el;
-  if (!el || effectiveMotion() === 'off') {
-    retEl.style.opacity = '0';
-    return;
-  }
-  retTxt.textContent = getTargetCode(el);
-  if (retEl.style.opacity !== '1') {
-    const r = el.getBoundingClientRect();
-    retState = { x: r.left - 14, y: r.top - 14, w: r.width + 28, h: r.height + 28 };
-  }
-  retEl.style.opacity = '1';
-  if (!retRaf) {
-    retLast = performance.now();
-    retRaf = requestAnimationFrame(tickReticle);
-  }
-}
-
-function tickReticle(now) {
-  const dt = Math.min(0.05, Math.max(0.001, (now - retLast) / 1000));
-  retLast = now;
-  if (!retTarget || !retTarget.isConnected) {
-    retTarget = null;
-    if (retEl) retEl.style.opacity = '0';
-    retRaf = 0;
-    return;
-  }
-  const r = retTarget.getBoundingClientRect();
-  if (r.width <= 0 || r.height <= 0) {
-    retTarget = null;
-    if (retEl) retEl.style.opacity = '0';
-    retRaf = 0;
-    return;
-  }
-  const goal = { x: r.left - 5, y: r.top - 5, w: r.width + 10, h: r.height + 10 };
-  const k = isReduced() ? 1 : 1 - Math.exp(-dt * 22);
-  retState.x += (goal.x - retState.x) * k;
-  retState.y += (goal.y - retState.y) * k;
-  retState.w += (goal.w - retState.w) * k;
-  retState.h += (goal.h - retState.h) * k;
-  retEl.style.transform = `translate3d(${retState.x.toFixed(2)}px,${retState.y.toFixed(2)}px,0)`;
-  retEl.style.width = retState.w.toFixed(2) + 'px';
-  retEl.style.height = retState.h.toFixed(2) + 'px';
-  retRaf = requestAnimationFrame(tickReticle);
-}
-
 export function clickMark(x, y) {
   if (!fxLayer || isReduced()) return;
   const m = document.createElement('div');
@@ -528,25 +478,21 @@ export function clickMark(x, y) {
   m.style.left = Math.round(x) + 'px';
   m.style.top = Math.round(y) + 'px';
   const rg = document.createElement('i'); rg.className = 'rg';
-  const h = document.createElement('i'); h.className = 'h';
-  const v = document.createElement('i'); v.className = 'v';
-  const em = document.createElement('em');
-  em.textContent = `X ${pad(Math.round(x), 4)} · Y ${pad(Math.round(y), 4)}`;
-  m.append(rg, h, v, em);
+  m.append(rg);
   fxLayer.append(m);
-  A(rg, [{ transform: 'scale(.15)', opacity: 1 }, { transform: 'scale(1.9)', opacity: 0 }], { duration: 820, easing: E.expo, fill: 'forwards' });
-  A(h, [{ transform: 'scaleX(1.8)', opacity: 1 }, { transform: 'scaleX(.2)', opacity: 0 }], { duration: 600, easing: E.expo, fill: 'forwards' });
-  A(v, [{ transform: 'scaleY(1.8)', opacity: 1 }, { transform: 'scaleY(.2)', opacity: 0 }], { duration: 600, easing: E.expo, fill: 'forwards' });
-  A(em, [{ opacity: 1, transform: 'translateY(0)' }, { opacity: 0, transform: 'translateY(-6px)' }], { duration: 820, delay: 120, easing: E.out, fill: 'forwards' });
-  setTimeout(() => m.remove(), 980);
+  const ripple = A(rg, [{scale:'.7', opacity:.82}, {scale:'1.65', opacity:0}], {duration:260,easing:E.out});
+  ripple.finished.then(() => m.remove(), () => m.remove());
 }
 
 export function toast(message, isError = false) {
   if (!toastStack) return;
+  const previous = toastStack.lastElementChild;
+  if (previous?.querySelector('b')?.textContent === message && previous.classList.contains('err') === isError) return;
   const el = document.createElement('div');
   el.className = 'v37-toast' + (isError ? ' err' : '');
   const code = document.createElement('small');
-  code.textContent = (isError ? 'ERR · ' : 'OK · ') + pad(Math.floor(Math.random() * 9999), 4);
+  code.textContent = isError ? '!' : '✓';
+  code.setAttribute('aria-hidden','true');
   const txt = document.createElement('b');
   txt.textContent = String(message || '');
   const bar = document.createElement('i');
@@ -555,277 +501,41 @@ export function toast(message, isError = false) {
   while (toastStack.children.length > 4) toastStack.firstElementChild.remove();
   uiTick(isError ? 'warn' : 'ok');
 
-  if (effectiveMotion() === 'full') {
-    A(el, [{ clipPath: 'inset(0 0 0 100%)', transform: 'translateX(28px)' }, { clipPath: 'inset(0 0 0 0%)', transform: 'none' }], { duration: 460, easing: E.expo, fill: 'forwards' });
-  } else {
-    A(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 180, fill: 'forwards' });
-  }
-  A(bar, [{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { duration: 2500, easing: 'linear', fill: 'forwards' });
-
+  const duration = isError ? 4600 : 2500;
+  if (!isOff()) A(el, [{ opacity: 0, translate: '0 9px' }, { opacity: 1, translate: 'none' }],
+    {duration:220, easing:E.out});
+  if (!isReduced()) A(bar, [{scale:'1 1'}, {scale:'0 1'}], { duration, easing:'linear', fill:'forwards' });
   setTimeout(() => {
     if (!el.isConnected) return;
-    const out = effectiveMotion() === 'full'
-      ? A(el, [{ clipPath: 'inset(0 0 0 0%)' }, { clipPath: 'inset(0 100% 0 0)' }], { duration: 340, easing: E.swift, fill: 'forwards' })
-      : A(el, [{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: 'forwards' });
-    if (out) out.finished.then(() => el.remove(), () => el.remove());
-    else el.remove();
-  }, 2550);
+    if (isOff()) return el.remove();
+    A(el,[{opacity:1},{opacity:0, translate:'0 -5px'}],{duration:150,easing:E.out,fill:'forwards'})
+      .finished.then(() => el.remove(), () => el.remove());
+  },duration);
 }
 
-export function playGateBand(num, label, dir = 1, toEl = null, fromEl = null) {
-  const mode = effectiveMotion();
-  uiTick('gate');
-  if (mode !== 'full') {
-    if (toEl && mode === 'reduced') A(toEl, [{ opacity: 0 }, { opacity: 1 }], { duration: 220 });
-    return 0;
-  }
-  const D = 600;
-  const W = gateWrap?.clientWidth || (window.innerWidth - 208);
-  if (toEl) {
-    const clip = dir > 0
-      ? ['polygon(0% 0%,0% 0%,-14% 100%,-14% 100%)', 'polygon(0% 0%,114% 0%,100% 100%,-14% 100%)']
-      : ['polygon(114% 0%,114% 0%,100% 100%,100% 100%)', 'polygon(-14% 0%,114% 0%,100% 100%,-14% 100%)'];
-    A(toEl, [{ clipPath: clip[0] }, { clipPath: clip[1] }], { duration: D, easing: E.swift });
-  }
-  if (fromEl) {
-    A(fromEl, [{ opacity: 1, transform: 'none' }, { opacity: 0.35, transform: `translateX(${-dir * 4}%) scale(.975)` }], { duration: D, easing: E.swift });
-  }
-  if (bandEl) {
-    bandEl.getAnimations().forEach((a) => a.cancel());
-    bandNum.textContent = num;
-    bandTxt.textContent = `${num} / ${label}`;
-    bandEl.style.display = 'block';
-    const anim = A(
-      bandEl,
-      [
-        { transform: `translateX(${dir > 0 ? -160 : W + 30}px) skewX(-8deg) scaleX(.25)` },
-        { transform: `translateX(${dir > 0 ? W * 0.45 : W * 0.55}px) skewX(-8deg) scaleX(1)`, offset: 0.5 },
-        { transform: `translateX(${dir > 0 ? W + 40 : -170}px) skewX(-8deg) scaleX(.3)` },
-      ],
-      { duration: D, easing: E.swift, fill: 'forwards' },
-    );
-    const hide = () => {
-      bandEl.style.display = 'none';
-      bandEl.getAnimations().forEach((a) => a.cancel());
-    };
-    if (anim) anim.finished.then(hide, hide);
-    else setTimeout(hide, D + 20);
-  }
-  return D;
-}
-
-// Section 6.9 Radial Burst Transition (exclusively for entering Tidal Atlas)
-export function playBurst(onMidSwitch) {
-  if (isReduced() || !burstCanvas) {
-    onMidSwitch?.();
-    return;
-  }
-  if (burstBusy) {
-    onMidSwitch?.();
-    return;
-  }
-  burstBusy = true;
-  uiTick('gate');
-  const cv = burstCanvas;
-  const W = window.innerWidth;
-  const H = window.innerHeight;
-  const dpr = Math.min(1.5, window.devicePixelRatio || 1);
-  cv.width = Math.round(W * dpr);
-  cv.height = Math.round(H * dpr);
-  const c = cv.getContext('2d');
-  c.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-  const cs = getComputedStyle(document.documentElement);
-  const acc = cs.getPropertyValue('--acc').trim() || '#35e3c1';
-  const ink = cs.getPropertyValue('--ink').trim() || '#0b0d10';
-  const paper = cs.getPropertyValue('--paper').trim() || '#ecebe6';
-  const mute = cs.getPropertyValue('--mute').trim() || '#8b919a';
-
-  const x = W * 0.58;
-  const y = H * 0.5;
-  const R = Math.min(W, H) * 0.305;
-  const Dg = Math.hypot(W, H);
-  const tau = Math.PI * 2;
-  let switched = false;
-  const L = Dg / 9;
-  const tiles = [];
-  for (let a = -6; a <= 6; a++) {
-    for (let b = -6; b <= 6; b++) {
-      tiles.push([a, b, Math.hypot(a, b) * 0.035 + Math.random() * 0.1]);
-    }
-  }
-  const ringText = 'TIDAL ATLAS · 潮汐群岛 · FIELD 01 · ';
-  const t0 = performance.now();
-  const T = 1450;
-
-  function step(now) {
-    const t = clamp((now - t0) / T);
-    c.clearRect(0, 0, W, H);
-
-    // Ink flash
-    c.globalAlpha = clamp(t * 14);
-    c.fillStyle = ink;
-    c.fillRect(0, 0, W, H);
-    c.globalAlpha = 1;
-
-    if (t > 0.12 && !switched) {
-      switched = true;
-      onMidSwitch?.();
-    }
-
-    // Expanding paper radial field
-    const pf = ease3((t - 0.08) / 0.22);
-    if (pf > 0) {
-      c.fillStyle = paper;
-      c.beginPath();
-      c.arc(x, y, pf * Dg, 0, tau);
-      c.fill();
-    }
-
-    c.save();
-    c.translate(x, y);
-
-    // 8 ray bundles
-    for (let j = 0; j < 8; j++) {
-      const p = ease3((t - 0.28 - (j % 3) * 0.025) / 0.2);
-      if (!p) continue;
-      c.save();
-      c.rotate((j * tau) / 8 + 0.35);
-      for (const [col, w, o] of [[acc, 9, 0], [ink, 3, 14], [mute, 2, 22], [acc, 2, -12]]) {
-        c.fillStyle = col;
-        c.fillRect(R * 0.95, o - w / 2, p * Dg, w);
-      }
-      c.restore();
-    }
-
-    // 6 ripple rings
-    for (let k = 0; k < 6; k++) {
-      const p = ease3((t - 0.16 - k * 0.035) / 0.3);
-      if (!p) continue;
-      c.strokeStyle = k % 2 ? ink : acc;
-      c.lineWidth = k % 2 ? 1 : 2.5;
-      c.beginPath();
-      c.arc(0, 0, R * (0.62 + k * 0.17) * p, 0, tau);
-      c.stroke();
-    }
-
-    // 30 aperture blades spiraling in
-    for (let j = 0; j < 30; j++) {
-      const p = ease3((t - 0.13 - ((j * 7) % 11) * 0.008) / 0.17);
-      if (!p) continue;
-      c.save();
-      c.rotate((j * tau) / 30 + (1 - p) * 1.4);
-      c.fillStyle = j % 7 ? ink : mute;
-      c.beginPath();
-      const r = (j % 5 ? R * 0.92 : R * 0.8) * p;
-      c.moveTo(0, 0);
-      c.arc(0, 0, r, 0, tau / 30 + 0.004);
-      c.closePath();
-      c.fill();
-      c.restore();
-    }
-
-    // Center diamond + tide-wave emblem & rotating monospace ring
-    const g = ease3((t - 0.22) / 0.16);
-    if (g > 0.01) {
-      c.scale(g, g);
-      c.fillStyle = paper;
-      c.beginPath();
-      c.arc(0, 0, R * 0.4, 0, tau);
-      c.fill();
-      c.strokeStyle = ink;
-      c.lineWidth = 2;
-      c.beginPath();
-      c.moveTo(0, -R * 0.4);
-      c.lineTo(R * 0.4, 0);
-      c.lineTo(0, R * 0.4);
-      c.lineTo(-R * 0.4, 0);
-      c.closePath();
-      c.stroke();
-      c.strokeStyle = acc;
-      c.lineWidth = 7;
-      c.beginPath();
-      c.moveTo(-R * 0.3, R * 0.06);
-      c.quadraticCurveTo(-R * 0.15, -R * 0.12, 0, R * 0.06);
-      c.quadraticCurveTo(R * 0.15, R * 0.24, R * 0.3, R * 0.06);
-      c.stroke();
-      c.fillStyle = paper;
-      c.font = '700 11px "Cascadia Mono", Consolas, monospace';
-      c.textAlign = 'center';
-      const rr = R * 0.5;
-      for (let i = 0; i < ringText.length; i++) {
-        c.save();
-        c.rotate((i / ringText.length) * tau - t * 1.2);
-        c.fillText(ringText[i], 0, -rr);
-        c.restore();
-      }
-    }
-    c.restore();
-
-    // Diamond block dissolve revealing Tidal Atlas
-    if (t > 0.5) {
-      c.save();
-      c.globalCompositeOperation = 'destination-out';
-      c.translate(x, y);
-      c.rotate(Math.PI / 4);
-      for (let i = 0; i < tiles.length; i++) {
-        const [a, b, dl] = tiles[i];
-        const p = ease3((t - 0.5 - dl) / 0.2);
-        if (!p) continue;
-        c.save();
-        c.translate(a * L, b * L);
-        c.rotate((1 - p) * 0.8);
-        const s = (L + 2) * p;
-        c.fillRect(-s / 2, -s / 2, s, s);
-        c.restore();
-      }
-      c.restore();
-    }
-
-    if (t < 1) {
-      requestAnimationFrame(step);
-    } else {
-      cv.width = 1;
-      cv.height = 1;
-      burstBusy = false;
-    }
-  }
-  requestAnimationFrame(step);
-}
-
-// Staggered entrance animation helper for any page container
-export function enterPage(container, baseDelay = 0) {
+// One interruptible entrance, shared by the native tabs and the desktop Atlas.
+export function enterPage(container, dir = 1) {
   if (!container) return;
-  const items = [...container.querySelectorAll('[data-in]')];
-  items.forEach((el, i) => {
-    A(
-      el,
-      [
-        { opacity: 0, transform: 'translateY(18px)', filter: 'blur(6px)' },
-        { opacity: 1, transform: 'none', filter: 'blur(0)' },
-      ],
-      { duration: 740, delay: baseDelay + Math.min(i, 12) * 52, easing: E.expo },
-    );
-  });
-  container.querySelectorAll('[data-assemble]').forEach((el) => {
-    el.dataset.text ??= el.textContent;
-    assemble(el, el.dataset.text, baseDelay + 110);
-  });
-  container.querySelectorAll('[data-scramble]').forEach((el, i) => {
-    scramble(el, null, 680, baseDelay + 180 + i * 80);
-  });
+  entrance?.cancel();
+  const title = container.querySelector('h2.title[data-assemble], .atlas-key h2, .library-title h2, .seed-paper h2');
+  if (title && window.Lettering && !title.querySelector('.ql-title')) {
+    title.dataset.text ??= title.textContent;
+    window.Lettering.render(title, title.dataset.text, { tier:'title', size:title.matches('.title') ? 46 : 38, animate:false });
+  }
+  if (isOff() || keyboardInput || window.ShoreOpening?.isPlaying()) return;
+  uiTick('gate');
+  entrance = A(container, [{ opacity:.42, translate:'0 ' + (dir * 8) + 'px' }, { opacity:1, translate:'none' }],
+    {duration:isReduced() ? 120 : 230, easing:'cubic-bezier(.23,1,.32,1)'});
 }
 
 // Flying badge ("飞章") from source element to target element
-export function flyBadge(fromEl, toEl, label, onArrive) {
+export function flyBadge(fromEl, toEl, label) {
   if (!fxLayer || !fromEl || !toEl || isReduced()) {
-    onArrive?.();
     return;
   }
   const fr = fromEl.getBoundingClientRect();
   const tr = toEl.getBoundingClientRect();
   if (!fr.width || !tr.width) {
-    onArrive?.();
     return;
   }
   const badge = document.createElement('div');
@@ -842,12 +552,11 @@ export function flyBadge(fromEl, toEl, label, onArrive) {
       { transform: `translate(${(dx * 0.45).toFixed(1)}px,${(dy * 0.45 - 115).toFixed(1)}px) scale(1.28) rotate(-8deg)`, opacity: 1, offset: 0.5 },
       { transform: `translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px) scale(.45)`, opacity: 0.25 },
     ],
-    { duration: 680, easing: E.swift, fill: 'forwards' },
+    { duration: 275, easing: E.swift, fill: 'forwards' },
   );
   const done = () => {
     badge.remove();
-    A(toEl, [{ transform: 'scale(1.45)', filter: 'brightness(2)' }, { transform: 'none', filter: 'none' }], { duration: 560, easing: E.bounce });
-    onArrive?.();
+    A(toEl, [{scale:'1.08'}, {scale:'1'}], {duration:160,easing:E.out});
   };
   if (anim) anim.finished.then(done, done);
   else done();
@@ -938,16 +647,6 @@ export function bindLongPress(btn, onConfirm, durationMs = 1200) {
   }, true);
 }
 
-// Magnetic Primary CTA (P1 #9: 60px zone, max 6px pull)
-const magneticTargets = new Set();
-export function registerMagnetic(el) {
-  if (!el || magneticTargets.has(el)) return;
-  magneticTargets.add(el);
-  el.style.transition = el.style.transition
-    ? el.style.transition + ', translate .45s var(--snap)'
-    : 'translate .45s var(--snap)';
-}
-
 // Install global desktop kinetics layer (no-op on Android)
 export function installDesktopKinetics() {
   if (installed || !window.settingsAPI) return;
@@ -963,111 +662,33 @@ export function installDesktopKinetics() {
   fxLayer = document.createElement('div');
   fxLayer.id = 'v37-fx';
   fxLayer.setAttribute('aria-hidden', 'true');
-  retEl = document.createElement('div');
-  retEl.className = 'v37-ret';
-  retEl.innerHTML = '<span></span><span></span><span></span><span></span><em></em>';
-  retTxt = retEl.querySelector('em');
-  fxLayer.append(retEl);
-
-  gateWrap = document.createElement('div');
-  gateWrap.id = 'v37-gate-wrap';
-  gateWrap.setAttribute('aria-hidden', 'true');
-  bandEl = document.createElement('div');
-  bandEl.id = 'v37-band';
-  bandNum = document.createElement('i');
-  bandTxt = document.createElement('b');
-  bandEl.append(bandNum, bandTxt);
-  gateWrap.append(bandEl);
-
-  burstCanvas = document.createElement('canvas');
-  burstCanvas.id = 'v37-burst';
-  burstCanvas.width = 1;
-  burstCanvas.height = 1;
-  burstCanvas.setAttribute('aria-hidden', 'true');
-
   toastStack = document.createElement('div');
   toastStack.id = 'v37-toasts';
   toastStack.setAttribute('role', 'status');
   toastStack.setAttribute('aria-live', 'polite');
 
-  document.body.append(fxLayer, gateWrap, burstCanvas, toastStack);
+  document.body.append(fxLayer, toastStack);
 
-  // Global delegated press recoil (scale property, never overwrites transform)
-  let pressedEl = null;
-  function pressDown(el) {
-    if (!el || el.disabled || isOff() || el.closest?.('.slider, #islePlay, #combat')) return;
-    if (pressedEl && pressedEl !== el) pressUp();
-    pressedEl = el;
-    el.getAnimations().filter((a) => a.id === 'v37-press').forEach((a) => a.cancel());
-    const targetScale = el.matches('.sq, .sq-btn, #closeBtn, #immerse, .journey') ? '0.84' : '0.945';
-    const anim = A(el, [{ scale: '1' }, { scale: targetScale }], { duration: 110, easing: E.out, fill: 'forwards' });
-    if (anim) anim.id = 'v37-press';
+  // CSS retargets the pressed state from its current value, including on cancelled drags.
+  let pressed = null;
+  function release() {
+    pressed?.removeAttribute('data-press');
+    pressed = null;
+  }
+  window.addEventListener('keydown', () => { keyboardInput = true; }, true);
+  document.addEventListener('pointerdown', e => {
+    keyboardInput = false;
+    release();
+    if (e.button !== 0 || isOff()) return;
+    const target = resolveTarget(e);
+    if (!target?.matches('button, .switch') || target.closest('#v37-opening, #islePlay, #combat, #tab-trial')) return;
+    if (!isReduced()) {
+      pressed = target;
+      pressed.setAttribute('data-press','');
+    }
     uiTick('click');
-  }
-  function pressUp() {
-    const el = pressedEl;
-    if (!el) return;
-    pressedEl = null;
-    el.getAnimations().filter((a) => a.id === 'v37-press').forEach((a) => a.cancel());
-    if (!isOff() && el.isConnected) {
-      const fromScale = el.matches('.sq, .sq-btn, #closeBtn, #immerse, .journey') ? '0.84' : '0.945';
-      A(el, [{ scale: fromScale }, { scale: '1' }], { duration: 500, easing: E.bounce });
-    }
-  }
-
-  document.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0) return;
-    const t = resolveTarget(e);
-    if (t && t.matches('button, #cove, .switch')) pressDown(t);
-    // Avoid click marks inside minigames
-    const inGame = e.composedPath?.().some((n) => n instanceof Element && (n.id === 'islePlay' || n.id === 'combat'));
-    if (!inGame) clickMark(e.clientX, e.clientY);
   }, true);
-
-  for (const ev of ['pointerup', 'pointercancel', 'blur']) {
-    window.addEventListener(ev, pressUp, { passive: true });
-  }
-
-  // Hover + Keyboard Focus Reticle (works across document + ShadowDOM!)
-  document.addEventListener('pointermove', (e) => {
-    const t = resolveTarget(e);
-    showReticleFor(t);
-    // Magnetic CTAs
-    if (!isReduced() && magneticTargets.size) {
-      for (const btn of magneticTargets) {
-        if (!btn.isConnected || btn.offsetWidth === 0) {
-          if (!btn.isConnected) magneticTargets.delete(btn);
-          continue;
-        }
-        const r = btn.getBoundingClientRect();
-        const cx = r.left + r.width / 2;
-        const cy = r.top + r.height / 2;
-        const dx = e.clientX - cx;
-        const dy = e.clientY - cy;
-        const nearX = Math.max(0, Math.abs(dx) - r.width / 2);
-        const nearY = Math.max(0, Math.abs(dy) - r.height / 2);
-        const dist = Math.hypot(nearX, nearY);
-        if (dist < 60) {
-          const pull = (1 - dist / 60);
-          const ox = clamp((dx / (r.width / 2 + 60)) * 6 * pull, -6, 6);
-          const oy = clamp((dy / (r.height / 2 + 60)) * 6 * pull, -6, 6);
-          btn.style.translate = `${ox.toFixed(2)}px ${oy.toFixed(2)}px`;
-        } else if (btn.style.translate) {
-          btn.style.translate = '';
-        }
-      }
-    }
-  }, { passive: true });
-
-  document.addEventListener('pointerleave', () => showReticleFor(null));
-  window.addEventListener('blur', () => showReticleFor(null));
-  document.addEventListener('focusin', (e) => {
-    const t = resolveTarget(e);
-    if (t && t.matches(':focus-visible')) showReticleFor(t);
-  }, true);
-  document.addEventListener('focusout', () => {
-    if (retTarget && !retTarget.matches(':hover')) showReticleFor(null);
-  }, true);
+  for (const ev of ['pointerup', 'pointercancel', 'blur']) window.addEventListener(ev, release, true);
 }
 
 // Export global namespace for settings.js / companion.js
@@ -1092,12 +713,9 @@ window.ShoreKinetics = {
   roll,
   toast,
   clickMark,
-  playGateBand,
-  playBurst,
   enterPage,
   flyBadge,
   bindLongPress,
-  registerMagnetic,
   createWireframeEngine,
   uiTick,
 };

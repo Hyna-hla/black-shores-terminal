@@ -173,41 +173,18 @@ canvas{display:block;width:100%;height:auto}
 @media(max-width:760px) and (min-height:501px){:host([data-view="4"]) #layout{margin-top:0}:host([data-view="4"]) #talkStream{height:clamp(135px,calc(100dvh - 430px - var(--safe-top,0px)),630px)}}
 @media(prefers-reduced-motion:reduce){#talkStream{scroll-behavior:auto}}
 
-/* Desktop v3.7 Cold-Precision Theme Override (strictly scoped to :host([desktop])) */
+/* Desktop journal uses the control center's surfaces and accents. */
 :host([desktop]){
-  --bg:#0b0d10;--bg2:#111419;--bg3:#191d23;--fg:#ecebe6;--mute:#8b919a;
-  --line:rgba(236,235,230,.12);--line2:rgba(236,235,230,.30);
-  --acc:#35e3c1;--accT:#35e3c1;--accInk:#03130f;--acc2:rgba(53,227,193,.13);
-  --danger:#ff6b4a;--cn:"Microsoft YaHei UI","Microsoft YaHei","PingFang SC",sans-serif;
-  --lat:"Bahnschrift","DIN Alternate","Arial Narrow",sans-serif;
-  --mono:"Cascadia Mono",Consolas,"Courier New",monospace;
+  --bg:var(--book-bg);--bg2:var(--book-card);--bg3:var(--book-pressed);--fg:var(--paper);
+  --mute:inherit;--line:inherit;--line2:inherit;--acc:inherit;--accT:inherit;
+  --accInk:inherit;--acc2:inherit;--danger:inherit;--cn:inherit;--lat:inherit;--mono:inherit;
   --ink:var(--fg);--deep:var(--bg);--base:var(--bg2);--wash:var(--bg2);
   --press:var(--bg3);--lit:var(--acc2);
   --soft:var(--mute);--gold:var(--accT);--aqua:var(--accT);
   --accent:var(--acc);--red:var(--danger);
   --serif:var(--cn);
-  color-scheme:dark;color:var(--fg);background:var(--bg);
+  color-scheme:light;color:var(--fg);background:var(--bg);
   font-family:var(--cn);
-}
-:host([desktop][data-accent="flare"]){
-  --acc:#ff5d3b;--accT:#ff7254;--accInk:#1c0602;--acc2:rgba(255,93,59,.14);
-}
-:host([desktop][data-accent="bloom"]){
-  --acc:#c5a3ff;--accT:#c5a3ff;--accInk:#150a26;--acc2:rgba(197,163,255,.15);
-}
-:host([desktop][data-theme="paper"]){
-  --bg:#e6e5e0;--bg2:#eeede8;--bg3:#dad9d3;--fg:#111317;--mute:#4d535c;
-  --line:rgba(17,19,23,.13);--line2:rgba(17,19,23,.32);--danger:#c63012;
-  color-scheme:light;
-}
-:host([desktop][data-theme="paper"][data-accent="tide"]){
-  --acc:#35e3c1;--accT:#006c59;--accInk:#03130f;--acc2:rgba(0,108,89,.11);
-}
-:host([desktop][data-theme="paper"][data-accent="flare"]){
-  --acc:#ff5d3b;--accT:#c12e10;--accInk:#1c0602;--acc2:rgba(193,46,16,.11);
-}
-:host([desktop][data-theme="paper"][data-accent="bloom"]){
-  --acc:#c5a3ff;--accT:#6735c7;--accInk:#150a26;--acc2:rgba(103,53,199,.12);
 }
 :host([desktop]) .wrap{background:var(--bg)}
 :host([desktop]) .wrap:before{opacity:0}
@@ -231,14 +208,17 @@ canvas{display:block;width:100%;height:auto}
 :host([desktop]) .ring:before,:host([desktop]) .ring:after{background:var(--acc)}
 :host([desktop]) .byline{text-shadow:none}
 :host([desktop]) #rank{color:var(--accT);font:700 11px var(--mono);letter-spacing:.16em}
-:host([desktop]) h1{font:700 44px/1.1 var(--cn);transform:skewX(-9deg);color:var(--fg)}
+:host([desktop]) h1{font:700 44px/1.1 var(--cn);color:var(--fg)}
 :host([desktop]) #greet{color:var(--mute)}
+:host([desktop]) #who svg{display:block;max-width:100%;height:auto;overflow:visible;margin:auto}
+:host([desktop]) .orbit #face{filter:drop-shadow(0 12px 14px #174a8233)}
+:host([desktop]) #numbers b{font-family:var(--num);font-stretch:75%;font-variant-numeric:tabular-nums}
 :host([desktop]) #numbers{border-top:1px solid var(--line)}
 :host([desktop]) #numbers span{color:var(--mute);font:10px var(--mono);letter-spacing:.14em}
 :host([desktop]) #numbers span+span{border-left:1px solid var(--line)}
 :host([desktop]) #numbers b{font:300 34px/1 var(--lat);color:var(--fg)}
 :host([desktop]) .kicker{font:10px var(--mono);letter-spacing:.24em;color:var(--accT)}
-:host([desktop]) h2{font:700 34px/1.15 var(--cn);transform:skewX(-7deg);transform-origin:left bottom;color:var(--fg)}
+:host([desktop]) h2{font:700 34px/1.15 var(--cn);transform-origin:left bottom;color:var(--fg)}
 :host([desktop]) button{border-radius:0}
 :host([desktop]) .choices button,:host([desktop]) .ghost,:host([desktop]) .trips button,:host([desktop]) .stamp,:host([desktop]) .timeOptions label,:host([desktop]) .note,:host([desktop]) .field,:host([desktop]) .nick input,:host([desktop]) #composer,:host([desktop]) .prompts button,:host([desktop]) .prompt{
   border-radius:0;background:var(--bg2);border:1px solid var(--line2);color:var(--fg);
@@ -267,3 +247,9 @@ canvas{display:block;width:100%;height:auto}
 :host([desktop]) #message:not(:empty){
   border-radius:0;background:var(--fg);color:var(--bg);border:0;border-left:4px solid var(--acc);font:600 12.5px var(--cn);
 }
+
+:host([desktop][data-theme="qinglan"]) .wrap{background:var(--mist-sky)}
+:host([desktop][data-theme="qinglan"]) aside{background:var(--glass);border:0;border-radius:18px;box-shadow:var(--glass-shadow)}
+:host([desktop][data-theme="qinglan"]) aside:after,
+:host([desktop]) .ring{display:none}
+:host([desktop][data-theme="qinglan"]) :is(.choices button,.ghost,.trips button,.stamp,.timeOptions label,.note,.field,.nick input,#composer,.prompts button,.prompt,.primary,#exit){clip-path:none;border-radius:12px}

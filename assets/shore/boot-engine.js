@@ -1,13 +1,17 @@
 // Black Shores Terminal — Programmatic Canvas 2D Boot Animation Engine (v2 Cinematic)
 // Source: BlackShoresBoot_v2 (10.8s, 2560x1130, 100% deterministic, zero external assets/fonts)
 // Lazy-initialized on playback and cleanly disposed on completion/skip to retain zero idle RAM.
+import { createDawn } from './dawn.js';
 export const BOOT_WIDTH = 2560;
 export const BOOT_HEIGHT = 1130;
 export const BOOT_DURATION = 10.8;
 
 export function createBootEngine(screenCanvas, options = {}) {
+const dawn = options.dawn;
+if (!dawn) {
   screenCanvas.width = BOOT_WIDTH;
   screenCanvas.height = BOOT_HEIGHT;
+}
 const out = screenCanvas.getContext('2d', { alpha: false });
 const allocatedLayers = [];
 const tau = Math.PI * 2;
@@ -55,8 +59,9 @@ function bloom(c, x, y, r, rgb, alpha = 1) {
 // =====================================================================
 // PART 1: PROCEDURAL ARCHITECTURE, RED SPIDER-LILY SEA & ATMOSPHERE
 // =====================================================================
-const sky = layer(1280, 565), rock = layer(), house = layer(), meadow = layer();
-const lines = layer(), glow = layer(640, 283), paths = [];
+const rock = layer(), house = layer(), paths = [];
+const sky = dawn ? null : layer(1280, 565);
+const meadow = dawn ? null : layer(), lines = dawn ? null : layer(), glow = dawn ? null : layer(640, 283);
 const noiseGrid = Float32Array.from({ length: 65536 }, () => rand() - 0.5);
 function noise(x, y) {
   const a = Math.floor(x), b = Math.floor(y);
@@ -70,6 +75,7 @@ function fb(x, y) {
   return noise(x, y) + 0.5 * noise(2 * x, 2 * y) + 0.23 * noise(x * 4, y * 4) + 0.12 * noise(x * 8, y * 8) + 0.06 * noise(x * 16, y * 16);
 }
 function texture(c, k) {
+  if (dawn) return;
   const im = c.getImageData(0, 0, W, H), d = im.data;
   for (let y = 270; y < 980; y++) {
     for (let x = 0; x < 1890; x++) {
@@ -82,6 +88,8 @@ function texture(c, k) {
   c.putImageData(im, 0, 0);
 }
 
+// The light opening borrows the same architecture without allocating the classic sky and ash simulation.
+if (!dawn) {
 // Moody twilight sky + crimson horizon bloom
 const skyColors = [[3, 24, 42], [24, 52, 82], [62, 62, 94], [136, 38, 62], [182, 22, 42], [92, 26, 50], [28, 12, 28]];
 const skyIm = sky.createImageData(1280, 565);
@@ -99,6 +107,7 @@ for (let y = 0; y < 565; y++) {
 }
 sky.putImageData(skyIm, 0, 0);
 bloom(sky, 570, 292, 420, '255,70,88', 0.28);
+}
 
 // Wireframe path registry with tangent vector & structural tier (0=lantern, 1=primary, 2=secondary)
 function wire(x, y, u, v, w = 1, k = 0.85, t) {
@@ -320,6 +329,7 @@ for (let i = 0; i < 200; i++) {
 for (let i = 0; i < 3; i++) { const a = 784 + i * 74, b = 662 - i * 9; duct(a, b, a + 27, b + 22, 5); duct(a + 27, b + 22, a + 45, b + 74, 4); panel(a + 12, b + 11, 18, 22); }
 house.fillStyle = 'rgba(139,128,160,.57)'; house.font = 'bold 14px monospace'; house.fillText('07', 1438, 543);
 texture(house, 11);
+if (dawn) return createDawn({ out, rock, house, paths, layer, rand, fb, dispose, tone: options.tone });
 
 // Red spider-lily meadow + volumetric scarlet tide mist
 function horizon(x) { return 891 - 83 * Math.exp(-((x - 632) ** 2) / 52000) - 42 * Math.exp(-((x - 1596) ** 2) / 100000) + 27 * fb(x / 270, 1); }

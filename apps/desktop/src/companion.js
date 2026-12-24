@@ -1,7 +1,7 @@
 'use strict';
 
 // Desktop Companion Home — v3.7 architectural layout, character-switch choreography,
-// block-decode Resonance Archive sheet, live telemetry, diagonal split lens & standby mode.
+// Resonance Archive sheet, live telemetry, diagonal split lens & standby mode.
 window.createCompanion = function ({ api, update, openPage, showToast, getPortrait, runAction }) {
   const $ = (id) => document.getElementById(id);
   const K = window.ShoreKinetics;
@@ -36,43 +36,34 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     anime: 'CROSSOVER',
     custom: 'CUSTOM PACK',
   };
-  const ISLAND_NAMES = ['听潮屿 · Echo', '云帆岬 · Sail', '星簇礁 · Prism'];
-  function islandNameFor(id) {
-    let h = 0;
-    for (let i = 0; i < (id || '').length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
-    return ISLAND_NAMES[h % 3];
-  }
+  const { islandFor } = window.OmniAtlas;
 
   let snapshot, active, displayed, chosen, listKey, lineTimer, turn = 0, dir = 1;
   let press, clickTimer, holdTimer, lineCounter = 1;
   let standbyTimer = 0;
-  let sheetWireDispose = null;
+  let sheetWireDispose = null, sheetFocus, closing, lastSelected;
 
   const atlasUp = () => document.documentElement.classList.contains('atlas-visible');
   const isHome = () =>
     !document.documentElement.classList.contains('journal-open') &&
     homeTab.classList.contains('active') &&
     !atlasUp() &&
-    !document.hidden;
+    !document.documentElement.hasAttribute('data-window-hidden') && !document.hidden;
 
   const status = $('shoreLine');
   pet.maxFps = 30;
   pet.unbindTracking();
 
-  // Create corner-bracket selector inside #quickCast
-  const castSel = document.createElement('div');
-  castSel.id = 'castSel';
-  castSel.setAttribute('aria-hidden', 'true');
-  for (let i = 0; i < 4; i++) castSel.append(document.createElement('span'));
-  strip.append(castSel);
   window.OmniMotion?.wheelScroll?.(strip, true);
 
-  function moveCastSel() {
+  function centerCast() {
     if (!active) return;
     const btn = strip.querySelector('button[aria-pressed="true"]');
     if (!btn) return;
-    castSel.style.transform = `translateX(${btn.offsetLeft - 4}px)`;
-    btn.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: isReduced() ? 'auto' : 'smooth' });
+    strip.scrollTo({
+      left: btn.offsetLeft + (btn.offsetWidth - strip.clientWidth) / 2,
+      behavior: isReduced() ? 'instant' : 'smooth',
+    });
   }
 
   function renderBondRows() {
@@ -96,10 +87,16 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     if (timeEl) timeEl.textContent = mins > 0 ? pad(mins, 4) + ' M' : pad(days, 4) + ' D';
   }
 
+  function setLine(text) {
+    status.textContent = text;
+    status.title = text;
+    status.getAnimations().filter(a => a.id === 'reply').forEach(a => a.cancel());
+    if (!isReduced()) K.A(status,[{opacity:.45,translate:'0 3px'},{opacity:1,translate:'none'}],
+      {duration:160,easing:K.E.out,id:'reply'});
+  }
   function say(text) {
     clearTimeout(lineTimer);
-    if (K) K.scramble(status, text, 540);
-    else status.textContent = text;
+    setLine(text);
     lineCounter = (lineCounter % 6) + 1;
     const ln = $('lineNo');
     if (ln) ln.textContent = `LINE · ${pad(lineCounter)} / 06`;
@@ -109,8 +106,7 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     stage.classList.add('saying');
     lineTimer = setTimeout(() => {
       const baseLine = book.link.value?.greet || active?.greet || '';
-      if (K) K.scramble(status, baseLine, 560);
-      else status.textContent = baseLine;
+      setLine(baseLine);
       stage.classList.remove('saying');
     }, 2800);
   }
@@ -160,8 +156,7 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     greet: (line, id) => {
       renderBondRows();
       if (active?.id === id && !stage.classList.contains('saying')) {
-        if (K) K.scramble(status, line, 560);
-        else status.textContent = line;
+        if (status.textContent !== line) setLine(line);
       }
     },
   });
@@ -176,48 +171,46 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
   }
 
   // Register magnetic primary CTA
-  K?.registerMagnetic?.($('showFile'));
 
-  // Block-decode Resonance Archive Quick Sheet (5.4 / 9.9)
+  // Keep the active character and keyboard focus stable while inspecting its archive.
   const sheetWrap = $('v37-sheet-wrap');
   const sheetBox = $('v37-sheet');
-  const sheetTiles = $('shTiles');
-  if (sheetTiles && !sheetTiles.childElementCount) {
-    for (let i = 0; i < 176; i++) sheetTiles.append(document.createElement('i'));
-  }
   function openQuickSheet() {
-    if (!active || !sheetWrap) return;
+    if (!active || !sheetWrap || (sheetWrap.classList.contains('open') && !closing)) return;
+    if (closing) {
+      closing.cancel();
+      closing = null;
+    }
+    sheetFocus = document.activeElement;
+    const owner = active.id;
+    sheetWrap.getAnimations().forEach(a => a.cancel());
+    sheetBox.getAnimations().forEach(a => a.cancel());
+    $('shImg').removeAttribute('src');
     const chars = snapshot?.characters || [];
     const idx = Math.max(0, chars.findIndex((c) => c.id === active.id));
     const numStr = pad(idx + 1);
     $('shNo').textContent = numStr;
     $('shEn').textContent = (active.nameEn || active.id).toUpperCase();
-    $('shName').textContent = active.name;
+    window.Lettering.render($('shName'), active.name, { tier: 'name', size: 38, animate: !isReduced() });
     $('shGreet').textContent = active.greet || '';
     $('shOrigin').textContent = active.gameName || '黑海岸';
-    $('shIsland').textContent = islandNameFor(active.id);
+    const island = islandFor(active.id);
+    $('shIsland').textContent = island.name + ' · ' + island.latin;
     $('shCode').textContent = 'BS-R' + numStr;
     getPortrait(active).then((src) => {
-      if (src) $('shImg').src = src;
+      if (src && active?.id === owner && sheetWrap.classList.contains('open') && !document.hidden) $('shImg').src = src;
     });
 
     sheetWrap.classList.add('open');
+    sheetWrap.inert = false;
+    shell.inert = true;
+    $('shClose').focus({preventScroll:true});
     if (K && !K.isReduced()) {
-      K.A(sheetWrap, [{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: K.E.out });
-      K.A(sheetBox, [{ clipPath: 'inset(50% 0 50% 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 400, easing: K.E.swift });
-      [...sheetTiles.children].forEach((t, i) => {
-        const x = i % 16;
-        const y = (i / 16) | 0;
-        t.style.opacity = '1';
-        t.style.background = Math.random() < 0.08 ? 'var(--acc)' : 'var(--ink3)';
-        K.A(t, [{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(.4)' }], {
-          duration: 240,
-          delay: 260 + x * 30 + Math.random() * 140 + y * 6,
-          easing: K.E.out,
-          fill: 'forwards',
-        });
-      });
-      K.scramble($('shName'), active.name, 560, 340);
+      K.A(sheetWrap, [{opacity:0},{opacity:1}], {duration:160,easing:K.E.out});
+      K.A(sheetBox, [{translate:'0 14px',scale:'.97'},{translate:'none',scale:'1'}], {duration:245,easing:K.E.expo});
+      K.A(sheetBox.querySelector('.v37-sheet-paper'),
+        [{translate:'-12px 0',rotate:'-2deg'},{translate:'none',rotate:'0deg'}],
+        {duration:265, delay:35, easing:K.E.out});
 
       // Wireframe border draw around paper portrait card (reusing 7.1 engine)
       const cv = $('shWire');
@@ -247,28 +240,34 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
         };
         requestAnimationFrame(tick);
       }
-    } else {
-      [...sheetTiles.children].forEach((t) => { t.style.opacity = '0'; });
     }
   }
   function closeQuickSheet() {
-    if (!sheetWrap?.classList.contains('open')) return false;
+    if (!sheetWrap?.classList.contains('open') || closing) return false;
     sheetWireDispose?.();
     sheetWireDispose = null;
-    if (K && !K.isReduced()) {
-      const a = K.A(sheetBox, [{ clipPath: 'inset(0 0 0 0)' }, { clipPath: 'inset(50% 0 50% 0)' }], { duration: 280, easing: K.E.swift, fill: 'forwards' });
-      K.A(sheetWrap, [{ opacity: 1 }, { opacity: 0 }], { duration: 280, delay: 60, fill: 'forwards' });
-      const done = () => {
-        sheetWrap.classList.remove('open');
-        sheetWrap.getAnimations().forEach((x) => x.cancel());
-        sheetBox.getAnimations().forEach((x) => x.cancel());
-      };
-      if (a) a.finished.then(done, done); else done();
-    } else {
+    shell.inert = false;
+    sheetWrap.inert = true;
+    sheetFocus?.focus({preventScroll:true});
+    if (isReduced()) {
       sheetWrap.classList.remove('open');
+    } else {
+      K.A(sheetBox,[{scale:'1'},{scale:'.98'}],{duration:135, easing:K.E.out});
+      const exit = closing = K.A(sheetWrap,[{opacity:1},{opacity:0}],{duration:135, easing:K.E.out});
+      exit.finished.then(() => {
+        if (closing !== exit) return;
+        closing = null;
+        sheetWrap.classList.remove('open');
+      }, () => {});
     }
     return true;
   }
+  sheetWrap.addEventListener('keydown', e => {
+    if (e.key !== 'Tab') return;
+    e.preventDefault();
+    const next = document.activeElement === $('shOpen3D') ? $('shClose') : $('shOpen3D');
+    next.focus({preventScroll:true});
+  });
   $('shClose')?.addEventListener('click', closeQuickSheet);
   sheetWrap?.addEventListener('click', (e) => { if (e.target === sheetWrap) closeQuickSheet(); });
   $('shOpen3D')?.addEventListener('click', () => {
@@ -276,40 +275,51 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     openPage('model');
   });
 
-  // Render full scrollable character strip (all 26 characters) with corner-bracket selector
+  // Render the full scrollable character strip, including imported packs.
   function gallery() {
     const chars = snapshot.characters || [];
-    const key = JSON.stringify([active.id, chars.map((c) => [c.id, c.packVersion, c.name])]);
-    if (key === listKey) return;
-    listKey = key;
-    const index = chars.findIndex((c) => c.id === active.id);
+    const key = JSON.stringify(chars.map(c => [c.id, c.packVersion, c.name]));
+    const rebuild = listKey !== key;
+    if (!rebuild && lastSelected === active.id) return;
     const focused = strip.contains(document.activeElement);
-    // Keep castSel, rebuild buttons cleanly
-    for (const child of [...strip.children]) {
-      if (child !== castSel) child.remove();
-    }
-    chars.forEach((c, i) => {
-      const btn = document.createElement('button');
-      const num = document.createElement('i');
-      const img = new Image();
-      const selected = c.id === active.id;
-      num.textContent = pad(i + 1);
-      btn.type = 'button';
-      btn.dataset.r = '';
-      btn.dataset.code = `${pad(i + 1)} · ${(c.nameEn || c.id).toUpperCase()}`;
-      btn.setAttribute('aria-pressed', String(selected));
-      btn.title = selected ? c.name + ' · 查看档案' : '设为主宠 · ' + c.name;
-      btn.setAttribute('aria-label', btn.title);
-      btn.onclick = () => (selected ? openQuickSheet() : choose(c.id, i < index ? -1 : 1));
-      img.alt = c.name;
-      getPortrait(c).then((src) => {
-        if (src && img.isConnected) img.src = src;
+    if (rebuild) {
+      listKey = key;
+      const fragment = document.createDocumentFragment();
+      chars.forEach((c, i) => {
+        const btn = document.createElement('button');
+        const num = document.createElement('i');
+        const face = document.createElement('span');
+        const img = new Image();
+        num.textContent = pad(i + 1);
+        btn.type = 'button';
+        btn.dataset.id = c.id;
+        btn.onclick = () => {
+          if (active.id === c.id) openQuickSheet();
+          else choose(c.id, i < snapshot.characters.findIndex(n => n.id === active.id) ? -1 : 1);
+        };
+        img.alt = c.name;
+        getPortrait(c).then(src => {
+          if (src && img.isConnected && !document.hidden) img.src = src;
+        });
+        face.className = 'face';
+        face.append(img);
+        btn.append(num,face);
+        fragment.append(btn);
       });
-      btn.append(num, img);
-      strip.append(btn);
-      if (focused && selected) btn.focus({ preventScroll: true });
-    });
-    requestAnimationFrame(moveCastSel);
+      strip.replaceChildren(fragment);
+    }
+    for (const [i,btn] of [...strip.children].entries()) {
+      const c = chars[i];
+      const on = c.id === active.id;
+      if (!rebuild && !on && c.id !== lastSelected) continue;
+      btn.setAttribute('aria-pressed', String(on));
+      btn.tabIndex = on ? 0 : -1;
+      btn.title = on ? c.name + ' · 查看档案' : '设为主宠 · ' + c.name;
+      btn.setAttribute('aria-label',btn.title);
+      if (focused && on) btn.focus({ preventScroll: true });
+    }
+    lastSelected = active.id;
+    requestAnimationFrame(centerCast);
   }
 
   function updateRailMainPet(c) {
@@ -318,7 +328,7 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     if (nameEl) nameEl.textContent = c.name;
     if (faceEl) {
       getPortrait(c).then((src) => {
-        if (src) faceEl.src = src;
+        if (src && !document.hidden && snapshot.current.character === c.id && faceEl.src !== src) faceEl.src = src;
       });
     }
   }
@@ -329,17 +339,19 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     const isVisible = isHome();
     shell.classList.toggle('obscured', !isVisible);
     pet.setSuspended(!isVisible);
-    if (current && snapshot?.characters?.length) {
+    if (!document.hidden && current && snapshot?.characters?.length) {
       const curChar = snapshot.characters.find((i) => i.id === current.character);
       if (curChar) updateRailMainPet(curChar);
     }
     if (!isVisible || !current) {
+      if (document.hidden && strip.querySelector('img:not([src])')) listKey = null;
       ++turn;
       clearPress();
       return;
     }
     const c = snapshot.characters.find((i) => i.id === current.character);
     if (!c) return;
+    const changed = active?.id !== c.id || active?.packVersion !== c.packVersion;
     active = c;
     const idx = snapshot.characters.indexOf(c);
     const numStr = pad(idx + 1);
@@ -354,7 +366,7 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
 
     const key = c.id + ':' + c.packVersion;
     const revision = ++turn;
-    if (displayed === key) return;
+    if (!changed && displayed === key) return;
 
     const firstMount = !displayed;
     clearPress();
@@ -362,44 +374,33 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     stage.classList.remove('saying');
 
     const gameStr = `${GAME_EN[c.gameId] || (c.gameId || 'RESONATOR').toUpperCase()} / ${c.gameName || '黑海岸'}`;
+    $('petRoman').classList.toggle('compact', (c.nameEn || '').length > 13);
+    $('petRoman').title = c.nameEn || '';
+    $('petOrigin').classList.toggle('compact', gameStr.length > 24);
+    $('petOrigin').title = gameStr;
+    $('petOrigin').textContent = gameStr;
+    setLine(c.greet || '');
+    const nm = $('partnerName');
+    nm.title = c.name;
+    window.Lettering.render(nm, c.name, { tier: 'name', size: 74, animate: !isReduced() && !window.ShoreOpening?.isPlaying() });
     if (K && !firstMount) {
       K.roll($('bigNum'), numStr, dir, 54);
       const g = $('ghostNum');
       if (g) {
-        K.A(g, [{ opacity: 0.55 }, { opacity: 0, filter: 'blur(10px)' }], { duration: 150, fill: 'forwards' });
-        setTimeout(() => {
-          g.getAnimations().forEach((a) => a.cancel());
-          g.textContent = numStr;
-          K.A(g, [{ opacity: 0, letterSpacing: '.1em', filter: 'blur(12px)' }, { opacity: 0.55, letterSpacing: '-.06em', filter: 'blur(0)' }], { duration: 680, easing: K.E.expo });
-        }, isReduced() ? 0 : 150);
+        g.textContent = numStr;
+        g.getAnimations().forEach(a => a.cancel());
+        if (!isReduced()) K.A(g,[{opacity:0,translate:(dir*8)+'px 0'},{opacity:.55,translate:'none'}],
+          {duration:240,easing:K.E.out});
       }
-      K.scramble($('petOrigin'), gameStr, 520);
-      const nm = $('partnerName');
-      nm.title = c.name;
-      nm.classList.toggle('compactName', c.name.length > 4);
-      K.A(nm, [{ opacity: 1, filter: 'blur(0)' }, { opacity: 0, filter: 'blur(8px)', transform: `translateX(${-dir * 30}px)` }], { duration: 160, easing: K.E.out, fill: 'forwards' });
-      setTimeout(() => {
-        nm.getAnimations().forEach((a) => a.cancel());
-        K.assemble(nm, c.name, 0);
-      }, isReduced() ? 0 : 160);
-      K.scramble(status, c.greet || '', 620, 120);
     } else {
       $('bigNum').textContent = numStr;
       const g = $('ghostNum');
       if (g) g.textContent = numStr;
-      $('petOrigin').textContent = gameStr;
-      const nm = $('partnerName');
-      nm.title = c.name;
-      nm.classList.toggle('compactName', c.name.length > 4);
-      if (K) K.assemble(nm, c.name, 80);
-      else nm.textContent = c.name;
-      if (K) K.scramble(status, c.greet || '', 640, 200);
-      else status.textContent = c.greet || '';
     }
 
     const rowOrigin = $('rowOrigin');
     const rowCode = $('rowCode');
-    if (rowOrigin) rowOrigin.textContent = islandNameFor(c.id).split(' · ')[0];
+    if (rowOrigin) rowOrigin.textContent = islandFor(c.id).name;
     if (rowCode) rowCode.textContent = 'BS-R' + numStr;
     const petbox = $('petbox');
     if (petbox) petbox.dataset.code = 'PET · ' + (c.nameEn || c.id).toUpperCase();
@@ -460,6 +461,7 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     if (press && Math.hypot(press.x - e.clientX, press.y - e.clientY) > 10) {
       clearTimeout(holdTimer);
       press.moved = true;
+      stage.classList.remove('holding');
     }
   };
   petHit.onpointerleave = () => pet.rest?.();
@@ -471,6 +473,7 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     stage.classList.add('holding');
     holdTimer = setTimeout(() => {
       if (press) {
+        stage.classList.remove('holding');
         press.long = true;
         coast.act('cuddle');
       }
@@ -682,7 +685,7 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     expand(false);
     syncImMusic();
     window.dispatchEvent(new CustomEvent('v37-immersive', { detail: { on } }));
-    setTimeout(moveCastSel, 680);
+    setTimeout(centerCast, 680);
     if (on) {
       bumpImmersiveHud();
       stage.focus({ preventScroll: true });
@@ -693,12 +696,13 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
   $('showFile').onclick = () => openQuickSheet();
   $('focusPet').onclick = () => book.open(1);
 
-  // Ambient title glitch every 9s (< 0.12 Hz, disabled in reduced/off motion)
-  setInterval(() => {
-    if (isHome() && K && !K.isReduced() && !sheetWrap?.classList.contains('open')) {
-      K.glitch($('partnerName'));
+  window.addEventListener('v37-prefs', () => {
+    if (!active) return;
+    pet.setBreathing(snapshot.current.ambientIdle !== false && !isReduced(), active.id);
+    if (isReduced()) {
+      window.Lettering.render($('partnerName'), active.name, { tier: 'name', size: 74, animate: false });
     }
-  }, 9000);
+  });
 
   // Scene switcher (preserved cleanly in topbar)
   const places = $('scenery');
@@ -707,6 +711,10 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
   function expand(on) {
     places.hidden = !on;
     spot.setAttribute('aria-expanded', String(on));
+    if (on && !isReduced()) {
+      places.getAnimations().forEach(a => a.cancel());
+      K.A(places,[{opacity:0,scale:'.96',translate:'0 -5px'},{opacity:1,scale:'1',translate:'none'}],{duration:175,easing:K.E.out});
+    }
   }
   function scene(i, animate = true) {
     if (!scenes[i]) i = 0;
@@ -729,16 +737,38 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     };
     places.append(b);
   });
-  spot.onclick = () => expand(places.hidden);
+  spot.onclick = (e) => {
+    expand(places.hidden);
+    if (!places.hidden && !e.detail) places.querySelector('[aria-pressed=true]')?.focus();
+  };
+  places.addEventListener('keydown',e => {
+    const delta = {ArrowLeft:-1,ArrowRight:1,ArrowUp:-2,ArrowDown:2}[e.key];
+    if (!delta) return;
+    e.preventDefault();
+    const i = [...places.children].indexOf(document.activeElement);
+    places.children[(i+delta+places.children.length)%places.children.length].focus();
+  });
+  $('landscape').addEventListener('focusout',e => {
+    if (!e.currentTarget.contains(e.relatedTarget)) expand(false);
+  });
   scene(Number(localStorage.getItem('shore-scene')), false);
   document.addEventListener('pointerdown', (e) => {
     if (!e.target.closest('#landscape')) expand(false);
   });
 
   window.addEventListener('keydown', (e) => {
+    if (document.querySelector('#v37-cmd-wrap.open')) return;
     if (e.key === 'Escape' && closeQuickSheet()) {
       e.preventDefault();
       e.stopImmediatePropagation();
+      return;
+    }
+    if (sheetWrap.classList.contains('open') && !closing) return;
+    if (e.key === 'Escape' && !places.hidden) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      expand(false);
+      spot.focus();
       return;
     }
     if (!isHome() || document.querySelector('dialog[open]')) return;
@@ -749,15 +779,14 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
       immerse.focus();
       return;
     }
-    if (e.key === 'Escape' && !places.hidden) {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      expand(false);
-      spot.focus();
-      return;
-    }
     if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.repeat || !places.hidden) return;
     if (e.target?.matches?.('input,textarea,select')) return;
+    if (strip.contains(e.target) && (e.key === 'Home' || e.key === 'End')) {
+      e.preventDefault();
+      const dir = e.key === 'Home' ? -1 : 1;
+      choose(snapshot.characters.at(dir === -1 ? 0 : -1).id,dir);
+      return;
+    }
     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
       e.preventDefault();
       step(e.key === 'ArrowLeft' ? -1 : 1);
@@ -768,7 +797,12 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     clearSplit();
     render();
   });
-  window.addEventListener('resize', () => requestAnimationFrame(moveCastSel));
+  new ResizeObserver(centerCast).observe(strip);
+  api.onVisibility(visible => {
+    document.documentElement.toggleAttribute('data-window-hidden', !visible);
+    render();
+    window.ShorePlanet?.syncRunning();
+  });
   document.addEventListener('visibilitychange', () => render());
 
   return { render, player: coast.player, book, step, choose, openQuickSheet, closeQuickSheet, quiet };

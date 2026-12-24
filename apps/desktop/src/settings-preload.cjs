@@ -15,6 +15,7 @@ contextBridge.exposeInMainWorld('settingsAPI', {
   setTouchSound: bytes => ipcRenderer.invoke('settings:touch-audio', bytes),
   previewSound: (custom, cue = 'cuddle') => ipcRenderer.invoke('pet:load-sfx', custom ? 'custom' : cue),
   saveSection: () => ipcRenderer.invoke('settings:save-section'),
+  onVisibility: cb => ipcRenderer.on('settings:visibility', (_ev, visible) => cb(visible)),
   onPage: cb => ipcRenderer.on('settings:page', (_ev, tab) => cb(tab)),
   update: (patch) => ipcRenderer.invoke('settings:update', patch),
   action: (name, payload) => ipcRenderer.invoke('settings:action', name, payload),

@@ -3,28 +3,28 @@
    Minigames (#islePlay internals, #tab-trial battle/kit internals) keep their own visual identity. */
 
 :host([desktop]) {
-  /* Explicit v3.7 token mirror so legacy :host { --ink/#12283c; --paper } never shadows root tokens */
-  --ink: #0b0d10;
-  --ink2: #111419;
-  --ink3: #191d23;
-  --paper: #ecebe6;
-  --mute: #8b919a;
-  --dim: #737984;
-  --line: rgba(236, 235, 230, .12);
-  --line2: rgba(236, 235, 230, .30);
-  --danger: #ff6b4a;
-  --danger2: rgba(255, 93, 59, .16);
-  --ok: #35e3c1;
-  --acc: #35e3c1;
-  --accT: #35e3c1;
-  --accInk: #03130f;
-  --acc2: rgba(53, 227, 193, .13);
-  --accRGB: 53, 227, 193;
-  --cn: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", sans-serif;
-  --lat: "Bahnschrift", "DIN Alternate", "Arial Narrow", sans-serif;
-  --mono: "Cascadia Mono", Consolas, "Courier New", monospace;
+  /* Clear Atlas-specific defaults and inherit live desktop theme preferences. */
+  --ink: inherit;
+  --ink2: inherit;
+  --ink3: inherit;
+  --paper: inherit;
+  --mute: inherit;
+  --dim: inherit;
+  --line: inherit;
+  --line2: inherit;
+  --danger: inherit;
+  --danger2: inherit;
+  --ok: inherit;
+  --acc: inherit;
+  --accT: inherit;
+  --accInk: inherit;
+  --acc2: inherit;
+  --accRGB: inherit;
+  --cn: inherit;
+  --lat: inherit;
+  --mono: inherit;
   --c: 8px;
-  color-scheme: dark;
+  color-scheme: light;
 
   position: fixed !important;
   left: var(--railw, 208px) !important;
@@ -40,55 +40,6 @@
   font-family: var(--cn) !important;
   padding: 0 !important;
   transition: left .65s var(--expo);
-}
-:host([desktop][data-accent="flare"]) {
-  --acc: #ff5d3b;
-  --accT: #ff7254;
-  --accInk: #1c0602;
-  --acc2: rgba(255, 93, 59, .14);
-  --accRGB: 255, 93, 59;
-}
-:host([desktop][data-accent="bloom"]) {
-  --acc: #c5a3ff;
-  --accT: #c5a3ff;
-  --accInk: #150a26;
-  --acc2: rgba(197, 163, 255, .15);
-  --accRGB: 197, 163, 255;
-}
-:host([desktop][data-theme="paper"]) {
-  --ink: #e6e5e0;
-  --ink2: #eeede8;
-  --ink3: #dad9d3;
-  --paper: #111317;
-  --mute: #4d535c;
-  --dim: #5e646e;
-  --line: rgba(17, 19, 23, .13);
-  --line2: rgba(17, 19, 23, .32);
-  --danger: #c63012;
-  --danger2: rgba(198, 48, 18, .14);
-  --ok: #006f5c;
-  color-scheme: light;
-}
-:host([desktop][data-theme="paper"][data-accent="tide"]) {
-  --acc: #35e3c1;
-  --accT: #006c59;
-  --accInk: #03130f;
-  --acc2: rgba(0, 108, 89, .11);
-  --accRGB: 0, 140, 114;
-}
-:host([desktop][data-theme="paper"][data-accent="flare"]) {
-  --acc: #ff5d3b;
-  --accT: #c12e10;
-  --accInk: #1c0602;
-  --acc2: rgba(193, 46, 16, .11);
-  --accRGB: 214, 60, 28;
-}
-:host([desktop][data-theme="paper"][data-accent="bloom"]) {
-  --acc: #c5a3ff;
-  --accT: #6735c7;
-  --accInk: #150a26;
-  --acc2: rgba(103, 53, 199, .12);
-  --accRGB: 103, 53, 199;
 }
 :host([desktop]) .app {
   grid-template-rows: 1fr !important;
@@ -171,7 +122,7 @@
   font: 700 clamp(34px, 4.2cqw, 48px) / 1.05 var(--cn) !important;
   letter-spacing: .02em !important;
   color: var(--paper) !important;
-  transform: skewX(-9deg);
+  transform: none;
   transform-origin: left bottom;
   margin: 12px 0 6px !important;
 }
@@ -207,7 +158,7 @@
   min-width: 28px;
 }
 :host([desktop]) #islandList button span {
-  font: italic 14px var(--lat) !important;
+  font: 14px var(--lat) !important;
   letter-spacing: .06em;
   opacity: .72;
 }
@@ -216,12 +167,12 @@
   background: var(--acc2) !important;
 }
 :host([desktop]) #islandList button[aria-pressed="true"] {
-  background: var(--paper) !important;
-  color: var(--ink) !important;
+  background: var(--acc2) !important;
+  color: var(--accT) !important;
   padding-left: 14px !important;
 }
 :host([desktop]) #islandList button[aria-pressed="true"] small {
-  color: var(--ink) !important;
+  color: var(--accT) !important;
   background: none !important;
 }
 :host([desktop]) #zoomHall {
@@ -317,9 +268,9 @@
 :host([desktop]) #chartTools button:hover,
 :host([desktop]) #chartTools #profile:hover,
 :host([desktop]) #saveScan:hover {
-  background: var(--paper) !important;
-  color: var(--ink) !important;
-  border-color: var(--paper) !important;
+  background: var(--acc2) !important;
+  color: var(--accT) !important;
+  border-color: var(--acc) !important;
 }
 :host([desktop]) #chartTools [data-arcade]:hover,
 :host([desktop]) #chartTools button[aria-pressed="true"],
@@ -378,7 +329,7 @@
 :host([desktop]) #sampleFill { fill: var(--acc2) !important; }
 :host([desktop]) #sampleTrace { stroke: var(--acc) !important; }
 :host([desktop]) #sea, :host([desktop]) #pins {
-  inset: 2% 0 5% 30% !important;
+  inset: 2% 0 5% max(33%, 285px) !important;
 }
 
 /* ============================================================
@@ -397,7 +348,7 @@
 :host([desktop]) .library-title h2 {
   font: 700 40px / 1.05 var(--cn) !important;
   letter-spacing: .02em !important;
-  transform: skewX(-9deg);
+  transform: none;
   transform-origin: left bottom;
   color: var(--paper) !important;
 }
@@ -481,7 +432,7 @@
   border-radius: 0 !important;
   background: var(--ink2) !important;
   border: 1.5px solid var(--acc) !important;
-  box-shadow: 0 .6em 1.2em rgba(0, 0, 0, .55) !important;
+  box-shadow: 0 .6em 1.2em rgba(30, 68, 125, .18) !important;
 }
 :host([desktop]) .tapeArt {
   border-radius: 0 !important;
@@ -504,7 +455,7 @@
   border-radius: 2px !important;
   background: var(--ink2) !important;
   border-color: var(--line2) !important;
-  box-shadow: 0 1em 2em rgba(0, 0, 0, .5) !important;
+  box-shadow: 0 1em 2em rgba(30, 68, 125, .18) !important;
 }
 :host([desktop]) .deckTop b,
 :host([desktop]) .deckReadout { color: var(--accT) !important; text-shadow: none !important; }
@@ -547,8 +498,8 @@
   color: var(--paper) !important;
 }
 :host([desktop]) .book-controls button:hover {
-  background: var(--paper) !important;
-  color: var(--ink) !important;
+  background: var(--acc2) !important;
+  color: var(--accT) !important;
 }
 /* 取出卡带 (secondary), 查看档案 (primary), 打个招呼/设为主宠 (square/solid) */
 :host([desktop]) #tab-shelf #ejectVolume {
@@ -588,8 +539,8 @@
   letter-spacing: .1em;
 }
 :host([desktop]) #tab-shelf #useVolume:hover {
-  background: var(--paper) !important;
-  color: var(--ink) !important;
+  background: var(--acc2) !important;
+  color: var(--accT) !important;
 }
 
 /* ============================================================
@@ -608,7 +559,7 @@
 }
 :host([desktop]) .seed-paper h2 {
   font: 700 38px / 1.08 var(--cn) !important;
-  transform: skewX(-9deg);
+  transform: none;
   transform-origin: left bottom;
   color: var(--paper) !important;
   margin: 10px 0 18px !important;
@@ -690,8 +641,8 @@
   color: var(--accInk) !important;
 }
 :host([desktop]) #gardenSites b:not(:empty) {
-  background: var(--paper) !important;
-  color: var(--ink) !important;
+  background: var(--acc2) !important;
+  color: var(--accT) !important;
   border-radius: 0 !important;
   font: 700 10px var(--mono) !important;
 }
@@ -873,7 +824,7 @@
 }
 :host([desktop]) #modelName {
   font: 700 44px / 1.05 var(--cn) !important;
-  transform: skewX(-9deg);
+  transform: none;
   transform-origin: left bottom;
   color: var(--paper) !important;
 }
@@ -963,10 +914,30 @@
   clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px) !important;
 }
 :host([desktop]) #tab-archive .guide {
+  /* Keep the tape transport's .guide positioning out of this button. */
+  position: static;
+  width: auto;
+  white-space: nowrap;
+  background: var(--glass, var(--ink2));
+  box-shadow: none;
+  min-width: 100px;
   border-radius: 0 !important;
   border: 1px solid var(--line2) !important;
   color: var(--paper) !important;
 }
+:host([desktop]) #tab-archive .guide::before { content: none; }
+:host([desktop]) #tab-archive .sticker {
+  color: var(--inkBlue);
+  border-color: var(--line2);
+  box-shadow: 3px 3px 0 var(--acc2);
+}
+:host([desktop]) #tab-archive :is(#folioTotal,#folioNow,.sticker b) {
+  font-family: var(--num);
+  font-stretch: 75%;
+  font-variant-numeric: tabular-nums;
+}
+:host([desktop]) #tab-archive .plate { color: var(--accT); }
+:host([desktop]) #tab-archive .plate .disc { fill: var(--ink3); }
 :host([desktop]) #tab-archive .guide[aria-pressed="true"] {
   background: var(--acc) !important;
   color: var(--accInk) !important;
@@ -1001,4 +972,145 @@
   clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
   font: 700 12.5px var(--cn) !important;
   letter-spacing: .1em;
+}
+
+/* The games and battle canvas retain their own surfaces. */
+:host([desktop][data-theme="qinglan"]) {
+  --sky: var(--mist-sky);
+}
+:host([desktop][data-theme="qinglan"]) :is(#tab-map, #tab-map.sliced, #tab-shelf.active, #tab-garden.active, #terrace, #tab-model.active, #tab-archive.active, #poster) {
+  background: var(--sky) !important;
+}
+:host([desktop][data-theme="qinglan"]) :is(#tab-map, #tab-shelf)::before { opacity: .18 !important; }
+:host([desktop][data-theme="qinglan"]) :is(.seed-paper, .file-notes) {
+  background: var(--glass) !important;
+  box-shadow: var(--glass-shadow) !important;
+}
+:host([desktop]) :is(.atlas-key, .seed-paper, .library-title) h2 .ql-title {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  overflow: visible;
+}
+:host([desktop]) :is(.atlas-id b, #fileIndex, #deckHint, .library-rule, #modelCode) {
+  font-family: var(--num) !important;
+  font-stretch: 75%;
+  font-variant-numeric: tabular-nums;
+}
+
+:host([desktop]) :is(#modelName, #displayName, #bookName) .ql-name {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  overflow: visible;
+}
+:host([desktop]) #tab-archive .file-line span {
+  color: var(--accT);
+  background: var(--acc2);
+}
+:host([desktop]) #tab-archive .file-line span::before { background: var(--acc); }
+:host([desktop]) #tab-archive #latinName {
+  font-size: clamp(13px, 2cqw, 24px);
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+:host([desktop]) #tab-archive .trace svg { stroke: var(--acc); }
+:host([desktop]) #tab-archive .file-line b { color: var(--mute); }
+:host([desktop]) #findRole::placeholder { color: var(--mute); opacity: 1; }
+:host([desktop][data-theme="qinglan"]) :is(#tab-map, #tab-garden, #tab-shelf, #tab-model, #tab-archive)
+  :is(#visit, #chartTools button, #chartTools #profile, #teamLine button, #islandList button, #pins button,
+      #seeds button, #gardenBatch button, #feedCrop, #gardenSites, #gridMode, .shelf-tools label, .shelf-foot button,
+      #ejectVolume, #readVolume, #useVolume, #openArt, #modelApply, #modelReset, #modelToMap,
+      #modelThumbnails button, .signal, .guide, .roster button) {
+  border-radius: 10px !important;
+  clip-path: none !important;
+}
+:host([desktop][data-theme="qinglan"]) #gardenSites { overflow: hidden; }
+:host([desktop][data-theme="qinglan"]) #beds button {
+  border: none !important;
+  border-radius: 16px !important;
+  box-shadow: var(--glass-shadow) !important;
+  background: var(--glass) !important;
+  overflow: hidden;
+}
+:host([desktop][data-theme="qinglan"]) #beds button:hover {
+  box-shadow: inset 0 0 0 1px var(--acc),0 16px 28px -18px #17499352 !important;
+}
+:host([desktop][data-theme="qinglan"]) #beds button span {
+  border-color: var(--line) !important;
+}
+:host([desktop][data-theme="qinglan"]) #islandList button[aria-pressed="true"] {
+  box-shadow: inset 3px 0 var(--acc);
+}
+:host([desktop][data-theme="qinglan"]) #bookcase:not(.covers) .volume::before {
+  background: radial-gradient(ellipse,#21569b61,transparent 69%);
+}
+:host([desktop][data-theme="qinglan"]) #bookcase .volume:not([aria-pressed="true"]) .caseFace {
+  filter: saturate(.9) brightness(.97);
+}
+:host([desktop][data-theme="qinglan"]) #bookcase .porthole img {
+  filter: drop-shadow(.15em .32em .38em #3055874d);
+}
+:host([desktop][data-theme="qinglan"]) #bookcase .jacket { border-radius: .62em !important; }
+:host([desktop][data-theme="qinglan"]) .record { background: transparent !important; }
+:host([desktop][data-theme="qinglan"]) .model-desk { background: var(--glass) !important; }
+:host([desktop][data-theme="qinglan"]) .file-notes { padding: 8px 14px; border-radius: 12px; }
+:host([desktop][data-theme="qinglan"]) :is(.seed-paper, .atlas-key) .atlas-id b { border-radius: 5px !important; }
+:host([desktop]) :is(#islandList small, #bookPosition, #bookLocation, #modelCode, #teamSize, .caseSide span, #beds b, #seeds b) {
+  font-family: var(--num) !important;
+  font-stretch: 75%;
+  font-variant-numeric: tabular-nums;
+}
+
+:host([desktop][data-theme="qinglan"]) :is(#tab-map,#tab-shelf,#tab-garden,#tab-model,#tab-archive) {
+  :is(button,input,select):focus-visible { outline:2px solid var(--accT) !important;outline-offset:3px }
+  button[data-press] { scale:.97;transition:scale .1s var(--expo) !important }
+  :is(#teamLine,#modelThumbnails,#roster,#bookcase) { scrollbar-width:thin;scrollbar-color:rgba(var(--accRGB),.37) transparent }
+  #islandList button,#seeds button { transition:background .16s,color .16s,box-shadow .16s !important }
+  #islandList button[aria-pressed=true],#seeds button[aria-pressed=true] {
+    background:linear-gradient(90deg,rgba(var(--accRGB),.13),rgba(var(--accRGB),.035)) !important;
+    box-shadow:inset 3px 0 var(--acc) !important;
+  }
+  :is(#teamLine,#modelThumbnails) button { box-shadow:inset 0 0 0 1px #ffffffae,0 4px 10px #1649780d }
+  :is(#teamLine,#modelThumbnails) button:hover { background:var(--ink2) !important;box-shadow:inset 0 0 0 1px var(--acc),0 4px 12px #16497821 }
+  .shelf-foot .guide { letter-spacing:.05em !important }
+}
+
+/* The host loses the rail width. Keep every control in view down to a 900px window. */
+:host([desktop]) {
+  #tab-shelf .volume-info { flex:1;min-width:0 }
+  #tab-shelf .book-controls { flex:0 0 auto }
+  #tab-shelf #bookLocation { white-space:nowrap;text-overflow:ellipsis;overflow:hidden }
+  #tab-shelf .library-title small { display:none }
+  #tab-shelf #findRole::placeholder { color:var(--mute) !important;opacity:1 !important }
+  #tab-shelf .shelf-foot :is(button,output),#tab-model .record-actions button,#gardenBatch button { white-space:nowrap }
+  #tab-model .record-line h3 { min-width:0 }
+  #tab-model .record-line h3 svg { max-width:100% }
+  #tab-model .record-line #modelToMap { flex:none }
+  #tab-archive .roster button { min-width:110px }
+  #tab-archive .roster button img { width:55%;height:92%;top:4%;right:-3% }
+  #tab-archive .roster button span { font-size:12px;max-width:74%;border-radius:0 5px 5px 0 }
+}
+@media(max-width:1080px) {
+  :host([desktop]) {
+    #tab-shelf.active { padding:22px 24px 18px !important }
+    #tab-shelf .shelf-foot { gap:8px }
+    #tab-shelf .shelf-tools { gap:8px }
+    #tab-shelf .book-controls { gap:6px }
+    #tab-shelf #bookPosition { font-size:18px !important;letter-spacing:.03em }
+    #tab-shelf #bookLocation { font-size:10.5px !important;letter-spacing:0 }
+    #tab-shelf :is(#ejectVolume,#readVolume,#useVolume) {
+      padding:0 9px !important;letter-spacing:.03em !important;min-width:0 !important;
+      width:auto !important;gap:5px !important;font-size:12.5px !important;height:39px !important;
+    }
+    #tab-shelf .shelf-foot button .symbol { width:16px;height:16px }
+    .app #tab-model .record-actions :is(#openArt,#modelApply),.app #tab-garden #gardenBatch button {
+      gap:5px !important;letter-spacing:.03em !important;padding:0 7px !important;font-size:12.5px !important;
+    }
+    #tab-model .record-actions button .symbol,#tab-garden #gardenBatch .symbol { width:16px;height:16px }
+    .app #tab-garden #gardenBatch button b { padding:0 3px 0 5px }
+    #tab-archive .guide,#tab-archive .signal { padding-inline:12px !important }
+  }
 }

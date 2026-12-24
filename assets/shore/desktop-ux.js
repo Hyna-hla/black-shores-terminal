@@ -2,8 +2,7 @@
 // 1. Ctrl+K Terminal Command Palette (fuzzy search pages, settings, 26 chars, actions & '>' commands)
 // 2. Right-click / blank-area long-press Radial Quick Wheel (7 nav slices)
 // 3. Hold '?' Keyboard Shortcut Badge Overlay
-// 4. Shared-Element View Transition helper (Roster card -> Home pet stage)
-import { A, E, clamp, pad, isReduced, isOff, scramble, setPref, getPrefs, toast, uiTick } from './kinetics.js';
+import { A, E, clamp, pad, isReduced, setPref, getPrefs, toast, uiTick } from './kinetics.js';
 
 const NAV_PAGES = [
   { id: 'home', num: '00', name: '陪伴', en: 'COMPANION', keys: 'home 陪伴 主页 桌宠 companion' },
@@ -16,8 +15,8 @@ const NAV_PAGES = [
 ];
 
 const CLI_MAP = {
-  theme: { key: 'theme', vals: ['ink', 'paper'], labels: { ink: '暗墨主题', paper: '浅纸主题' } },
-  accent: { key: 'accent', vals: ['tide', 'flare', 'bloom'], labels: { tide: '潮青强调色', flare: '炽橙强调色', bloom: '堇紫强调色' } },
+  theme: { key: 'theme', vals: ['qinglan', 'paper'], labels: { qinglan: '晴岚', paper: '浅色纸面' } },
+  accent: { key: 'accent', vals: ['tide', 'flare', 'bloom'], labels: { tide: '潮汐强调色', flare: '炽橙强调色', bloom: '堇紫强调色' } },
   motion: { key: 'motion', vals: ['full', 'reduced', 'off'], labels: { full: '完整动效', reduced: '减弱动效', off: '关闭动效' } },
   opening: { key: 'opening', vals: ['launch', 'always', 'off'], labels: { launch: '每次启动播放开场', always: '每次打开播放开场', off: '关闭开场' } },
   planet: { key: 'planet', vals: ['high', 'standard', 'off'], labels: { high: '星核粒子 · 高档', standard: '星核粒子 · 标准', off: '星核粒子 · 关闭' } },
@@ -63,7 +62,12 @@ export function installDesktopUX() {
   const cmdInput = document.createElement('input');
   cmdInput.className = 'v37-cmd-input';
   cmdInput.type = 'text';
-  cmdInput.placeholder = '搜索页面、设置项、角色，或输入 > theme paper / > replay …';
+  cmdInput.placeholder = '搜索页面、设置或角色，输入 > 查看指令';
+  cmdInput.setAttribute('role','combobox');
+  cmdInput.setAttribute('aria-label','搜索页面、设置或角色');
+  cmdInput.setAttribute('aria-autocomplete','list');
+  cmdInput.setAttribute('aria-controls','command-results');
+  cmdInput.setAttribute('aria-expanded','false');
   cmdInput.autocomplete = 'off';
   cmdInput.spellcheck = false;
   const cmdCursor = document.createElement('span');
@@ -73,14 +77,15 @@ export function installDesktopUX() {
 
   const cmdList = document.createElement('div');
   cmdList.className = 'v37-cmd-list';
+  cmdList.id = 'command-results';
   cmdList.setAttribute('role', 'listbox');
 
   const cmdFoot = document.createElement('div');
   cmdFoot.className = 'v37-cmd-foot';
   const footL = document.createElement('span');
-  footL.textContent = '↑↓ · ENTER 执行 · ESC 关闭';
+  footL.textContent = '↑ ↓ 选择     Enter 执行     Esc 关闭';
   const footR = document.createElement('span');
-  footR.textContent = '> theme | accent | motion | replay';
+  footR.textContent = 'Ctrl K';
   cmdFoot.append(footL, footR);
 
   cmdBox.append(cmdHead, cmdList, cmdFoot);
@@ -172,7 +177,7 @@ export function installDesktopUX() {
         search: 'replay 开场 开机 重播 opening boot 线框 彼岸花 字标 终端塔',
         run: () => {
           ctrl()?.openPage?.('home');
-          setTimeout(() => window.ShoreOpening?.replay?.(), 80);
+          window.ShoreOpening?.replay?.();
         },
       },
       {
@@ -187,19 +192,20 @@ export function installDesktopUX() {
       },
       {
         kind: 'THEME',
-        title: '切换明暗主题（暗墨 ↔ 浅纸）',
+        title: '切换主题（晴岚 ↔ 浅色纸面）',
         meta: '> THEME',
-        search: 'theme 主题 暗墨 浅纸 ink paper light dark',
+        search: 'theme 主题 晴岚 浅色纸面 qinglan paper',
         run: () => {
-          const next = getPrefs().theme === 'ink' ? 'paper' : 'ink';
+          const next = getPrefs().theme === 'qinglan' ? 'paper' : 'qinglan';
           setPref('theme', next);
-          toast(next === 'paper' ? '已切换至浅纸主题' : '已切换至暗墨主题');
+          toast(next === 'paper' ? '已切换至浅色纸面' : '已切换至晴岚');
         },
       },
     );
 
     // Every [data-setting] row in Appearance
     document.querySelectorAll('#tab-appearance [data-setting]').forEach((row) => {
+      if (row.hidden) return;
       const kw = row.dataset.setting || '';
       const label = row.querySelector('.k b, .tg-copy b')?.textContent?.trim() || kw.split(' ')[0];
       const sub = row.querySelector('.k small, .tg-copy small')?.textContent?.trim() || 'SETTING';
@@ -241,7 +247,7 @@ export function installDesktopUX() {
         meta: 'OPENING',
         run: () => {
           ctrl()?.openPage?.('home');
-          setTimeout(() => window.ShoreOpening?.replay?.(), 80);
+          window.ShoreOpening?.replay?.();
         },
       });
     }
@@ -273,7 +279,7 @@ export function installDesktopUX() {
     return out;
   }
 
-  function renderCmdList(animateFirst = false) {
+  function renderCmdList() {
     const q = cmdInput.value.trim();
     if (q.startsWith('>')) {
       cmdResults = buildCliMatches(q).slice(0, 12);
@@ -292,13 +298,16 @@ export function installDesktopUX() {
     }
     cmdActive = clamp(cmdActive, 0, Math.max(0, cmdResults.length - 1));
     cmdList.textContent = '';
+    cmdList.scrollTop = 0;
+    cmdInput.removeAttribute('aria-activedescendant');
+    footR.textContent = cmdResults.length + ' 项';
 
     if (!cmdResults.length) {
       const empty = document.createElement('div');
       empty.className = 'v37-cmd-item';
-      const k = document.createElement('span'); k.className = 'k'; k.textContent = 'NONE';
+      const k = document.createElement('span'); k.className = 'k'; k.textContent = '无结果';
       const b = document.createElement('b'); b.textContent = '没有匹配的页面、设置项或指令';
-      const s = document.createElement('small'); s.textContent = 'TRY > THEME';
+      const s = document.createElement('small'); s.textContent = '试试 > theme';
       empty.append(k, b, s);
       cmdList.append(empty);
       return;
@@ -313,33 +322,37 @@ export function installDesktopUX() {
 
       const k = document.createElement('span');
       k.className = 'k';
-      k.textContent = item.kind;
+      k.textContent = ({PAGE:'页面',THEME:'主题',ACTION:'操作',ACT:'操作',SETTING:'设置',CHAR:'角色',CLI:'指令'})[item.kind] || item.kind;
+      row.id = 'command-' + idx;
+      row.tabIndex = -1;
+      if (idx === cmdActive) cmdInput.setAttribute('aria-activedescendant',row.id);
+      row.addEventListener('mousedown', e => e.preventDefault());
       const b = document.createElement('b');
       b.textContent = item.title;
       const s = document.createElement('small');
       s.textContent = item.meta;
 
       row.append(k, b, s);
-      row.addEventListener('mouseenter', () => {
+      row.addEventListener('pointermove', () => {
         if (cmdActive !== idx) {
           cmdActive = idx;
-          syncCmdSelection();
+          syncCmdSelection(false);
         }
       });
       row.addEventListener('click', () => executeCmd(idx));
       cmdList.append(row);
 
-      if (animateFirst && !isReduced() && idx < 6) {
-        scramble(b, item.title, 260, idx * 24);
-      }
     });
   }
 
-  function syncCmdSelection() {
+  function syncCmdSelection(scroll = true) {
     [...cmdList.children].forEach((row, idx) => {
       row.classList.toggle('on', idx === cmdActive);
       row.setAttribute('aria-selected', String(idx === cmdActive));
-      if (idx === cmdActive) row.scrollIntoView({ block: 'nearest' });
+      if (idx === cmdActive) {
+        cmdInput.setAttribute('aria-activedescendant',row.id);
+        if (scroll) row.scrollIntoView({ block:'nearest' });
+      }
     });
   }
 
@@ -351,24 +364,27 @@ export function installDesktopUX() {
     target.run?.();
   }
 
+  let returnTo;
   function openCommandPalette() {
+    if (document.querySelector('#v37-sheet-wrap.open') || window.ShoreOpening?.isPlaying()) return;
+    returnTo = document.activeElement;
     closeRadial();
     closeKbdOverlay();
     cmdWrap.classList.add('open');
     cmdInput.value = '';
     cmdActive = 0;
-    renderCmdList(true);
+    renderCmdList();
+    cmdInput.setAttribute('aria-expanded','true');
+    cmdInput.focus({preventScroll:true});
     uiTick('gate');
-    if (!isReduced()) {
-      A(cmdWrap, [{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: E.out });
-      A(cmdBox, [{ opacity: 0, transform: 'translateY(-14px) scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 280, easing: E.snap });
-    }
-    requestAnimationFrame(() => cmdInput.focus());
   }
 
   function closeCommandPalette() {
     if (!cmdWrap.classList.contains('open')) return false;
     cmdWrap.classList.remove('open');
+    cmdInput.setAttribute('aria-expanded','false');
+    if (returnTo?.isConnected) returnTo.focus({preventScroll:true});
+    returnTo = null;
     return true;
   }
 
@@ -379,9 +395,11 @@ export function installDesktopUX() {
 
   cmdInput.addEventListener('input', () => {
     cmdActive = 0;
-    renderCmdList(false);
+    renderCmdList();
   });
   cmdInput.addEventListener('keydown', (e) => {
+    if (e.isComposing || e.keyCode === 229) return;
+    if (e.key === 'Tab') { e.preventDefault(); return; }
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       if (cmdResults.length) {
@@ -422,7 +440,7 @@ export function installDesktopUX() {
   radHub.className = 'v37-rad-hub';
   const radCore = document.createElement('div');
   radCore.className = 'v37-rad-core';
-  radCore.textContent = 'NAV';
+  radCore.textContent = '导航';
   radHub.append(radCore);
 
   const radItems = NAV_PAGES.map((p, idx) => {
@@ -450,6 +468,7 @@ export function installDesktopUX() {
 
   let radCenter = { x: 0, y: 0 };
   let radHot = -1;
+  const radius = 140;
   let blankHoldTimer = 0;
   let blankHoldOrigin = null;
 
@@ -457,18 +476,18 @@ export function installDesktopUX() {
     if (document.documentElement.classList.contains('journal-open')) return;
     if (window.ShoreOpening?.isPlaying?.()) return;
     closeCommandPalette();
-    const padX = 165;
-    const padY = 135;
+    const padX = 208;
+    const padY = 171;
     const cx = clamp(clientX, padX, window.innerWidth - padX);
     const cy = clamp(clientY, padY, window.innerHeight - padY);
     radCenter = { x: cx, y: cy };
     radHot = -1;
+    radCore.textContent = '导航';
     radHub.style.left = `${Math.round(cx)}px`;
     radHub.style.top = `${Math.round(cy)}px`;
     radWrap.classList.add('open');
     uiTick('gate');
 
-    const radius = 112;
     radItems.forEach((it, idx) => {
       it.btn.classList.remove('hot');
       const tx = Math.cos(it.angle) * radius;
@@ -476,13 +495,13 @@ export function installDesktopUX() {
       it.btn.style.transform = `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px)`;
       if (!isReduced()) {
         A(it.btn, [
-          { transform: 'translate(0px, 0px) scale(.2)', opacity: 0 },
+          { transform: 'translate(' + tx*.86 + 'px,' + ty*.86 + 'px) scale(.95)', opacity: 0 },
           { transform: `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(1)`, opacity: 1 },
-        ], { duration: 360, delay: idx * 22, easing: E.bounce });
+        ], { duration: 165, delay: idx * 6, easing: E.out });
       }
     });
     if (!isReduced()) {
-      A(radCore, [{ transform: 'scale(.2)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 280, easing: E.snap });
+      A(radCore, [{ transform: 'scale(.95)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 155, easing: E.out });
     }
   }
 
@@ -501,7 +520,6 @@ export function installDesktopUX() {
     } else {
       let best = -1;
       let bestD = Infinity;
-      const radius = 112;
       radItems.forEach((it, idx) => {
         const ix = radCenter.x + Math.cos(it.angle) * radius;
         const iy = radCenter.y + Math.sin(it.angle) * radius;
@@ -511,9 +529,10 @@ export function installDesktopUX() {
       radHot = bestD < 95 ? best : -1;
     }
     radItems.forEach((it, idx) => it.btn.classList.toggle('hot', idx === radHot));
-    radCore.textContent = radHot >= 0 ? radItems[radHot].page.num : 'NAV';
+    radCore.textContent = radHot >= 0 ? radItems[radHot].page.num : '导航';
   });
   radWrap.addEventListener('pointerup', (e) => {
+    if (e.button !== 0) return;
     if (radHot >= 0 && e.target === radWrap) {
       const target = radItems[radHot].page.id;
       uiTick('ok');
@@ -525,6 +544,7 @@ export function installDesktopUX() {
   });
   radWrap.addEventListener('contextmenu', (e) => {
     e.preventDefault();
+    e.stopPropagation();
     closeRadial();
   });
 
@@ -542,7 +562,7 @@ export function installDesktopUX() {
     clearTimeout(blankHoldTimer);
     if (e.button !== 0 || radWrap.classList.contains('open') || cmdWrap.classList.contains('open')) return;
     const path = e.composedPath ? e.composedPath() : [e.target];
-    const interactive = path.some((n) => n instanceof Element && n.matches?.('button, a, input, textarea, select, label, #petbox, #planetCanvas, #islePlay, #combat, .char-card, .switch, .slider'));
+    const interactive = path.some((n) => n instanceof Element && n.matches?.('button, a, input, textarea, select, label, #petbox, #planetCanvas, #islePlay, #combat, .char-card, .switch, .slider, #v37-opening, #v37-sheet-wrap, #scenery'));
     if (interactive) return;
     blankHoldOrigin = { x: e.clientX, y: e.clientY };
     blankHoldTimer = setTimeout(() => {
@@ -639,42 +659,6 @@ export function installDesktopUX() {
   });
 
   // ============================================================
-  // 4. Shared Element View Transition (Roster Card -> Home Stage)
-  // ============================================================
-  let pendingHero = null;
-  document.addEventListener('click', (e) => {
-    const card = e.target?.closest?.('.char-card');
-    if (!card) return;
-    const btn = e.target.closest('.char-card-actions button:first-child');
-    if (!btn) return;
-    const img = card.querySelector('.char-img');
-    if (img) {
-      pendingHero = { el: img, at: Date.now() };
-    }
-  }, true);
-
-  function consumeHeroTransition(onSwitch) {
-    const fresh = pendingHero && (Date.now() - pendingHero.at < 10000) && pendingHero.el?.isConnected;
-    const oldImg = fresh ? pendingHero.el : null;
-    pendingHero = null;
-    if (!oldImg || isOff() || isReduced() || typeof document.startViewTransition !== 'function') {
-      return false;
-    }
-    const petbox = document.getElementById('petbox');
-    if (!petbox) return false;
-    oldImg.style.viewTransitionName = 'v37-pet-hero';
-    const vt = document.startViewTransition(() => {
-      oldImg.style.viewTransitionName = '';
-      onSwitch();
-      petbox.style.viewTransitionName = 'v37-pet-hero';
-    });
-    vt.finished.finally(() => {
-      oldImg.style.viewTransitionName = '';
-      petbox.style.viewTransitionName = '';
-    });
-    return true;
-  }
-
   function closeOverlays() {
     if (closeCommandPalette()) return true;
     if (closeRadial()) return true;
@@ -690,7 +674,6 @@ export function installDesktopUX() {
     closeRadial,
     openKbdOverlay,
     closeKbdOverlay,
-    consumeHeroTransition,
     closeOverlays,
   };
   window.ShoreUX = api;

@@ -1,24 +1,27 @@
 /* Black Shores Terminal v3.7 — Design Tokens, Core Primitives & Unified FX */
 :root {
-  /* Dark Ink Theme (Default) */
-  --ink: #0b0d10;
-  --ink2: #111419;
-  --ink3: #191d23;
-  --paper: #ecebe6;
-  --mute: #8b919a;
-  --dim: #737984;
-  --line: rgba(236, 235, 230, .12);
-  --line2: rgba(236, 235, 230, .30);
-  --danger: #ff6b4a;
-  --danger2: rgba(255, 93, 59, .16);
-  --ok: #35e3c1;
-
-  /* Default Accent: Tide Cyan */
-  --acc: #35e3c1;
-  --accT: #35e3c1;
-  --accInk: #03130f;
-  --acc2: rgba(53, 227, 193, .13);
-  --accRGB: 53, 227, 193;
+  /* Qinglan. The shared control-center contract uses ink for surfaces. */
+  --ink: #eef4fb;
+  --ink2: #f8fbff;
+  --ink3: #dce9f9;
+  --paper: #0d1520;
+  --inkBlue: #2a3a4f;
+  --mute: #66778c;
+  --dim: #71839b;
+  --line: rgba(40, 96, 170, .16);
+  --line2: rgba(40, 96, 170, .34);
+  --danger: #b33824;
+  --danger2: rgba(198, 48, 18, .12);
+  --ok: #006f5c;
+  --acc: #2f78e0;
+  --accT: #185dbb;
+  --accInk: #fff;
+  --acc2: rgba(47, 120, 224, .11);
+  --accRGB: 47, 120, 224;
+  --book-bg: var(--ink);
+  --book-card: var(--ink2);
+  --book-pressed: var(--ink3);
+  --num: "Bahnschrift", "DIN Alternate", "Arial Narrow", sans-serif;
 
   /* Offline System Font Voices */
   --cn: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", sans-serif;
@@ -37,23 +40,95 @@
   --railw: 208px;
   --toph: 64px;
   --padX: 44px;
-  color-scheme: dark;
+  color-scheme: light;
 }
 
-/* Accents */
-:root[data-accent="flare"], :host([data-accent="flare"]) {
-  --acc: #ff5d3b;
-  --accT: #ff7254;
-  --accInk: #1c0602;
-  --acc2: rgba(255, 93, 59, .14);
-  --accRGB: 255, 93, 59;
+/* Qinglan accent presets */
+:root[data-theme="qinglan"] {
+  --blue: var(--acc);
+  --blue2: #7fb0ee;
+  --steel: #9dbfe8;
+  --noir: #0b1017;
+  --gold2: #d2ae6a;
+  --gold3: #9a7438;
+  --goldG: linear-gradient(118deg,#F7E9C4 0%,#D9B877 28%,#A47E40 52%,#E8CE92 76%,#B8914F 100%);
+  --ease: cubic-bezier(.16,1,.3,1);
+  --spring: cubic-bezier(.34,1.56,.64,1);
+  --sky-top: #fcfdff;
+  --sky-mid: #e0ebf8;
+  --sky-edge: #cfe0f3;
+  --frost: 255,255,255;
+  --rim: #ffffffed;
+  --sheen-opacity: 1;
+  --halo-opacity: 1;
+  --glass: linear-gradient(160deg,rgba(var(--frost),.78),rgba(var(--frost),.44));
+  --glass-shadow: inset 0 0 0 1px var(--rim),0 10px 22px -18px #1e468299;
+  --mist-sky: radial-gradient(ellipse at 72% 35%, rgb(var(--frost)), transparent 50%),
+    linear-gradient(147deg,var(--sky-top),var(--sky-mid) 65%,var(--sky-edge));
 }
-:root[data-accent="bloom"], :host([data-accent="bloom"]) {
-  --acc: #c5a3ff;
-  --accT: #c5a3ff;
-  --accInk: #150a26;
-  --acc2: rgba(197, 163, 255, .15);
-  --accRGB: 197, 163, 255;
+/* Change the light falling on the surfaces, keeping artwork and the display untouched. */
+:root[data-theme="qinglan"]:is([data-tone="soft"],[data-tone="low"]) {
+  --ink: #c6d5e4;
+  --ink2: #d6e2ed;
+  --ink3: #b4c8de;
+  --sky-top: #d1dde8;
+  --sky-mid: #bdcfe2;
+  --sky-edge: #9db9d6;
+  --frost: 225,235,244;
+  --rim: #eef7ff8c;
+  --sheen-opacity: .20;
+  --halo-opacity: .42;
+  --mute: #394e66;
+  --dim: #405770;
+  --line: #214e821f;
+  --line2: #214e824f;
+  --mark-light: .78;
+  --name-blue: #1956a6;
+  --name-tip: #327ac6;
+  --wave-tip: #6b9ecf;
+  --danger: #922d1a;
+  --ok: #055548;
+  &[data-accent="tide"] { --acc:#2262ac;--accT:#104880;--accRGB:34,98,172 }
+  &[data-accent="flare"] { --acc:#af3d28;--accT:#842711;--accRGB:175,61,40 }
+  &[data-accent="bloom"] { --acc:#7044ac;--accT:#51268e;--accRGB:112,68,172 }
+  &[data-tone="low"] {
+    --ink: #9cafc1;
+    --ink2: #b5c6d6;
+    --ink3: #8ca5bd;
+    --sky-top: #a7bbce;
+    --sky-mid: #95abc0;
+    --sky-edge: #748fab;
+    --frost: 190,207,222;
+    --rim: #dfedff65;
+    --sheen-opacity: .09;
+    --halo-opacity: .28;
+    --mute: #20364c;
+    --dim: #273e56;
+    --inkBlue: #162b43;
+    --mark-light: .64;
+    --name-blue: #103f7b;
+    --name-tip: #185693;
+    --wave-tip: #406a9d;
+    --line: #173f702a;
+    --line2: #163e7059;
+    --danger: #712613;
+    --ok: #003d35;
+    &[data-accent="tide"] { --acc:#174d87;--accT:#07315e }
+    &[data-accent="flare"] { --acc:#8e321d;--accT:#661e10 }
+    &[data-accent="bloom"] { --acc:#592e91;--accT:#38156c }
+  }
+}
+:root[data-theme="qinglan"][data-accent="flare"] {
+  --acc: #cc472b;
+  --accT: #ae3117;
+  --acc2: rgba(204, 71, 43, .11);
+  --accRGB: 204, 71, 43;
+}
+:root[data-theme="qinglan"][data-accent="bloom"] {
+  --acc: #8151c9;
+  --accT: #6833b6;
+  --acc2: rgba(129, 81, 201, .12);
+  --accRGB: 129, 81, 201;
 }
 
 /* Light Paper Theme (WCAG AA >= 4.5:1 verified across all 3 accents) */
@@ -103,14 +178,12 @@
   scroll-behavior: auto !important;
 }
 :root[data-motion="reduced"] .v37-no-reduce,
-:root[data-motion="reduced"] .ring.r1,
 :root[data-motion="reduced"] .breathe,
 :root[data-motion="reduced"] .pulse,
 :root[data-motion="reduced"] .glitch {
   animation: none !important;
 }
 @media (prefers-reduced-motion: reduce) {
-  :root:not([data-motion="full"]) .ring.r1,
   :root:not([data-motion="full"]) .breathe,
   :root:not([data-motion="full"]) .pulse {
     animation: none !important;
@@ -161,7 +234,7 @@
 }
 .star-4 { width: 12px; height: 12px; fill: currentColor; flex: none; }
 .paren {
-  font: italic 700 14px var(--lat);
+  font: 600 14px var(--lat);
   letter-spacing: .04em;
   color: var(--mute);
 }
@@ -186,39 +259,6 @@
   z-index: 2147483400;
   overflow: hidden;
 }
-.v37-ret {
-  position: fixed;
-  left: 0;
-  top: 0;
-  opacity: 0;
-  transition: opacity .18s;
-  will-change: transform, width, height;
-}
-.v37-ret span {
-  position: absolute;
-  width: 8px;
-  height: 8px;
-  border: 0 solid var(--acc);
-}
-.v37-ret span:nth-child(1) { left: 0; top: 0; border-width: 1.5px 0 0 1.5px; }
-.v37-ret span:nth-child(2) { right: 0; top: 0; border-width: 1.5px 1.5px 0 0; }
-.v37-ret span:nth-child(3) { left: 0; bottom: 0; border-width: 0 0 1.5px 1.5px; }
-.v37-ret span:nth-child(4) { right: 0; bottom: 0; border-width: 0 1.5px 1.5px 0; }
-.v37-ret em {
-  position: absolute;
-  left: 0;
-  top: 100%;
-  margin-top: 5px;
-  font: 9px var(--mono);
-  font-style: normal;
-  letter-spacing: .16em;
-  color: var(--accT);
-  white-space: nowrap;
-  background: var(--ink);
-  padding: 1px 4px;
-}
-.v37-ret em:empty { display: none; }
-
 .v37-mark { position: fixed; width: 0; height: 0; pointer-events: none; }
 .v37-mark .rg {
   position: absolute;
@@ -229,75 +269,6 @@
   border: 1px solid var(--acc);
   border-radius: 50%;
 }
-.v37-mark .h, .v37-mark .v { position: absolute; background: var(--acc); }
-.v37-mark .h { left: -14px; top: 0; width: 28px; height: 1px; }
-.v37-mark .v { top: -14px; left: 0; height: 28px; width: 1px; }
-.v37-mark em {
-  position: absolute;
-  left: 10px;
-  top: 8px;
-  font: 9px var(--mono);
-  font-style: normal;
-  letter-spacing: .14em;
-  color: var(--accT);
-  white-space: nowrap;
-}
-
-/* Gate Wipe Transition Band */
-#v37-gate-wrap {
-  position: fixed;
-  left: var(--railw);
-  top: var(--toph);
-  right: 0;
-  bottom: 0;
-  pointer-events: none;
-  z-index: 2147483350;
-  overflow: hidden;
-}
-#v37-band {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 130px;
-  left: 0;
-  background: var(--acc);
-  color: var(--accInk);
-  display: none;
-  overflow: hidden;
-}
-#v37-band::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: repeating-linear-gradient(0deg, rgba(0,0,0,.18) 0 1px, transparent 1px 6px);
-}
-#v37-band b {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%) rotate(90deg);
-  font: 700 13px var(--mono);
-  letter-spacing: .4em;
-  white-space: nowrap;
-}
-#v37-band i {
-  position: absolute;
-  left: 14px;
-  top: 20px;
-  font: 700 34px var(--lat);
-  font-style: normal;
-}
-
-/* Radial Burst Transition Canvas */
-#v37-burst {
-  position: fixed;
-  inset: 0;
-  width: 100vw;
-  height: 100vh;
-  z-index: 2147483450;
-  pointer-events: none;
-}
-
 /* Stacked Toasts */
 #v37-toasts {
   position: fixed;
@@ -440,16 +411,6 @@
   gap: 10px;
   align-items: center;
 }
-.v37-sheet-tiles {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  grid-template-columns: repeat(16, 1fr);
-  grid-template-rows: repeat(11, 1fr);
-  pointer-events: none;
-  z-index: 4;
-}
-.v37-sheet-tiles i { background: var(--ink3); display: block; }
 .v37-sheet-close { position: absolute; right: 12px; top: 12px; z-index: 5; }
 
 /* Terminal Command Palette (Ctrl+K) */
@@ -733,10 +694,4 @@
   letter-spacing: .24em;
   color: var(--accT);
   margin-bottom: 4px;
-}
-
-/* Shared Element View Transition (Roster card -> Home stage) */
-::view-transition-group(v37-pet-hero) {
-  animation-duration: 520ms;
-  animation-timing-function: cubic-bezier(.19, 1, .22, 1);
 }

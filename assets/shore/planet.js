@@ -317,6 +317,7 @@ export function installParticlePlanet() {
   if (!window.settingsAPI) return null;
   const canvas = document.getElementById('planetCanvas');
   const stage = document.getElementById('stage');
+  const shell = document.querySelector('.app');
   const homeTab = document.getElementById('tab-home');
   if (!canvas || !stage || !homeTab) return null;
 
@@ -431,11 +432,12 @@ export function installParticlePlanet() {
   function readThemePalette() {
     const cs = getComputedStyle(document.documentElement);
     const prefs = getPrefs();
-    paperMode = prefs.theme === 'paper';
-    const accHex = cs.getPropertyValue(paperMode ? '--accT' : '--acc').trim();
+    const qinglan = prefs.theme === 'qinglan';
+    paperMode = qinglan || prefs.theme === 'paper';
+    const accHex = cs.getPropertyValue(qinglan ? '--acc' : '--accT').trim();
     const parsedAcc = hexToRgb01(accHex) || (paperMode ? [0, 0.42, 0.35] : [0.21, 0.89, 0.76]);
     colAcc = parsedAcc;
-    colBase = paperMode ? [0.16, 0.19, 0.24] : [0.78, 0.83, 0.88];
+    colBase = qinglan ? [0.13, 0.29, 0.55] : [0.16, 0.19, 0.24];
     if (paperMode || !hasCharAccent) {
       targetCharCol = parsedAcc.slice();
       colChar = parsedAcc.slice();
@@ -493,13 +495,14 @@ export function installParticlePlanet() {
     }
     centerX = cssW * 0.5;
     centerY = cssH * 0.48;
-    const isImmersive = document.querySelector('.app')?.classList.contains('immersive');
+    const isImmersive = shell?.classList.contains('immersive');
     baseRadius = clamp(Math.min(cssW, cssH) * 0.40, 152, isImmersive ? 252 : 218);
     if (enabled && isHomeVisible()) renderFrame(performance.now(), 0.016, true);
   }
 
   function isHomeVisible() {
-    if (!enabled || document.hidden) return false;
+    if (!enabled || document.hidden || document.documentElement.hasAttribute('data-window-hidden')) return false;
+    if (shell?.classList.contains('v37-opening-hold')) return false;
     if (document.documentElement.classList.contains('atlas-visible')) return false;
     if (document.documentElement.classList.contains('journal-open')) return false;
     if (!homeTab.classList.contains('active')) return false;
@@ -617,7 +620,7 @@ export function installParticlePlanet() {
     if (!enabled || !geom) return;
     frameCount++;
 
-    const standby = document.querySelector('.app')?.classList.contains('v37-standby');
+    const standby = shell?.classList.contains('v37-standby');
     const reduced = isReduced();
     if (!forceStatic && !reduced) {
       simTime += dt;
@@ -899,6 +902,8 @@ export function installParticlePlanet() {
     syncRunning();
     if (isHomeVisible()) requestAnimationFrame(resize);
   });
+  // Desktop-native tabs change independently of the Atlas pet-page event.
+  new MutationObserver(syncRunning).observe(homeTab, { attributes: true, attributeFilter: ['class'] });
   document.addEventListener('visibilitychange', syncRunning);
   const ro = new ResizeObserver(() => resize());
   ro.observe(stage);

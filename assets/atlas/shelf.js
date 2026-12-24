@@ -21,7 +21,12 @@ export function installShelf({root, desktop, settingsAPI, instruments}) {
   };
   seek.onpointerdown=()=>ruler.classList.add('seeking');
   for(const type of ['pointerup','pointercancel','lostpointercapture','blur']){
-    seek.addEventListener(type,()=>ruler.classList.remove('seeking'));
+    seek.addEventListener(type,()=>{
+      const seeking = ruler.classList.contains('seeking');
+      ruler.classList.remove('seeking');
+      const c = choices[Number(seek.value)-1];
+      if(seeking && c && window.Lettering && root.host?.hasAttribute('desktop')) window.Lettering.name($('bookName'),nameOf(c),30);
+    });
   }
   const books=new Map();
   const deck=tapeDeck({root,desktop,row,books,showToast: desktop.showToast});
@@ -77,7 +82,11 @@ export function installShelf({root, desktop, settingsAPI, instruments}) {
       $('bookMarker').style.transform='translateX('+ratio*100+'%)';
     }
     const label=n?nameOf(selected):'没有找到角色';
-    if(ruler.classList.contains('seeking'))$('bookName').textContent=label;
+    if(window.Lettering && root.host?.hasAttribute('desktop') && (!n || ruler.classList.contains('seeking'))){
+      const name = $('bookName');
+      name.removeAttribute('aria-label');
+      name.textContent = label;
+    }else if(ruler.classList.contains('seeking'))$('bookName').textContent=label;
     else ShoreInk.replace($('bookName'),label);
     $('collectionID').textContent=n?(grid?'INDEX':'TAPE DECK'):'EMPTY';
     $('deckHint').hidden=!n||grid;

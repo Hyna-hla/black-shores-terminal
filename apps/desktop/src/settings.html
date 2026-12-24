@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN" data-theme="ink" data-accent="tide">
+<html lang="zh-CN" data-theme="qinglan" data-tone="soft" data-accent="tide">
 <head>
   <meta charset="utf-8" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; frame-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;" />
@@ -7,7 +7,7 @@
   <title>黑海岸终端 · 控制中心</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
-    html, body { height: 100%; overflow: hidden; background: #000; color: #ecebe6; font-family: "Microsoft YaHei UI", "Microsoft YaHei", sans-serif; font-size: 13px; }
+    html, body { height: 100%; overflow: hidden; background: #b6c8db; color: #0d1520; font-family: "Microsoft YaHei UI", "Microsoft YaHei", sans-serif; font-size: 13px; }
     [hidden] { display: none !important; }
     #v37-sheet-wrap { display: none; }
     .app { opacity: 0; visibility: hidden; }
@@ -15,16 +15,21 @@
 </head>
 <body>
   <div class="app" data-active="home">
-    <div class="v37-dots" aria-hidden="true"></div>
+    <div class="sky" aria-hidden="true"></div>
+    <div class="sheen" aria-hidden="true"></div>
+    <svg class="field" id="field" aria-hidden="true"></svg>
+    <div class="grain" aria-hidden="true"></div>
     <div class="v37-edge-rail" aria-hidden="true">
       <span>BLACK SHORES TERMINAL · RESONANCE ARCHIVE</span>
-      <i></i>
+      <i data-mol="v" data-nodes="0,.4,1"></i>
       <span>BS-07</span>
     </div>
 
     <!-- Unified 208px Sidebar (Always visible across all pages on desktop) -->
     <aside class="rail">
       <div class="coastBrand" data-open></div>
+      <div aria-hidden="true" class="brand-sep" data-mol="h" data-bonds="2" data-nodes="0,.62,1" data-branch=".62"></div>
+      <div aria-hidden="true" class="rail-edge" data-mol="v" data-bonds="3" data-nodes="0,.13,.5,.78,1" data-branch=".5"></div>
       <nav id="mainNav" aria-label="主要功能">
         <button class="nav-item active" data-tab="home" data-r data-code="NAV-00"><span class="n">00</span><span class="nav-ico" data-icon="home"></span><span class="nav-copy"><b>陪伴</b><small>COMPANION</small></span></button>
         <button class="nav-item" data-tab="map" data-r data-code="NAV-01"><span class="n">01</span><span class="nav-ico" data-icon="map"></span><span class="nav-copy"><b>潮汐群岛</b><small>TIDAL ATLAS</small></span></button>
@@ -82,39 +87,31 @@
           </button>
           <button id="returnPet" type="button" hidden>回到陪伴</button>
         </div>
-        <i class="hl" style="left:0;right:0;bottom:0;height:1px"></i>
+        <div aria-hidden="true" class="top-sep" data-mol="h" data-bonds="2" data-nodes="0,.2,.47,.83,1" data-branch=".47"></div>
       </header>
 
       <div class="content" id="pages">
         <!-- 00 COMPANION HOME -->
         <section class="tab active" id="tab-home" aria-label="陪伴主页">
-          <div class="ghost-num p-layer" style="--d:.5" id="ghostNum">04</div>
-          <div class="big-arc p-layer" style="--d:.25"></div>
-          <i class="v37-plus" style="left:418px;top:16px"></i>
-          <i class="v37-plus" style="right:28px;top:290px"></i>
-          <i class="v37-plus" style="left:22px;bottom:112px"></i>
-
           <div class="hero-l">
             <div class="eyebrow" data-in>
-              <i class="gauge"></i>
-              <span class="chip" id="petIndex">N° 01</span>
+              <div aria-hidden="true" class="mini" data-mol="h" data-bonds="3" data-nodes="0,1" data-tone="gold"></div>
+              <span class="chip"><span id="petIndex">N° 01</span></span>
               <span class="tag" id="petOrigin">WUTHERING WAVES / 鸣潮</span>
-              <button id="homeTrial" type="button" data-r data-code="EXPEDITION">深潮远征 ↗</button>
+              <button id="homeTrial" type="button" data-r data-code="EXPEDITION">深潮远征<span class="arr">↗</span><svg class="u" viewBox="0 0 100 6" preserveAspectRatio="none"><path pathLength="1" d="M0 3 C12 0 22 6 34 3 S58 0 70 3 S90 6 100 2"/></svg></button>
             </div>
-            <div class="titlewrap" data-in>
-              <span class="sk"><h2 class="title" id="partnerName"></h2></span>
-            </div>
+            <h2 class="title" id="partnerName" data-in></h2>
             <div class="sub-en" data-in>
-              <i></i>
+              <div aria-hidden="true" class="lead" data-mol="h" data-bonds="2" data-nodes="0,1" data-tone="gold"></div>
               <span id="petRoman" lang="en">COMPANION</span>
-              <svg class="star-4" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0C13 8 16 11 24 12 16 13 13 16 12 24 11 16 8 13 0 12 8 11 11 8 12 0Z"/></svg>
+              <svg class="braid" id="braid" viewBox="0 0 86 18" aria-hidden="true"></svg>
             </div>
             <div class="utterance" id="shoreLine" role="status" data-in></div>
             <span class="tag" id="lineNo" data-in>LINE · 01 / 06</span>
             <div id="touchKeys" role="group" aria-label="与主宠互动"></div>
             <div class="ctas quickModes">
               <button class="cta cut" id="showFile" type="button" data-r data-code="ARCHIVE" data-in>
-                <span><b>共鸣档案</b><small>RESONANCE ARCHIVE</small></span>
+                <span><b class="goldtxt">共鸣档案</b><small>RESONANCE ARCHIVE</small></span>
                 <svg class="cta-arr" viewBox="0 0 34 14" aria-hidden="true"><path d="M0 7h31M25 1l6 6-6 6M19 1l6 6-6 6"/></svg>
               </button>
               <button class="ghostbtn" id="focusPet" type="button" data-r data-code="FOCUS" data-in>
@@ -125,26 +122,27 @@
             </div>
             <div class="data-rows" data-in>
               <div class="data-row"><span class="tag">ORIGIN · 所属</span><span id="rowOrigin">黑海岸</span><span class="v" id="rowCode">BS-R01</span></div>
+              <div aria-hidden="true" class="sep" data-mol="h" data-bonds="2" data-nodes="0,.24,1"></div>
               <div class="data-row"><span class="tag">BOND · 羁绊</span><span class="bond-bars" id="bondBars"></span><span class="v" id="bondLv">LV.01</span></div>
+              <div aria-hidden="true" class="sep" data-mol="h" data-bonds="2" data-nodes="0,.24,.7,1" data-branch=".7"></div>
               <div class="data-row"><span class="tag">TIME · 陪伴</span><span>同行记录</span><span class="v" id="onlineTime">0001 D</span></div>
             </div>
           </div>
 
           <div class="stage p-layer" style="--d:-.32" id="stage">
+            <div class="ghost-num" id="ghostNum">01</div>
+            <div class="stage-light" aria-hidden="true"></div>
+            <div class="floor" aria-hidden="true"></div>
             <canvas id="planetCanvas" aria-hidden="true"></canvas>
             <div class="planet-fallback" aria-hidden="true"></div>
-            <div class="ring r2"></div>
-            <div class="ring r1"></div>
-            <div class="ring r3"></div>
-            <div class="cross"></div>
-            <span class="brk" style="left:28px;top:16px;border-width:1px 0 0 1px"></span>
-            <span class="brk" style="right:28px;top:16px;border-width:1px 1px 0 0"></span>
-            <span class="brk" style="left:28px;bottom:50px;border-width:0 0 1px 1px"></span>
-            <span class="brk" style="right:28px;bottom:50px;border-width:0 1px 1px 0"></span>
-            <span class="coord" style="left:50px;top:20px">X <b id="cx">0612</b></span>
-            <span class="coord" style="right:50px;top:20px">Y <b id="cy">0388</b></span>
-            <span class="coord" style="right:50px;bottom:56px">FOCUS · <b id="focusState">READY</b></span>
-            <div id="cove" tabindex="0" role="button" aria-label="轻点互动，长按摸头，双击眨眼">
+            <div aria-hidden="true" class="corner" data-mol="corner" data-at="tl" style="position:absolute;left:24px;top:18px"></div>
+            <div aria-hidden="true" class="corner" data-mol="corner" data-at="tr" style="position:absolute;right:34px;top:18px"></div>
+            <div aria-hidden="true" class="corner" data-mol="corner" data-at="bl" style="position:absolute;left:24px;bottom:44px"></div>
+            <div aria-hidden="true" class="corner" data-mol="corner" data-at="br" style="position:absolute;right:34px;bottom:44px"></div>
+            <span class="coord" style="left:62px;top:22px">X <b id="cx">0000</b></span>
+            <span class="coord" style="right:72px;top:22px">Y <b id="cy">0000</b></span>
+            <span class="coord" style="right:72px;bottom:48px">FOCUS · <b id="focusState">READY</b></span>
+            <div id="cove" tabindex="0" role="button" aria-label="轻点戳脸，长按摸头，双击星星眼，左右拖动切换角色">
               <div class="quiet-line"></div>
               <div id="petbox" data-r data-code="PET · LIVE">
                 <div class="breathe">
@@ -152,7 +150,7 @@
                 </div>
               </div>
             </div>
-            <span class="paren">( <b>轻点</b> · 长按 · 双击 · 拖动切割 )</span>
+            <span class="paren"><b>轻点戳脸</b><i></i>长按摸头<i></i>双击星星眼<i></i>左右滑动换人</span>
           </div>
 
           <div id="v37-split-lens" aria-hidden="true"></div>
@@ -182,14 +180,14 @@
           </div>
 
           <div id="bank">
-            <i class="hl" style="left:0;right:0;top:-1px;height:1px"></i>
+            <div aria-hidden="true" class="bank-sep" data-mol="h" data-bonds="2" data-nodes="0,.11,.6,.79,1" data-branch=".6"></div>
             <div class="count-box">
               <span class="big-num" id="bigNum">01</span>
               <span class="tag" id="totalNum">/ 26</span>
-              <div class="arrows">
-                <button class="sq journey" id="priorPet" type="button" data-r data-code="PREV" aria-label="上一位主宠"></button>
-                <button class="sq journey" id="nextPet" type="button" data-r data-code="NEXT" aria-label="下一位主宠"></button>
-              </div>
+            </div>
+            <div class="arrows">
+              <button class="sq journey" id="priorPet" type="button" data-r data-code="PREV" aria-label="上一位主宠"></button>
+              <button class="sq journey" id="nextPet" type="button" data-r data-code="NEXT" aria-label="下一位主宠"></button>
             </div>
             <div class="parade">
               <div id="quickCast" role="group" aria-label="更换主宠"></div>
@@ -437,16 +435,26 @@
           <!-- 04 UI THEME, ACCENT, MOTION, OPENING, PLANET (NEW IN v3.7) -->
           <div class="section" id="sec-04" data-sec="04" data-in>
             <div class="shead sticky"><span class="num">04</span><b>界面主题</b><span class="tag">THEME · MOTION · TIDAL CORE</span></div>
-            <div class="srow" data-setting="界面主题 深色 浅色纸面 theme ink paper">
+            <div class="srow" data-setting="界面主题 晴岚 浅色纸面 theme qinglan paper">
               <div class="k"><b>主题基调</b><small>SURFACE THEME</small></div>
               <div class="ctrl">
                 <div class="seg" id="uiThemeSeg"><i class="ind"></i>
-                  <button type="button" data-ui-theme="ink" data-r data-code="THEME-INK">深色墨面</button>
+                  <button type="button" data-ui-theme="qinglan" data-r data-code="THEME-QINGLAN">晴岚</button>
                   <button type="button" data-ui-theme="paper" data-r data-code="THEME-PAPER">浅色纸面</button>
                 </div>
               </div>
             </div>
-            <div class="srow" data-setting="强调色 潮汐青 信标红 铃兰紫 accent">
+            <div class="srow" id="qinglanToneRow" data-setting="晴岚亮度 低亮 柔和 明亮 brightness">
+              <div class="k"><b>晴岚亮度</b><small>BRIGHTNESS</small></div>
+              <div class="ctrl">
+                <div class="seg" id="uiToneSeg" role="group" aria-label="晴岚亮度"><i class="ind"></i>
+                  <button type="button" data-ui-tone="low">低亮</button>
+                  <button type="button" data-ui-tone="soft">柔和</button>
+                  <button type="button" data-ui-tone="bright">明亮</button>
+                </div>
+              </div>
+            </div>
+            <div class="srow" data-setting="强调色 潮汐蓝 潮汐青 信标红 铃兰紫 accent">
               <div class="k"><b>强调色</b><small>ACCENT COLOR</small></div>
               <div class="ctrl">
                 <div class="seg" id="uiAccentSeg"><i class="ind"></i>
@@ -466,7 +474,7 @@
                 </div>
               </div>
             </div>
-            <div class="srow" data-setting="开场动画 线框 彼岸花 字标 opening boot">
+            <div class="srow" data-setting="开场动画 晴岚 灯塔 经典 彼岸花 字标 opening boot">
               <div class="k"><b>开场动画</b><small>BOOT SEQUENCE</small></div>
               <div class="ctrl">
                 <div class="seg" id="uiOpeningSeg"><i class="ind"></i>
@@ -475,6 +483,7 @@
                   <button type="button" data-ui-opening="off" data-r data-code="OPEN-OFF">关闭</button>
                 </div>
                 <button class="btn" id="btnReplayOpening" type="button" data-r data-code="REPLAY">重播开场</button>
+                <button class="btn" id="btnClassicOpening" type="button" title="回看原版灯塔与彼岸花开场">经典回放</button>
               </div>
             </div>
             <div class="srow" data-setting="星核粒子 星球 planet particles">
@@ -626,7 +635,6 @@
           <span class="tag" style="margin-left:auto">&gt; ESC 关闭</span>
         </div>
       </div>
-      <div class="v37-sheet-tiles" id="shTiles"></div>
       <button class="sq x v37-sheet-close" id="shClose" type="button" data-r data-code="CLOSE" aria-label="关闭档案">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
       </button>
@@ -637,7 +645,10 @@
   <div class="toast" id="toast"></div>
 
   <script src="../vendor/bot-avatar.js"></script>
+  <script src="../vendor/glyphs.js"></script>
+  <script src="../vendor/lettering.js"></script>
   <script src="../vendor/atlas.js"></script>
+  <script src="../vendor/field.js"></script>
   <script src="./motion.js"></script>
   <script src="./companion.js"></script>
   <script src="./settings.js"></script>

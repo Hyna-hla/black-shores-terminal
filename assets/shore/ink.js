@@ -123,7 +123,12 @@ function shatter(el,dir=1) {
   return true;
 }
 function replace(el,value,dir=1){
-  if(!el || el.textContent===value)return;
+  if (!el) return;
+  if (window.Lettering && el.getRootNode().host?.hasAttribute('desktop')) {
+    const size = { modelName: 46, displayName: 56, bookName: 30 }[el.id];
+    if (size) return window.Lettering.name(el, value, size);
+  }
+  if (el.textContent === value) return;
   for(const a of el.getAnimations())if(a.id==='ink-in')a.cancel();
   const active=shatter(el,dir);
   el.textContent=value;

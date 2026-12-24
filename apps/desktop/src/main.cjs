@@ -1310,7 +1310,7 @@ function openSettingsWindow(page) {
     minWidth: 900,
     minHeight: 650,
     title: '黑海岸终端 · 控制中心',
-    backgroundColor: '#000000',
+    backgroundColor: '#B6C8DB',
     autoHideMenuBar: true,
     show: false,
     icon: fs.existsSync(appIconPath) ? appIconPath : undefined,
@@ -1325,6 +1325,12 @@ function openSettingsWindow(page) {
   settingsWin.once('ready-to-show', () => {
     if (settingsWin && !settingsWin.isDestroyed()) settingsWin.show();
   });
+  // On Windows a minimized BrowserWindow can still report a visible document.
+  const reportVisibility = () => {
+    if (!settingsWin || settingsWin.isDestroyed()) return;
+    settingsWin.webContents.send('settings:visibility', settingsWin.isVisible() && !settingsWin.isMinimized());
+  };
+  for (const event of ['show', 'hide', 'minimize', 'restore']) settingsWin.on(event, reportVisibility);
   settingsWin.on('focus', () => sendSettingsSnapshot());
   settingsWin.on('closed', () => {
     connectionTest?.cancel();

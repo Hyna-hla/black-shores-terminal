@@ -12,7 +12,8 @@
     "build:exe": "node scripts/build-win.mjs"
   },
   "devDependencies": {
-    "electron": "^35.1.5"
+    "electron": "^35.1.5",
+    "hanzi-writer-data": "2.0.1"
   },
   "optionalDependencies": {
     "koffi": "^2.9.0"

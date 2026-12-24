@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { stageLettering } from './stage-lettering.mjs';
 import { stagePet } from '../../../tools/lib/stage-pet.mjs';
 import { stageAtlas } from '../../../tools/lib/stage-atlas.mjs';
 import { writeCommunityCoreBundle } from '../../../tools/lib/bundle-community-core.mjs';
@@ -12,6 +13,10 @@ const vendorDir = path.join(appRoot, 'vendor');
 const brandDir = path.join(repoRoot, 'assets', 'brand');
 
 const { stagedIds } = stagePet(vendorDir, { repoRoot });
+stageLettering(vendorDir);
+for (const file of ['lettering.js', 'field.js', 'logo.svg']) {
+  fs.copyFileSync(path.join(repoRoot, 'assets', 'shore', file), path.join(vendorDir, file));
+}
 writeCommunityCoreBundle(path.join(vendorDir, 'community-core.js'), { repoRoot });
 stageAtlas(repoRoot, vendorDir, { desktop: true });
 

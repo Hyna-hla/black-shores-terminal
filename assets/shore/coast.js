@@ -1,5 +1,5 @@
 import './ink.js';
-import { installDesktopKinetics, A, E, isReduced, scramble, glitch, uiTick } from './kinetics.js';
+import { installDesktopKinetics, A, E, isReduced, uiTick } from './kinetics.js';
 import { installParticlePlanet } from './planet.js';
 import { installOpening } from './opening.js';
 import { installDesktopUX } from './desktop-ux.js';
@@ -14,6 +14,7 @@ import { tableau, contact } from './tide.js';
 import tideCSS from './tide.css';
 import shared from './coast.css';
 import desktopCSS from './desktop.css';
+import qinglanCSS from './qinglan.css';
 import mobileCSS from './mobile.css';
 
 const paths = {
@@ -31,12 +32,11 @@ const paths = {
 };
 const icon = (name) => '<svg class="coastIcon ' + name + '" viewBox="0 0 24 24" aria-hidden="true"><path d="' + paths[name] + '"/></svg>';
 
-// Android legacy seal kept intact; Desktop uses the new v3.7 diamond + tide-wave emblem.
+// The desktop wordmark is staged separately from the mobile seal.
 export const seal = '<svg class="seal" viewBox="0 0 48 46" aria-hidden="true"><g fill="currentColor"><path d="M24 1c-1 11-3 16-12 20 9 1 11 5 12 16 1-11 3-15 12-16C27 17 25 12 24 1Z"/><path d="M3 5q12 6 15 11L7 13l11 7Q5 21 3 5Zm42 0Q33 11 30 16l11-3-11 7Q43 21 45 5ZM2 21q16 0 18 6 1 7-12 13 7-8 7-12-6 1-13-7Zm44 0q-16 0-18 6-1 7 12 13-7-8-7-12 6 1 13-7Z"/><path d="m24 37 2 4-2 4-2-4Z"/></g></svg>';
-export const desktopEmblem = '<svg class="v37-emblem" viewBox="0 0 34 34" aria-hidden="true"><path d="M17 1.5 32.5 17 17 32.5 1.5 17Z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M6.5 19.5q5.25-5 10.5 0t10.5 0" fill="none" stroke="var(--acc)" stroke-width="2"/><path d="M17 7v6" stroke="currentColor" stroke-width="1.5"/><circle cx="17" cy="25.5" r="1.6" fill="currentColor"/></svg>';
 
 const brandMobile = seal + '<span>黑海岸终端<small>BLACK SHORES</small></span>';
-const brandDesktop = desktopEmblem + '<div><b id="wordmark">黑海岸终端</b><small>BLACK SHORES</small></div>';
+const brandDesktop = '<img src="../vendor/logo.svg" alt="黑海岸终端">';
 
 const reduced = matchMedia('(prefers-reduced-motion:reduce)');
 const $ = (id) => document.getElementById(id);
@@ -110,7 +110,7 @@ function install(options) {
   const css = document.createElement('style');
   if (desktop) {
     installDesktopKinetics();
-    css.textContent = flipCSS + desktopCSS;
+    css.textContent = flipCSS + desktopCSS + qinglanCSS;
     document.head.append(css);
   } else {
     enamel(document.documentElement);
@@ -149,14 +149,6 @@ function install(options) {
   } else {
     art = {
       pulse(kind) {
-        const ring = document.querySelector('#tab-home .ring.r3');
-        if (ring && !isReduced()) {
-          A(ring, [
-            { transform: 'translate(-50%,-50%) scale(.72)', opacity: 0.1 },
-            { transform: 'translate(-50%,-50%) scale(1.06)', opacity: 1, offset: 0.55 },
-            { transform: 'translate(-50%,-50%) scale(1)', opacity: 1 },
-          ], { duration: 680, easing: E.snap });
-        }
         if (kind === 'turn') {
           window.dispatchEvent(new CustomEvent('v37-planet-pulse', { detail: { kind } }));
         }
@@ -233,18 +225,18 @@ function install(options) {
     if (!desktop) pet.setBreathing(true, id);
     const roman = $('petRoman');
     if (desktop) {
-      scramble(roman, (name || 'COMPANION').toUpperCase(), 520);
+      roman.textContent = (name || 'COMPANION').toUpperCase();
       if (previous && previous !== id) {
         playEffect('turn');
         art.pulse('turn');
         const box = $('petbox');
         if (box && !isReduced()) {
+          box.getAnimations().filter(a => a.id === 'cast-turn').forEach(a => a.cancel());
           A(box, [
-            { clipPath: dir > 0 ? 'inset(0 0 0 100%)' : 'inset(0 100% 0 0)', transform: `translate(calc(-50% + ${dir * 44}px),-50%) scale(.92)`, filter: 'brightness(2.1)' },
-            { clipPath: 'inset(0 0 0 0)', transform: 'translate(-50%,-50%)', filter: 'brightness(1)' },
-          ], { duration: 620, easing: E.snap });
+            { opacity: .48, translate: (dir*14) + 'px 0', scale: '.96' },
+            { opacity: 1, translate: 'none', scale: '1' },
+          ], { id:'cast-turn', duration: 270, easing: E.expo });
         }
-        setTimeout(() => glitch($('partnerName')), 680);
       }
     } else {
       roman.textContent = name || 'Companion';
