@@ -167,9 +167,9 @@ export function installDesktopUX() {
       },
       {
         kind: 'ACTION',
-        title: '重播开场线框生成动画',
+        title: '重播黑海岸终端开机动画',
         meta: '> REPLAY',
-        search: 'replay 开场 重播 opening 线框 终端塔',
+        search: 'replay 开场 开机 重播 opening boot 线框 彼岸花 字标 终端塔',
         run: () => {
           ctrl()?.openPage?.('home');
           setTimeout(() => window.ShoreOpening?.replay?.(), 80);
@@ -237,7 +237,7 @@ export function installDesktopUX() {
     if (!cmd || 'replay'.startsWith(cmd)) {
       out.push({
         kind: 'CLI',
-        title: '> replay — 重播黑海岸终端塔开场动画',
+        title: '> replay — 重播黑海岸终端开机动画',
         meta: 'OPENING',
         run: () => {
           ctrl()?.openPage?.('home');
