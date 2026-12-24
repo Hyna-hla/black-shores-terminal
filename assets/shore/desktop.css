@@ -114,14 +114,15 @@ svg { display: block; }
   left: 0;
   top: 0;
   bottom: 0;
-  width: var(--railw);
+  width: var(--railw-fixed, 208px);
+  overflow: hidden;
   border-right: 1px solid var(--line);
   display: flex;
   flex-direction: column;
   padding: 0;
   z-index: 40;
   background: var(--ink);
-  transition: transform .65s var(--expo);
+  transition: transform .58s var(--expo), opacity .32s ease, visibility 0s linear 0s;
 }
 .rail .coastBrand {
   height: 88px;
@@ -328,7 +329,13 @@ svg { display: block; }
   transition: left .65s var(--expo);
 }
 .app.immersive { --railw: 0px; }
-.app.immersive .rail { transform: translateX(-100%); }
+.app.immersive .rail {
+  transform: translateX(calc(-100% - 4px));
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: transform .58s var(--expo), opacity .28s ease, visibility 0s linear .58s;
+}
 
 /* Topbar (64px) */
 .top {
@@ -452,7 +459,6 @@ svg { display: block; }
 .top-tools #shore-key:hover span { color: var(--ink) !important; }
 .top-tools #shore-key svg { width: 15px !important; height: 15px !important; }
 .app:not([data-active="home"]) #landscape,
-.app.immersive #landscape,
 .app.immersive #shore-key { display: none !important; }
 
 #landscape { position: relative; }
@@ -887,7 +893,7 @@ svg { display: block; }
   cursor: pointer;
   pointer-events: auto;
   z-index: 5;
-  transition: transform .65s var(--expo);
+  transition: width .62s var(--expo), transform .62s var(--expo);
 }
 #petbox .breathe {
   position: absolute;
@@ -915,17 +921,47 @@ svg { display: block; }
 }
 .quiet-line {
   position: absolute;
-  top: 8%;
+  top: 76px;
   left: 50%;
-  transform: translateX(-50%);
-  font: 600 16px var(--cn);
-  letter-spacing: .12em;
+  transform: translate(-50%, -8px);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(560px, 76vw);
+  padding: 9px 18px;
+  font: 500 14.5px / 1.45 var(--cn);
+  letter-spacing: .1em;
   color: var(--paper);
+  background: rgba(11, 13, 16, .72);
+  border: 1px solid var(--line2);
+  backdrop-filter: blur(12px);
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0;
   visibility: hidden;
-  z-index: 6;
+  pointer-events: none;
+  z-index: 12;
+  transition: opacity .28s ease, transform .38s var(--expo), visibility 0s linear .28s;
 }
-.app.immersive .saying .quiet-line { visibility: visible; }
+.quiet-line::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  flex: none;
+  background: var(--acc);
+  transform: rotate(45deg);
+}
+:root[data-theme="paper"] .quiet-line {
+  background: rgba(236, 235, 230, .86);
+}
+.app.immersive .saying .quiet-line {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+  transition: opacity .24s ease, transform .38s var(--expo), visibility 0s linear 0s;
+}
 .v37-spark {
   position: absolute;
   width: 14px;
@@ -935,7 +971,82 @@ svg { display: block; }
   z-index: 6;
 }
 
-/* Immersive Mode: Sidebar slides out, Planet centers & enlarges, Pet steps cleanly aside */
+/* ============================================================
+   IMMERSIVE MODE — FULL-BLEED ATMOSPHERIC STAGE & FLOATING HUD
+   ============================================================ */
+.app.immersive #vista {
+  opacity: .20;
+  filter: grayscale(.32) contrast(1.08);
+}
+:root[data-theme="paper"] .app.immersive #vista {
+  opacity: .11;
+  filter: grayscale(.5) contrast(1.04);
+}
+.app.immersive .main::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(ellipse 68% 66% at 50% 48%, transparent 28%, rgba(7, 9, 12, .62) 100%);
+}
+:root[data-theme="paper"] .app.immersive .main::after {
+  background: radial-gradient(ellipse 68% 66% at 50% 48%, transparent 32%, rgba(218, 217, 211, .56) 100%);
+}
+.app.immersive .content {
+  top: 0;
+}
+.app.immersive .top {
+  background: linear-gradient(180deg, rgba(11, 13, 16, .74) 0%, rgba(11, 13, 16, .24) 68%, transparent 100%);
+  padding: 0 22px 0 26px;
+  transition: opacity .45s ease, transform .45s var(--expo);
+}
+:root[data-theme="paper"] .app.immersive .top {
+  background: linear-gradient(180deg, rgba(230, 229, 224, .82) 0%, rgba(230, 229, 224, .28) 68%, transparent 100%);
+}
+.app.immersive .top .hl { opacity: 0; }
+.app.immersive .top .crumb { gap: 10px; }
+.app.immersive .top .crumb #crumbCode,
+.app.immersive .top .crumb #crumbName { display: none; }
+.immerse-brand {
+  display: none;
+  align-items: center;
+  gap: 10px;
+}
+.app.immersive .immerse-brand { display: inline-flex; }
+.immerse-brand .im-dot {
+  width: 7px;
+  height: 7px;
+  background: var(--acc);
+  transform: rotate(45deg);
+  box-shadow: 0 0 10px var(--acc2);
+}
+.immerse-brand .im-tag {
+  font: 600 10px var(--mono);
+  letter-spacing: .24em;
+  color: var(--accT);
+}
+.immerse-brand .im-sep {
+  width: 1px;
+  height: 12px;
+  background: var(--line2);
+}
+.immerse-brand b {
+  font: 600 12.5px var(--cn);
+  letter-spacing: .16em;
+  color: var(--paper);
+}
+.app.immersive .top-tools #spot,
+.app.immersive .top-tools #cmdBtn,
+.app.immersive .top-tools .sq {
+  background: rgba(11, 13, 16, .52);
+  backdrop-filter: blur(10px);
+}
+:root[data-theme="paper"] .app.immersive .top-tools #spot,
+:root[data-theme="paper"] .app.immersive .top-tools #cmdBtn,
+:root[data-theme="paper"] .app.immersive .top-tools .sq {
+  background: rgba(236, 235, 230, .72);
+}
 .app.immersive .hero-l {
   opacity: 0;
   transform: translateX(-40px);
@@ -946,19 +1057,218 @@ svg { display: block; }
   transform: translateY(32px);
   pointer-events: none;
 }
+.app.immersive .ghost-num {
+  opacity: .22;
+}
+.app.immersive .v37-edge-rail {
+  top: 76px;
+  bottom: 36px;
+  opacity: .34;
+  transition: opacity .45s ease;
+}
 .app.immersive .stage {
   left: 0;
   right: 0;
+  top: 0;
   bottom: 0;
 }
+.app.immersive .stage .ring.r1 { width: min(460px, 64vh); }
+.app.immersive .stage .ring.r2 { width: min(550px, 76vh); }
+.app.immersive .stage .ring.r3 { width: min(350px, 50vh); }
+.app.immersive .stage .cross { width: min(600px, 84vh); height: min(600px, 84vh); }
+.app.immersive .stage .brk { transition: opacity .45s ease; }
+.app.immersive .stage .coord { transition: opacity .45s ease; }
+.app.immersive .stage .brk[style*="top:"] { top: 68px !important; }
+.app.immersive .stage .coord[style*="top:"] { top: 72px !important; }
+.app.immersive .stage .brk[style*="bottom:"] { bottom: 26px !important; }
+.app.immersive .stage .coord[style*="bottom:"] { bottom: 32px !important; }
+.app.immersive .stage .paren { opacity: 0; pointer-events: none; }
+/* Dead-center pet aligned concentrically with the 3D Particle Planet & reticle crosshair */
 .app.immersive #petbox {
-  transform: translate(calc(-50% + 260px), calc(-50% + 70px)) scale(.84);
+  left: 50%;
+  top: 48%;
+  width: clamp(208px, min(26vw, 37vh), 292px);
+  transform: translate(-50%, -50%);
 }
 .app.immersive #immerse {
   background: var(--acc);
   color: var(--accInk);
-  box-shadow: none;
+  box-shadow: 0 0 18px var(--acc2);
 }
+
+/* Floating Bottom Immersive Control Dock */
+#immerseDock {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  z-index: 16;
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  max-width: calc(100vw - 48px);
+  padding: 6px 8px;
+  background: rgba(11, 13, 16, .74);
+  border: 1px solid var(--line2);
+  backdrop-filter: blur(16px);
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, .42);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate(-50%, 22px);
+  transition: opacity .42s ease, transform .52s var(--expo), visibility 0s linear .42s;
+}
+:root[data-theme="paper"] #immerseDock {
+  background: rgba(236, 235, 230, .86);
+  box-shadow: 0 16px 38px rgba(17, 19, 23, .14);
+}
+#immerseDock::before {
+  content: "";
+  position: absolute;
+  left: 10px;
+  top: 0;
+  width: 44px;
+  height: 2px;
+  background: var(--acc);
+  pointer-events: none;
+}
+.app.immersive #immerseDock {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translate(-50%, 0);
+  transition: opacity .38s ease .12s, transform .56s var(--expo) .08s, visibility 0s linear 0s;
+}
+.im-grp {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  flex: none;
+  white-space: nowrap;
+}
+.im-grp + .im-grp {
+  border-left: 1px solid var(--line);
+}
+.im-who {
+  min-width: 112px;
+  max-width: 176px;
+  padding: 0 6px;
+  text-align: center;
+}
+.im-who b {
+  display: block;
+  font: 600 13.5px / 1.2 var(--cn);
+  letter-spacing: .12em;
+  color: var(--paper);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.im-who small {
+  display: block;
+  margin-top: 2px;
+  font: 9px / 1 var(--mono);
+  letter-spacing: .2em;
+  color: var(--accT);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.im-btn {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  color: var(--paper);
+  border: 1px solid transparent;
+  white-space: nowrap;
+  transition: background .18s, color .18s, border-color .18s, transform .25s var(--snap);
+}
+.im-btn svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.im-btn:hover {
+  background: var(--paper);
+  color: var(--ink);
+}
+.im-btn:active { transform: scale(.9); }
+.im-btn.im-nav {
+  width: 30px;
+  height: 30px;
+  color: var(--mute);
+  border-color: var(--line);
+}
+.im-btn.im-nav:hover {
+  color: var(--ink);
+  border-color: var(--paper);
+}
+.im-btn.im-music {
+  width: auto;
+  padding: 0 11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border-color: var(--line);
+  font: 500 11px var(--cn);
+  letter-spacing: .06em;
+  color: var(--mute);
+}
+.im-btn.im-music .im-eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 11px;
+}
+.im-btn.im-music .im-eq i {
+  display: block;
+  width: 2px;
+  height: 4px;
+  background: currentColor;
+  transition: height .2s;
+}
+.im-btn.im-music.playing {
+  color: var(--accT);
+  border-color: var(--acc);
+  background: var(--acc2);
+}
+.im-btn.im-music.playing .im-eq i:nth-child(1) { animation: v37-eq .75s ease-in-out infinite; }
+.im-btn.im-music.playing .im-eq i:nth-child(2) { animation: v37-eq .55s ease-in-out .15s infinite; }
+.im-btn.im-music.playing .im-eq i:nth-child(3) { animation: v37-eq .68s ease-in-out .3s infinite; }
+@keyframes v37-eq { 0%, 100% { height: 3px; } 50% { height: 11px; } }
+.im-exit {
+  height: 34px;
+  padding: 0 13px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--acc);
+  color: var(--accInk);
+  font: 700 10.5px var(--mono);
+  letter-spacing: .14em;
+  white-space: nowrap;
+  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+  transition: filter .2s, transform .25s var(--snap);
+}
+.im-exit:hover { filter: brightness(1.08); }
+.im-exit:active { transform: scale(.94); }
+
+/* Auto-calm idle breathing in Immersive Mode (unobstructed stage, wakes instantly on hover/move) */
+.app.immersive.immersive-calm .top { opacity: .18; }
+.app.immersive.immersive-calm #immerseDock { opacity: .22; }
+.app.immersive.immersive-calm .stage .brk,
+.app.immersive.immersive-calm .stage .coord,
+.app.immersive.immersive-calm .v37-edge-rail { opacity: .14; }
+.app.immersive.immersive-calm .top:hover,
+.app.immersive.immersive-calm #immerseDock:hover { opacity: 1; }
 
 /* Bottom 96px Bar */
 #bank {
@@ -1972,7 +2282,7 @@ svg { display: block; }
    RESPONSIVE SAFETY AT MIN WINDOW (900x650)
    ============================================================ */
 @media (max-width: 1040px) {
-  :root { --padX: 28px; --railw: 192px; }
+  :root { --padX: 28px; --railw: 192px; --railw-fixed: 192px; }
   .top { padding: 0 14px 0 20px; gap: 8px; }
   .top .crumb { gap: 8px; min-width: 0; }
   .top .crumb .tag { display: none; }
@@ -1989,6 +2299,11 @@ svg { display: block; }
   #radio .bars { width: 34px; }
   .hero-l { width: 334px; }
   .stage { left: 366px; }
+  .app.immersive .stage { left: 0; }
+  .im-grp { padding: 0 7px; gap: 4px; }
+  .im-who { min-width: 90px; max-width: 136px; }
+  .im-btn.im-music { padding: 0 9px; }
+  .im-exit { padding: 0 10px; }
   .cta { min-width: 158px; }
   .ghostbtn { min-width: 118px; }
 }
@@ -1997,6 +2312,7 @@ svg { display: block; }
   .rail .nav-item { height: 46px; min-height: 46px; }
   #bank { height: 82px; }
   .stage { bottom: 82px; }
+  .app.immersive .stage { bottom: 0; }
   .hero-l { bottom: 88px; }
   #partnerName.title { font-size: clamp(56px, 11vh, 84px); }
   #touchKeys { margin-top: 12px; }

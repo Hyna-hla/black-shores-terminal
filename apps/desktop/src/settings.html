@@ -56,6 +56,12 @@
         <div class="crumb">
           <span class="tag" id="crumbCode">00 / COMPANION</span>
           <b id="crumbName">陪伴</b>
+          <span class="immerse-brand" aria-hidden="true">
+            <i class="im-dot"></i>
+            <span class="im-tag">IMMERSIVE</span>
+            <i class="im-sep"></i>
+            <b id="imCrumbName">黑海岸终端</b>
+          </span>
           <span class="hidden" id="pageTitle">陪伴</span>
           <span class="hidden" id="pageDesc"></span>
         </div>
@@ -152,6 +158,25 @@
           <div class="standby-caption" id="standbyCaption" aria-hidden="true">
             <small>STANDBY · TIDAL CORE</small>
             <span id="standbyQuote">黑海岸终端待机中</span>
+          </div>
+
+          <div id="immerseDock" role="toolbar" aria-label="沉浸模式快捷控制">
+            <div class="im-grp">
+              <button class="im-btn im-nav" id="imPrev" type="button" data-r data-code="PREV" title="上一位伙伴 (←)" aria-label="上一位伙伴"></button>
+              <div class="im-who">
+                <b id="imName">黑海岸终端</b>
+                <small id="imMeta">N° 01 · COMPANION</small>
+              </div>
+              <button class="im-btn im-nav" id="imNext" type="button" data-r data-code="NEXT" title="下一位伙伴 (→)" aria-label="下一位伙伴"></button>
+            </div>
+            <div class="im-grp" id="imActs" role="group" aria-label="互动动作"></div>
+            <div class="im-grp">
+              <button class="im-btn im-music" id="imMusic" type="button" data-r data-code="BGM" title="播放 / 暂停背景音乐" aria-label="播放或暂停背景音乐">
+                <span class="im-eq" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span id="imTrack">潮汐未眠</span>
+              </button>
+              <button class="im-exit" id="imExit" type="button" data-r data-code="EXIT" title="退出沉浸模式 (Esc)">退出 · ESC</button>
+            </div>
           </div>
 
           <div id="bank">

@@ -115,13 +115,17 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     }, 2800);
   }
 
-  function act(kind) {
+  function act(kind, fallbackLine) {
     if (!active) return;
     if (kind === 'cheek') gesture.cheek(1);
     else if (kind === 'cuddle') gesture.cuddle();
     else if (kind === 'snack') gesture.snack();
     else gesture.play(kind);
-    book.touch(kind);
+    Promise.resolve(book.touch(kind)).then((res) => {
+      if (!res?.reply && fallbackLine) say(fallbackLine);
+    }).catch(() => {
+      if (fallbackLine) say(fallbackLine);
+    });
     api.action('companion', { clip: kind }).catch(() => showToast('桌宠暂时无法回应', true));
   }
 
@@ -401,6 +405,12 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     if (petbox) petbox.dataset.code = 'PET · ' + (c.nameEn || c.id).toUpperCase();
     const sq = $('standbyQuote');
     if (sq) sq.textContent = c.greet || '';
+    const imName = $('imName');
+    const imMeta = $('imMeta');
+    const imCrumb = $('imCrumbName');
+    if (imName) imName.textContent = c.name;
+    if (imMeta) imMeta.textContent = `N° ${numStr} · ${(c.nameEn || c.id).toUpperCase()}`;
+    if (imCrumb) imCrumb.textContent = c.name;
 
     coast.identify(c.id, c.nameEn, dir);
     book.identify(c.id, c.name);
@@ -550,7 +560,7 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
   }
   homeTab.addEventListener('pointerdown', (e) => {
     if (e.button !== 0 || isReduced()) return;
-    if (e.target.closest('button, #petbox, #bank, #planetCanvas, .hero-l')) return;
+    if (e.target.closest('button, #petbox, #bank, #immerseDock, #planetCanvas, .hero-l')) return;
     splitDrag = true;
     updateSplit(e.clientX, e.clientY);
   });
@@ -575,23 +585,110 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
   }
   resetStandby();
 
-  // Immersive Mode
+  // Immersive Mode + Floating Atmospheric Dock & Auto-Calm HUD
   const immerse = $('immerse');
+  const imDock = $('immerseDock');
+  const imPrev = $('imPrev');
+  const imNext = $('imNext');
+  const imActs = $('imActs');
+  const imMusic = $('imMusic');
+  const imTrack = $('imTrack');
+  const imExit = $('imExit');
+  let calmTimer = 0;
+
+  if (imPrev) {
+    imPrev.innerHTML = icon('left');
+    imPrev.onclick = () => step(-1);
+  }
+  if (imNext) {
+    imNext.innerHTML = icon('right');
+    imNext.onclick = () => step(1);
+  }
+  if (imActs) {
+    imActs.textContent = '';
+    for (const [kind, label, code] of [
+      ['cuddle', '摸摸头', 'ACT-01'],
+      ['cheek', '戳脸', 'ACT-02'],
+      ['snack', '投喂', 'ACT-03'],
+      ['starry', '星星眼', 'ACT-04'],
+    ]) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'im-btn';
+      btn.dataset.r = '';
+      btn.dataset.code = code;
+      btn.title = label;
+      btn.setAttribute('aria-label', label);
+      btn.innerHTML = icon(kind);
+      btn.onclick = () => coast.act(kind);
+      imActs.append(btn);
+    }
+  }
+  function syncImMusic() {
+    if (!imMusic) return;
+    const radio = $('radio');
+    const playing = !!radio?.classList.contains('playing');
+    imMusic.classList.toggle('playing', playing);
+    imMusic.setAttribute('aria-pressed', String(playing));
+    const titleEl = radio?.querySelector('.recordLabel b');
+    if (imTrack && titleEl?.textContent) imTrack.textContent = titleEl.textContent;
+  }
+  if (imMusic) {
+    imMusic.onclick = () => {
+      $('radio')?.querySelector('.playToggle')?.click();
+      setTimeout(syncImMusic, 40);
+    };
+    const radioEl = $('radio');
+    if (radioEl && typeof MutationObserver !== 'undefined') {
+      new MutationObserver(syncImMusic).observe(radioEl, { attributes: true, subtree: true, childList: true, characterData: true });
+    }
+    syncImMusic();
+  }
+  if (imExit) imExit.onclick = () => quiet(false);
+
+  function bumpImmersiveHud() {
+    clearTimeout(calmTimer);
+    if (!shell.classList.contains('immersive')) {
+      shell.classList.remove('immersive-calm');
+      return;
+    }
+    shell.classList.remove('immersive-calm');
+    calmTimer = setTimeout(() => {
+      if (!shell.classList.contains('immersive')) return;
+      if (!places.hidden) return;
+      if (imDock?.matches(':hover') || document.querySelector('.top')?.matches(':hover')) return;
+      shell.classList.add('immersive-calm');
+    }, 3600);
+  }
+  for (const ev of ['pointermove', 'pointerdown', 'keydown']) {
+    window.addEventListener(ev, bumpImmersiveHud, { passive: true });
+  }
+
   function quiet(on) {
     shell.classList.toggle('immersive', on);
+    if (!on) {
+      clearTimeout(calmTimer);
+      shell.classList.remove('immersive-calm');
+    }
     if (shell.classList.contains('v37-standby')) shell.classList.remove('v37-standby');
     for (const selector of ['.rail', '.hero-l', '#bank']) {
       const node = document.querySelector(selector);
       if (node) node.inert = on;
     }
+    if (imDock) imDock.inert = !on;
     immerse.setAttribute('aria-pressed', String(on));
     immerse.title = on ? '退出沉浸模式 (Esc)' : '沉浸模式';
     immerse.setAttribute('aria-label', immerse.title);
     expand(false);
+    syncImMusic();
     window.dispatchEvent(new CustomEvent('v37-immersive', { detail: { on } }));
     setTimeout(moveCastSel, 680);
-    if (on) stage.focus({ preventScroll: true });
+    if (on) {
+      bumpImmersiveHud();
+      stage.focus({ preventScroll: true });
+    }
   }
+  if (imDock) imDock.inert = true;
   immerse.onclick = () => quiet(!shell.classList.contains('immersive'));
   $('showFile').onclick = () => openQuickSheet();
   $('focusPet').onclick = () => book.open(1);

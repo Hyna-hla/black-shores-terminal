@@ -493,7 +493,8 @@ export function installParticlePlanet() {
     }
     centerX = cssW * 0.5;
     centerY = cssH * 0.48;
-    baseRadius = clamp(Math.min(cssW, cssH) * 0.40, 152, 218);
+    const isImmersive = document.querySelector('.app')?.classList.contains('immersive');
+    baseRadius = clamp(Math.min(cssW, cssH) * 0.40, 152, isImmersive ? 252 : 218);
     if (enabled && isHomeVisible()) renderFrame(performance.now(), 0.016, true);
   }
 
@@ -875,8 +876,9 @@ export function installParticlePlanet() {
   });
 
   window.addEventListener('v37-immersive', (e) => {
-    targetRadiusScale = e.detail?.on ? 1.18 : 1.0;
-    setTimeout(resize, 160);
+    targetRadiusScale = e.detail?.on ? 1.22 : 1.0;
+    requestAnimationFrame(resize);
+    setTimeout(resize, 180);
     setTimeout(resize, 680);
   });
 
