@@ -1421,6 +1421,7 @@
   };
 
   api.onChanged(applySnapshot);
+  window.ShoreOpening?.maybePlay?.();
   api.getSnapshot().then((next) => {
     window.OmniAtlas.bindEffects($('uiSounds'), !next.current.sfxMute);
     applySnapshot(next);
@@ -1429,7 +1430,6 @@
       openPage(tab);
     } else {
       syncShellChrome('home');
-      window.ShoreOpening?.maybePlay?.();
     }
   }).catch((err) => showToast(String(err), true));
 

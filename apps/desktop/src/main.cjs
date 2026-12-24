@@ -1553,7 +1553,7 @@ async function handleSettingsAction(action, payload) {
       if (!(process.platform === 'win32' || process.platform === 'darwin')) {
         return { ok: false, error: '当前平台不支持开机自启' };
       }
-      app.setLoginItemSettings({ openAtLogin: Boolean(payload?.enabled) });
+      app.setLoginItemSettings({ openAtLogin: Boolean(payload?.enabled), args: ['--autostart'] });
       rebuildTrayMenu();
       return { ok: true, snapshot: buildSettingsSnapshot() };
     }
@@ -1660,7 +1660,7 @@ function petMenu(target, basket) {
     },
     { type: 'separator' },
     { label: '便笺签到…', click: () => openSettingsWindow('community') },
-    { label: '控制中心…', click: () => openSettingsWindow('appearance') },
+    { label: '控制中心…', click: () => openSettingsWindow('home') },
     { label: '更多选项', submenu: buildMenuTemplate() },
     { label: '隐藏桌宠', click: togglePetHidden },
     { label: '退出', click: () => app.quit() },
@@ -1678,7 +1678,7 @@ function buildMenuTemplate() {
     { label: '陪伴主页…', click: () => openSettingsWindow('home') },
     { label: '潮汐群岛…', click: () => openSettingsWindow('map') },
     { label: '便笺签到…', click: () => openSettingsWindow('community') },
-    { label: '打开控制中心…', click: () => openSettingsWindow('appearance') },
+    { label: '打开控制中心…', click: () => openSettingsWindow('home') },
     { label: '播放 / 暂停配乐', click: () => musicCommand('toggle') },
     { type: 'separator' },
     {
@@ -1742,7 +1742,7 @@ function buildMenuTemplate() {
           label: '开机自动启动',
           type: 'checkbox',
           checked: Boolean(loginSettings.openAtLogin),
-          click: (item) => { app.setLoginItemSettings({ openAtLogin: item.checked }); rebuildTrayMenu(); },
+          click: (item) => { app.setLoginItemSettings({ openAtLogin: item.checked, args: ['--autostart'] }); rebuildTrayMenu(); },
         }]
       : []),
     { type: 'separator' },
@@ -2010,6 +2010,9 @@ if (gotLock) app.whenReady().then(() => {
     activeShortcuts.chat = fallbackOk ? 'Ctrl+Shift+C' : '未注册，请用右键菜单';
   }
   sendSettingsSnapshot();
+  if (!process.argv.includes('--autostart')) {
+    openSettingsWindow('home');
+  }
 });
 
 app.on('second-instance', () => {

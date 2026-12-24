@@ -148,7 +148,7 @@ export function installOpening() {
     let planetCoalesced = false;
     let endedDispatched = false;
     let position = 0;
-    const t0 = performance.now();
+    let t0 = -1;
     const TOTAL = engine.duration || BOOT_DURATION;
 
     function cleanup(skipped = false) {
@@ -229,6 +229,7 @@ export function installOpening() {
 
     function frame(now) {
       if (!activeRun || manualPaused) return;
+      if (t0 < 0) t0 = now;
       const t = (now - t0) / 1000;
       if (t >= TOTAL) {
         renderAt(TOTAL);
