@@ -1310,7 +1310,7 @@ function openSettingsWindow(page) {
     minWidth: 900,
     minHeight: 650,
     title: '黑海岸终端 · 控制中心',
-    backgroundColor: '#0b0d10',
+    backgroundColor: '#000000',
     autoHideMenuBar: true,
     show: false,
     icon: fs.existsSync(appIconPath) ? appIconPath : undefined,

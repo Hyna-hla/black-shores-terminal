@@ -32,6 +32,8 @@ svg { display: block; }
   background: var(--ink);
   overflow: hidden;
   isolation: isolate;
+  opacity: 1;
+  visibility: visible;
 }
 
 /* Global architectural background furniture */
@@ -2273,6 +2275,7 @@ svg { display: block; }
 .status-inline.err { color: var(--danger); }
 .app.v37-opening-hold {
   opacity: 0 !important;
+  visibility: hidden !important;
   pointer-events: none !important;
 }
 .hidden { display: none !important; }
