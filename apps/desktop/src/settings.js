@@ -1033,6 +1033,10 @@
       next.scrollTop = lastScroll.get(next.id) || 0;
     };
 
+    if (prev === 'roster' && tab === 'home' && window.ShoreUX?.consumeHeroTransition?.(switchDom)) {
+      return;
+    }
+
     if (!wasAtlas && prior && prior !== next && K && !K.isOff() && !navBusy) {
       navBusy = true;
       next.classList.add('active');

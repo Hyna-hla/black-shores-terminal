@@ -2,6 +2,7 @@ import './ink.js';
 import { installDesktopKinetics, A, E, isReduced, scramble, glitch, uiTick } from './kinetics.js';
 import { installParticlePlanet } from './planet.js';
 import { installOpening } from './opening.js';
+import { installDesktopUX } from './desktop-ux.js';
 import { harmonic } from './harmonic.js';
 import { captureScene, flipScene } from './flip.js';
 import flipCSS from './flip.css';
@@ -261,6 +262,7 @@ function install(options) {
   if (desktop) {
     installParticlePlanet();
     installOpening();
+    installDesktopUX();
   }
 
   return { act, identify, player, art };
