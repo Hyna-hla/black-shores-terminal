@@ -2,7 +2,7 @@
   "name": "workbench",
   "private": true,
   "version": "1.0.0",
-  "license": "LicenseRef-MITNC-1.0",
+  "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "description": "黑海岸终端 — Web 角色预览台与 6 层 UGC 制作工坊",
   "scripts": {

@@ -1,7 +1,7 @@
 {
   "name": "desktop",
   "version": "3.6.1",
-  "license": "LicenseRef-MITNC-1.0",
+  "license": "SEE LICENSE IN LICENSE",
   "private": true,
   "description": "黑海岸终端 — 跨游戏 2.5D 桌宠与多社区签到便笺桌面端 (powered by @omni-bot-pet/avatar-core & Electron)",
   "main": "src/main.cjs",

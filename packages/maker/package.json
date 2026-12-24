@@ -1,7 +1,7 @@
 {
   "name": "@omni-bot-pet/maker",
   "version": "0.1.1",
-  "license": "LicenseRef-MITNC-1.0",
+  "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "publishConfig": {
     "access": "public"

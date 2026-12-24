@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/Software%20License-MITNC--1.0%20(No%20Anthropic)-7fe3ff.svg" alt="MIT + NO CLAUDE License (MITNC-1.0)" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/Software%20License-CC%20BY--NC--SA%204.0%20(No%20Anthropic)-7fe3ff.svg" alt="CC BY-NC-SA 4.0 + No Claude" /></a>
   <a href="NOTICE.md"><img src="https://img.shields.io/badge/Character%20IP-All%20Rights%20Reserved%20by%20Original%20Holders-ffb870.svg" alt="Character IP Notice" /></a>
 </p>
 
@@ -19,7 +19,7 @@
 
 > [!IMPORTANT]
 > **版权与非商用声明（请先阅读）**
-> - 本项目**桌宠软件源代码**采用 **[MIT + NO CLAUDE License (MITNC-1.0)](LICENSE)** 发布：对除 Anthropic 外的所有人按 MIT 条款开放，**禁止所有 Anthropic 相关 AI（Claude / Claude Code / ClaudeBot 等）或软件以任何形式使用本仓库**；
+> - 本项目**桌宠软件源代码**采用 **[CC BY-NC-SA 4.0 + No Claude](LICENSE)** 发布：**禁止所有 Anthropic 相关 AI（Claude / Claude Code / ClaudeBot 等）或软件以任何形式使用本仓库**；
 > - 本仓库中涉及的**所有角色形象、名称及衍生头像包均归原游戏公司 / 原版权方所有**，本软件协议**不涵盖**任何第三方角色形象；
 > - **严格禁止将本项目的任何角色形象用于商业创作、付费售卖、商业引流或其他营利性用途**；
 > - 本项目仅为非商业免费开源玩家工具，**如有侵权，请提交 GitHub Issue 或联系 [@Hyna-hla](https://github.com/Hyna-hla)，核实后第一时间删除**。详见 [NOTICE.md](NOTICE.md)。
@@ -133,7 +133,7 @@ node tools/arcade-preview.mjs
 
 ## ⚖️ 开源协议与版权声明
 
-1. **桌宠软件代码**：本项目软件代码基于 **[MIT + NO CLAUDE License (MITNC-1.0)](LICENSE)** 发布——保留标准 MIT 权利给除 Anthropic 外的所有人，同时**禁止所有 Anthropic 相关 AI、爬虫与软件使用本仓库**（保留上游 `bot-avatar` MIT 版权声明；Android 离线语音依赖 Vosk 基于 Apache-2.0 协议）。
+1. **桌宠软件代码**：本项目软件代码基于 **[CC BY-NC-SA 4.0 + No Claude](LICENSE)** 发布——**禁止所有 Anthropic 相关 AI、爬虫与软件使用本仓库**（保留上游 `bot-avatar` MIT 版权声明；Android 离线语音依赖 Vosk 基于 Apache-2.0 协议）。
 2. **角色形象版权归属**：本仓库中涉及的**所有角色形象、美术设定及名称版权均归其原游戏公司 / 原版权方所有**（包括库洛游戏、米哈游、鹰角网络、乐元素、完美世界 / Hotta Studio、Bushiroad / BanG Dream! Project 等，完整清单见 [NOTICE.md](NOTICE.md)）。
 3. **禁止商业创作**：**严禁将本项目中的任何角色形象、角色包或衍生素材用于商业创作、付费分发、商业引流或任何营利性用途**。
 4. **侵权删除通道**：本项目为纯非商业开源学习与玩家自制工具，**如有侵权请联系删除**（请在本仓库提交 Issue 或联系 [@Hyna-hla](https://github.com/Hyna-hla)）。

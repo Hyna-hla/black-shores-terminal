@@ -1,7 +1,7 @@
 {
   "name": "@omni-bot-pet/community-core",
   "version": "1.0.0",
-  "license": "LicenseRef-MITNC-1.0",
+  "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "main": "./src/index.mjs",
   "types": "./index.d.ts",
