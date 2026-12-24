@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data: 'self'; base-uri 'none'; form-action 'none'">
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#12141e" />
+    <title>粉尘沙盒 3D · 粒子实验室</title>
+    <link href="dust.css" rel="stylesheet">
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <svg viewBox="0 0 36 36" aria-hidden="true">
+          <g fill="#c0adff">
+            <path d="M18 1 27 6 18 11 9 6Z" />
+            <path d="m18 13 9-5v10l-9 5Z" fill="#7757ea" />
+            <path d="m16.5 13-8-4.5v10l8 4.5Z" fill="#9174ff" />
+          </g>
+          <g transform="translate(-8 11)">
+            <path fill="#dad0ff" d="M18 1 27 6 18 11 9 6Z" />
+            <path fill="#8164ff" d="m18 12 9-5v10l-9 5Z" />
+            <path fill="#aa91ff" d="m17 12-8-4.5v10l8 4.5Z" />
+          </g>
+          <g transform="translate(9 11)">
+            <path fill="#b399ff" d="M18 1 27 6 18 11 9 6Z" />
+            <path fill="#6345c9" d="m18 12 9-5v10l-9 5Z" />
+            <path fill="#9271f8" d="m17 12-8-4.5v10l8 4.5Z" />
+          </g>
+        </svg>
+        <strong>粉尘沙盒</strong>
+        <b>3D</b>
+      </div>
+      <div class="sceneBar">
+        <button id="sceneBtn" class="boxed" data-icon="scene" data-popup="scenes" title="切换场景">
+          <span id="sceneName">月下浮岛</span>
+          <i data-icon="down"></i>
+        </button>
+        <button id="btnReloadPreset" data-icon="replay" title="重置当前场景 (R)"></button>
+      </div>
+      <div class="timeBar">
+        <button id="btnPlayPause" class="primary" title="暂停 / 继续 (空格)"></button>
+        <button id="btnStep" data-icon="step" title="单步推进 (F)"></button>
+        <button id="btnSpeed" data-popup="speeds" title="模拟速度">
+          <span>1×</span>
+          <i data-icon="down"></i>
+        </button>
+      </div>
+      <nav>
+        <button id="btnUndo" data-icon="undo" title="撤销 (Ctrl+Z)"></button>
+        <button id="btnRedo" data-icon="redo" title="重做 (Ctrl+Y)"></button>
+        <em></em>
+        <button id="archive" data-icon="folder" data-popup="archives" title="作品存档与导出">
+          <span>存档</span>
+          <i data-icon="down"></i>
+        </button>
+        <button id="btnSound" data-icon="muted" title="开启音效"></button>
+        <button id="settings" data-icon="settings" data-popup="prefs" title="沙盒设置"></button>
+        <button id="btnHelp" data-icon="help" title="玩法与快捷键 (?)"></button>
+      </nav>
+    </header>
+    <main>
+      <div id="playArea">
+        <section id="canvasWrap" aria-label="粒子沙盘">
+          <div class="screenBar">
+            <div class="group viewBtns">
+              <button id="btnView2D" title="平面视图 (V)" data-icon="square">2D</button>
+              <button id="btnView3D" title="体素视图 (V)" data-icon="cube">3D</button>
+            </div>
+            <div class="group zoom">
+              <button id="minus" data-icon="minus" title="缩小"></button>
+              <button id="pct" title="缩放至 100%">100%</button>
+              <button id="plus" data-icon="plus" title="放大"></button>
+              <em></em>
+              <button id="btnResetCam" data-icon="fit" title="重置视角 (0)"></button>
+            </div>
+            <button id="focus" data-icon="expand" title="专注模式 (Tab)"></button>
+          </div>
+          <div id="objective" hidden><span id="reaction"></span><button id="repeat">重做</button><button id="returnFree">返回</button></div>
+          <dialog id="lessons"><button id="closeLessons">关闭</button><b>反应实验室</b><p>实验会暂存原沙盘，返回后恢复。</p><div id="recipes"></div></dialog>
+          <div id="toastMsg" role="status" class="hidden"></div>
+          <div id="touchPadOverlay" class="hidden">
+            <button data-key="KeyW">W</button>
+            <button data-key="KeyA">A</button>
+            <button data-key="KeyS">S</button>
+            <button data-key="KeyD">D</button>
+          </div>
+          <div class="stats">
+            <span class="fps">
+              <b></b>
+              <span id="hudFps">—</span>
+              <span class="unit">FPS</span>
+            </span>
+            <span class="dots">
+              <i data-icon="dots"></i>
+              <span id="hudDots">0</span>
+              粒子
+            </span>
+            <span class="inspect">
+              <i data-icon="cross"></i>
+              <span id="readout">400 × 300</span>
+            </span>
+            <span id="viewHint"></span>
+          </div>
+          <div id="pauseFlag" hidden>已暂停</div>
+        </section>
+        <footer>
+          <div class="tools">
+            <button data-shape="free" data-icon="brush" title="自由画笔 (B)"></button>
+            <button data-shape="line" data-icon="line" title="直线 (L) · Shift 吸附角度"></button>
+            <button data-shape="rect" data-icon="square" title="矩形框"></button>
+            <button data-shape="ring" data-icon="circle" title="圆环"></button>
+            <button data-shape="fill" data-icon="fill" title="填充相连区域"></button>
+            <button id="erase" data-icon="erase" title="橡皮擦 (E)"></button>
+            <button id="orbit" data-icon="orbit" title="用左键旋转或平移视角"></button>
+          </div>
+          <em></em>
+          <div class="size">
+            <span>笔刷</span>
+            <input id="brush" aria-label="笔刷半径" type="range" min="1" max="32" step="1" value="5" />
+            <button class="value" id="brushValue" data-popup="sizes" title="预设笔刷半径 ([ / ])">5 px</button>
+          </div>
+          <em></em>
+          <div class="extra">
+            <button id="mirror" data-icon="mirror" title="左右镜像绘制 (M)"></button>
+            <button id="btnGridOverlay" data-icon="grid" title="辅助网格 (G)"></button>
+            <button id="btnClearAll" data-icon="trash" title="清空画布 · 可撤销"><span>清空</span></button>
+          </div>
+        </footer>
+      </div>
+      <aside>
+        <div class="paletteTitle"><button id="experiment">实验室</button>
+          <h2>元素库</h2>
+          <small id="count"></small>
+          <button id="swapMobile" data-icon="swap" title="交换主副工具"></button>
+          <button id="findBtn" data-icon="search" title="搜索元素 (/)"></button>
+        </div>
+        <div id="findBar" hidden>
+          <i data-icon="search"></i>
+          <input id="search" type="search" autocomplete="off" placeholder="搜索名称或英文名" aria-label="搜索元素" />
+          <button data-icon="close" title="关闭搜索" id="closeFind"></button>
+        </div>
+        <div id="tabs"></div>
+        <div id="scroll">
+          <div id="paletteGrid"></div>
+          <div id="none" hidden>没有匹配的元素</div>
+        </div>
+        <div id="tip">
+          <div class="tipTitle">
+            <div id="sample"></div>
+            <strong id="lblLeftTool"></strong>
+            <span id="english"></span>
+            <button id="swap" data-icon="swap" title="交换主副工具 (X)"></button>
+            <span id="lblRightTool"></span>
+          </div>
+          <p id="lblToolDesc"></p>
+        </div>
+      </aside>
+    </main>
+    <div id="popup" hidden></div>
+    <input type="file" accept=".json,.dust" id="filePicker" hidden />
+    <dialog id="manual">
+      <div class="modalHead">
+        <h2>玩法与快捷键</h2>
+        <button id="btnCloseHelp" data-icon="close" title="关闭"></button>
+      </div>
+      <div class="manualBody">
+        <h3>第一场实验</h3>
+        <p>
+          在「月下浮岛」选岩浆，往瀑布里倒，看水汽升起、碎石堆积。想截流时，用墙壁拦住水流，或放一个排水口。按
+          <kbd>R</kbd>
+          可以从头再来。
+        </p>
+        <p>
+          「水火熔炉」会持续造石。试着堵住排水口，或加风扇改变落点。「烟火港」沿引线自动点火，把火焰放到下一段引线上能提前发射。场景菜单也可以打开空白画布。
+        </p>
+        <h3>画笔和视角</h3>
+        <p>
+          左键选取和绘制，右击元素设为副选。2D 用右键绘制副选，3D 用
+          <kbd>Alt</kbd>
+          + 左键。触屏点双箭头交换工具。滚轮缩放，中键拖动平移，3D 用右键旋转。点轨道图标用单指旋转或平移。
+        </p>
+        <p>
+          按住
+          <kbd>Ctrl</kbd>
+          拖出直线，配合
+          <kbd>Shift</kbd>
+          吸附角度。填充替换四向相连的同种粒子，填空白时先围好容器。镜像适用于材料、橡皮、气压和填充。墙壁按 4 × 4
+          网格吸附。
+        </p>
+        <div class="keymap">
+          <span>
+            <kbd>空格</kbd>
+            暂停 / 继续
+          </span>
+          <span>
+            <kbd>F</kbd>
+            单步模拟
+          </span>
+          <span>
+            <kbd>V</kbd>
+            切换视图
+          </span>
+          <span>
+            <kbd>0</kbd>
+            重置视角
+          </span>
+          <span>
+            <kbd>B</kbd>
+            画笔
+            <kbd>L</kbd>
+            直线
+          </span>
+          <span>
+            <kbd>E</kbd>
+            橡皮
+            <kbd>Q</kbd>
+            吸取
+          </span>
+          <span>
+            <kbd>X</kbd>
+            交换主副选
+          </span>
+          <span>
+            <kbd>[</kbd>
+            <kbd>]</kbd>
+            调整半径
+          </span>
+          <span>
+            <kbd>G</kbd>
+            网格
+            <kbd>M</kbd>
+            镜像
+          </span>
+          <span>
+            <kbd>Tab</kbd>
+            专注模式
+          </span>
+          <span>
+            <kbd>Ctrl Z / Y</kbd>
+            撤销 / 重做
+          </span>
+          <span>
+            <kbd>Ctrl S</kbd>
+            保存到本机
+          </span>
+        </div>
+        <h3>元素与角色</h3>
+        <p>
+          复制块会记住邻接材料。激光可在金属和玻璃上反射。雷电击中导线或盐水会传导，接上炸药或引线可以远程点火。拖出气泡罩，终点靠近底边可固定成拱门。
+        </p>
+        <p>
+          放两次「玩家」开启双人模式。方头用
+          <kbd>A D</kbd>
+          移动、
+          <kbd>W</kbd>
+          跳、
+          <kbd>S</kbd>
+          发射。圆头用方向键。触碰水、火或冰等可改变弹药。设置里可打开一号玩家的虚拟按键。
+        </p>
+        <p>
+          3D 把同一张 400 × 300
+          的物理网格显示为有厚度的体素。切换视角会保留所有粒子。存档菜单可导出作品文件，方便在不同浏览器和设备间继续。
+        </p>
+      </div>
+    </dialog>
+
+
+  <script src="legacyThree.js"></script>
+  <script src="link.js"></script>
+  <script src="dust.js"></script>
+</body>
+</html>

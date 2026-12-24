@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data: 'self'; base-uri 'none'; form-action 'none'">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>硬币工厂</title>
+<link href="mint.css" rel="stylesheet">
+</head>
+<body>
+<div id="viewport-root">
+  <div id="game-stage">
+<section id="mint-ledger">
+  <small>生产记录　/　近 12 秒</small><h2 id="mint-rate"></h2>
+  <div id="mint-bars"></div><p id="mint-stock"></p>
+  <button id="open-rush">冲压挑战　▶</button>
+  <p>连击 8 次，解锁鱼缸纪念金章</p>
+</section>
+<section id="rush-room" hidden>
+  <div class="press"><canvas id="rush-board" width="390" height="492"></canvas>
+    <div id="rush-keys"><button>A</button><button>S</button><button>D</button></div>
+  </div>
+  <div class="orders">
+    <div class="rush-heading">冲压挑战 <b id="rush-time">30.0</b></div>
+    <div class="rush-score"><span id="rush-score"></span><span id="rush-streak"></span></div>
+    <p id="rush-feedback"></p>
+    <p id="rush-hint"></p>
+    <button id="rush-go">开始冲压</button><button id="rush-exit">返回工厂</button>
+  </div>
+</section>
+    <!-- Main Pixel Physics & Machine Canvas -->
+    <canvas id="main-canvas" width="432" height="960"></canvas>
+
+    <!-- Top HUD -->
+    <div id="hud-top">
+      <button id="btn-settings" title="设置与容器预览" aria-label="设置">
+        <svg width="26" height="26" viewBox="0 0 16 16" shape-rendering="crispEdges">
+          <path d="M10 1h3v2h-2v2h2v2h2V4h1v4h-3v1h-2v2H9v2H7v2H4v-1H2v-2h1v-2h2V9h2V7h1V4h2V1z" fill="#cfd6e0"/>
+          <path d="M3 12h2v2H3z" fill="#555a63"/>
+        </svg>
+      </button>
+
+      <div id="stage-progress-wrap">
+        <div id="stage-title" class="px-outline">第1关</div>
+        <div id="container-subtitle" class="px-outline-sm">经典深斗舱</div>
+        <div id="progress-bar-box">
+          <div id="progress-bar-fill"></div>
+          <div id="progress-bar-text" class="px-outline-sm">0 / 200K</div>
+          <div id="stage-reward-badge" class="px-outline-sm">
+            <svg width="18" height="16" viewBox="0 0 16 14" shape-rendering="crispEdges">
+              <polygon points="4,1 12,1 15,5 8,13 1,5" fill="#2ee6ff" stroke="#080c14" stroke-width="1.5"/>
+              <polygon points="5,2 11,2 13,5 8,5" fill="#a8f7ff"/>
+            </svg>
+            <span id="stage-gem-reward">30</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="pill-cash" class="currency-pill">
+        <span id="txt-cash" class="px-outline-sm">0</span>
+        <svg width="24" height="22" viewBox="0 0 16 16" shape-rendering="crispEdges">
+          <rect x="2" y="5" width="12" height="8" fill="#39c94a" stroke="#080c14" stroke-width="1.4"/>
+          <rect x="6" y="5" width="4" height="8" fill="#ffd23f"/>
+          <rect x="3" y="3" width="11" height="3" fill="#63ed72" stroke="#080c14" stroke-width="1.2"/>
+        </svg>
+      </div>
+
+      <div id="pill-gems" class="currency-pill">
+        <span id="txt-gems" class="px-outline-sm">0</span>
+        <svg width="22" height="20" viewBox="0 0 16 14" shape-rendering="crispEdges">
+          <polygon points="4,1 12,1 15,5 8,13 1,5" fill="#29d9ff" stroke="#080c14" stroke-width="1.4"/>
+          <polygon points="5,2 11,2 8,6" fill="#aef5ff"/>
+        </svg>
+      </div>
+    </div>
+
+    <!-- Right Quick Actions -->
+    <div id="right-quick-menu">
+      <button class="side-icon-btn hidden-pre-stage2" id="btn-daily-sign">
+        <div class="side-icon-box">
+          <span class="notif-dot" id="dot-sign"></span>
+          <svg width="28" height="28" viewBox="0 0 16 16" shape-rendering="crispEdges">
+            <rect x="2" y="3" width="12" height="11" fill="#e9f2ff" stroke="#090e17" stroke-width="1.4"/>
+            <rect x="2" y="3" width="12" height="4" fill="#2ea8ff"/>
+            <rect x="4" y="1" width="2" height="3" fill="#9bb2c9"/>
+            <rect x="10" y="1" width="2" height="3" fill="#9bb2c9"/>
+            <rect x="4" y="9" width="2" height="2" fill="#546a85"/>
+            <rect x="7" y="9" width="2" height="2" fill="#546a85"/>
+            <rect x="9" y="10" width="4" height="3" fill="#46d13b"/>
+          </svg>
+        </div>
+        <span class="side-icon-label px-outline-sm">每日签到</span>
+      </button>
+
+      <button class="side-icon-btn hidden-pre-stage2" id="btn-daily-quest">
+        <div class="side-icon-box">
+          <span class="notif-dot" id="dot-quest"></span>
+          <svg width="28" height="28" viewBox="0 0 16 16" shape-rendering="crispEdges">
+            <rect x="3" y="2" width="10" height="12" fill="#eef5ff" stroke="#090e17" stroke-width="1.4"/>
+            <rect x="5" y="1" width="6" height="3" fill="#8b9bb0"/>
+            <rect x="4" y="6" width="2" height="2" fill="#49cf38"/>
+            <rect x="7" y="6" width="5" height="1.6" fill="#4c5d73"/>
+            <rect x="4" y="10" width="2" height="2" fill="#49cf38"/>
+            <rect x="7" y="10" width="5" height="1.6" fill="#4c5d73"/>
+          </svg>
+        </div>
+        <span class="side-icon-label px-outline-sm">每日任务</span>
+      </button>
+
+      <button class="side-icon-btn" id="btn-codex">
+        <div class="side-icon-box">
+          <span class="notif-dot" id="dot-codex"></span>
+          <svg width="28" height="28" viewBox="0 0 16 16" shape-rendering="crispEdges">
+            <circle cx="8" cy="8" r="6" fill="#ffd22b" stroke="#090e17" stroke-width="1.4"/>
+            <polygon points="8,4 9.5,6.8 12.2,7.2 10,9.2 10.6,12 8,10.5 5.4,12 6,9.2 3.8,7.2 6.5,6.8" fill="#fff394"/>
+          </svg>
+        </div>
+        <span class="side-icon-label px-outline-sm">硬币图鉴</span>
+      </button>
+    </div>
+
+    <!-- Active Buffs / Auto Controls -->
+    <div id="active-buffs-bar">
+      <div id="chip-frenzy" class="buff-chip px-outline-sm">⚡ 双倍狂热 <span id="txt-frenzy-sec">0s</span></div>
+      <div id="chip-automerge" class="buff-chip px-outline-sm">🔄 自动合并: 关</div>
+    </div>
+
+    <!-- Bottom 3 Action Cards -->
+    <div id="action-cards-row">
+      <!-- Card 1: Add Paddle -->
+      <div class="action-card" id="card-add-paddle">
+        <div class="card-header px-outline-sm">添加弹板</div>
+        <div class="card-icon-area">
+          <canvas id="icon-paddle-cv" width="92" height="52"></canvas>
+        </div>
+        <div class="card-price-pill px-outline" id="price-paddle">$18</div>
+      </div>
+
+      <!-- Card 2: Add Coin -->
+      <div class="action-card" id="card-add-coin">
+        <div class="card-header px-outline-sm">添加硬币</div>
+        <div class="card-icon-area">
+          <canvas id="icon-coin-cv" width="92" height="52"></canvas>
+        </div>
+        <div class="card-price-pill px-outline" id="price-coin">$5</div>
+      </div>
+
+      <!-- Card 3: Merge -->
+      <div class="action-card" id="card-merge">
+        <div class="card-header px-outline-sm">合并</div>
+        <div class="card-icon-area">
+          <canvas id="icon-merge-cv" width="98" height="52"></canvas>
+        </div>
+        <div class="card-price-pill px-outline" id="price-merge">$8</div>
+      </div>
+    </div>
+
+    <!-- Tab 1 Overlay: Shop (Unlocked after clearing Stage 1) -->
+    <div id="view-shop" class="tab-view-overlay industrial-bg">
+      <div id="shop-awning">
+        <div id="shop-title" class="px-outline">商店</div>
+      </div>
+      <div id="shop-list">
+        <div class="shop-card">
+          <div class="shop-card-header px-outline-sm">免费钻石</div>
+          <div class="shop-card-body">
+            <div class="shop-reward-left px-outline">
+              <svg width="48" height="42" viewBox="0 0 16 14" shape-rendering="crispEdges">
+                <polygon points="4,1 12,1 15,5 8,13 1,5" fill="#46cbff" stroke="#080c14" stroke-width="1.2"/>
+                <polygon points="4,1 8,1 6,5 1,5" fill="#ccf6ff"/>
+                <polygon points="8,1 12,1 10,5 6,5" fill="#82e3ff"/>
+              </svg>
+              <span>25</span>
+            </div>
+            <div class="shop-action-right">
+              <div class="shop-quota-txt px-outline-sm" id="txt-free-gem-left">今日剩余 3/3</div>
+              <button class="shop-green-btn px-outline-sm" id="btn-claim-free-gems">🎁 免费获取</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="shop-card gold-theme">
+          <div class="shop-card-header px-outline-sm">六角天赋币补给</div>
+          <div class="shop-card-body">
+            <div class="shop-reward-left px-outline">
+              <svg width="44" height="44" viewBox="0 0 16 16" shape-rendering="crispEdges">
+                <polygon points="5,1 11,1 15,5 15,11 11,15 5,15 1,11 1,5" fill="#f07e1a" stroke="#080c14" stroke-width="1.3"/>
+                <rect x="6" y="6" width="4" height="4" fill="#182233"/>
+              </svg>
+              <span>+2</span>
+            </div>
+            <div class="shop-action-right">
+              <div class="shop-quota-txt px-outline-sm">用于点亮天赋树</div>
+              <button class="shop-green-btn px-outline-sm" id="btn-buy-hex">💎 60 兑换</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="shop-card">
+          <div class="shop-card-header px-outline-sm">超频双倍收益 (120秒)</div>
+          <div class="shop-card-body">
+            <div class="shop-reward-left px-outline">
+              <span style="font-size:32px;">⚡</span>
+              <span>×2</span>
+            </div>
+            <div class="shop-action-right">
+              <div class="shop-quota-txt px-outline-sm">弹跳收益与速度翻倍</div>
+              <button class="shop-green-btn px-outline-sm" id="btn-buy-frenzy">💎 40 启动</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="shop-card gold-theme">
+          <div class="shop-card-header px-outline-sm">紧急资金空投</div>
+          <div class="shop-card-body">
+            <div class="shop-reward-left px-outline">
+              <span style="font-size:30px;">💵</span>
+              <span id="txt-cash-pack-amt">+$50K</span>
+            </div>
+            <div class="shop-action-right">
+              <div class="shop-quota-txt px-outline-sm">随当前关卡规模提升</div>
+              <button class="shop-green-btn px-outline-sm" id="btn-buy-cash">💎 50 兑换</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 2 Overlay: Talent Skill Tree (Unlocked after clearing Stage 1) -->
+    <div id="view-upgrade" class="tab-view-overlay industrial-bg">
+      <div id="upgrade-header-plate" class="px-outline">天赋树</div>
+      <div id="upgrade-tree-frame">
+        <div id="hex-token-pill" class="px-outline-sm">
+          <span id="txt-hex-tokens">0</span>
+          <svg width="24" height="24" viewBox="0 0 16 16" shape-rendering="crispEdges">
+            <polygon points="5,1 11,1 15,5 15,11 11,15 5,15 1,11 1,5" fill="#f07e1a" stroke="#080c14" stroke-width="1.3"/>
+            <rect x="6" y="6" width="4" height="4" fill="#182233"/>
+          </svg>
+        </div>
+
+        <div id="tree-canvas-world"></div>
+
+        <!-- Tooltip Popup Card inside Tree Frame -->
+        <div id="node-tooltip-card">
+          <div id="nt-title" class="px-outline-sm">弹跳加成 I</div>
+          <div id="nt-desc" class="px-outline-sm"></div>
+          <button id="nt-buy-btn" class="px-outline-sm">
+            <svg width="16" height="16" viewBox="0 0 16 16" shape-rendering="crispEdges">
+              <polygon points="5,1 11,1 15,5 15,11 11,15 5,15 1,11 1,5" fill="#f07e1a" stroke="#080c14" stroke-width="1.5"/>
+              <rect x="6" y="6" width="4" height="4" fill="#182233"/>
+            </svg>
+            <span id="nt-cost-txt">1</span>
+          </button>
+          <div id="nt-owned-label" class="px-outline-sm">已拥有</div>
+        </div>
+
+        <div id="tree-zoom-controls">
+          <button class="zoom-btn" id="btn-zoom-out">−</button>
+          <button class="zoom-btn" id="btn-zoom-in">+</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 4 Overlay: Mechanical Workshop (Unlocks at Stage 3) -->
+    <div id="view-workshop" class="tab-view-overlay industrial-bg">
+      <div id="upgrade-header-plate" class="px-outline">机械工坊</div>
+      <div style="padding:120px 18px 20px; display:flex; flex-direction:column; gap:14px;">
+        <div class="list-row-card">
+          <div>
+            <div class="px-outline-sm" style="color:#ffd339; font-size:16px;">磁力聚拢弹板</div>
+            <div style="font-size:12px; color:#c8daf5; margin-top:4px;">弹板反弹时向容器中心微调角度，减少飞出并提升连跳</div>
+          </div>
+          <button class="small-px-btn px-outline-sm" id="btn-ws-magnet">💎 100 激活</button>
+        </div>
+        <div class="list-row-card">
+          <div>
+            <div class="px-outline-sm" style="color:#5ef2ff; font-size:16px;">双轨精密传送带</div>
+            <div style="font-size:12px; color:#c8daf5; margin-top:4px;">购买硬币有 25% 概率额外多吐出 1 枚同级硬币</div>
+          </div>
+          <button class="small-px-btn px-outline-sm" id="btn-ws-twin">💎 150 激活</button>
+        </div>
+        <div class="list-row-card">
+          <div>
+            <div class="px-outline-sm" style="color:#ff934f; font-size:16px;">合金回弹内壁</div>
+            <div style="font-size:12px; color:#c8daf5; margin-top:4px;">撞击未铺弹板的裸露金属壁也能获得 30% 基础弹跳收益</div>
+          </div>
+          <button class="small-px-btn px-outline-sm" id="btn-ws-wall">💎 200 激活</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom 5-Tab Navigation Bar -->
+    <div id="bottom-nav">
+      <!-- Tab 1: Shop (Locked until Stage 1 cleared!) -->
+      <button class="nav-tab locked" data-tab="shop" id="nav-shop">
+        <span class="nav-lock-badge">🔒</span>
+        <svg class="unlocked-only" width="32" height="32" viewBox="0 0 16 16" shape-rendering="crispEdges">
+          <rect x="2" y="6" width="12" height="8" fill="#d9a86c" stroke="#090e17" stroke-width="1.2"/>
+          <rect x="1" y="2" width="14" height="5" fill="#e83b3b" stroke="#090e17" stroke-width="1.2"/>
+          <rect x="4" y="2" width="2" height="5" fill="#ffffff"/>
+          <rect x="8" y="2" width="2" height="5" fill="#ffffff"/>
+          <rect x="12" y="2" width="2" height="5" fill="#ffffff"/>
+          <rect x="4" y="9" width="3" height="5" fill="#5e3c1e"/>
+          <rect x="9" y="9" width="3" height="3" fill="#7ec9ff"/>
+        </svg>
+        <span class="nav-sub-label px-outline-sm" id="txt-shop-lock">通关1关解锁</span>
+      </button>
+
+      <!-- Tab 2: Talent Tree (Locked until Stage 1 cleared!) -->
+      <button class="nav-tab locked" data-tab="upgrade" id="nav-upgrade">
+        <span class="nav-lock-badge">🔒</span>
+        <svg class="unlocked-only" width="32" height="32" viewBox="0 0 16 16" shape-rendering="crispEdges">
+          <polygon points="8,2 14,8 10,8 10,14 6,14 6,8 2,8" fill="#5fe332" stroke="#090e17" stroke-width="1.3"/>
+          <polygon points="8,3 12,7 9,7 9,13 8,13" fill="#a5ff78"/>
+        </svg>
+        <span class="nav-sub-label px-outline-sm" id="txt-upg-lock">通关1关解锁</span>
+      </button>
+
+      <!-- Tab 3: Main Play -->
+      <button class="nav-tab active" data-tab="play" id="nav-play">
+        <svg width="38" height="38" viewBox="0 0 16 16" shape-rendering="crispEdges">
+          <rect x="2" y="11" width="12" height="3" fill="#ffd026" stroke="#090e17" stroke-width="1.1"/>
+          <rect x="4" y="11" width="2" height="3" fill="#1b222e"/>
+          <rect x="9" y="11" width="2" height="3" fill="#1b222e"/>
+          <circle cx="10" cy="5" r="3.2" fill="#ffd829" stroke="#090e17" stroke-width="1.1"/>
+          <rect x="4" y="8" width="1.5" height="2" fill="#ffffff"/>
+          <rect x="6" y="9" width="1.5" height="1.5" fill="#ffffff"/>
+        </svg>
+      </button>
+
+      <!-- Tab 4: Unlock Stage 3 -->
+      <button class="nav-tab locked" data-tab="workshop" id="nav-workshop">
+        <svg width="26" height="26" viewBox="0 0 16 16" shape-rendering="crispEdges" id="icon-ws-lock">
+          <rect x="5" y="2" width="6" height="5" fill="none" stroke="#cfd7e6" stroke-width="2"/>
+          <rect x="3" y="7" width="10" height="7" fill="#f2ba24" stroke="#090e17" stroke-width="1.3"/>
+          <rect x="7" y="9" width="2" height="3" fill="#151c28"/>
+        </svg>
+        <span class="nav-sub-label px-outline-sm" id="txt-ws-lock">第3关解锁</span>
+      </button>
+
+      <!-- Tab 5: Coming Soon / Endless Challenge -->
+      <button class="nav-tab" data-tab="challenge" id="nav-challenge"><svg width="33" height="26" viewBox="0 0 34 26"><path d="M2 2h30v4h-4v7h-6v5h-3v4h7v3H8v-3h7v-4h-3v-5H6V6H2Z" fill="#ffcb42" stroke="#331d15" stroke-width="2"/><path d="M11 5v5h4" fill="none" stroke="#fff7b2" stroke-width="3"/></svg><span class="nav-sub-label px-outline-sm">冲压挑战</span></button>
+    </div>
+
+    <!-- Modal Backdrop -->
+    <div id="modal-backdrop">
+      <div class="pixel-modal" id="modal-window">
+        <div class="modal-top-bar">
+          <span id="modal-title" class="px-outline">设置</span>
+          <button class="modal-close-btn" id="btn-modal-close">✕</button>
+        </div>
+        <div class="modal-content" id="modal-body"></div>
+      </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast-banner" class="px-outline-sm">提示</div>
+  </div>
+</div>
+
+<script src="link.js"></script>
+  <script src="mint.js"></script>
+</body>
+</html>

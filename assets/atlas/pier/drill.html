@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data: 'self'; base-uri 'none'; form-action 'none'">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>掘地求芯</title>
+<link href="drill.css" rel="stylesheet">
+</head>
+<body>
+
+<!-- ==================== 1. PLANET DRILLING FLIGHT SCREEN ==================== -->
+<div id="flight-screen">
+  <canvas id="flight-canvas"></canvas>
+
+  <!-- Unified Top HUD Row (Status Bars Left + Planet Ore Loot Right — Zero Overlap!) -->
+  <div id="flight-top-dock">
+    <div id="flight-hud-tl">
+      <div class="hud-bar-wrap">
+        <div class="hud-bar-label px-shadow">
+          <span>⛽ 燃料护盾<span class="en-sub"> (FUEL)</span></span>
+          <span id="txt-armor-tag">护甲 0%</span>
+        </div>
+        <div class="hud-bar-frame">
+          <div id="fuel-bar-fill" class="hud-bar-fill"></div>
+          <div id="fuel-bar-txt" class="hud-bar-val px-shadow">100 / 100</div>
+        </div>
+      </div>
+
+      <div class="hud-bar-wrap">
+        <div class="hud-bar-label px-shadow">
+          <span>🌟 星核完整度<span class="en-sub"> (CORE HP)</span></span>
+          <span id="txt-blocks-pct">掘进 0%</span>
+        </div>
+        <div class="hud-bar-frame">
+          <div id="core-bar-fill" class="hud-bar-fill"></div>
+          <div id="core-bar-txt" class="hud-bar-val px-shadow">420 / 420</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="flight-hud-tr">
+      <div id="flight-planet-title" class="px-shadow">母星 (Home)</div>
+      <div id="flight-loot-list"></div>
+    </div>
+  </div>
+
+  <div id="vein-status" aria-live="off"></div>
+  <!-- Unified Bottom Flight Control Dock (Split Thumb D-Pad + Utility & Terminate Row) -->
+  <div id="flight-hud-bl">
+    <div id="mobile-dpad">
+      <div class="dpad-cluster">
+        <button class="dpad-btn" id="touch-left" title="A / 左环绕">◀</button>
+        <button class="dpad-btn" id="touch-right" title="D / 右环绕">▶</button>
+      </div>
+      <button id="pulse-drill" type="button" title="E · 消耗能量破开前方矿层">脉冲 4/12</button>
+      <div class="dpad-cluster">
+        <button class="dpad-btn" id="touch-brake" title="S / 反向升空">▼</button>
+        <button class="dpad-btn boost-key" id="touch-thrust" title="W / 左键推进">▲</button>
+      </div>
+    </div>
+
+    <div id="flight-utility-bar">
+      <div class="hud-pill-row">
+        <button class="flight-ctrl-btn" id="btn-auto-aim">自动对准<span class="en-sub">核心</span>: 关</button>
+        <button class="flight-ctrl-btn" id="btn-cam-out">视野 −</button>
+        <button class="flight-ctrl-btn" id="btn-cam-in">视野 +</button>
+      </div>
+
+      <button id="btn-terminate" class="px-shadow">返航整备</button>
+    </div>
+
+    <div id="controls-hint-txt" class="px-shadow">长按指向钻进　·　A / D 横移　·　W 加力　·　E 释放脉冲</div>
+  </div>
+</div>
+
+<!-- ==================== 2. SPACE UPGRADE HUB SCREEN ==================== -->
+<div id="hub-screen" class="active">
+  <div id="hub-topbar">
+    <div id="hub-top-status">
+      <div id="hub-brand-row" class="px-shadow">⛏️ 掘地求芯</div>
+      <div id="hub-currencies" class="px-shadow">
+        <span class="curr-chip" id="hub-cash-txt">$0</span>
+        <span class="curr-chip" id="hub-cores-txt">CORES: 0</span>
+      </div>
+    </div>
+
+    <div id="hub-tabs">
+      <button class="hub-tab-btn active" data-pane="skills">天赋树<span class="en-sub"> (SKILL TREE)</span><span class="tab-dot" id="dot-skills"></span></button>
+      <button class="hub-tab-btn" data-pane="resources">资源<span class="en-sub">与专精 (RESOURCES)</span><span class="tab-dot" id="dot-res"></span></button>
+      <button class="hub-tab-btn" data-pane="milestones">里程碑<span class="en-sub"> (MILESTONES)</span><span class="tab-dot" id="dot-mile"></span></button>
+      <button class="hub-tab-btn" data-pane="crafting">锻造<span class="en-sub">与装备 (CRAFTING)</span><span class="tab-dot" id="dot-craft"></span></button>
+      <button class="hub-tab-btn" data-pane="solar">星系<span class="en-sub">航图 (SOLAR SYSTEM)</span></button>
+    </div>
+  </div>
+
+  <div id="hub-body">
+    <!-- PANE 1: SKILL TREE -->
+    <div class="hub-pane active" id="pane-skills">
+      <div id="skill-graph-viewport">
+        <button id="last-trip"></button><div id="skill-graph-world"></div>
+
+        <div id="graph-zoom-dock">
+          <button class="mini-sq-btn" id="btn-sk-zout" title="缩小">−</button>
+          <button class="mini-sq-btn" id="btn-sk-center" title="居中定位天赋树">⌖</button>
+          <button class="mini-sq-btn" id="btn-sk-zin" title="放大">+</button>
+        </div>
+
+        <div id="hub-launch-dock">
+          <button class="big-action-btn px-shadow" id="btn-goto-solar">🪐 选择目标天体</button>
+          <button class="big-action-btn px-shadow" id="btn-quick-launch">🚀 出舱钻探：母星</button>
+        </div>
+      </div>
+
+      <div id="skill-inspector">
+        <div id="insp-top">
+          <div id="insp-header-card">
+            <div id="insp-icon-box">⛽</div>
+            <div id="insp-title-block">
+              <div id="insp-title-row">
+                <div id="insp-title" class="px-shadow">高压燃料舱</div>
+                <div id="insp-level-txt" class="px-shadow">0 / 60</div>
+              </div>
+              <div id="insp-quote">“提高飞船燃料上限（燃料同时也是你的船体生命值）。”</div>
+            </div>
+          </div>
+
+          <div id="insp-meta-group">
+            <div id="insp-cost-box"></div>
+            <div id="insp-effect-txt" class="px-shadow">最大燃料: 100 ➜ 144</div>
+          </div>
+        </div>
+
+        <div id="insp-btn-row">
+          <button id="btn-buy-skill">购买 (BUY)</button>
+          <button id="btn-buymax-skill">升满 (MAX)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PANE 2: RESOURCES & AUTOMATIC MASTERY -->
+    <div class="hub-pane" id="pane-resources">
+      <div class="scroll-pane-inner">
+        <div class="pane-header-bar">
+          <div>
+            <div class="px-shadow" style="font-size:16.5px; color:#ffd43b;">矿物仓库与自动采集专精</div>
+            <div style="font-size:12px; color:#9ab2d9; margin-top:3px;">累计开采每种矿物会自动提升【专精等级】，永久提高其掉落率与出售单价。</div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="sm-btn gold" id="btn-sell-half">出售全部 50% 换取资金</button>
+            <button class="sm-btn green" id="btn-sell-all">一键出售全部矿物</button>
+          </div>
+        </div>
+        <div class="cards-grid" id="resources-grid"></div>
+      </div>
+    </div>
+
+    <!-- PANE 3: MILESTONES -->
+    <div class="hub-pane" id="pane-milestones">
+      <div class="scroll-pane-inner">
+        <div class="pane-header-bar">
+          <div>
+            <div class="px-shadow" style="font-size:16.5px; color:#47ebff;">星际掘进里程碑</div>
+            <div style="font-size:12px; color:#9ab2d9; margin-top:3px;">达成开采与破核纪录即可永久激活全局增益加成。</div>
+          </div>
+        </div>
+        <div class="cards-grid" id="milestones-grid"></div>
+      </div>
+    </div>
+
+    <!-- PANE 4: CRAFTING & EQUIPMENT -->
+    <div class="hub-pane" id="pane-crafting">
+      <div class="scroll-pane-inner">
+        <div class="pane-header-bar">
+          <div>
+            <div class="px-shadow" style="font-size:16.5px; color:#74f069;">舰载模块锻造与装备</div>
+            <div style="font-size:12px; color:#9ab2d9; margin-top:3px;">消耗高纯度矿石与星核锻造传奇舰载装备，锻造后可随时自由装载。</div>
+          </div>
+        </div>
+        <div class="cards-grid" id="crafting-grid"></div>
+      </div>
+    </div>
+
+    <!-- PANE 5: SOLAR SYSTEM MAP -->
+    <div class="hub-pane" id="pane-solar">
+      <div class="scroll-pane-inner">
+        <div class="pane-header-bar">
+          <div>
+            <div class="px-shadow" style="font-size:16.5px; color:#82b1ff;">太阳系与深空天体航图</div>
+            <div style="font-size:12px; color:#9ab2d9; margin-top:3px;">击碎当前天体的白色核心即可解锁下一颗天体，也可对已破核星球进行星核升阶。</div>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button class="sm-btn" id="btn-toggle-sfx">🔊 音效: 开</button>
+            <button class="sm-btn grey" id="btn-reset-save">重置存档</button>
+          </div>
+        </div>
+        <div class="cards-grid" id="solar-grid"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast-msg" class="px-shadow">提示</div>
+
+<script src="link.js"></script>
+  <script src="drill.js"></script>
+</body>
+</html>

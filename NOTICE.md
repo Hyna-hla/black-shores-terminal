@@ -9,6 +9,7 @@
 
 第三方组件保留各自许可。
 - 2.5D WebGL 渲染引擎与基础框架演进自 `bot-avatar`（MIT License，Copyright (c) 2026 Jaciezyt）。
+- 游戏中的本地工具样式由 Tailwind CSS 3.4.17 生成，保留 [Tailwind Labs 的 MIT 许可](assets/atlas/pier/tailwind.LICENSE)。网页游戏沿用的 Three.js r128 在 `legacyThree.js` 内保留原版权声明。
 - Three.js 保留其 [MIT 许可证与版权声明](assets/atlas/third-party/three-LICENSE.txt)。
 - Android 离线语音组件 Vosk Android 与中文语音模型由 Alpha Cephei Inc. 基于 **Apache License 2.0** 提供（详见 `apps/android/assets/Apache-2.0.txt`）。
 

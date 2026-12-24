@@ -766,3 +766,40 @@ test('Test 7: compileCharacterPack fallback path inside repo never leaks root-re
     fs.rmSync(tmpInsideRepo, { recursive: true, force: true });
   }
 });
+
+// Check actual opaque pixels rather than relying on a successful atlas decode.
+test('Pixel fighters retain clear cell edges, planted idle feet and solid weapon grips', () => {
+  const folder = new URL('../assets/actors/', import.meta.url);
+  const cast = JSON.parse(fs.readFileSync(new URL('pixel-cast.json', folder)));
+  for (const actor of cast) {
+    const {width, height, data} = decodePng(fs.readFileSync(new URL(actor.img, folder)));
+    assert.deepEqual([width, height], [960, 384], actor.id);
+    const slots = new Set();
+    let minY = 96;
+    for (const {r, f} of Object.values(actor.anims)) for (const frame of f) {
+      const [c, , hx, hy] = frame;
+      const slot = 12 * r + c;
+      const label = actor.id + ' frame ' + slot;
+      const alpha = (x, y) => data[((r * 96 + y) * width + c * 80 + x) * 4 + 3];
+      slots.add(slot);
+      let top = 96, bottom = -1, left = 80, right = -1;
+      for (let y = 0; y < 96; y++) for (let x = 0; x < 80; x++) {
+        if (!alpha(x,y)) continue;
+        top = Math.min(top, y);
+        bottom = Math.max(bottom, y);
+        left = Math.min(left, x);
+        right = Math.max(right, x);
+      }
+      assert.ok(top <= bottom && top > 0 && bottom < 95 && left > 0 && right < 79, label);
+      if (slot < 6) {
+        assert.equal(bottom, 86, label + ' foot contact');
+        minY = Math.min(minY, top);
+      }
+      if (slot >= 24 && slot < 35 && slot !== 30) {
+        assert.equal(alpha(hx, hy + 14), 255, label + ' sword detached');
+      }
+    }
+    assert.equal(slots.size, 48, actor.id);
+    assert.equal(actor.rig.height, 87 - minY, actor.id + ' standing height');
+  }
+});

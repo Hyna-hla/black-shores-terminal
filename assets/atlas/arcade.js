@@ -1,4 +1,5 @@
 import {openPatrol} from './patrol.js';
+import {openPier,pierMenu} from './pier.js';
 import {players} from './players.js';
 import {mechanical} from './foley.js';
 import {lobby,field,curtain} from './playfield.js';
@@ -22,7 +23,7 @@ export function installArcade({root,desktop,brawl,harbor,settingsAPI,refreshPatr
  pane.id='islePlay';pane.hidden=true;pane.setAttribute('aria-label','群岛游乐场');pane.setAttribute('role','dialog');
  root.append(pane);
  const $=id=>pane.querySelector('#'+id);
- let patrol;
+ let patrol,pier;
  let caller,engine,game=0,state,actors=[],epoch=0,raf=0,t0,elapsed,bank,screen='',paused=false;
  let squad,grid,charm,hard,selected,local,origin,available,drag=null,swallowed=false;
  function release(){actors.forEach(a=>a.release());actors=[];}
@@ -32,11 +33,13 @@ export function installArcade({root,desktop,brawl,harbor,settingsAPI,refreshPatr
  }
  function close(){
   if(pane.hidden)return;
+  pier?.dispose();pier=null;
   patrol?.dispose();patrol=null;stop();release();screen='';state=null;pane.replaceChildren();pane.hidden=true;app.inert=false;
   caller?.focus({preventScroll:true});window.dispatchEvent(new CustomEvent('isle-play',{detail:false}));
  }
  function back(){
   if(pane.hidden)return false;
+  if(pier){pier.back();return true;}
   if(patrol){patrol.back();return true;}
   if(screen==='run'&&state.film&&!paused)G.project(state,0,true);
   else if(screen==='run'&&!paused&&state.phase!=='pick')pause(true);
@@ -122,7 +125,7 @@ export function installArcade({root,desktop,brawl,harbor,settingsAPI,refreshPatr
    const nav=button('patrol','巡潮行')+button('harbor','沉钟遗港')+G.games.map(([label],i)=>button('mode',label,i===game?'here':'',i)).join('')+button('brawl','背包乱斗');
    const best=Number(local.best?.[bestKey()])||0;
    pane.innerHTML=`<div class="arcLobby">${mast('群岛游乐场','<div class="arcNav">'+nav+'</div>')}
-   <div class="arcColumns">
+    ${pierMenu()}<div class="arcColumns">
     <div class="arcCast"><div class="arcIllustration"><canvas id="arcStage"></canvas><div class="arcLetter">${['01　/　堤岸','02　/　灯塔'][game]}</div></div>
     <div class="arcActors">${ids.map((_,i)=>setupSlot(i)).join('')}</div></div>
     <div class="arcRules">
@@ -297,6 +300,14 @@ export function installArcade({root,desktop,brawl,harbor,settingsAPI,refreshPatr
  pane.addEventListener('click',e=>{
   const el=e.target.closest('[data-play]');if(!el||el.disabled)return;
   const op=el.dataset.play,n=+el.dataset.n;
+  if(op==='pier'){
+   stop();release();screen='pier';pane.scrollTop=0;
+   pier=openPier({pane,scenes:desktop.scenes,offline:desktop.offlinePier,index:n,exit(){
+    pier=null;prepare();
+    pane.querySelector('[data-play=pier][data-n="'+n+'"]')?.focus({preventScroll:true});
+   }});
+   return;
+  }
   if(op==='exit'){close();return;}
   if(op==='lobby'){prepare();return;}
   if(op==='patrol'){roam();return;}

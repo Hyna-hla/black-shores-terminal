@@ -1,0 +1,189 @@
+* {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 30%, #2b1814 0%, #120b0a 75%);
+      font-family: "Inter", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      color: #fff;
+      touch-action: none;
+    }
+
+    /* Comic outline text utility */
+    .comic-stroke {
+      text-shadow:
+        -2px -2px 0 #1c1613,
+         2px -2px 0 #1c1613,
+        -2px  2px 0 #1c1613,
+         2px  2px 0 #1c1613,
+         0px  3px 0 #1c1613;
+    }
+    .comic-stroke-sm {
+      text-shadow:
+        -1.5px -1.5px 0 #1c1613,
+         1.5px -1.5px 0 #1c1613,
+        -1.5px  1.5px 0 #1c1613,
+         1.5px  1.5px 0 #1c1613,
+         0px    2px   0 #1c1613;
+    }
+
+    /* Main responsive shell */
+    #app-shell {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      width: 100vw;
+      height: 100vh;
+      padding: 0;
+    }
+
+    /* Center Game Stage: matches exact 9:16 mobile portrait proportions on desktop, full screen on mobile */
+    #game-stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #dfd3bc;
+    }
+
+    @media (min-width: 960px) {
+      #app-shell:not(.widescreen-mode) {
+        padding: 12px 20px;
+      }
+      #app-shell:not(.widescreen-mode) #game-stage {
+        width: auto;
+        height: min(96vh, 940px);
+        aspect-ratio: 9 / 16;
+        min-width: 430px;
+        border-radius: 22px;
+        border: 4px solid #2b201b;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 165, 80, 0.18);
+      }
+    }
+
+    #app-shell.widescreen-mode .side-panel {
+      display: none !important;
+    }
+    #app-shell.widescreen-mode #game-stage {
+      width: 100vw;
+      height: 100vh;
+      border-radius: 0;
+      border: none;
+    }
+
+    .side-panel {
+      display: none;
+      width: 280px;
+      max-height: min(92vh, 880px);
+      overflow-y: auto;
+      background: rgba(28, 20, 17, 0.88);
+      border: 2px solid rgba(223, 211, 188, 0.22);
+      border-radius: 18px;
+      padding: 16px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+    }
+    @media (min-width: 1060px) {
+      .side-panel {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+    }
+
+    #three-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Authentic comic buttons from screenshot */
+    .game-btn {
+      position: relative;
+      border: 3px solid #1e1815;
+      border-radius: 12px;
+      font-weight: 900;
+      cursor: pointer;
+      transition: transform 0.08s ease, filter 0.12s ease;
+      box-shadow: inset 0 3px 0 rgba(255,255,255,0.45), inset 0 -4px 0 rgba(0,0,0,0.22), 0 4px 0 #1e1815;
+    }
+    .game-btn:hover {
+      filter: brightness(1.06);
+    }
+    .game-btn:active {
+      transform: translateY(3px);
+      box-shadow: inset 0 2px 0 rgba(255,255,255,0.35), 0 1px 0 #1e1815;
+    }
+    .game-btn:disabled {
+      filter: grayscale(0.55) opacity(0.7);
+      cursor: not-allowed;
+    }
+
+    .btn-blue {
+      background: linear-gradient(180deg, #27b9f7 0%, #0694dc 100%);
+    }
+    .btn-green {
+      background: linear-gradient(180deg, #91da51 0%, #68b82c 100%);
+    }
+    .btn-yellow {
+      background: linear-gradient(180deg, #f3dc58 0%, #dfb92f 100%);
+    }
+
+    /* Tutorial bouncing hand */
+    @keyframes pointBounce {
+      0%, 100% { transform: translate(0, 0) rotate(-18deg) scale(1); }
+      50% { transform: translate(8px, -10px) rotate(-10deg) scale(1.08); }
+    }
+    .hand-pointer {
+      animation: pointBounce 1.1s ease-in-out infinite;
+    }
+
+    @keyframes floatPop {
+      0% { opacity: 1; transform: translate(-50%, 0) scale(0.85); }
+      25% { opacity: 1; transform: translate(-50%, -14px) scale(1.1); }
+      100% { opacity: 0; transform: translate(-50%, -38px) scale(0.95); }
+    }
+    .dmg-popup {
+      position: absolute;
+      pointer-events: none;
+      font-weight: 900;
+      white-space: nowrap;
+      animation: floatPop 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+#intel{position:absolute;z-index:11;right:9px;top:53px;text-align:right;display:grid;justify-items:end;gap:3px;color:#ffe99b;font:bold 12px/1.35 sans-serif;pointer-events:none}
+#intel>*{background:#2c160ccc;padding:4px 9px;border-radius:7px}
+#war-plan{color:#fff2da;max-width:62vw;font-size:11px}
+#fit-gear{position:absolute;z-index:18;right:11px;top:calc(24% + 11px);background:#ffdfa1;border:2px solid #512c17;box-shadow:0 3px #6e3410;color:#593425;padding:7px 11px;font:bold 14px/1.3 sans-serif;border-radius:10px}
+#war-council:not([hidden]){position:absolute;inset:0;z-index:55;overflow:auto;background:#200d08c9;display:grid;place-items:center;color:#4d2410}
+#war-council>div{background:#ffe8bb;border:4px solid #5b2b11;box-shadow:0 6px 0 #a65d36;border-radius:20px;padding:18px;width:min(92%,370px)}
+#war-council h2{font-size:22px;font-weight:900}
+#war-council p{font-size:13px}
+#war-options button{display:grid;text-align:left;padding:10px 12px;border:2px solid #ad6b32;width:100%;background:#fffbdf;border-radius:11px;margin-top:11px}
+#war-options button:hover{background:#ffd070}
+#war-options span{font-size:13px}
+#game-modal{overflow-y:auto}
+@media(max-height:540px){#war-plan{display:none}#war-council>div{padding:9px}#war-options button{padding:6px;margin-top:5px}}
+@media(min-aspect-ratio:6/5) and (max-height:610px){
+  #prep-controls{left:auto;right:12px;bottom:14px;grid-template-columns:1fr;width:clamp(102px,20vw,159px);gap:8px}
+  #prep-controls button{min-height:40px;padding:4px;flex-direction:row;gap:6px}
+  #prep-controls button span{font-size:12px}
+  #battle-controls{left:auto;right:10px;max-width:27vw;transform:none;flex-wrap:wrap;gap:5px;padding:6px}
+  #game-modal>div{max-height:94vh;overflow:auto}
+  #tutorial-hand{display:none}
+  #selection-bar{max-width:30%;flex-wrap:wrap}
+  #fit-gear{font-size:12px}
+}
+@media(max-aspect-ratio:6/5) and (max-height:685px){
+  #prep-controls{bottom:7px;gap:5px}
+  #prep-controls button{min-height:40px;padding:2px 1px}
+  #prep-controls button span{font-size:12px}
+}
+#speed-timer{display:none}

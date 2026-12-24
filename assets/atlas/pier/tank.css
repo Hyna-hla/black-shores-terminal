@@ -1,0 +1,497 @@
+:root {
+  --bg-deep: #05080f;
+  --bg-surface: rgba(14, 20, 32, 0.84);
+  --border-subtle: rgba(130, 225, 255, 0.18);
+  --text-main: #edf6ff;
+  --text-muted: #8ea2bd;
+  --accent-cyan: #38f2ff;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 35%, #121b2c 0%, #070b14 55%, #03050a 100%);
+  color: var(--text-main);
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+.app {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px 12px;
+  gap: 8px;
+  overflow: hidden;
+}
+
+/* Top bar */
+.top-bar {
+  width: 100%;
+  max-width: 960px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  z-index: 25;
+  flex-shrink: 0;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.brand-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--accent-cyan);
+  box-shadow: 0 0 12px var(--accent-cyan);
+  transition: background 0.3s ease, box-shadow 0.3s ease;
+}
+
+.brand-title {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  color: #f4f9ff;
+  white-space: nowrap;
+}
+
+.telemetry {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(15, 22, 36, 0.78);
+  border: 1px solid var(--border-subtle);
+  font-size: 11.5px;
+  color: var(--text-muted);
+  backdrop-filter: blur(10px);
+}
+
+.telemetry strong {
+  color: #dcf7ff;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mode-btn {
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: rgba(15, 22, 36, 0.8);
+  color: var(--text-main);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  transition: all 0.18s ease;
+  white-space: nowrap;
+}
+
+.mode-btn:hover {
+  border-color: rgba(56, 242, 255, 0.55);
+  background: rgba(24, 38, 60, 0.92);
+}
+
+/* 3D Stage */
+.stage {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 18px;
+}
+
+#viewport3d {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+  overflow: hidden;
+}
+
+#viewport3d:active {
+  cursor: grabbing;
+}
+
+#viewport3d.sculpting {
+  cursor: crosshair;
+}
+
+#viewport3d canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.hint-caption {
+  position: absolute;
+  bottom: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(6, 11, 20, 0.62);
+  border: 1px solid rgba(130, 225, 255, 0.14);
+  font-size: 11px;
+  color: rgba(190, 214, 242, 0.86);
+  text-align: center;
+  pointer-events: none;
+  white-space: nowrap;
+  max-width: 94%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  backdrop-filter: blur(8px);
+  z-index: 10;
+}
+
+/* Pure Screen Mode: non-overlapping flex layout, dock cleanly below canvas */
+.app.pure-mode {
+  padding: 6px 8px 8px;
+  gap: 6px;
+}
+
+.app.pure-mode .hint-caption {
+  display: none;
+}
+
+.app.pure-mode.dock-hidden {
+  padding: 0;
+  gap: 0;
+}
+
+.app.pure-mode.dock-hidden .top-bar {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  right: 12px;
+  width: auto;
+  max-width: none;
+}
+
+.app.pure-mode.dock-hidden .stage {
+  border-radius: 0;
+}
+
+.app.pure-mode.dock-hidden .controls-dock,
+.app.pure-mode.dock-hidden .eco-panel {
+  display: none !important;
+}
+
+/* Popover Panels (Ecosystem & Sandcastle) */
+.eco-panel {
+  display: none;
+  width: 100%;
+  max-width: 860px;
+  background: rgba(11, 17, 28, 0.92);
+  border: 1px solid rgba(56, 242, 255, 0.28);
+  border-radius: 14px;
+  padding: 10px 12px;
+  backdrop-filter: blur(16px);
+  flex-direction: column;
+  gap: 8px;
+  z-index: 24;
+  flex-shrink: 0;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+
+.eco-panel.open {
+  display: flex;
+}
+
+.eco-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 600;
+  color: #d6f5ff;
+}
+
+.eco-close {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  font-size: 14px;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+
+.eco-close:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+
+.eco-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.eco-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.eco-row input[type="range"] {
+  flex: 1;
+  min-width: 60px;
+  accent-color: #38f2ff;
+  cursor: pointer;
+  height: 4px;
+}
+
+/* Controls Dock */
+.controls-dock {
+  width: 100%;
+  max-width: 860px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  padding: 9px 11px;
+  backdrop-filter: blur(14px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 20;
+  flex-shrink: 0;
+}
+
+.btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.ctrl-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3.5px;
+  padding: 6px 8.5px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-main);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  white-space: nowrap;
+}
+
+.ctrl-btn:hover {
+  background: rgba(255, 255, 255, 0.11);
+  border-color: rgba(255, 255, 255, 0.24);
+}
+
+.ctrl-btn:active {
+  transform: scale(0.96);
+}
+
+.ctrl-btn.active {
+  background: rgba(56, 242, 255, 0.17);
+  border-color: rgba(56, 242, 255, 0.62);
+  color: #aafbff;
+  box-shadow: 0 0 12px rgba(56, 242, 255, 0.18);
+}
+
+.ctrl-btn.primary {
+  background: linear-gradient(135deg, rgba(36, 198, 220, 0.28), rgba(81, 74, 157, 0.35));
+  border-color: rgba(56, 242, 255, 0.45);
+}
+
+.ctrl-btn.sand-active {
+  background: rgba(251, 191, 36, 0.2);
+  border-color: rgba(251, 191, 36, 0.68);
+  color: #fde68a;
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.22);
+}
+
+.slider-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 4px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.slider-label {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.slider-row input[type="range"] {
+  flex: 1;
+  min-width: 60px;
+  accent-color: #38f2ff;
+  cursor: pointer;
+  height: 4px;
+}
+
+.led-swatches {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 4px;
+  flex-shrink: 0;
+}
+
+.swatch {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.swatch:hover {
+  transform: scale(1.15);
+}
+
+.swatch.active {
+  border-color: #ffffff;
+  box-shadow: 0 0 8px currentColor;
+}
+
+.toast {
+  position: fixed;
+  top: 54px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-10px);
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(12, 18, 28, 0.94);
+  border: 1px solid rgba(56, 242, 255, 0.42);
+  color: #dffbff;
+  font-size: 12px;
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.25s ease;
+  z-index: 50;
+  white-space: nowrap;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+@media (max-width: 560px) {
+  .telemetry { display: none; }
+  .ctrl-btn { padding: 5.5px 7.5px; font-size: 11px; }
+}
+
+.eco-panel.open{max-height:39vh;overflow-y:auto}
+#shelf{padding-top:6px;border-top:1px solid #a4f9f327}
+#shelf button{flex:1;justify-content:center;min-width:95px}
+#shelf [aria-disabled=true]{color:#c3cddb;background:#151f33;border-color:#485b76}
+#feedTrack{font-variant-numeric:tabular-nums;white-space:nowrap;color:#a9f5f2}
+.toast{white-space:normal;width:max-content;max-width:90vw;text-align:center}
+@media(max-width:560px){
+ .app{padding:8px;gap:4px}
+ .btn-row .ctrl-btn,.mode-btn,.eco-panel .ctrl-btn{min-height:34px}
+ .eco-panel{padding:7px 8px}
+ .top-bar,.top-actions{gap:4px}
+ .top-actions .mode-btn{font-size:11px;padding-inline:7px}
+ .brand-title{font-size:12px}
+ .hint-caption{max-width:100%;text-overflow:ellipsis}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .app{gap:3px;padding:4px}
+ .hint-caption,.telemetry{display:none}
+ .eco-panel.open{position:absolute;left:8px;top:40px;width:46%;max-height:calc(100% - 130px)}
+ .controls-dock{padding:5px;gap:4px}
+ .ctrl-btn{font-size:11px;padding:4px}
+}
+
+.app{--glint:#5ef6de;--bloom:#155870;background:radial-gradient(ellipse 62% 90% at 46% 52%,var(--bloom),transparent 82%),linear-gradient(155deg,#0d2738,#041321 50%,#030f21);padding:18px 4vw;gap:0;font:14px/1.45 "Microsoft YaHei UI",sans-serif;color:#dbf7ff;isolation:isolate}
+.app[data-reef="1"]{--glint:#a6d3ff;--bloom:#173d79}
+.app[data-reef="2"]{--glint:#efbdff;--bloom:#47255e}
+.app[data-reef="3"]{--glint:#ffe1a2;--bloom:#625040}
+.app:before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(118deg,transparent 24%,#99f5ff0d 24.4%,transparent 35%,#67f7ff0a 36%,transparent 44%);z-index:-1}
+.app .telemetry,.app .hint-caption,#feedTrack{display:none}
+.app .top-bar,.app .controls-dock,.app .brand{max-width:none;width:100%;border:0;box-shadow:none;background:none;padding:0}
+.app .brand{display:flex;gap:13px;justify-content:start;align-items:center}
+.app .brand-dot{width:5px;height:32px;border-radius:7px}
+.app .brand-title{display:grid;gap:2px;text-align:left}
+.app #reefName{color:#ffe4ac;font:700 22px/1.2 "STSong","SimSun",serif;letter-spacing:.11em}
+.app #diveTip{font:13px/1.4 sans-serif;letter-spacing:.045em;color:#a8ccd7;white-space:nowrap}
+.app .top-actions{flex-shrink:0}
+.app .mode-btn,.eco-panel .ctrl-btn{background:#0a2739;color:#cfebf6;border:1px solid #346076;font-size:14px;font-weight:500;min-height:38px;padding:7px 14px;cursor:pointer;border-radius:10px;box-shadow:none}
+.app .mode-btn:hover,.app .ctrl-btn:is(.active,:hover){background:var(--glint);color:#072339}
+.app .controls-dock{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;max-width:590px;align-self:center;padding:5px 8px;border:1px solid #325568;border-radius:24px;background:#082033e8}
+.controls-dock button{display:flex;flex-direction:column;gap:4px;justify-content:center;align-items:center;color:#bce0eb;background:none;min-height:61px;font:600 14px/1.2 sans-serif;border:0;border-radius:18px;cursor:pointer}
+.controls-dock svg{width:24px}
+.controls-dock button:first-child,.controls-dock button.active{background:var(--glint);color:#032638}
+.controls-dock button:hover{background:#24556c;color:white}
+.controls-dock button:active{transform:scale(.97)}
+.app .eco-panel.open{max-width:630px;padding:16px;max-height:38%;overflow:auto;position:relative;inset:auto;border-color:#3b667a;background:#092035fa;box-shadow:0 8px 28px #05162466;gap:12px}
+.eco-panel .eco-header{font-size:16px;color:#ffe1a8}
+.eco-panel .eco-close{height:32px;width:32px;flex-shrink:0}
+.eco-panel .eco-actions,.eco-panel .btn-row,.eco-panel .eco-row,.eco-panel .slider-row{flex-wrap:wrap;display:flex;justify-content:flex-start;gap:7px}
+.eco-panel p{margin:0;text-align:left;color:#c6dfeb}
+#book{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#book div{display:grid;grid-template-rows:auto 24px;text-align:center;color:#c9dee9;overflow:hidden}
+#book small,#book img{width:100%;aspect-ratio:144/92;background:#14374a;display:grid;place-items:center;color:#8baec1;object-fit:cover;border-radius:7px}
+@media(min-width:860px) and (min-height:480px){
+.app .eco-panel.open{position:absolute;left:auto;right:3vw;top:16%;width:clamp(310px,33vw,430px);max-height:67%}
+.app:has(.eco-panel.open) .stage{width:63%;align-self:start}
+}
+@media(max-width:600px){
+.app{padding:10px 9px;gap:4px}
+.app .brand{gap:6px}
+.app #diveTip{font-size:11px;letter-spacing:0}
+.app #reefName{font-size:17px}
+.app .mode-btn,.app .ctrl-btn{font-size:12px;padding:5px 8px;min-height:34px}
+.app .controls-dock{gap:3px;padding:4px}
+.app .eco-panel.open{max-height:37%;padding:10px;gap:7px}
+}
+@media(max-height:480px){
+.app{padding:4px 9px}
+.app .controls-dock{padding:2px;max-width:440px}
+.controls-dock button{min-height:38px;flex-direction:row;font-size:12px}
+.controls-dock svg{width:18px}
+.app .eco-panel.open{position:absolute;right:8px;top:43px;left:auto;width:43%;max-height:calc(100% - 95px);padding:8px}
+.app:has(.eco-panel.open) .stage{width:56%;align-self:start}
+.app #reefName{font-size:16px}
+.app .ctrl-btn{min-height:30px;font-size:12px;padding:4px 8px}
+}

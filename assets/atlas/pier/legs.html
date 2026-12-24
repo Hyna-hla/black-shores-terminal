@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data: 'self'; base-uri 'none'; form-action 'none'">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>画腿狂飙 3D - Draw Climber Duel</title>
+
+
+
+  <link href="utilities.css" rel="stylesheet">
+  <link href="legs.css" rel="stylesheet">
+</head>
+<body>
+  <!-- 3D Viewport -->
+  <div id="canvas-container"></div>
+
+  <!-- Toast Layer -->
+  <div id="toast-layer" class="fixed inset-0 pointer-events-none z-30 overflow-hidden"></div>
+
+  <!-- Top HUD: Level Selection, Dual Race Progress Bar & Camera Controls -->
+  <header class="fixed top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+    <!-- Left: Spin-off Title & Track Switcher -->
+    <div class="glass-card rounded-2xl px-3 py-2 flex items-center gap-2 pointer-events-auto">
+      <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-pink-500 to-rose-600 flex items-center justify-center text-white font-extrabold text-sm shadow-sm">
+        腿
+      </div>
+      <div class="flex flex-col pr-1">
+        <span id="track-title" class="text-xs sm:text-sm font-extrabold text-slate-800 leading-tight">赛道 1 · 矮墙与高阶梯</span>
+        <span id="track-hint" class="text-[11px] font-medium text-slate-500 leading-tight">比赛途中可随时重画双腿变形！</span>
+      </div>
+      <div class="flex items-center gap-1 pl-1 border-l border-slate-200">
+        <button type="button" data-track="0" class="trk-btn w-7 h-7 rounded-lg text-xs font-bold bg-pink-500 text-white shadow-sm btn-tap">1</button>
+        <button type="button" data-track="1" class="trk-btn w-7 h-7 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-pink-100 btn-tap">2</button>
+        <button type="button" data-track="2" class="trk-btn w-7 h-7 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-pink-100 btn-tap">3</button>
+        <button type="button" data-track="3" class="trk-btn w-7 h-7 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-pink-100 btn-tap">4</button>
+      </div>
+    </div>
+
+    <!-- Center: Player (Pink) vs AI Rival (Cyan) Live Race Progress -->
+    <div class="glass-card rounded-2xl px-4 py-2 flex items-center gap-3 pointer-events-auto min-w-[210px] sm:min-w-[270px]">
+      <span class="text-xs font-extrabold text-slate-600">赛程</span>
+      <div class="relative flex-1 h-3 bg-slate-200 rounded-full">
+        <!-- Finish checkered marker -->
+        <div class="absolute right-0 top-1/2 -translate-y-1/2 w-2.5 h-4 rounded-xs bg-slate-900 border border-white"></div>
+        <!-- AI Rival Dot -->
+        <div id="rival-dot" class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-cyan-500 border-2 border-white shadow transition-all duration-75" style="left: 0%" title="AI 对手"></div>
+        <!-- Player Dot -->
+        <div id="player-dot" class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-4 h-4 rounded-full bg-pink-500 border-2 border-white shadow-md transition-all duration-75 z-10" style="left: 0%" title="你"></div>
+      </div>
+      <span id="speed-readout" class="text-xs font-extrabold text-pink-600 w-14 text-right">0.0 m/s</span>
+    </div>
+
+    <!-- Right: Camera Follow / Angle & Mute -->
+    <div class="glass-card rounded-2xl px-2.5 py-1.5 flex items-center gap-1.5 pointer-events-auto">
+      <button id="btn-cam-view" type="button" class="btn-tap px-2.5 py-1.5 rounded-xl text-xs font-bold bg-sky-50 text-sky-700 border border-sky-200">
+        🎥 视角：3D斜视
+      </button>
+      <button id="btn-restart" type="button" class="btn-tap px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700">
+        ↺ 重跑
+      </button>
+      <button id="btn-mute" type="button" class="btn-tap w-8 h-8 rounded-xl text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center">
+        🔊
+      </button>
+    </div>
+  </header>
+
+  <!-- Bottom Interactive Limb Drawing Pad (Draw anytime before OR during the race!) -->
+  <button id="race-start">开始比赛</button>
+  <section class="fixed bottom-3 left-1/2 -translate-x-1/2 z-20 w-[95%] max-w-lg pointer-events-none">
+    <div class="glass-card rounded-3xl p-3 pointer-events-auto flex flex-col sm:flex-row items-center gap-3">
+      <!-- 2D Limb Sketch Canvas -->
+      <div class="relative w-full sm:w-64 h-36 rounded-2xl border-2 border-pink-300 sketch-grid overflow-hidden shrink-0 shadow-inner">
+        <div class="absolute top-1.5 left-2.5 text-[11px] font-extrabold text-pink-600 pointer-events-none flex items-center gap-1">
+          <span>✏️ 在此画腿（松手立即变形）</span>
+        </div>
+        <div class="absolute bottom-1.5 right-2.5 text-[10px] font-semibold text-slate-400 pointer-events-none">
+          前进方向 →
+        </div>
+        <canvas id="limb-pad" width="260" height="144" class="w-full h-full cursor-crosshair"></canvas>
+      </div>
+
+      <!-- Quick Tactical Presets & Terrain Guide -->
+      <div class="flex-1 w-full flex flex-col justify-between gap-2">
+        <div id="coach"></div>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button type="button" data-preset="wheel" class="preset-btn btn-tap py-2 px-2 rounded-xl text-xs font-bold bg-pink-50 hover:bg-pink-100 text-pink-700 border border-pink-200">
+            1 短轮
+          </button>
+          <button type="button" data-preset="claw" class="preset-btn btn-tap py-2 px-2 rounded-xl text-xs font-bold bg-fuchsia-50 hover:bg-fuchsia-100 text-fuchsia-700 border border-fuchsia-200">
+            2 弯钩
+          </button>
+          <button type="button" data-preset="stilt" class="preset-btn btn-tap py-2 px-2 rounded-xl text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200">
+            3 高跷
+          </button>
+        </div>
+        <div id="race-actions"><button id="time-trial"></button><button id="save-leg">收藏腿型</button><button id="load-leg">4 装配</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Finish Result Modal -->
+  <div id="result-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-900/35 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 text-center border border-white/80">
+      <div id="modal-icon" class="w-16 h-16 mx-auto mb-3 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-3xl shadow-inner">
+        🏆
+      </div>
+      <h2 id="modal-title" class="text-xl font-extrabold text-slate-800 mb-1">夺冠冲线！</h2>
+      <p id="modal-desc" class="text-sm text-slate-500 mb-4">你的变形机械腿力压 AI 对手率先冲过黑白棋盘旗！</p>
+      <div class="grid grid-cols-2 gap-2 bg-slate-50 rounded-2xl p-3 mb-5 text-xs">
+        <div class="flex flex-col">
+          <span class="text-slate-400 font-medium">完赛用时</span>
+          <span id="stat-time" class="text-base font-extrabold text-slate-800">8.4s</span>
+        </div>
+        <div class="flex flex-col">
+          <span class="text-slate-400 font-medium">变形次数</span>
+          <span id="stat-morphs" class="text-base font-extrabold text-pink-600">3 次</span>
+        </div>
+      </div>
+      <div class="flex items-center justify-center gap-2.5">
+        <button id="btn-modal-retry" type="button" class="btn-tap flex-1 py-2.5 px-4 rounded-xl text-sm font-bold bg-slate-100 hover:bg-slate-200 text-slate-700">
+          再跑一次
+        </button>
+        <button id="btn-modal-next" type="button" class="btn-tap flex-1 py-2.5 px-4 rounded-xl text-sm font-extrabold bg-gradient-to-r from-pink-500 to-rose-600 text-white shadow-md">
+          下一赛道 →
+        </button>
+      </div>
+    </div>
+  </div>
+
+
+<script src="legacyThree.js"></script>
+  <script src="link.js"></script>
+  <script src="legs.js"></script>
+</body>
+</html>

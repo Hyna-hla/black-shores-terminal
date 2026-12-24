@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data: 'self'; base-uri 'none'; form-action 'none'">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>赛博鱼缸</title>
+  
+  <link href="tank.css" rel="stylesheet">
+</head>
+<body>
+  <div class="app" id="appRoot">
+    <header class="top-bar">
+      <div class="brand">
+        <span class="brand-dot" id="brandDot"></span>
+        <div class="brand-title"><strong id="reefName"></strong><small id="diveTip"></small><span id="feedTrack">喂食 0 / 12</span></div>
+      </div>
+      <div class="telemetry" id="telemetryBox">
+        <span>倾角 <strong id="valTilt">0.0°</strong></span>
+        <span>加速度 <strong id="valAccel">0.00G</strong></span>
+        <span id="valSource">桌面模拟</span>
+      </div>
+      <div class="top-actions">
+        <button class="mode-btn" id="btnCamPreset" type="button">切换视角</button>
+        <button class="mode-btn" id="btnHideDock" type="button" style="display:none">隐藏栏</button>
+        <button class="mode-btn" id="btnMode" type="button">纯享</button>
+      </div>
+    </header>
+
+    <main class="stage" id="stage">
+      <div id="viewport3d"></div>
+      <div class="hint-caption" id="hintCaption">拖动看鱼 · 喂满 12 粒得月光贝 · 生态里摆放纪念品</div>
+    </main>
+
+    <!-- Ecosystem & Water Level Popover -->
+    <aside class="eco-panel" id="ecoPanel" aria-label="生态与水位设置">
+      <div class="eco-header">
+        <span>放养与生态（<strong id="ecoCount">6</strong> 只生物）</span>
+        <button class="eco-close" id="btnCloseEco" type="button" aria-label="关闭"></button>
+      </div>
+      <div class="eco-actions">
+        <button class="ctrl-btn" id="btnAddTetra" type="button">+ 霓虹灯鱼群 (×5)</button>
+        <button class="ctrl-btn" id="btnAddKoi" type="button">+ 电子锦鲤</button>
+        <button class="ctrl-btn" id="btnAddJelly" type="button">+ 荧光水母</button>
+        <button class="ctrl-btn" id="btnResetEco" type="button">↺ 恢复默认</button>
+      </div>
+      <div class="eco-row">
+        <span class="slider-label">水位高度</span>
+        <input type="range" id="waterLevelSlider" min="52" max="82" step="1" value="75" aria-label="水位高度" />
+        <span style="min-width: 36px; text-align: right;" id="waterLevelVal">75%</span>
+        <button class="ctrl-btn" id="btnAmbience" type="button">水下白噪音</button>
+      </div>
+      <span class="slider-label">海岸纪念品</span><div id="shelf" class="eco-actions" aria-label="纪念品"></div>
+    </aside>
+
+    <!-- Sandcastle 3D Water-Sand Sculpting Popover -->
+    <aside class="eco-panel" id="sandPanel" aria-label="3D沙堡水沙工坊">
+      <div class="eco-header">
+        <span>3D 沙堡工坊 · 真三维水沙物理（⭐ 宝藏 <strong id="treasureCount">0/6</strong>）</span>
+        <button class="eco-close" id="btnCloseSand" type="button" aria-label="关闭"></button>
+      </div>
+      <div class="eco-actions">
+        <button class="ctrl-btn" id="btnSandBuild" type="button">堆湿沙</button>
+        <button class="ctrl-btn" id="btnSandPack" type="button">夯实加固</button>
+        <button class="ctrl-btn" id="btnSandDig" type="button">挖护城河</button>
+        <button class="ctrl-btn" id="btnCoral" type="button">种珊瑚</button>
+        <button class="ctrl-btn" id="btnSandTower" type="button">塔楼模具</button>
+        <button class="ctrl-btn active" id="btnSandOff" type="button">旋转视角</button>
+      </div>
+      <div class="eco-actions">
+        <span class="slider-label" style="font-size:11px;color:var(--text-muted);align-self:center;">海滩布局</span>
+        <button class="ctrl-btn" id="btnLayoutAtoll" type="button">环礁沙堡</button>
+        <button class="ctrl-btn" id="btnLayoutMoat" type="button">双塔护城河</button>
+        <button class="ctrl-btn" id="btnLayoutShoal" type="button">绵延沙洲</button>
+        <button class="ctrl-btn" id="btnLayoutFlat" type="button">↺ 平沙重置</button>
+        <button class="ctrl-btn" id="btnTidalSurge" type="button">潮汐冲浪</button>
+        <button class="ctrl-btn" id="btnBrushSize" type="button">笔刷: 中</button>
+      </div>
+    </aside>
+
+    <section class="eco-panel" id="lab">
+        <div class="eco-header"><strong>水色与环境</strong><button class="eco-close" aria-label="关闭"></button></div>
+      <div class="btn-row">
+        <button class="ctrl-btn primary" id="btnGyro" type="button">开启陀螺仪</button>
+        <button class="ctrl-btn" id="btnTap" type="button">敲缸</button>
+        <button class="ctrl-btn" id="btnShake" type="button">摇晃</button>
+
+
+
+        <button class="ctrl-btn active" id="btnBubbler" type="button">气泵</button>
+        <button class="ctrl-btn" id="btnTheme" type="button">赛博霓虹</button>
+        <button class="ctrl-btn active" id="btnClock" type="button">时钟</button>
+        <button class="ctrl-btn active" id="btnSound" type="button">音效</button>
+        <button class="ctrl-btn" id="btnWake" type="button">常亮</button>
+      </div>
+      <div class="slider-row">
+        <span class="slider-label">倾斜模拟</span>
+        <input type="range" id="tiltSlider" min="-35" max="35" step="0.5" value="0" aria-label="模拟倾斜角度" />
+        <span style="min-width: 34px; text-align: right;" id="sliderVal">0°</span>
+        <div class="led-swatches" title="底座呼吸灯颜色">
+          <button class="swatch active" type="button" data-rgb="255,78,92" style="background:#ff4e5c;color:#ff4e5c" aria-label="暖红灯"></button>
+          <button class="swatch" type="button" data-rgb="56,242,255" style="background:#38f2ff;color:#38f2ff" aria-label="赛博青灯"></button>
+          <button class="swatch" type="button" data-rgb="176,102,255" style="background:#b066ff;color:#b066ff" aria-label="霓虹紫灯"></button>
+          <button class="swatch" type="button" data-rgb="255,190,72" style="background:#ffbe48;color:#ffbe48" aria-label="琥珀黄灯"></button>
+          <button class="swatch" type="button" data-rgb="0,0,0" style="background:#3a4152;color:#3a4152" aria-label="关闭底座灯"></button>
+        </div>
+      </div>
+    </section>
+    <aside class="eco-panel" id="journal"><div class="eco-header"><strong>海洋观察簿　<span id="found">0 / 9</span></strong><button class="eco-close" aria-label="关闭"></button></div>
+        <p>点缸里的生物拍照。拍到 4 种、喂食 12 粒，就会有日冕蝶鱼来访。</p><div id="book"></div></aside>
+    <nav class="controls-dock" id="controlsDock" aria-label="鱼缸操作"><button id="btnFeed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 11Q12 8 19 16Q11 20 3 11ZM19 16L22 12V20ZM8 5h.2M14 3h.2M12 8h.2"/></svg>投喂</button>
+<button id="btnEco"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M2 12Q10 2 18 10L22 6V18L18 14Q10 22 2 12ZM7 11h.4M10 7Q14 4 16 5L15 8"/></svg>生灵</button>
+<button id="btnSand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4 20L5 6H9V10H15V6H19L20 20ZM12 9V2L17 4L12 5M10 20V16Q12 13 14 16V20"/></svg>造景</button>
+<button id="btnJournal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M12 6Q8 3 2 5V19Q8 17 12 20Q16 17 22 19V5Q16 3 12 6V20"/></svg>图鉴</button>
+<button id="btnLab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 6H7M11 6H21M3 13H14M18 13H21M3 20H8M12 20H21M7 4V8H11V4ZM14 11V15H18V11ZM8 18V22H12V18Z"/></svg>环境</button></nav>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="link.js"></script>
+  <script src="three.js"></script>
+  <script src="tank.js"></script>
+</body>
+</html>

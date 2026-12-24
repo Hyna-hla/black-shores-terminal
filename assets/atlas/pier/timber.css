@@ -1,0 +1,108 @@
+* {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0f172a;
+      font-family: "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      touch-action: none;
+    }
+    #game-container {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+    #three-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    #fx-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 10;
+    }
+    .float-popup {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      pointer-events: none;
+      white-space: nowrap;
+      text-shadow: 0 3px 10px rgba(0,0,0,0.5), 0 1px 3px rgba(0,0,0,0.85);
+      will-change: transform, opacity;
+    }
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+    .pad-pulse {
+      animation: pulseGlow 1.8s infinite ease-in-out;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.45); }
+      50% { box-shadow: 0 0 0 8px rgba(74, 222, 128, 0); }
+    }
+    /* Virtual Joystick */
+    #joystick-zone {
+      position: absolute;
+      left: 16px;
+      bottom: 88px;
+      width: 108px;
+      height: 108px;
+      border-radius: 9999px;
+      background: rgba(15, 23, 42, 0.38);
+      border: 2px solid rgba(255, 255, 255, 0.24);
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+    }
+    #joystick-knob {
+      width: 44px;
+      height: 44px;
+      border-radius: 9999px;
+      background: radial-gradient(circle at 30% 30%, #fb923c, #ea580c);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+      border: 2px solid rgba(255, 255, 255, 0.85);
+      pointer-events: none;
+      transition: transform 0.05s linear;
+    }
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255,255,255,0.25);
+      border-radius: 9999px;
+    }
+
+#dispatch{position:absolute;z-index:13;right:14px;bottom:75px;background:#0b2136ec;border:1px solid #98e6e644;border-radius:14px;color:#daf8f3;padding:10px 13px;font-size:12px;line-height:1.6;max-width:245px}
+#dispatch button,#contracts button{background:#20536a;color:white;border:1px solid #90d8d444;border-radius:8px;padding:7px 10px;font-weight:bold;font-size:13px;margin:6px 3px 6px 0}
+#dispatch button:first-of-type{background:#ffe0a4;color:#3a311d}
+#dispatch-note{font-size:11px;color:#acd4dd}
+#contracts:not([hidden]){position:absolute;inset:0;background:#031321a8;display:grid;place-items:center;z-index:90;color:white;font-size:15px;overflow:auto}
+#contracts>div{background:#0b2136;border-radius:17px;padding:22px;width:min(90%,370px)}
+#contracts h2{font-size:23px;font-weight:900;color:#ffdfa8}
+#cancel-order{float:right}#offers{margin-top:15px}
+#offers button{width:100%;display:flex;align-items:center;justify-content:space-between;padding:15px 10px;font-size:14px}
+#offers small{color:#fee09e}
+#offers button:disabled{opacity:.55}
+@media(max-width:700px){#dispatch{bottom:82px;right:5px;max-width:190px;font-size:11px;padding:6px}#dispatch button{padding:7px;font-size:12px}#dispatch-note{font-size:10px}#vip-card{margin-right:0}}
+@media(max-height:500px){#dispatch{bottom:62px;right:4px;font-size:11px;padding:5px}#dispatch-note{display:none}#dispatch button{margin:2px;padding:5px}#contracts>div{padding:10px}#offers button{padding:7px}}
+@media(max-width:1023px),(max-height:600px){#hint-banner{display:none}}
+@media(max-width:440px){#game-container .bottom-3 button{font-size:11px;padding:10px 7px;gap:2px}#game-container .bottom-3 button>span:first-child{display:none}#vip-card{padding:5px 7px}}
+@media(max-height:440px){#game-container .bottom-3 .md\:flex{display:none}#joystick-zone{width:80px;height:80px;bottom:58px}#game-container .bottom-3{bottom:6px;justify-content:flex-end}}

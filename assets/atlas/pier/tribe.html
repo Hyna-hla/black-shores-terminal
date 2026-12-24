@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data: 'self'; base-uri 'none'; form-action 'none'">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>部落背包大作战 · 火山关口</title>
+
+
+  <link href="utilities.css" rel="stylesheet">
+  <link href="tribe.css" rel="stylesheet">
+</head>
+<body>
+  <div id="app-shell">
+    <!-- Left Desktop Tactical Sidebar -->
+    <aside class="side-panel">
+      <div class="flex items-center justify-between border-b border-amber-200/15 pb-2.5">
+        <div>
+          <h1 class="text-base font-black tracking-wide text-amber-300">部落背包大作战 3D</h1>
+          <p class="text-xs text-stone-400">守住火山关口 · 每三波迎战首领</p>
+        </div>
+        <span id="side-phase-badge" class="rounded-full bg-emerald-500/20 px-2.5 py-1 text-xs font-bold text-emerald-300 border border-emerald-400/30">整备阶段</span>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 text-xs">
+        <div class="rounded-xl bg-stone-900/80 p-2.5 border border-stone-700/60">
+          <div class="text-stone-400">当前波次</div>
+          <div id="side-wave" class="mt-0.5 text-lg font-black text-white">第 1 波</div>
+        </div>
+        <div class="rounded-xl bg-stone-900/80 p-2.5 border border-stone-700/60">
+          <div class="text-stone-400">持有钞票</div>
+          <div id="side-cash" class="mt-0.5 text-lg font-black text-lime-400">💵 60</div>
+        </div>
+        <div class="rounded-xl bg-stone-900/80 p-2.5 border border-stone-700/60">
+          <div class="text-stone-400">基地耐久</div>
+          <div id="side-hp" class="mt-0.5 text-base font-black text-sky-400">100 / 100</div>
+        </div>
+        <div class="rounded-xl bg-stone-900/80 p-2.5 border border-stone-700/60">
+          <div class="text-stone-400">解锁背包格</div>
+          <div id="side-slots" class="mt-0.5 text-base font-black text-amber-200">9 / 35</div>
+        </div>
+      </div>
+
+      <div class="rounded-xl bg-amber-950/35 border border-amber-500/25 p-3 text-xs leading-relaxed text-amber-100/90 space-y-1.5">
+        <div class="font-bold text-amber-300">核心玩法规则</div>
+        <p>1. <b class="text-white">免费入包</b>：下方托盘武器与战士可直接拖入米色格子。</p>
+        <p>2. <b class="text-white">邻接武装</b>：武器与战士上下左右相邻时，出舱的3D野人将直接手持对应3D武器（可同时挂载战斧+短刀+等离子枪）！</p>
+        <p>3. <b class="text-white">二合一进化</b>：两个同阶同类卡牌重叠即可升级（绿Lv.1 → 蓝Lv.2 → 紫Lv.3 → 金Lv.4 → 红Lv.5）。</p>
+        <p>4. <b class="text-white">3D自由镜头</b>：在上方火山战场拖拽旋转视角、滚轮缩放、右键平移。</p>
+      </div>
+
+      <div class="space-y-2 pt-1">
+        <button id="btn-side-reset-cam" class="w-full rounded-xl bg-stone-800 hover:bg-stone-700 border border-stone-600 py-2 text-xs font-bold text-stone-100 transition">
+          复位 3D 战场镜头
+        </button>
+        <button id="btn-toggle-widescreen" class="w-full rounded-xl bg-amber-600/25 hover:bg-amber-600/40 border border-amber-500/40 py-2 text-xs font-bold text-amber-200 transition">
+          切换全宽屏 / 竖屏
+        </button>
+      </div>
+    </aside>
+
+    <!-- Center Authentic Split-Screen Game Viewport -->
+    <main id="game-stage">
+      <canvas id="three-canvas"></canvas>
+
+      <!-- Floating Damage & Coin Layer -->
+      <div id="intel"><span id="preview-wave"></span><small id="war-plan"></small></div>
+      <button id="fit-gear">自动布阵</button>
+      <section id="war-council" hidden><div><h2>战术三选一</h2><p>本局持续生效 · 新开一局清空</p><div id="war-options"></div></div></section>
+      <div id="fx-overlay" class="pointer-events-none absolute inset-0 overflow-hidden"></div>
+
+      
+      <div id="bunker-hp-wrap" class="pointer-events-none absolute left-3 top-14 z-10 transition-all duration-75" style="width: 78px;">
+        <div class="h-3.5 w-full rounded-sm border-2 border-[#1a1614] bg-[#2a2421] p-0.5 shadow-md">
+          <div id="bunker-hp-fill" class="h-full bg-[#2487ff] transition-all duration-200" style="width: 100%;"></div>
+        </div>
+      </div>
+
+      <!-- Top-Left Pause & Utility Controls on Battlefield -->
+      <div class="absolute left-3 top-3 z-20 flex items-center gap-2">
+        <button id="btn-pause" title="暂停菜单" class="flex h-11 w-11 items-center justify-center rounded-xl bg-white/10 hover:bg-white/20 backdrop-blur-xs transition active:scale-95">
+          <span class="flex gap-1.5">
+            <span class="block h-7 w-3 rounded-md border-[2.5px] border-[#1b1613] bg-white shadow"></span>
+            <span class="block h-7 w-3 rounded-md border-[2.5px] border-[#1b1613] bg-white shadow"></span>
+          </span>
+        </button>
+        <button id="btn-sound" title="音效开关" class="rounded-lg border-2 border-[#1b1613] bg-stone-900/75 px-2.5 py-1.5 text-xs font-black text-amber-200 hover:bg-stone-800">
+          🔊 音效
+        </button>
+        <button id="btn-cam-reset" title="复位3D视角" class="rounded-lg border-2 border-[#1b1613] bg-stone-900/75 px-2.5 py-1.5 text-xs font-black text-sky-200 hover:bg-stone-800">
+          视角复位
+        </button>
+      </div>
+
+      <!-- Top-Right Wave & Cash HUD Pill -->
+      <div class="absolute right-3 top-3 z-20 flex items-center gap-2">
+        <div class="flex items-center gap-2.5 rounded-xl border-2 border-[#1b1613] bg-stone-900/80 px-3 py-1.5 text-xs font-black shadow-lg backdrop-blur-xs">
+          <span id="hud-wave" class="text-amber-300 comic-stroke-sm">第 1 波</span>
+          <span class="text-stone-500">|</span>
+          <span id="hud-cash" class="text-lime-400 comic-stroke-sm">💵 60</span>
+          <span id="hud-enemies-wrap" class="hidden text-rose-300 comic-stroke-sm">| 👾 <span id="hud-enemies">0</span></span>
+        </div>
+      </div>
+
+      <!-- Jagged Hand-Drawn Comic Divider between 3D Volcanic Arena & Backpack Tabletop -->
+      <div id="split-divider" class="pointer-events-none absolute left-0 right-0 z-10 -translate-y-1/2" style="top: 24%;">
+        <svg viewBox="0 0 450 22" preserveAspectRatio="none" class="h-5 w-full block">
+          <path d="M 0,7 L 95,5 L 103,16 L 110,5 L 326,6 L 333,17 L 340,9 L 345,16 L 351,6 L 450,8"
+                fill="none" stroke="#1d1714" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" />
+        </svg>
+      </div>
+
+      
+      <button id="btn-speed" class="absolute left-3 z-20 flex flex-col items-center group cursor-pointer active:scale-95 transition-transform" style="top: calc(24% + 12px);">
+        <div class="relative flex h-11 w-11 items-center justify-center">
+          <svg viewBox="0 0 48 48" class="h-11 w-11 drop-shadow">
+            <polygon points="27,3 10,26 22,26 18,45 38,20 25,20" fill="#ffd43b" stroke="#1c1613" stroke-width="3.5" stroke-linejoin="round"/>
+          </svg>
+          <span id="speed-label" class="absolute inset-0 flex items-center justify-center text-base font-black text-white comic-stroke">x1</span>
+        </div>
+        <span id="speed-timer" class="hidden -mt-1 rounded bg-stone-900/80 px-1.5 py-0.5 text-[10px] font-black text-white comic-stroke-sm">14:38</span>
+      </button>
+
+      <!-- Selected Item / Rotate Quick Action Pill (top-right of backpack zone) -->
+      <div id="selection-bar" class="hidden absolute right-3 z-20 flex items-center gap-1.5 rounded-xl border-2 border-[#1c1613] bg-[#efe3cb]/95 px-2.5 py-1.5 shadow-md" style="top: calc(24% + 14px);">
+        <span id="sel-item-name" class="text-xs font-black text-stone-800">等离子枪 Lv.2</span>
+        <button id="btn-rotate-item" class="rounded-lg border-2 border-[#1c1613] bg-amber-300 hover:bg-amber-200 px-2 py-0.5 text-[11px] font-black text-stone-900">
+          旋转 90° (R)
+        </button>
+        <button id="btn-sell-item" class="rounded-lg border-2 border-[#1c1613] bg-rose-400 hover:bg-rose-300 px-2 py-0.5 text-[11px] font-black text-white comic-stroke-sm">
+          回收 +💵15
+        </button>
+      </div>
+
+      
+      <button id="btn-free-slot" class="absolute left-2.5 z-20 flex flex-col items-center cursor-pointer transition-transform active:scale-95" style="bottom: 24.5%;">
+        <div class="relative flex items-center justify-center rounded-2xl border-2 border-[#7b6752] bg-white/85 px-2.5 py-1 shadow">
+          <span class="text-sm">☁️</span>
+          <span class="ml-1 rounded bg-stone-800 px-1 text-[9px] font-black text-amber-300">免费</span>
+        </div>
+        <div class="-mt-1 text-sm font-black text-white comic-stroke tracking-tight">免费格子</div>
+        <div id="free-slot-count" class="-mt-1 text-xs font-black text-[#4ade80] comic-stroke-sm">(5/5)</div>
+      </button>
+
+      
+      <div id="tutorial-hand" class="pointer-events-none absolute z-20 hand-pointer drop-shadow-lg" style="left: 19%; bottom: 15.5%;">
+        <svg width="46" height="46" viewBox="0 0 64 64">
+          <path d="M10,34 C10,27 16,23 22,24 L38,16 C42,14 46,17 44,21 L35,28 L43,27 C47,27 48,32 44,34 L42,35 C45,36 45,41 41,42 L39,43 C41,45 40,49 36,50 L23,51 C15,51 10,43 10,34 Z"
+                fill="#ffffff" stroke="#1b1613" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+          <path d="M17,37 L23,43" stroke="#1b1613" stroke-width="3.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+
+      <!-- Toast Feedback Banner -->
+      <div id="toast-msg" class="pointer-events-none absolute left-1/2 z-30 -translate-x-1/2 rounded-full border-2 border-[#1d1714] bg-stone-900/90 px-4 py-1 text-xs font-black text-amber-200 opacity-0 transition-opacity duration-200 shadow-lg" style="top: 28%;">
+        已合成升级！
+      </div>
+
+      
+      <div id="prep-controls" class="absolute bottom-2.5 left-2.5 right-2.5 z-20 grid grid-cols-3 gap-2.5 transition-transform duration-300">
+        <button id="btn-new-weapon" class="game-btn btn-blue flex flex-col items-center justify-center py-2 px-1 text-white">
+          <span class="text-sm sm:text-base leading-tight comic-stroke">武器空投</span>
+          <span class="mt-0.5 flex items-center gap-1 text-xs sm:text-sm font-black comic-stroke-sm">
+            <span class="inline-block rounded bg-white px-1 text-[10px] text-sky-700 leading-tight">▶</span>
+            <span id="new-weapon-charges">2/2</span>
+          </span>
+        </button>
+
+        <button id="btn-refresh" class="game-btn btn-green flex flex-col items-center justify-center py-2 px-1 text-white">
+          <span class="text-sm sm:text-base leading-tight comic-stroke">刷新</span>
+          <span class="mt-0.5 flex items-center gap-1 text-xs sm:text-sm font-black comic-stroke-sm">
+            <span>💵</span>
+            <span id="refresh-cost">20</span>
+          </span>
+        </button>
+
+        <button id="btn-battle" class="game-btn btn-yellow flex items-center justify-center py-2 px-1 text-white">
+          <span class="text-base sm:text-lg tracking-wider comic-stroke">开战!</span>
+        </button>
+      </div>
+
+      <!-- Battle Phase Bottom Mini Bar -->
+      <div id="battle-controls" class="hidden absolute bottom-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-3 rounded-2xl border-2 border-[#1c1613] bg-stone-900/85 px-4 py-2 shadow-xl backdrop-blur-xs">
+        <div class="text-xs font-black text-amber-200">
+          背包充能出兵中 · <span id="battle-progress-text" class="text-white">剩余敌人 6</span>
+        </div>
+        <button id="btn-retreat" class="rounded-lg border border-amber-400/50 bg-amber-500/20 hover:bg-amber-500/35 px-2.5 py-1 text-[11px] font-black text-amber-200 transition">
+          提前整备
+        </button>
+      </div>
+
+      <!-- In-Page Pause / Wave Result Modal (No alert/confirm) -->
+      <div id="game-modal" class="hidden absolute inset-0 z-40 flex items-center justify-center bg-black/65 p-5 backdrop-blur-xs">
+        <div class="w-full max-w-xs rounded-2xl border-4 border-[#1d1714] bg-[#efe3cb] p-5 text-stone-900 shadow-2xl">
+          <h2 id="modal-title" class="text-center text-2xl font-black text-amber-500 comic-stroke">游戏暂停</h2>
+          <p id="modal-desc" class="mt-2 text-center text-xs font-bold text-stone-700 leading-relaxed">
+            拖拽武器紧贴原始人即可为其装备3D武器，相同等级装备重叠即可合成进阶！
+          </p>
+          <div id="modal-stats" class="mt-3 rounded-xl border-2 border-[#bfa888] bg-[#e3d3b5] p-3 text-xs font-bold space-y-1 text-stone-800">
+            <div class="flex justify-between"><span>当前波次：</span><span id="modal-stat-wave">第 1 波</span></div>
+            <div class="flex justify-between"><span>击败敌人：</span><span id="modal-stat-kills">0</span></div>
+            <div class="flex justify-between"><span>最高合成品阶：</span><span id="modal-stat-tier">蓝品 Lv.2</span></div>
+          </div>
+          <div class="mt-4 flex flex-col gap-2.5">
+            <button id="btn-modal-resume" class="game-btn btn-yellow py-2.5 text-base text-white comic-stroke">
+              继续战斗
+            </button>
+            <button id="btn-modal-preset" class="game-btn btn-blue py-2 text-sm text-white comic-stroke">
+              用托盘现有物品自动布阵
+            </button>
+            <button id="btn-modal-restart" class="game-btn btn-green py-2 text-sm text-white comic-stroke">
+              重新开始第 1 波
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Right Desktop Synergy & Merge Codex Sidebar -->
+    <aside class="side-panel">
+      <div class="border-b border-amber-200/15 pb-2.5">
+        <h2 class="text-sm font-black text-amber-300">当前背包邻接武装</h2>
+        <p class="text-[11px] text-stone-400">战士卡四周紧贴的武器将实时挂载至3D士兵</p>
+      </div>
+
+      <div id="synergy-list" class="space-y-2 text-xs">
+        <!-- Populated dynamically -->
+      </div>
+
+      <div class="border-t border-amber-200/15 pt-3">
+        <h3 class="text-xs font-black text-amber-300 mb-2">品阶合成路线 (二合一)</h3>
+        <div class="grid grid-cols-5 gap-1 text-center text-[10px] font-black">
+          <div class="rounded-lg bg-[#4ecb71] text-stone-950 py-1 border border-black/40">绿 Lv.1</div>
+          <div class="rounded-lg bg-[#1fb6ea] text-white py-1 border border-black/40">蓝 Lv.2</div>
+          <div class="rounded-lg bg-[#a855f7] text-white py-1 border border-black/40">紫 Lv.3</div>
+          <div class="rounded-lg bg-[#f59e0b] text-stone-950 py-1 border border-black/40">金 Lv.4</div>
+          <div class="rounded-lg bg-[#ef4444] text-white py-1 border border-black/40">红 Lv.5</div>
+        </div>
+      </div>
+
+      <div class="border-t border-amber-200/15 pt-3 space-y-1.5 text-[11px] text-stone-300">
+        <div class="font-black text-amber-300">卡牌图鉴</div>
+        <div class="flex justify-between"><span>🗿 原始战士 (1×2)</span><span class="text-emerald-300">周期出舱作战</span></div>
+        <div class="flex justify-between"><span>🗡️ 石骨短刀 (1×1)</span><span class="text-sky-300">中距高频飞刀</span></div>
+        <div class="flex justify-between"><span>🪓 巨石战斧 (1×2)</span><span class="text-amber-300">近战范围劈砍</span></div>
+        <div class="flex justify-between"><span>🔫 等离子枪 (1×3)</span><span class="text-purple-300">超远贯穿激光</span></div>
+        <div class="flex justify-between"><span>🛡️ 兽皮战盾 (2×1)</span><span class="text-teal-300">巨额护甲回血</span></div>
+        <div class="flex justify-between"><span>⚡ 狂暴图腾 (1×1)</span><span class="text-yellow-300">邻接充能提速</span></div>
+      </div>
+    </aside>
+  </div>
+
+
+<script src="legacyThree.js"></script>
+  <script src="link.js"></script>
+  <script src="tribe.js"></script>
+</body>
+</html>

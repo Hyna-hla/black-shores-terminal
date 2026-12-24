@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data: 'self'; base-uri 'none'; form-action 'none'">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>疯狂林场 3D：开局一把锯 · 豪华版</title>
+
+
+  <link href="utilities.css" rel="stylesheet">
+  <link href="timber.css" rel="stylesheet">
+</head>
+<body>
+  <div id="game-container">
+    <section id="dispatch"><div id="logistics"></div><button id="shift"></button><button id="route"></button><div id="dispatch-note"></div></section>
+    <section id="contracts" hidden><div><button id="cancel-order">关闭</button><h2>今日委托</h2><p id="order-rank"></p><div id="offers"></div></div></section>
+    <canvas id="three-canvas"></canvas>
+    <div id="fx-layer"></div>
+
+    <!-- Top HUD -->
+    <div class="absolute top-0 left-0 right-0 z-20 p-2.5 sm:p-3.5 pointer-events-none flex flex-col gap-2">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <!-- Brand, Rank & Quest -->
+        <div class="glass-panel rounded-2xl px-3 py-2 pointer-events-auto flex items-center gap-2.5 shadow-xl max-w-full">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 via-orange-500 to-red-600 flex items-center justify-center text-lg shadow-inner shrink-0">
+            🪚
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="text-white font-extrabold text-sm sm:text-base tracking-tight truncate">疯狂林场 3D</span>
+              <span id="rank-badge" class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-400/30">见习伐木工</span>
+              <span id="rate-badge" class="text-[11px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">+$0/s</span>
+            </div>
+            <div id="quest-text" class="text-[11px] sm:text-xs text-amber-200/95 font-medium truncate">
+              目标：点击地面 [BUY $200] 增购第 2 辆运木卡车
+            </div>
+          </div>
+          <button id="claim-quest-btn" type="button" class="hidden ml-1 px-2.5 py-1 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-extrabold text-xs shadow transition">
+            领奖
+          </button>
+        </div>
+
+        <!-- Resources & Utility Controls -->
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 pointer-events-auto">
+          <!-- Cash Counter -->
+          <div id="cash-hud-pill" class="glass-panel rounded-2xl px-3.5 py-1.5 flex items-center gap-2 shadow-xl border-emerald-400/35">
+            <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-emerald-500 text-slate-950 font-black text-xs shadow">$</span>
+            <div>
+              <div class="text-[10px] uppercase tracking-wider text-emerald-300/80 font-bold leading-none">资金账户</div>
+              <div id="cash-display" class="text-white font-black text-base sm:text-lg leading-tight tabular-nums">$250</div>
+            </div>
+          </div>
+
+          <!-- Stock Pill (Desktop) -->
+          <div class="glass-panel rounded-2xl px-3 py-1.5 hidden lg:flex items-center gap-2.5 text-xs text-slate-200 shadow-xl">
+            <div class="flex items-center gap-1" title="水槽原木">
+              <span>🪵</span>
+              <span class="text-slate-400">原木</span>
+              <span id="log-display" class="font-extrabold text-amber-300 tabular-nums">18</span>
+            </div>
+            <div class="w-px h-4 bg-white/15"></div>
+            <div class="flex items-center gap-1" title="堆场木板">
+              <span>🧱</span>
+              <span class="text-slate-400">木板</span>
+              <span id="plank-display" class="font-extrabold text-orange-300 tabular-nums">26/140</span>
+            </div>
+            <div class="w-px h-4 bg-white/15"></div>
+            <div class="flex items-center gap-1" title="高定家具箱">
+              <span>🪑</span>
+              <span class="text-slate-400">家具</span>
+              <span id="furn-display" class="font-extrabold text-purple-300 tabular-nums">0</span>
+            </div>
+            <div class="w-px h-4 bg-white/15"></div>
+            <div class="flex items-center gap-1" title="运木车队">
+              <span>🚚</span>
+              <span class="text-slate-400">重卡</span>
+              <span id="truck-display" class="font-extrabold text-sky-300 tabular-nums">1/12</span>
+            </div>
+          </div>
+
+          <!-- Camera, Day/Night, Audio, Reset -->
+          <div class="glass-panel rounded-2xl p-1 flex items-center gap-1 shadow-xl">
+            <button id="cam-btn" type="button" title="切换视角 (全景/跟随，滚轮可缩放)" class="px-2 py-1.5 rounded-xl text-xs font-bold text-slate-200 hover:bg-white/10 active:scale-95 transition">
+              🎥 全景
+            </button>
+            <button id="time-mode-btn" type="button" title="切换昼夜与黄昏光影" class="px-2 py-1.5 rounded-xl text-xs font-bold text-amber-200 hover:bg-white/10 active:scale-95 transition">
+              ☀️ 晴昼
+            </button>
+            <button id="sound-btn" type="button" title="音效开关" class="px-2 py-1.5 rounded-xl text-xs font-bold text-slate-200 hover:bg-white/10 active:scale-95 transition">
+              🔊
+            </button>
+            <button id="reset-btn" type="button" title="重置林场存档" class="px-2 py-1.5 rounded-xl text-xs font-bold text-rose-300 hover:bg-rose-500/20 active:scale-95 transition">
+              重置
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Second Row: Compact Mobile Stock + Combo Fever & VIP Rush Order Strip -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex lg:hidden items-center glass-panel rounded-xl px-3 py-1 text-[11px] text-slate-200 pointer-events-auto w-fit gap-2.5">
+          <span>🪵 <b id="log-display-sm" class="text-amber-300 tabular-nums">18</b></span>
+          <span>🧱 <b id="plank-display-sm" class="text-orange-300 tabular-nums">26/140</b></span>
+          <span>🪑 <b id="furn-display-sm" class="text-purple-300 tabular-nums">0</b></span>
+          <span>🚚 <b id="truck-display-sm" class="text-sky-300 tabular-nums">1/12</b></span>
+          <span id="ground-cash-sm" class="text-emerald-300 font-bold">💵 $120</span>
+        </div>
+
+        <!-- Combo Fever Pill -->
+        <div id="combo-pill" class="hidden glass-panel rounded-xl px-3 py-1 pointer-events-auto items-center gap-2 border border-amber-400/40 shadow-lg">
+          <span class="text-xs">🔥</span>
+          <span id="combo-text" class="text-xs font-black text-amber-300">连击 x1.5</span>
+          <div class="w-16 h-1.5 bg-white/15 rounded-full overflow-hidden">
+            <div id="combo-bar" class="h-full bg-gradient-to-r from-amber-400 to-red-500 transition-all duration-150" style="width: 50%"></div>
+          </div>
+        </div>
+
+        <!-- VIP Rush Contract Banner -->
+        <div id="vip-card" class="glass-panel rounded-xl px-3 py-1.5 pointer-events-auto flex items-center gap-2.5 border border-amber-400/40 shadow-lg ml-auto">
+          <span class="text-sm">📦</span>
+          <div class="text-[11px] leading-tight">
+            <div id="vip-title" class="font-extrabold text-amber-200">VIP 急单待命</div>
+            <div id="vip-progress" class="text-slate-300">点击接单赚取高额悬赏</div>
+          </div>
+          <button id="vip-action-btn" type="button" class="px-2.5 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 active:scale-95 text-slate-950 font-black text-[11px] transition">
+            接急单
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Subtle Controls Hint -->
+    <div id="hint-banner" class="absolute top-28 sm:top-24 left-1/2 -translate-x-1/2 z-10 pointer-events-none transition-opacity duration-500">
+      <div class="glass-panel rounded-full px-3.5 py-1 text-[11px] sm:text-xs text-slate-100/95 font-medium shadow-lg whitespace-nowrap">
+        💡 横扫森林连击砍树（留意金色神木！）· 滚轮缩放视角 · 点击地面 <b class="text-emerald-300">BUY / UP / 家具厂 / 机甲 / 货轮</b> 踏板建造
+      </div>
+    </div>
+
+    <!-- Virtual Joystick for Mobile / Mouse Drag Movement -->
+    <div id="joystick-zone" title="拖动控制伐木工移动">
+      <div id="joystick-knob"></div>
+    </div>
+
+    <!-- Collapsible Management Drawer -->
+    <div id="manage-drawer" class="hidden absolute right-3 bottom-20 z-30 w-84 sm:w-96 max-w-[calc(100vw-24px)] glass-panel rounded-2xl p-3.5 text-white shadow-2xl border border-white/20">
+      <div class="flex items-center justify-between pb-2 mb-2.5 border-b border-white/10">
+        <div>
+          <h2 class="font-extrabold text-sm">林场总控调度台 · 全产业链</h2>
+          <p class="text-[11px] text-slate-300">也可直接点击 3D 地面黑色踏板或操控角色踩踏</p>
+        </div>
+        <button id="close-drawer-btn" type="button" class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold">✕</button>
+      </div>
+      <div id="drawer-items" class="flex flex-col gap-2 max-h-[54vh] overflow-y-auto pr-0.5"></div>
+    </div>
+
+    <!-- Bottom Action Bar -->
+    <div class="absolute bottom-3 left-3 right-3 z-20 pointer-events-none flex items-center justify-between gap-2">
+      <div class="hidden md:flex glass-panel rounded-2xl px-3 py-2 text-xs text-slate-300 items-center gap-2 pointer-events-auto shadow-lg">
+        <span class="px-1.5 py-0.5 rounded bg-white/10 text-white font-bold text-[11px]">WASD / 摇杆</span>
+        <span>移动</span>
+        <span class="text-white/25">|</span>
+        <span class="px-1.5 py-0.5 rounded bg-white/10 text-white font-bold text-[11px]">横扫树林</span>
+        <span>连击劈树</span>
+        <span class="text-white/25">|</span>
+        <span class="px-1.5 py-0.5 rounded bg-white/10 text-white font-bold text-[11px]">滚轮</span>
+        <span>远近缩放</span>
+      </div>
+
+      <div class="flex items-center gap-2 ml-auto pointer-events-auto">
+        <button id="chop-burst-btn" type="button" class="px-3.5 py-2.5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 active:scale-95 text-white font-extrabold text-xs sm:text-sm shadow-xl flex items-center gap-1.5 transition">
+          <span>⚡</span>
+          <span id="turbo-label">狂暴电锯 (2.5x)</span>
+        </button>
+
+        <button id="magnet-btn" type="button" class="px-3.5 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 active:scale-95 text-slate-950 font-extrabold text-xs sm:text-sm shadow-xl flex items-center gap-1.5 transition">
+          <span>💵</span>
+          <span id="magnet-label">吸纳钞票</span>
+        </button>
+
+        <button id="toggle-drawer-btn" type="button" class="pad-pulse px-3.5 py-2.5 rounded-2xl glass-panel hover:bg-slate-800/90 active:scale-95 text-white font-extrabold text-xs sm:text-sm shadow-xl flex items-center gap-1.5 transition border border-emerald-400/40">
+          <span>🏗️</span>
+          <span>建造/升级</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Reset Confirmation Modal (No browser confirm()) -->
+    <div id="reset-modal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="glass-panel rounded-2xl p-5 max-w-xs w-full text-white shadow-2xl border border-white/20">
+        <div class="text-base font-extrabold mb-1.5">重置林场进度？</div>
+        <p class="text-xs text-slate-300 leading-relaxed mb-4">
+          将清空当前钞票、重卡车队、伐木机甲、精工家具厂与远洋货轮等级，重新从零开始建造。
+        </p>
+        <div class="flex items-center justify-end gap-2">
+          <button id="cancel-reset-btn" type="button" class="px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold">取消</button>
+          <button id="confirm-reset-btn" type="button" class="px-3.5 py-1.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-extrabold">确认重置</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast-box" class="pointer-events-none fixed top-24 left-1/2 -translate-x-1/2 z-40 opacity-0 transition-all duration-300 translate-y-2">
+      <div id="toast-text" class="glass-panel rounded-full px-4 py-1.5 text-xs font-extrabold text-emerald-300 shadow-2xl border border-emerald-400/40"></div>
+    </div>
+  </div>
+
+
+<script src="legacyThree.js"></script>
+  <script src="link.js"></script>
+  <script src="timber.js"></script>
+</body>
+</html>

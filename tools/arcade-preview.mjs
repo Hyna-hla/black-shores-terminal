@@ -1,5 +1,6 @@
 // Assemble a self-contained playtest using the same gameplay, illustrations and rigs.
 import fs from 'node:fs';
+import {pierPages, actorBundle} from './lib/stage-atlas.mjs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {buildSync} from 'esbuild';
@@ -7,12 +8,7 @@ import {CHARACTER_LIST} from '@omni-bot-pet/roster';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const read=f=>fs.readFileSync(path.join(root,f),'utf8');
 const image=f=>'data:image/'+f.split('.').pop()+';base64,'+fs.readFileSync(path.join(root,f)).toString('base64');
-const assets='assets/actors/';
-const cast=JSON.parse(read(assets+'cast.json'));
-for(const a of cast)a.img=image(assets+a.img);
-let runtime=['rig','choreo','fx','clouds','jian','forms','tide-crab','cinder','relish','stage','runtime']
- .map(k=>read(assets+k+'.js')).join('\n').replace(/atlas\/(?:tide-crab\.webp|harbor\.png|wardens\.png)/g,file=>image(assets+file));
-runtime="(function(root){'use strict';const here=document.baseURI;const actors="+JSON.stringify(cast)+';\n'+runtime+'\n})(window);';
+const {program:runtime,cast}=actorBundle(root,{inline:true});
 const spirits=CHARACTER_LIST.filter(c=>!cast.some(a=>a.id===c.id)).map(c=>({
  id:c.id,name:c.nameZh,model:JSON.parse(read(c.packRelPath))
 }));
@@ -32,7 +28,7 @@ const bank='playtest.3.1.0.expedition';
 let saved=null;
 try{saved=JSON.parse(localStorage.getItem(bank));}catch{}
 let timeout;
-const desktop={page:'trial',snapshot:{characters,current},scenes:document.baseURI,
+const desktop={page:'trial',offlinePier:JSON.parse(document.getElementById('pier-pages').textContent),snapshot:{characters,current},scenes:document.baseURI,
  showToast(t){$('toast').hidden=false;$('toast').textContent=t;clearTimeout(timeout);timeout=setTimeout(()=>$('toast').hidden=true,2500);},
  openPage(k){if(k==='shelf')$('player').focus();else this.showToast('完整菜圃在终端内开放。');}};
 const settingsAPI={async getModel(id){return spirits.find(c=>c.id===id)?.model||null;},
@@ -55,7 +51,7 @@ const monitor=new MutationObserver(syncPlayer);
 for(const node of [$('tab-trial'),$('combat')])monitor.observe(node,{attributes:true,attributeFilter:['class']});
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.defaultPrevented)arcade.back();});
 window.dispatchEvent(new Event('pet-snapshot'));
-if(location.hash==='#arcade')root.querySelector('[data-arcade]').click();
+if(location.hash==='#arcade'||(!location.hash && ${process.argv.includes('--lobby')}))root.querySelector('[data-arcade]').click();
 else if(location.hash==='#harbor')trial.harbor();
 else {const start=root.querySelector('[data-arcade]');start.dataset.arcade='patrol';start.click();delete start.dataset.arcade;}
 `;
@@ -66,6 +62,7 @@ const ui='<style>'+css+
 const layout='<div class="app"><div class="cover"><strong>离线试玩</strong><small>存档与终端分开</small><label>角色 <select id="player"></select></label><label><input type="checkbox" id="chime">音效</label></div><section id="tab-trial" class="active"></section><div id="toast" hidden></div></div>';
 const script=(runtime+'\n'+result.outputFiles[0].text).replace(/<\/script/gi,'<\\/script');
 const notices = JSON.stringify({license:read('LICENSE'), notice:read('NOTICE.md')}).replaceAll('<','\\u003c');
+const games=JSON.stringify(Object.fromEntries(pierPages(root))).replaceAll('<','\\u003c');
 const out=process.argv[2]||'群岛游乐场-离线试玩.html';
-fs.writeFileSync(out,'<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>巡潮行 · 黑海岸终端</title><style>body{margin:0;background:#0b182b;color:white;user-select:none}</style><body><script id="project-notices" type="application/json">'+notices+'</script><template id="layout">'+ui+layout+'</template><script>'+script+'</script></body></html>');
+fs.writeFileSync(out,'<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>群岛游乐场 · 黑海岸终端</title><style>body{margin:0;background:#0b182b;color:white;user-select:none}</style><body><script type="application/json" id="pier-pages">'+games+'</script><script id="project-notices" type="application/json">'+notices+'</script><template id="layout">'+ui+layout+'</template><script>'+script+'</script></body></html>');
 console.log(out,fs.statSync(out).size);

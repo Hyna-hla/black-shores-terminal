@@ -1,0 +1,1017 @@
+:root {
+  --bg-space: #060912;
+  --bg-panel: #101726;
+  --bg-panel-alt: #162036;
+  --border-line: #2a3c61;
+  --accent-green: #52e847;
+  --accent-green-dark: #27961e;
+  --accent-blue: #4682e8;
+  --accent-gold: #ffd43b;
+  --accent-red: #eb3b3b;
+  --accent-cyan: #47ebff;
+  --text-main: #eef4ff;
+  --text-muted: #93a8cc;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--bg-space);
+  color: var(--text-main);
+  font-family: "PingFang SC", "Microsoft YaHei", "Courier New", monospace, sans-serif;
+  touch-action: none;
+}
+
+.px-shadow {
+  text-shadow: -1.5px -1.5px 0 #000, 1.5px -1.5px 0 #000, -1.5px 1.5px 0 #000, 1.5px 1.5px 0 #000;
+  font-weight: 800;
+}
+
+/* ==================== SCREEN 1: DRILLING FLIGHT VIEW ==================== */
+#flight-screen {
+  position: fixed;
+  inset: 0;
+  height: 100vh;
+  height: 100dvh;
+  display: none;
+  background: #060911;
+}
+#flight-screen.active {
+  display: block;
+}
+
+#flight-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  image-rendering: pixelated;
+  cursor: crosshair;
+}
+
+/* Unified Non-Overlapping Top HUD Dock */
+#flight-top-dock {
+  position: absolute;
+  top: max(10px, env(safe-area-inset-top));
+  left: 10px;
+  right: 10px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+  z-index: 10;
+}
+
+#flight-hud-tl {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 340px;
+  background: rgba(9, 14, 26, 0.80);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border: 1.5px solid rgba(102, 145, 224, 0.42);
+  border-radius: 9px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.hud-bar-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.hud-bar-label {
+  font-size: 11.5px;
+  color: #d6e4ff;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.hud-bar-label span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hud-bar-label span:last-child {
+  color: #9ec0f7;
+  font-size: 11px;
+  flex-shrink: 0;
+}
+.hud-bar-frame {
+  height: 16px;
+  background: rgba(6, 10, 18, 0.92);
+  border: 1.5px solid rgba(205, 224, 255, 0.72);
+  border-radius: 4px;
+  position: relative;
+  overflow: hidden;
+}
+.hud-bar-fill {
+  height: 100%;
+  width: 100%;
+  transition: width 0.08s linear;
+}
+#fuel-bar-fill {
+  background: linear-gradient(90deg, #d93030 0%, #ff6b47 100%);
+}
+#core-bar-fill {
+  background: linear-gradient(90deg, #3bb8ff 0%, #c4f7ff 100%);
+}
+.hud-bar-val {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10.5px;
+  font-family: "Courier New", monospace;
+  color: #fff;
+}
+
+/* Flight Top-Right Live Run Loot */
+#flight-hud-tr {
+  flex: 0 0 auto;
+  max-width: 47%;
+  background: rgba(9, 14, 26, 0.82);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border: 1.5px solid rgba(102, 145, 224, 0.42);
+  border-radius: 9px;
+  padding: 8px 10px;
+}
+#flight-planet-title {
+  font-size: 12.5px;
+  color: var(--accent-gold);
+  margin-bottom: 5px;
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#flight-loot-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11.5px;
+}
+.loot-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  white-space: nowrap;
+}
+.ore-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  border: 1px solid rgba(0,0,0,0.8);
+  margin-right: 4px;
+  vertical-align: middle;
+}
+
+/* Unified Non-Overlapping Bottom Flight Control Dock */
+#flight-hud-bl {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: max(10px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 12;
+  pointer-events: none;
+}
+
+/* Ergonomic Split Thumb Touch Controls */
+#mobile-dpad {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  pointer-events: none;
+}
+.dpad-cluster {
+  display: flex;
+  gap: 8px;
+  pointer-events: auto;
+}
+.dpad-btn {
+  width: 52px;
+  height: 44px;
+  background: rgba(18, 28, 48, 0.84);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  border: 1.5px solid rgba(114, 154, 224, 0.65);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.45);
+  border-radius: 8px;
+  color: #eef4ff;
+  font-size: 16px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.dpad-btn.boost-key {
+  border-color: rgba(255, 212, 59, 0.78);
+  color: #ffe066;
+}
+.dpad-btn:active {
+  background: rgba(59, 98, 173, 0.92);
+  transform: translateY(1px);
+}
+
+/* Bottom Utility Strip (Auto-Aim + Zoom on Left, Terminate on Right — NEVER overlaps!) */
+#flight-utility-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  pointer-events: none;
+}
+.hud-pill-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: nowrap;
+  pointer-events: auto;
+}
+.flight-ctrl-btn {
+  height: 36px;
+  background: rgba(16, 24, 42, 0.90);
+  border: 1.5px solid #486394;
+  border-radius: 7px;
+  color: #dbe8ff;
+  padding: 0 10px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.flight-ctrl-btn.active {
+  background: rgba(27, 69, 36, 0.92);
+  border-color: var(--accent-green);
+  color: #a7ff9e;
+}
+
+#btn-terminate {
+  pointer-events: auto;
+  height: 36px;
+  padding: 0 14px;
+  background: linear-gradient(180deg, #d93232 0%, #a81c1c 100%);
+  border: 1.5px solid #ff9c9c;
+  border-radius: 7px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.55);
+  color: #ffffff;
+  font-size: 13px;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+#btn-terminate:hover {
+  filter: brightness(1.08);
+}
+
+#controls-hint-txt {
+  font-size: 11px;
+  color: rgba(196, 214, 245, 0.72);
+  text-align: center;
+  pointer-events: none;
+}
+
+/* ==================== SCREEN 2: SPACE UPGRADE HUB ==================== */
+#hub-screen {
+  position: fixed;
+  inset: 0;
+  height: 100vh;
+  height: 100dvh;
+  display: none;
+  flex-direction: column;
+  background: radial-gradient(circle at 45% 38%, #101a30 0%, #060911 100%);
+}
+#hub-screen.active {
+  display: flex;
+}
+
+/* Sleek Compact Top Navigation Header */
+#hub-topbar {
+  background: rgba(10, 15, 26, 0.96);
+  border-bottom: 1.5px solid var(--border-line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 14px;
+  gap: 10px;
+  z-index: 20;
+  flex-shrink: 0;
+}
+
+#hub-brand-row {
+  display: none;
+}
+
+#hub-tabs {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.hub-tab-btn {
+  height: 36px;
+  padding: 0 12px;
+  background: #151f36;
+  border: 1.5px solid #2b3e66;
+  border-radius: 7px;
+  color: #b4c7e8;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  transition: background 0.12s, border-color 0.12s;
+}
+.hub-tab-btn.active {
+  background: linear-gradient(180deg, #3564ba 0%, #25488a 100%);
+  border-color: #8ab5ff;
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(53, 100, 186, 0.4);
+}
+.tab-dot {
+  position: absolute;
+  right: -3px;
+  top: -3px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #58e84c;
+  border: 1.5px solid #060912;
+  display: none;
+}
+.tab-dot.show {
+  display: block;
+}
+
+#hub-currencies {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13.5px;
+  flex-shrink: 0;
+}
+.curr-chip {
+  background: #0d1322;
+  border: 1.5px solid #283a5e;
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-family: "Courier New", monospace;
+  font-weight: 900;
+}
+#hub-cash-txt {
+  color: var(--accent-gold);
+}
+#hub-cores-txt {
+  color: var(--accent-cyan);
+}
+
+/* Hub Main Body */
+#hub-body {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+}
+
+.hub-pane {
+  position: absolute;
+  inset: 0;
+  display: none;
+}
+.hub-pane.active {
+  display: flex;
+}
+
+/* Pane 1: Skill Tree + Inspector */
+#pane-skills {
+  flex-direction: row;
+}
+
+#skill-graph-viewport {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+  cursor: grab;
+  background-image:
+    radial-gradient(rgba(140, 175, 255, 0.16) 1px, transparent 1px),
+    linear-gradient(rgba(28, 44, 74, 0.28) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(28, 44, 74, 0.28) 1px, transparent 1px);
+  background-size: 96px 96px, 32px 32px, 32px 32px;
+}
+#skill-graph-viewport:active {
+  cursor: grabbing;
+}
+
+#skill-graph-world {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1400px;
+  height: 1100px;
+  transform-origin: 0 0;
+}
+
+.sk-edge {
+  position: absolute;
+  height: 2.5px;
+  background: #2b3d61;
+  transform-origin: 0 50%;
+  pointer-events: none;
+  z-index: 1;
+}
+.sk-edge.lit {
+  background: #6ea0f5;
+  box-shadow: 0 0 6px rgba(110, 160, 245, 0.45);
+}
+
+.sk-node {
+  position: absolute;
+  width: 50px;
+  height: 50px;
+  margin-left: -25px;
+  margin-top: -25px;
+  background: #131d33;
+  border: 2px solid #415885;
+  border-radius: 9px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 2;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.45);
+  transition: transform 0.08s, border-color 0.12s;
+}
+.sk-node:hover {
+  transform: scale(1.07);
+}
+.sk-node.affordable {
+  border-color: var(--accent-green);
+  box-shadow: 0 0 12px rgba(82, 232, 71, 0.42);
+}
+.sk-node.owned {
+  background: #1b3054;
+  border-color: #78abff;
+}
+.sk-node.maxed {
+  background: #2e2912;
+  border-color: var(--accent-gold);
+}
+.sk-node.selected {
+  outline: 2.5px solid #ffffff;
+  outline-offset: 1px;
+  z-index: 4;
+}
+.sk-node-ico {
+  font-size: 19px;
+  line-height: 1;
+}
+.sk-node-lv {
+  font-size: 9.5px;
+  font-family: "Courier New", monospace;
+  font-weight: 800;
+  color: #c8daf7;
+  margin-top: 2px;
+}
+
+/* Zoom & Center Controls at TOP-RIGHT of Skill Viewport (Zero collision with bottom launch buttons!) */
+#graph-zoom-dock {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  display: flex;
+  gap: 6px;
+  z-index: 10;
+}
+.mini-sq-btn {
+  width: 34px;
+  height: 34px;
+  background: rgba(19, 29, 51, 0.90);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  border: 1.5px solid #496599;
+  border-radius: 7px;
+  color: #eef4ff;
+  font-size: 16px;
+  font-weight: 900;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Bottom Launch Dock inside Skill Viewport */
+#hub-launch-dock {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  display: flex;
+  gap: 8px;
+  justify-content: flex-start;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.big-action-btn {
+  pointer-events: auto;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 8px;
+  border: 1.5px solid #090d16;
+  font-size: 13.5px;
+  font-weight: 900;
+  cursor: pointer;
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+#btn-goto-solar {
+  background: linear-gradient(180deg, #3b6bc4 0%, #284c91 100%);
+  border-color: #87b2ff;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+}
+#btn-quick-launch {
+  background: linear-gradient(180deg, #43cc37 0%, #299420 100%);
+  border-color: #9eff94;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+}
+
+/* Right / Bottom Skill Inspector */
+#skill-inspector {
+  width: 304px;
+  flex-shrink: 0;
+  background: #101728;
+  border-left: 1.5px solid var(--border-line);
+  padding: 18px 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  z-index: 12;
+}
+
+#insp-top {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+#insp-header-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+}
+
+#insp-icon-box {
+  width: 60px;
+  height: 60px;
+  flex-shrink: 0;
+  background: #090e1a;
+  border: 2px solid #8fb4f7;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 30px;
+}
+
+#insp-title-block {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+#insp-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+#insp-title {
+  font-size: 18px;
+  color: #ffffff;
+}
+#insp-level-txt {
+  font-size: 13px;
+  font-family: "Courier New", monospace;
+  background: #1a2742;
+  border: 1px solid #456194;
+  border-radius: 5px;
+  padding: 2px 8px;
+  color: #bfd6ff;
+}
+#insp-quote {
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+#insp-meta-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+#insp-cost-box {
+  width: 100%;
+  background: #0a101d;
+  border: 1.5px solid #263859;
+  border-radius: 7px;
+  padding: 7px 10px;
+  font-size: 12.5px;
+  text-align: center;
+}
+#insp-effect-txt {
+  font-size: 12.5px;
+  color: var(--accent-gold);
+  text-align: center;
+  background: rgba(255, 212, 59, 0.07);
+  border: 1px solid rgba(255, 212, 59, 0.22);
+  border-radius: 6px;
+  padding: 6px 8px;
+}
+
+#insp-btn-row {
+  display: flex;
+  gap: 8px;
+}
+#btn-buy-skill {
+  flex: 1;
+  height: 42px;
+  background: linear-gradient(180deg, #52e645 0%, #31a827 100%);
+  border: 1.5px solid #99ff91;
+  border-radius: 8px;
+  color: #061705;
+  font-size: 15px;
+  font-weight: 900;
+  cursor: pointer;
+}
+#btn-buy-skill.disabled {
+  background: #273042;
+  border-color: #3d4b66;
+  color: #7d8ba6;
+  cursor: not-allowed;
+}
+#btn-buymax-skill {
+  width: 86px;
+  height: 42px;
+  background: linear-gradient(180deg, #3c7be8 0%, #2656b0 100%);
+  border: 1.5px solid #8ab5ff;
+  border-radius: 8px;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 900;
+  cursor: pointer;
+}
+#btn-buymax-skill.disabled {
+  background: #232b3b;
+  border-color: #38445c;
+  color: #6f7c94;
+  cursor: not-allowed;
+}
+
+/* Scrollable Grid Panes */
+.scroll-pane-inner {
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  padding: 16px;
+  padding-bottom: max(20px, env(safe-area-inset-bottom));
+}
+
+.pane-header-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1.5px solid var(--border-line);
+}
+
+.cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  gap: 12px;
+}
+
+.data-card {
+  background: linear-gradient(180deg, #121a2d 0%, #0d1424 100%);
+  border: 1.5px solid var(--border-line);
+  border-radius: 10px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.data-card.highlight {
+  border-color: var(--accent-gold);
+  box-shadow: inset 0 0 12px rgba(255, 212, 59, 0.08);
+}
+.data-card.unlocked-planet {
+  border-color: #4f84e8;
+}
+
+.mastery-bar-bg {
+  width: 100%;
+  height: 9px;
+  background: #080d17;
+  border: 1px solid #2b3d61;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.mastery-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #3da1ff, #58e84c);
+}
+
+.sm-btn {
+  padding: 7px 12px;
+  background: #284b8c;
+  border: 1.5px solid #5c89de;
+  border-radius: 6px;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.sm-btn.green {
+  background: #2a9620;
+  border-color: #74f069;
+}
+.sm-btn.gold {
+  background: #966d12;
+  border-color: #ffd659;
+}
+.sm-btn.grey {
+  background: #252d3d;
+  border-color: #3e495e;
+  color: #828fa8;
+  cursor: not-allowed;
+}
+
+/* Responsive Wrapping Toast Banner (Zero Horizontal Overflow!) */
+#toast-msg {
+  position: fixed;
+  left: 50%;
+  top: 86px;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(460px, calc(100vw - 24px));
+  background: rgba(11, 18, 33, 0.96);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border: 1.5px solid var(--accent-gold);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.65);
+  border-radius: 8px;
+  padding: 8px 14px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  text-align: center;
+  white-space: normal;
+  word-break: break-word;
+  color: #fff;
+  z-index: 100;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+#toast-msg.show {
+  opacity: 1;
+}
+
+/* ==================== MOBILE PORTRAIT & COMPACT VIEWPORT ADAPTATION ==================== */
+@media (max-width: 860px) {
+  .en-sub {
+    display: none;
+  }
+
+  #controls-hint-txt {
+    display: none;
+  }
+
+  /* Compact 2-row Hub Header (~74px total height instead of 240px!) */
+  #hub-topbar {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 6px 10px 8px;
+    gap: 6px;
+  }
+
+  #hub-top-status {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+  }
+
+  #hub-brand-row {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 13px;
+    color: #cfe0ff;
+    font-weight: 900;
+  }
+
+  #hub-currencies {
+    gap: 6px;
+    font-size: 12.5px;
+    margin-left: auto;
+  }
+  .curr-chip {
+    padding: 3px 8px;
+  }
+
+  /* All 5 Tabs on ONE Single Crisp Horizontal Grid Row! */
+  #hub-tabs {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 5px;
+    width: 100%;
+  }
+  .hub-tab-btn {
+    height: 33px;
+    padding: 0 2px;
+    font-size: 11.5px;
+    border-radius: 6px;
+  }
+
+  /* Stack Skill Graph above Compact Horizontal-Header Inspector */
+  #pane-skills {
+    flex-direction: column;
+  }
+
+  #hub-launch-dock .big-action-btn {
+    flex: 1;
+    height: 38px;
+    padding: 0 8px;
+    font-size: 12.5px;
+  }
+
+  #skill-inspector {
+    width: 100%;
+    height: auto;
+    border-left: none;
+    border-top: 1.5px solid var(--border-line);
+    padding: 10px 12px max(10px, env(safe-area-inset-bottom));
+    gap: 8px;
+  }
+
+  #insp-top {
+    gap: 7px;
+  }
+
+  #insp-header-card {
+    flex-direction: row;
+    align-items: center;
+    text-align: left;
+    gap: 10px;
+  }
+
+  #insp-icon-box {
+    width: 44px;
+    height: 44px;
+    font-size: 22px;
+    border-radius: 8px;
+  }
+
+  #insp-title-row {
+    justify-content: flex-start;
+    gap: 6px;
+  }
+  #insp-title {
+    font-size: 15.5px;
+  }
+  #insp-level-txt {
+    font-size: 11.5px;
+    padding: 1px 6px;
+  }
+  #insp-quote {
+    font-size: 11.5px;
+    line-height: 1.35;
+  }
+
+  #insp-meta-group {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  #insp-cost-box, #insp-effect-txt {
+    padding: 5px 7px;
+    font-size: 11.5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #btn-buy-skill, #btn-buymax-skill {
+    height: 38px;
+    font-size: 13.5px;
+  }
+
+  .scroll-pane-inner {
+    padding: 12px;
+  }
+  .cards-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+}
+
+@media (max-width: 335px) {
+  #insp-meta-group {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 420px) {
+  #flight-hud-tr {
+    padding: 6px 8px;
+  }
+  #flight-loot-list {
+    font-size: 10.8px;
+  }
+  .loot-row {
+    gap: 5px;
+  }
+  .dpad-btn {
+    width: 48px;
+    height: 42px;
+  }
+  .flight-ctrl-btn {
+    padding: 0 8px;
+    font-size: 11.5px;
+  }
+  #btn-terminate {
+    padding: 0 11px;
+    font-size: 12px;
+  }
+}
+
+#vein-status{position:absolute;left:50%;top:20px;transform:translateX(-50%);z-index:4;white-space:nowrap;color:#99fff7;font:bold 14px/1.5 "Microsoft YaHei",sans-serif;background:#091832ed;padding:6px 12px;border-bottom:2px solid #247da2;pointer-events:none}
+#pulse-drill{pointer-events:auto;touch-action:none;font-weight:bold;min-width:130px;border:2px solid #47cbdb;border-radius:6px;color:#e7ffff;background:linear-gradient(90deg,#166074 var(--level),#0c1d36ed var(--level));box-shadow:0 3px 0 #0b4a70}
+#pulse-drill.ready{color:#222c43;background:#ffd35f;border-color:#ffea93;box-shadow:0 3px 0 #ce713e}
+#pulse-drill:active{transform:translateY(2px)}
+#toast-msg{white-space:normal;line-height:1.65;max-width:min(92vw,540px)}
+@media(max-width:960px){#vein-status{top:119px;font-size:12px}}
+@media(max-width:480px){#pulse-drill{min-width:90px;font-size:12px;padding:4px} .dpad-cluster{gap:4px}.dpad-btn{width:clamp(34px,11.6vw,48px)}#vein-status{top:100px}}
+@media(max-height:455px){#vein-status{top:auto;bottom:97px;font-size:11px;padding:3px 6px}#flight-hud-bl{gap:5px;bottom:5px}.dpad-btn{height:34px}#controls-hint-txt{display:none}}
+
+#last-trip{position:absolute;z-index:4;left:12px;top:12px;background:#102341ed;color:#b5f3ff;border:1px solid #426185;padding:8px;font:bold 13px/1.4 sans-serif;cursor:pointer}
+@media(max-width:650px){#last-trip{left:4px;top:4px;font-size:11px;padding:5px}}
+@media(min-width:961px) and (max-width:1160px){#vein-status{top:112px}}
+@media(max-height:455px) and (min-width:580px){
+ #vein-status{top:5px;left:54%;bottom:auto}
+ #pane-skills{flex-direction:row}
+ #skill-inspector{width:33%;height:100%;padding:8px;gap:7px;overflow:auto}
+ #insp-top{display:flex;flex-direction:column;gap:5px}
+ #insp-header-card{flex:0}
+ #insp-quote{display:none}
+ #insp-meta-group{align-items:flex-start}
+ #hub-topbar{flex-direction:row;align-items:center;padding:5px 7px}
+ #hub-top-status{width:auto}
+ #hub-brand-row{display:none}
+ #hub-tabs{flex:1}
+ #hub-launch-dock .big-action-btn{font-size:11px;padding:0 5px}
+ #graph-zoom-dock{top:43px}
+ #last-trip{font-size:11px;padding:5px;left:6px;top:6px}
+}
