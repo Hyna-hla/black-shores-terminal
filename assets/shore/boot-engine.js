@@ -1,4 +1,4 @@
-// Black Shores Terminal — Programmatic Canvas 2D Boot Animation Engine (v2)
+// Black Shores Terminal — Programmatic Canvas 2D Boot Animation Engine (v2 Cinematic)
 // Source: BlackShoresBoot_v2 (10.8s, 2560x1130, 100% deterministic, zero external assets/fonts)
 // Lazy-initialized on playback and cleanly disposed on completion/skip to retain zero idle RAM.
 export const BOOT_WIDTH = 2560;
@@ -387,7 +387,10 @@ for (let x = 0; x < W; x += 3) { const h = 819 + fb(x / 460, 1) * 89 + fb(x / 60
 for (let i = 0; i < 180; i++) { const x = rand() * W, y = 810 + rand() * 53; poly(smallRocks, '#38192738', x, y, x + rand() * 40, y - rand() * 26, x + rand() * 94, y + 7, x + 22, y + 8); }
 
 const lamps = [[1413, 501, 1], [1553, 549, 1], [1056, 495, 1], [1222, 576], [1237, 765], [1267, 792], [1364, 769], [798, 836], [934, 837], [1419, 553], [1753, 655], [1848, 659], [1299, 473], [794, 685], [564, 650], [430, 672], [472, 693], [984, 708], [1153, 529], [1226, 703]];
-const embers = Array.from({ length: 180 }, () => [rand() * W, rand() * H, rand() * tau, rand() ** 3 * 3.1 + 0.5]);
+// Upper zenith twinkling stars + atmospheric crimson embers + foreground soft bokeh petals
+const skyStars = Array.from({ length: 115 }, () => [rand() * W, rand() * 435, rand() * tau, 0.7 + rand() ** 2.4 * 1.9, rand() < 0.32 ? '#cce8ff' : '#ffffff']);
+const embers = Array.from({ length: 210 }, () => [rand() * W, rand() * H, rand() * tau, rand() ** 3 * 3.2 + 0.5]);
+const fgBokeh = Array.from({ length: 28 }, () => [rand() * W, 760 + rand() * 380, rand() * tau, 9 + rand() * 18, 22 + rand() * 44, rand() < 0.72 ? '255,44,72' : '255,148,162']);
 // Petal-ash rising from the spider-lily sea during 4.8-6.4s disintegration
 const meadowPetals = Array.from({ length: 420 }, () => [
   rand() * W,
@@ -468,6 +471,16 @@ const stormStreaks = Array.from({ length: 1850 }, (_, idx) => {
     0.26 + rand() * 0.74,    // luminance
   ];
 });
+// Close foreground high-parallax ash streaks whipping past the camera lens for IMAX 3D storm depth
+const fgStormStreaks = Array.from({ length: 85 }, () => [
+  rand() * (W + 600) - 300,
+  rand() * (H + 300) - 150,
+  1.65 + rand() * 1.45,
+  44 + rand() * 88,
+  2.2 + rand() * 3.2,
+  rand() * tau,
+  0.14 + rand() * 0.24,
+]);
 
 const palette = ['#1d101be3', '#521827db', '#f42c3dc4', '#ff7050c0', '#e8dce0cc', '#fff8eeff'];
 let broken = false;
@@ -558,25 +571,69 @@ function drift(c, t) {
   }
 }
 
-// Refined architectural hologram wireframe growth: directional tangent glints, zero cluttered '+' ticks!
-const wireTiers = ['#f6fbff', '#cce4ff', '#7ca6d8'];
+// Refined architectural hologram wireframe growth: depth-graded glacial/sapphire tiers, observatory sonar rings & tangent glints!
+const wireTiers = ['#f8fcff', '#8fd2ff', '#4b80cc'];
 function trace(t) {
   lines.clearRect(0, 0, W, H);
-  // Subtle blueprint calibration ticks around lantern room (0.04 - 1.85s)
-  const ign = smooth(t / 0.16) * (1 - smooth((t - 1.15) / 0.78));
+  // 1. Observatory sonar calibration pulses radiating outward from lantern core (0.04 - 2.35s)
+  const ign = smooth(t / 0.16) * (1 - smooth((t - 1.25) / 0.85));
   if (ign > 0.01) {
-    bloom(lines, 1300, 366, 98 + ign * 58, '212,238,255', ign * 0.66);
+    bloom(lines, 1300, 366, 98 + ign * 54, '196,232,255', ign * 0.46);
+    bloom(lines, 1300, 366, 34 + ign * 14, '255,255,255', ign * 0.42);
     lines.save();
-    lines.strokeStyle = 'rgba(218, 240, 255,' + (ign * 0.55) + ')';
-    lines.lineWidth = 1.1;
-    lines.beginPath(); lines.moveTo(1300, 286); lines.lineTo(1300, 444); lines.stroke();
-    lines.strokeStyle = 'rgba(154, 210, 255,' + (ign * 0.36) + ')';
-    lines.beginPath(); lines.arc(1300, 366, 68 + (1 - ign) * 18, -0.5, 1.1); lines.stroke();
-    lines.beginPath(); lines.arc(1300, 366, 68 + (1 - ign) * 18, 2.6, 4.2); lines.stroke();
+    lines.strokeStyle = 'rgba(218, 240, 255,' + (ign * 0.56) + ')';
+    lines.lineWidth = 1.05;
+    lines.beginPath(); lines.moveTo(1300, 274); lines.lineTo(1300, 456); lines.stroke();
+    lines.beginPath(); lines.moveTo(1235, 366); lines.lineTo(1365, 366); lines.stroke();
+    // Dual counter-rotating observatory calibration arcs
+    const rot = t * 0.65;
+    lines.strokeStyle = 'rgba(154, 214, 255,' + (ign * 0.46) + ')';
+    lines.beginPath(); lines.arc(1300, 366, 74 + (1 - ign) * 24, rot - 0.55, rot + 1.05); lines.stroke();
+    lines.beginPath(); lines.arc(1300, 366, 74 + (1 - ign) * 24, rot + 2.55, rot + 4.15); lines.stroke();
+    lines.strokeStyle = 'rgba(120, 192, 255,' + (ign * 0.28) + ')';
+    lines.beginPath(); lines.arc(1300, 366, 132 + t * 28, -rot + 0.4, -rot + 1.7); lines.stroke();
+    lines.beginPath(); lines.arc(1300, 366, 132 + t * 28, -rot + 3.5, -rot + 4.8); lines.stroke();
     lines.restore();
   }
+  // 2. Concentric holographic sonar rings expanding ahead of the architectural blueprint scan (0.12 - 2.35s)
   const scanR = ease(t / 2.05) * 1460;
   const scanA = smooth(t / 0.25) * (1 - smooth((t - 1.72) / 0.65));
+  if (scanA > 0.01) {
+    lines.save();
+    for (let k = 0; k < 2; k++) {
+      const rp = cl((t - 0.08 - k * 0.46) / 1.72);
+      if (rp <= 0 || rp >= 1) continue;
+      const rr = ease(rp) * 1420;
+      const ra = Math.sin(rp * Math.PI) * (k === 0 ? 0.34 : 0.20);
+      lines.strokeStyle = k === 0 ? 'rgba(165, 224, 255,' + ra + ')' : 'rgba(115, 190, 255,' + ra + ')';
+      lines.lineWidth = k === 0 ? 1.35 : 0.9;
+      lines.setLineDash(k === 0 ? [18, 12, 4, 12] : [6, 14]);
+      lines.beginPath(); lines.arc(1300, 366, rr, 0, tau); lines.stroke();
+    }
+    lines.setLineDash([]);
+    lines.restore();
+  }
+  // 3. Radial reality phase-forging rim (2.00 - 3.38s): glows right along the wireframe -> solid matter transition boundary!
+  if (t > 1.98 && t < 3.42) {
+    const mp = cl((t - 1.98) / 1.38);
+    const forgeR = ease(mp) * 1420;
+    const forgeA = Math.sin(mp * Math.PI) * 0.56;
+    if (forgeA > 0.01 && forgeR > 20) {
+      lines.save();
+      const fg = lines.createRadialGradient(1300, 366, Math.max(1, forgeR - 58), 1300, 366, forgeR + 28);
+      fg.addColorStop(0, 'rgba(110, 200, 255, 0)');
+      fg.addColorStop(0.62, 'rgba(182, 232, 255,' + (forgeA * 0.52) + ')');
+      fg.addColorStop(0.84, 'rgba(255, 118, 144,' + (forgeA * 0.34) + ')');
+      fg.addColorStop(1, 'rgba(255, 68, 96, 0)');
+      lines.strokeStyle = fg;
+      lines.lineWidth = 42;
+      lines.beginPath(); lines.arc(1300, 366, Math.max(22, forgeR - 12), 0, tau); lines.stroke();
+      lines.strokeStyle = 'rgba(235, 248, 255,' + (forgeA * 0.72) + ')';
+      lines.lineWidth = 1.25;
+      lines.beginPath(); lines.arc(1300, 366, forgeR, 0, tau); lines.stroke();
+      lines.restore();
+    }
+  }
   for (let i = 0; i < paths.length; i++) {
     const [x, y, u, v, w, o, start, d, tier, dist, tx, ty] = paths[i];
     const p = ease((t - start * 0.86) / (d * 0.90));
@@ -586,15 +643,15 @@ function trace(t) {
     const wireStay = 1 - smooth((t - matWave) / 0.92);
     if (wireStay <= 0.004) continue;
     const e = x + p * (u - x), g = y + p * (v - y);
-    const waveBoost = Math.exp(-(((dist - scanR) / 135) ** 2)) * scanA * 0.48;
+    const waveBoost = Math.exp(-(((dist - scanR) / 135) ** 2)) * scanA * 0.52;
     lines.globalAlpha = Math.min(1, (o + waveBoost) * cl((t - start * 0.86) * 9)) * wireStay;
     line(lines, wireTiers[tier], w, x, y, e, g);
     if (p < 0.995 && wireStay > 0.2) {
       // Crisp tangent-aligned luminous tip (clean architectural stroke head, zero messy crossbars!)
-      lines.globalAlpha = 0.92 * wireStay;
-      line(lines, '#b2deff', w + 0.9, e - tx * 7, g - ty * 7, e + tx * 2, g + ty * 2);
+      lines.globalAlpha = 0.95 * wireStay;
+      line(lines, '#b8e4ff', w + 1.0, e - tx * 8, g - ty * 8, e + tx * 2.5, g + ty * 2.5);
       lines.fillStyle = '#ffffff';
-      lines.fillRect(e - 1.4, g - 1.4, 2.8, 2.8);
+      lines.fillRect(e - 1.5, g - 1.5, 3.0, 3.0);
     }
   }
   lines.globalAlpha = 1;
@@ -965,11 +1022,9 @@ function drawWaveform(ctx, w, t, alpha) {
   if (hasEcho && morph > 0.005) {
     const echo = ECHO_RESAMPLED[w.echoIdx];
     const N = echo.pts.length;
+    // Soft optical-fiber outer glow pass before crisp morph core (vanishes cleanly as morph -> 1!)
     ctx.save();
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    ctx.strokeStyle = 'rgba(188, 226, 255, ' + (0.76 + 0.16 * (1 - morph)) + ')';
-    ctx.lineWidth = w.lw + (echo.w - w.lw) * morph;
-    ctx.globalAlpha = alpha;
     ctx.beginPath();
     for (let i = 0; i < N; i++) {
       const u = i / (N - 1);
@@ -980,6 +1035,18 @@ function drawWaveform(ctx, w, t, alpha) {
       const py = wy + (ey - wy) * morph;
       if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
     }
+    if (morph < 0.95) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = alpha * (1 - morph) * 0.22;
+      ctx.strokeStyle = '#7ec8ff';
+      ctx.lineWidth = (w.lw + 4.4) * (1 - morph * 0.5);
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.strokeStyle = 'rgba(188, 226, 255, ' + (0.76 + 0.16 * (1 - morph)) + ')';
+    ctx.lineWidth = w.lw + (echo.w - w.lw) * morph;
+    ctx.globalAlpha = alpha;
     ctx.stroke();
     ctx.restore();
     // Softly fade out the outer extended wings as the core morphs into the echo line
@@ -1013,6 +1080,16 @@ function drawWaveWings(ctx, w, t, drawStart, drawEnd, a, grow) {
     const dashFine = Math.sin(x * (0.115 + w.freq * 3.4) - w.phase * 2.1 + t * 9.2);
     const isGap = (headBoost < 0.24 && edgeFade < 0.66 && (dashSig < (-0.96 + w.dotRatio * 1.18) && dashFine < 0.35));
     if (!isGap) {
+      // Ultra-soft optical-fiber ambient aura under luminous waveform core
+      if (edgeFade > 0.22) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = a * 0.14 * edgeFade;
+        ctx.strokeStyle = '#74c4ff';
+        ctx.lineWidth = w.lw * 3.4;
+        ctx.beginPath(); ctx.moveTo(prevX, prevY); ctx.lineTo(x, y); ctx.stroke();
+        ctx.restore();
+      }
       ctx.globalAlpha = a * (0.18 + 0.82 * edgeFade + headBoost * 0.45);
       ctx.strokeStyle = headBoost > 0.48 ? '#ffffff' : w.col;
       ctx.lineWidth = w.lw * (0.55 + 0.60 * edgeFade + headBoost * 0.42);
@@ -1183,13 +1260,24 @@ function drawStroke3D(ctx, s, t, masterAlpha) {
     ctx.stroke();
   }
 
-  // 4. Hollow wireframe shell -> solid snow-white-to-glacier-blue front face
+  // 4. Hollow wireframe shell -> solid snow-white-to-glacier-blue front face + dynamic Fresnel crystal rim catch!
   const fillA = smooth((u - 0.22) / 0.44);
   if (fillA > 0.01) {
     ctx.globalAlpha = masterAlpha * fillA;
     ctx.fillStyle = titleGrad;
     tracePoly(ctx, front);
     ctx.fill();
+    // Dynamic Fresnel studio specular catch as rotating beveled face sweeps through key-light angle (~30 deg)
+    const fresnel = Math.exp(-(((Math.abs(ang) - 0.52) / 0.26) ** 2)) * (1 - smooth((u - 0.82) / 0.16));
+    if (fresnel > 0.04) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = masterAlpha * fillA * fresnel * 0.38;
+      ctx.fillStyle = '#ffffff';
+      tracePoly(ctx, front);
+      ctx.fill();
+      ctx.restore();
+    }
   }
   const wireA = 1 - smooth((u - 0.30) / 0.48);
   if (wireA > 0.01) {
@@ -1198,6 +1286,56 @@ function drawStroke3D(ctx, s, t, masterAlpha) {
     ctx.lineWidth = 1.25;
     tracePoly(ctx, front);
     ctx.stroke();
+  }
+  // 5. Crisp crystalline lock-in micro-flash right as the stroke snaps flush to 0 deg (zero residue at u >= 1!)
+  if (u > 0.89 && u < 1.0) {
+    const snapA = Math.sin(((u - 0.89) / 0.11) * Math.PI) * masterAlpha;
+    if (snapA > 0.02) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = snapA * 0.52;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.8;
+      tracePoly(ctx, front);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+  ctx.restore();
+}
+
+// Live wave-intersection resonance sparks (7.02 - 8.55s): crossing light strings ignite crisp interference glints
+function drawWaveIntersections(ctx, t, masterAlpha) {
+  if (t < 7.02 || t > 8.56) return;
+  const envA = smooth((t - 7.02) / 0.28) * (1 - smooth((t - 8.15) / 0.41)) * masterAlpha;
+  if (envA <= 0.01) return;
+  const pairs = [[0, 1], [0, 2], [1, 3], [2, 4]];
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (const [ia, ib] of pairs) {
+    const wa = WAVES[ia], wb = WAVES[ib];
+    if (t < Math.max(wa.t0 + 0.18, wb.t0 + 0.18)) continue;
+    let prevDiff = evalWaveY(wa, -40, t) - evalWaveY(wb, -40, t);
+    for (let x = 20; x <= LW + 40; x += 60) {
+      const diff = evalWaveY(wa, x, t) - evalWaveY(wb, x, t);
+      if ((prevDiff <= 0 && diff >= 0) || (prevDiff >= 0 && diff <= 0)) {
+        const frac = Math.abs(prevDiff) / (Math.abs(prevDiff) + Math.abs(diff) + 1e-4);
+        const ix = (x - 60) + frac * 60;
+        const iy = evalWaveY(wa, ix, t);
+        const pulse = 0.55 + 0.45 * Math.sin(t * 14 + ia * 2.1 + ix * 0.03);
+        const a = envA * pulse * 0.72;
+        ctx.globalAlpha = 1;
+        bloom(ctx, ix, iy, 16, '180,232,255', a * 0.65);
+        ctx.globalAlpha = a;
+        ctx.strokeStyle = '#e8f6ff';
+        ctx.lineWidth = 0.85;
+        ctx.beginPath();
+        ctx.moveTo(ix - 7, iy); ctx.lineTo(ix + 7, iy);
+        ctx.moveTo(ix, iy - 5); ctx.lineTo(ix, iy + 5);
+        ctx.stroke();
+      }
+      prevDiff = diff;
+    }
   }
   ctx.restore();
 }
@@ -1334,8 +1472,26 @@ function drawTitle(t) {
   out.scale(tf.z, tf.z);
   out.translate(-LW * 0.5, -LH * 0.5);
 
+  // Layer 0: Ultra-restrained deep glacier ambient halo strictly in the dark void behind settled wordmark (8.65 - 10.22s)
+  const auraIn = smooth((t - 8.65) / 0.55) * masterAlpha;
+  if (auraIn > 0.005) {
+    out.save();
+    out.globalCompositeOperation = 'lighter';
+    const breathe = 0.92 + 0.08 * Math.sin((t - 8.65) * 2.2);
+    const ag = out.createRadialGradient(LW * 0.5, LH * 0.52, 20, LW * 0.5, LH * 0.52, 560);
+    ag.addColorStop(0, 'rgba(92, 178, 255,' + (0.095 * auraIn * breathe) + ')');
+    ag.addColorStop(0.55, 'rgba(54, 128, 224,' + (0.040 * auraIn * breathe) + ')');
+    ag.addColorStop(1, 'rgba(20, 60, 140, 0)');
+    out.fillStyle = ag;
+    out.fillRect(-160, -140, LW + 320, LH + 280);
+    out.restore();
+  }
+
   // Layer 1: Back waveforms (morphing into echo_1 & echo_2)
   for (const w of WAVES) if (w.z < 0) drawWaveform(out, w, t, masterAlpha);
+
+  // Layer 1.5: Live wave-intersection interference sparks
+  drawWaveIntersections(out, t, masterAlpha);
 
   // Layer 2: Back-depth strokes
   for (const s of STROKES) if (s.z < 0) drawStroke3D(out, s, t, masterAlpha);
@@ -1349,19 +1505,19 @@ function drawTitle(t) {
   // Layer 5: Deterministic procedural vector subtitle
   drawSubtitle(out, t, masterAlpha);
 
-  // Layer 6: Restrained specular sheen masked strictly inside settled strokes + 3 delicate micro-glints (8.90 - 9.44s)
-  const shP = (t - 8.90) / 0.54;
+  // Layer 6: Liquid-moonlight specular sheen masked strictly inside settled strokes + 3 delicate micro-glints (8.90 - 9.48s)
+  const shP = (t - 8.90) / 0.58;
   if (shP > 0 && shP < 1) {
     const shA = Math.sin(shP * Math.PI) * masterAlpha;
     sheenBuf.clearRect(0, 0, LW + 40, LH + 40);
     sheenBuf.drawImage(lockupBuf.canvas, 0, 0);
     sheenBuf.globalCompositeOperation = 'source-in';
-    const sx = -240 + shP * (LW + 520);
-    const sg = sheenBuf.createLinearGradient(sx - 140, 0, sx + 140, 125);
+    const sx = -260 + shP * (LW + 560);
+    const sg = sheenBuf.createLinearGradient(sx - 155, 0, sx + 155, 132);
     sg.addColorStop(0, 'rgba(255,255,255,0)');
-    sg.addColorStop(0.38, 'rgba(220,244,255,' + (0.28 * shA) + ')');
-    sg.addColorStop(0.50, 'rgba(255,255,255,' + (0.80 * shA) + ')');
-    sg.addColorStop(0.62, 'rgba(220,244,255,' + (0.28 * shA) + ')');
+    sg.addColorStop(0.36, 'rgba(210,242,255,' + (0.34 * shA) + ')');
+    sg.addColorStop(0.50, 'rgba(255,255,255,' + (0.88 * shA) + ')');
+    sg.addColorStop(0.64, 'rgba(210,242,255,' + (0.34 * shA) + ')');
     sg.addColorStop(1, 'rgba(255,255,255,0)');
     sheenBuf.fillStyle = sg;
     sheenBuf.fillRect(0, 0, LW + 40, LH + 40);
@@ -1369,15 +1525,17 @@ function drawTitle(t) {
     out.save();
     out.globalCompositeOperation = 'lighter';
     out.drawImage(sheenBuf.canvas, -20, -20);
-    // 3 tiny poised ice-white 4-point glints kissing the ligature vertices once
-    for (const [gx, gy, sr] of [[42, 260, 12], [775, 117, 14], [864, 322, 11]]) {
-      out.globalAlpha = shA * 0.78;
-      bloom(out, gx, gy, sr * 2.2, '215,240,255', 0.68);
+    // 3 tiny poised ice-white 4-point glints kissing the ligature vertices once (staggered along sheen wave!)
+    for (const [gx, gy, sr, gPhase] of [[42, 260, 12.5, 0.24], [775, 117, 14.5, 0.56], [864, 322, 11.5, 0.68]]) {
+      const localG = Math.exp(-(((shP - gPhase) / 0.24) ** 2)) * masterAlpha;
+      if (localG < 0.03) continue;
+      out.globalAlpha = localG * 0.88;
+      bloom(out, gx, gy, sr * 2.4, '210,240,255', 0.72);
       out.fillStyle = '#ffffff';
       out.beginPath();
-      out.moveTo(gx, gy - sr); out.quadraticCurveTo(gx + 1.1, gy, gx + sr * 0.68, gy);
-      out.quadraticCurveTo(gx + 1.1, gy, gx, gy + sr); out.quadraticCurveTo(gx - 1.1, gy, gx - sr * 0.68, gy);
-      out.quadraticCurveTo(gx - 1.1, gy, gx, gy - sr); out.fill();
+      out.moveTo(gx, gy - sr); out.quadraticCurveTo(gx + 1.0, gy, gx + sr * 0.72, gy);
+      out.quadraticCurveTo(gx + 1.0, gy, gx, gy + sr); out.quadraticCurveTo(gx - 1.0, gy, gx - sr * 0.72, gy);
+      out.quadraticCurveTo(gx - 1.0, gy, gx, gy - sr); out.fill();
     }
     out.restore();
   }
@@ -1407,6 +1565,17 @@ function render(t) {
     c.globalAlpha = skyIn * (1 - fade * 0.99);
     // Subtle 2.5D parallax on distant skyline
     c.drawImage(skyline.canvas, (1 - smooth(t / 5)) * 18, 0);
+    // Delicate twinkling stars in upper midnight sky
+    const starA = skyIn * (1 - fade) * 0.75;
+    if (starA > 0.02) {
+      for (let i = 0; i < skyStars.length; i++) {
+        const [sx, sy, sp, sr, scol] = skyStars[i];
+        c.globalAlpha = starA * (0.28 + 0.72 * (0.5 + 0.5 * Math.sin(sp + t * 2.4)));
+        c.fillStyle = scol;
+        c.fillRect(sx, sy, sr, sr);
+      }
+      c.globalAlpha = 1;
+    }
   }
   if (matter && t < 7.02) {
     if (t > 4.05 || broken) disintegrate(t);
@@ -1432,7 +1601,12 @@ function render(t) {
     }
     if (t >= 4.05) {
       c.globalCompositeOperation = 'lighter';
+      c.globalAlpha = 0.95;
       c.drawImage(flare.canvas, 0, 255);
+      // Soft secondary heat bloom right along incandescent peeling frontier
+      c.globalAlpha = 0.42;
+      c.drawImage(flare.canvas, -3, 252, 1926, 726);
+      c.globalAlpha = 1;
       c.globalCompositeOperation = 'source-over';
     }
   }
@@ -1468,11 +1642,50 @@ function render(t) {
     if (lanAlive > 0.005) {
       const pulse = 0.90 + 0.10 * Math.sin(t * 4.0);
       c.globalAlpha = lanAlive;
-      bloom(c, 1300, 368, 185 * pulse, '224,238,255', 0.72);
-      bloom(c, 1300, 368, 72 * pulse, '255,255,255', 0.42);
-      // Soft atmospheric scatter lobes (organic mist scatter, zero hard edges)
-      bloom(c, 1455, 318, 220, '210,232,255', 0.14 * pulse);
-      bloom(c, 1145, 342, 180, '180,210,255', 0.10 * pulse);
+      bloom(c, 1300, 368, 195 * pulse, '224,238,255', 0.76);
+      bloom(c, 1300, 368, 76 * pulse, '255,255,255', 0.48);
+      // Subtle horizontal anamorphic lighthouse lens streak (signature cinematic gleam!)
+      const flareW = (280 + 95 * pulse) * lanAlive;
+      const af = c.createLinearGradient(1300 - flareW, 368, 1300 + flareW, 368);
+      af.addColorStop(0, 'rgba(160,218,255,0)');
+      af.addColorStop(0.32, 'rgba(190,230,255,' + (0.16 * lanAlive) + ')');
+      af.addColorStop(0.50, 'rgba(255,255,255,' + (0.46 * lanAlive) + ')');
+      af.addColorStop(0.68, 'rgba(190,230,255,' + (0.16 * lanAlive) + ')');
+      af.addColorStop(1, 'rgba(160,218,255,0)');
+      c.fillStyle = af;
+      c.fillRect(1300 - flareW, 365, flareW * 2, 6);
+      // Soft feathered volumetric sweeping dual-lobe beacon across night haze (zero hard triangle edges!)
+      const sweepFade = smooth((t - 2.35) / 0.70) * (1 - smooth((t - 4.75) / 0.85));
+      if (sweepFade > 0.01) {
+        const sweepAng = -0.34 + Math.sin((t - 2.35) * 0.85) * 0.24;
+        for (const dirSign of [1, -1]) {
+          c.save();
+          c.translate(1300, 368);
+          c.rotate(sweepAng + (dirSign < 0 ? Math.PI : 0));
+          c.scale(1, 0.22);
+          const br = dirSign > 0 ? 740 : 520;
+          const bg = c.createRadialGradient(0, 0, 12, br * 0.42, 0, br);
+          bg.addColorStop(0, 'rgba(230,244,255,' + (0.20 * sweepFade * pulse) + ')');
+          bg.addColorStop(0.35, 'rgba(176,220,255,' + (0.09 * sweepFade * pulse) + ')');
+          bg.addColorStop(1, 'rgba(120,180,255,0)');
+          c.fillStyle = bg;
+          c.beginPath(); c.arc(br * 0.42, 0, br, 0, tau); c.fill();
+          c.restore();
+        }
+      }
+      // Soft atmospheric mist scatter lobes hugging the lantern dome
+      bloom(c, 1455, 318, 225, '210,232,255', 0.14 * pulse);
+      bloom(c, 1145, 342, 185, '180,210,255', 0.10 * pulse);
+    }
+    // Foreground out-of-focus bokeh crimson petals drifting lazily across lower camera plane (2.6 - 5.3s)
+    const bokehA = field * (1 - smooth((t - 4.85) / 0.85));
+    if (bokehA > 0.01) {
+      for (let i = 0; i < fgBokeh.length; i++) {
+        const [bx0, by0, bp, br, bsp, brgb] = fgBokeh[i];
+        const bx = (bx0 + t * bsp * 0.8 + Math.sin(bp + t * 1.4) * 28) % (W + 80) - 40;
+        const by = by0 - (t - 2.5) * bsp * 0.55 + Math.cos(bp + t * 1.1) * 14;
+        bloom(c, bx, by, br, brgb, bokehA * (0.24 + 0.16 * Math.sin(bp + t * 2.5)));
+      }
     }
     c.globalCompositeOperation = 'source-over';
 
@@ -1491,11 +1704,19 @@ function render(t) {
   if (t > 3.92 && t < 7.20) drift(c, t);
 
   const z = 1.53 - 0.44 * smooth(t / 4.7) - 0.072 * wind;
-  const left = (W - W * z) * 0.51;
-  const top = (H - H * z) * (0.58 - 0.29 * (1 - smooth(t / 3)));
+  // Restrained damped micro-tremor right at the 6.40s photo-negative flash climax for graphic punch
+  const negPulse = negative ? Math.exp(-(((t - 6.40) / 0.042) ** 2)) : 0;
+  const shakeX = negPulse > 0.02 ? Math.sin(t * 210) * 3.8 * negPulse : 0;
+  const shakeY = negPulse > 0.02 ? Math.cos(t * 175) * 2.6 * negPulse : 0;
+  const left = (W - W * z) * 0.51 + shakeX;
+  const top = (H - H * z) * (0.58 - 0.29 * (1 - smooth(t / 3))) + shakeY;
 
   out.globalAlpha = 1;
   out.globalCompositeOperation = 'source-over';
+  out.lineCap = 'butt';
+  out.lineJoin = 'miter';
+  out.lineWidth = 1;
+  out.setLineDash([]);
   out.fillStyle = '#000';
   out.fillRect(0, 0, W, H);
 
@@ -1538,6 +1759,17 @@ function render(t) {
           out.globalAlpha = stormA * br * (0.30 + 0.70 * mono);
           out.lineWidth = lw;
           out.beginPath(); out.moveTo(px, py); out.quadraticCurveTo(mx, my, ex, ey); out.stroke();
+        }
+        // Close-up foreground high-parallax ash ribbons whipping past camera lens for 3D storm immersion
+        for (let i = 0; i < fgStormStreaks.length; i++) {
+          const [sx0, sy0, sp, len, lw, ph, br] = fgStormStreaks[i];
+          const px = ((sx0 + dtS * 860 * sp) % (W + 520) + (W + 520)) % (W + 520) - 260;
+          const py = ((sy0 - dtS * 340 * sp + Math.sin(ph + dtS * 4.5) * 34) % (H + 280) + (H + 280)) % (H + 280) - 140;
+          const ang = -0.35 + 0.16 * Math.sin(ph + t * 2.4);
+          const ex = px - Math.cos(ang) * len, ey = py - Math.sin(ang) * len;
+          out.globalAlpha = stormA * br * (0.45 + 0.55 * mono);
+          out.lineWidth = lw;
+          out.beginPath(); out.moveTo(px, py); out.lineTo(ex, ey); out.stroke();
         }
         out.restore();
       }
