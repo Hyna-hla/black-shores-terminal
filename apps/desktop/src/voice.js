@@ -31,7 +31,12 @@ function createVoicePlayer({ context, amplitude, request = fetch }) {
     const finish = () => { if (active === session) stop(); };
     const pump = read => {
       if (active !== session) return;
-      session.envelope = setInterval(() => amplitude(read()), 33);
+      if (typeof window !== 'undefined') window.duckMusic?.();
+      let tick = 0;
+      session.envelope = setInterval(() => {
+        if (++tick % 24 === 0 && typeof window !== 'undefined') window.duckMusic?.();
+        amplitude(read());
+      }, 33);
     };
     session.timeout = setTimeout(finish, 60000);
     try {

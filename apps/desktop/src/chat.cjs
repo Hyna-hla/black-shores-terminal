@@ -4,7 +4,7 @@ const { validateLlmConfig, modelRequest, replyText, httpError } = require('./pro
 
 // A session belongs to one window and one character revision, including its persona.
 // A late reply must never animate another pet or enter its conversation.
-function createChat({ dispatch, request = fetch, timeout = 35000 }) {
+function createChat({ dispatch, request = fetch, timeout = 35000, loadHistory, saveHistory }) {
   let identity;
   let history = [];
   let current;
@@ -20,13 +20,17 @@ function createChat({ dispatch, request = fetch, timeout = 35000 }) {
     if (identity?.character === character && identity.revision === revision && identity.persona === persona) return;
     cancel();
     identity = { character, revision, persona };
-    history = [];
+    const saved = typeof loadHistory === 'function' ? loadHistory(character) : null;
+    history = Array.isArray(saved) ? saved.slice(-20) : [];
     return true;
   }
 
   function reset() {
     cancel();
     history = [];
+    if (identity?.character && typeof saveHistory === 'function') {
+      saveHistory(identity.character, []);
+    }
   }
 
   async function ask(message, config, system) {
@@ -53,7 +57,10 @@ function createChat({ dispatch, request = fetch, timeout = 35000 }) {
       controller.signal.throwIfAborted();
       const reply = replyText(data, checked.value.provider);
       if (!reply) return { ok: false, error: '模型没有返回文本，请检查模型与接口格式' };
-      history = [...history, user, { role: 'assistant', content: reply }].slice(-6);
+      history = [...history, user, { role: 'assistant', content: reply }].slice(-20);
+      if (identity?.character && typeof saveHistory === 'function') {
+        saveHistory(identity.character, history);
+      }
       const tag = reply.match(/^\[(happy|cheer|shy|wink|angry|sleepy|surprised|dizzy)\]\s*/i);
       dispatch({ emotion: tag?.[1].toLowerCase(), text: reply.slice(tag?.[0].length || 0).trim() || reply });
       return { ok: true, reply };

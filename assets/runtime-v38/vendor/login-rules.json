@@ -1,0 +1,100 @@
+{
+  "miyoushe": {
+    "navigationOnly": ["hk4e-sdk.mihoyo.com"],
+    "required": [
+      ["cookie_token"],
+      ["cookie_token_v2"],
+      ["ltoken"],
+      ["ltoken_v2"],
+      ["stoken"],
+      ["stoken_v2"]
+    ],
+    "optional": [
+      "ltuid",
+      "ltuid_v2",
+      "mid",
+      "stuid",
+      "account_id",
+      "account_id_v2",
+      "account_mid_v2",
+      "ltmid_v2",
+      "login_ticket",
+      "login_uid"
+    ],
+    "nameZh": "米游社",
+    "loginUrl": "https://user.mihoyo.com/#/login"
+  },
+  "kurobbs": {
+    "required": [
+      ["auth_token"],
+      ["kuro_token"],
+      ["token"],
+      ["rawToken"]
+    ],
+    "optional": [
+      "userId",
+      "devCode",
+      "source",
+      "b-at",
+      "userInfo"
+    ],
+    "nameZh": "库街区",
+    "loginUrl": "https://www.kurobbs.com/mc/home/9"
+  },
+  "skland": {
+    "navigationOnly": [
+      "user.hypergryph.com",
+      "web-api.hypergryph.com",
+      "ak.hypergryph.com"
+    ],
+    "required": [
+      ["SK_OAUTH_CRED_KEY", "SK_TOKEN_CACHE_KEY"],
+      ["cred", "token"],
+      ["hgToken"],
+      ["oauthToken"],
+      ["HG_INFO_KEY"],
+      ["ACCOUNT_TOKEN"]
+    ],
+    "optional": [
+      "SK_OAUTH_CRED_KEY",
+      "SK_TOKEN_CACHE_KEY",
+      "HG_INFO_KEY",
+      "ACCOUNT_TOKEN",
+      "dId",
+      "did",
+      "platform",
+      "vName",
+      "userInfo"
+    ],
+    "nameZh": "森空岛",
+    "loginUrl": "https://www.skland.com/"
+  },
+  "nte": {
+    "navigationOnly": [
+      "id.wanmei.com",
+      "passport.wanmei.com",
+      "wmpassport.wanmei.com"
+    ],
+    "required": [
+      ["TJD_TOKEN"],
+      ["tjdToken"],
+      ["nte_token"],
+      ["nteToken"],
+      ["token"],
+      ["accessToken"],
+      ["authorization"],
+      ["tjd_sid"]
+    ],
+    "optional": [
+      "refreshToken",
+      "laohuToken",
+      "deviceId",
+      "device-id",
+      "clientType",
+      "client-type",
+      "userInfo"
+    ],
+    "nameZh": "塔吉多",
+    "loginUrl": "https://www.tajiduo.com/bbs/index.html#/home?id=2"
+  }
+}

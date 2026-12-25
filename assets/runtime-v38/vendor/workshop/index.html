@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>黑海岸终端 · 角色制作工坊</title>
+    <meta name="description" content="黑海岸终端在线预览与 6 层角色制作工坊 — 统一 26 角色名册，支持 Web Component、Vue 3、React。" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" type="image/png" href="./favicon.png" />
+    <script>
+      (function () {
+        var t = null;
+        try { t = localStorage.getItem('omni-bot-pet:theme'); } catch (e) {}
+        if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.dataset.theme = t;
+      })();
+    </script>
+    <script type="module" crossorigin src="./assets/index-DN6TPXUa.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-uWn4XgPM.css">
+  </head>
+  <body>
+    <div id="app"></div>
+  </body>
+</html>

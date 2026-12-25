@@ -9,12 +9,13 @@
 
   let snap = null;
   let activeGameFilter = 'all';
+  let rosterSearchQuery = '';
   let provider = 'openai';
   let dirtyLlm = false;
   let activeRoute = 'home';
+  let lastPrimaryRoute = 'home';
   let lastLogText = '';
-  let tideCanvasLoops = [];
-  let tideRaf = 0;
+  let noteLiveTimer = 0;
 
   const ROUTE_ORDER = ['home', 'map', 'shelf', 'garden', 'roster', 'community', 'appearance'];
   const ROUTE_META = {
@@ -31,18 +32,19 @@
   };
 
   const STATUS_META = {
-    SUCCESS: { label: '已完成', cls: 'ok' },
-    ALREADY_DONE: { label: '已签到', cls: 'ok' },
-    NEEDS_HUMAN_VERIFICATION: { label: '需人工验证', cls: 'warn' },
-    NEEDS_LOGIN: { label: '需登录', cls: 'warn' },
-    DEGRADED_WEBVIEW: { label: '网页降级', cls: 'warn' },
-    FAILED: { label: '失败', cls: 'danger' },
+    SUCCESS: { label: '✓ 已完成', cls: 'ok' },
+    ALREADY_DONE: { label: '✓ 已签到', cls: 'ok' },
+    NEEDS_HUMAN_VERIFICATION: { label: '⏱ 需人工验证', cls: 'warn' },
+    NEEDS_LOGIN: { label: '⚠ 需重登', cls: 'danger' },
+    DEGRADED_WEBVIEW: { label: '◌ 网页降级', cls: 'warn' },
+    FAILED: { label: '⚠ 签到失败', cls: 'danger' },
   };
   const CHANNEL_LABELS = { official: '官服', bilibili: 'B服', global: '国际服' };
   const GAME_LABELS = {
     wuwa: '鸣潮',
     genshin: '原神',
     hsr: '崩坏：星穹铁道',
+    zzz: '绝区零',
     arknights: '明日方舟',
     endfield: '终末地',
     nte: '异环',
@@ -51,6 +53,7 @@
     wuwa: 'WUWA',
     genshin: 'GENSHIN',
     hsr: 'HSR',
+    zzz: 'ZZZ',
     arknights: 'ARKNIGHTS',
     endfield: 'ENDFIELD',
     'silver-palace': 'SILVER',
@@ -64,13 +67,33 @@
     const fetchedMs = Number.isFinite(parsedFetched) ? parsedFetched : nowMs;
     const elapsedSec = Math.max(0, Math.floor((nowMs - fetchedMs) / 1000));
     const max = Math.max(0, Number(note?.stamina?.max) || 0);
-    const current = Math.max(0, Math.min(max || Number(note?.stamina?.current) || 0, Number(note?.stamina?.current) || 0));
+    const rawCur = Number(note?.stamina?.current);
+    const current = Number.isFinite(rawCur) ? Math.max(0, rawCur) : 0;
     const recovery = Math.max(0, Number(note?.stamina?.recoverySecPerPt) || 0);
-    const gained = recovery > 0 ? Math.floor(elapsedSec / recovery) : 0;
-    const projectedCurrent = max > 0 ? Math.min(max, current + gained) : current;
-    const remainingPts = Math.max(0, max - projectedCurrent);
-    const remInto = recovery > 0 ? elapsedSec % recovery : 0;
-    const remainingSecToFull = remainingPts === 0 || recovery <= 0 ? 0 : remainingPts * recovery - remInto;
+    const parsedFullAt = note?.stamina?.fullAtIso ? Date.parse(note.stamina.fullAtIso) : NaN;
+
+    let projectedCurrent;
+    let remainingSecToFull;
+    if (max > 0 && current >= max) {
+      projectedCurrent = current;
+      remainingSecToFull = 0;
+    } else if (max > 0 && Number.isFinite(parsedFullAt) && parsedFullAt > 0) {
+      if (parsedFullAt <= nowMs) {
+        projectedCurrent = max;
+        remainingSecToFull = 0;
+      } else {
+        remainingSecToFull = Math.max(0, Math.ceil((parsedFullAt - nowMs) / 1000));
+        const missingPts =
+          recovery > 0 ? Math.ceil(remainingSecToFull / recovery) : Math.max(0, max - current);
+        projectedCurrent = Math.max(current, Math.min(max, max - missingPts));
+      }
+    } else {
+      const gained = recovery > 0 ? Math.floor(elapsedSec / recovery) : 0;
+      projectedCurrent = max > 0 ? Math.min(max, current + gained) : current;
+      const remainingPts = Math.max(0, max - projectedCurrent);
+      const remInto = recovery > 0 ? elapsedSec % recovery : 0;
+      remainingSecToFull = remainingPts === 0 || recovery <= 0 ? 0 : remainingPts * recovery - remInto;
+    }
     const isFull = max > 0 && projectedCurrent >= max;
     const isNearCap = max > 0 && projectedCurrent / max >= 0.9;
     return { projectedCurrent, remainingSecToFull, isFull, isNearCap };
@@ -133,6 +156,11 @@
       return res;
     }
     if (res.community && snap) snap.community = res.community;
+    const isCheckinOrCalib = name === 'run-all' || name === 'run-account' || name === 'calibrate-note';
+    if (isCheckinOrCalib) {
+      window.ShoreRetention?.recordCheckinRun?.(1);
+    }
+    window.ShoreRetention?.onSnapshot?.(snap);
     renderCommunity(name === 'run-all' || name === 'run-account');
     if (toastMsg) showToast(toastMsg);
     return res;
@@ -146,16 +174,6 @@
     return faces.get(c.id).src;
   }
 
-  // Live topbar clock
-  function tickClock() {
-    const el = $('clock');
-    if (!el) return;
-    const d = new Date();
-    el.textContent = [d.getHours(), d.getMinutes(), d.getSeconds()].map((n) => pad(n)).join(':');
-  }
-  tickClock();
-  setInterval(tickClock, 1000);
-
   // Sync topbar breadcrumb & sidebar active highlight
   function syncShellChrome(tab) {
     const [num, en, cn, desc] = ROUTE_META[tab] || ['--', tab.toUpperCase(), tab, ''];
@@ -165,13 +183,46 @@
     crumbName.textContent = cn;
     $('pageTitle').textContent = cn;
     $('pageDesc').textContent = desc;
-    const navMatch = ROUTE_ORDER.includes(tab) ? tab : (tab === 'model' || tab === 'archive') ? 'home' : 'map';
+    if (ROUTE_ORDER.includes(tab)) {
+      lastPrimaryRoute = tab;
+    }
+    const navMatch = ROUTE_ORDER.includes(tab)
+      ? tab
+      : tab === 'trial'
+        ? 'map'
+        : lastPrimaryRoute || 'home';
+    let activeNavBtn = null;
     document.querySelectorAll('.rail .nav-item').forEach((btn) => {
       const selected = btn.dataset.tab === navMatch;
       btn.classList.toggle('active', selected);
-      if (selected) btn.setAttribute('aria-current', 'page');
-      else btn.removeAttribute('aria-current');
+      if (selected) {
+        btn.setAttribute('aria-current', 'page');
+        activeNavBtn = btn;
+      } else {
+        btn.removeAttribute('aria-current');
+      }
     });
+    const vernier = $('v38DockVernier');
+    if (vernier && activeNavBtn) {
+      const syncVernier = () => {
+        if (!activeNavBtn.offsetHeight) return;
+        vernier.style.height = activeNavBtn.offsetHeight + 'px';
+        vernier.style.transform = `translate3d(0, ${activeNavBtn.offsetTop}px, 0)`;
+      };
+      syncVernier();
+      requestAnimationFrame(syncVernier);
+    }
+    const retBtn = $('returnPet');
+    if (retBtn) {
+      const isSubView = tab === 'model' || tab === 'archive' || tab === 'trial';
+      retBtn.hidden = !isSubView;
+      if (isSubView) {
+        const backTarget = tab === 'archive' ? 'model' : lastPrimaryRoute || 'home';
+        const backName = (ROUTE_META[backTarget] || ROUTE_META.home)[2];
+        retBtn.textContent = `← 返回${backName}`;
+        retBtn.dataset.backTo = backTarget;
+      }
+    }
     const app = document.querySelector('.app');
     app.dataset.active = tab;
     app.classList.toggle('atlas-on', window.OmniAtlas.has(tab));
@@ -212,7 +263,9 @@
     if (!active || !ul) return;
     if (instant || K?.isOff?.()) ul.style.transition = 'none';
     ul.style.width = active.offsetWidth + 'px';
-    ul.style.transform = `translateX(${active.offsetLeft}px)`;
+    ul.style.bottom = 'auto';
+    ul.style.top = (active.offsetTop + active.offsetHeight - 2) + 'px';
+    ul.style.transform = `translate3d(${active.offsetLeft}px, 0, 0)`;
     if (instant || K?.isReduced?.()) {
       void ul.offsetWidth;
       ul.style.transition = '';
@@ -224,7 +277,7 @@
     const games = snap.games || [];
     const cur = snap.current;
     const key = JSON.stringify([
-      activeGameFilter, cur.character, cur.buddyEnabled, cur.buddyCharacter,
+      activeGameFilter, rosterSearchQuery, cur.character, cur.buddyEnabled, cur.buddyCharacter,
       chars.map((c) => [c.id, c.name, c.gameId, c.packVersion]),
     ]);
     if (rosterKey === key && !animateStagger) return;
@@ -273,7 +326,26 @@
 
     const grid = $('charGrid');
     grid.textContent = '';
-    const visible = activeGameFilter === 'all' ? chars : chars.filter((c) => c.gameId === activeGameFilter);
+    const q = rosterSearchQuery.trim().toLowerCase();
+    const byGame = activeGameFilter === 'all' ? chars : chars.filter((c) => c.gameId === activeGameFilter);
+    const visible = q
+      ? byGame.filter((c) =>
+          [c.name, c.nameEn, c.gameName, GAME_LABELS[c.gameId], c.id]
+            .some((field) => String(field || '').toLowerCase().includes(q)),
+        )
+      : byGame;
+
+    if (!visible.length) {
+      const empty = document.createElement('div');
+      empty.style.gridColumn = '1 / -1';
+      empty.style.padding = '22px 16px';
+      empty.style.textAlign = 'center';
+      empty.style.color = 'var(--ink-muted)';
+      empty.style.fontSize = '13px';
+      empty.textContent = q ? `未找到匹配「${rosterSearchQuery}」的角色` : '该分组下暂无角色';
+      grid.append(empty);
+      return;
+    }
 
     visible.forEach((c, idx) => {
       const globalIdx = chars.indexOf(c);
@@ -282,21 +354,35 @@
       const isBuddy = cur.buddyEnabled && c.id === cur.buddyCharacter;
 
       const card = document.createElement('div');
-      card.className = 'char-card' + (isMain ? ' main-active' : '');
-
-      const ghostn = document.createElement('span');
-      ghostn.className = 'ghostn';
-      ghostn.textContent = numStr;
+      card.className = 'char-card' + (isMain ? ' main-active' : '') + (isBuddy ? ' buddy-active' : '');
+      card.dataset.charId = c.id;
 
       const head = document.createElement('div');
       head.className = 'head';
-      const chip = document.createElement('span');
-      chip.className = 'chip' + (isMain ? '' : ' line');
-      chip.textContent = numStr;
       const gameTag = document.createElement('span');
       gameTag.className = 'tag';
-      gameTag.textContent = GAME_SHORT[c.gameId] || (c.gameId || 'PACK').toUpperCase();
-      head.append(chip, gameTag);
+      gameTag.textContent = c.gameName || GAME_SHORT[c.gameId] || '角色';
+      head.append(gameTag);
+
+      if (isMain || isBuddy) {
+        const roleWrap = document.createElement('div');
+        roleWrap.style.display = 'inline-flex';
+        roleWrap.style.gap = '4px';
+        roleWrap.style.marginLeft = 'auto';
+        if (isMain) {
+          const mb = document.createElement('span');
+          mb.className = 'v38-role-badge is-main';
+          mb.textContent = '● 主宠';
+          roleWrap.append(mb);
+        }
+        if (isBuddy) {
+          const bb = document.createElement('span');
+          bb.className = 'v38-role-badge is-buddy';
+          bb.textContent = '◇ 副宠';
+          roleWrap.append(bb);
+        }
+        head.append(roleWrap);
+      }
 
       const pic = document.createElement('div');
       pic.className = 'pic';
@@ -313,9 +399,7 @@
       const b = document.createElement('b');
       b.textContent = c.name;
       b.title = c.name;
-      const small = document.createElement('small');
-      small.textContent = `${(c.nameEn || c.id).toUpperCase()} · ${c.gameName || c.gameId}`;
-      nm.append(b, small);
+      nm.append(b);
 
       const actions = document.createElement('div');
       actions.className = 'char-card-actions';
@@ -324,11 +408,10 @@
       btnMain.type = 'button';
       btnMain.dataset.r = '';
       btnMain.dataset.code = 'SET-MAIN';
-      btnMain.textContent = isMain ? '当前主宠' : '设为主宠';
+      btnMain.textContent = isMain ? '● 当前主宠' : '设为主宠';
       btnMain.setAttribute('aria-pressed', String(isMain));
       btnMain.onclick = () => {
         if (isMain) return;
-        if (!K?.isReduced()) K?.flyBadge(chip, $('mainFace'), numStr + ' · ' + c.name);
         update({ character: c.id }, '主宠已切换 · ' + c.name);
       };
 
@@ -336,9 +419,16 @@
       btnBuddy.type = 'button';
       btnBuddy.dataset.r = '';
       btnBuddy.dataset.code = 'SET-BUDDY';
-      btnBuddy.textContent = isBuddy ? '当前副宠' : '设为副宠';
+      btnBuddy.textContent = isBuddy ? '◇ 当前副宠' : '设为副宠';
+      btnBuddy.title = isBuddy ? '再次点击即可遣散桌面副宠' : '召唤为桌面副宠搭档';
       btnBuddy.setAttribute('aria-pressed', String(isBuddy));
-      btnBuddy.onclick = () => update({ buddyCharacter: c.id, buddyEnabled: true }, `已召唤副宠 · ${c.name}`);
+      btnBuddy.onclick = () => {
+        if (isBuddy) {
+          update({ buddyEnabled: false }, `已遣散桌面副宠 · ${c.name}`);
+        } else {
+          update({ buddyCharacter: c.id, buddyEnabled: true }, `已召唤副宠 · ${c.name}`);
+        }
+      };
 
       actions.append(btnMain, btnBuddy);
       if (!c.builtin) {
@@ -347,7 +437,7 @@
         btnDel.className = 'danger';
         btnDel.dataset.r = '';
         btnDel.dataset.code = 'HOLD-DEL';
-        btnDel.textContent = '移除';
+        btnDel.textContent = '⚠ 移除';
         if (K?.bindLongPress) {
           K.bindLongPress(btnDel, () => runAction('remove-pack', { id: c.id }, `已移除 ${c.name}`));
         } else {
@@ -356,28 +446,10 @@
         actions.append(btnDel);
       }
 
-      // 3D pointer tilt (±12deg / ±10deg) + radial highlight
-      card.addEventListener('pointermove', (e) => {
-        if (K?.isReduced?.()) return;
-        const r = card.getBoundingClientRect();
-        const u = (e.clientX - r.left) / Math.max(1, r.width);
-        const v = (e.clientY - r.top) / Math.max(1, r.height);
-        card.classList.add('tilt');
-        card.style.setProperty('--ry', ((u - 0.5) * 12).toFixed(2) + 'deg');
-        card.style.setProperty('--rx', ((0.5 - v) * 10).toFixed(2) + 'deg');
-        card.style.setProperty('--sx', (u * 100).toFixed(1) + '%');
-        card.style.setProperty('--sy', (v * 100).toFixed(1) + '%');
-      });
-      card.addEventListener('pointerleave', () => {
-        card.classList.remove('tilt');
-        card.style.setProperty('--rx', '0deg');
-        card.style.setProperty('--ry', '0deg');
-      });
-
-      card.append(ghostn, head, pic, nm, actions);
+      card.append(head, pic, nm, actions);
       grid.append(card);
 
-      if (animateStagger && K && !K.isReduced()) {
+        if (animateStagger && K && !K.isReduced()) {
         K.A(
           card,
           [
@@ -388,75 +460,31 @@
         );
       }
     });
+    window.ShoreRetention?.syncUi?.();
   }
 
   // ============================================================
-  // DAILY NOTES & TIDE-GAUGE CANVAS METERS (9.7 + P1 #12)
+  // DAILY NOTES & PRECISION OPTICAL TELEMETRY GAUGE
   // ============================================================
   function stopTideCanvasLoop() {
-    cancelAnimationFrame(tideRaf);
-    tideRaf = 0;
+    if (noteLiveTimer) {
+      clearInterval(noteLiveTimer);
+      noteLiveTimer = 0;
+    }
   }
 
   function startTideCanvasLoop() {
     stopTideCanvasLoop();
-    if (!tideCanvasLoops.length || !$('tab-community').classList.contains('active') || document.hidden) return;
-    let lastDraw = 0;
-    const drawFrame = (now) => {
-      if (!$('tab-community').classList.contains('active') || document.hidden) {
-        tideRaf = 0;
+    if (!snap?.community?.notes?.length || !$('tab-community')?.classList.contains('active') || document.hidden) {
+      return;
+    }
+    noteLiveTimer = setInterval(() => {
+      if (!$('tab-community')?.classList.contains('active') || document.hidden) {
+        stopTideCanvasLoop();
         return;
       }
-      if (now - lastDraw >= 32) {
-        lastDraw = now;
-        const cs = getComputedStyle(document.documentElement);
-        const accCol = cs.getPropertyValue('--acc').trim() || '#35e3c1';
-        const dangerCol = cs.getPropertyValue('--danger').trim() || '#ff6b4a';
-        const phase = K?.isReduced?.() ? 0 : now * 0.0022;
-        for (const item of tideCanvasLoops) {
-          const { canvas, ratio, nearCap, seed } = item;
-          if (!canvas.isConnected) continue;
-          const ctx = canvas.getContext('2d');
-          const W = canvas.width;
-          const H = canvas.height;
-          ctx.clearRect(0, 0, W, H);
-          const waterY = H * (1 - ratio);
-          const col = nearCap ? dangerCol : accCol;
-
-          // Back wave
-          ctx.fillStyle = col;
-          ctx.globalAlpha = 0.28;
-          ctx.beginPath();
-          ctx.moveTo(0, H);
-          for (let x = 0; x <= W; x += 2) {
-            const y = waterY + Math.sin(x * 0.14 + phase + seed) * 2.6;
-            ctx.lineTo(x, y);
-          }
-          ctx.lineTo(W, H);
-          ctx.closePath();
-          ctx.fill();
-
-          // Front wave
-          ctx.globalAlpha = 0.82;
-          ctx.beginPath();
-          ctx.moveTo(0, H);
-          for (let x = 0; x <= W; x += 2) {
-            const y = waterY + Math.sin(x * 0.18 - phase * 1.2 + seed) * 2.0 + 1.5;
-            ctx.lineTo(x, y);
-          }
-          ctx.lineTo(W, H);
-          ctx.closePath();
-          ctx.fill();
-
-          // Waterline crest highlight
-          ctx.globalAlpha = 1;
-          ctx.fillRect(0, Math.max(0, waterY - 1), W, 1.5);
-        }
-      }
-      if (!K?.isReduced?.()) tideRaf = requestAnimationFrame(drawFrame);
-      else tideRaf = 0;
-    };
-    tideRaf = requestAnimationFrame(drawFrame);
+      renderDailyNotes(false);
+    }, 60000);
   }
 
   function renderDailyNotes(justCheckedIn = false) {
@@ -465,53 +493,80 @@
     const nowMs = Date.now();
     const noteGrid = $('dailyNoteGrid');
     noteGrid.textContent = '';
-    tideCanvasLoops = [];
     stopTideCanvasLoop();
 
     if (!comm.notes.length) {
-      const empty = document.createElement('div');
-      empty.className = 'tag';
-      empty.style.gridColumn = '1 / -1';
-      empty.style.padding = '18px 0';
-      empty.textContent = '暂无便笺数据 · 登录账号后点击「刷新便笺」，或在下方手动校准体力进行本地预测。';
-      noteGrid.append(empty);
+      const emptyBox = document.createElement('div');
+      emptyBox.style.gridColumn = '1 / -1';
+      emptyBox.style.padding = '12px 14px';
+      emptyBox.style.borderRadius = '10px';
+      emptyBox.style.border = '1px dashed var(--line-strong)';
+      emptyBox.style.display = 'flex';
+      emptyBox.style.flexDirection = 'column';
+      emptyBox.style.gap = '10px';
+      const emptyTxt = document.createElement('div');
+      emptyTxt.style.fontSize = '12.5px';
+      emptyTxt.style.color = 'var(--ink-muted)';
+      emptyTxt.textContent = '暂无体力数据 · 可直接在右侧添加/登录社区账号同步实测便笺，或立即手动校准预测：';
+      const emptyActs = document.createElement('div');
+      emptyActs.style.display = 'flex';
+      emptyActs.style.gap = '8px';
+      const focusAcctBtn = document.createElement('button');
+      focusAcctBtn.type = 'button';
+      focusAcctBtn.className = 'btn sm primary';
+      focusAcctBtn.textContent = '+ 去右侧添加账号';
+      focusAcctBtn.onclick = () => {
+        const inp = document.querySelector('#communityGrid .comm-add-row input');
+        inp?.focus();
+      };
+      const focusCalibBtn = document.createElement('button');
+      focusCalibBtn.type = 'button';
+      focusCalibBtn.className = 'btn sm';
+      focusCalibBtn.textContent = '◌ 手动校准体力';
+      focusCalibBtn.onclick = () => $('calibValue')?.focus();
+      emptyActs.append(focusAcctBtn, focusCalibBtn);
+      emptyBox.append(emptyTxt, emptyActs);
+      noteGrid.append(emptyBox);
       return;
     }
 
     const today = new Date();
     const stampDate = `${pad(today.getMonth() + 1)}.${pad(today.getDate())}`;
+    const knownAccountIds = new Set((comm.accounts || []).map((a) => a.accountId));
 
     comm.notes.forEach((note, idx) => {
       const proj = projectNoteLocal(note, nowMs);
       const max = Math.max(1, Number(note.stamina.max) || 1);
-      const ratio = Math.max(0.03, Math.min(1, proj.projectedCurrent / max));
+      const rawRatio = proj.projectedCurrent / max;
+      const clampedRatio = Math.max(0, Math.min(1, rawRatio));
+      const pctNum = Math.round(rawRatio * 100);
+      const gameTitle = `${GAME_LABELS[note.gameId] || note.gameId} · ${note.stamina.label}`;
 
       const card = document.createElement('div');
-      card.className = 'note-card' + (proj.isNearCap ? ' near-cap' : '');
-
-      // Vertical Tide-Gauge Canvas
-      const meter = document.createElement('div');
-      meter.className = 'tide-meter';
-      meter.setAttribute('role', 'meter');
-      meter.setAttribute('aria-label', `${GAME_LABELS[note.gameId] || note.gameId} ${note.stamina.label}`);
-      meter.setAttribute('aria-valuemin', '0');
-      meter.setAttribute('aria-valuemax', String(max));
-      meter.setAttribute('aria-valuenow', String(proj.projectedCurrent));
-      const cv = document.createElement('canvas');
-      cv.width = 44;
-      cv.height = 120;
-      const ruler = document.createElement('div');
-      ruler.className = 'tide-ruler';
-      meter.append(cv, ruler);
-      tideCanvasLoops.push({ canvas: cv, ratio, nearCap: proj.isNearCap, seed: idx * 1.9 });
+      card.className =
+        'note-card' +
+        (proj.isFull ? ' is-full near-cap' : proj.isNearCap ? ' near-cap' : '');
 
       const body = document.createElement('div');
       body.className = 'note-body';
 
       const head = document.createElement('div');
       head.className = 'note-head';
+      const titleWrap = document.createElement('div');
+      titleWrap.className = 'note-title-wrap';
+      const pip = document.createElement('i');
+      pip.className = 'note-pip';
+      pip.setAttribute('aria-hidden', 'true');
       const titleEl = document.createElement('strong');
-      titleEl.textContent = `${GAME_LABELS[note.gameId] || note.gameId} · ${note.stamina.label}`;
+      titleEl.textContent = gameTitle;
+      titleWrap.append(pip, titleEl);
+      if (note.source === 'api' && note.nickname && note.nickname !== '本地校准') {
+        const roleTag = document.createElement('span');
+        roleTag.className = 'note-role-tag';
+        roleTag.textContent = note.nickname;
+        titleWrap.append(roleTag);
+      }
+
       const valEl = document.createElement('span');
       valEl.className = 'note-val';
       const numSpan = document.createElement('span');
@@ -519,25 +574,117 @@
       const maxSmall = document.createElement('small');
       maxSmall.textContent = ` / ${note.stamina.max}`;
       valEl.append(numSpan, maxSmall);
-      head.append(titleEl, valEl);
+      head.append(titleWrap, valEl);
 
-      const metaRow = document.createElement('div');
-      metaRow.className = 'note-chips';
-      metaRow.append(makeChip(note.source === 'api' ? '实时接口' : '手动校准', note.source === 'api' ? 'done' : ''));
-      if (proj.isFull) metaRow.append(makeChip('已回满', 'warn'));
-      else if (proj.isNearCap) metaRow.append(makeChip('≥90% 提醒', 'warn'));
+      // Precision Quartz Horizontal Stamina Gauge
+      const meter = document.createElement('div');
+      meter.className =
+        'stamina-meter' +
+        (proj.isFull ? ' is-full' : proj.isNearCap ? ' is-near' : '') +
+        (proj.projectedCurrent <= 0 ? ' is-empty' : '');
+      meter.setAttribute('role', 'meter');
+      meter.setAttribute('aria-label', `${GAME_LABELS[note.gameId] || note.gameId} ${note.stamina.label}`);
+      meter.setAttribute('aria-valuemin', '0');
+      meter.setAttribute('aria-valuemax', String(max));
+      meter.setAttribute('aria-valuenow', String(proj.projectedCurrent));
 
-      const eta = document.createElement('div');
+      const track = document.createElement('div');
+      track.className = 'stamina-track';
+      const fill = document.createElement('div');
+      fill.className = 'stamina-fill';
+      fill.style.setProperty('--fill-pct', `${(clampedRatio * 100).toFixed(2)}%`);
+
+      const ticks = document.createElement('div');
+      ticks.className = 'stamina-ticks';
+      ticks.setAttribute('aria-hidden', 'true');
+      for (const mark of [25, 50, 75, 90]) {
+        const tick = document.createElement('i');
+        tick.style.left = `${mark}%`;
+        if (mark === 90) {
+          tick.className = 'warn-tick';
+        }
+        ticks.append(tick);
+      }
+      track.append(fill, ticks);
+
+      const foot = document.createElement('div');
+      foot.className = 'stamina-foot';
+      const eta = document.createElement('span');
       eta.className = 'note-eta';
       if (proj.isFull) {
-        eta.textContent = 'FULL · 已回满，记得及时清理';
+        eta.textContent = '已回满 · 建议尽快清理体力';
       } else {
         const hrs = Math.floor(proj.remainingSecToFull / 3600);
         const mins = Math.ceil((proj.remainingSecToFull % 3600) / 60);
-        eta.textContent = `ETA ${pad(hrs)}H ${pad(mins)}M TO FULL`;
+        eta.textContent = `预计 ${hrs} 小时 ${pad(mins)} 分后回满`;
+      }
+      const pctEl = document.createElement('span');
+      pctEl.className = 'stamina-pct';
+      pctEl.textContent = `${pctNum}%`;
+      foot.append(eta, pctEl);
+      meter.append(track, foot);
+
+      const fetchedMs = Date.parse(note.fetchedAt);
+      const ageHours = Number.isFinite(fetchedMs) ? (nowMs - fetchedMs) / 3600000 : 0;
+      const isStale = ageHours > 12;
+      const fetchedTimeTxt = Number.isFinite(fetchedMs)
+        ? (() => {
+            const fd = new Date(fetchedMs);
+            return `${pad(fd.getHours())}:${pad(fd.getMinutes())} 刷新`;
+          })()
+        : '';
+
+      const metaBar = document.createElement('div');
+      metaBar.className = 'note-meta-bar';
+      const metaRow = document.createElement('div');
+      metaRow.className = 'note-chips';
+      if (isStale) {
+        metaRow.append(makeChip('⏱ 数据过期', 'warn'));
+      } else if (note.source === 'api') {
+        metaRow.append(makeChip('● 实测数据', 'done'));
+      } else {
+        metaRow.append(makeChip('◌ 手动预测', 'predicted'));
+      }
+      if (fetchedTimeTxt) metaRow.append(makeChip(fetchedTimeTxt, ''));
+      if (proj.isFull) metaRow.append(makeChip('⏱ 已回满', 'warn'));
+      else if (proj.isNearCap) metaRow.append(makeChip('⏱ ≥90% 提醒', 'warn'));
+      metaBar.append(metaRow);
+
+      const isManualOrOrphan =
+        note.source !== 'api' ||
+        note.accountId === 'local-manual' ||
+        !knownAccountIds.has(note.accountId);
+      if (isManualOrOrphan) {
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'note-remove-btn';
+        delBtn.textContent = '✕ 移除';
+        delBtn.title = '移除此条便笺记录';
+        delBtn.setAttribute('aria-label', `移除 ${gameTitle} 便笺`);
+        delBtn.onclick = async () => {
+          delBtn.disabled = true;
+          const res = await api.communityAction('remove-note', {
+            accountId: note.accountId || 'local-manual',
+            gameId: note.gameId,
+            uid: note.uid,
+          });
+          if (!res?.ok) {
+            delBtn.disabled = false;
+            const msg = String(res?.error || '').includes('未知社区操作')
+              ? '请先从系统托盘退出并重启一次黑海岸终端以启用移除功能'
+              : res?.error || '移除失败';
+            showToast(msg, true);
+            return;
+          }
+          if (res.community && snap) snap.community = res.community;
+          window.ShoreRetention?.onSnapshot?.(snap);
+          renderCommunity(false);
+          showToast(`已移除「${gameTitle}」便笺`);
+        };
+        metaBar.append(delBtn);
       }
 
-      body.append(head, metaRow, eta);
+      body.append(head, meter, metaBar);
 
       if (note.reserve && Number(note.reserve.max) > 0) {
         const resLine = document.createElement('div');
@@ -547,24 +694,53 @@
       }
 
       const capsules = document.createElement('div');
-      capsules.className = 'note-chips';
+      capsules.className = 'note-chips note-capsules';
       if (note.dailies && Number(note.dailies.max) > 0) {
         const done = Boolean(note.dailies.claimed) || Number(note.dailies.current) >= Number(note.dailies.max);
         capsules.append(makeChip(`${note.dailies.label || '日常'} ${note.dailies.current}/${note.dailies.max}${done ? ' ✓' : ''}`, done ? 'done' : ''));
       }
       if (note.weeklyBosses && Number(note.weeklyBosses.max) > 0) {
-        capsules.append(makeChip(`${note.weeklyBosses.label || '周本'} 剩 ${note.weeklyBosses.remaining}/${note.weeklyBosses.max}`, Number(note.weeklyBosses.remaining) === 0 ? 'done' : ''));
+        const wMax = Number(note.weeklyBosses.max);
+        const rawRem = Number(note.weeklyBosses.remaining ?? 0);
+        const wRem = Number.isFinite(rawRem) ? Math.max(0, Math.min(wMax, rawRem)) : 0;
+        const legacyWuwaInverted =
+          note.gameId === 'wuwa' &&
+          note.source === 'api' &&
+          note.weeklyBosses.current === undefined;
+        const wDone = Number.isFinite(Number(note.weeklyBosses.current))
+          ? Math.max(0, Math.min(wMax, Number(note.weeklyBosses.current)))
+          : legacyWuwaInverted
+            ? wRem
+            : Math.max(0, wMax - wRem);
+        const isDone = wDone >= wMax;
+        capsules.append(
+          makeChip(
+            `${note.weeklyBosses.label || '周本'} ${wDone}/${wMax}${isDone ? ' ✓' : ''}`,
+            isDone ? 'done' : '',
+          ),
+        );
       }
       if (Array.isArray(note.extras)) {
         for (const ex of note.extras) {
           if (!ex?.label) continue;
-          const cls = ex.status === 'done' ? 'done' : ex.status === 'warn' ? 'warn' : '';
-          capsules.append(makeChip(`${ex.label}: ${ex.valueText || ''}`, cls));
+          const label = String(ex.label);
+          let valTxt = String(ex.valueText ?? '');
+          let status = ex.status;
+          if ((label.includes('电台') || label.includes('先约')) && !label.includes('经验')) {
+            const zeroCapMatch = /^(\d+)\s*\/\s*0$/.exec(valTxt.trim());
+            if (zeroCapMatch) {
+              const lv = Number(zeroCapMatch[1]);
+              valTxt = `${lv}/70`;
+              if (lv >= 70) status = 'done';
+            }
+          }
+          const cls = status === 'done' ? 'done' : status === 'warn' ? 'warn' : '';
+          capsules.append(makeChip(`${label}: ${valTxt}`, cls));
         }
       }
       if (capsules.childElementCount > 0) body.append(capsules);
 
-      card.append(meter, body);
+      card.append(body);
 
       // Ink Stamp Drop on check-in completion
       if (justCheckedIn) {
@@ -591,6 +767,42 @@
     if (!comm) return;
 
     renderDailyNotes(justCheckedIn);
+
+    // First-screen summary & batch health banner (instant rush-hour scan without relying on color alone)
+    const allAccts = comm.accounts || [];
+    const okCount = allAccts.filter((a) => a.lastStatus === 'SUCCESS' || a.lastStatus === 'ALREADY_DONE').length;
+    const errCount = allAccts.filter((a) => a.lastStatus === 'FAILED' || a.lastStatus === 'NEEDS_LOGIN').length;
+    const warnCount = allAccts.filter(
+      (a) => !a.hasCredential || a.lastStatus === 'NEEDS_HUMAN_VERIFICATION' || a.lastStatus === 'DEGRADED_WEBVIEW',
+    ).length;
+    const latestFetchMs = (comm.notes || []).reduce((mx, n) => {
+      const t = Date.parse(n?.fetchedAt);
+      return Number.isFinite(t) && t > mx ? t : mx;
+    }, 0);
+    const latestStr = latestFetchMs
+      ? (() => {
+          const d = new Date(latestFetchMs);
+          return `最近刷新 ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        })()
+      : '尚未同步便笺';
+    const summaryEl = $('communitySummaryLine');
+    if (summaryEl) {
+      summaryEl.textContent = allAccts.length
+        ? `共 ${allAccts.length} 个账号 · ✓ 已完成 ${okCount} · ⏱ 待处理 ${warnCount + errCount} · ${latestStr}`
+        : `未添加社区账号 · 可在右侧添加或用左侧手动校准预测`;
+    }
+    const batchBanner = $('communityBatchBanner');
+    if (batchBanner) {
+      if (!allAccts.length) {
+        batchBanner.hidden = true;
+      } else {
+        batchBanner.hidden = false;
+        batchBanner.classList.toggle('has-err', errCount > 0);
+        batchBanner.classList.toggle('has-warn', errCount === 0 && warnCount > 0);
+        const prefix = errCount > 0 ? '⚠ 存在需处理异常：' : warnCount > 0 ? '⏱ 待处理提醒：' : '✓ 今日状态正常：';
+        batchBanner.textContent = `${prefix}成功/已签 ${okCount} 项 · 待验证/未登录 ${warnCount} 项 · 失败/需重登 ${errCount} 项（${latestStr}）`;
+      }
+    }
 
     const commGrid = $('communityGrid');
     commGrid.textContent = '';
@@ -636,19 +848,32 @@
         const badges = document.createElement('div');
         badges.className = 'comm-badges';
         const authBadge = document.createElement('span');
-        const saved = acct.hasCredential && acct.lastStatus !== 'NEEDS_LOGIN';
-        authBadge.className = 'badge ' + (saved ? 'ok' : 'warn');
-        authBadge.textContent = saved ? '已保存登录' : '未登录';
-        if (saved && acct.adapterId === 'skland') {
-          authBadge.textContent = ({ verified: '登录已确认', unbound: '未绑定角色' })[acct.loginState] || '授权待确认';
-          if (acct.loginState !== 'verified') authBadge.className = 'badge warn';
+        if (acct.hasCredential && acct.lastStatus === 'NEEDS_LOGIN') {
+          authBadge.className = 'badge warn';
+          authBadge.textContent = '凭证已存 · 待重验';
+        } else if (acct.hasCredential) {
+          authBadge.className = 'badge ok';
+          authBadge.textContent = '已加密保存';
+          if (acct.adapterId === 'skland') {
+            authBadge.textContent =
+              ({ verified: '登录已确认', unbound: '已保存 · 未绑角色' })[acct.loginState] || '已加密保存';
+          }
+        } else {
+          authBadge.className = 'badge warn';
+          authBadge.textContent = '未登录';
         }
         const stMeta = STATUS_META[acct.lastStatus] || { label: acct.lastStatus || '待执行', cls: '' };
         const stBadge = document.createElement('span');
         stBadge.className = 'badge' + (stMeta.cls ? ' ' + stMeta.cls : '');
         stBadge.textContent = stMeta.label;
-        if (acct.lastStatus !== 'NEEDS_LOGIN') badges.append(authBadge);
-        badges.append(stBadge);
+        badges.append(authBadge, stBadge);
+        if (acct.enableForumTasks && acct.lastForumStatus) {
+          const fOk = acct.lastForumStatus === 'SUCCESS' || acct.lastForumStatus === 'ALREADY_DONE';
+          const fBadge = document.createElement('span');
+          fBadge.className = 'badge ' + (fOk ? 'ok' : 'warn');
+          fBadge.textContent = fOk ? '社区任务✓' : '社区待办';
+          badges.append(fBadge);
+        }
         top.append(label, badges);
 
         const actions = document.createElement('div');
@@ -656,17 +881,35 @@
         const btnAuth = document.createElement('button');
         btnAuth.type = 'button';
         btnAuth.className = 'btn sm';
-        btnAuth.textContent = acct.hasCredential ? '重新登录' : '登录授权';
-        if (saved && acct.adapterId === 'skland') btnAuth.textContent = '打开森空岛';
+        btnAuth.textContent = acct.hasCredential ? '网页重登' : '网页登录';
         btnAuth.onclick = async () => {
           btnAuth.disabled = true;
           try {
             const res = await runCommunity('open-auth', { accountId: acct.accountId, adapterId: acct.adapterId });
-            if (res?.ok) showToast(res.message, !res.completed);
+            if (res?.ok) showToast(res.message, !res.completed && !res.savedToVault);
           } finally {
             btnAuth.disabled = false;
           }
         };
+        actions.append(btnAuth);
+
+        if (adapter.supportsQrLogin || adapter.id === 'miyoushe') {
+          const btnQr = document.createElement('button');
+          btnQr.type = 'button';
+          btnQr.className = 'btn sm';
+          btnQr.textContent = '📱 扫码登录';
+          btnQr.title = '使用米游社 App 扫码获取长效 stoken_v2（支持自动续期）';
+          btnQr.onclick = () => openMiyousheQrModal(acct);
+          actions.append(btnQr);
+        }
+
+        const btnImport = document.createElement('button');
+        btnImport.type = 'button';
+        btnImport.className = 'btn sm';
+        btnImport.textContent = '📋 粘贴凭证';
+        btnImport.title = '粘贴 Cookie / Token / JSON 加密写入本机保险库';
+        btnImport.onclick = () => openImportCredentialModal(adapter, acct);
+        actions.append(btnImport);
 
         const btnRun = document.createElement('button');
         btnRun.type = 'button';
@@ -685,8 +928,7 @@
           }
         };
 
-        actions.append(btnAuth, btnRun);
-        if (acct.hasCredential && acct.adapterId === 'skland') {
+        if (acct.hasCredential) {
           const check = document.createElement('button');
           check.type = 'button';
           check.className = 'btn sm';
@@ -700,8 +942,9 @@
               check.disabled = false;
             }
           };
-          actions.insertBefore(check, btnRun);
+          actions.append(check);
         }
+        actions.append(btnRun);
         if (acct.lastStatus === 'NEEDS_HUMAN_VERIFICATION') {
           const btnVerify = document.createElement('button');
           btnVerify.type = 'button';
@@ -709,12 +952,20 @@
           btnVerify.textContent = '点击手动验证';
           btnVerify.onclick = () => runCommunity('resume-after-human-verify', { accountId: acct.accountId }, '已尝试恢复验证后签到');
           actions.append(btnVerify);
+        } else if (acct.lastStatus === 'DEGRADED_WEBVIEW') {
+          const btnPortal = document.createElement('button');
+          btnPortal.type = 'button';
+          btnPortal.className = 'btn sm verify';
+          btnPortal.textContent = '🌐 官网补签';
+          btnPortal.onclick = () =>
+            runCommunity('open-human-verify', { accountId: acct.accountId, adapterId: acct.adapterId }, '已在独立会话打开官网补签');
+          actions.append(btnPortal);
         }
 
         const del = document.createElement('button');
         del.type = 'button';
         del.className = 'btn sm danger';
-        del.textContent = '删除';
+        del.textContent = '⚠ 删除';
         if (K?.bindLongPress) {
           K.bindLongPress(del, () => runCommunity('remove-account', { accountId: acct.accountId }, '已移除账号'));
         } else {
@@ -747,7 +998,35 @@
             runCommunity('update-account', { accountId: acct.accountId, patch: { enableDailyNote: v } }),
           ),
         );
-        row.append(top, actions, toggles);
+        if (Array.isArray(adapter.games) && adapter.games.length > 1) {
+          const activeGames = Array.isArray(acct.enabledGames) && acct.enabledGames.length
+            ? acct.enabledGames
+            : adapter.games.slice();
+          for (const gId of adapter.games) {
+            const gLabel = GAME_LABELS[gId] === '崩坏：星穹铁道' ? '星穹铁道' : (GAME_LABELS[gId] || gId);
+            toggles.append(
+              makeToggle(gLabel, activeGames.includes(gId), (checked) => {
+                const next = checked
+                  ? [...new Set([...activeGames, gId])]
+                  : activeGames.filter((x) => x !== gId);
+                if (!next.length) {
+                  showToast('至少需保留一个启用游戏', true);
+                  renderCommunity();
+                  return;
+                }
+                runCommunity('update-account', { accountId: acct.accountId, patch: { enabledGames: next } });
+              }),
+            );
+          }
+        }
+        row.append(top);
+        if (acct.authHint) {
+          const hintEl = document.createElement('div');
+          hintEl.className = 'acct-hint';
+          hintEl.textContent = acct.authHint;
+          row.append(hintEl);
+        }
+        row.append(actions, toggles);
         card.append(row);
       }
 
@@ -769,12 +1048,21 @@
       addBtn.type = 'button';
       addBtn.className = 'btn sm primary';
       addBtn.textContent = '+ 添加账号';
-      addBtn.onclick = () =>
-        runCommunity('add-account', {
+      addBtn.onclick = async () => {
+        const aliasVal = aliasInput.value.trim() || `${adapter.nameZh}账号`;
+        const res = await runCommunity('add-account', {
           adapterId: adapter.id,
-          alias: aliasInput.value.trim() || `${adapter.nameZh}账号`,
+          alias: aliasVal,
           channel: chSel.value,
         }, `已添加到 ${adapter.nameZh}`);
+        if (res?.ok) aliasInput.value = '';
+      };
+      aliasInput.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Enter' && !ev.isComposing) {
+          ev.preventDefault();
+          addBtn.click();
+        }
+      });
       addRow.append(aliasInput, chSel, addBtn);
       card.append(addRow);
       commGrid.append(card);
@@ -937,7 +1225,171 @@
     if ($('tab-roster').classList.contains('active')) renderRoster();
     renderCommunity();
     renderAppearance();
+    window.ShoreRetention?.onSnapshot?.(snap);
   }
+
+  // ============================================================
+  // MiYouShe App QR Login Modal & Manual Encrypted Credential Paste Modal
+  // ============================================================
+  let qrPollTimer = 0;
+  let activeQrAccount = null;
+  let modalReturnFocusEl = null;
+
+  function trapModalTabKey(e, modalEl) {
+    if (e.key !== 'Tab' || !modalEl || modalEl.hidden) return;
+    const focusables = [...modalEl.querySelectorAll('button:not([disabled]), textarea:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])')];
+    if (!focusables.length) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  }
+
+  function closeMiyousheQrModal() {
+    clearInterval(qrPollTimer);
+    qrPollTimer = 0;
+    activeQrAccount = null;
+    const modal = $('v38QrModal');
+    if (modal && !modal.hidden) {
+      modal.hidden = true;
+      modalReturnFocusEl?.focus?.();
+      modalReturnFocusEl = null;
+      return true;
+    }
+    return false;
+  }
+
+  async function startMiyousheQrSession() {
+    if (!activeQrAccount) return;
+    clearInterval(qrPollTimer);
+    const statusEl = $('v38QrStatus');
+    const cv = $('v38QrCanvas');
+    if (statusEl) statusEl.textContent = '正在请求米游社官方扫码票据…';
+    const res = await api.communityAction('start-miyoushe-qr', {
+      accountId: activeQrAccount.accountId,
+    });
+    if (!res?.ok || !res.url || !res.ticket) {
+      if (statusEl) statusEl.textContent = res?.error || '获取二维码失败，请点击刷新重试';
+      return;
+    }
+    const rendered = window.ShoreRetention?.renderQrToCanvas?.(cv, res.url);
+    if (!rendered) {
+      if (statusEl) statusEl.textContent = '二维码渲染失败（链接超出本地编码容量），请改用网页登录或粘贴凭证';
+      return;
+    }
+    if (statusEl) statusEl.textContent = '请使用米游社 App 扫码并点击确认…';
+
+    const ticket = res.ticket;
+    const device = res.device;
+    const acctId = activeQrAccount.accountId;
+    qrPollTimer = setInterval(async () => {
+      if (!activeQrAccount || activeQrAccount.accountId !== acctId || $('v38QrModal')?.hidden) {
+        clearInterval(qrPollTimer);
+        return;
+      }
+      const poll = await api.communityAction('poll-miyoushe-qr', {
+        accountId: acctId,
+        ticket,
+        device,
+      });
+      if (!poll?.ok) return;
+      if (poll.stat === 'Scanned') {
+        if (statusEl) statusEl.textContent = '✓ 已扫码，请在手机上点击「确认登录」…';
+      } else if (poll.stat === 'Expired') {
+        clearInterval(qrPollTimer);
+        if (statusEl) statusEl.textContent = '二维码已过期，请点击右侧「刷新二维码」';
+      } else if (poll.completed) {
+        clearInterval(qrPollTimer);
+        if (poll.community && snap) snap.community = poll.community;
+        renderCommunity(false);
+        window.ShoreRetention?.onSnapshot?.(snap);
+        closeMiyousheQrModal();
+        showToast(poll.message || '米游社长效扫码登录成功！');
+      }
+    }, 2200);
+  }
+
+  function openMiyousheQrModal(acct) {
+    activeQrAccount = acct;
+    const modal = $('v38QrModal');
+    if (!modal) return;
+    modalReturnFocusEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    modal.hidden = false;
+    $('v38QrRefresh')?.focus();
+    void startMiyousheQrSession();
+  }
+
+  $('v38QrClose')?.addEventListener('click', closeMiyousheQrModal);
+  $('v38QrRefresh')?.addEventListener('click', () => void startMiyousheQrSession());
+  $('v38QrModal')?.addEventListener('keydown', (e) => trapModalTabKey(e, $('v38QrModal')));
+  $('v38QrModal')?.addEventListener('click', (e) => {
+    if (e.target === $('v38QrModal')) closeMiyousheQrModal();
+  });
+
+  let activeImportTarget = null;
+  const IMPORT_HINTS = {
+    miyoushe: '支持粘贴包含 cookie_token / ltoken / stoken_v2 / mid 的 Cookie 字符串或 JSON（凭证经本机 DPAPI 加密存储）。',
+    kurobbs: '支持粘贴库街区 Web 请求头中的 token（JWT）或 localStorage userInfo JSON。',
+    skland: '支持粘贴 "cred,token" 或包含 SK_OAUTH_CRED_KEY 与 SK_TOKEN_CACHE_KEY 的 JSON。',
+    nte: '支持粘贴塔吉多 Authorization Bearer token 或包含 token / refreshToken 的 JSON。',
+  };
+
+  function closeImportCredentialModal() {
+    activeImportTarget = null;
+    const modal = $('v38ImportCredModal');
+    if (modal && !modal.hidden) {
+      if ($('v38ImportInput')) $('v38ImportInput').value = '';
+      modal.hidden = true;
+      modalReturnFocusEl?.focus?.();
+      modalReturnFocusEl = null;
+      return true;
+    }
+    return false;
+  }
+
+  function openImportCredentialModal(adapter, acct) {
+    activeImportTarget = { adapter, acct };
+    const modal = $('v38ImportCredModal');
+    if (!modal) return;
+    modalReturnFocusEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    $('v38ImportTitle').textContent = `📋 加密导入凭证 · ${adapter.nameZh}（${acct.alias}）`;
+    $('v38ImportHint').textContent = IMPORT_HINTS[adapter.id] || IMPORT_HINTS.miyoushe;
+    $('v38ImportInput').value = '';
+    modal.hidden = false;
+    $('v38ImportInput').focus();
+  }
+
+  $('v38ImportClose')?.addEventListener('click', closeImportCredentialModal);
+  $('v38ImportCancel')?.addEventListener('click', closeImportCredentialModal);
+  $('v38ImportCredModal')?.addEventListener('keydown', (e) => trapModalTabKey(e, $('v38ImportCredModal')));
+  $('v38ImportCredModal')?.addEventListener('click', (e) => {
+    if (e.target === $('v38ImportCredModal')) closeImportCredentialModal();
+  });
+  $('v38ImportConfirm')?.addEventListener('click', async () => {
+    if (!activeImportTarget) return;
+    const rawInput = $('v38ImportInput')?.value?.trim() || '';
+    if (!rawInput) return showToast('请先粘贴有效的凭证内容', true);
+    const btn = $('v38ImportConfirm');
+    btn.disabled = true;
+    try {
+      const res = await runCommunity('import-credential', {
+        accountId: activeImportTarget.acct.accountId,
+        adapterId: activeImportTarget.adapter.id,
+        rawInput,
+      });
+      if (res?.ok) {
+        closeImportCredentialModal();
+        showToast(res.message || '凭证已加密保存', !res.completed && !res.savedToVault);
+      }
+    } finally {
+      btn.disabled = false;
+    }
+  });
 
   // ============================================================
   // Route changes commit synchronously. Motion never owns navigation state.
@@ -954,6 +1406,8 @@
     }
     home.book.hide();
     home.closeQuickSheet?.();
+    window.ShoreRetention?.closeDrawer?.();
+    closeRadialCompass();
 
     const prev = activeRoute;
     if (tab === prev && ((window.OmniAtlas.has(tab) && window.OmniAtlas.page === tab) || !window.OmniAtlas.has(tab))) {
@@ -969,6 +1423,7 @@
     if (window.OmniAtlas.has(tab)) {
       if (!snap) return;
       stopTideCanvasLoop();
+      syncShellChrome(tab);
       window.OmniAtlas.open(tab, snap, {
         ...api, update, runAction, go: openPage, surface: document.querySelector('.app'),
       });
@@ -1002,12 +1457,119 @@
   document.querySelectorAll('.rail .nav-item').forEach(item => {
     item.addEventListener('click', () => openPage(item.dataset.tab));
   });
+
+  // Wheel scrubbing on Top Horological Sliding-Vernier Dock
+  let dockWheelLock = 0;
+  $('mainNav')?.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const now = performance.now();
+    if (now - dockWheelLock < 140) return;
+    dockWheelLock = now;
+    const delta = (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) > 0 ? 1 : -1;
+    const curIdx = Math.max(0, ROUTE_ORDER.indexOf(activeRoute));
+    const nextTab = ROUTE_ORDER[(curIdx + delta + ROUTE_ORDER.length) % ROUTE_ORDER.length];
+    openPage(nextTab);
+  }, { passive: false });
+
+  // Quick 1-click Qinglan brightness cycle in Top HUD
+  function syncQuickToneLabel() {
+    const btn = $('btnQuickTone');
+    if (!btn || !K) return;
+    const p = K.getPrefs();
+    const map = { soft: '☀ 晴岚柔光', bright: '✦ 晴岚明亮', low: '🌙 晴岚低亮' };
+    btn.textContent = p.theme === 'paper' ? '📄 浅色纸面' : (map[p.tone] || '☀ 晴岚');
+  }
+  $('btnQuickTone')?.addEventListener('click', () => {
+    if (!K) return;
+    const applySwitch = () => {
+      const p = K.getPrefs();
+      if (p.theme !== 'qinglan') {
+        K.setPref('theme', 'qinglan');
+        K.setPref('tone', 'soft');
+      } else {
+        const order = ['soft', 'bright', 'low'];
+        const next = order[(order.indexOf(p.tone) + 1) % order.length];
+        K.setPref('tone', next);
+      }
+      syncQuickToneLabel();
+    };
+    if (typeof document.startViewTransition === 'function' && !K.isReduced?.() && !K.isOff?.()) {
+      document.startViewTransition(applySwitch);
+    } else {
+      applySwitch();
+    }
+  });
+  window.addEventListener('v37-prefs', syncQuickToneLabel);
+  syncQuickToneLabel();
+
+  // Right-Click 7-Station Radial Jump Compass on empty background
+  const compassEl = $('v38RadialCompass');
+  const compassRing = $('v38CompassRing');
+  function closeRadialCompass() {
+    if (compassEl && !compassEl.hidden) {
+      compassEl.hidden = true;
+      return true;
+    }
+    return false;
+  }
+  if (compassRing && !compassRing.querySelector('.v38-compass-btn')) {
+    const labels = [
+      ['home', '陪伴'],
+      ['map', '潮汐群岛'],
+      ['shelf', '角色卡带'],
+      ['garden', '岛上菜圃'],
+      ['roster', '全角色库'],
+      ['community', '便笺签到'],
+      ['appearance', '外观设置'],
+    ];
+    labels.forEach(([tabId, label], idx) => {
+      const ang = -Math.PI / 2 + (idx / labels.length) * Math.PI * 2;
+      const r = 98;
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'v38-compass-btn';
+      b.dataset.compassTab = tabId;
+      b.textContent = label;
+      b.style.left = (118 + Math.cos(ang) * r).toFixed(1) + 'px';
+      b.style.top = (118 + Math.sin(ang) * r).toFixed(1) + 'px';
+      b.onclick = (ev) => {
+        ev.stopPropagation();
+        closeRadialCompass();
+        openPage(tabId);
+      };
+      compassRing.append(b);
+    });
+  }
+  compassEl?.addEventListener('click', closeRadialCompass);
+  window.addEventListener('contextmenu', (e) => {
+    if (document.documentElement.classList.contains('v38-arcade-open')) return;
+    if (document.documentElement.classList.contains('journal-open')) return;
+    const el = e.target instanceof Element ? e.target : null;
+    if (el?.closest('input, textarea, select, button, a, .comm-card, .note-card, .v38-modal, #v37-cmd-wrap, #v37-sheet-wrap')) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    window.ShoreUX?.closeRadial?.();
+    if (!compassEl || !compassRing) return;
+    const navMatch = ROUTE_ORDER.includes(activeRoute)
+      ? activeRoute
+      : activeRoute === 'trial'
+        ? 'map'
+        : lastPrimaryRoute || 'home';
+    compassRing.querySelectorAll('.v38-compass-btn').forEach((btn) => {
+      btn.classList.toggle('is-active', btn.dataset.compassTab === navMatch);
+    });
+    const cx = Math.max(148, Math.min(window.innerWidth - 148, e.clientX || window.innerWidth * 0.5));
+    const cy = Math.max(148, Math.min(window.innerHeight - 148, e.clientY || window.innerHeight * 0.5));
+    compassRing.style.left = cx + 'px';
+    compassRing.style.top = cy + 'px';
+    compassEl.hidden = false;
+  }, { capture: true });
   $('railMainPet')?.addEventListener('click', () => openPage('home'));
   $('railMainPet')?.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPage('home'); }
   });
 
-  $('returnPet').onclick = () => openPage('home');
+  $('returnPet').onclick = () => openPage($('returnPet').dataset.backTo || lastPrimaryRoute || 'home');
   $('closeBtn').onclick = () => api.close();
 
   // Global keyboard shortcuts (P0 #6: 0-6 nav, Esc, Ctrl+K)
@@ -1018,13 +1580,30 @@
       return;
     }
     if (e.key === 'Escape' && !e.defaultPrevented) {
+      if (closeMiyousheQrModal()) return;
+      if (closeImportCredentialModal()) return;
+      if (closeRadialCompass()) return;
+      if (window.ShoreArcadeV38?.closeOverlay?.()) return;
+      if (window.ShoreRetention?.closeDrawer?.()) return;
       if (window.ShoreUX?.closeOverlays?.()) return;
       if (home.closeQuickSheet?.()) return;
       if (home.player.close()) return;
+      if (activeRoute === 'archive') {
+        openPage('model');
+        return;
+      }
+      if ((activeRoute === 'model' || activeRoute === 'trial') && lastPrimaryRoute && lastPrimaryRoute !== activeRoute) {
+        openPage(lastPrimaryRoute);
+        return;
+      }
       if (window.OmniAtlas.hide()) {
         syncShellChrome('home');
         document.querySelectorAll('.tab').forEach((s) => s.classList.toggle('active', s.id === 'tab-home'));
         home.render(snap);
+        return;
+      }
+      if (activeRoute !== 'home') {
+        openPage('home');
         return;
       }
       api.close();
@@ -1033,16 +1612,23 @@
     if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.isComposing) return;
     if (e.target?.matches?.('input,textarea,select,[contenteditable="true"]')) return;
     if (document.documentElement.classList.contains('journal-open')) return;
+    if (document.documentElement.classList.contains('v38-arcade-open')) return;
     if (e.key >= '0' && e.key <= '6') {
       const targetTab = ROUTE_ORDER[Number(e.key)];
       if (targetTab) {
         e.preventDefault();
         openPage(targetTab);
       }
+      return;
     }
   });
 
-  // Roster actions
+  // Roster search & actions
+  $('rosterSearch')?.addEventListener('input', (e) => {
+    rosterSearchQuery = String(e.target.value || '');
+    rosterKey = '';
+    renderRoster(false);
+  });
   $('btnImportPack').onclick = () => runAction('import-pack', null, '角色包已导入');
   $('btnOpenWorkshop').onclick = () => runAction('open-workshop', null, '正在打开离线角色工坊…');
 
@@ -1058,7 +1644,17 @@
       btn.disabled = false;
     }
   };
-  $('btnRefreshNotes').onclick = () => runCommunity('refresh-notes', null, '已刷新全部实时便笺');
+  $('btnRefreshNotes').onclick = async () => {
+    const btn = $('btnRefreshNotes');
+    btn.classList.add('busy');
+    btn.disabled = true;
+    try {
+      await runCommunity('refresh-notes', null, '已刷新全部实时便笺');
+    } finally {
+      btn.classList.remove('busy');
+      btn.disabled = false;
+    }
+  };
   $('autoRunCommunityOnStart').addEventListener('change', () => {
     syncSwitchState($('autoRunCommunityOnStart'));
     update({ autoRunCommunityOnStart: $('autoRunCommunityOnStart').checked });
@@ -1067,11 +1663,52 @@
     const res = await runAction('export-backup', null);
     if (res?.ok && !res.cancelled) showToast(`已导出脱敏备份：${res.filePath}`);
   };
-  $('btnCalibNote').onclick = () => {
-    const val = Number($('calibValue').value);
-    if (!Number.isFinite(val) || val < 0) return showToast('请输入有效体力数值', true);
-    runCommunity('calibrate-note', { gameId: $('calibGame').value, current: val }, '已更新便笺本地预测');
+  const DEFAULT_CALIB_MAX = {
+    wuwa: 240,
+    genshin: 200,
+    hsr: 300,
+    zzz: 240,
+    arknights: 180,
+    endfield: 240,
+    nte: 240,
   };
+  function syncCalibMaxPlaceholder() {
+    const maxInput = $('calibMax');
+    if (!maxInput) return;
+    const def = DEFAULT_CALIB_MAX[$('calibGame')?.value] || 240;
+    maxInput.placeholder = `上限 ${def}`;
+  }
+  $('calibGame')?.addEventListener('change', syncCalibMaxPlaceholder);
+  syncCalibMaxPlaceholder();
+
+  const submitCalibNote = async () => {
+    const raw = String($('calibValue').value ?? '').trim();
+    if (!raw) return showToast('请先输入当前体力数值', true);
+    const val = Number(raw);
+    if (!Number.isFinite(val) || val < 0) return showToast('请输入有效体力数值', true);
+    const rawMax = String($('calibMax')?.value ?? '').trim();
+    const customMax = rawMax ? Number(rawMax) : undefined;
+    if (rawMax && (!Number.isFinite(customMax) || customMax < 1 || customMax < val)) {
+      return showToast('自定义上限需不小于当前体力且大于 0', true);
+    }
+    const payload = { gameId: $('calibGame').value, current: val };
+    if (customMax) payload.max = Math.round(customMax);
+    const res = await runCommunity('calibrate-note', payload, '已更新便笺本地预测');
+    if (res?.ok) {
+      $('calibValue').value = '';
+      if ($('calibMax')) $('calibMax').value = '';
+      window.ShoreRetention?.recordCheckinRun?.(1);
+    }
+  };
+  $('btnCalibNote').onclick = submitCalibNote;
+  for (const inpId of ['calibValue', 'calibMax']) {
+    $(inpId)?.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter' && !ev.isComposing) {
+        ev.preventDefault();
+        submitCalibNote();
+      }
+    });
+  }
 
   // Appearance actions — Audio preview
   const samples = [['tap', '轻点'], ['cheek', '戳脸'], ['double', '双击'], ['cuddle', '摸头'], ['snack', '投喂']];
@@ -1351,7 +1988,16 @@
     getSnapshot: () => snap,
     setCharacter: (id, name) => update({ character: id }, `主宠已切换 · ${name}`),
     runCheckin: () => $('btnRunAllCheckin')?.click(),
+    refreshNotes: () => $('btnRefreshNotes')?.click(),
     startFocus25: () => runAction('start-pomodoro', { minutes: 25 }, '已开启 25 分钟专注'),
+    toggleBuddy: () => {
+      const next = !snap?.current?.buddyEnabled;
+      update({ buddyEnabled: next }, next ? '已召唤桌面副宠搭档' : '已遣散桌面副宠搭档');
+    },
+    toggleGhost: () => {
+      const next = !snap?.current?.lockedClickThrough;
+      update({ lockedClickThrough: next }, next ? '已开启桌宠鼠标全穿透' : '已恢复桌宠互动模式');
+    },
     exportBackup: () => $('btnExportBackup')?.click(),
     showToast,
   };
@@ -1374,12 +2020,10 @@
     else if ($('tab-community').classList.contains('active')) startTideCanvasLoop();
   });
   window.addEventListener('resize', () => {
+    syncShellChrome(activeRoute);
     moveRosterUnderline(true);
     for (const id of ['fpsSeg', 'ttsSeg', 'grooveSeg', 'uiThemeSeg', 'uiToneSeg', 'uiAccentSeg', 'uiMotionSeg', 'uiOpeningSeg', 'uiPlanetSeg']) {
       moveSegIndicator($(id), true);
     }
   });
-  setInterval(() => {
-    if ($('tab-community').classList.contains('active')) renderDailyNotes(false);
-  }, 30000);
 })();

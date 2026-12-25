@@ -37,6 +37,7 @@ const { createChat } = require('./chat.cjs');
 const { createCursorRouter } = require('./cursor.cjs');
 const { createRecovery } = require('./recovery.cjs');
 const { ALLOWED_SFX_CUES, resolveAllowedSfxPath, customSoundPath, readTouchSound, saveTouchSound } = require('./sfx.cjs');
+const { createRetentionCore } = require('./retention.js');
 
 let sessionKey = '';
 let chatRevision = 0;
@@ -197,29 +198,143 @@ function isPortableModeActive() {
   return resolveStorageRoot() === getExeSiblingDataDir();
 }
 
+const RETENTION_FILENAME = 'omni-retention.json';
+const CHAT_HISTORY_FILENAME = 'omni-chat-history.json';
+
+function retentionFilePath(root = resolveStorageRoot()) {
+  return path.join(root, RETENTION_FILENAME);
+}
+
+function readRetentionDisk(root = resolveStorageRoot()) {
+  const fp = retentionFilePath(root);
+  if (!fs.existsSync(fp)) return null;
+  try {
+    const parsed = JSON.parse(fs.readFileSync(fp, 'utf8'));
+    return parsed && typeof parsed === 'object' ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeRetentionDisk(payload, root = resolveStorageRoot()) {
+  if (!payload || typeof payload !== 'object') return false;
+  try {
+    fs.mkdirSync(root, { recursive: true });
+    const fp = retentionFilePath(root);
+    const tmp = `${fp}.${process.pid}.${Date.now()}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(payload, null, 2), 'utf8');
+    fs.renameSync(tmp, fp);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function creditDesktopRetentionEvent(kind, extra = {}) {
+  try {
+    let latestState = null;
+    const core = createRetentionCore({
+      storage: {
+        getItem() {
+          const d = readRetentionDisk();
+          return d ? JSON.stringify(d) : null;
+        },
+        setItem(_k, raw) {
+          latestState = JSON.parse(raw);
+          writeRetentionDisk(latestState);
+        },
+      },
+    });
+    if (kind === 'interact') {
+      core.recordInteraction(extra.charId || state?.character || '');
+    } else if (kind === 'focus' && Number(extra.minutes) > 0) {
+      core.recordFocusComplete(Math.round(Number(extra.minutes)), state?.character || '');
+    }
+    const synced = latestState || core.getState();
+    writeRetentionDisk(synced);
+    if (settingsWin && !settingsWin.isDestroyed()) {
+      settingsWin.webContents.send('retention:changed', synced);
+    }
+    pushStateToRenderer();
+    pushBuddyState();
+  } catch {}
+}
+
+let cachedChatHistories = null;
+function loadCharChatHistory(charId) {
+  if (!charId) return [];
+  if (!cachedChatHistories) {
+    const fp = path.join(resolveStorageRoot(), CHAT_HISTORY_FILENAME);
+    try {
+      cachedChatHistories = fs.existsSync(fp) ? JSON.parse(fs.readFileSync(fp, 'utf8')) : {};
+    } catch {
+      cachedChatHistories = {};
+    }
+  }
+  return Array.isArray(cachedChatHistories?.[charId]) ? cachedChatHistories[charId] : [];
+}
+
+function saveCharChatHistory(charId, hist) {
+  if (!charId) return;
+  loadCharChatHistory(charId);
+  cachedChatHistories[charId] = Array.isArray(hist) ? hist.slice(-20) : [];
+  try {
+    const root = resolveStorageRoot();
+    fs.mkdirSync(root, { recursive: true });
+    fs.writeFileSync(path.join(root, CHAT_HISTORY_FILENAME), JSON.stringify(cachedChatHistories, null, 2), 'utf8');
+  } catch {}
+}
+
 function enablePortableModeAndMigrate() {
   if (isPortableModeActive()) return;
   settings.flush();
+  const oldRoot = resolveStorageRoot();
   const oldSettings = settingsPath();
-  const oldGarden = gardenPath(resolveStorageRoot());
-  const oldSound = customSoundPath(resolveStorageRoot());
+  const oldGarden = gardenPath(oldRoot);
+  const oldSound = customSoundPath(oldRoot);
   const oldPacks = customPacksDir();
+  const oldCommState = path.join(oldRoot, 'community-state.json');
+  const oldCommVault = path.join(oldRoot, 'community-vault');
+  const oldRetention = retentionFilePath(oldRoot);
+  const oldChatHist = path.join(oldRoot, CHAT_HISTORY_FILENAME);
   const targetRoot = getExeSiblingDataDir();
   const targetPacks = path.join(targetRoot, 'custom-packs');
   fs.mkdirSync(targetPacks, { recursive: true });
-  if (fs.existsSync(oldGarden+'.before')) fs.copyFileSync(oldGarden+'.before',gardenPath(targetRoot)+'.before');
+  if (fs.existsSync(oldGarden + '.before')) fs.copyFileSync(oldGarden + '.before', gardenPath(targetRoot) + '.before');
   if (fs.existsSync(oldGarden)) fs.copyFileSync(oldGarden, gardenPath(targetRoot));
   if (fs.existsSync(oldSound)) fs.copyFileSync(oldSound, customSoundPath(targetRoot));
   if (fs.existsSync(oldSettings)) {
     fs.copyFileSync(oldSettings, path.join(targetRoot, SETTINGS_FILENAME));
+  }
+  if (fs.existsSync(oldCommState)) {
+    fs.copyFileSync(oldCommState, path.join(targetRoot, 'community-state.json'));
+  }
+  if (fs.existsSync(oldRetention)) {
+    fs.copyFileSync(oldRetention, retentionFilePath(targetRoot));
+  }
+  if (fs.existsSync(oldChatHist)) {
+    fs.copyFileSync(oldChatHist, path.join(targetRoot, CHAT_HISTORY_FILENAME));
+  }
+  if (fs.existsSync(oldCommVault)) {
+    const targetVault = path.join(targetRoot, 'community-vault');
+    fs.mkdirSync(targetVault, { recursive: true });
+    for (const f of fs.readdirSync(oldCommVault)) {
+      if (f.endsWith('.enc') || f.endsWith('.json')) {
+        fs.copyFileSync(path.join(oldCommVault, f), path.join(targetVault, f));
+      }
+    }
   }
   if (fs.existsSync(oldPacks)) {
     for (const f of fs.readdirSync(oldPacks)) {
       if (f.endsWith('.json')) fs.copyFileSync(path.join(oldPacks, f), path.join(targetPacks, f));
     }
   }
+  // Re-bind community singleton to the migrated portable directory immediately
+  community = null;
+  initCommunity();
   scanCustomCharacters();
-  win?.webContents.send('pet:toast', '已切换为绿色便携模式，数据已迁移至程序同级 ./data 目录！');
+  sendSettingsSnapshot();
+  win?.webContents.send('pet:toast', '已切换为绿色便携模式，账号凭证与陪伴存档均已迁移至 ./data 目录！');
 }
 
 function customMetadata(file, raw) {
@@ -271,14 +386,17 @@ const GAME_LABELS_ZH = {
   wuwa: '鸣潮',
   genshin: '原神',
   hsr: '星穹铁道',
+  zzz: '绝区零',
   arknights: '明日方舟',
   endfield: '终末地',
   nte: '异环',
 };
 const ALERT_COOLDOWN_MS = 30 * 60 * 1000;
+const BG_NOTES_REFRESH_MS = 30 * 60 * 1000;
 let lastCelebratedLocalDate = '';
 let lastVerifyAlertAt = 0;
-let autoRunCommunityTriggered = false;
+let lastAutoRunLocalDate = '';
+let lastBgNoteRefreshAt = 0;
 let startupCommunityNoticeShown = false;
 const staminaAlertAt = new Map();
 
@@ -287,18 +405,35 @@ function localDateKey(ms = Date.now()) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
+function notifyDesktopOrTray(title, text, actionMeta = null) {
+  const isSuppressedOnDesktop = !win || win.isDestroyed() || petHidden || Boolean(state?.dock);
+  if (isSuppressedOnDesktop) {
+    try {
+      tray?.displayBalloon({ title, content: text });
+    } catch {}
+    return;
+  }
+  if (actionMeta) {
+    win.webContents.send('pet:action-toast', { text, ...actionMeta });
+  } else {
+    win.webContents.send('pet:toast', text);
+  }
+}
+
 function handleCommunityNotification(notification) {
-  if (!notification || !win || win.isDestroyed()) return;
+  if (!notification) return;
   const now = Date.now();
   const today = localDateKey(now);
 
   if (notification.shouldCelebrate === true && lastCelebratedLocalDate !== today) {
     lastCelebratedLocalDate = today;
-    win.webContents.send('pet:play', 'cheer');
-    if (buddyWin && !buddyWin.isDestroyed()) {
-      buddyWin.webContents.send('pet:play', 'starry');
+    if (win && !win.isDestroyed() && !petHidden) {
+      win.webContents.send('pet:play', 'cheer');
+      if (buddyWin && !buddyWin.isDestroyed()) {
+        buddyWin.webContents.send('pet:play', 'starry');
+      }
+      win.webContents.send('pet:toast', '全部社区签到和日常任务都完成啦~ ♪');
     }
-    win.webContents.send('pet:toast', '全部社区签到和日常任务都完成啦~ ♪');
   }
 
   for (const note of Array.isArray(notification.nearCapGames) ? notification.nearCapGames : []) {
@@ -307,20 +442,59 @@ function handleCommunityNotification(notification) {
       staminaAlertAt.set(key, now);
       const gameName = GAME_LABELS_ZH[note.gameId] || note.gameId;
       const staminaLabel = note.stamina?.label || '体力';
-      win.webContents.send('pet:play', 'curious');
-      win.webContents.send(
-        'pet:toast',
-        `体力提醒：${gameName} ${staminaLabel} 已达 ${note.projectedCurrent}/${note.stamina.max}，记得及时清理哦~`,
-      );
+      const msg = `体力提醒：${gameName} ${staminaLabel} 已达 ${note.projectedCurrent}/${note.stamina.max}，记得及时清理哦~`;
+      if (win && !win.isDestroyed() && !petHidden && !state?.dock) {
+        win.webContents.send('pet:play', 'curious');
+      }
+      notifyDesktopOrTray('黑海岸终端 · 体力满溢提醒', msg, {
+        actionLabel: '查看便笺 ↗',
+        tab: 'community',
+      });
     }
   }
 
   if (notification.needsHumanVerifyCount > 0 && now - lastVerifyAlertAt >= ALERT_COOLDOWN_MS) {
     lastVerifyAlertAt = now;
-    win.webContents.send(
-      'pet:toast',
-      `有 ${notification.needsHumanVerifyCount} 个社区账号需要人工安全验证，请打开控制中心完成验证哦~`,
-    );
+    const msg = `有 ${notification.needsHumanVerifyCount} 个社区账号需要人工安全验证，请打开控制中心完成验证哦~`;
+    notifyDesktopOrTray('黑海岸终端 · 需人工验证', msg, {
+      actionLabel: '去完成验证 ↗',
+      tab: 'community',
+    });
+  }
+}
+
+function maybeRunScheduledCommunity({ isStartup = false } = {}) {
+  if (!community || !state || pauses.size) return;
+  const now = Date.now();
+  const today = localDateKey(now);
+  const snap = community.snapshot();
+  if (state.autoRunCommunityOnStart && snap.accounts.length > 0 && lastAutoRunLocalDate !== today) {
+    lastAutoRunLocalDate = today;
+    lastBgNoteRefreshAt = now;
+    community.handle('runAll').catch(() => {});
+    return;
+  }
+  if (
+    !isStartup &&
+    now - lastBgNoteRefreshAt >= BG_NOTES_REFRESH_MS &&
+    snap.accounts.some((a) => a.hasCredential && a.enableDailyNote !== false)
+  ) {
+    lastBgNoteRefreshAt = now;
+    community.handle('refreshDailyNotes').catch(() => {});
+    return;
+  }
+  if (isStartup && !startupCommunityNoticeShown) {
+    startupCommunityNoticeShown = true;
+    const notify = snap.notification;
+    if (notify?.nearCapGames?.length > 0 || notify?.needsHumanVerifyCount > 0) {
+      handleCommunityNotification(notify);
+    } else if (notify?.uncheckedCount > 0) {
+      notifyDesktopOrTray(
+        '黑海岸终端 · 待签到提醒',
+        `今日还有 ${notify.uncheckedCount} 个社区账号待签到，点击即可前往一键完成~`,
+        { actionLabel: '一键签到 ↗', tab: 'community' },
+      );
+    }
   }
 }
 
@@ -340,8 +514,10 @@ function initCommunity() {
 }
 
 let focusPaused = false;
+let lastPomodoroTotalMinutes = 25;
 function mirrorClock(view,force=false) {
   const end=view.timer?.end||0, paused=!!view.timer?.left;
+  if (Number(view.timer?.minutes) > 0) lastPomodoroTotalMinutes = Math.round(Number(view.timer.minutes));
   if (!force && end===pomodoroEndsAt && paused===focusPaused && !view.completed) return;
   clearInterval(pomodoroTickTimer);
   pomodoroEndsAt=end;
@@ -353,12 +529,15 @@ function mirrorClock(view,force=false) {
   pushHudToRenderer();
   sendSettingsSnapshot();
   if(view.completed) {
+    const doneMins = Math.max(1, Number(view.completedMinutes || view.minutes || lastPomodoroTotalMinutes || 25));
+    creditDesktopRetentionEvent('focus', { minutes: doneMins });
     win?.webContents.send('pet:play','cheer');
-    win?.webContents.send('pet:toast','专注完成，伸个懒腰吧。');
+    win?.webContents.send('pet:toast','专注完成，伸个懒腰吧 ✦');
   }
 }
 function startPomodoro(minutes) {
   try{
+    if (Number(minutes) > 0) lastPomodoroTotalMinutes = Math.round(Number(minutes));
     const result=book(state.character,minutes?'start':'stop',{minutes});
     mirrorClock(result);
     notifyBook('clock');
@@ -385,13 +564,19 @@ function restorePomodoro() {
 function pushHudToRenderer() {
   if (!win || win.isDestroyed() || !state) return;
   const pomo = describePomodoro(pomodoroEndsAt);
-  const pomoText = pomo.active ? '专注 '+pomo.text : focusPaused ? '专注暂停' : '';
+  const pomoText = pomo.active ? '专注 ' + pomo.text : focusPaused ? '专注暂停' : '';
   let noteText = '';
   if (state.showHudPill && community) {
-    const notes = community.snapshot().notes;
+    const notes = [...(community.snapshot().notes || [])];
     if (notes.length > 0) {
-      const first = notes[0];
-      noteText = `⚡ ${first.stamina.label} ${first.projectedCurrent}/${first.stamina.max}`;
+      notes.sort((a, b) => {
+        const ra = (Number(a.projectedCurrent) || 0) / Math.max(1, Number(a.stamina?.max) || 1);
+        const rb = (Number(b.projectedCurrent) || 0) / Math.max(1, Number(b.stamina?.max) || 1);
+        return rb - ra;
+      });
+      const top = notes[0];
+      const gName = GAME_LABELS_ZH[top.gameId] || top.gameId;
+      noteText = `⚡ ${gName} ${top.projectedCurrent}/${top.stamina.max}`;
     }
   }
   win.webContents.send('pet:hud', { wpText: noteText, pomoText });
@@ -438,7 +623,7 @@ function dispatchBridgeCommand(cmd, target = win) {
   }
   if (clip) target.webContents.send('pet:play', clip);
   const sayText = typeof cmd.say === 'string' && cmd.say.trim() ? cmd.say : typeof cmd.text === 'string' ? cmd.text : '';
-  if (sayText.trim()) target.webContents.send('pet:toast', sayText.trim().slice(0, 120));
+  if (sayText.trim()) target.webContents.send('pet:say', sayText.trim().slice(0, 120));
   if (typeof cmd.poke === 'number' && cmd.poke > 0) {
     target.webContents.send('pet:bridge-cmd', { type: 'poke', strength: Math.min(0.3, cmd.poke) });
   }
@@ -609,7 +794,9 @@ function setGameRunning(running) {
   if (!state?.autoGhostInGame || !win || win.isDestroyed()) return;
   gameGhostOverride = running ? true : null;
   syncGhostMode();
-  win.webContents.send('pet:toast', running ? '检测到游戏运行，已进入幽灵穿透模式~' : '游戏已退出，欢迎回来~');
+  if (!running) {
+    win.webContents.send('pet:toast', '全屏/游戏已退出，欢迎回来~');
+  }
   pushStateToRenderer();
   rebuildTrayMenu();
 }
@@ -622,12 +809,15 @@ function startGameWatch() {
 function startCompanionLoop() {
   clearInterval(companionTimer);
   companionTimer = setInterval(() => {
-    if (!win || win.isDestroyed() || !state || petHidden) return;
-    if (state.showHudPill) pushHudToRenderer();
+    if (!state || pauses.size) return;
+    maybeRunScheduledCommunity({ isStartup: false });
     if (community) handleCommunityNotification(community.snapshot().notification);
+    if (!win || win.isDestroyed() || petHidden) return;
+    if (state.showHudPill) pushHudToRenderer();
     if (!pomodoroEndsAt && state.ambientIdle && Date.now() - lastActivityAt > 105000 && !dragOffset) {
       lastActivityAt = Date.now();
-      const idleClips = ['curious', 'blink2'];
+      const hr = new Date().getHours();
+      const idleClips = hr >= 23 || hr < 6 ? ['doze', 'blink2'] : ['curious', 'blink2', 'happy'];
       win.webContents.send('pet:play', idleClips[Math.floor(Math.random() * idleClips.length)]);
     }
   }, 45000);
@@ -676,9 +866,20 @@ const packVersions = new Map();
 function rendererState(isBuddy = false) {
   const { character, size } = isBuddy ? state.buddy : state;
   const meta = allCharacters().find((c) => c.id === character);
+  const ret = readRetentionDisk();
+  const notesSummary = community
+    ? (community.snapshot().notes || []).map((n) => ({
+        gameName: GAME_LABELS_ZH[n.gameId] || n.gameId,
+        label: n.stamina?.label || '体力',
+        cur: n.projectedCurrent,
+        max: n.stamina?.max || 0,
+        isFull: Boolean(n.isFull),
+      }))
+    : [];
   return {
     character,
     characterName: meta ? meta.name : character,
+    gameId: meta?.gameId || 'wuwa',
     size,
     isBuddy,
     peek: currentDock(isBuddy ? state.buddy : state)?.peek || null,
@@ -691,6 +892,10 @@ function rendererState(isBuddy = false) {
     maxFps: state.maxFps,
     suspended: pauses.size > 0,
     lockedClickThrough: isGhost(),
+    autoGameGhost: Boolean(gameGhostOverride),
+    hasCrown: Boolean(ret?.crowns?.[character] || ret?.arcadeCrowns?.[character]),
+    activeHalo: ret?.activeHalo || 'origin',
+    notesSummary,
   };
 }
 
@@ -819,7 +1024,7 @@ function startWindowPerchLoop() {
     const fg = u32.GetForegroundWindow();
     if (!fg) return;
     const fgAddr = Number(fg);
-    const ownHwnds = [hwndOf(win), hwndOf(buddyWin), hwndOf(workshopWin)];
+    const ownHwnds = [hwndOf(win), hwndOf(buddyWin), hwndOf(workshopWin), hwndOf(settingsWin)];
     const rectOut = { left: 0, top: 0, right: 0, bottom: 0 };
     try {
       if (ownHwnds.includes(fgAddr) || u32.IsZoomed(fg) || u32.IsIconic(fg)) return;
@@ -938,7 +1143,7 @@ function setCharacter(id, showGreet = true) {
   saveSettings();
   pushStateToRenderer();
   if (showGreet && win && !win.isDestroyed()) {
-    win.webContents.send('pet:toast', found.greet);
+    win.webContents.send('pet:say', found.greet);
   }
   rebuildTrayMenu();
   sendSettingsSnapshot();
@@ -1041,16 +1246,45 @@ function sendPetState(target, shift) {
   target.webContents.send('pet:state', snapshot);
 }
 
+function buildCompanionContextSummary(charId) {
+  const parts = [];
+  const now = new Date();
+  parts.push(`当前时间：${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`);
+  try {
+    const v = book(charId, 'read');
+    if (v?.prefs?.nick) parts.push(`用户称呼：「${v.prefs.nick}」`);
+    if (v?.p?.days) parts.push(`已同行 ${v.p.days} 天（默契 Lv.${v.level || 1}，累计专注 ${v.p.minutes || 0} 分钟）`);
+    const lastMood = v?.p?.entries?.find((e) => e.kind === 'mood');
+    if (lastMood) {
+      const moodName = ['开心', '平静', '疲惫', '低落', '期待'][lastMood.mood] || '平静';
+      parts.push(`最近记录心情：${moodName}${lastMood.text ? `（“${String(lastMood.text).slice(0, 28)}”）` : ''}`);
+    }
+    if (v?.ready > 0) parts.push(`岛上菜圃有 ${v.ready} 块成熟作物待收获`);
+  } catch {}
+  if (community) {
+    const notes = community.snapshot().notes || [];
+    if (notes.length > 0) {
+      const stTxt = notes
+        .slice(0, 4)
+        .map((n) => `${GAME_LABELS_ZH[n.gameId] || n.gameId}${n.stamina?.label || '体力'} ${n.projectedCurrent}/${n.stamina?.max}`)
+        .join('，');
+      parts.push(`实时游戏体力：${stTxt}`);
+    }
+  }
+  return parts.length ? `\n[实时桌面陪伴状态参考（自然融入对话，不必机械背诵）：${parts.join('；')}]` : '';
+}
+
 function askPetLLM(target, userMessage) {
   if (!target || !chats.has(target)) return { ok: false, cancelled: true };
   const snapshot = rendererState(target === buddyWin);
   const id = snapshot.character;
   const meta = allCharacters().find((c) => c.id === id);
   const persona = state.customPersonas[id]?.systemPrompt || defaultPersonaFor(meta);
+  const liveCtx = buildCompanionContextSummary(id);
   return bindChat(target, snapshot).ask(
     userMessage,
     { ...state.llmConfig, apiKey: sessionKey },
-    [persona, CHIBI_FORMAT_INSTRUCTION].join('\n'),
+    [persona + liveCtx, CHIBI_FORMAT_INSTRUCTION].join('\n'),
   );
 }
 
@@ -1089,6 +1323,7 @@ async function promptExportSanitizedBackup() {
     version: appVersion(),
     exportedAt: new Date().toISOString(),
     settings: state,
+    retention: readRetentionDisk(),
     customCharacters: customCharacters.map((c) => ({ id: c.id, name: c.name, file: c.file })),
     community: community ? community.exportState() : state.communityState,
   });
@@ -1275,7 +1510,11 @@ function buildSettingsSnapshot() {
       buddyCharacter: state.buddy?.character || DEFAULT_BUDDY_ID,
       autostart: getAutostartEnabled(),
       petHidden,
-      pomodoro: describePomodoro(pomodoroEndsAt),
+      pomodoro: {
+        ...describePomodoro(pomodoroEndsAt),
+        paused: focusPaused,
+        totalMinutes: lastPomodoroTotalMinutes,
+      },
     },
     capabilities: {
       perch: getUser32Bindings() !== null,
@@ -1517,7 +1756,7 @@ async function handleSettingsAction(action, payload) {
       if (petHidden) setPetVisible(true, false);
       restorePet(win);
       win.webContents.send('pet:play', 'greet');
-      win.webContents.send('pet:toast', allCharacters().find(c => c.id === state.character)?.greet);
+      win.webContents.send('pet:say', allCharacters().find(c => c.id === state.character)?.greet);
       return { ok: true };
     }
     case 'reload-pet':
@@ -1684,7 +1923,6 @@ function buildMenuTemplate() {
     { label: '陪伴主页…', click: () => openSettingsWindow('home') },
     { label: '潮汐群岛…', click: () => openSettingsWindow('map') },
     { label: '便笺签到…', click: () => openSettingsWindow('community') },
-    { label: '打开控制中心…', click: () => openSettingsWindow('home') },
     { label: '播放 / 暂停配乐', click: () => musicCommand('toggle') },
     { type: 'separator' },
     {
@@ -1743,6 +1981,13 @@ function buildMenuTemplate() {
       label: petHidden ? '显示桌宠 (Ctrl+Shift+H)' : '隐藏桌宠 (Ctrl+Shift+H)',
       click: () => togglePetHidden(),
     },
+    {
+      label: '重新加载桌宠画面',
+      click: () => {
+        if (win && !win.isDestroyed()) win.webContents.reload();
+        if (buddyWin && !buddyWin.isDestroyed()) buddyWin.webContents.reload();
+      },
+    },
     ...(process.platform === 'win32' || process.platform === 'darwin'
       ? [{
           label: '开机自动启动',
@@ -1781,6 +2026,8 @@ function attachSession(target) {
     dispatch: (cmd) => {
       if (!target.isDestroyed() && !contents.isDestroyed() && !contents.isCrashed()) dispatchBridgeCommand(cmd, target);
     },
+    loadHistory: loadCharChatHistory,
+    saveHistory: saveCharChatHistory,
   });
   chats.set(target, chat);
   const reset = () => {
@@ -1921,24 +2168,7 @@ function createWindow() {
     if (state.grooveBpm > 0) dispatchBridgeCommand({ groove: state.grooveBpm });
     if (!state.dock) win.webContents.send('pet:play', 'greet');
     restorePomodoro();
-    if (community && !autoRunCommunityTriggered) {
-      const snap = community.snapshot();
-      if (state.autoRunCommunityOnStart && snap.accounts.length > 0) {
-        autoRunCommunityTriggered = true;
-        community.handle('runAll').catch(() => {});
-      } else if (!startupCommunityNoticeShown) {
-        startupCommunityNoticeShown = true;
-        const notify = snap.notification;
-        if (notify?.nearCapGames?.length > 0 || notify?.needsHumanVerifyCount > 0) {
-          handleCommunityNotification(notify);
-        } else if (notify?.uncheckedCount > 0) {
-          win.webContents.send(
-            'pet:toast',
-            `今日还有 ${notify.uncheckedCount} 个社区账号待签到，打开控制中心即可一键完成哦~`,
-          );
-        }
-      }
-    }
+    maybeRunScheduledCommunity({ isStartup: true });
   });
 }
 
@@ -1963,6 +2193,7 @@ function setPowerPause(reason, paused) {
     startGameWatch();
     startWindowPerchLoop();
     startCompanionLoop();
+    maybeRunScheduledCommunity({ isStartup: false });
     if (pomodoroEndsAt) {
       tickPomodoro();
       if (pomodoroEndsAt) pomodoroTickTimer = setInterval(tickPomodoro, 1000);
@@ -2045,6 +2276,39 @@ ipcMain.on('music:state', (ev, state) => {
   }
 });
 
+let lastAmbientState = { waves: false, rain: false, chime: false, volume: 0.55 };
+function ambientCommand(op, value) {
+  if (win && !win.isDestroyed()) {
+    win.webContents.send('ambient:command', op, value);
+  }
+}
+ipcMain.on('ambient:command', (ev, op, value) => {
+  if (ev.sender === settingsWin?.webContents || ev.sender === win?.webContents || ev.sender === buddyWin?.webContents) {
+    ambientCommand(op, value);
+  }
+});
+ipcMain.on('ambient:state', (ev, ambState) => {
+  if (ev.sender === win?.webContents && ambState && typeof ambState === 'object') {
+    lastAmbientState = ambState;
+    if (settingsWin && !settingsWin.isDestroyed()) {
+      settingsWin.webContents.send('ambient:state', ambState);
+    }
+  }
+});
+ipcMain.handle('retention:get', (ev) => {
+  if (ev.sender !== settingsWin?.webContents && ev.sender !== win?.webContents && ev.sender !== buddyWin?.webContents) return null;
+  return { retention: readRetentionDisk(), ambient: lastAmbientState };
+});
+ipcMain.handle('retention:save', (ev, payload) => {
+  if (ev.sender !== settingsWin?.webContents) return false;
+  const ok = writeRetentionDisk(payload);
+  if (ok) {
+    pushStateToRenderer();
+    pushBuddyState();
+  }
+  return ok;
+});
+
 ipcMain.handle('settings:touch-audio', (ev, bytes) => {
   if (ev.sender !== settingsWin?.webContents) return false;
   saveTouchSound(resolveStorageRoot(), bytes);
@@ -2098,15 +2362,25 @@ ipcMain.handle('settings:model', async (ev, id) => {
 });
 
 // The main process chooses the recipient and re-reads stock at the moment of the click.
+const CROP_REACTION_LINES = [
+  ['清脆爽口的樱桃萝卜！咔嚓~ 精神百倍！', '樱桃萝卜甜甜的，谢谢投喂~ ✦'],
+  ['暖洋洋的金穗麦香~ 感觉充满力量了！', '是金穗麦的味道！今天也要元气满满~'],
+  ['哇，是软糯香甜的蜜糖南瓜！最喜欢这个了~ ♪', '蜜糖南瓜甜到心里啦，好幸福~ ✦'],
+];
+
 function feedPet(target, crop) {
   if (!target || target.isDestroyed() || target.webContents.isDestroyed() || pauses.size) {
     return { error: '请先唤醒桌宠' };
   }
-  const result = book(petFor(target).character,'garden',{op:'feed',crop});
+  const charId = petFor(target).character;
+  const result = book(charId, 'garden', { op: 'feed', crop });
   if (result.fed) {
     notifyBook('garden');
+    creditDesktopRetentionEvent('interact', { charId });
     target.webContents.send('pet:play', 'snack', crop);
-    target.webContents.send('pet:toast', result.crops[crop].name + '，好吃！');
+    const pool = CROP_REACTION_LINES[crop] || [result.crops[crop].name + '，好吃！'];
+    const line = pool[Math.floor(Math.random() * pool.length)];
+    target.webContents.send('pet:say', line);
   }
   return result;
 }
@@ -2145,6 +2419,9 @@ ipcMain.handle('pet:journal', async (ev,op,a={},expected) => {
     const v=book(owner,op,a);
     if(!v.id)throw Error('无法读取同行手记');
     mirrorClock(v);
+    if (op === 'touch') {
+      creditDesktopRetentionEvent('interact', { charId: owner });
+    }
     if((op!=='read' && op!=='visit')||v.completed)notifyBook(op);
     if(op==='import'||op==='undo')settingsWin?.webContents.send('settings:garden-changed');
     return v;
@@ -2231,6 +2508,7 @@ ipcMain.handle('community:refresh-daily-notes', (ev, accountId) =>
   invokeCommunityIpc(ev, 'refreshDailyNotes', { accountId }),
 );
 ipcMain.handle('community:save-manual-note', (ev, payload) => invokeCommunityIpc(ev, 'saveManualNote', payload));
+ipcMain.handle('community:remove-daily-note', (ev, payload) => invokeCommunityIpc(ev, 'removeDailyNote', payload));
 ipcMain.handle('community:get-pet-notification-state', (ev) => invokeCommunityIpc(ev, 'getPetNotificationState'));
 ipcMain.handle('settings:test-llm', async (ev, config) => {
   if (ev.sender !== settingsWin?.webContents) return { ok: false };
@@ -2245,20 +2523,22 @@ ipcMain.on('pet:dial-action', (ev, action) => {
   if (!target || !chats.has(target) || isGhost() || pauses.size || dragTarget) return;
   if (action === 'chat') openChat(target);
   if (action === 'dock' && state.edgeSnap) snapNearest(target);
+  if (action === 'pomo25') startPomodoro(pomodoroEndsAt > Date.now() ? 0 : 25);
+  if (action === 'ambient-waves') ambientCommand('toggle', 'waves');
 });
 
 ipcMain.on('pet:context-menu', (ev, native) => {
   const target = BrowserWindow.fromWebContents(ev.sender);
   if (!target || !chats.has(target) || isGhost() || pauses.size || dragTarget) return;
-  // Keep the OS menu at the edges, where a full circle could be outside the work area.
   const b = target.getBounds();
   const a = screen.getDisplayMatching(b).workArea;
   let basket = null;
   try { basket = readBasket(resolveStorageRoot()); } catch { /* A damaged save must not block the menu. */ }
-  if (!native && !petFor(target).dock && b.x >= a.x && b.y >= a.y &&
-      b.x + b.width <= a.x + a.width && b.y + b.height <= a.y + a.height) {
+  if (!native && !petFor(target).dock) {
+    const shiftX = Math.max(-120, Math.min(120, (b.x < a.x ? a.x - b.x : 0) + (b.x + b.width > a.x + a.width ? (a.x + a.width) - (b.x + b.width) : 0)));
+    const shiftY = Math.max(-120, Math.min(120, (b.y < a.y ? a.y - b.y : 0) + (b.y + b.height > a.y + a.height ? (a.y + a.height) - (b.y + b.height) : 0)));
     target.focus();
-    target.webContents.send('pet:show-dial', state.edgeSnap, basket);
+    target.webContents.send('pet:show-dial', state.edgeSnap, basket, { dx: Math.round(shiftX), dy: Math.round(shiftY) });
     return;
   }
   rebuildTrayMenu();
@@ -2322,6 +2602,7 @@ function finishDrag(action = 'cancel') {
       }
     }
     saveSettings();
+    target.webContents.send('pet:play', 'land');
     checkBuddyProximity(false);
   }
 }

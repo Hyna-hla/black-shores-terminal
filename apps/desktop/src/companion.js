@@ -36,19 +36,21 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     anime: 'CROSSOVER',
     custom: 'CUSTOM PACK',
   };
-  const { islandFor } = window.OmniAtlas;
 
-  let snapshot, active, displayed, chosen, listKey, lineTimer, turn = 0, dir = 1;
-  let press, clickTimer, holdTimer, lineCounter = 1;
+  let snapshot, active, displayed, chosen, pendingId = '', listKey, lineTimer, loadingTimer = 0, turn = 0, dir = 1;
+  let press, holdTimer, lineCounter = 1;
   let standbyTimer = 0;
   let sheetWireDispose = null, sheetFocus, closing, lastSelected;
 
   const atlasUp = () => document.documentElement.classList.contains('atlas-visible');
+  const arcadeUp = () => document.documentElement.classList.contains('v38-arcade-open');
   const isHome = () =>
     !document.documentElement.classList.contains('journal-open') &&
+    !arcadeUp() &&
     homeTab.classList.contains('active') &&
     !atlasUp() &&
     !document.documentElement.hasAttribute('data-window-hidden') && !document.hidden;
+  const isStageLive = () => isHome();
 
   const status = $('shoreLine');
   pet.maxFps = 30;
@@ -56,14 +58,50 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
 
   window.OmniMotion?.wheelScroll?.(strip, true);
 
-  function centerCast() {
-    if (!active) return;
-    const btn = strip.querySelector('button[aria-pressed="true"]');
+  const castDatum = $('v38CastDatum');
+
+  function nameSizeFor(name = '') {
+    const len = [...String(name)].length;
+    const narrow = window.innerWidth <= 960;
+    if (len >= 10) return narrow ? 28 : 32;
+    if (len >= 7) return narrow ? 34 : 40;
+    if (len >= 5) return narrow ? 40 : 50;
+    return narrow ? 46 : 62;
+  }
+
+  function syncCastDatum(instant = false) {
+    if (!castDatum || !strip) return;
+    const targetId = pendingId || active?.id;
+    const btn = targetId
+      ? strip.querySelector(`button[data-id="${CSS.escape(targetId)}"]`)
+      : strip.querySelector('button[aria-pressed="true"]');
+    if (!btn || !btn.offsetWidth) {
+      castDatum.style.opacity = '0';
+      return;
+    }
+    const x = btn.offsetLeft - strip.scrollLeft + btn.offsetWidth * 0.5 - 3;
+    const visible = x >= -2 && x <= strip.clientWidth - 4;
+    if (instant || isReduced()) castDatum.style.transition = 'none';
+    castDatum.style.transform = `translate3d(${x.toFixed(1)}px, 0, 0)`;
+    castDatum.style.opacity = visible ? '1' : '0';
+    if (instant || isReduced()) {
+      void castDatum.offsetWidth;
+      castDatum.style.transition = '';
+    }
+  }
+
+  strip.addEventListener('scroll', () => syncCastDatum(true), { passive: true });
+
+  function centerCast(targetId) {
+    const focusId = targetId || pendingId || active?.id;
+    if (!focusId) return;
+    const btn = strip.querySelector(`button[data-id="${CSS.escape(focusId)}"]`) || strip.querySelector('button[aria-pressed="true"]');
     if (!btn) return;
     strip.scrollTo({
       left: btn.offsetLeft + (btn.offsetWidth - strip.clientWidth) / 2,
       behavior: isReduced() ? 'instant' : 'smooth',
     });
+    requestAnimationFrame(() => syncCastDatum(false));
   }
 
   function renderBondRows() {
@@ -82,9 +120,9 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
       }
     }
     const lvEl = $('bondLv');
-    if (lvEl) lvEl.textContent = 'LV.' + pad(lv);
+    if (lvEl) lvEl.textContent = 'Lv.' + pad(lv);
     const timeEl = $('onlineTime');
-    if (timeEl) timeEl.textContent = mins > 0 ? pad(mins, 4) + ' M' : pad(days, 4) + ' D';
+    if (timeEl) timeEl.textContent = mins > 0 && days <= 1 ? `${mins} 分钟` : `${days} 天`;
   }
 
   function setLine(text) {
@@ -117,6 +155,7 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     else if (kind === 'cuddle') gesture.cuddle();
     else if (kind === 'snack') gesture.snack();
     else gesture.play(kind);
+    window.ShoreRetention?.recordInteraction?.(active.id);
     Promise.resolve(book.touch(kind)).then((res) => {
       if (!res?.reply && fallbackLine) say(fallbackLine);
     }).catch(() => {
@@ -125,18 +164,36 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     api.action('companion', { clip: kind }).catch(() => showToast('桌宠暂时无法回应', true));
   }
 
+  function markPendingSelection(id) {
+    pendingId = id;
+    for (const btn of strip.children) {
+      const isTarget = btn.dataset.id === id;
+      btn.classList.toggle('is-pending', isTarget);
+      if (!isTarget) btn.classList.remove('is-loading');
+    }
+    centerCast(id);
+    syncCastDatum(false);
+  }
+
   function choose(id, direction = 1) {
+    if (!id) return;
     dir = direction;
     chosen = id;
+    // T = 0..80ms: Immediate selection feedback on bottom rail before async IPC & model load
+    markPendingSelection(id);
     update({ character: id }).then((ok) => {
-      if (!ok && chosen === id) chosen = active.id;
+      if (!ok && chosen === id && active) {
+        chosen = active.id;
+        markPendingSelection(active.id);
+      }
     });
   }
 
   function step(delta) {
     const chars = snapshot?.characters || [];
     if (!chars.length) return;
-    const current = chars.findIndex((c) => c.id === (chosen || active.id));
+    const baseId = pendingId || chosen || active?.id || chars[0].id;
+    const current = Math.max(0, chars.findIndex((c) => c.id === baseId));
     choose(chars[(current + delta + chars.length) % chars.length].id, delta);
   }
 
@@ -161,13 +218,13 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     },
   });
 
-  // Move #shore-key into the unified 64px topbar cleanly (no clipping!)
+  // Dock #shore-key into left companion metadata baseline (unclutters top bar!)
   const shoreKey = $('shore-key');
-  const topTools = $('topTools');
-  if (shoreKey && topTools) {
+  const journalSlot = $('homeJournalSlot');
+  if (shoreKey && journalSlot) {
     shoreKey.dataset.r = '';
     shoreKey.dataset.code = 'JOURNAL';
-    topTools.insertBefore(shoreKey, $('landscape'));
+    journalSlot.append(shoreKey);
   }
 
   // Register magnetic primary CTA
@@ -191,11 +248,18 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     const numStr = pad(idx + 1);
     $('shNo').textContent = numStr;
     $('shEn').textContent = (active.nameEn || active.id).toUpperCase();
-    window.Lettering.render($('shName'), active.name, { tier: 'name', size: 38, animate: !isReduced() });
+    window.Lettering.render($('shName'), active.name, { tier: 'name', size: 36, animate: false });
     $('shGreet').textContent = active.greet || '';
     $('shOrigin').textContent = active.gameName || '黑海岸';
-    const island = islandFor(active.id);
-    $('shIsland').textContent = island.name + ' · ' + island.latin;
+    const isl = window.OmniAtlas?.islandFor?.(active.id);
+    const shIslandBtn = $('shIslandBtn');
+    if (shIslandBtn) {
+      shIslandBtn.textContent = (isl?.name || '听潮屿') + ' ↗';
+      shIslandBtn.onclick = () => {
+        closeQuickSheet();
+        openPage('map');
+      };
+    }
     $('shCode').textContent = 'BS-R' + numStr;
     getPortrait(active).then((src) => {
       if (src && active?.id === owner && sheetWrap.classList.contains('open') && !document.hidden) $('shImg').src = src;
@@ -205,41 +269,69 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     sheetWrap.inert = false;
     shell.inert = true;
     $('shClose').focus({preventScroll:true});
-    if (K && !K.isReduced()) {
-      K.A(sheetWrap, [{opacity:0},{opacity:1}], {duration:160,easing:K.E.out});
-      K.A(sheetBox, [{translate:'0 14px',scale:'.97'},{translate:'none',scale:'1'}], {duration:245,easing:K.E.expo});
-      K.A(sheetBox.querySelector('.v37-sheet-paper'),
-        [{translate:'-12px 0',rotate:'-2deg'},{translate:'none',rotate:'0deg'}],
-        {duration:265, delay:35, easing:K.E.out});
-
-      // Wireframe border draw around paper portrait card (reusing 7.1 engine)
-      const cv = $('shWire');
-      if (cv) {
-        sheetWireDispose?.();
-        const W = cv.clientWidth || 236;
-        const H = cv.clientHeight || 360;
-        const dpr = Math.min(1.5, devicePixelRatio || 1);
-        cv.width = Math.round(W * dpr);
-        cv.height = Math.round(H * dpr);
-        const ctx = cv.getContext('2d');
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        const eng = K.createWireframeEngine(W, H);
-        eng.addBox(3, 3, W - 6, H - 6, 1.2, 0.9, 0.15, 0.45);
-        eng.addWire(3, 32, W - 3, 32, 0.7, 0.55, 0.35, 0.3);
-        const cs = getComputedStyle(document.documentElement);
-        const acc = cs.getPropertyValue('--acc').trim() || '#35e3c1';
-        const t0 = performance.now();
-        let alive = true;
-        sheetWireDispose = () => { alive = false; eng.dispose(); cv.width = 1; cv.height = 1; };
+    const wire = $('shWire');
+    if (wire && typeof wire.getContext === 'function') {
+      sheetWireDispose?.();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = wire.parentElement?.getBoundingClientRect() || { width: 220, height: 280 };
+      const w = Math.max(180, Math.round(rect.width || 220));
+      const h = Math.max(220, Math.round(rect.height || 280));
+      wire.width = w * dpr;
+      wire.height = h * dpr;
+      const wctx = wire.getContext('2d');
+      let rafId = 0;
+      const t0 = performance.now();
+      const drawReticle = (prog) => {
+        if (!wctx) return;
+        wctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        wctx.clearRect(0, 0, w, h);
+        const cx = w * 0.5;
+        const cy = h * 0.49;
+        const r = Math.min(w, h) * 0.36;
+        wctx.strokeStyle = 'rgba(15, 25, 38, 0.16)';
+        wctx.lineWidth = 1;
+        // Corner surveying brackets
+        const m = 12, L = 11 * prog;
+        for (const [sx, sy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+          const px = sx > 0 ? m : w - m;
+          const py = sy > 0 ? m : h - m;
+          wctx.beginPath();
+          wctx.moveTo(px + sx * L, py);
+          wctx.lineTo(px, py);
+          wctx.lineTo(px, py + sy * L);
+          wctx.stroke();
+        }
+        // Optical datum ring & crosshair ticks
+        wctx.beginPath();
+        wctx.arc(cx, cy, r, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * prog);
+        wctx.stroke();
+        wctx.strokeStyle = 'rgba(214, 173, 88, 0.34)';
+        wctx.beginPath();
+        for (let k = 0; k < 4; k++) {
+          const a = (k * Math.PI) / 2;
+          wctx.moveTo(cx + Math.cos(a) * (r - 5), cy + Math.sin(a) * (r - 5));
+          wctx.lineTo(cx + Math.cos(a) * (r + 5), cy + Math.sin(a) * (r + 5));
+        }
+        wctx.stroke();
+      };
+      if (isReduced()) {
+        drawReticle(1);
+      } else {
         const tick = (now) => {
-          if (!alive || !sheetWrap.classList.contains('open')) return;
-          const t = (now - t0) / 1000;
-          eng.render(t, ctx, { stroke: acc, tip: acc, bloom: Math.max(0, 0.5 - t * 0.35), lineAlpha: Math.max(0, 1 - Math.max(0, t - 1.1) * 1.4) });
-          if (t < 1.85) requestAnimationFrame(tick);
-          else { eng.dispose(); cv.width = 1; cv.height = 1; }
+          const p = Math.min(1, (now - t0) / 360);
+          drawReticle(1 - Math.pow(1 - p, 3));
+          if (p < 1) rafId = requestAnimationFrame(tick);
         };
-        requestAnimationFrame(tick);
+        rafId = requestAnimationFrame(tick);
       }
+      sheetWireDispose = () => {
+        cancelAnimationFrame(rafId);
+        wctx?.clearRect(0, 0, wire.width, wire.height);
+      };
+    }
+    if (K && !K.isReduced()) {
+      K.A(sheetWrap, [{opacity:0},{opacity:1}], {duration:150,easing:'cubic-bezier(0.23, 1, 0.32, 1)'});
+      K.A(sheetBox, [{transform:'translate3d(0, 10px, 0) scale(0.96)', opacity:0},{transform:'translate3d(0, 0, 0) scale(1)', opacity:1}], {duration:200,easing:'cubic-bezier(0.23, 1, 0.32, 1)'});
     }
   }
   function closeQuickSheet() {
@@ -276,11 +368,14 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
   });
 
   // Render the full scrollable character strip, including imported packs.
-  function gallery() {
+  function gallery(selectedId = active?.id) {
     const chars = snapshot.characters || [];
     const key = JSON.stringify(chars.map(c => [c.id, c.packVersion, c.name]));
     const rebuild = listKey !== key;
-    if (!rebuild && lastSelected === active.id) return;
+    if (!rebuild && lastSelected === selectedId) {
+      syncCastDatum(false);
+      return;
+    }
     const focused = strip.contains(document.activeElement);
     if (rebuild) {
       listKey = key;
@@ -294,8 +389,9 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
         btn.type = 'button';
         btn.dataset.id = c.id;
         btn.onclick = () => {
-          if (active.id === c.id) openQuickSheet();
-          else choose(c.id, i < snapshot.characters.findIndex(n => n.id === active.id) ? -1 : 1);
+          const curId = pendingId || active?.id;
+          if (curId === c.id && active?.id === c.id) openQuickSheet();
+          else choose(c.id, i < snapshot.characters.findIndex(n => n.id === curId) ? -1 : 1);
         };
         img.alt = c.name;
         getPortrait(c).then(src => {
@@ -310,7 +406,8 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     }
     for (const [i,btn] of [...strip.children].entries()) {
       const c = chars[i];
-      const on = c.id === active.id;
+      const on = c.id === selectedId;
+      btn.classList.toggle('is-pending', c.id === pendingId && pendingId !== active?.id);
       if (!rebuild && !on && c.id !== lastSelected) continue;
       btn.setAttribute('aria-pressed', String(on));
       btn.tabIndex = on ? 0 : -1;
@@ -318,8 +415,11 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
       btn.setAttribute('aria-label',btn.title);
       if (focused && on) btn.focus({ preventScroll: true });
     }
-    lastSelected = active.id;
-    requestAnimationFrame(centerCast);
+    lastSelected = selectedId;
+    const allRosterBtn = $('btnQuickAllRoster');
+    if (allRosterBtn) allRosterBtn.textContent = `全部 ${chars.length} ↗`;
+    window.ShoreRetention?.syncUi?.();
+    requestAnimationFrame(() => centerCast(selectedId));
   }
 
   function updateRailMainPet(c) {
@@ -328,80 +428,53 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     if (nameEl) nameEl.textContent = c.name;
     if (faceEl) {
       getPortrait(c).then((src) => {
-        if (src && !document.hidden && snapshot.current.character === c.id && faceEl.src !== src) faceEl.src = src;
+        if (src && !document.hidden && active?.id === c.id && faceEl.src !== src) faceEl.src = src;
       });
     }
   }
 
-  async function render(next) {
-    if (next) snapshot = next;
-    const current = snapshot?.current;
-    const isVisible = isHome();
-    shell.classList.toggle('obscured', !isVisible);
-    pet.setSuspended(!isVisible);
-    if (!document.hidden && current && snapshot?.characters?.length) {
-      const curChar = snapshot.characters.find((i) => i.id === current.character);
-      if (curChar) updateRailMainPet(curChar);
-    }
-    if (!isVisible || !current) {
-      if (document.hidden && strip.querySelector('img:not([src])')) listKey = null;
-      ++turn;
-      clearPress();
-      return;
-    }
-    const c = snapshot.characters.find((i) => i.id === current.character);
-    if (!c) return;
-    const changed = active?.id !== c.id || active?.packVersion !== c.packVersion;
+  const fallbackCard = $('petFallbackCard');
+  const fallbackImg = $('petFallbackImg');
+  const retryBtn = $('petRetryBtn');
+  if (retryBtn) {
+    retryBtn.onclick = (e) => {
+      e.stopPropagation();
+      displayed = '';
+      render();
+    };
+  }
+
+  function commitCharacterStage(c, idx, firstMount) {
     active = c;
-    const idx = snapshot.characters.indexOf(c);
+    pendingId = '';
     const numStr = pad(idx + 1);
     const totalStr = pad(snapshot.characters.length);
 
-    pet.setBreathing(current.ambientIdle !== false && !isReduced(), c.id);
+    pet.setBreathing(snapshot.current.ambientIdle !== false && !isReduced(), c.id);
     $('petIndex').textContent = 'N° ' + numStr;
     const totalEl = $('totalNum');
     if (totalEl) totalEl.textContent = '/ ' + totalStr;
-    gallery();
+    updateRailMainPet(c);
+    gallery(c.id);
     renderBondRows();
 
-    const key = c.id + ':' + c.packVersion;
-    const revision = ++turn;
-    if (!changed && displayed === key) return;
-
-    const firstMount = !displayed;
-    clearPress();
-    clearTimeout(lineTimer);
-    stage.classList.remove('saying');
-
-    const gameStr = `${GAME_EN[c.gameId] || (c.gameId || 'RESONATOR').toUpperCase()} / ${c.gameName || '黑海岸'}`;
-    $('petRoman').classList.toggle('compact', (c.nameEn || '').length > 13);
+    const originText = c.gameName || GAME_EN[c.gameId] || '黑海岸';
     $('petRoman').title = c.nameEn || '';
-    $('petOrigin').classList.toggle('compact', gameStr.length > 24);
-    $('petOrigin').title = gameStr;
-    $('petOrigin').textContent = gameStr;
+    $('petOrigin').title = originText;
+    $('petOrigin').textContent = originText;
     setLine(c.greet || '');
+
     const nm = $('partnerName');
     nm.title = c.name;
-    window.Lettering.render(nm, c.name, { tier: 'name', size: 74, animate: !isReduced() && !window.ShoreOpening?.isPlaying() });
-    if (K && !firstMount) {
-      K.roll($('bigNum'), numStr, dir, 54);
-      const g = $('ghostNum');
-      if (g) {
-        g.textContent = numStr;
-        g.getAnimations().forEach(a => a.cancel());
-        if (!isReduced()) K.A(g,[{opacity:0,translate:(dir*8)+'px 0'},{opacity:.55,translate:'none'}],
-          {duration:240,easing:K.E.out});
-      }
-    } else {
-      $('bigNum').textContent = numStr;
-      const g = $('ghostNum');
-      if (g) g.textContent = numStr;
-    }
+    const nameSz = nameSizeFor(c.name);
+    window.Lettering.render(nm, c.name, {
+      tier: 'name',
+      size: nameSz,
+      animate: !isReduced() && !window.ShoreOpening?.isPlaying(),
+    });
 
-    const rowOrigin = $('rowOrigin');
-    const rowCode = $('rowCode');
-    if (rowOrigin) rowOrigin.textContent = islandFor(c.id).name;
-    if (rowCode) rowCode.textContent = 'BS-R' + numStr;
+    const bigNum = $('bigNum');
+    if (bigNum) bigNum.textContent = numStr;
     const petbox = $('petbox');
     if (petbox) petbox.dataset.code = 'PET · ' + (c.nameEn || c.id).toUpperCase();
     const sq = $('standbyQuote');
@@ -415,27 +488,110 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
 
     coast.identify(c.id, c.nameEn, dir);
     book.identify(c.id, c.name);
-    window.dispatchEvent(new CustomEvent('v37-character-change', {
-      detail: { id: c.id, name: c.name, accentColor: c.accentColor, index: idx, dir, firstMount },
-    }));
+    window.dispatchEvent(
+      new CustomEvent('v37-character-change', {
+        detail: { id: c.id, name: c.name, accentColor: c.accentColor, index: idx, dir, firstMount },
+      }),
+    );
+  }
 
-    chosen = c.id;
-    const model = await api.getModel(c.id).catch(() => null);
-    if (revision !== turn) return;
-    if (!model) {
-      showToast('角色预览加载失败', true);
+  async function render(next) {
+    if (next) snapshot = next;
+    const current = snapshot?.current;
+    const isVisible = isStageLive();
+    shell.classList.toggle('obscured', !isVisible);
+    pet.setSuspended(!isVisible);
+    if (!document.hidden && current && snapshot?.characters?.length && !active) {
+      const curChar = snapshot.characters.find((i) => i.id === current.character);
+      if (curChar) updateRailMainPet(curChar);
+    }
+    if (!isVisible || !current) {
+      if (document.hidden && strip.querySelector('img:not([src])')) listKey = null;
+      clearTimeout(loadingTimer);
+      ++turn;
+      clearPress();
       return;
     }
+    const c = snapshot.characters.find((i) => i.id === current.character);
+    if (!c) return;
+    const idx = snapshot.characters.indexOf(c);
+    const key = c.id + ':' + c.packVersion;
+    const changed = active?.id !== c.id || active?.packVersion !== c.packVersion;
+
+    if (!changed && displayed === key) {
+      pet.setBreathing(current.ambientIdle !== false && !isReduced(), c.id);
+      gallery(c.id);
+      renderBondRows();
+      return;
+    }
+
+    const revision = ++turn;
+    const firstMount = !displayed;
+    chosen = c.id;
+    clearPress();
+    clearTimeout(lineTimer);
+    clearTimeout(loadingTimer);
+    stage.classList.remove('saying');
+
+    // Phase 1 (Selection Changed, <= 80ms): Update bottom rail selection & datum dot IMMEDIATELY,
+    // keeping current stage name & rig coherent while waiting for async getModel().
+    pendingId = c.id;
+    gallery(c.id);
+    if (!firstMount) {
+      loadingTimer = setTimeout(() => {
+        if (revision !== turn) return;
+        const pBtn = strip.querySelector(`button[data-id="${CSS.escape(c.id)}"]`);
+        pBtn?.classList.add('is-loading');
+      }, 120);
+    }
+
+    const model = await api.getModel(c.id).catch(() => null);
+    clearTimeout(loadingTimer);
+    for (const b of strip.children) b.classList.remove('is-loading', 'is-pending');
+    if (revision !== turn) return;
+
+    // Phase 2 (Model Ready / Fallback): Commit Name, Metadata, Archive & Stage Rig in ONE atomic frame!
+    commitCharacterStage(c, idx, firstMount);
+
+    const petHitEl = $('petbox');
+    if (!model) {
+      displayed = '';
+      pet.style.opacity = '0';
+      if (fallbackCard) {
+        fallbackCard.hidden = false;
+        if (fallbackImg) {
+          fallbackImg.alt = c.name;
+          getPortrait(c).then((src) => {
+            if (src && active?.id === c.id) fallbackImg.src = src;
+          });
+        }
+      }
+      showToast('角色预览未就绪，已显示静态头像', true);
+      return;
+    }
+
+    if (fallbackCard) fallbackCard.hidden = true;
+    pet.style.opacity = '1';
     window.BotAvatar.define('coast-live', model);
     if (!displayed) pet.setAttribute('rig', 'coast-live');
     displayed = key;
-    if (!isReduced()) gesture.nudge(0.04);
+
+    if (!firstMount && !isReduced() && petHitEl) {
+      petHitEl.getAnimations().forEach((a) => a.cancel());
+      K?.A?.(
+        petHitEl,
+        [
+          { opacity: 0.36, transform: `translate3d(${dir * 12}px, 0, 0)` },
+          { opacity: 1, transform: 'translate3d(0, 0, 0)' },
+        ],
+        { duration: 210, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' },
+      );
+      gesture.nudge(0.04);
+    }
   }
 
   function clearPress() {
     clearTimeout(holdTimer);
-    clearTimeout(clickTimer);
-    clickTimer = 0;
     press = null;
     stage.classList.remove('holding');
   }
@@ -493,16 +649,7 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
       }
       return;
     }
-    if (clickTimer) {
-      clearTimeout(clickTimer);
-      clickTimer = 0;
-      coast.act('starry');
-    } else {
-      clickTimer = setTimeout(() => {
-        clickTimer = 0;
-        coast.act('cheek');
-      }, 232);
-    }
+    coast.act('cheek');
   };
   stage.onkeydown = (e) => {
     if (e.key === 'Enter' || e.key === ' ') {
@@ -511,24 +658,13 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     }
   };
 
-  // Stage pointer parallax + live X/Y coordinate readout (P2 #19)
+  // Stage gaze tracking (zero parent CSS variable churn, zero fake X/Y DOM writes!)
   homeTab.addEventListener('pointermove', (e) => {
-    if (!isHome()) return;
-    const r = homeTab.getBoundingClientRect();
-    const lx = Math.max(0, e.clientX - r.left);
-    const ly = Math.max(0, e.clientY - r.top);
-    const cx = $('cx');
-    const cy = $('cy');
-    if (cx) cx.textContent = pad(Math.round(lx), 4);
-    if (cy) cy.textContent = pad(Math.round(ly), 4);
-    if (!isReduced()) {
-      homeTab.style.setProperty('--mx', ((lx - r.width * 0.6) / Math.max(1, r.width * 0.5)).toFixed(3));
-      homeTab.style.setProperty('--my', ((ly - r.height * 0.5) / Math.max(1, r.height * 0.5)).toFixed(3));
-      pet.lookAt?.(e.clientX, e.clientY);
-    }
+    if (!isHome() || isReduced()) return;
+    pet.lookAt?.(e.clientX, e.clientY);
   }, { passive: true });
 
-  // Home Diagonal Split-Line Easter Egg (P1 #13: drag on home background outside pet/controls)
+  // Home Diagonal Split-Line Easter Egg (gated behind Alt+Drag so it never conflicts with particle sweep or pet gestures)
   const splitLens = $('v37-split-lens');
   const splitSvg = $('v37-split-line');
   let splitDrag = false;
@@ -562,8 +698,8 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     if (splitSvg) splitSvg.textContent = '';
   }
   homeTab.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0 || isReduced()) return;
-    if (e.target.closest('button, #petbox, #bank, #immerseDock, #planetCanvas, .hero-l')) return;
+    if (!e.altKey || e.button !== 0 || isReduced()) return;
+    if (e.target.closest('button, #petbox, #bank, #immerseDock, .hero-l')) return;
     splitDrag = true;
     updateSplit(e.clientX, e.clientY);
   });
@@ -613,7 +749,6 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
       ['cuddle', '摸摸头', 'ACT-01'],
       ['cheek', '戳脸', 'ACT-02'],
       ['snack', '投喂', 'ACT-03'],
-      ['starry', '星星眼', 'ACT-04'],
     ]) {
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -694,14 +829,25 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
   if (imDock) imDock.inert = true;
   immerse.onclick = () => quiet(!shell.classList.contains('immersive'));
   $('showFile').onclick = () => openQuickSheet();
-  $('focusPet').onclick = () => book.open(1);
+  $('focusPet').onclick = () => {
+    if (window.ShoreRetention?.openDrawer) window.ShoreRetention.openDrawer('focus');
+    else book.open(1);
+  };
+  document.querySelector('.coastBrand')?.addEventListener('click', () => openPage('home'));
 
   window.addEventListener('v37-prefs', () => {
     if (!active) return;
     pet.setBreathing(snapshot.current.ambientIdle !== false && !isReduced(), active.id);
     if (isReduced()) {
-      window.Lettering.render($('partnerName'), active.name, { tier: 'name', size: 74, animate: false });
+      window.Lettering.render($('partnerName'), active.name, { tier: 'name', size: nameSizeFor(active.name), animate: false });
     }
+    syncCastDatum(true);
+  });
+  window.addEventListener('resize', () => {
+    if (active && isHome()) {
+      window.Lettering.render($('partnerName'), active.name, { tier: 'name', size: nameSizeFor(active.name), animate: false });
+    }
+    syncCastDatum(true);
   });
 
   // Scene switcher (preserved cleanly in topbar)

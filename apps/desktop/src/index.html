@@ -436,10 +436,70 @@
     }
   </style>
   <link rel="stylesheet" href="../vendor/pet.css" />
+  <style>
+    #stage.ghost { opacity: 0.36 !important; }
+    #stage.ghost.auto-game { opacity: 0.24 !important; }
+    #stage[data-halo="qinglan"] :is(#bubble, #hud) { border-color: rgba(114, 196, 255, 0.56); }
+    #stage[data-halo="crimson"] :is(#bubble, #hud) { border-color: rgba(232, 106, 106, 0.56); }
+    #stage[data-halo="butterfly"] :is(#bubble, #hud) { border-color: rgba(74, 216, 204, 0.58); }
+    #stage #bubble.actionable {
+      display: flex !important;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      pointer-events: auto;
+      -webkit-line-clamp: unset;
+      overflow: visible;
+    }
+    .bubble-act-btn {
+      padding: 3px 11px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, rgba(243, 207, 122, 0.28), rgba(214, 173, 88, 0.16));
+      border: 1px solid rgba(245, 214, 159, 0.62);
+      color: #fff3d1;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      transition: background-color 140ms ease, transform 140ms ease;
+    }
+    .bubble-act-btn:hover {
+      background: rgba(245, 214, 159, 0.42);
+      color: #ffffff;
+      transform: translateY(-1px);
+    }
+    #pet-crown {
+      position: absolute;
+      top: calc(50% - 118px);
+      left: calc(50% + 56px);
+      font-size: 13px;
+      line-height: 1;
+      color: #ffe29a;
+      text-shadow: 0 1px 6px rgba(214, 173, 88, 0.72), 0 1px 3px rgba(0, 0, 0, 0.65);
+      pointer-events: none;
+      opacity: 0;
+      transform: rotate(12deg) scale(0.85);
+      transition: opacity 220ms var(--ease-out), transform 220ms var(--ease-out);
+      z-index: 8;
+    }
+    #stage.crowned:not(.peeking):not(.dragging):not(.ghost):not(.dial):not(.history) #pet-crown {
+      opacity: 0.92;
+      transform: rotate(12deg) scale(1);
+      animation: crown-float 3.4s ease-in-out infinite;
+    }
+    @keyframes crown-float {
+      0%, 100% { translate: 0 0; }
+      50% { translate: 0 -3px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #stage.crowned #pet-crown { animation: none !important; }
+    }
+  </style>
 </head>
 <body>
   <div id="stage">
     <div id="bubble"></div>
+    <span id="pet-crown" aria-hidden="true">★</span>
     <bot-avatar id="pet" data-direct-webgl blink="auto"></bot-avatar>
     <div id="quick" hidden role="group" aria-label="桌宠快捷菜单"></div>
     <div id="hud"><span id="hudText"></span></div>
@@ -457,6 +517,7 @@
       </header>
       <div id="chatLog" class="chat-log"></div>
       <div id="chatChips" class="chat-chips">
+        <button type="button" class="chip" data-say="看看我现在的游戏体力">查体力</button>
         <button type="button" class="chip" data-say="今天陪我聊聊天吧！">聊聊天</button>
         <button type="button" class="chip" data-say="给我打打气！">求鼓励</button>
         <button type="button" class="chip" data-say="讲个短笑话吧">讲笑话</button>

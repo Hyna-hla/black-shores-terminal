@@ -48,3 +48,6 @@ if (fs.existsSync(path.join(workbenchDist, 'index.html'))) {
 }
 
 console.log(`[desktop] Staged @omni-bot-pet/avatar-core + community-core + Lily brand icons + ${stagedIds.length} packs into vendor/`);
+
+// Preserve the exact runtime assets shipped with the v3.8.0 Windows build.
+fs.cpSync(path.join(repoRoot, 'assets', 'runtime-v38', 'vendor'), vendorDir, { recursive: true });

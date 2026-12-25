@@ -63,19 +63,57 @@
     emoteLayer.appendChild(el);
   }
 
-  function showToast(text, duration) {
+  function closeBubble() {
+    const wasActionable = bubble.classList.contains('actionable');
+    bubble.classList.remove('visible', 'actionable');
+    if (wasActionable) updateZones();
+  }
+
+  function renderBubble(text, duration, action = null) {
     if (!text || currentState.peek) return;
-    bubble.textContent = text;
+    bubble.textContent = '';
+    const txtSpan = document.createElement('span');
+    txtSpan.textContent = text;
+    bubble.appendChild(txtSpan);
+    if (action && action.label && action.tab) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'bubble-act-btn';
+      btn.textContent = action.label;
+      btn.addEventListener('pointerdown', (e) => e.stopPropagation());
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        clearTimeout(toastTimer);
+        closeBubble();
+        window.petAPI.openSettings?.(action.tab);
+      });
+      bubble.appendChild(btn);
+      bubble.classList.add('actionable');
+    } else {
+      bubble.classList.remove('actionable');
+    }
     bubble.classList.add('visible');
+    if (action) requestAnimationFrame(updateZones);
     clearTimeout(toastTimer);
-    const ms = typeof duration === 'number'
+    const baseMs = typeof duration === 'number'
       ? duration
-      : Math.min(6500, Math.max(2000, 1400 + String(text).length * 55));
-    toastTimer = setTimeout(() => {bubble.classList.remove('visible');}, ms);
+      : Math.min(7200, Math.max(2200, 1500 + String(text).length * 55));
+    toastTimer = setTimeout(closeBubble, action ? Math.max(5600, baseMs) : baseMs);
+  }
+
+  // System notices: visual bubble ONLY, never mechanically read by TTS
+  function showToast(text, duration) {
+    renderBubble(text, duration, null);
+  }
+
+  // Character lines & greetings: visual bubble + expressive TTS / SoVITS voice
+  function sayLine(text, duration) {
+    if (!text || currentState.peek) return;
+    renderBubble(text, duration, null);
     if (!currentState.suspended) voice.speak(ttsMode, text);
   }
 
-  const shore=window.connectShore({stage,pet,say:showToast,showError:showToast,frameRate:()=>currentState.maxFps??60,
+  const shore=window.connectShore({stage,pet,say:sayLine,showError:showToast,frameRate:()=>currentState.maxFps??60,
     visible:()=>!currentState.isBuddy && currentState.ambientIdle && !currentState.peek &&
       !currentState.lockedClickThrough && !currentState.suspended && !chatOpen && !dial.visible &&
       !pointerDownPos && !bubble.classList.contains('visible') && !stage.classList.contains('dragging')
@@ -85,6 +123,196 @@
   let audioCtx;
   const context = () => audioCtx ??= new AudioContext();
   const voice = createVoicePlayer({ context, amplitude: value => pet.setVoiceAmplitude(value) });
+
+  // Persistent procedural WebAudio ambient white-noise mixer hosted in desktop pet renderer
+  // so closing Control Center never cuts off ocean waves, rain, or star chimes.
+  const ambientEngine = (() => {
+    const active = { waves: false, rain: false, chime: false };
+    const nodes = {};
+    let masterGain = null;
+    let masterVol = Math.max(0.05, Math.min(1, Number(localStorage.getItem('omni-ambient-vol')) || 0.55));
+    let duckMul = 1;
+    let duckTimer = 0;
+    let chimeTimer = 0;
+    let suspended = false;
+
+    function ensureBus() {
+      const ac = context();
+      if (!masterGain) {
+        masterGain = ac.createGain();
+        masterGain.gain.value = suspended ? 0 : masterVol * duckMul;
+        masterGain.connect(ac.destination);
+      }
+      if (ac.state === 'suspended' && !suspended) ac.resume().catch(() => {});
+      return ac;
+    }
+
+    function createNoiseBuffer(ac, seconds = 4, brownian = false) {
+      const len = ac.sampleRate * seconds;
+      const buf = ac.createBuffer(2, len, ac.sampleRate);
+      for (let ch = 0; ch < 2; ch++) {
+        const data = buf.getChannelData(ch);
+        let last = 0;
+        for (let i = 0; i < len; i++) {
+          const white = Math.random() * 2 - 1;
+          if (brownian) {
+            last = (last + 0.024 * white) / 1.024;
+            data[i] = last * 3.1;
+          } else {
+            data[i] = white * 0.45;
+          }
+        }
+      }
+      return buf;
+    }
+
+    function startTrack(kind) {
+      if (nodes[kind]) return;
+      const ac = ensureBus();
+      if (kind === 'waves') {
+        const src = ac.createBufferSource();
+        src.buffer = createNoiseBuffer(ac, 5, true);
+        src.loop = true;
+        const filter = ac.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = 340;
+        filter.Q.value = 0.85;
+        const lfo = ac.createOscillator();
+        const lfoGain = ac.createGain();
+        lfo.frequency.value = 0.11;
+        lfoGain.gain.value = 210;
+        lfo.connect(lfoGain).connect(filter.frequency);
+        const gain = ac.createGain();
+        gain.gain.setValueAtTime(0.001, ac.currentTime);
+        gain.gain.linearRampToValueAtTime(0.55, ac.currentTime + 0.8);
+        src.connect(filter).connect(gain).connect(masterGain);
+        src.start();
+        lfo.start();
+        nodes.waves = {
+          stop() {
+            try {
+              gain.gain.linearRampToValueAtTime(0.0001, ac.currentTime + 0.35);
+              setTimeout(() => { try { src.stop(); lfo.stop(); src.disconnect(); gain.disconnect(); } catch {} }, 380);
+            } catch {}
+          },
+        };
+      } else if (kind === 'rain') {
+        const src = ac.createBufferSource();
+        src.buffer = createNoiseBuffer(ac, 4, false);
+        src.loop = true;
+        const bp = ac.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.value = 1350;
+        bp.Q.value = 0.65;
+        const gain = ac.createGain();
+        gain.gain.setValueAtTime(0.001, ac.currentTime);
+        gain.gain.linearRampToValueAtTime(0.28, ac.currentTime + 0.6);
+        src.connect(bp).connect(gain).connect(masterGain);
+        src.start();
+        nodes.rain = {
+          stop() {
+            try {
+              gain.gain.linearRampToValueAtTime(0.0001, ac.currentTime + 0.3);
+              setTimeout(() => { try { src.stop(); src.disconnect(); gain.disconnect(); } catch {} }, 340);
+            } catch {}
+          },
+        };
+      } else if (kind === 'chime') {
+        const scale = [523.25, 622.25, 698.46, 783.99, 932.33, 1046.5];
+        const ringOnce = () => {
+          if (!active.chime || suspended || !audioCtx) return;
+          const now = audioCtx.currentTime + 0.02;
+          const freq = scale[Math.floor(Math.random() * scale.length)];
+          const osc = audioCtx.createOscillator();
+          const osc2 = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          osc.type = 'sine';
+          osc2.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now);
+          osc2.frequency.setValueAtTime(freq * 2.003, now);
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.linearRampToValueAtTime(0.085, now + 0.025);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 2.4);
+          osc.connect(g);
+          osc2.connect(g);
+          g.connect(masterGain);
+          osc.start(now);
+          osc2.start(now);
+          osc.stop(now + 2.45);
+          osc2.stop(now + 2.45);
+          chimeTimer = setTimeout(ringOnce, 2600 + Math.random() * 2400);
+        };
+        ringOnce();
+        nodes.chime = {
+          stop() {
+            clearTimeout(chimeTimer);
+            chimeTimer = 0;
+          },
+        };
+      }
+    }
+
+    function report() {
+      window.petAPI.reportAmbient?.({ ...active, volume: masterVol });
+    }
+
+    function syncGain(tc = 0.08) {
+      if (masterGain && audioCtx) {
+        const target = suspended ? 0 : masterVol * duckMul;
+        masterGain.gain.setTargetAtTime(target, audioCtx.currentTime, tc);
+      }
+    }
+
+    return {
+      command(op, val) {
+        if (op === 'toggle' && val in active) {
+          active[val] = !active[val];
+          if (active[val]) startTrack(val);
+          else if (nodes[val]) { nodes[val].stop(); delete nodes[val]; }
+          report();
+        } else if (op === 'volume') {
+          masterVol = Math.max(0.05, Math.min(1, Number(val) || 0.55));
+          try { localStorage.setItem('omni-ambient-vol', String(masterVol)); } catch {}
+          syncGain(0.08);
+          report();
+        } else if (op === 'stop') {
+          for (const k of Object.keys(active)) {
+            active[k] = false;
+            if (nodes[k]) { nodes[k].stop(); delete nodes[k]; }
+          }
+          report();
+        } else if (op === 'status') {
+          report();
+        }
+      },
+      duck() {
+        if (!(active.waves || active.rain || active.chime) || !masterGain) return;
+        clearTimeout(duckTimer);
+        duckMul = 0.36;
+        syncGain(0.06);
+        duckTimer = setTimeout(() => {
+          duckMul = 1;
+          syncGain(0.32);
+        }, 1070);
+      },
+      setSuspended(on) {
+        if (suspended === Boolean(on)) return;
+        suspended = Boolean(on);
+        syncGain(0.12);
+        if (!suspended && active.chime && !chimeTimer) {
+          if (nodes.chime) { nodes.chime.stop(); delete nodes.chime; }
+          startTrack('chime');
+        }
+      },
+    };
+  })();
+
+  const origDuckMusic = window.duckMusic;
+  window.duckMusic = () => {
+    origDuckMusic?.();
+    ambientEngine.duck();
+  };
+  window.petAPI.onAmbient?.((op, val) => ambientEngine.command(op, val));
   window.addEventListener('pagehide', () => {
     voice.stop();
     ++soundRequest;
@@ -144,7 +372,22 @@
     return task;
   }
 
-  function startSfxBuffer(buffer) {
+  // 4 Character Voice Archetypes + subtle +-3.5% organic pitch variation (user custom audio stays 1.0x)
+  function resolveVoiceArchetype(charId = '') {
+    const id = String(charId).toLowerCase();
+    if (/shorekeeper|jinhsi|robin|furina|columbina|carlotta|cartethyia/.test(id)) {
+      return { rate: 1.10, shelfHz: 2600, shelfDb: 2.5 }; // Celestial Bell
+    }
+    if (/camellya|encore|klee|lily|mint|march|sparkle|amiya|vivian/.test(id)) {
+      return { rate: 1.05, shelfHz: 2200, shelfDb: 1.4 }; // Crisp Key
+    }
+    if (/changli|yinlin|kafka|acheron|skadi|texas|sakiko|perlica|chen/.test(id)) {
+      return { rate: 0.93, shelfHz: 1800, shelfDb: -1.6 }; // Cool Crystal
+    }
+    return { rate: 1.0, shelfHz: 0, shelfDb: 0 }; // Soft Spirit
+  }
+
+  function startSfxBuffer(buffer, isCustom = false) {
     if (!buffer || sfxMute) return false;
     window.duckMusic?.();
     try {
@@ -154,9 +397,24 @@
       const src = ctx.createBufferSource();
       const gain = ctx.createGain();
       src.buffer = buffer;
-      src.playbackRate.value = 1;
+      if (isCustom) {
+        src.playbackRate.value = 1;
+        src.connect(gain);
+      } else {
+        const arch = resolveVoiceArchetype(currentState.character);
+        const jitter = 1 + (Math.random() * 0.07 - 0.035);
+        src.playbackRate.value = Number((arch.rate * jitter).toFixed(4));
+        if (arch.shelfHz) {
+          const eq = ctx.createBiquadFilter();
+          eq.type = 'highshelf';
+          eq.frequency.value = arch.shelfHz;
+          eq.gain.value = arch.shelfDb;
+          src.connect(eq).connect(gain);
+        } else {
+          src.connect(gain);
+        }
+      }
       gain.gain.value = 0.88;
-      src.connect(gain);
       gain.connect(ctx.destination);
       src.onended = () => {
         if (activeSfxSource?.src === src) activeSfxSource = null;
@@ -190,8 +448,9 @@
     if (cue !== 'snack' && now - lastSfxPlayAt < (cue === 'double' ? 80 : 180)) return;
     lastSfxPlayAt = now;
     const request = ++soundRequest;
-    const buffer = await customClip || await decodeRilingCue(RILING_CUES.includes(cue) ? cue : 'tap');
-    if (request === soundRequest && !sfxMute && buffer) startSfxBuffer(buffer);
+    const userBuf = await customClip;
+    const buffer = userBuf || await decodeRilingCue(RILING_CUES.includes(cue) ? cue : 'tap');
+    if (request === soundRequest && !sfxMute && buffer) startSfxBuffer(buffer, Boolean(userBuf));
   }
 
   function handleMochiClickCombo(isCheek = false) {
@@ -207,13 +466,13 @@
     if (pokeCombo >= 10 && pokeCombo % 5 === 0) {
       motion.play('angry');
       motion.nudge(0.22);
-      showToast('呜…脸颊要被你戳扁啦！', 2200);
+      sayLine('呜…脸颊要被你戳扁啦！', 2200);
       return true; // 已接管高连击彩蛋反应
     }
     if (pokeCombo === 5) {
       motion.play('shy');
       motion.nudge(0.16);
-      showToast('怎、怎么一直戳我呀…', 2200);
+      sayLine('怎、怎么一直戳我呀…', 2200);
       return true;
     }
     return false;
@@ -229,6 +488,9 @@
     if (dial.visible) zones.push({ ...bounds(dial.element), round: true });
     if (chatOpen) zones.push(bounds(chatCapsule));
     if (historyOpen) zones.push(bounds(chatPanel));
+    if (bubble.classList.contains('visible') && bubble.classList.contains('actionable')) {
+      zones.push(bounds(bubble, 4));
+    }
     window.petAPI.setHitZones(zones);
   }
 
@@ -441,13 +703,31 @@
       const owner=currentState.character;
       const session=currentState.chatRevision;
       chatInput.value='';
+      if (/体力|波片|树脂|开拓力|理智|电量|活力|便笺/.test(msg)) {
+        const notes = Array.isArray(currentState.notesSummary) ? currentState.notesSummary : [];
+        const reply = notes.length
+          ? '实时便笺：' + notes.slice(0, 4).map((n) => `${n.gameName} ${n.cur}/${n.max}${n.isFull ? '(已满)' : ''}`).join(' · ')
+          : '还没有已同步的游戏体力便笺，点下方按钮去登录或手动校准吧~';
+        appendMessage('user', msg);
+        appendMessage('pet', reply);
+        motion.play(notes.some((n) => n.isFull) ? 'surprised' : 'happy');
+        sayLine(reply, 4600);
+        const jump = document.createElement('button');
+        jump.type = 'button';
+        jump.className = 'chip';
+        jump.textContent = '打开体力便笺';
+        jump.onclick = () => window.petAPI.openSettings('community');
+        chatLog.lastElementChild.append(document.createElement('br'), jump);
+        scrollChatToEnd();
+        return;
+      }
       const view=await shore.act('read');
       if(owner!==currentState.character||session!==currentState.chatRevision||!chatOpen)return;
       const result=window.shoreReply(view||shore.value,currentState.characterName.split(' (')[0],msg,localTurn++);
       appendMessage('user',msg);
       appendMessage('pet',result.reply);
       motion.play(result.clip);
-      showToast(result.reply,4200);
+      sayLine(result.reply,4200);
       if(result.jump){
         const jump=document.createElement('button');
         jump.type='button';jump.className='chip';
@@ -665,27 +945,31 @@
       return;
     }
     const now = performance.now();
-    if (now - lastTapTime < 250) {
+    if (now - lastTapTime < 240) {
       clearTimeout(singleTapTimer);
       lastTapTime = -Infinity;
       motion.play('wink');
-      playRilingCue('double');shore.touch('wink');
+      playRilingCue('double');
+      shore.touch('wink');
       return;
     }
     lastTapTime = now;
-    singleTapTimer = setTimeout(() => {
-      const isCheek = press.v > 0.50 && Math.abs(press.u - 0.5) > 0.115;
-      if (handleMochiClickCombo(isCheek)) return;
-      shore.touch(press.v<.37?'cuddle':isCheek?'cheek':'tap');
-      if (press.v < 0.37) {
-        motion.play('nod');
-      } else if (isCheek) {
-        motion.cheek(Math.sign(press.u - 0.5));
-      } else {
-        const reaction = REACTIONS[reactionIdx++ % REACTIONS.length];
-        motion.play(reaction.clip);
-      }
-    }, 250);
+    // Zero-delay tactile response on pointerup (upgrades seamlessly to wink if 2nd tap arrives within 240ms)
+    const isCheek = press.v > 0.50 && Math.abs(press.u - 0.5) > 0.115;
+    if (handleMochiClickCombo(isCheek)) return;
+    shore.touch(press.v < 0.37 ? 'cuddle' : isCheek ? 'cheek' : 'tap');
+    if (press.v < 0.37) {
+      motion.play('nod');
+    } else if (isCheek) {
+      motion.cheek(Math.sign(press.u - 0.5));
+    } else {
+      const hr = new Date().getHours();
+      const nightPool = ['doze', 'curious', 'wink', 'shy'];
+      const clip = (hr >= 23 || hr < 6) && reactionIdx % 3 === 0
+        ? nightPool[(reactionIdx++) % nightPool.length]
+        : REACTIONS[reactionIdx++ % REACTIONS.length].clip;
+      motion.play(clip);
+    }
   };
 
   window.addEventListener('pointerup', endPointer);
@@ -733,6 +1017,7 @@
     pet.setSuspended(st.suspended);
     stage.classList.toggle('paused',Boolean(st.suspended));
     pet.setBreathing(st.ambientIdle!==false && !st.peek,st.character);
+    ambientEngine.setSuspended(Boolean(st.suspended));
     if (st.suspended) window.stopMusic?.();
     const switched = previous.character !== st.character || previous.packVersion !== st.packVersion;
     if (st.suspended || st.lockedClickThrough) stopPress();
@@ -743,7 +1028,7 @@
       voice.stop();
       ++soundRequest;
       stopSfx();
-      bubble.classList.remove('visible');
+      closeBubble();
       emoteLayer.replaceChildren();
     }
     if (switched || st.chatRevision !== previous.chatRevision) clearChatMessages(false);
@@ -755,6 +1040,9 @@
     if (st.size !== previous.size) pet.style.width = st.size + 'px';
     if (st.peek && chatOpen) toggleChatCapsule(false);
     stage.classList.toggle('ghost', st.lockedClickThrough);
+    stage.classList.toggle('auto-game', Boolean(st.autoGameGhost));
+    stage.classList.toggle('crowned', Boolean(st.hasCrown));
+    stage.dataset.halo = st.activeHalo || 'origin';
     stage.classList.toggle('peeking', Boolean(st.peek));
     if (st.peek || st.lockedClickThrough || st.suspended || switched) dial.close();
     motion.configure(st);
@@ -786,6 +1074,13 @@
 
   window.petAPI.onToast((msg) => {
     showToast(msg);
+  });
+  window.petAPI.onSay?.((msg) => {
+    sayLine(msg);
+  });
+  window.petAPI.onActionToast?.((data) => {
+    if (!data?.text) return;
+    renderBubble(data.text, 6800, data.actionLabel && data.tab ? { label: data.actionLabel, tab: data.tab } : null);
   });
 
   // Phase 15: 双共鸣者贴贴对视（主副宠互看 ±14°，2.6s 后自然恢复自由视线）

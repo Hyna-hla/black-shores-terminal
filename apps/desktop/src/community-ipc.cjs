@@ -3,7 +3,11 @@
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
-const { createDesktopCommunityBridge, loadCommunityCore } = require('./community-bridge.cjs');
+const {
+  createDesktopCommunityBridge,
+  loadCommunityCore,
+  unpackAdapterStorageAndTokens,
+} = require('./community-bridge.cjs');
 
 const STATE_FILENAME = 'community-state.json';
 
@@ -75,6 +79,107 @@ function hasNonEmptyValue(value) {
   return false;
 }
 
+function parseManualCredentialInput(adapterId, rawInput) {
+  const text = String(rawInput ?? '').trim();
+  if (!text) return null;
+
+  // 1) JSON object payload (DevTools Storage dump, token object, or cookie object)
+  if (text.startsWith('{') && text.endsWith('}')) {
+    try {
+      const parsed = JSON.parse(text);
+      if (isPlainObject(parsed)) {
+        const flatStrings = {};
+        for (const [k, v] of Object.entries(parsed)) {
+          if (typeof v === 'string' || typeof v === 'number') {
+            if (String(v).trim()) flatStrings[k] = String(v).trim();
+          } else if (isPlainObject(v)) {
+            flatStrings[k] = JSON.stringify(v);
+          }
+        }
+        const unpacked = unpackAdapterStorageAndTokens(
+          adapterId,
+          mergeNonEmptyMap(flatStrings, isPlainObject(parsed.localStorage) ? parsed.localStorage : {}),
+          mergeNonEmptyMap(flatStrings, isPlainObject(parsed.capturedTokens) ? parsed.capturedTokens : {}),
+        );
+        return {
+          ...unpacked.capturedTokens,
+          localStorage: unpacked.localStorage,
+          capturedTokens: unpacked.capturedTokens,
+          ...(Array.isArray(parsed.cookies) ? { cookies: parsed.cookies } : {}),
+          ...(typeof parsed.cookie === 'string' && parsed.cookie.trim() ? { cookie: parsed.cookie.trim() } : {}),
+        };
+      }
+    } catch {
+      // Fall through to header/cookie/token parsers.
+    }
+  }
+
+  // 2) Cookie string or multi-line key=value / Header: value lines
+  const cleanHeader = text.replace(/^cookie\s*:\s*/i, '').trim();
+  if (cleanHeader.includes('=') && (cleanHeader.includes(';') || cleanHeader.includes('\n'))) {
+    const kv = {};
+    for (const part of cleanHeader.split(/[;\r\n]+/)) {
+      const sep = part.indexOf('=') > 0 ? '=' : part.indexOf(':');
+      if (sep <= 0) continue;
+      const k = part.slice(0, sep).trim();
+      const v = part.slice(sep + 1).trim();
+      if (k && v) kv[k] = v;
+    }
+    if (Object.keys(kv).length > 0) {
+      const unpacked = unpackAdapterStorageAndTokens(adapterId, kv, kv);
+      return {
+        ...unpacked.capturedTokens,
+        cookie: Object.entries(kv)
+          .map(([k, v]) => `${k}=${v}`)
+          .join('; '),
+        localStorage: unpacked.localStorage,
+        capturedTokens: unpacked.capturedTokens,
+      };
+    }
+  }
+
+  // 3) Skland "cred,token" shorthand
+  if (adapterId === 'skland' && text.includes(',') && !text.includes(' ')) {
+    const [credPart, tokenPart, dIdPart] = text.split(',').map((s) => s.trim());
+    if (credPart && tokenPart) {
+      const capturedTokens = { cred: credPart, token: tokenPart, ...(dIdPart ? { dId: dIdPart } : {}) };
+      return { ...capturedTokens, capturedTokens };
+    }
+  }
+
+  // 4) Single key=value pair (e.g. "stoken_v2=..." or "SK_OAUTH_CRED_KEY=...")
+  if (/^[a-zA-Z0-9_-]+=[^\s]+$/.test(cleanHeader)) {
+    const idx = cleanHeader.indexOf('=');
+    const k = cleanHeader.slice(0, idx).trim();
+    const v = cleanHeader.slice(idx + 1).trim();
+    const kv = { [k]: v };
+    const unpacked = unpackAdapterStorageAndTokens(adapterId, kv, kv);
+    return {
+      ...unpacked.capturedTokens,
+      cookie: `${k}=${v}`,
+      localStorage: unpacked.localStorage,
+      capturedTokens: unpacked.capturedTokens,
+    };
+  }
+
+  // 5) Raw Bearer / JWT / opaque token
+  const bearerMatch = /^Bearer\s+(.+)$/i.exec(text);
+  const rawToken = (bearerMatch ? bearerMatch[1] : text).replace(/^"+|"+$/g, '').trim();
+  if (!rawToken) return null;
+  if (adapterId === 'skland') {
+    return { hgToken: rawToken, capturedTokens: { hgToken: rawToken } };
+  }
+  if (adapterId === 'kurobbs') {
+    const capturedTokens = { token: rawToken, source: 'h5' };
+    return { ...capturedTokens, capturedTokens };
+  }
+  const capturedTokens = {
+    token: rawToken,
+    ...(bearerMatch ? { authorization: `Bearer ${rawToken}` } : {}),
+  };
+  return { ...capturedTokens, capturedTokens };
+}
+
 function createCommunityIpcController({
   userDataDir = null,
   safeStorage,
@@ -94,6 +199,7 @@ function createCommunityIpcController({
     DEFAULT_ADAPTERS,
     DEFAULT_STAMINA_RULES,
     ADAPTER_REGISTRY,
+    assertAllowedHost,
     sanitizeBackupPayload,
     createAccountStore,
     createCommunityOrchestrator,
@@ -128,6 +234,22 @@ function createCommunityIpcController({
   const pendingAuth = new Set();
   const checkingIn = new Set();
   let runningAll = false;
+
+  function wrapBridgeForDirectAdapterCall(adapter) {
+    return {
+      ...bridge,
+      http: {
+        ...bridge.http,
+        request(req, ...rest) {
+          const safeUrl = assertAllowedHost(adapter, req?.url);
+          return bridge.http.request(
+            { ...req, adapterId: req?.adapterId ?? adapter.id, url: safeUrl },
+            ...rest,
+          );
+        },
+      },
+    };
+  }
 
   function exportSanitizedState() {
     return sanitizeBackupPayload(store.exportState());
@@ -176,6 +298,7 @@ function createCommunityIpcController({
         supportedGames: [...a.supportedGames],
         loginUrl: a.loginUrl,
         checkinPortalUrl: a.checkinPortalUrl,
+        supportsQrLogin: typeof a.startQrLogin === 'function',
       })),
       channels: [...CHANNELS],
       staminaRules: DEFAULT_STAMINA_RULES,
@@ -207,7 +330,6 @@ function createCommunityIpcController({
       return false;
     }
     let existing = {};
-    // Only verification may carry forward an older Kuro or Skland session.
     if (userDataDir && !(freshLogin && ['kurobbs', 'skland'].includes(adapterId))) {
       try {
         const cur = bridge.vault.get(adapterId, accountId);
@@ -220,6 +342,9 @@ function createCommunityIpcController({
       ...existing,
       ...(hasTokens ? mergeNonEmptyMap({}, res.capturedTokens) : {}),
     };
+    if (hasTokens) {
+      merged.capturedTokens = mergeNonEmptyMap(existing.capturedTokens, res.capturedTokens);
+    }
     if (hasCookies) {
       merged.cookies = mergeCookiesValue(existing.cookies, res.cookies);
     }
@@ -237,8 +362,24 @@ function createCommunityIpcController({
 
   async function handle(action, payload = {}) {
     const input = payload && typeof payload === 'object' ? payload : {};
-    if (['run-account', 'runAccount', 'run-all', 'runAll', 'openAuth', 'open-auth', 'confirm-login', 'remove-account', 'removeAccount'].includes(action)
-        && (runningAll || checkingIn.has(input.accountId) || (['runAll', 'run-all'].includes(action) && checkingIn.size))) {
+    if (
+      [
+        'run-account',
+        'runAccount',
+        'run-all',
+        'runAll',
+        'openAuth',
+        'open-auth',
+        'confirm-login',
+        'import-credential',
+        'importCredential',
+        'remove-account',
+        'removeAccount',
+      ].includes(action) &&
+      (runningAll ||
+        checkingIn.has(input.accountId) ||
+        (['runAll', 'run-all'].includes(action) && checkingIn.size))
+    ) {
       return { ok: false, error: '请等当前签到完成' };
     }
     switch (action) {
@@ -308,7 +449,10 @@ function createCommunityIpcController({
           const savedToVault = mergeVaultFromAuthResult(adapterId, accountId, res, { freshLogin: true });
           const outcome = savedToVault
             ? await orchestrator.confirmLogin(accountId)
-            : { completed: false, message: `未检测到${registry.get(adapterId).nameZh}登录信息，请在官网完成登录后再关闭窗口` };
+            : {
+                completed: false,
+                message: `未检测到${registry.get(adapterId).nameZh}登录信息，请在官网完成登录后再关闭窗口`,
+              };
           if (savedToVault) {
             persistState();
             notifyPet();
@@ -318,6 +462,81 @@ function createCommunityIpcController({
         } finally {
           pendingAuth.delete(accountId);
         }
+      }
+
+      case 'startMiyousheQr':
+      case 'start-miyoushe-qr': {
+        const { adapterId, account } = resolveAccountContext(input);
+        if (!account) return { ok: false, error: '账号已移除' };
+        const adapter = registry.get(adapterId);
+        if (!adapter || typeof adapter.startQrLogin !== 'function') {
+          return { ok: false, error: '当前社区不支持客户端扫码获取长效凭证' };
+        }
+        try {
+          const qr = await adapter.startQrLogin(wrapBridgeForDirectAdapterCall(adapter), account, {
+            deviceId: input.deviceId,
+          });
+          return { ok: Boolean(qr?.ok), ...qr };
+        } catch (err) {
+          return { ok: false, error: err?.message || '获取二维码失败，请检查网络连接' };
+        }
+      }
+
+      case 'pollMiyousheQr':
+      case 'poll-miyoushe-qr': {
+        const { adapterId, accountId, account } = resolveAccountContext(input);
+        if (!account) return { ok: false, error: '账号已移除' };
+        const adapter = registry.get(adapterId);
+        if (!adapter || typeof adapter.pollQrLogin !== 'function') {
+          return { ok: false, error: '当前社区不支持扫码状态轮询' };
+        }
+        if (!input.ticket) {
+          return { ok: false, error: '缺少二维码 ticket' };
+        }
+        try {
+          const poll = await adapter.pollQrLogin(wrapBridgeForDirectAdapterCall(adapter), account, {
+            ticket: input.ticket,
+            device: input.device,
+          });
+          if (poll?.completed) {
+            const outcome = await orchestrator.confirmLogin(accountId);
+            persistState();
+            notifyPet();
+            pushLog(`米游社扫码成功（长效 stoken_v2 已加密落盘）· ${outcome.message}`);
+            return {
+              ok: true,
+              ...poll,
+              ...outcome,
+              completed: true,
+              savedToVault: true,
+              community: getSnapshot(),
+            };
+          }
+          return { ok: Boolean(poll?.ok), ...poll };
+        } catch (err) {
+          return { ok: false, error: err?.message || '轮询二维码状态失败' };
+        }
+      }
+
+      case 'importCredential':
+      case 'import-credential': {
+        const { adapterId, accountId, account } = resolveAccountContext(input);
+        if (!account) return { ok: false, error: '账号已移除' };
+        const parsed = parseManualCredentialInput(adapterId, input.rawInput);
+        if (!parsed) {
+          return { ok: false, error: '未能识别粘贴的凭证格式，请粘贴 Cookie / Token / JSON' };
+        }
+        bridge.vault.set(adapterId, accountId, parsed);
+        const outcome = await orchestrator.confirmLogin(accountId);
+        persistState();
+        notifyPet();
+        pushLog(`已加密导入${registry.get(adapterId)?.nameZh || adapterId}凭证 · ${outcome.message}`);
+        return {
+          ok: true,
+          ...outcome,
+          savedToVault: true,
+          community: getSnapshot(),
+        };
       }
 
       case 'confirm-login': {
@@ -334,6 +553,7 @@ function createCommunityIpcController({
           pendingAuth.delete(accountId);
         }
       }
+
       case 'openHumanVerify':
       case 'open-human-verify': {
         const { account, adapterId, accountId } = resolveAccountContext(input);
@@ -356,10 +576,24 @@ function createCommunityIpcController({
         if (pendingAuth.has(input.accountId)) return { ok: false, error: '请等登录检查完成后再签到' };
         checkingIn.add(input.accountId);
         let result;
-        try { result = await orchestrator.runAccount(input.accountId, input.options || {}); }
-        finally { checkingIn.delete(input.accountId); }
+        try {
+          result = await orchestrator.runAccount(input.accountId, input.options || {});
+        } finally {
+          checkingIn.delete(input.accountId);
+        }
         persistState();
-        pushLog(`${result.adapterId} · ${result.accountId.slice(0, 8)} → ${result.status}`);
+        const acctInfo = store.getAccount(result.accountId);
+        const adName = registry.get(result.adapterId)?.nameZh || result.adapterId;
+        const statusZh = {
+          SUCCESS: '✓ 签到完成',
+          ALREADY_DONE: '● 今日已签',
+          NEEDS_LOGIN: '✕ 登录失效（需重登）',
+          NEEDS_HUMAN_VERIFICATION: '△ 需人工安全验证',
+          DEGRADED_WEBVIEW: '◌ 接口降级（可网页补签）',
+          FAILED: '✕ 执行失败',
+        }[result.status] || result.status;
+        const hintSuffix = acctInfo?.authHint ? ` · ${acctInfo.authHint}` : '';
+        pushLog(`${adName}「${acctInfo?.alias || result.accountId.slice(0, 8)}」→ ${statusZh}${hintSuffix}`);
         notifyPet();
         return { ok: true, result, community: getSnapshot() };
       }
@@ -369,14 +603,28 @@ function createCommunityIpcController({
         if (pendingAuth.size) return { ok: false, error: '请等登录检查完成后再签到' };
         runningAll = true;
         let result;
-        try { result = await orchestrator.runAll(input); }
-        finally { runningAll = false; }
+        try {
+          result = await orchestrator.runAll(input);
+        } finally {
+          runningAll = false;
+        }
         persistState();
         if (result.accountResults.length === 0) {
-          pushLog('尚未添加任何社区账号（请在下方卡片点击 + 添加账号）');
+          pushLog('尚未添加任何社区账号（请在右侧卡片点击 + 添加账号）');
         } else {
+          const statusMap = {
+            SUCCESS: '✓ 签到完成',
+            ALREADY_DONE: '● 今日已签',
+            NEEDS_LOGIN: '✕ 需重登',
+            NEEDS_HUMAN_VERIFICATION: '△ 需人工验证',
+            DEGRADED_WEBVIEW: '◌ 接口降级',
+            FAILED: '✕ 失败',
+          };
           for (const item of result.accountResults) {
-            pushLog(`${item.adapterId} · ${item.accountId.slice(0, 8)} → ${item.status}`);
+            const acctInfo = store.getAccount(item.accountId);
+            const adName = registry.get(item.adapterId)?.nameZh || item.adapterId;
+            const hint = acctInfo?.authHint ? ` (${acctInfo.authHint})` : '';
+            pushLog(`${adName}「${acctInfo?.alias || item.accountId.slice(0, 8)}」→ ${statusMap[item.status] || item.status}${hint}`);
           }
         }
         notifyPet();
@@ -387,7 +635,8 @@ function createCommunityIpcController({
       case 'resume-after-human-verify': {
         const result = await orchestrator.resumeAfterHumanVerify(input.accountId, input.options || {});
         persistState();
-        pushLog(`人工验证恢复 · ${String(input.accountId).slice(0, 8)} → ${result.status}`);
+        const acctInfo = store.getAccount(input.accountId);
+        pushLog(`人工验证恢复「${acctInfo?.alias || String(input.accountId).slice(0, 8)}」→ ${result.status}`);
         notifyPet();
         return { ok: true, result, community: getSnapshot() };
       }
@@ -424,6 +673,28 @@ function createCommunityIpcController({
         return { ok: true, note, community: getSnapshot() };
       }
 
+      case 'removeDailyNote':
+      case 'remove-daily-note':
+      case 'remove-note':
+      case 'delete-note': {
+        const targetId = input.accountId || 'local-manual';
+        const removed =
+          typeof store.removeDailyNote === 'function'
+            ? store.removeDailyNote({
+                accountId: targetId,
+                gameId: input.gameId,
+                uid: input.uid,
+              })
+            : false;
+        if (!removed) {
+          return { ok: false, error: '未找到对应的便笺记录' };
+        }
+        persistState();
+        pushLog(`已移除 ${input.gameId || ''} 体力便笺记录`);
+        notifyPet();
+        return { ok: true, removed: true, community: getSnapshot() };
+      }
+
       case 'getPetNotificationState':
       case 'get-pet-notification-state':
         return { ok: true, notification: orchestrator.getPetNotificationState(input.nowMs) };
@@ -447,4 +718,5 @@ module.exports = {
   STATE_FILENAME,
   createCommunityIpcController,
   createCommunityController: createCommunityIpcController,
+  parseManualCredentialInput,
 };

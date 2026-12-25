@@ -15,10 +15,30 @@ const LOGIN_DIR = fs.existsSync(path.join(__dirname, '../vendor/login-rules.json
   : path.resolve(__dirname, '../../../assets/community');
 const LOGIN_RULES = JSON.parse(fs.readFileSync(path.join(LOGIN_DIR, 'login-rules.json'), 'utf8'));
 const REVEAL_LOGIN = fs.readFileSync(path.join(LOGIN_DIR, 'official-login.js'), 'utf8');
-const STORAGE_KEYS = new Map(Object.entries(LOGIN_RULES).map(([id, rule]) =>
-  [id, Object.freeze([...rule.required.flat(), ...rule.optional])],
-));
+const STORAGE_KEYS = new Map(
+  Object.entries(LOGIN_RULES).map(([id, rule]) => [
+    id,
+    Object.freeze([...new Set([...rule.required.flat(), ...rule.optional])]),
+  ]),
+);
 const SAFE_STORAGE_KEYS = Object.freeze([...new Set([...STORAGE_KEYS.values()].flat())]);
+
+const CAPTURED_HEADER_MAP = Object.freeze({
+  token: 'token',
+  devcode: 'devCode',
+  source: 'source',
+  'b-at': 'b-at',
+  userid: 'userId',
+  cred: 'cred',
+  did: 'dId',
+  platform: 'platform',
+  vname: 'vName',
+  authorization: 'authorization',
+  'device-id': 'deviceId',
+  deviceid: 'deviceId',
+  'client-type': 'clientType',
+  clienttype: 'clientType',
+});
 
 function loadCommunityCore(injectedCore) {
   if (injectedCore && typeof injectedCore === 'object') {
@@ -152,26 +172,196 @@ function mergeNonEmptyStringMap(existing, incoming) {
   return out;
 }
 
+function isUsableTokenScalar(val) {
+  if (typeof val === 'number' && Number.isFinite(val)) return true;
+  if (typeof val !== 'string') return false;
+  const trimmed = val.trim();
+  if (!trimmed) return false;
+  return !/^(null|undefined|""|''|false|\{\}|\[\]|Bearer\s*(null|undefined)?)$/i.test(trimmed);
+}
+
+function unwrapStorageScalar(raw) {
+  if (typeof raw === 'number' && Number.isFinite(raw)) return String(raw);
+  if (typeof raw !== 'string') return '';
+  let trimmed = raw.trim();
+  if (!trimmed) return '';
+  if (trimmed.startsWith('"') && trimmed.endsWith('"')) {
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (typeof parsed === 'string' || typeof parsed === 'number') {
+        trimmed = String(parsed).trim();
+      }
+    } catch {
+      return '';
+    }
+  }
+  return isUsableTokenScalar(trimmed) && !trimmed.startsWith('{') && !trimmed.startsWith('[')
+    ? trimmed
+    : '';
+}
+
+function unpackAdapterStorageAndTokens(adapterId, rawLocalStorage = {}, rawCapturedTokens = {}) {
+  const localStorage = mergeNonEmptyStringMap({}, rawLocalStorage);
+  const capturedTokens = mergeNonEmptyStringMap({}, rawCapturedTokens);
+
+  const assignDerived = (field, candidate) => {
+    const scalar = unwrapStorageScalar(candidate);
+    if (!scalar) return;
+    if (!capturedTokens[field]) capturedTokens[field] = scalar;
+    if (!localStorage[field]) localStorage[field] = scalar;
+  };
+
+  for (const [key, rawVal] of Object.entries(localStorage)) {
+    const directScalar = unwrapStorageScalar(rawVal);
+    if (directScalar) {
+      if (adapterId === 'skland') {
+        if (key === 'SK_OAUTH_CRED_KEY') assignDerived('cred', directScalar);
+        else if (key === 'SK_TOKEN_CACHE_KEY') assignDerived('token', directScalar);
+        else if (key === 'HG_INFO_KEY' || key === 'ACCOUNT_TOKEN') assignDerived('hgToken', directScalar);
+      } else if (adapterId === 'kurobbs' && key === 'rawToken') {
+        assignDerived('token', directScalar);
+      } else if (adapterId === 'nte' && key === 'accessToken') {
+        assignDerived('token', directScalar);
+      }
+      continue;
+    }
+
+    if (typeof rawVal === 'string' && rawVal.trim().startsWith('{')) {
+      let obj = null;
+      try {
+        obj = JSON.parse(rawVal);
+      } catch {
+        obj = null;
+      }
+      if (!obj || typeof obj !== 'object' || Array.isArray(obj)) continue;
+      const nested = obj.data && typeof obj.data === 'object' ? obj.data : obj;
+
+      if (adapterId === 'kurobbs') {
+        assignDerived('token', obj.token ?? obj.rawToken ?? obj.accessToken ?? nested.token ?? nested.rawToken);
+        assignDerived('userId', obj.userId ?? obj.user_id ?? obj.id ?? nested.userId ?? nested.id);
+        assignDerived('devCode', obj.devCode ?? obj.dev_code ?? nested.devCode);
+        assignDerived('source', obj.source ?? nested.source);
+      } else if (adapterId === 'skland') {
+        if (key === 'SK_OAUTH_CRED_KEY') {
+          assignDerived('cred', obj.cred ?? obj.value ?? nested.cred);
+          assignDerived('token', obj.token ?? nested.token);
+        } else if (key === 'SK_TOKEN_CACHE_KEY') {
+          assignDerived('token', obj.token ?? obj.value ?? nested.token);
+        } else if (key === 'HG_INFO_KEY' || key === 'ACCOUNT_TOKEN') {
+          assignDerived('hgToken', obj.token ?? obj.hgToken ?? obj.content ?? nested.token ?? nested.content);
+        } else {
+          assignDerived('cred', obj.cred ?? nested.cred);
+          assignDerived('token', obj.token ?? nested.token);
+          assignDerived('hgToken', obj.hgToken ?? obj.oauthToken ?? nested.hgToken);
+        }
+        assignDerived('dId', obj.dId ?? obj.did ?? nested.dId);
+      } else if (adapterId === 'nte') {
+        assignDerived('token', obj.token ?? obj.accessToken ?? obj.tjdToken ?? nested.token ?? nested.accessToken);
+        assignDerived('refreshToken', obj.refreshToken ?? obj.refresh_token ?? nested.refreshToken);
+        assignDerived('deviceId', obj.deviceId ?? obj['device-id'] ?? nested.deviceId);
+      } else if (adapterId === 'miyoushe') {
+        for (const mk of ['cookie_token', 'cookie_token_v2', 'ltoken', 'ltoken_v2', 'stoken', 'stoken_v2', 'mid', 'account_id', 'ltuid']) {
+          assignDerived(mk, obj[mk] ?? nested[mk]);
+        }
+      }
+    }
+  }
+
+  // If Authorization: Bearer <jwt> was captured from live headers, expose raw token when missing.
+  if (capturedTokens.authorization && !capturedTokens.token) {
+    const m = /^Bearer\s+(.+)$/i.exec(capturedTokens.authorization.trim());
+    if (m && isUsableTokenScalar(m[1])) {
+      capturedTokens.token = m[1].trim();
+    }
+  }
+
+  return { localStorage, capturedTokens };
+}
+
+function normalizeAuthSnapshot(adapterId, snapshot) {
+  if (!snapshot || typeof snapshot !== 'object') {
+    return { currentUrl: '', cookies: [], cookiesByHost: {}, localStorage: {}, capturedTokens: {} };
+  }
+  const unpacked = unpackAdapterStorageAndTokens(
+    adapterId,
+    snapshot.localStorage,
+    snapshot.capturedTokens,
+  );
+  return {
+    ...snapshot,
+    cookies: Array.isArray(snapshot.cookies) ? snapshot.cookies : [],
+    cookiesByHost:
+      snapshot.cookiesByHost && typeof snapshot.cookiesByHost === 'object' && !Array.isArray(snapshot.cookiesByHost)
+        ? snapshot.cookiesByHost
+        : {},
+    localStorage: unpacked.localStorage,
+    capturedTokens: unpacked.capturedTokens,
+  };
+}
+
 function hasLoginCredentials(adapterId, snapshot) {
   const rule = LOGIN_RULES[adapterId];
   if (!rule || !snapshot) return false;
+  const normalized = normalizeAuthSnapshot(adapterId, snapshot);
   const present = new Set();
   const add = (name, value) => {
-    if (typeof value === 'string' && value.trim() && !/^(null|undefined|""|false)$/i.test(value.trim())) {
+    const unwrapped = unwrapStorageScalar(value);
+    if (unwrapped) {
       present.add(name);
     }
   };
-  for (const map of [snapshot.localStorage, snapshot.capturedTokens]) {
+  for (const map of [normalized.localStorage, normalized.capturedTokens]) {
     for (const [name, value] of Object.entries(map ?? {})) add(name, value);
   }
-  for (const cookie of snapshot.cookies ?? []) add(cookie?.name, cookie?.value);
-  for (const header of Object.values(snapshot.cookiesByHost ?? {})) {
+  for (const cookie of normalized.cookies ?? []) add(cookie?.name, cookie?.value);
+  for (const header of Object.values(normalized.cookiesByHost ?? {})) {
     for (const part of String(header).split(';')) {
       const i = part.indexOf('=');
       if (i > 0) add(part.slice(0, i).trim(), part.slice(i + 1));
     }
   }
-  return rule.required.some(group => group.every(key => present.has(key)));
+  return rule.required.some((group) => group.every((key) => present.has(key)));
+}
+
+function snapshotHasMiyousheGameCookie(snapshot) {
+  if (!snapshot) return false;
+  const keys = new Set(['cookie_token', 'cookie_token_v2', 'stoken', 'stoken_v2']);
+  for (const c of snapshot.cookies ?? []) {
+    if (c && keys.has(c.name) && isUsableTokenScalar(c.value)) return true;
+  }
+  for (const map of [snapshot.localStorage, snapshot.capturedTokens]) {
+    for (const [k, v] of Object.entries(map ?? {})) {
+      if (keys.has(k) && isUsableTokenScalar(v)) return true;
+    }
+  }
+  for (const header of Object.values(snapshot.cookiesByHost ?? {})) {
+    for (const part of String(header).split(';')) {
+      const i = part.indexOf('=');
+      if (i > 0 && keys.has(part.slice(0, i).trim()) && isUsableTokenScalar(part.slice(i + 1))) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+function captureRelevantRequestHeaders(rawHeaders) {
+  const out = {};
+  if (!rawHeaders || typeof rawHeaders !== 'object') return out;
+  for (const [rawKey, rawVal] of Object.entries(rawHeaders)) {
+    const mapped = CAPTURED_HEADER_MAP[String(rawKey).toLowerCase()];
+    if (!mapped) continue;
+    const val = Array.isArray(rawVal) ? String(rawVal[0] ?? '').trim() : String(rawVal ?? '').trim();
+    if (!isUsableTokenScalar(val)) continue;
+    out[mapped] = val;
+  }
+  if (out.authorization && !out.token) {
+    const m = /^Bearer\s+(.+)$/i.exec(out.authorization);
+    if (m && isUsableTokenScalar(m[1])) {
+      out.token = m[1].trim();
+    }
+  }
+  return out;
 }
 
 async function extractAllowedCookiesByHost(browserSession, allowedHosts) {
@@ -219,19 +409,48 @@ async function extractSafeLocalStorageSnapshot(webContents, keys = SAFE_STORAGE_
   if (!webContents || typeof webContents.executeJavaScript !== 'function') {
     return {};
   }
-  const script = `(function(){var out={};if(${JSON.stringify(origin)} && location.origin!==${JSON.stringify(origin)})return out;try{var ks=${JSON.stringify(keys)};for(var i=0;i<ks.length;i++){var k=ks[i];var v=window.localStorage.getItem(k);if(v&&String(v).trim())out[k]=String(v).trim();}}catch(e){}return out;})();`;
+  const script = `(function(){
+    var out={};
+    if(${JSON.stringify(origin)} && location.origin!==${JSON.stringify(origin)})return out;
+    var ks=${JSON.stringify(keys)};
+    var allowSet={};
+    for(var i=0;i<ks.length;i++){allowSet[ks[i]]=1;}
+    var keyRe=/^(userInfo|user_info|token|rawToken|auth_token|kuro_token|accessToken|refreshToken|SK_OAUTH_CRED_KEY|SK_TOKEN_CACHE_KEY|HG_INFO_KEY|ACCOUNT_TOKEN|cred|dId|did|tjdToken|TJD_TOKEN|nte_token|nteToken)$/i;
+    function scanStore(st){
+      if(!st)return;
+      for(var j=0;j<ks.length;j++){
+        var k=ks[j];
+        var v=st.getItem(k);
+        if(v&&String(v).trim()&&!out[k])out[k]=String(v).trim();
+      }
+      for(var n=0;n<st.length;n++){
+        var sk=st.key(n);
+        if(!sk||out[sk])continue;
+        if(allowSet[sk]||keyRe.test(sk)){
+          var sv=st.getItem(sk);
+          if(sv&&String(sv).trim())out[sk]=String(sv).trim();
+        }
+      }
+    }
+    try{scanStore(window.localStorage);}catch(e){}
+    try{scanStore(window.sessionStorage);}catch(e){}
+    return out;
+  })();`;
   let timeout;
   try {
-    // Closing a window during a stalled navigation must not wait for the load event.
     const frame = webContents.mainFrame ?? webContents;
     const raw = await Promise.race([
       frame.executeJavaScript(script),
-      new Promise(resolve => { timeout = setTimeout(() => resolve({}), 1500); }),
+      new Promise((resolve) => {
+        timeout = setTimeout(() => resolve({}), 1500);
+      }),
     ]);
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
     const filtered = {};
+    const keyRe =
+      /^(userInfo|user_info|token|rawToken|auth_token|kuro_token|accessToken|refreshToken|SK_OAUTH_CRED_KEY|SK_TOKEN_CACHE_KEY|HG_INFO_KEY|ACCOUNT_TOKEN|cred|dId|did|tjdToken|TJD_TOKEN|nte_token|nteToken)$/i;
     for (const [k, v] of Object.entries(raw)) {
-      if (keys.includes(k) && typeof v === 'string' && v.trim()) {
+      if ((keys.includes(k) || keyRe.test(k)) && typeof v === 'string' && v.trim()) {
         filtered[k] = v.trim();
       }
     }
@@ -266,10 +485,19 @@ async function captureAuthWindowCredentials({ webContents, adapter, allowedHosts
   }
   if (urlAllowed) {
     localStorage = await extractSafeLocalStorageSnapshot(
-      webContents, STORAGE_KEYS.get(adapter.id) ?? [], new URL(currentUrl).origin,
+      webContents,
+      STORAGE_KEYS.get(adapter.id) ?? [],
+      new URL(currentUrl).origin,
     );
   }
-  return { currentUrl, cookies, cookiesByHost, localStorage };
+  const unpacked = unpackAdapterStorageAndTokens(adapter.id, localStorage, {});
+  return {
+    currentUrl,
+    cookies,
+    cookiesByHost,
+    localStorage: unpacked.localStorage,
+    capturedTokens: unpacked.capturedTokens,
+  };
 }
 
 function attachNavigationGuards(webContents, adapter, assertAllowedHost, mode = 'auth') {
@@ -282,7 +510,19 @@ function attachNavigationGuards(webContents, adapter, assertAllowedHost, mode = 
       event.preventDefault();
     }
   };
-  webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  webContents.setWindowOpenHandler(({ url: popupUrl }) => {
+    try {
+      const safePopupUrl = assertAllowedHost(navigation, popupUrl);
+      setImmediate(() => {
+        if (!webContents.isDestroyed()) {
+          webContents.loadURL(safePopupUrl).catch(() => {});
+        }
+      });
+    } catch {
+      // Disallowed third-party popup host stays blocked.
+    }
+    return { action: 'deny' };
+  });
   webContents.on('will-navigate', guardNavigation);
   webContents.on('will-redirect', guardNavigation);
 }
@@ -373,10 +613,30 @@ function createDesktopCommunityBridge({
     return `persist:community-${safeAdapterId}-${safeAccountId}`;
   }
 
+  function createBuiltInAuthDetector(adapterId) {
+    return async function builtInDetector(snapshot) {
+      const normalized = normalizeAuthSnapshot(adapterId, snapshot);
+      if (snapshot && typeof snapshot === 'object') {
+        snapshot.localStorage = normalized.localStorage;
+        snapshot.capturedTokens = normalized.capturedTokens;
+      }
+      return hasLoginCredentials(adapterId, normalized);
+    };
+  }
+
   function defaultOpenElectronWindow(opts) {
     const { BrowserWindow, screen } = resolveElectronUi();
     return new Promise((resolve, reject) => {
-      const { mode, adapter, url, partition, allowedHosts, successMatcher, webPreferences } = opts;
+      const {
+        mode,
+        adapter,
+        url,
+        partition,
+        allowedHosts,
+        successMatcher,
+        builtInDetector,
+        webPreferences,
+      } = opts;
       const appIconPath = path.join(__dirname, '../vendor/app-icon.png');
       const area = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workAreaSize;
       const win = new BrowserWindow({
@@ -389,42 +649,90 @@ function createDesktopCommunityBridge({
         title:
           mode === 'human-verify'
             ? `黑海岸终端 · 安全验证 · ${adapter.nameZh || adapter.id}（验证完成后关闭窗口继续）`
-            : `黑海岸终端 · 官方登录 · ${adapter.nameZh || adapter.id}（登录后关闭窗口保存）`,
+            : `黑海岸终端 · 官方登录 · ${adapter.nameZh || adapter.id}（登录成功后将自动捕获并保存）`,
         webPreferences,
       });
-      // Electron's default UA carries an "Electron/x.y" token that community sites treat as an
-      // embedded browser, serving the "download the app" landing page instead of the login form.
       if (win.webContents && typeof win.webContents.setUserAgent === 'function') {
         win.webContents.setUserAgent(DESKTOP_AUTH_UA);
       }
-      // The site title would otherwise replace the only instructions for saving.
-      win.on('page-title-updated', event => event.preventDefault());
+      win.on('page-title-updated', (event) => event.preventDefault());
 
       let settled = false;
       let loaded = false;
       let closingAfterCapture = false;
+      let checkingNow = false;
+      let miyoushePortalHopAt = 0;
+      let pollTimer = null;
+      let headerCheckTimer = null;
       let lastSnapshot = { cookies: [], cookiesByHost: {}, localStorage: {}, capturedTokens: {} };
 
       const mergeSnapshot = (next) => {
         if (!next || typeof next !== 'object') return lastSnapshot;
+        const mergedLocal = mergeNonEmptyStringMap(lastSnapshot.localStorage, next.localStorage);
+        const mergedTokens = mergeNonEmptyStringMap(lastSnapshot.capturedTokens, next.capturedTokens);
+        const unpacked = unpackAdapterStorageAndTokens(adapter.id, mergedLocal, mergedTokens);
         lastSnapshot = {
           cookies: mergeCookieArrays(lastSnapshot.cookies, next.cookies),
           cookiesByHost: mergeNonEmptyStringMap(lastSnapshot.cookiesByHost, next.cookiesByHost),
-          localStorage: mergeNonEmptyStringMap(lastSnapshot.localStorage, next.localStorage),
-          capturedTokens: mergeNonEmptyStringMap(lastSnapshot.capturedTokens, next.capturedTokens),
+          localStorage: unpacked.localStorage,
+          capturedTokens: unpacked.capturedTokens,
         };
         return lastSnapshot;
+      };
+
+      const cleanupWatchers = () => {
+        if (pollTimer) {
+          clearInterval(pollTimer);
+          pollTimer = null;
+        }
+        if (headerCheckTimer) {
+          clearTimeout(headerCheckTimer);
+          headerCheckTimer = null;
+        }
+        try {
+          if (!win.isDestroyed() && win.webContents?.session?.webRequest) {
+            win.webContents.session.webRequest.onBeforeSendHeaders(null);
+          }
+        } catch {}
       };
 
       const finish = (result, { destroyWindow = false } = {}) => {
         if (settled) return;
         settled = true;
+        cleanupWatchers();
         resolve(result);
         if (!win.isDestroyed()) {
           if (destroyWindow) win.destroy();
           else win.close();
         }
       };
+
+      // Live request header sniffer scoped to this partitioned auth session & allowed hosts.
+      try {
+        const navOnly = LOGIN_RULES[adapter.id]?.navigationOnly ?? [];
+        const filterHosts = [...new Set([...allowedHosts, ...navOnly].filter(Boolean))];
+        const urlPatterns = filterHosts.map((h) => `https://${h}/*`);
+        if (urlPatterns.length > 0 && win.webContents?.session?.webRequest) {
+          win.webContents.session.webRequest.onBeforeSendHeaders(
+            { urls: urlPatterns },
+            (details, callback) => {
+              try {
+                const captured = captureRelevantRequestHeaders(details.requestHeaders);
+                if (Object.keys(captured).length > 0) {
+                  mergeSnapshot({ capturedTokens: captured });
+                  if (mode === 'auth' && !headerCheckTimer && !settled && !closingAfterCapture) {
+                    headerCheckTimer = setTimeout(() => {
+                      headerCheckTimer = null;
+                      void checkAuthCompletion();
+                    }, 350);
+                  }
+                }
+              } catch {}
+              callback({ requestHeaders: details.requestHeaders });
+            },
+          );
+        }
+      } catch {}
 
       attachNavigationGuards(win.webContents, adapter, assertAllowedHost, mode);
       if (mode === 'auth' && url === adapter.loginUrl) {
@@ -433,15 +741,27 @@ function createDesktopCommunityBridge({
           const wc = win.webContents;
           if (wc.getURL() !== url) return;
           if (adapter.id !== 'miyoushe') {
-            // Keep the top-right login control in view on narrow laptop screens.
             wc.setZoomFactor(Math.max(0.7, Math.min(1, win.getContentSize()[0] / 1320)));
           }
           if (!opts.resumeSite) void wc.mainFrame.executeJavaScript(REVEAL_LOGIN).catch(() => {});
         });
       }
 
+      const activeMatcher =
+        successMatcher || (typeof builtInDetector === 'function' ? builtInDetector : null);
+
       const checkAuthCompletion = async () => {
-        if (settled || closingAfterCapture || win.isDestroyed() || !successMatcher || mode !== 'auth') return;
+        if (
+          settled ||
+          closingAfterCapture ||
+          checkingNow ||
+          win.isDestroyed() ||
+          !activeMatcher ||
+          mode !== 'auth'
+        ) {
+          return;
+        }
+        checkingNow = true;
         try {
           const captured = await captureAuthWindowCredentials({
             webContents: win.webContents,
@@ -452,14 +772,16 @@ function createDesktopCommunityBridge({
           if (settled || closingAfterCapture) return;
           mergeSnapshot(captured);
           let matched = false;
-          if (successMatcher instanceof RegExp) {
-            matched = successMatcher.test(captured.currentUrl);
-          } else if (typeof successMatcher === 'function') {
-            const outcome = await successMatcher({
+          if (activeMatcher instanceof RegExp) {
+            matched = activeMatcher.test(captured.currentUrl);
+          } else if (typeof activeMatcher === 'function') {
+            const outcome = await activeMatcher({
               url: captured.currentUrl,
+              currentUrl: captured.currentUrl,
               cookies: lastSnapshot.cookies,
               cookiesByHost: lastSnapshot.cookiesByHost,
               localStorage: lastSnapshot.localStorage,
+              capturedTokens: lastSnapshot.capturedTokens,
               webContents: win.webContents,
             });
             if (outcome === true) {
@@ -469,13 +791,38 @@ function createDesktopCommunityBridge({
               mergeSnapshot(outcome);
             }
           }
+
           if (matched && !closingAfterCapture && hasLoginCredentials(adapter.id, lastSnapshot)) {
+            // For MiYouShe web login on user.mihoyo.com, hop once to act.mihoyo.com to mint cookie_token_v2.
+            if (
+              adapter.id === 'miyoushe' &&
+              !successMatcher &&
+              !snapshotHasMiyousheGameCookie(lastSnapshot) &&
+              adapter.checkinPortalUrl
+            ) {
+              if (!miyoushePortalHopAt) {
+                miyoushePortalHopAt = Date.now();
+                win.loadURL(adapter.checkinPortalUrl).catch(() => {});
+                return;
+              }
+              if (Date.now() - miyoushePortalHopAt < 2600) {
+                return;
+              }
+            }
             finish({ completed: true, partition, ...lastSnapshot });
           }
         } catch {
-          // Wait for subsequent navigation or manual close without logging secrets.
+          // Wait for subsequent navigation, SPA poll, or manual close without logging secrets.
+        } finally {
+          checkingNow = false;
         }
       };
+
+      if (mode === 'auth') {
+        pollTimer = setInterval(() => {
+          void checkAuthCompletion();
+        }, 1100);
+      }
 
       win.webContents.on('did-finish-load', () => {
         loaded = true;
@@ -513,6 +860,7 @@ function createDesktopCommunityBridge({
       });
 
       win.on('closed', () => {
+        cleanupWatchers();
         if (settled) return;
         settled = true;
         if (mode === 'human-verify') {
@@ -525,6 +873,7 @@ function createDesktopCommunityBridge({
       win.loadURL(url).catch((err) => {
         if (!settled && !closingAfterCapture && err?.code !== 'ERR_ABORTED') {
           settled = true;
+          cleanupWatchers();
           if (!win.isDestroyed()) win.close();
           reject(new Error(`${adapter.nameZh} 登录页加载失败，请检查网络后重试`));
         }
@@ -623,7 +972,6 @@ function createDesktopCommunityBridge({
             );
           }
 
-          // Always re-validate every redirect hop before following or forwarding headers.
           const safeNextUrl = assertAllowedHost(adapter, resolvedUrl);
           if (hop >= MAX_REDIRECT_HOPS) {
             const err = new Error(`Too many redirects for adapter "${adapter.id}" (max ${MAX_REDIRECT_HOPS})`);
@@ -669,8 +1017,9 @@ function createDesktopCommunityBridge({
       const adapter = requireAdapter(adapterId, url);
       const safeUrl = assertAllowedHost(adapter, url ?? adapter.loginUrl);
       const partition = partitionFor(adapterId, accountId);
+      const builtInDetector = createBuiltInAuthDetector(adapterId);
       const launcher = typeof openWindow === 'function' ? openWindow : defaultOpenElectronWindow;
-      const result = await launcher({
+      const rawResult = await launcher({
         mode: 'auth',
         resumeSite: adapterId === 'skland' && Boolean(userDataDir && vault.has(adapterId, accountId)),
         adapterId,
@@ -680,6 +1029,7 @@ function createDesktopCommunityBridge({
         partition,
         allowedHosts: [...adapter.allowedHosts],
         successMatcher,
+        builtInDetector,
         webPreferences: {
           partition,
           contextIsolation: true,
@@ -688,21 +1038,18 @@ function createDesktopCommunityBridge({
           webSecurity: true,
         },
       });
-      const completed = Boolean(result?.completed) && hasLoginCredentials(adapterId, result);
+      const result = normalizeAuthSnapshot(adapterId, rawResult);
+      const completed = Boolean(rawResult?.completed) && hasLoginCredentials(adapterId, result);
       if (!completed) {
         return { completed: false, partition, code: 'NO_LOGIN_SESSION' };
       }
       return {
         completed,
         partition,
-        cookies: result?.cookies ?? [],
-        cookiesByHost:
-          result?.cookiesByHost && typeof result.cookiesByHost === 'object' && !Array.isArray(result.cookiesByHost)
-            ? result.cookiesByHost
-            : {},
-        localStorage: result?.localStorage && typeof result.localStorage === 'object' ? result.localStorage : {},
-        capturedTokens:
-          result?.capturedTokens && typeof result.capturedTokens === 'object' ? result.capturedTokens : {},
+        cookies: result.cookies,
+        cookiesByHost: result.cookiesByHost,
+        localStorage: result.localStorage,
+        capturedTokens: result.capturedTokens,
       };
     },
 
@@ -711,7 +1058,7 @@ function createDesktopCommunityBridge({
       const safeUrl = assertAllowedHost(adapter, url ?? adapter.loginUrl);
       const partition = partitionFor(adapterId, accountId);
       const launcher = typeof openWindow === 'function' ? openWindow : defaultOpenElectronWindow;
-      const result = await launcher({
+      const rawResult = await launcher({
         mode: 'human-verify',
         adapterId,
         accountId,
@@ -727,17 +1074,14 @@ function createDesktopCommunityBridge({
           webSecurity: true,
         },
       });
+      const result = normalizeAuthSnapshot(adapterId, rawResult);
       return {
-        completed: Boolean(result?.completed),
+        completed: Boolean(rawResult?.completed),
         partition,
-        cookies: result?.cookies ?? [],
-        cookiesByHost:
-          result?.cookiesByHost && typeof result.cookiesByHost === 'object' && !Array.isArray(result.cookiesByHost)
-            ? result.cookiesByHost
-            : {},
-        localStorage: result?.localStorage && typeof result.localStorage === 'object' ? result.localStorage : {},
-        capturedTokens:
-          result?.capturedTokens && typeof result.capturedTokens === 'object' ? result.capturedTokens : {},
+        cookies: result.cookies,
+        cookiesByHost: result.cookiesByHost,
+        localStorage: result.localStorage,
+        capturedTokens: result.capturedTokens,
       };
     },
   };
@@ -759,4 +1103,6 @@ module.exports = {
   extractAllowedCookiesByHost,
   extractSafeLocalStorageSnapshot,
   loadCommunityCore,
+  normalizeAuthSnapshot,
+  unpackAdapterStorageAndTokens,
 };
