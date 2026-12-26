@@ -16,8 +16,8 @@ test('One continuous drag loads a tape only after the mechanical latch closes',a
       }
     };
     await navigate('/index.html');
-    await waitUntil(()=>evaluate("!!document.querySelector('#pet').getAttribute('rig')"));
-    await evaluate("document.querySelector('.petName').click()");
+    await waitUntil(()=>evaluate("!!document.documentElement.dataset.pet"));
+    await evaluate("document.querySelector('#toolbox').click();document.querySelector('[data-atlas=shelf]').click()");
     const read=expr=>evaluate('(() => { const root=document.querySelector("#omni-atlas")?.shadowRoot;return '+expr+';})()');
     const state=()=>read("root?.querySelector('#bookcase')?.dataset.transport");
     const owner=()=>read("root.querySelector('#currentPet').textContent");

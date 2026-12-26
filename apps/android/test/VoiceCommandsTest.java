@@ -16,6 +16,13 @@ public final class VoiceCommandsTest {
     }
 
     public static void main(String[] args) {
+        // Exercise the names actually shown in the mobile picker.
+        for (int i = 0; i < args.length; i += 2) {
+            String name = args[i + 1];
+            ok(VoiceCommands.forCharacter(args[i]).equals(name));
+            ok(VoiceCommands.validName(name));
+            ok(new VoiceCommands(name).accept("嗨，" + name + "，现在几点了", now, wall) != null);
+        }
         // Unified wake words including 小灵 and cross-game characters
         ok(say("现在几点了") == null);
         ok(say("嗨，小灵，现在几点了？").text.contains("13点7分"));

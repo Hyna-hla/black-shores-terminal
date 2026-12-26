@@ -32,3 +32,7 @@
    - **严禁将本仓库中的任何角色形象、角色包（`.json`）或相关美术素材用于任何形式的商业创作、商业二创售卖、付费下载、商业引流、付费软件捆绑或其他营利性用途。**
 3. **侵权联系删除**：
    - 如本仓库任何内容（含角色形象、名称、素材等）侵犯了您的合法权益，请通过本仓库 **GitHub Issues** 或联系仓库维护者（[@Hyna-hla](https://github.com/Hyna-hla)），我们将在收到通知并核实后**第一时间删除相关内容**。
+
+## 指针猫咪
+
+指针猫咪使用 [CatCursor](https://github.com/SpaceX-Vision/CatCursor/tree/73c68e087022b698586bca6d875f5799badefcf3) 的部分脚本及改编逻辑，遵循 MIT 协议。Copyright (c) 2026 CatCursor contributors. 许可证和改编说明随 Windows 包保存在 `resources/app/src/cursor-cat/`。

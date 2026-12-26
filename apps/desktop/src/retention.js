@@ -4,68 +4,14 @@
 (function (root) {
   const STORAGE_KEY = 'black-shores.retention.v1';
 
-  const MUTATORS = Object.freeze([
-    Object.freeze({
-      id: 'crescent_gale',
-      name: '双倍月牙 · 疾风星潮',
-      desc: '全模式剑气波 +2 道、身法移速 +15%；通关即授出战角色「★ 演武王冠」且辉晶收益 ×2.0！',
-      short: '双倍月牙疾风潮',
-      mult: 2.0,
-      extraWaves: 2,
-      speedMul: 1.15,
-      ultChargeMul: 1.35,
-    }),
-    Object.freeze({
-      id: 'golden_eclipse',
-      name: '金蚀共鸣 · 奥义沸腾',
-      desc: '奥义与共鸣星碑充能速率 ×1.8、暴击剑芒强化；通关即授出战角色「★ 演武王冠」且辉晶收益 ×2.0！',
-      short: '金蚀奥义沸腾',
-      mult: 2.0,
-      extraWaves: 1,
-      speedMul: 1.05,
-      ultChargeMul: 1.8,
-    }),
-    Object.freeze({
-      id: 'gravity_vortex',
-      name: '黑海潮汐 · 星轨聚拢',
-      desc: '拔刀次元斩范围扩大 35% 并牵引晶簇；通关即授出战角色「★ 演武王冠」且辉晶收益 ×2.0！',
-      short: '黑海星轨聚拢',
-      mult: 2.0,
-      extraWaves: 1,
-      speedMul: 1.08,
-      ultChargeMul: 1.45,
-    }),
-    Object.freeze({
-      id: 'blade_storm',
-      name: '万剑归宗 · 飞刃极昼',
-      desc: '普攻连段附带追踪金色剑羽、格挡弹反窗口延长；通关即授出战角色「★ 演武王冠」且辉晶收益 ×2.0！',
-      short: '万剑飞刃极昼',
-      mult: 2.0,
-      extraWaves: 2,
-      speedMul: 1.1,
-      ultChargeMul: 1.4,
-    }),
-    Object.freeze({
-      id: 'astral_overdrive',
-      name: '莫比乌斯 · 超频双螺旋',
-      desc: '开局额外 +1 层星轨圣盾、莫比乌斯双螺旋超武伤害 +35%；通关即授「★ 演武王冠」且辉晶 ×2.0！',
-      short: '超频双螺旋',
-      mult: 2.0,
-      extraWaves: 1,
-      speedMul: 1.1,
-      ultChargeMul: 1.5,
-      bonusShield: 1,
-    }),
-  ]);
-
   const HALOS = Object.freeze([
     Object.freeze({
       id: 'origin',
       name: '曜黑淡金 · 原初莫比乌斯',
       cost: 0,
-      main: '#d6ad58',
+      main: '#fff1b9',
       sub: '#5ca8e6',
-      pal: Object.freeze([0.95, 0.83, 0.53, 0.25, 0.30, 0.38]),
+      pal: Object.freeze([1.0, 0.945, 0.725, 0.25, 0.30, 0.38]),
     }),
     Object.freeze({
       id: 'qinglan',
@@ -73,7 +19,7 @@
       cost: 180,
       main: '#4da3e8',
       sub: '#ffffff',
-      pal: Object.freeze([0.93, 0.81, 0.50, 0.16, 0.27, 0.42]),
+      pal: Object.freeze([1.0, 0.963, 0.785, 0.16, 0.27, 0.42]),
     }),
     Object.freeze({
       id: 'crimson',
@@ -81,7 +27,7 @@
       cost: 220,
       main: '#e86a6a',
       sub: '#f3cf7a',
-      pal: Object.freeze([0.96, 0.78, 0.46, 0.34, 0.18, 0.23]),
+      pal: Object.freeze([1.0, 0.921, 0.705, 0.34, 0.18, 0.23]),
     }),
     Object.freeze({
       id: 'butterfly',
@@ -89,7 +35,7 @@
       cost: 260,
       main: '#4ad8cc',
       sub: '#7ca2f8',
-      pal: Object.freeze([0.90, 0.84, 0.54, 0.15, 0.26, 0.38]),
+      pal: Object.freeze([1.0, 0.956, 0.74, 0.15, 0.26, 0.38]),
     }),
   ]);
 
@@ -142,16 +88,6 @@
     const [y, m, d] = String(dateStr).split('-').map(Number);
     const dt = new Date(y, (m || 1) - 1, (d || 1) - 1);
     return formatDay(dt.getTime());
-  }
-
-  function hashDateSeed(dateStr) {
-    let h = 2166136261 >>> 0;
-    const s = String(dateStr || '');
-    for (let i = 0; i < s.length; i++) {
-      h ^= s.charCodeAt(i);
-      h = Math.imul(h, 16777619) >>> 0;
-    }
-    return h >>> 0;
   }
 
   function createRetentionCore({
@@ -341,12 +277,6 @@
     ensureToday();
     saveState();
 
-    function getTodayMutator(dateStr) {
-      const d = dateStr || ensureToday();
-      const idx = hashDateSeed(d) % MUTATORS.length;
-      return MUTATORS[idx];
-    }
-
     function checkFullClearBonus() {
       const c = state.contracts;
       if (c.interact && c.focus && c.arcade && !c.bonusClaimed) {
@@ -442,22 +372,19 @@
     function recordArcadeResult({
       characterId = '',
       score = 0,
-      mutator = true,
       mode = 'survivor',
       maxCombo = 0,
     } = {}) {
       ensureToday();
       const cleanScore = Math.max(0, Math.round(Number(score) || 0));
-      const basePayout = Math.max(22, Math.min(180, Math.round(cleanScore / 30) || 24));
-      const mult = mutator ? getTodayMutator().mult : 1.0;
-      const earnedCrystals = Math.round(basePayout * mult);
+      const earnedCrystals = Math.max(22, Math.min(180, Math.round(cleanScore / 30) || 24));
       state.crystals += earnedCrystals;
       state.arcadeClears = Math.max(0, Number(state.arcadeClears || 0)) + 1;
       state.rhythmMaxCombo = Math.max(Number(state.rhythmMaxCombo || 0), Number(maxCombo) || 0);
       unlockMedal('m_arcade1');
 
       let crownedNew = false;
-      if (characterId && (mutator || cleanScore >= 800)) {
+      if (characterId && cleanScore >= 800) {
         const prev = state.crowns[characterId];
         crownedNew = !prev;
         state.crowns[characterId] = {
@@ -481,7 +408,7 @@
 
       emit('reward', {
         title: crownedNew ? '★ 夺得角色满星演武王冠！' : '星海游乐场演武结算',
-        desc: `获得 +${earnedCrystals + contractBonus} 星海辉晶${mutator ? '（今日双倍词缀）' : ''}`,
+        desc: `获得 +${earnedCrystals + contractBonus + fullClearBonus} 星海辉晶`,
         crystals: earnedCrystals + contractBonus + fullClearBonus,
         characterId,
       });
@@ -590,12 +517,10 @@
     }
 
     return {
-      MUTATORS,
       HALOS,
       BLESSINGS,
       MEDALS,
       getState,
-      getTodayMutator,
       getActiveHalo,
       hasCrown,
       hasBlessing,
@@ -1079,7 +1004,7 @@
     let pomoTotalSec = 25 * 60;
     let pomoRemainSec = 25 * 60;
     let pomoEndsAtMs = 0;
-    let pomoRunning = false;
+    let pomoRunning = false, pomoPaused = false;
     let pomoInterval = 0;
     let latestSnapshot = null;
 
@@ -1189,6 +1114,7 @@
         }
       }
 
+      bubble.hidden = !urgentNote && !(praiseText && now < praiseUntil);
       if (urgentNote) {
         const pct = Math.min(100, Math.round(urgentNote.ratio * 100));
         bubble.classList.add('warn');
@@ -1204,25 +1130,8 @@
         return;
       }
 
-      const st = core.getState();
-      const mut = core.getTodayMutator();
-      if (!st.contracts.arcade) {
-        bubble.dataset.jump = 'arcade';
-        textEl.textContent = `今日星渊双倍词缀【${mut.short}】已开启 · 通关授 ★ 王冠 ↗`;
-      } else if (!st.contracts.focus) {
-        bubble.dataset.jump = 'focus';
-        textEl.textContent = '累了的话，点此开启海浪与微雨白噪音专注一会儿吧 ♪';
-      } else {
-        const hr = new Date().getHours();
-        const greet =
-          hr < 11
-            ? '早安，今日星轨澄澈，三项共鸣契约已为你点亮 ✦'
-            : hr < 18
-              ? '午后潮汐平稳，黑海岸始终在你身侧守候 ✦'
-              : '夜色渐深，记得早点休息，明天也一起同行吧 ✦';
-        bubble.dataset.jump = 'contracts';
-        textEl.textContent = greet;
-      }
+      delete bubble.dataset.jump;
+      textEl.textContent = '';
     }
 
     function syncCrownsInDom() {
@@ -1264,7 +1173,7 @@
       if (clockEl) clockEl.textContent = `${mm}:${ss}`;
 
       const toggleBtn = document.getElementById('v38BtnTogglePomo');
-      if (toggleBtn) toggleBtn.textContent = pomoRunning ? '⏸ 暂停专注' : '▶ 开启专注';
+      if (toggleBtn) toggleBtn.textContent = pomoRunning ? '⏸ 暂停专注' : pomoPaused ? '▶ 继续专注' : '▶ 开启专注';
 
       const miniEl = document.getElementById('v38FocusMiniStatus');
       const tracks = soundscape.getTracks();
@@ -1274,7 +1183,7 @@
         tracks.chime ? '星铃' : '',
       ].filter(Boolean);
       if (miniEl) {
-        miniEl.textContent = pomoRunning
+        miniEl.textContent = pomoPaused ? '暂停 '+mm+':'+ss : pomoRunning
           ? `专注中 ${mm}:${ss}`
           : activeNames.length
             ? `混音: ${activeNames.join('+')}`
@@ -1285,13 +1194,13 @@
       if (topAmb) {
         topAmb.classList.toggle('on', pomoRunning || activeNames.length > 0);
         const b = topAmb.querySelector('b');
-        if (b) b.textContent = pomoRunning ? `${mm}:${ss}` : activeNames.length ? activeNames.join('+') : '专注混音';
+        if (b) b.textContent = pomoPaused ? '已暂停 '+mm+':'+ss : pomoRunning ? `${mm}:${ss}` : activeNames.length ? activeNames.join('+') : '专注混音';
       }
 
       const arc = document.getElementById('focusRingArc');
       if (arc) {
         const circum = 936;
-        const prog = pomoRunning
+        const prog = (pomoRunning||pomoPaused)
           ? Math.max(0.02, 1 - pomoRemainSec / Math.max(1, pomoTotalSec))
           : 0;
         arc.style.strokeDashoffset = String((circum * (1 - prog)).toFixed(1));
@@ -1305,14 +1214,14 @@
       const homeFocusProg = document.getElementById('focusProg');
       const presetMm = pad2(Math.max(1, Math.round(pomoTotalSec / 60)));
       if (homeFocusTxt) {
-        homeFocusTxt.textContent = pomoRunning ? `专注中 ${mm}:${ss}` : `专注 ${presetMm}:00`;
+        homeFocusTxt.textContent = pomoPaused ? '已暂停 '+mm+':'+ss : pomoRunning ? `专注中 ${mm}:${ss}` : `专注 ${presetMm}:00`;
       }
       if (homeFocusBtn) {
         homeFocusBtn.classList.toggle('is-running', pomoRunning);
         homeFocusBtn.setAttribute('aria-pressed', String(pomoRunning));
       }
       if (homeFocusProg) {
-        const pRatio = pomoRunning ? Math.max(0.02, 1 - pomoRemainSec / Math.max(1, pomoTotalSec)) : 0;
+        const pRatio = (pomoRunning||pomoPaused) ? Math.max(0.02, 1 - pomoRemainSec / Math.max(1, pomoTotalSec)) : 0;
         homeFocusProg.style.transform = `scaleX(${pRatio.toFixed(4)})`;
       }
       const imFocusWrap = document.getElementById('imFocusClock');
@@ -1327,7 +1236,7 @@
       });
     }
 
-    function syncDrawers(st, mut) {
+    function syncDrawers(st) {
       // Streak 7-day grid
       const streakGrid = document.getElementById('v38StreakGrid');
       if (streakGrid) {
@@ -1364,7 +1273,7 @@
         const items = [
           ['interact', '① 与主宠亲密互动或投喂 1 次', '+60 辉晶', 'home'],
           ['focus', '② 完成一次潮汐白噪音专注 或 社区签到/校准', '+90 辉晶', 'focus'],
-          ['arcade', `③ 参与今日双倍词缀【${mut.short}】游乐场`, '+160 辉晶 · ★王冠', 'arcade'],
+          ['arcade', '③ 在游乐场完成一局', '+160 辉晶', 'arcade'],
         ];
         for (const [k, label, rew, target] of items) {
           const row = document.createElement('button');
@@ -1460,7 +1369,6 @@
 
     function syncUi() {
       const st = core.getState();
-      const mut = core.getTodayMutator();
 
       const streakEl = document.getElementById('v38StreakNum');
       if (streakEl) streakEl.textContent = String(st.streak);
@@ -1482,14 +1390,7 @@
       const t3 = document.getElementById('v38TaskArcade');
       if (t1) t1.classList.toggle('done', st.contracts.interact);
       if (t2) t2.classList.toggle('done', st.contracts.focus);
-      if (t3) {
-        t3.classList.toggle('done', st.contracts.arcade);
-        const sp = t3.querySelector('span');
-        if (sp) sp.textContent = `③ 今日词缀游乐场「${mut.short}」`;
-      }
-
-      const mutBtn = document.getElementById('btnQuickMutator');
-      if (mutBtn) mutBtn.textContent = `⚡ ${mut.short} ×2.0 ↗`;
+      if (t3) t3.classList.toggle('done', st.contracts.arcade);
 
       const focusTotal = document.getElementById('v38FocusTotal');
       if (focusTotal) focusTotal.textContent = `${st.focusMinutes}m`;
@@ -1497,7 +1398,7 @@
       syncPlanetCalmAndHalo();
       syncPomoVisuals();
       syncCrownsInDom();
-      syncDrawers(st, mut);
+      syncDrawers(st);
       updateCareBubble();
     }
 
@@ -1549,12 +1450,14 @@
 
     function syncFromMainPomodoro(pomo) {
       if (!pomo || typeof pomo !== 'object') return;
-      if (Number(pomo.totalMinutes) > 0) {
+      pomoPaused=Boolean(pomo.paused);
+      if ((pomo.active||pomoPaused) && Number(pomo.totalMinutes) > 0) {
         selectedPomoMins = Math.round(Number(pomo.totalMinutes));
       }
       document.querySelectorAll('[data-v38-pomo]').forEach((b) => {
         b.classList.toggle('active', Number(b.dataset.v38Pomo) === selectedPomoMins);
       });
+      document.querySelectorAll('[data-v38-pomo]').forEach(b=>b.disabled=Boolean(pomo.active||pomoPaused));
       if (pomo.active && Number(pomo.remainingMs) > 0) {
         pomoRunning = true;
         pomoTotalSec = Math.max(60, selectedPomoMins * 60);
@@ -1583,11 +1486,12 @@
           pomoInterval = 0;
         }
         pomoTotalSec = Math.max(60, selectedPomoMins * 60);
-        pomoRemainSec = pomoTotalSec;
+        pomoRemainSec = pomoPaused?Math.ceil(Number(pomo.pausedMs)/1000):pomoTotalSec;
       }
     }
 
     function setPomodoroMinutes(mins) {
+      if(pomoRunning||pomoPaused)return;
       selectedPomoMins = Math.max(1, Math.round(Number(mins) || 25));
       document.querySelectorAll('[data-v38-pomo]').forEach((b) => {
         b.classList.toggle('active', Number(b.dataset.v38Pomo) === selectedPomoMins);
@@ -1604,11 +1508,14 @@
 
     function togglePomodoro() {
       const nextRunning = !pomoRunning;
-      if (nextRunning && !soundscape.isAnyActive()) {
+      if (nextRunning && !pomoPaused && !soundscape.isAnyActive()) {
         soundscape.toggle('waves');
       }
       if (window.settingsAPI?.action) {
-        window.settingsAPI.action('start-pomodoro', { minutes: nextRunning ? selectedPomoMins : 0 });
+        const op=pomoRunning?'pause-pomodoro':pomoPaused?'resume-pomodoro':'start-pomodoro';
+        window.settingsAPI.action(op,{minutes:selectedPomoMins}).then(result=>{
+          if(!result?.ok)window.__BS_CONTROL__?.showToast?.(result?.error||'计时状态已更新',true);
+        });
         return;
       }
       pomoRunning = nextRunning;
@@ -1622,7 +1529,6 @@
       document.getElementById('btnStreakPill')?.addEventListener('click', () => openDrawer('contracts'));
       document.getElementById('btnCrystalsPill')?.addEventListener('click', () => openDrawer('codex'));
       document.getElementById('btnAmbientPill')?.addEventListener('click', () => openDrawer('focus'));
-      document.getElementById('btnQuickMutator')?.addEventListener('click', () => jumpToTarget('arcade'));
       document.getElementById('btnQuickAllRoster')?.addEventListener('click', () => {
         closeDrawer();
         window.__BS_CONTROL__?.openPage?.('roster');
@@ -1700,7 +1606,6 @@
 
   const exported = {
     STORAGE_KEY,
-    MUTATORS,
     HALOS,
     BLESSINGS,
     MEDALS,

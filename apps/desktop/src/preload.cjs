@@ -31,6 +31,7 @@ contextBridge.exposeInMainWorld('petAPI', {
   onAmbient: cb => ipcRenderer.on('ambient:command', (_ev, op, value) => cb(op, value)),
   reportAmbient: state => ipcRenderer.send('ambient:state', state),
   onState: (cb) => ipcRenderer.on('pet:state', (_e, state) => cb(state)),
+  onInputCounts: cb => ipcRenderer.on('pet:input-counts', (_e, data) => cb(data)),
   onCursor: (cb) => ipcRenderer.on('pet:cursor', (_e, pt) => cb(pt)),
   onPlayAction: (cb) => ipcRenderer.on('pet:play', (_e, action, crop) => cb(action, crop)),
   onToast: (cb) => ipcRenderer.on('pet:toast', (_e, text) => cb(text)),

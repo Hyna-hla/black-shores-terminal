@@ -16,6 +16,9 @@ body.toolsOpen #hero{
   padding-top:max(14px,calc(var(--safe-top) + 4px))
 }
 body.toolsOpen #stage{max-height:none}
+/* Allow the crown and raised hair to extend above the face at maximum pitch. */
+body.toolsOpen #stage bot-avatar#pet{width:calc(var(--portrait) * .78)}
+body.toolsOpen #hero{padding-top:calc(var(--safe-top) + max(14px,2.2vh))}
 body.toolsOpen .petName,body.toolsOpen .dock,body.toolsOpen #stageScene{display:none}
 body.toolsOpen #speech{
   margin:6px auto 6px;padding:4px 12px;width:fit-content;max-width:calc(100% - 32px);
@@ -33,7 +36,7 @@ body[data-tab=home].toolsOpen #waveCard{display:none}
 body.toolsOpen #toast{bottom:max(18px,calc(var(--safe-bottom) + 14px))}
 
 @media(max-height:520px){
-  body.toolsOpen #hero{min-height:0;--portrait:14vh;padding-top:max(6px,var(--safe-top))}
+  body.toolsOpen #hero{min-height:0;--portrait:14vh;padding-top:calc(9px + var(--safe-top))}
   body.toolsOpen #speech{display:none}
 }
 @media(max-width:360px){
@@ -78,6 +81,30 @@ body.toolsOpen #toast{bottom:max(18px,calc(var(--safe-bottom) + 14px))}
 .game-pill.active{
   background:var(--accent-gold-soft);color:var(--accent-gold-ink);
   box-shadow:inset 0 0 0 1px var(--border-active);font-weight:650
+}
+.roster-search{
+  position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:6px;
+  padding:4px 0 8px;background:var(--tray);border-radius:10px
+}
+.roster-search input,.roster-search button{
+  min-width:0;height:42px;padding:0 10px;font-size:13px;color:var(--text-primary);
+  background:var(--well);border-radius:12px;box-shadow:inset 0 0 0 1px var(--line)
+}
+.roster-search input{flex:1;width:0;user-select:text;-webkit-user-select:text}
+.roster-search button{flex:none;white-space:nowrap}
+#rosterFloat{color:var(--accent-gold-ink);background:var(--accent-gold-soft)}
+#rosterEmpty{padding:16px 0;color:var(--text-secondary);font-size:13px;text-align:center}
+#pane-roster{scroll-padding-top:60px}
+#pane-roster .game-pill{height:38px}
+#pane-roster .portrait img{display:block;width:100%;height:100%;object-fit:contain}
+#pane-roster .chip{scroll-margin-block:6px}
+@media(min-width:480px){#charList{grid-template-columns:repeat(auto-fill,minmax(80px,1fr))}}
+@media(max-width:359px){.roster-search button{padding:0 7px;font-size:12px}}
+@media(max-height:440px){
+  #pane-roster.active{display:flex;flex-direction:column}
+  #pane-roster>*{flex:none}
+  #pane-roster #atlas-shortcuts{order:2}
+  .roster-search{position:static}
 }
 .chips-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 6px}
 .chips-grid .chip{

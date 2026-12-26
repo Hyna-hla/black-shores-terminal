@@ -4,7 +4,7 @@
 
 <h1 align="center">黑海岸终端 · Black Shores Terminal</h1>
 
-[下载已发布版本](https://github.com/Hyna-hla/black-shores-terminal/releases/latest) · [玩法与验证](V3.1.md) · [构建与签名](V3.md)
+[下载已发布版本](https://github.com/Hyna-hla/black-shores-terminal/releases/latest) · [3.9.1 使用说明](V3.9.1.md) · [玩法与验证](V3.1.md) · [构建与签名](V3.md)
 
 <p align="center">
   跨游戏 2.5D 灵动桌宠、多社区签到与实时体力便笺整合平台（Windows + Android + Web 工坊）
@@ -25,6 +25,10 @@
 > - 本项目仅为非商业免费开源玩家工具，**如有侵权，请提交 GitHub Issue 或联系 [@Hyna-hla](https://github.com/Hyna-hla)，核实后第一时间删除**。详见 [NOTICE.md](NOTICE.md)。
 
 ---
+
+## v3.9.1 桌宠与移动端
+
+Windows 与 Android 都收录了 43 位桌宠。新增的 17 位修正了转头时额角的遮挡，配有各自的互动短句。安卓点主界面的角色名可以搜索、筛选和定位当前角色，首页底栏和角色库都能开启悬浮窗。Windows 的「桌面互动」里可以启用指针猫咪、耄耋皮肤和按键计数器。
 
 ## v3.5.1 桌宠转头
 
@@ -54,9 +58,9 @@
 
 ## ✨ 角色阵容预览
 
-内置 26 位 2.5D 桌宠，支持导入自定义 `.json` 角色包。其中 13 位角色在六层基础上增加独立的呆毛层，可随转头和触碰回弹。
+内置 43 位 2.5D 桌宠，支持导入自定义 `.json` 角色包。其中 17 位角色在六层基础上增加独立的呆毛层，可随转头和触碰回弹。
 
-![26位角色统一阵容预览](tools/character-pipeline/qa/all-23-showcase.png)
+![首批 26 位角色预览](tools/character-pipeline/qa/all-23-showcase.png)
 
 ---
 
@@ -75,7 +79,7 @@
   - 支持同社区多账号隔离（凭证仅保存在本机 OS 加密库 `safeStorage` / Android Keystore，脱敏备份递归剔除全部密钥）；
   - 本地时钟推演实时体力回满倒计时（零后台轮询），触发人机验证时立即暂停并交由官方可见窗口人工完成。
 - **🎨 Web 预览台与 6 层角色制作工坊 (`apps/workbench`)**
-  - 内置全部 26 位角色实时交互预览与 6 层 UGC `.json` 角色包制作导出，支持本地一键热推送至桌面端。
+  - 内置全部 43 位角色实时交互预览与 6 层 UGC `.json` 角色包制作导出，支持本地一键热推送至桌面端。
 
 ---
 
@@ -92,7 +96,7 @@
 │   ├── desktop/            # Windows Electron 桌宠与控制中心（黑海岸终端.exe）
 │   ├── android/            # Android 主应用 + 系统悬浮窗 + 离线语音（黑海岸终端.apk）
 │   └── workbench/          # Web 在线预览台与 6 层 UGC 制作工坊
-├── avatars/                # 26 位内置角色 AvatarPack v2 成品包
+├── avatars/                # 43 位内置角色 AvatarPack v2 成品包
 ├── assets/actors/          # 游乐场分层角色、动作与分镜
 ├── assets/atlas/           # 双端共用的群岛、远征与游乐场
 ├── assets/brand/           # 黑海岸终端（莉莉团子）多端应用图标资产

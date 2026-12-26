@@ -1,0 +1,11 @@
+dialog.ts-view{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;margin:0!important;border:0!important;padding:0!important;border-radius:0!important;background:#17171b;overflow:hidden;outline:0;box-shadow:none;isolation:isolate;-webkit-app-region:no-drag}
+.ts-view::backdrop{background:#0b1017}
+html[data-ts-view] :is(#shoreGlider,#gliderWake){display:none!important}
+#tab-home #bank #tsStudio{order:4;display:inline-flex;align-items:center;justify-content:center;color:#ffeac5;height:33px;font-size:12px;background:#f1c18b1e;border:1px solid #ffd69749;gap:5px;padding:0 11px;border-radius:12px;white-space:nowrap;flex:none}
+#tab-home #bank #tsStudio:hover{color:white;background:#f1c18b3a}
+#tsStudio svg,#tsRosterHall svg,#tsArcadeHall svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#tab-roster .phead-acts #tsRosterHall{color:#244b73;background:linear-gradient(134deg,#fffdf4e0,#e4efff9c);gap:6px;display:inline-flex;justify-content:center;align-items:center}
+#v38ArcadeOverlay #arSections #tsArcadeHall{color:#ffe3b6;gap:.43em}
+#v38ArcadeOverlay #arSections #tsArcadeHall:hover{background:linear-gradient(0deg,#ffd2792e,transparent)}
+@media(max-width:1070px){#v38ArcadeOverlay #arSections{gap:.74em}#v38ArcadeOverlay #arSections button{font-size:1em}#tab-roster .phead-acts{gap:6px}#tab-roster .phead-acts input{width:150px!important}}
+@media(max-width:1000px){#tab-home #bank #tsStudio{padding:0 7px}#tab-home #bank #tsStudio svg{display:none}#v38ArcadeOverlay #arSections{gap:.42em;left:51%}#tab-roster .phead-acts button{padding-inline:9px!important}}

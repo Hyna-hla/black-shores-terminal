@@ -17,8 +17,9 @@
   let lastLogText = '';
   let noteLiveTimer = 0;
 
-  const ROUTE_ORDER = ['home', 'map', 'shelf', 'garden', 'roster', 'community', 'appearance'];
+  const ROUTE_ORDER = ['home', 'map', 'shelf', 'garden', 'roster', 'community', 'appearance', 'accounts'];
   const ROUTE_META = {
+    accounts: ['07','ACCOUNTS','账号切换','管理独立登录和启动目录。'],
     home:       ['00', 'COMPANION', '陪伴', ''],
     map:        ['01', 'TIDAL ATLAS', '潮汐群岛', '三维群岛海图与驻岛角色'],
     shelf:      ['02', 'TAPE DECK', '角色卡带', '立体带架与磁带装载'],
@@ -28,7 +29,6 @@
     appearance: ['06', 'APPEARANCE', '外观与互动', '调整桌宠在屏幕上的大小、动作、主题和声音。'],
     model:      ['AR', 'RESONANCE ARCHIVE', '共鸣档案', '角色立体互动档案'],
     archive:    ['PL', 'CHARACTER PLATE', '角色图版', '角色构造图版'],
-    trial:      ['EX', 'ABYSSAL EXPEDITION', '深潮远征', '装备配装与远征试炼'],
   };
 
   const STATUS_META = {
@@ -186,11 +186,7 @@
     if (ROUTE_ORDER.includes(tab)) {
       lastPrimaryRoute = tab;
     }
-    const navMatch = ROUTE_ORDER.includes(tab)
-      ? tab
-      : tab === 'trial'
-        ? 'map'
-        : lastPrimaryRoute || 'home';
+    const navMatch = ROUTE_ORDER.includes(tab) ? tab : lastPrimaryRoute || 'home';
     let activeNavBtn = null;
     document.querySelectorAll('.rail .nav-item').forEach((btn) => {
       const selected = btn.dataset.tab === navMatch;
@@ -214,7 +210,7 @@
     }
     const retBtn = $('returnPet');
     if (retBtn) {
-      const isSubView = tab === 'model' || tab === 'archive' || tab === 'trial';
+      const isSubView = tab === 'model' || tab === 'archive';
       retBtn.hidden = !isSubView;
       if (isSubView) {
         const backTarget = tab === 'archive' ? 'model' : lastPrimaryRoute || 'home';
@@ -854,7 +850,7 @@
         } else if (acct.hasCredential) {
           authBadge.className = 'badge ok';
           authBadge.textContent = '已加密保存';
-          if (acct.adapterId === 'skland') {
+          if (['skland','nte'].includes(acct.adapterId)) {
             authBadge.textContent =
               ({ verified: '登录已确认', unbound: '已保存 · 未绑角色' })[acct.loginState] || '已加密保存';
           }
@@ -1141,8 +1137,27 @@
     }
   }
 
+  function renderCounts(counts) {
+    if (!counts || !snap) return;
+    snap.current.inputCounts = counts;
+    for (const [id, value] of Object.entries({
+      todayKeys: counts.keys, todayClicks: counts.clicks,
+      totalKeys: counts.totalKeys, totalClicks: counts.totalClicks,
+    })) $(id).textContent = value.toLocaleString('zh-CN');
+    $('clearInputCounts').disabled = !(counts.totalKeys || counts.totalClicks);
+  }
+
   function renderAppearance() {
     const cur = snap.current;
+    $('pointerTools').hidden = !snap.capabilities.windows;
+    if (snap.capabilities.windows) {
+      for (const b of document.querySelectorAll('#pointerTools [data-coat], #pointerTools [data-cat-size]')) {
+        b.setAttribute('aria-pressed', String(b.dataset.coat === cur.catCoat || Number(b.dataset.catSize) === cur.catSize));
+      }
+      $('countStatus').textContent = !cur.inputCounter ? '未开启' : cur.inputPaused ? '已暂停' : '计数中';
+      renderCounts(cur.inputCounts);
+      window.updateCatPreview(cur);
+    }
     if (!$('sizeRange').matches(':active')) {
       $('sizeRange').value = String(cur.size);
       paintSize(false);
@@ -1151,6 +1166,8 @@
     $('fpsSeg').querySelectorAll('button').forEach((b) => b.classList.toggle('active', Number(b.dataset.fps) === cur.maxFps));
 
     const boolMap = {
+      cursorCat: cur.cursorCat,
+      inputCounter: cur.inputCounter,
       followCursor: cur.followCursor,
       ambientIdle: cur.ambientIdle,
       edgeSnap: cur.edgeSnap,
@@ -1398,6 +1415,7 @@
 
   function openPage(tab) {
     if (!tab) return;
+    if (tab !== 'accounts') window.ShoreAccounts?.dismiss();
     if (tab.startsWith('journal')) {
       openPage('home');
       const [, action, minutes] = tab.split('-');
@@ -1419,7 +1437,7 @@
     if (prior && !window.OmniAtlas.has(prev)) lastScroll.set(prior.id, prior.scrollTop);
     window.ShoreInk?.clear?.();
 
-    // Atlas-backed tabs (map / shelf / garden / model / archive / trial)
+    // Atlas-backed tabs (map / shelf / garden / model / archive)
     if (window.OmniAtlas.has(tab)) {
       if (!snap) return;
       stopTideCanvasLoop();
@@ -1438,6 +1456,7 @@
     syncShellChrome(tab);
     home.render(snap);
     if (tab === 'roster' && snap) renderRoster();
+    if (tab === 'accounts') window.ShoreAccounts?.enter();
     if (tab === 'community') startTideCanvasLoop();
     else stopTideCanvasLoop();
     next.scrollTop = lastScroll.get(next.id) || 0;
@@ -1502,7 +1521,7 @@
   window.addEventListener('v37-prefs', syncQuickToneLabel);
   syncQuickToneLabel();
 
-  // Right-Click 7-Station Radial Jump Compass on empty background
+  // Right-Click 8-Station Radial Jump Compass on empty background
   const compassEl = $('v38RadialCompass');
   const compassRing = $('v38CompassRing');
   function closeRadialCompass() {
@@ -1521,6 +1540,7 @@
       ['roster', '全角色库'],
       ['community', '便笺签到'],
       ['appearance', '外观设置'],
+      ['accounts', '账号切换'],
     ];
     labels.forEach(([tabId, label], idx) => {
       const ang = -Math.PI / 2 + (idx / labels.length) * Math.PI * 2;
@@ -1550,11 +1570,7 @@
     e.stopImmediatePropagation();
     window.ShoreUX?.closeRadial?.();
     if (!compassEl || !compassRing) return;
-    const navMatch = ROUTE_ORDER.includes(activeRoute)
-      ? activeRoute
-      : activeRoute === 'trial'
-        ? 'map'
-        : lastPrimaryRoute || 'home';
+    const navMatch = ROUTE_ORDER.includes(activeRoute) ? activeRoute : lastPrimaryRoute || 'home';
     compassRing.querySelectorAll('.v38-compass-btn').forEach((btn) => {
       btn.classList.toggle('is-active', btn.dataset.compassTab === navMatch);
     });
@@ -1572,8 +1588,9 @@
   $('returnPet').onclick = () => openPage($('returnPet').dataset.backTo || lastPrimaryRoute || 'home');
   $('closeBtn').onclick = () => api.close();
 
-  // Global keyboard shortcuts (P0 #6: 0-6 nav, Esc, Ctrl+K)
+  // Global keyboard shortcuts (P0 #6: 0-7 nav, Esc, Ctrl+K)
   window.addEventListener('keydown', (e) => {
+    if (document.getElementById('ac-dialog')?.open) return;
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
       e.preventDefault();
       window.ShoreUX?.toggleCommandPalette?.();
@@ -1592,7 +1609,7 @@
         openPage('model');
         return;
       }
-      if ((activeRoute === 'model' || activeRoute === 'trial') && lastPrimaryRoute && lastPrimaryRoute !== activeRoute) {
+      if (activeRoute === 'model' && lastPrimaryRoute && lastPrimaryRoute !== activeRoute) {
         openPage(lastPrimaryRoute);
         return;
       }
@@ -1613,7 +1630,7 @@
     if (e.target?.matches?.('input,textarea,select,[contenteditable="true"]')) return;
     if (document.documentElement.classList.contains('journal-open')) return;
     if (document.documentElement.classList.contains('v38-arcade-open')) return;
-    if (e.key >= '0' && e.key <= '6') {
+    if (e.key >= '0' && e.key <= '7') {
       const targetTab = ROUTE_ORDER[Number(e.key)];
       if (targetTab) {
         e.preventDefault();
@@ -1866,7 +1883,7 @@
     if (!b || !K) return;
     K.setPref('planet', b.dataset.uiPlanet);
     renderUiPrefsControls(false);
-    showToast('星核粒子档位已更新 · ' + b.textContent);
+    showToast('场景粒子档位已更新 · ' + b.textContent);
   });
   function replayOpening(classic) {
     openPage('home');
@@ -1877,7 +1894,29 @@
   window.addEventListener('v37-prefs', () => renderUiPrefsControls(false));
 
   // Switches
-  for (const id of ['followCursor', 'ambientIdle', 'edgeSnap', 'showHudPill', 'lockedClickThrough', 'perchOnActiveWindow', 'buddyEnabled', 'sfxMute', 'autoGhostInGame', 'bridgeEnabled']) {
+  for (const b of document.querySelectorAll('#pointerTools [data-coat]')) {
+    b.onclick = () => update({ catCoat: b.dataset.coat });
+  }
+  for (const b of document.querySelectorAll('#pointerTools [data-cat-size]')) {
+    b.onclick = () => update({ catSize: Number(b.dataset.catSize) });
+  }
+  let clearCountsTimer;
+  $('clearInputCounts').onclick = () => {
+    if (clearCountsTimer) {
+      clearTimeout(clearCountsTimer);
+      clearCountsTimer = null;
+      $('clearInputCounts').textContent = '清空计数';
+      runAction('clear-input-counts', null, '今日和累计计数已清空');
+      return;
+    }
+    $('clearInputCounts').textContent = '确认清空今日和累计？';
+    clearCountsTimer = setTimeout(() => {
+      $('clearInputCounts').textContent = '清空计数';
+      clearCountsTimer = null;
+    }, 3500);
+  };
+  api.onInputCounts(renderCounts);
+  for (const id of ['cursorCat', 'inputCounter', 'followCursor', 'ambientIdle', 'edgeSnap', 'showHudPill', 'lockedClickThrough', 'perchOnActiveWindow', 'buddyEnabled', 'sfxMute', 'autoGhostInGame', 'bridgeEnabled']) {
     $(id).addEventListener('change', () => {
       syncSwitchState($(id));
       update({ [id]: $(id).checked });
@@ -1982,10 +2021,15 @@
     });
   });
 
+  // Initial layout can finish after the rail first measures itself.
+  const railObserver=new ResizeObserver(()=>{if(activeRoute)syncShellChrome(activeRoute)});
+  railObserver.observe($('mainNav'));
+  document.fonts.ready.then(()=>{if(activeRoute)syncShellChrome(activeRoute)});
   // Expose runtime bridge for Command Palette / Radial Menu / Opening
   window.__BS_CONTROL__ = {
     openPage,
     getSnapshot: () => snap,
+    portrait: getPortrait,
     setCharacter: (id, name) => update({ character: id }, `主宠已切换 · ${name}`),
     runCheckin: () => $('btnRunAllCheckin')?.click(),
     refreshNotes: () => $('btnRefreshNotes')?.click(),

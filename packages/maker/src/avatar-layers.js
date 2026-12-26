@@ -783,7 +783,7 @@
       }
   }
 
-  function restCheck(F, back, faceL, eyesL, hair, backExtra = null, frontExtra = null) {
+  function restCheck(F, back, faceL, eyesL, hair, backExtra = null, frontExtra = null, ahoge = null, ahogeBehind = false) {
     const { w, h } = F, n = w * h;
     let sum = 0, off = 0, cnt = 0;
     const stack = blank(w, h), diff = blank(w, h);
@@ -794,6 +794,7 @@
       eyes: [0, 230, 230],
       hair: [255, 0, 200],
       frontExtra: [255, 140, 0],
+      ahoge: [120, 220, 255],
     };
     const over = (dst, Lr, i) => {
       const a = Lr.a[i];
@@ -809,8 +810,10 @@
       ['back', back],
       ['face', faceL],
       ['eyes', eyesL],
+      ...(ahogeBehind ? [['ahoge', ahoge]] : []),
       ['hair', hair],
       ['frontExtra', frontExtra],
+      ...(ahogeBehind ? [] : [['ahoge', ahoge]]),
     ];
     for (let i = 0; i < n; i++) {
       const c = [0, 0, 0, 0];
@@ -861,7 +864,7 @@
     return false;
   }
 
-  async function assemblePack({ F, backExtra = null, back, faceL, hair, eyesL, frontExtra = null, ahoge = null, eyeSpec, pair, eyeCore, skin, skinLab, dark, face, fb, fcx, fcy, opts, step, notes, metaExtra, losslessEyes = false }) {
+  async function assemblePack({ F, backExtra = null, back, faceL, faceGuide = faceL, hair, eyesL, frontExtra = null, ahoge = null, eyeSpec, pair, eyeCore, skin, skinLab, dark, face, fb, fcx, fcy, opts, step, notes, metaExtra, losslessEyes = false }) {
     const { w, h } = F, n = w * h;
 
     await step('生成贴图');
@@ -950,14 +953,31 @@
       flat: encode(F, 0.9),
     };
 
+    let visEyesL = pair ? eyesL : null;
+    if (visEyesL && Array.isArray(opts.hideEyes) && (opts.hideEyes[0] || opts.hideEyes[1])) {
+      const midX = (pair.eyes[0].cx + pair.eyes[1].cx) * 0.5;
+      visEyesL = {
+        w, h,
+        r: new Float32Array(eyesL.r),
+        g: new Float32Array(eyesL.g),
+        b: new Float32Array(eyesL.b),
+        a: new Float32Array(eyesL.a),
+      };
+      for (let i = 0; i < n; i++) {
+        const x = i % w;
+        if ((opts.hideEyes[0] && x < midX) || (opts.hideEyes[1] && x >= midX)) visEyesL.a[i] = 0;
+      }
+    }
     const rc = restCheck(
       F,
       back,
       faceL,
-      pair ? eyesL : null,
+      visEyesL,
       hair,
       hasBackExtra ? backExtra : null,
       hasFrontExtra ? frontExtra : null,
+      hasAhoge ? ahoge : null,
+      opts.ahogeBehindHair === true,
     );
     const debug = opts.debug ? { stack: encode(rc.stack), restDiff: encode(rc.diff) } : undefined;
 
@@ -965,7 +985,7 @@
     const U = (x) => (x - x0) / side;
     const V = (y) => (y - y0) / side;
     const D = (d) => d / side;
-    const sil = Float32Array.from({ length: n }, (_, i) => Math.max(back.a[i], faceL.a[i], hair.a[i]));
+    const sil = Float32Array.from({ length: n }, (_, i) => Math.max(back.a[i], faceGuide.a[i], hair.a[i]));
     const sk = fitSkull(sil, w, fcx, fcy, fb.w);
     const head = { x: U(sk.cx), y: V(sk.cy), rx: D(sk.rx), ry: D(sk.ry) };
     head.depth = +(0.87 * head.rx).toFixed(4);
@@ -1180,6 +1200,7 @@
         extraExtent: maxExtent,
         frontExtraMode: opts.frontExtraMode,
         frontExtraOpacity: opts.frontExtraOpacity,
+        hasFrontExtra: Boolean(layers.frontExtra),
         eyeStyle: opts.eyeStyle,
       });
     }
@@ -1188,6 +1209,9 @@
         mode: opts.frontExtraMode ?? 'crown',
         opacity: r4(opts.frontExtraOpacity ?? 1),
       };
+    }
+    if (layers.frontExtra && rig.frontExtraDepth == null) {
+      rig.frontExtraDepth = r4(0.178 * head.rx);
     }
     if (layers.backExtra && rig.backExtraDepth == null) {
       rig.backExtraDepth = r4(-0.38 * head.rx);
@@ -1602,18 +1626,9 @@
     const frontExtraItems = loaded.filter((it) => it.role === 'frontExtra');
     const ahogeItems = loaded.filter((it) => it.role === 'ahoge');
 
-    const corrected = it => opts.textureEdits?.[it.role] ? { ...it, img: opts.textureEdits[it.role] } : it;
-    const F = composeBucket([
-      ...backExtraItems,
-      ...backItems,
-      ...faceItems,
-      ...eyeItems,
-      ...(opts.ahogeBehindHair ? ahogeItems : []),
-      ...hairItems,
-      ...(throughHair > 0 ? eyeItems.map((it) => ({ ...it, alpha: throughHair })) : []),
-      ...frontExtraItems,
-      ...(opts.ahogeBehindHair ? [] : ahogeItems),
-    ].map(corrected));
+    const ahogeBehind = opts.ahogeBehindHair === true;
+    const hideEyes = Array.isArray(opts.hideEyes) && (opts.hideEyes[0] || opts.hideEyes[1]) ? opts.hideEyes : null;
+
     const backExtra = backExtraItems.length ? composeBucket(backExtraItems) : null;
     const back = composeBucket(backItems);
     const faceL = composeBucket(faceItems);
@@ -1622,8 +1637,24 @@
     const frontExtra = frontExtraItems.length ? composeBucket(frontExtraItems) : null;
     const ahoge = ahogeItems.length ? composeBucket(ahogeItems) : null;
 
+    const composeFlat = (eyeList) => composeBucket([
+      ...backExtraItems,
+      ...backItems,
+      ...faceItems,
+      ...eyeList,
+      ...(ahogeBehind ? ahogeItems : []),
+      ...hairItems,
+      ...(throughHair > 0 ? eyeList.map((it) => ({ ...it, alpha: throughHair })) : []),
+      ...frontExtraItems,
+      ...(ahogeBehind ? [] : ahogeItems),
+    ]);
+    let F = composeFlat(eyeItems);
+
     await step('量脸和眼睛');
-    const { skin, skinLab, face, fb, fcx, fcy } = measureFaceOf(faceL);
+    // A pre-aligned face guide supplies the rig measurements only. The visible
+    // face can extend past it under a fringe without rescaling the skull or eyes.
+    const guide = opts.faceGuide ? composeBucket([{ img: await loadImageEl(opts.faceGuide) }]) : faceL;
+    const { skin, skinLab, face, fb, fcx, fcy } = measureFaceOf(guide);
 
     let pair = null, eyeCore = new Uint8Array(n), eyeSpec = null;
     const forceRedraw = opts.redrawEyes === true;
@@ -1631,15 +1662,33 @@
       ({ pair, eyeCore } = eyePair(eyesL, fb));
       if (!pair) notes.push('眼睛图层里没找到左右一对眼睛，头像只会转头、眼睛不会单独动。');
       else {
+        const midX = (pair.eyes[0].cx + pair.eyes[1].cx) * 0.5;
         // Safety net: if the face layer still has eye pixels drawn inside eyeCore, paint them out cleanly
+        // (skip hidden eyes so face-baked bandages/eyepatches over a hidden eye remain intact)
+        const cleanCore = hideEyes
+          ? mapMask(n, (i) => {
+              if (!eyeCore[i]) return false;
+              const x = i % w;
+              return !(hideEyes[0] && x < midX) && !(hideEyes[1] && x >= midX);
+            })
+          : eyeCore;
         const PL = labPlanes(faceL);
         let dirty = 0, total = 0;
         for (let i = 0; i < n; i++) {
-          if (!eyeCore[i] || faceL.a[i] < 0.5) continue;
+          if (!cleanCore[i] || faceL.a[i] < 0.5) continue;
           total++;
           if (dE(PL, i, skinLab) > 15) dirty++;
         }
-        if (total > 0 && dirty / total > 0.1) paintOut(faceL, eyeCore);
+        if (total > 0 && dirty / total > 0.1) paintOut(faceL, cleanCore);
+        if (hideEyes && eyeItems.length) {
+          const maskedEyeCv = canvas(w, h);
+          const mctx = maskedEyeCv.getContext('2d');
+          mctx.imageSmoothingQuality = 'high';
+          for (const it of eyeItems) mctx.drawImage(it.img, 0, 0, w, h);
+          if (hideEyes[0]) mctx.clearRect(0, 0, Math.ceil(midX), h);
+          if (hideEyes[1]) mctx.clearRect(Math.floor(midX), 0, w - Math.floor(midX), h);
+          F = composeFlat([{ img: maskedEyeCv, alpha: 1 }]);
+        }
       }
     } else {
       await step('提取并绘制眼睛');
@@ -1661,7 +1710,7 @@
     else neckFill(back, face, faceL.a, fb, skin, dark);
 
     return assemblePack({
-      F, backExtra, back, faceL, hair, eyesL, frontExtra, ahoge, eyeSpec, pair, eyeCore, skin, skinLab, dark, face, fb, fcx, fcy, opts, step, notes,
+      F, backExtra, back, faceL, faceGuide: guide, hair, eyesL, frontExtra, ahoge, eyeSpec, pair, eyeCore, skin, skinLab, dark, face, fb, fcx, fcy, opts, step, notes,
       losslessEyes: true,
       metaExtra: { source: 'svg', layerCount: active.length },
     });

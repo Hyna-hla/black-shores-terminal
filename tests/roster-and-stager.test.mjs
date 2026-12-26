@@ -17,7 +17,7 @@ import {
   getCharacter,
   resolvePackPath,
   validateRoster,
-} from '@omni-bot-pet/roster';
+} from '../packages/roster/src/index.mjs';
 import { stylePortrait } from '../tools/lib/portrait.mjs';
 import { stagePet } from '../tools/lib/stage-pet.mjs';
 
@@ -65,6 +65,24 @@ const EXPECTED_CHARACTER_SPECS = [
   { id: 'aya', gameId: 'wuwa', batch: 'batch2-wuwa', preset: 'spiral-locks' },
   { id: 'lucielle', gameId: 'wuwa', batch: 'batch2-wuwa', preset: 'beast-ears' },
   { id: 'anna', gameId: 'wuwa', batch: 'batch2-wuwa', preset: 'hat-crown' },
+  // batch3-wuwa-genshin (17)
+  { id: 'phoebe', gameId: 'wuwa', batch: 'batch3-wuwa-genshin', preset: 'hat-crown' },
+  { id: 'chisa', gameId: 'wuwa', batch: 'batch3-wuwa-genshin', preset: 'spiral-locks' },
+  { id: 'hsin', gameId: 'wuwa', batch: 'batch3-wuwa-genshin', preset: 'beast-ears' },
+  { id: 'hiyuki', gameId: 'wuwa', batch: 'batch3-wuwa-genshin', preset: 'tall-ponytail' },
+  { id: 'lynae', gameId: 'wuwa', batch: 'batch3-wuwa-genshin', preset: 'spiral-locks' },
+  { id: 'suisui', gameId: 'wuwa', batch: 'batch3-wuwa-genshin', preset: 'tall-ponytail' },
+  { id: 'jinhsi', gameId: 'wuwa', batch: 'batch3-wuwa-genshin', preset: 'twin-tails' },
+  { id: 'phrolova', gameId: 'wuwa', batch: 'batch3-wuwa-genshin', preset: 'spiral-locks' },
+  { id: 'camellya', gameId: 'wuwa', batch: 'batch3-wuwa-genshin', preset: 'twin-tails' },
+  { id: 'carlotta', gameId: 'wuwa', batch: 'batch3-wuwa-genshin', preset: 'spiral-locks' },
+  { id: 'changli', gameId: 'wuwa', batch: 'batch3-wuwa-genshin', preset: 'tall-ponytail' },
+  { id: 'suoming', gameId: 'wuwa', batch: 'batch3-wuwa-genshin', preset: 'tall-bun' },
+  { id: 'roccia', gameId: 'wuwa', batch: 'batch3-wuwa-genshin', preset: 'twin-tails' },
+  { id: 'lupa', gameId: 'wuwa', batch: 'batch3-wuwa-genshin', preset: 'twin-tails' },
+  { id: 'galbrena', gameId: 'wuwa', batch: 'batch3-wuwa-genshin', preset: 'spiral-locks' },
+  { id: 'lucy', gameId: 'wuwa', batch: 'batch3-wuwa-genshin', preset: 'short-no-locks' },
+  { id: 'furina', gameId: 'genshin', batch: 'batch3-wuwa-genshin', preset: 'hat-crown' },
 ];
 
 const MIGRATED_IDS = EXPECTED_CHARACTER_SPECS.filter((c) => c.batch === 'migrated').map((c) => c.id);
@@ -85,17 +103,17 @@ test('listGames exposes exact 8 frozen games with required metadata', () => {
   }
 });
 
-test('listCharacters exposes exact 26 unique specs matching roster contract', () => {
+test('listCharacters exposes exact 43 unique specs matching roster contract', () => {
   const list = listCharacters();
   assert.equal(Object.isFrozen(CHARACTER_IDS), true);
   assert.equal(Object.isFrozen(CHARACTERS), true);
   assert.equal(Object.isFrozen(CHARACTER_LIST), true);
-  assert.equal(list.length, 26);
-  assert.equal(CHARACTER_IDS.length, 26);
-  assert.equal(new Set(list.map((c) => c.id)).size, 26);
+  assert.equal(list.length, 43);
+  assert.equal(CHARACTER_IDS.length, 43);
+  assert.equal(new Set(list.map((c) => c.id)).size, 43);
 
   const validation = validateRoster();
-  assert.deepEqual(validation, { valid: true, count: 26 });
+  assert.deepEqual(validation, { valid: true, count: 43 });
 
   for (const expected of EXPECTED_CHARACTER_SPECS) {
     const spec = getCharacter(expected.id);
@@ -126,18 +144,19 @@ test('listCharacters exposes exact 26 unique specs matching roster contract', ()
   assert.equal(listCharacters({ batch: 'desktop-reset' }).length, 8);
   assert.equal(listCharacters({ batch: 'new-cross-game' }).length, 8);
   assert.deepEqual(listCharacters({ batch: 'batch2-wuwa' }).map(c => c.id), ['aya', 'lucielle', 'anna']);
-  assert.equal(filterCharactersByGame('wuwa').length, 14);
+  assert.equal(filterCharactersByGame('wuwa').length, 30);
+  assert.equal(listCharacters({ batch: 'batch3-wuwa-genshin' }).length, 17);
   assert.throws(() => getCharacter('does-not-exist'), /does-not-exist/);
 });
 
-test('filterCharactersByGame filters by gameId and returns all 26 for all/falsy', () => {
+test('filterCharactersByGame filters by gameId and returns all 43 for all/falsy', () => {
   assert.deepEqual(filterCharactersByGame('nte').map((c) => c.id), ['elyms', 'lacrimosa']);
-  assert.equal(filterCharactersByGame('all').length, 26);
-  assert.equal(filterCharactersByGame('').length, 26);
-  assert.equal(filterCharactersByGame(undefined).length, 26);
+  assert.equal(filterCharactersByGame('all').length, 43);
+  assert.equal(filterCharactersByGame('').length, 43);
+  assert.equal(filterCharactersByGame(undefined).length, 43);
   assert.deepEqual(filterCharactersByGame('unknown-game'), []);
   assert.deepEqual(listCharacters({ gameId: 'nte' }).map((c) => c.id), ['elyms', 'lacrimosa']);
-  assert.equal(listCharacters({ gameId: 'all' }).length, 26);
+  assert.equal(listCharacters({ gameId: 'all' }).length, 43);
   assert.deepEqual(listCharacters({ gameId: 'wuwa', batch: 'desktop-reset' }).map((c) => c.id), [
     'cartethyia',
     'iuno',
@@ -223,7 +242,7 @@ test('stagePet stages all available packs, preserves immutable source SHA-256, a
   for (const id of MIGRATED_IDS) {
     assert.ok(availableIds.includes(id), `expected migrated pack to be available: ${id}`);
   }
-  assert.equal(availableIds.length, 26);
+  assert.equal(availableIds.length, 43);
 
   const sourceHashesBefore = Object.fromEntries(
     availableIds.map((id) => [id, sha256File(resolvePackPath(REPO_ROOT, id))]),
@@ -269,12 +288,12 @@ test('stagePet stages all available packs, preserves immutable source SHA-256, a
   const stagedAemeathRun2 = JSON.parse(fs.readFileSync(path.join(tmpDir, 'avatars', 'aemeath.json'), 'utf8'));
   assert.equal(stagedAemeathRun2.rig.eyes.perDeg, sourceAemeath.rig.eyes.perDeg * 1.2);
 
-  // includePending: true lists all 26 characters with accurate available flags.
+  // includePending: true lists all 43 characters with accurate available flags.
   const runPending = stagePet(tmpDir, { repoRoot: REPO_ROOT, includePending: true });
   const manifestPending = JSON.parse(fs.readFileSync(runPending.manifestPath, 'utf8'));
-  assert.equal(manifestPending.characters.length, 26);
+  assert.equal(manifestPending.characters.length, 43);
   assert.equal(manifestPending.characters.filter((c) => c.available).length, availableIds.length);
-  assert.equal(manifestPending.characters.filter((c) => !c.available).length, 26 - availableIds.length);
+  assert.equal(manifestPending.characters.filter((c) => !c.available).length, 43 - availableIds.length);
 
   // Source packs MUST remain byte-identical.
   for (const id of availableIds) {

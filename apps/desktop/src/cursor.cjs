@@ -24,7 +24,7 @@ function hitTest({ mask, rect, zones }, x, y) {
 }
 
 // One OS sample for all windows. Geometry and hit data can change under a stationary pointer.
-function createCursorRouter({ position, sendCursor, ignoreMouse, follow, locked, activity }) {
+function createCursorRouter({ position, sendCursor, ignoreMouse, follow, locked, activity, trackPointer }) {
   const windows = new Map();
   let last;
   let lastMove = 0;
@@ -63,7 +63,8 @@ function createCursorRouter({ position, sendCursor, ignoreMouse, follow, locked,
       }
       nearby ||= entry.inside;
     }
-    return nearby || now - lastMove < 500 ? 16 : 80;
+    const interval = nearby || now - lastMove < 500 ? 16 : 80;
+    return trackPointer?.(pt, moved, now - lastMove) || interval;
   }
 
   function tick() {
@@ -124,7 +125,8 @@ function createCursorRouter({ position, sendCursor, ignoreMouse, follow, locked,
   function setZones(target, zones) {
     const entry = windows.get(target);
     if (!entry || !Array.isArray(zones)) return;
-    entry.zones = zones.slice(0, 3);
+    // One circle, six rectangular buttons, and up to three chat overlays.
+    entry.zones = zones.slice(0, 10);
     entry.dirty = true;
   }
 

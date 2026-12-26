@@ -1,0 +1,75 @@
+/* Private glass controls over the warm walnut gallery. */
+#tsHall .hall{--ivory:#fff7e6;--gold:#ffd893;--glass:linear-gradient(115deg,#ffefe22b,#ffedde0d),#261e1b8c;--edge:1px solid #ffefcf38;position:absolute;inset:0;isolation:isolate;overflow:hidden;user-select:none;color:var(--ivory);font:13px/1.45 "Microsoft YaHei UI",sans-serif;background:radial-gradient(ellipse at 50% 43%,#584135,#17151b 72%);text-align:left;--bar:clamp(20px,3.6vh,38px);--x:clamp(26px,4.15vw,94px);--h:clamp(34px,4.7vh,43px)}
+#tsHall .hall *{box-sizing:border-box;-webkit-app-region:no-drag}
+#tsHall .hall [hidden]{display:none!important}
+#tsHall .hr,#tsHall .hshade{position:absolute;inset:0;width:100%;height:100%}
+#tsHall .hr{cursor:grab;touch-action:none;opacity:0;transition:opacity .38s}
+#tsHall .ready .hr{opacity:1}
+#tsHall .hshade{pointer-events:none;background:linear-gradient(180deg,#080407a6,transparent 23%,transparent 63%,#08060aa1),radial-gradient(ellipse at center,transparent 57%,#11090b55);z-index:1}
+#tsHall .hall button,#tsHall .hall input{all:unset;box-sizing:border-box;font:inherit;letter-spacing:inherit;color:inherit}
+#tsHall .hall button,#tsHall .hall label,#tsHall .hsteps,#tsHall .hhint,#tsHall .htip,#tsHall .hnotice,#tsHall .hfilters{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--glass);backdrop-filter:blur(18px) saturate(115%);border:var(--edge);border-radius:50px;box-shadow:inset 0 .5px #fff2,0 4px 18px #0904022b;height:var(--h);white-space:nowrap;padding:0 17px;transition:background-color .16s,color .16s,box-shadow .16s}
+#tsHall .hall button{cursor:pointer;font-weight:500}
+#tsHall .hall button:hover,#tsHall .hall label:focus-within{background-color:#95745785;box-shadow:0 0 0 1px #f2d1a44f,0 2px 18px #1d10084a}
+#tsHall .hall button:focus-visible,#tsHall .hall label:focus-within{outline:2px solid #ffe8ba;outline-offset:3px}
+#tsHall .hall button:active{background-color:#ac8150ac}
+#tsHall .hall button:disabled{opacity:.4;cursor:default}
+#tsHall .hall svg{width:17px;height:17px;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;fill:none;flex:none}
+#tsHall .hpre,#tsHall .hnotice,#tsHall .htip{position:absolute;z-index:5;left:50%;font-size:13px;pointer-events:none}
+#tsHall .hpre{top:50%;transform:translate(-50%,-50%);letter-spacing:.2em}
+#tsHall .hnotice{transform:translate(-50%);bottom:19%;background-color:#231e1dce}
+#tsHall .htip{background-color:#211e1cea;color:#ffe5ba;font-size:12px;height:33px}
+#tsHall .hbrand,#tsHall .htop,#tsHall .hbar,#tsHall footer{display:flex;align-items:center;gap:10px;z-index:4;position:absolute;top:var(--bar)}
+#tsHall .hbrand{left:var(--x);height:var(--h);text-shadow:0 1px 9px #130702;gap:13px}
+#tsHall .hbrand svg{width:32px;height:32px;stroke:var(--gold);stroke-width:1.1;filter:drop-shadow(0 0 6px #e9ae5f64)}
+#tsHall .hbrand strong{font:700 21px/1.08 SimSun,serif;letter-spacing:.095em;display:block}
+#tsHall .hbrand small{display:block;font:9px/1.2 Georgia,serif;letter-spacing:.21em;color:#ffdeac;margin-top:5px}
+#tsHall .htop{right:var(--x)}
+#tsHall .htop button,#tsHall button:is([data-h=star],[data-h=hide],[data-h=likes],[data-h=shuffle]){width:var(--h);padding:0}
+#tsHall .hbar{left:50%;transform:translateX(-50%)}
+#tsHall .hbar label{width:clamp(260px,26vw,475px);cursor:text;justify-content:flex-start;padding:0 14px}
+#tsHall .hbar input{width:100%;height:100%;cursor:text;font-size:12px}
+#tsHall .hbar input::placeholder{color:#fff5e1d7}
+#tsHall .hbar input::-webkit-search-cancel-button{filter:brightness(0) invert(1);cursor:pointer}
+#tsHall .hbar kbd{font:11px/1.1 "Segoe UI",sans-serif;opacity:.74}
+#tsHall .hbar input:not(:placeholder-shown)+kbd{display:none}
+#tsHall .hfilters{display:grid;position:absolute;right:0;top:calc(100% + 10px);height:auto;gap:4px;align-items:stretch;background-color:#261f1cf5;padding:7px;border-radius:20px}
+#tsHall .hfilters button{width:140px;background:none;border:0;backdrop-filter:none;box-shadow:none;justify-content:flex-start;border-radius:13px}
+#tsHall .hfilters button[aria-pressed=true]{background:#ffda9a22;color:var(--gold)}
+#tsHall .hfilters button[aria-pressed=true]:after{content:'✓';margin-left:auto}
+#tsHall .hall button[aria-pressed=true] svg{fill:#ffd5a3;stroke:#ffdbaf}
+#tsHall footer{top:auto;bottom:var(--bar);left:var(--x);right:var(--x);justify-content:space-between;pointer-events:none;border:none;background:none;padding:0;margin:0;height:var(--h)}
+#tsHall footer>div{display:flex;align-items:center;gap:9px;pointer-events:auto}
+#tsHall .hinfo{color:#fcecd7;text-shadow:0 2px 5px #150e08;white-space:pre;font-size:12px}
+#tsHall .hsteps,#tsHall .hhint{position:absolute;left:50%;transform:translateX(-50%);font-size:12px}
+#tsHall .hsteps{padding:0 2px;gap:6px}
+#tsHall .hsteps button{width:var(--h);padding:0;box-shadow:none;backdrop-filter:none;background:none;border:none}
+#tsHall .hsteps span{font:500 13px/1.1 "Segoe UI",sans-serif;font-variant-numeric:tabular-nums;min-width:65px;text-align:center;letter-spacing:.045em}
+#tsHall .hsteps em{font-style:normal;padding:0 12px;opacity:.5}
+#tsHall .hhint{bottom:clamp(65px,14vh,190px);color:#fbecdd;pointer-events:none;gap:8px;font-size:12px}
+#tsHall .hhint b{font:600 12px "Segoe UI",sans-serif;color:#fff7e7}
+#tsHall .hhint i{width:2px;height:2px;background:#e7c594;margin-inline:1px}
+#tsHall .hlist{position:absolute;inset:0;background:linear-gradient(#140f11d4,#241b19bc),radial-gradient(ellipse at center,#7e5b4433,#15121cf2);backdrop-filter:blur(22px);z-index:2;padding:0 var(--x) 30px;overflow:auto;top:calc(var(--bar)*2 + var(--h));bottom:calc(var(--bar)*2 + var(--h));scrollbar-color:#e8bc8180 transparent;scrollbar-width:thin;overscroll-behavior:contain}
+#tsHall .listing:before{content:"";position:absolute;inset:0;background:#180e0d96;z-index:2;backdrop-filter:blur(15px)}
+#tsHall .listing :is(.hhint,.hsteps){display:none}
+#tsHall .hsummary{font-size:14px;letter-spacing:.12em;color:#ffdeb0;margin:20px 0}
+#tsHall .hcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:24px 18px}
+#tsHall .hcards .hcard{position:relative;display:flex;flex-direction:column;gap:2px;padding:0 0 10px;border:var(--edge);border-radius:8px;background:#fff6ec0a;height:auto;align-items:stretch;overflow:hidden;content-visibility:auto;contain-intrinsic-size:157px 230px;backdrop-filter:none}
+#tsHall .hcard canvas{width:100%;height:auto;aspect-ratio:388/416;background:#514039}
+#tsHall .hcard svg{position:absolute;top:9px;right:8px;fill:#fce3b7;filter:drop-shadow(0 1px 3px #361818)}
+#tsHall .hcard strong,#tsHall .hcard small{padding-inline:10px;overflow:hidden;text-overflow:ellipsis}
+#tsHall .hcard strong{margin-top:6px;font-size:14px}
+#tsHall .hcard small{opacity:.69}
+#tsHall .hempty{grid-column:1/-1;min-height:200px;display:flex;align-items:center;justify-content:center;gap:16px}
+#tsHall .hdetail{all:revert;background:linear-gradient(120deg,#392c26,#1a171c);border:1px solid #efd9b548;border-radius:22px;max-width:94%;width:640px;color:var(--ivory);padding:25px;box-shadow:0 16px 90px #13090c8c}
+#tsHall .hdetail[open]{display:flex;gap:30px;align-items:center}
+#tsHall .hdetail::backdrop{backdrop-filter:blur(10px);background:#0805089c}
+#tsHall .hdetail [data-h=hide]{position:absolute;right:16px;top:16px}
+#tsHall .hdetail .hpicture canvas{display:block;border-radius:6px;width:236px;box-shadow:0 12px 35px #06020470}
+#tsHall .hdetail section{min-width:0;flex:1}
+#tsHall .hdetail small{color:var(--gold);letter-spacing:.19em;font-size:12px}
+#tsHall .hdetail h2{font:700 32px SimSun,serif;color:inherit;margin:10px 0;overflow-wrap:anywhere}
+#tsHall .hdetail p{white-space:normal;line-height:1.8;color:#eadfd3;max-height:7.2em;overflow:auto;margin:12px 0 26px;overflow-wrap:anywhere}
+#tsHall .hdetail section>div{display:flex;gap:9px}
+#tsHall .hdetail button.hgo{color:#362314;background:linear-gradient(116deg,#fff0c9,#e9b878);font-weight:700;border:0;padding:0 22px}
+#tsHall .hdetail button.hgo:hover{filter:brightness(1.1)}
+@media(prefers-reduced-motion:reduce){#tsHall .hall *{transition:none!important}}

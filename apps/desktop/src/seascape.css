@@ -1,0 +1,92 @@
+/* The notes toolbar owns its row. Only the account list scrolls, including
+   when focus is restored or a login expands the list. */
+#pages > section#tab-community.tab.active {
+  display:grid !important;grid-template-rows:auto minmax(0,1fr);
+  overflow:clip !important;padding-bottom:0 !important;
+}
+#pages > #tab-community.tab .phead {position:static!important;min-width:0;flex:none!important;margin-top:0!important}
+#tab-community .phead-l {align-items:center;flex-wrap:wrap;gap:5px 14px}
+#tab-community .titlewrap {margin:0!important}
+#tab-community .v38-head-actions {min-width:0}
+#notesBody {min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:3px 7px 26px 1px;scroll-padding:10px}
+#notesBody:focus-visible {outline:2px solid var(--datum);outline-offset:-2px}
+#notesBody .v38-comm-firstscreen {align-items:start}
+#notesBody .section {margin-inline:0}
+#notesBody .shead {flex-wrap:wrap;height:auto}
+#notesBody .v38-comm-col {min-width:0}
+#notesBody .comm-card .ctrl {flex-wrap:wrap}
+#notesBody .comm-add-row .inline-input {min-width:65px}
+/* Keep the view independent of parallax, pointer activity and standby.
+   The interactive v3.8 particle canvas sits between this layer and the pet. */
+.app > #shorePoints {
+  position:fixed;top:var(--toph);left:var(--railw);width:calc(100% - var(--railw));
+  height:calc(100% - var(--toph));pointer-events:none;z-index:1;
+}
+.app[data-land=points] > #planetCanvas {z-index:2!important;pointer-events:none!important;clip-path:inset(var(--toph) 0 0 var(--railw))}
+.app:not([data-land=points][data-active=home]) #shorePoints,html.atlas-visible #shorePoints,
+html[data-planet=off] #shorePoints,.app[data-land=points] :is(.planet-fallback,.floor,.stage-light){display:none!important}
+html:not([data-planet=off]) .app[data-land=points]:not([data-coast-fallback]) #vista {visibility:hidden!important}
+[data-coast-fallback] #shorePoints {display:none!important}
+.app[data-coast-fallback][data-active=home][data-land=points] #vista,
+html[data-planet=off] .app[data-active=home][data-land=points] #vista {opacity:1!important;inset:var(--toph) 0 0!important;filter:none!important;background-size:100% 100%}
+.app[data-land=points] #tab-home #stage.stage {
+  left:36%!important;right:10%!important;top:0!important;bottom:0!important;
+}
+.app[data-land=points] #tab-home #cove #petbox {
+  width:clamp(172px,min(21.5vw,32vh),334px)!important;top:35%!important;left:50%!important;
+  filter:drop-shadow(0 9px 12px #0e366f52) drop-shadow(0 0 5px #ffffff70);
+}
+.app[data-land=points] #tab-home #astroSvg {top:35%;width:min(27vw,41vh);height:auto;margin:0;transform:translate(-50%,-50%)}
+.app[data-land=mobius] #tab-home #careBubble {top:max(6px,calc(48% - 206px))}
+.app[data-land=points] #tab-home #careBubble {top:69%!important;max-width:90%;box-shadow:0 3px 14px #153d6626;background:#fffffff2;color:#14395b}
+.app[data-land=points] #tab-home #careBubble.warn {background:#fff5d9;color:#864105}
+.app[data-land=points] #tab-home #stage .paren {bottom:75px!important;border-radius:20px;background:#102b4eab;color:white;padding:6px 15px;backdrop-filter:blur(10px)}
+.app[data-land=points] #tab-home #stage .paren b{color:white}
+.app[data-land=points] #tab-home #stage .paren i{background:#a3e9ff}
+#tab-home .hero-l .coast-head {display:flex;gap:10px;align-items:center;font:700 10px/1.5 var(--mono);letter-spacing:.14em;color:#216391}
+.coast-head i {flex:1;height:1px;background:linear-gradient(90deg,#2589b8aa,#2589b822)}
+.coast-head time {font-size:12px}
+.app:not(.immersive) #tab-home .hero-l {
+  width:clamp(306px,33vw,390px)!important;max-width:42%!important;
+  top:calc(50% - 32px)!important;bottom:auto!important;translate:0 -50%;
+  left:clamp(15px,2.4vw,42px)!important;
+  max-height:calc(100% - 90px);height:fit-content!important;
+  justify-content:flex-start!important;overflow:auto;scrollbar-width:thin;
+  padding:clamp(13px,1.45vw,22px);border:1px solid #ffffffe3;
+  border-radius:7px 26px 7px 26px;
+  box-shadow:0 18px 54px #12385c3b,0 3px 8px #1f577a26,inset 0 3px 0 #ffffffbc;
+  background:linear-gradient(126deg,#fffffffa,#ecf8ffe3 57%,#daeffce3);
+  backdrop-filter:blur(18px);--ink-primary:#102b44;--ink-muted:#425b70;
+}
+#tab-home .v38-name-head {width:100%;min-width:0}
+#tab-home .v38-name-head #partnerName svg {position:absolute;left:50%!important;top:50%!important;translate:-50% -50%;max-width:100%;max-height:100%;}
+#tab-home .v38-name-head #partnerName {position:relative;text-align:center}
+#tab-home .v38-name-head #partnerName {min-width:100px!important;width:auto!important;flex:1 1 0!important}
+#tab-home .hero-l>* {flex-shrink:0!important;max-height:none!important}
+#tab-home #v38DailyCard {height:auto!important;max-height:none!important;overflow:visible!important;padding:9px 0 0;box-shadow:none;background:transparent;border-top:1px solid #4380b52e;border-radius:0;backdrop-filter:none}
+#tab-home #v38DailyCard .v38-task-btn {height:auto;min-height:24px;overflow:visible;background:#ffffff87;box-shadow:none}
+#tab-home #v38DailyCard .v38-task-btn:hover {background:white}
+#tab-home .hero-l #shoreLine.utterance {color:#183855!important;background:#d7eafba3!important;box-shadow:none!important;border-radius:3px 11px 11px 3px!important;border-left:3px solid #1482cc}
+#tab-home #touchKeys button {background:#ffffffd6!important;box-shadow:0 2px 4px #23577f14!important;padding:0 10px!important;gap:3px!important}
+#tab-home #touchKeys button:hover {background:#d4eeff!important}
+#tab-home #showFile {background:linear-gradient(115deg,#0c233c,#16446a)!important}
+#tab-home #homeMetaBaseline {margin:0;gap:5px;font-size:11px}
+#tab-home #bank {left:16px!important;right:16px!important;bottom:10px!important;padding:0 12px!important;border-radius:17px!important;border:1px solid #ffffffb0!important;background:#ecf7ffdc!important;backdrop-filter:blur(22px)!important;box-shadow:0 8px 30px #0e345d45!important}
+#scenery {max-height:calc(100vh - 95px);overflow:auto;scrollbar-width:thin}
+#scenery button {border-radius:7px}
+#scenery button[aria-pressed=true]{box-shadow:0 0 0 2px #1583ff}
+@media(max-width:1090px){
+  .app:not(.immersive) #tab-home .hero-l {width:308px!important;padding:11px;gap:6px!important}
+  #tab-home .hero-l .eyebrow {gap:6px!important}
+  #tab-home #touchKeys button {font-size:12px!important}
+  #tab-home #v38DailyCard .v38-task-btn {padding:4px;font-size:10.5px}
+  #tab-home #v38FocusMiniStatus {display:none}
+  #tab-home #bank {gap:6px!important;left:8px!important;right:8px!important;padding:0 6px!important}
+  .app[data-land=points]:not(.immersive) #tab-home #stage.stage {left:43%!important}
+}
+@media(max-height:700px){
+  #tab-home .hero-l .coast-head {display:none}
+  .app:not(.immersive) #tab-home .hero-l {padding-block:10px;gap:5px!important}
+  #tab-home .hero-l #v38DailyCard {gap:2px;padding-top:5px}
+  #tab-home .hero-l #v38DailyCard .v38-task-btn {min-height:22px;padding-block:3px}
+}

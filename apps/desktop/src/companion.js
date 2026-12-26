@@ -22,8 +22,13 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     ['beacon.png', '黑海岸 · 星轨'],
     ['mist.webp', '氤柔水境'],
     ['rinascita.jpg', '黎那汐塔'],
+    ['coast.png', '晴空灯塔'],
+    ['garden.png', '海风花房'],
+    ['deck.png', '暮色电台'],
+    ['beacon.png', '莫比乌斯'],
   ];
-  const sceneURL = (idx) => 'url("../vendor/scenes/' + scenes[idx][0] + '")';
+  const sceneFile = idx => (idx >= 4 && idx < 7 ? './landscapes/' : '../vendor/scenes/') + scenes[idx][0];
+  const sceneURL = idx => 'url("' + sceneFile(idx) + '")';
 
   const GAME_EN = {
     wuwa: 'WUTHERING WAVES',
@@ -38,6 +43,7 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
   };
 
   let snapshot, active, displayed, chosen, pendingId = '', listKey, lineTimer, loadingTimer = 0, turn = 0, dir = 1;
+  let loadingKey = '';
   let press, holdTimer, lineCounter = 1;
   let standbyTimer = 0;
   let sheetWireDispose = null, sheetFocus, closing, lastSelected;
@@ -58,7 +64,7 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
 
   window.OmniMotion?.wheelScroll?.(strip, true);
 
-  const castDatum = $('v38CastDatum');
+
 
   function nameSizeFor(name = '') {
     const len = [...String(name)].length;
@@ -69,28 +75,14 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     return narrow ? 46 : 62;
   }
 
-  function syncCastDatum(instant = false) {
-    if (!castDatum || !strip) return;
-    const targetId = pendingId || active?.id;
-    const btn = targetId
-      ? strip.querySelector(`button[data-id="${CSS.escape(targetId)}"]`)
-      : strip.querySelector('button[aria-pressed="true"]');
-    if (!btn || !btn.offsetWidth) {
-      castDatum.style.opacity = '0';
-      return;
-    }
-    const x = btn.offsetLeft - strip.scrollLeft + btn.offsetWidth * 0.5 - 3;
-    const visible = x >= -2 && x <= strip.clientWidth - 4;
-    if (instant || isReduced()) castDatum.style.transition = 'none';
-    castDatum.style.transform = `translate3d(${x.toFixed(1)}px, 0, 0)`;
-    castDatum.style.opacity = visible ? '1' : '0';
-    if (instant || isReduced()) {
-      void castDatum.offsetWidth;
-      castDatum.style.transition = '';
-    }
+  function syncCastEdges() {
+    if (!strip || !strip.clientWidth) return;
+    // Preserve both end portraits. Only mask edges that still hide more faces.
+    strip.toggleAttribute('data-left',strip.scrollLeft>1);
+    strip.toggleAttribute('data-last',strip.scrollLeft+strip.clientWidth>=strip.scrollWidth-1);
   }
 
-  strip.addEventListener('scroll', () => syncCastDatum(true), { passive: true });
+  strip.addEventListener('scroll', () => syncCastEdges(), { passive: true });
 
   function centerCast(targetId) {
     const focusId = targetId || pendingId || active?.id;
@@ -101,7 +93,7 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
       left: btn.offsetLeft + (btn.offsetWidth - strip.clientWidth) / 2,
       behavior: isReduced() ? 'instant' : 'smooth',
     });
-    requestAnimationFrame(() => syncCastDatum(false));
+    requestAnimationFrame(() => syncCastEdges());
   }
 
   function renderBondRows() {
@@ -172,7 +164,7 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
       if (!isTarget) btn.classList.remove('is-loading');
     }
     centerCast(id);
-    syncCastDatum(false);
+    syncCastEdges();
   }
 
   function choose(id, direction = 1) {
@@ -197,7 +189,6 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     choose(chars[(current + delta + chars.length) % chars.length].id, delta);
   }
 
-  $('homeTrial').onclick = () => openPage('trial');
   const coast = window.Shore.install({ announce: (msg) => showToast(msg, true), react: act, step });
   const book = window.installShoreBook({
     stage,
@@ -205,7 +196,7 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     say,
     go: openPage,
     error: (msg) => showToast(msg, true),
-    scene: () => [1, 0, 2, 3][Number(localStorage.getItem('shore-scene')) || 0],
+    scene: () => [1, 0, 2, 3, 1, 2, 0, 0][Number(localStorage.getItem('shore-scene')) || 0],
     resolve: (id) => snapshot?.characters.find((c) => c.id === id)?.name,
     ready: (id) => displayed?.startsWith(id + ':'),
     portrait: (id) => api.getPortrait(id),
@@ -373,7 +364,7 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     const key = JSON.stringify(chars.map(c => [c.id, c.packVersion, c.name]));
     const rebuild = listKey !== key;
     if (!rebuild && lastSelected === selectedId) {
-      syncCastDatum(false);
+      syncCastEdges();
       return;
     }
     const focused = strip.contains(document.activeElement);
@@ -422,13 +413,17 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     requestAnimationFrame(() => centerCast(selectedId));
   }
 
+  let railVersion = '';
   function updateRailMainPet(c) {
     const nameEl = $('mainPetName');
     const faceEl = $('mainFace');
+    const key = c.id + ':' + c.packVersion;
+    if (railVersion === key && faceEl?.getAttribute('src') && nameEl?.textContent === c.name) return;
+    railVersion = key;
     if (nameEl) nameEl.textContent = c.name;
     if (faceEl) {
       getPortrait(c).then((src) => {
-        if (src && !document.hidden && active?.id === c.id && faceEl.src !== src) faceEl.src = src;
+        if (src && railVersion === key && snapshot?.current?.character === c.id && faceEl.src !== src) faceEl.src = src;
       });
     }
   }
@@ -495,46 +490,67 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     );
   }
 
+  function clearLoadState() {
+    clearTimeout(loadingTimer);
+    loadingKey = '';
+    pendingId = '';
+    for (const b of strip.querySelectorAll('.is-loading,.is-pending')) {
+      b.classList.remove('is-loading', 'is-pending');
+    }
+  }
+
   async function render(next) {
     if (next) snapshot = next;
     const current = snapshot?.current;
     const isVisible = isStageLive();
     shell.classList.toggle('obscured', !isVisible);
     pet.setSuspended(!isVisible);
-    if (!document.hidden && current && snapshot?.characters?.length && !active) {
+    // A roster change must also update the sidebar when the home stage is suspended.
+    if (!document.hidden && current && snapshot?.characters?.length && (!active || !isVisible)) {
       const curChar = snapshot.characters.find((i) => i.id === current.character);
       if (curChar) updateRailMainPet(curChar);
     }
     if (!isVisible || !current) {
       if (document.hidden && strip.querySelector('img:not([src])')) listKey = null;
-      clearTimeout(loadingTimer);
+      clearLoadState();
       ++turn;
       clearPress();
       return;
     }
     const c = snapshot.characters.find((i) => i.id === current.character);
-    if (!c) return;
+    if (!c) {
+      ++turn;
+      clearLoadState();
+      return;
+    }
     const idx = snapshot.characters.indexOf(c);
     const key = c.id + ':' + c.packVersion;
     const changed = active?.id !== c.id || active?.packVersion !== c.packVersion;
 
     if (!changed && displayed === key) {
+      // A → B → A can reuse A immediately, but B must no longer commit.
+      if (loadingKey || pendingId) {
+        ++turn;
+        clearLoadState();
+        chosen = c.id;
+      }
       pet.setBreathing(current.ambientIdle !== false && !isReduced(), c.id);
       gallery(c.id);
       renderBondRows();
       return;
     }
 
+    if (loadingKey === key) return;
     const revision = ++turn;
     const firstMount = !displayed;
     chosen = c.id;
     clearPress();
     clearTimeout(lineTimer);
-    clearTimeout(loadingTimer);
+    clearLoadState();
+    loadingKey = key;
     stage.classList.remove('saying');
 
-    // Phase 1 (Selection Changed, <= 80ms): Update bottom rail selection & datum dot IMMEDIATELY,
-    // keeping current stage name & rig coherent while waiting for async getModel().
+    // Keep the previous name and rig together until the selected model is ready.
     pendingId = c.id;
     gallery(c.id);
     if (!firstMount) {
@@ -546,9 +562,8 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     }
 
     const model = await api.getModel(c.id).catch(() => null);
-    clearTimeout(loadingTimer);
-    for (const b of strip.children) b.classList.remove('is-loading', 'is-pending');
     if (revision !== turn) return;
+    clearLoadState();
 
     // Phase 2 (Model Ready / Fallback): Commit Name, Metadata, Archive & Stage Rig in ONE atomic frame!
     commitCharacterStage(c, idx, firstMount);
@@ -590,31 +605,34 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     }
   }
 
-  function clearPress() {
+  function clearPress(e) {
+    if (e && press?.id !== e.pointerId) return;
+    const previous = press;
     clearTimeout(holdTimer);
     press = null;
     stage.classList.remove('holding');
+    if (previous && petHit.hasPointerCapture(previous.id)) petHit.releasePointerCapture(previous.id);
   }
 
   // Pet interaction gestures (priority over planet canvas behind it!)
   const petHit = $('petbox');
   petHit.onpointermove = (e) => {
-    if (!isReduced()) pet.lookAt?.(e.clientX, e.clientY);
-    if (press && e.pointerId === press.id && !press.long) {
-      const dx = e.clientX - press.last;
-      if (Math.abs(dx) >= 9) {
-        const sign = Math.sign(dx);
-        if (press.dir && sign !== press.dir) press.turns++;
-        press.dir = sign;
-        press.last = e.clientX;
-        if (press.turns >= 2) {
-          press.long = true;
-          clearTimeout(holdTimer);
-          coast.act('cuddle');
-        }
+    if (!press || e.pointerId !== press.id || press.long) return;
+    const dx = e.clientX - press.last;
+    if (Math.abs(dx) >= 9) {
+      const sign = Math.sign(dx);
+      if (press.dir && sign !== press.dir) press.turns++;
+      press.dir = sign;
+      press.last = e.clientX;
+      if (press.turns >= 2) {
+        press.long = true;
+        clearTimeout(holdTimer);
+        stage.classList.remove('holding');
+        coast.act('cuddle');
+        return;
       }
     }
-    if (press && Math.hypot(press.x - e.clientX, press.y - e.clientY) > 10) {
+    if (Math.hypot(press.x - e.clientX, press.y - e.clientY) > 10) {
       clearTimeout(holdTimer);
       press.moved = true;
       stage.classList.remove('holding');
@@ -622,7 +640,7 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
   };
   petHit.onpointerleave = () => pet.rest?.();
   petHit.onpointerdown = (e) => {
-    if (e.button !== 0 || !e.isPrimary) return;
+    if (e.button !== 0 || !e.isPrimary || press || e.target.closest?.('button')) return;
     e.stopPropagation();
     petHit.setPointerCapture(e.pointerId);
     press = { id: e.pointerId, x: e.clientX, last: e.clientX, y: e.clientY, turns: 0, dir: 0 };
@@ -635,16 +653,16 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
       }
     }, 450);
   };
-  petHit.onpointercancel = clearPress;
+  petHit.onpointercancel = petHit.onlostpointercapture = clearPress;
+  window.addEventListener('blur', () => clearPress());
   petHit.onpointerup = (e) => {
     const p = press;
-    clearTimeout(holdTimer);
-    press = null;
-    stage.classList.remove('holding');
-    if (!p || p.long) return;
-    if (p.moved) {
-      const dx = e.clientX - p.x;
-      if (Math.abs(dx) > Math.max(64, petHit.clientWidth * 0.22) && Math.abs(dx) > Math.abs(e.clientY - p.y) * 1.5) {
+    if (!p || e.pointerId !== p.id) return;
+    clearPress();
+    if (p.long) return;
+    const dx = e.clientX - p.x, dy = e.clientY - p.y;
+    if (p.moved || Math.hypot(dx, dy) > 10) {
+      if (Math.abs(dx) > Math.max(64, petHit.clientWidth * 0.22) && Math.abs(dx) > Math.abs(dy) * 1.5) {
         step(dx < 0 ? 1 : -1);
       }
       return;
@@ -652,9 +670,10 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     coast.act('cheek');
   };
   stage.onkeydown = (e) => {
+    if (e.target !== stage) return;
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
-      coast.act('cuddle');
+      if (!e.repeat) coast.act('cuddle');
     }
   };
 
@@ -841,13 +860,13 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     if (isReduced()) {
       window.Lettering.render($('partnerName'), active.name, { tier: 'name', size: nameSizeFor(active.name), animate: false });
     }
-    syncCastDatum(true);
+    syncCastEdges();
   });
   window.addEventListener('resize', () => {
     if (active && isHome()) {
       window.Lettering.render($('partnerName'), active.name, { tier: 'name', size: nameSizeFor(active.name), animate: false });
     }
-    syncCastDatum(true);
+    syncCastEdges();
   });
 
   // Scene switcher (preserved cleanly in topbar)
@@ -855,6 +874,7 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
   const spot = $('spot');
   const vista = $('vista');
   function expand(on) {
+    if(places.hidden===!on && spot.getAttribute('aria-expanded')===String(on))return;
     places.hidden = !on;
     spot.setAttribute('aria-expanded', String(on));
     if (on && !isReduced()) {
@@ -863,11 +883,14 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     }
   }
   function scene(i, animate = true) {
-    if (!scenes[i]) i = 0;
+    if (!scenes[i]) i = 4;
+    shell.dataset.land = i === 7 ? 'mobius' : 'points';
+    window.SeaParticles.scene(i === 7 ? '' : sceneFile(i));
+    window.ShorePlanet?.syncRunning?.();
     const old = window.Shore.captureScene(vista);
     vista.style.backgroundImage = sceneURL(i);
     spot.innerHTML = icon('scene') + '<span>' + scenes[i][1] + '</span>' + icon('down');
-    [...places.children].forEach((b, j) => b.setAttribute('aria-pressed', String(i === j)));
+    [...places.querySelectorAll(':scope > button')].forEach((b, j) => b.setAttribute('aria-pressed', String(i === j)));
     expand(false);
     localStorage.setItem('shore-scene', String(i));
     if (animate && old && !isReduced()) window.Shore.flipScene(vista, old);
@@ -888,16 +911,26 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     if (!places.hidden && !e.detail) places.querySelector('[aria-pressed=true]')?.focus();
   };
   places.addEventListener('keydown',e => {
+    if(e.target.closest('.to-scene'))return;
     const delta = {ArrowLeft:-1,ArrowRight:1,ArrowUp:-2,ArrowDown:2}[e.key];
     if (!delta) return;
     e.preventDefault();
-    const i = [...places.children].indexOf(document.activeElement);
-    places.children[(i+delta+places.children.length)%places.children.length].focus();
+    const tiles=[...places.querySelectorAll(':scope > button')];
+    const i=tiles.indexOf(document.activeElement);
+    if(i>=0)tiles[(i+delta+tiles.length)%tiles.length].focus();
   });
   $('landscape').addEventListener('focusout',e => {
     if (!e.currentTarget.contains(e.relatedTarget)) expand(false);
   });
-  scene(Number(localStorage.getItem('shore-scene')), false);
+  window.TideObjects.install({
+    scenes,sceneFile,sceneURL,isHome,choose,getPortrait,snapshot:()=>snapshot,toast:showToast,
+    commit(i){scene(i);spot.focus({preventScroll:true})},
+    close(focus=true){expand(false);if(focus)spot.focus({preventScroll:true})}
+  });
+  const initialScene = localStorage.getItem('shore-scene');
+  const firstCoast = !localStorage.getItem('shore-coast-v39');
+  scene(firstCoast && !Number(initialScene) ? 4 : Number(initialScene), false);
+  localStorage.setItem('shore-coast-v39','1');
   document.addEventListener('pointerdown', (e) => {
     if (!e.target.closest('#landscape')) expand(false);
   });
@@ -943,7 +976,7 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     clearSplit();
     render();
   });
-  new ResizeObserver(centerCast).observe(strip);
+  new ResizeObserver(() => { syncCastEdges(); centerCast(); }).observe(strip);
   api.onVisibility(visible => {
     document.documentElement.toggleAttribute('data-window-hidden', !visible);
     render();

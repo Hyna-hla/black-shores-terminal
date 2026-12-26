@@ -299,9 +299,55 @@ function normalizeAuthSnapshot(adapterId, snapshot) {
   };
 }
 
+const NTE_API = 'bbs-api.tajiduo.com';
+const NTE_PROFILE = 'https://' + NTE_API + '/usercenter/wapi/getUserFullInfo';
+
+// The official site can authenticate entirely through HttpOnly cookies. Neither a
+// navigation nor the presence of a visitor cookie proves a signed-in session.
+function createNteVerifier(fetchImpl, now = Date.now) {
+  let previous, pending, retryAt = 0;
+  return async function verify(snapshot) {
+    if (new URL(snapshot.currentUrl).origin !== 'https://www.tajiduo.com') return false;
+    const cookie = snapshot.cookiesByHost[NTE_API];
+    const auth = snapshot.capturedTokens.authorization || unwrapStorageScalar(snapshot.localStorage.token);
+    if (!cookie && !auth) return false;
+    const signature = JSON.stringify([cookie, auth]);
+    if (previous === signature && now() < retryAt) {
+      if (!pending || !(await pending)) return false;
+      if (auth) snapshot.capturedTokens.authorization = auth;
+      snapshot.webVerified = true;
+      return true;
+    }
+    previous = signature;
+    retryAt = now() + 12000;
+    const headers = { Accept: 'application/json', Origin: 'https://www.tajiduo.com' };
+    if (cookie) headers.Cookie = cookie;
+    if (auth) headers.Authorization = auth;
+    pending = (async () => {
+      const res = await fetchImpl(NTE_PROFILE, {
+        method: 'GET', headers, redirect: 'error', signal: AbortSignal.timeout(4500),
+      });
+      if (!res.ok) return false;
+      const body = await res.json();
+      const uid = body?.data?.user?.uid;
+      return body?.code === 0 && ['string', 'number'].includes(typeof uid) &&
+        !!String(uid).trim() && String(uid) !== '0';
+    })().catch(() => {
+      if (signature === previous) retryAt = now() + 4000;
+      return false;
+    });
+    if (!await pending) return false;
+    if (auth) snapshot.capturedTokens.authorization = auth;
+    snapshot.webVerified = true;
+    return true;
+  };
+}
+
 function hasLoginCredentials(adapterId, snapshot) {
   const rule = LOGIN_RULES[adapterId];
   if (!rule || !snapshot) return false;
+  if (adapterId === 'nte' && snapshot.webVerified === true &&
+      snapshot.cookiesByHost?.[NTE_API]?.trim()) return true;
   const normalized = normalizeAuthSnapshot(adapterId, snapshot);
   const present = new Set();
   const add = (name, value) => {
@@ -510,7 +556,7 @@ function attachNavigationGuards(webContents, adapter, assertAllowedHost, mode = 
       event.preventDefault();
     }
   };
-  webContents.setWindowOpenHandler(({ url: popupUrl }) => {
+  webContents.setWindowOpenHandler(({ url: popupUrl } = {}) => {
     try {
       const safePopupUrl = assertAllowedHost(navigation, popupUrl);
       setImmediate(() => {
@@ -661,6 +707,7 @@ function createDesktopCommunityBridge({
       let loaded = false;
       let closingAfterCapture = false;
       let checkingNow = false;
+      const verifyNte = mode === 'auth' && adapter.id === 'nte' ? createNteVerifier(fetchImpl) : null;
       let miyoushePortalHopAt = 0;
       let pollTimer = null;
       let headerCheckTimer = null;
@@ -710,7 +757,7 @@ function createDesktopCommunityBridge({
       // Live request header sniffer scoped to this partitioned auth session & allowed hosts.
       try {
         const navOnly = LOGIN_RULES[adapter.id]?.navigationOnly ?? [];
-        const filterHosts = [...new Set([...allowedHosts, ...navOnly].filter(Boolean))];
+        const filterHosts = verifyNte ? [NTE_API] : [...new Set([...allowedHosts, ...navOnly].filter(Boolean))];
         const urlPatterns = filterHosts.map((h) => `https://${h}/*`);
         if (urlPatterns.length > 0 && win.webContents?.session?.webRequest) {
           win.webContents.session.webRequest.onBeforeSendHeaders(
@@ -770,6 +817,17 @@ function createDesktopCommunityBridge({
             assertAllowedHost,
           });
           if (settled || closingAfterCapture) return;
+          if (verifyNte) {
+            // Validate only the current partition's current snapshot. Do not mix
+            // previous redirects, stale login cookies or unrelated SSO headers.
+            const auth = lastSnapshot.capturedTokens.authorization;
+            if (auth) captured.capturedTokens.authorization = auth;
+            if (await verifyNte(captured) && !settled && !closingAfterCapture &&
+                !win.isDestroyed() && win.webContents.getURL() === captured.currentUrl) {
+              finish({ completed: true, partition, ...captured }, { destroyWindow: true });
+            }
+            return;
+          }
           mergeSnapshot(captured);
           let matched = false;
           if (activeMatcher instanceof RegExp) {
@@ -845,7 +903,11 @@ function createDesktopCommunityBridge({
               assertAllowedHost,
             }),
           )
-          .then((captured) => mergeSnapshot(captured))
+          .then(async (captured) => {
+            if (!verifyNte) return mergeSnapshot(captured);
+            if (lastSnapshot.capturedTokens.authorization) captured.capturedTokens.authorization = lastSnapshot.capturedTokens.authorization;
+            if (await verifyNte(captured)) lastSnapshot = captured;
+          })
           .catch(() => {})
           .finally(() => {
             if (mode === 'human-verify') {
@@ -853,7 +915,7 @@ function createDesktopCommunityBridge({
               return;
             }
             finish(
-              { completed: hasLoginCredentials(adapter.id, lastSnapshot), partition, ...lastSnapshot },
+              { completed: verifyNte ? !!lastSnapshot.webVerified : hasLoginCredentials(adapter.id, lastSnapshot), partition, ...lastSnapshot },
               { destroyWindow: true },
             );
           });
@@ -1027,7 +1089,9 @@ function createDesktopCommunityBridge({
         adapter,
         url: safeUrl,
         partition,
-        allowedHosts: [...adapter.allowedHosts],
+        allowedHosts: adapterId === 'nte'
+          ? adapter.allowedHosts.filter(h => h === 'tajiduo.com' || h.endsWith('.tajiduo.com'))
+          : [...adapter.allowedHosts],
         successMatcher,
         builtInDetector,
         webPreferences: {
@@ -1039,6 +1103,20 @@ function createDesktopCommunityBridge({
         },
       });
       const result = normalizeAuthSnapshot(adapterId, rawResult);
+      // Legacy Skland accounts may return just one JSON-quoted OAuth value
+      // on re-login. Never treat it as a matching cred + signing-token pair.
+      const legacy = result.localStorage.SK_OAUTH_CRED_KEY;
+      if (adapterId === 'skland' && rawResult?.completed && legacy?.startsWith('"') &&
+          !result.localStorage.SK_TOKEN_CACHE_KEY && !result.localStorage.token &&
+          !result.capturedTokens.token && !result.capturedTokens.hgToken && !result.localStorage.hgToken) {
+        const value = unwrapStorageScalar(legacy);
+        if (value && result.capturedTokens.cred === value) {
+          delete result.localStorage.SK_OAUTH_CRED_KEY;
+          delete result.localStorage.cred;
+          delete result.capturedTokens.cred;
+          result.capturedTokens.hgToken = value;
+        }
+      }
       const completed = Boolean(rawResult?.completed) && hasLoginCredentials(adapterId, result);
       if (!completed) {
         return { completed: false, partition, code: 'NO_LOGIN_SESSION' };
@@ -1046,6 +1124,7 @@ function createDesktopCommunityBridge({
       return {
         completed,
         partition,
+        ...(adapterId === 'nte' && result.webVerified ? { webVerified: true } : {}),
         cookies: result.cookies,
         cookiesByHost: result.cookiesByHost,
         localStorage: result.localStorage,
@@ -1099,6 +1178,7 @@ module.exports = {
   attachNavigationGuards,
   captureAuthWindowCredentials,
   createDesktopCommunityBridge,
+  createNteVerifier,
   extractAllowedCookies,
   extractAllowedCookiesByHost,
   extractSafeLocalStorageSnapshot,

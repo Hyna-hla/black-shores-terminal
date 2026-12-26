@@ -154,8 +154,8 @@ function countEnclosedTransparentPinholes(img, roi) {
   return pinholes;
 }
 
-test('all 26 character packs exist with valid v2 schema, wuwa eyes, required layers, and extras', () => {
-  assert.equal(ALL_CHARS.length, 26, `expected 26 roster characters, got ${ALL_CHARS.length}`);
+test('all 43 character packs exist with valid v2 schema, wuwa eyes, required layers, and extras', () => {
+  assert.equal(ALL_CHARS.length, 43, `expected 43 roster characters, got ${ALL_CHARS.length}`);
   const missing = [];
   for (const spec of ALL_CHARS) {
     const packPath = resolvePackPath(REPO_ROOT, spec.id);
@@ -189,10 +189,10 @@ test('all 26 character packs exist with valid v2 schema, wuwa eyes, required lay
       assert.ok(isValidDataUrl(pack.layers?.backExtra), 'shu: must include backExtra');
     }
   }
-  assert.deepEqual(missing, [], `Missing compiled packs (${missing.length}/26): ${missing.join(', ')}`);
+  assert.deepEqual(missing, [], `Missing compiled packs (${missing.length}/43): ${missing.join(', ')}`);
 });
 
-test('all 26 handoff work layers have solid reconstructed back skulls, QA PNGs and showcase exist, and lacrimosa obeys split-tone L* invariant', () => {
+test('all 43 handoff work layers have solid reconstructed back skulls, QA PNGs and showcase exist, and lacrimosa obeys split-tone L* invariant', () => {
   for (const spec of ALL_CHARS) {
     const id = spec.id;
     const backPath = path.join(WORK_ROOT, id, 'back.png');
@@ -294,7 +294,7 @@ test('handoff backExtra continuous shafts & clean elyms hair (zero lower ribbon 
   assert.equal(lowerBowPx, 0, `elyms/hair.png lower region still had ${lowerBowPx} blue bow pixels`);
 });
 
-test('all 26 packs render cleanly in headless Chrome WebGL across 5 extreme poses with 0 border clips and 0 errors', async () => {
+test('all 43 packs render cleanly in headless Chrome WebGL across 5 extreme poses with 0 border clips and 0 errors', async () => {
   const missing = ALL_CHARS.filter((c) => !fs.existsSync(resolvePackPath(REPO_ROOT, c.id))).map((c) => c.id);
   assert.deepEqual(missing, [], `Cannot run WebGL checks; missing packs: ${missing.join(', ')}`);
 
@@ -481,6 +481,7 @@ test('the exposed lower cheek stays continuous when side locks move away', async
   const belowEar = {
     anna: 66, 'rover-female': 105, 'rover-male': 112, qingxiao: 87, mornye: 57,
     denia: 78, sigrika: 104, sakiko: 92, mutsumi: 95, morpheus: 113,
+    lynae: 113, carlotta: 87, lucy: 107,
   };
   await withHeadlessPage(async ({ navigate, evaluate }) => {
     await navigate('/tools/character-pipeline/qa-stage.html');
@@ -561,11 +562,11 @@ test('Aya keeps a single set of curls and Lucielle has a continuous tuft above a
   });
 });
 
-test('all 13 ahoge characters bundle independent ahoge layers/rigs and back hair decouples from chin pitch in WebGL', async () => {
+test('all 17 ahoge characters bundle independent ahoge layers/rigs and back hair decouples from chin pitch in WebGL', async () => {
   const AHOGE_IDS = [
     'aemeath', 'qingxiao', 'denia', 'rover-female', 'rover-male',
     'iuno', 'sigrika', 'silver-wolf', 'cinderella', 'elyms', 'lacrimosa',
-    'aya', 'lucielle',
+    'aya', 'lucielle', 'suisui', 'carlotta', 'suoming', 'furina',
   ];
   for (const id of AHOGE_IDS) {
     const pack = JSON.parse(fs.readFileSync(resolvePackPath(REPO_ROOT, id), 'utf8'));

@@ -13,13 +13,22 @@ export interface WuwaRig {
   faceShade?: number;
   backExtraDepth?: number;
   backExtra?: { lag?: number; unlit?: boolean; matchFront?: boolean };
+  ahoge?: { pivot: [number, number]; behindHair?: boolean; span?: number; sway?: number; bob?: number; maxAngle?: number };
   frontExtraDepth?: number;
   frontExtra?: { mode?: 'veil' | 'crown'; opacity?: number; swingScale?: number; ramp?: [number, number]; side?: [number, number] };
-  backShell?: { depth?: number; radius?: number; taper?: [number, number]; uv?: number; minDepth?: number; chinInset?: number; rimFeather?: number; fade?: number; flow?: number };
+  backShell?: { depth?: number; taper?: [number, number]; uv?: number; minDepth?: number; chinInset?: number; rimFeather?: number; fade?: number; flow?: number; radius?: number };
   backShellExcludeExtra?: boolean;
-  ahoge?: { pivot?: [number, number]; span?: number; behindHair?: boolean; matchCrown?: boolean; [key: string]: unknown };
   extraExtent?: number;
-  eyes?: { style?: AvatarEyeStyle; /** Optional 0..1 translucent eye overlay over front bangs (透发眼). */ throughHair?: number; [key: string]: unknown };
+  eyes?: {
+    style?: AvatarEyeStyle;
+    throughHair?: number;
+    /** Viewer-left and viewer-right. Both source irises are retained. */
+    hidden?: [boolean, boolean];
+    /** Optical centers within the two eye shapes, including the liner. */
+    irisFraction?: [number, number];
+    irisWidth?: number;
+    [key: string]: unknown;
+  };
   [key: string]: unknown;
 }
 
@@ -34,7 +43,7 @@ export interface AvatarPack {
   created?: string;
   rig: AvatarRig;
   /** Image URLs (usually WebP data URLs). */
-  layers: { face: string; back?: string; hair?: string; eyes?: string; backExtra?: string; frontExtra?: string; flat?: string };
+  layers: { face: string; back?: string; hair?: string; eyes?: string; backExtra?: string; frontExtra?: string; ahoge?: string; flat?: string };
   meta?: {
     skin?: [number, number, number];
     dark?: [number, number, number];

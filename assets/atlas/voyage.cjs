@@ -196,7 +196,7 @@ function checkPeople(people){
   }
 }
 function checkSave(s){
-  checkKeys(s,['plots','stock','tastings','tidepacks','journey']);
+  checkKeys(s,['plots','stock','tastings','tidepacks','journey','studio']);
   gardenAction(s,null,'read');
   for(const p of s.plots)if(p)checkKeys(p,['crop','watered']);
   for(const id of Object.keys(s.tastings||{}))requireValid(safeId(id));
@@ -217,9 +217,9 @@ function checkSave(s){
   return s;
 }
 function encode(saved,now=Date.now()){
-  const {plots,stock,tastings,tidepacks}=gardenAction(saved,null,'read');
+  const {plots,stock,tastings,tidepacks,studio}=gardenAction(saved,null,'read');
   const journey={...journal(saved||{}),timer:null};
-  const data=checkSave({plots,stock,...(tastings?{tastings}:{}),...(tidepacks?{tidepacks}:{}),journey});
+  const data=checkSave({plots,stock,...(studio?{studio}:{}),...(tastings?{tastings}:{}),...(tidepacks?{tidepacks}:{}),journey});
   return JSON.stringify({format:'black-shores/journey',version:1,at:now,data});
 }
 function decode(raw){

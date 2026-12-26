@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { stageVoice } from './voice.mjs';
@@ -340,6 +340,10 @@ writeAlignedZip(unpackDir, alignedApk);
 const keyDir = process.env.OMNI_ANDROID_SIGNING_DIR || appRoot;
 const keystore = path.join(keyDir, 'omni-release-key.jks');
 const passFile = path.join(keyDir, '.signing-pass');
+const official = process.argv.includes('--release');
+if (official && !fs.existsSync(keystore)) {
+  throw Error('For a GitHub release, set OMNI_ANDROID_SIGNING_DIR to the existing release keystore directory.');
+}
 if (keyDir !== appRoot && (!fs.existsSync(keystore) || (!process.env.OMNI_ANDROID_KEY_PASS && !fs.existsSync(passFile)))) {
   throw Error('Missing existing Android signing material in OMNI_ANDROID_SIGNING_DIR.');
 }
@@ -351,6 +355,18 @@ const signingEnv = {
   ...process.env,
   OMNI_ANDROID_KEY_PASS: process.env.OMNI_ANDROID_KEY_PASS || fs.readFileSync(passFile, 'utf8').trim(),
 };
+if (official) {
+  // Public certificate from the v3.6.1 APK. A different key prevents in-place updates.
+  const cert = execFileSync(keytoolExe, [
+    '-exportcert', '-alias', 'omnipet', '-keystore', keystore,
+    '-storepass:env', 'OMNI_ANDROID_KEY_PASS',
+  ], { env: signingEnv, stdio: 'pipe' });
+  const fingerprint = createHash('sha256').update(cert).digest('hex');
+  if (fingerprint !== '2ba0028378370cc96b88c5dbbb0dde35ed940dafe8470062ebe6133d63121190') {
+    throw Error('Signing certificate does not match the public v3.6.1 Android release.');
+  }
+  console.log('[android] Verified public release signing certificate.');
+}
 if (!fs.existsSync(keystore)) {
   execFileSync(
     keytoolExe,

@@ -2,7 +2,7 @@
 (() => {
   'use strict';
 
-  const DEFAULT_PALETTE = Object.freeze([0.95, 0.83, 0.53, 0.25, 0.30, 0.38]); // Pale-Gold × Airy Smoky-Obsidian
+  const DEFAULT_PALETTE = Object.freeze([1.0, 0.945, 0.725, 0.25, 0.30, 0.38]); // Pale-Gold × Airy Smoky-Obsidian
 
   const MOBIUS_FUNC = `
   vec3 computeRestPos(vec3 spine, vec3 fN, vec3 fB, vec4 param, float time, float boot) {
@@ -77,7 +77,7 @@
     if (uWaveT >= 0.0 && uWaveT <= 1.0) {
       vec2 dv = screen - uWavePos;
       float dist = length(dv);
-      float band = exp(-pow((dist - uWaveT * uScale * 3.2) / 36.0, 2.0)) * (1.0 - uWaveT);
+      float band = exp(-pow(abs(dist - uWaveT * uScale * 3.2) / 36.0, 2.0)) * (1.0 - uWaveT);
       if (band > 0.002 && dist > 0.5) {
         vec2 dir = dv / dist;
         vel += (uInvRot * vec3(dir.x, -dir.y, (hash13(aSpine * 11.3) - 0.5)) * band * 2.6) * uDt * 9.5;
@@ -116,7 +116,7 @@
   layout(location = 6) in vec3 aVel;
   uniform vec2 uRes, uOrigin, uWavePos, uEditorialCalm;
   uniform vec4 uQuietEllipse, uCharWave;
-  uniform float uScale, uDpr, uTime, uBoot, uNight, uWaveT, uDirKick;
+  uniform float uScale, uDpr, uTime, uBoot, uNight, uWaveT, uDirKick, uOverScene;
   uniform vec3 uGoldCol, uDarkCol;
   uniform mat3 uRot;
   out vec3 vCol;
@@ -131,7 +131,7 @@
     float persp = 3.7 / max(0.45, 3.7 - rp.z * 0.72);
     vec2 screen = uOrigin + vec2(rp.x, -rp.y) * uScale * persp;
     float waveGlow = (uWaveT >= 0.0 && uWaveT <= 1.0)
-      ? exp(-pow((length(screen - uWavePos) - uWaveT * uScale * 3.2) / 36.0, 2.0)) * (1.0 - uWaveT)
+      ? exp(-pow(abs(length(screen - uWavePos) - uWaveT * uScale * 3.2) / 36.0, 2.0)) * (1.0 - uWaveT)
       : 0.0;
     vec2 clip = (screen / uRes) * 2.0 - 1.0;
     gl_Position = vec4(clip.x, -clip.y, clamp(-rp.z * 0.22 + 0.5, 0.0, 1.0), 1.0);
@@ -150,16 +150,17 @@
     float qDist = length(qNorm);
     float faceQuiet = mix(0.05, 1.0, smoothstep(0.52, 1.14, qDist));
     // Gentle outer rim condensation right outside hair silhouette (two asymmetric coastal arcs)
-    float arcRimBoost = 1.0 + 0.22 * exp(-pow((qDist - 1.24) / 0.26, 2.0));
+    float arcRimBoost = 1.0 + 0.22 * exp(-pow(abs(qDist - 1.24) / 0.26, 2.0));
 
     // Calm typography zone behind left companion editorial info (released in full during Immersive mode)
     float editorialQuiet = uEditorialCalm.y > 0.5
       ? 1.0
       : mix(0.36, 1.0, smoothstep(uEditorialCalm.x - 36.0, uEditorialCalm.x + 92.0, screen.x));
 
-    vec3 paleGoldCore = mix(uGoldCol, min(vec3(1.0), uGoldCol + vec3(0.04, 0.07, 0.14)), uNight);
-    vec3 paleGoldRim  = paleGoldCore * mix(0.78, 0.86, uNight);
-    vec3 ivorySpark   = vec3(1.00, 0.97, 0.86);
+    // Champagne rim, pale yellow core, warm white glints. Never shade gold to ochre.
+    vec3 ivorySpark   = vec3(1.0, 0.992, 0.93);
+    vec3 paleGoldCore = mix(uGoldCol, ivorySpark, 0.11 * uNight);
+    vec3 paleGoldRim  = mix(paleGoldCore, vec3(1.0, 0.915, 0.655), 0.58);
     vec3 blackCore    = mix(uDarkCol, max(uDarkCol, vec3(0.20, 0.24, 0.32)), uNight);
     vec3 blackRim     = mix(
       min(vec3(0.62, 0.68, 0.76), uDarkCol + vec3(0.16, 0.18, 0.21)),
@@ -192,7 +193,15 @@
     float baseAlpha = aStyle.y * darkSoften * depthFade * (1.0 - dof * 0.32) * bootVis * faceQuiet * editorialQuiet * arcRimBoost;
     vAlpha = clamp(baseAlpha * (1.0 + disturb * 0.44 + waveGlow * 0.82 + pulse * 0.42), 0.0, 0.86);
     float ptSz = aStyle.x * (isDarkMat ? 0.88 : 1.0) * persp * (1.0 + dof * 0.40 + disturb * 0.36 + waveGlow * 0.52 + (vGlint > 0.5 ? 0.30 : 0.0));
-    gl_PointSize = clamp(ptSz * uDpr, 1.0, 6.8);
+    // Preserve the helical geometry, depth and material assignment on illustrated scenes.
+    // Give the obsidian and gold filaments enough separation against bright sky.
+    if (uOverScene > 0.5) {
+      vec3 lit = isDarkMat ? vec3(0.065, 0.185, 0.305) : paleGoldCore;
+      vCol = mix(col, lit, (isDarkMat ? 0.72 : 0.16) * (1.0 - glowAmt));
+      vAlpha = min(0.99, vAlpha * (isDarkMat ? 1.76 : 1.45));
+      ptSz *= 1.10;
+    }
+    gl_PointSize = clamp(ptSz * uDpr, 1.0, 7.8);
   }`;
 
   const REN_FS = `#version 300 es
@@ -206,7 +215,7 @@
     vec2 p = gl_PointCoord - 0.5;
     float r = length(p);
     if (r > 0.5) discard;
-    float disc = smoothstep(0.5, mix(0.06, 0.26, vBlur), r);
+    float disc = 1.0 - smoothstep(mix(0.06, 0.26, vBlur), 0.5, r);
     if (vGlint > 0.5 && vBlur < 0.45) {
       float crossRay = exp(-abs(p.x) * 18.0) * exp(-abs(p.y) * 5.0) + exp(-abs(p.y) * 18.0) * exp(-abs(p.x) * 5.0);
       float shape = clamp(disc * 0.78 + crossRay * 0.55, 0.0, 1.0);
@@ -508,7 +517,7 @@
       alpha: true,
       antialias: false,
       depth: false,
-      premultipliedAlpha: false,
+      premultipliedAlpha: true,
       powerPreference: 'high-performance',
     });
     if (!gl) {
@@ -585,6 +594,7 @@
         'uQuietEllipse',
         'uEditorialCalm',
         'uDirKick',
+        'uOverScene',
         'uCharWave',
       ].map((k) => [k, gl.getUniformLocation(renP, k)]),
     );
@@ -749,7 +759,9 @@
     }
 
     function computeEyeAndOrigin() {
-      scale = Math.min(W * 0.198, H * 0.34);
+      scale = app.dataset.land === 'points'
+        ? Math.min(W * 0.145, H * 0.214)
+        : Math.min(W * 0.198, H * 0.34);
       const petbox = document.getElementById('petbox');
       const heroL = document.querySelector('#tab-home .hero-l');
       const appRect = app.getBoundingClientRect();
@@ -921,7 +933,7 @@
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.enable(gl.BLEND);
-      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
       gl.useProgram(renP);
       gl.bindVertexArray(gpu.rV[drawIdx]);
@@ -944,6 +956,7 @@
         app.classList.contains('immersive') || app.classList.contains('v38-drawer-open') ? 1.0 : 0.0,
       );
       gl.uniform1f(rL.uDirKick, dirKickVal);
+      gl.uniform1f(rL.uOverScene, app.dataset.land === 'points' ? 1 : 0);
       gl.uniform4f(rL.uCharWave, charWaveCol[0], charWaveCol[1], charWaveCol[2], charWaveStrength);
       gl.drawArrays(gl.POINTS, 0, data.count);
       gl.bindVertexArray(null);
@@ -1296,8 +1309,8 @@
       const g = ctx.createRadialGradient(x, y, 0, x, y, r);
       g.addColorStop(0, '#ffffff');
       g.addColorStop(0.16, 'rgba(255, 246, 214, 0.92)');
-      g.addColorStop(0.45, 'rgba(232, 196, 118, 0.36)');
-      g.addColorStop(1, 'rgba(232, 196, 118, 0)');
+      g.addColorStop(0.45, 'rgba(255, 236, 172, 0.36)');
+      g.addColorStop(1, 'rgba(255, 236, 172, 0)');
       ctx.fillStyle = g;
       ctx.fillRect(x - r, y - r, r * 2, r * 2);
       ctx.strokeStyle = 'rgba(255, 250, 232, 0.85)';
@@ -1352,8 +1365,8 @@
           }
           ctx.strokeStyle = isGold
             ? fil === 0
-              ? 'rgba(246, 216, 138, 0.86)'
-              : 'rgba(255, 244, 208, 0.44)'
+              ? 'rgba(255, 241, 185, 0.86)'
+              : 'rgba(255, 250, 222, 0.44)'
             : 'rgba(64, 78, 102, 0.36)';
           ctx.lineWidth = fil === 0 ? 1.9 : 1.0;
           ctx.stroke();
@@ -1369,7 +1382,7 @@
         const vg = ctx.createLinearGradient(sweepX - 200, 0, sweepX + 200, H * 0.42);
         vg.addColorStop(0, 'rgba(255, 255, 255, 0)');
         vg.addColorStop(0.48, `rgba(245, 251, 255, ${(0.50 * veil).toFixed(3)})`);
-        vg.addColorStop(0.54, `rgba(246, 216, 142, ${(0.32 * veil).toFixed(3)})`);
+        vg.addColorStop(0.54, `rgba(255, 241, 185, ${(0.32 * veil).toFixed(3)})`);
         vg.addColorStop(1, 'rgba(255, 255, 255, 0)');
         ctx.fillStyle = vg;
         ctx.fillRect(0, 0, W, H);
@@ -1462,6 +1475,8 @@
     return wrapped;
   }
 
+  // Share the original soft sprite and four-ray highlights with the landscape.
+  window.ShorePointFragment = REN_FS;
   window.__ShoreMobiusInstalled = true;
   window.__ShoreMobiusCreate = createMobiusPlanet;
   window.__ShoreMobiusWrapOpening = wrapShoreOpening;

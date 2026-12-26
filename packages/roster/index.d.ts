@@ -8,7 +8,12 @@ export type GameId =
   | 'nte'
   | 'anime';
 
-export type CharacterBatch = 'migrated' | 'desktop-reset' | 'new-cross-game' | 'batch2-wuwa';
+export type CharacterBatch =
+  | 'migrated'
+  | 'desktop-reset'
+  | 'new-cross-game'
+  | 'batch2-wuwa'
+  | 'batch3-wuwa-genshin';
 
 export type AvatarPresetId =
   | 'veil-drape'

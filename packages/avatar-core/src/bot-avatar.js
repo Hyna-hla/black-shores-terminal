@@ -846,6 +846,7 @@
     uniform vec2 uEyeLight;    // sprite: brightness factor of the eye color (left eye, right eye)
     uniform vec4 uEyeTintL;    // sprite: rgb = a color that replaces the left eye's color when w > 0.5
     uniform vec4 uEyeTintR;    // ...and the right eye's
+    uniform vec2 uEyeHide;     // x > 0.5 hides left eye, y > 0.5 hides right eye (e.g. bandaged eye)
     uniform vec3 uIris;
     uniform vec3 uSkin;
     uniform float uCutoff;
@@ -1013,6 +1014,7 @@
     // The eye at t (eye-texture uv) with the expression applied, premultiplied.
     vec4 formedEye(vec2 t) {
       bool right = t.x > 0.5 * (uEyeL.x + uEyeR.x);
+      if ((right ? uEyeHide.y : uEyeHide.x) > 0.5) return vec4(0.0);
       vec4 g = right ? uEyeR : uEyeL;
       float winkR = right ? uEyeExtra.x : 0.0;
       float lid = mix(uFormK.x, 0.0, winkR);
@@ -1083,8 +1085,11 @@
       if (uEyeMode > 2.5 && uEyeMode < 3.5) {
         // Keep 40% of the original paint over each eye. Scale premultiplied
         // RGBA together. A blink reveals just its curved stroke, never a hole.
-        vec2 t = portraitEyeUV(portraitPlane());
-        float coverage = uForm > 0.5 ? formedEye(t).a : texture2D(uEyes, t).a;
+        vec2 plane = portraitPlane();
+        vec2 t = portraitEyeUV(plane);
+        bool isLeft = plane.x < (uPortrait.x + uPortrait.y) * 0.5;
+        float eyeVis = 1.0 - (isLeft ? uEyeHide.x : uEyeHide.y);
+        float coverage = eyeVis * (uForm > 0.5 ? formedEye(t).a : texture2D(uEyes, t).a);
         c *= 1.0 - 0.60 * coverage;
       } else if (uEyeMode > 1.5) {
         // Mode 2: shifted (and resized) eyes over the face, only where there is face (premultiplied "over").
@@ -1111,6 +1116,7 @@
           t = portraitEyeUV(plane);
           p = vec2(uEyeAt.x, uEyeAt.z) + (plane - uPortrait.xz) * ((uEyeAt.y - uEyeAt.x) / span);
         }
+        float eyeVis = 1.0 - (left ? uEyeHide.x : uEyeHide.y);
         vec4 e;
         if (uForm > 0.5) {
           e = formedEye(t) * c.a;
@@ -1119,6 +1125,7 @@
           e.rgb = spriteRgb(e, !left);
           if (uEyeStyle > 0.5) e = wuwaEye(e, t, !left, 1.0, 0.0);
         }
+        e *= eyeVis;
         if (eyesOnly) {
           c = e;
         } else {
@@ -1126,7 +1133,7 @@
         }
         // Grok-style AI thinking: rotating twin-star orbit ring inside the bean eyes
         // (t is the eye-texture UV the uEyeL / uEyeR geometry lives in).
-        if (uChibiFx.y > 0.001 && (!eyesOnly || c.a > 0.01)) {
+        if (uChibiFx.y > 0.001 && eyeVis > 0.5 && (!eyesOnly || c.a > 0.01)) {
           vec2 dL = (t - uEyeL.xy) / max(uEyeL.zw, vec2(0.001));
           vec2 dR = (t - uEyeR.xy) / max(uEyeR.zw, vec2(0.001));
           vec2 dEye = (dot(dL, dL) < dot(dR, dR)) ? dL : dR;
@@ -1278,6 +1285,7 @@
         uEyeLight: U('uEyeLight'),
         uEyeTintL: U('uEyeTintL'),
         uEyeTintR: U('uEyeTintR'),
+        uEyeHide: U('uEyeHide'),
         uIris: U('uIris'),
         uSkin: U('uSkin'),
         uMove: U('uMove'),
@@ -1323,6 +1331,7 @@
       gl.uniform1f(U('uSmoothShade'), 0);
       gl.uniform1f(U('uAlpha'), 1);
       gl.uniform1f(U('uEyeStyle'), 0);
+      gl.uniform2f(U('uEyeHide'), 0, 0);
       gl.uniform4f(U('uEyeExtra'), 0, 0, 0, 0);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -1652,7 +1661,7 @@
         gl.activeTexture(gl.TEXTURE4);
         gl.bindTexture(gl.TEXTURE_2D, av.hairTex);
         gl.activeTexture(gl.TEXTURE0);
-        const [l, r, v] = eyes.at;
+        const [l, r, v] = eyes.irisFraction ? [geo.L[0],geo.R[0],eyes.at[2]] : eyes.at;
         const h = rig.head;
         const turn = Math.sin(yaw * DEG);
         const nod = Math.sin(pitch * DEG);
@@ -1690,7 +1699,10 @@
         gl.uniform3fv(loc.uEyeColL, col(0));
         gl.uniform3fv(loc.uEyeColR, col(1));
       }
+      gl.uniform2f(loc.uEyeHide, 0, 0);
       if (eyes) {
+        const hid = rig.eyes.hidden;
+        gl.uniform2f(loc.uEyeHide, hid?.[0] ? 1 : 0, hid?.[1] ? 1 : 0);
         gl.uniform2f(loc.uEyeShift, av.ex, av.ey);
         if (eyeMode === 2) {
           const at = rig.eyes.at;
@@ -2597,7 +2609,13 @@
           this.append(this.canvas);
         }
         [this.tex, this.eyesTex, this.hairTex, this.backTex, this.backExtraTex, this.frontExtraTex, this.ahogeTex] = tex;
-        this.eyeGeo = eyeGeo;
+        // Liner wings increase the bounding box, but blinking, gaze, orbit
+        // glints and curved lids all need the iris centre, on either side.
+        const anchor=rig.eyes?.irisFraction;
+        if (eyeGeo && Array.isArray(anchor) && anchor.length===2 && anchor.every(v=>v>0&&v<1)) {
+          const fit=(v,i)=>[v[0]+(2*anchor[i]-1)*v[2],v[1],v[2]*(rig.eyes.irisWidth??1),v[3]];
+          this.eyeGeo={...eyeGeo,L:fit(eyeGeo.L,0),R:fit(eyeGeo.R,1)};
+        } else this.eyeGeo = eyeGeo;
         this.floatTex = floatTex;
         this.shellMap = shellMap;
         this.shellMapFor = rig.head; // measured for this head; a redefined rig waits for its own

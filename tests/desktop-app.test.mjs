@@ -33,7 +33,7 @@ test('an archive launch can still switch after its extracted avatars disappear',
   assert.equal(archive.available('../other'), false);
 });
 
-test('desktop stage-assets stages all 26 unified packs, roster.json, community-core, and icons', () => {
+test('desktop stage-assets stages all 43 unified packs, roster.json, community-core, and icons', () => {
   const stageScript = path.join(DESKTOP_ROOT, 'scripts', 'stage-assets.mjs');
   assert.ok(fs.existsSync(stageScript), 'missing apps/desktop/scripts/stage-assets.mjs');
 
@@ -46,7 +46,7 @@ test('desktop stage-assets stages all 26 unified packs, roster.json, community-c
   assert.equal(roster.games.length, listGames().length);
   assert.equal(roster.games.length, 8);
   assert.equal(roster.characters.length, listCharacters().length);
-  assert.equal(roster.characters.length, 26);
+  assert.equal(roster.characters.length, 43);
 
   for (const c of listCharacters()) {
     const stagedPack = path.join(vendorDir, 'avatars', `${c.id}.json`);

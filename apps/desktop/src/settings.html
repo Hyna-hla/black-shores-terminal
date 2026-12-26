@@ -15,6 +15,7 @@
 </head>
 <body>
   <div class="app" data-active="home">
+    <canvas id="shorePoints" aria-hidden="true"></canvas>
     <div class="sky" aria-hidden="true"></div>
     <div class="sheen" aria-hidden="true"></div>
     <svg class="field" id="field" aria-hidden="true"></svg>
@@ -37,6 +38,7 @@
         <button class="nav-item" data-tab="roster" data-r data-code="NAV-04"><span class="n">04</span><span class="nav-ico" data-icon="grid"></span><span class="nav-copy"><b>全角色库</b><small>ROSTER</small></span></button>
         <button class="nav-item" data-tab="community" data-r data-code="NAV-05" title="实时便笺与多社区签到中心"><span class="n">05</span><span class="nav-ico" data-icon="calendar"></span><span class="nav-copy"><b>便笺签到</b><small>DAILY NOTES</small></span></button>
         <button class="nav-item" data-tab="appearance" data-r data-code="NAV-06"><span class="n">06</span><span class="nav-ico" data-icon="appearance"></span><span class="nav-copy"><b>外观与互动</b><small>APPEARANCE</small></span></button>
+        <button class="nav-item" data-tab="accounts" data-r data-code="NAV-07" title="多账号切换 · 7"><span class="n">07</span><span class="nav-ico"><svg class="symbol" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M10 12a4 4 0 1 0 0-8 4 4 0 1 0 0 8ZM2 21v-1q0-5 8-5 5 0 7 3v3M16 5a4 4 0 0 1 0 7m3 3q3 1 3 5"/></svg></span><span class="nav-copy"><b>账号切换</b><small>ACCOUNTS</small></span></button>
       </nav>
       <div class="rail-foot" data-open>
         <div class="mainpet" id="railMainPet" role="button" tabindex="0" data-r data-code="MAIN-PET" title="回到陪伴主页">
@@ -48,7 +50,7 @@
         </div>
         <div class="rail-status">
           <span class="badge" id="portableBadge">LOCAL</span>
-          <span id="versionText">v3.8.0</span>
+          <span id="versionText">v3.9.1</span>
         </div>
       </div>
     </aside>
@@ -94,14 +96,43 @@
       </header>
 
       <div class="content" id="pages">
+        <section class="tab" id="tab-accounts" aria-label="账号切换">
+          <div class="ac-title">
+            <h2>账号切换</h2><span id="ac-summary">正在检测客户端…</span>
+            <button type="button" data-op="refresh" class="ac-btn ac-plain"><i data-ac-icon="reload"></i>重新检测</button>
+            <button type="button" data-op="create" id="ac-create" class="ac-btn ac-dark" disabled><i data-ac-icon="plus"></i>添加账号</button>
+          </div>
+          <div class="ac-layout">
+            <aside class="ac-rail">
+              <label class="ac-query"><i data-ac-icon="search"></i><input id="ac-filter" type="search" placeholder="搜索平台、账号或标签" aria-label="搜索平台、账号或标签" maxlength="40" spellcheck="false" autocomplete="off"></label>
+              <button class="ac-btn ac-platform" type="button" data-op="overview" id="ac-overview"><i data-ac-icon="grid"></i>账号总览</button>
+              <div id="ac-platforms" aria-label="可选平台"></div>
+            </aside>
+            <div class="ac-detail" id="ac-detail">
+              <div id="ac-notice" aria-live="polite" role="status" hidden><span></span><button data-op="cancel" class="ac-btn" type="button" hidden>取消等待</button></div>
+              <header id="ac-head"></header>
+              <div id="ac-hero"></div>
+              <div id="ac-rows"></div>
+              <div id="ac-foot"></div>
+            </div>
+          </div>
+          <dialog id="ac-dialog" aria-labelledby="ac-dialog-title">
+            <div class="ac-dh"><h3 id="ac-dialog-title"></h3><button type="button" class="ac-btn ac-plain ac-icon" aria-label="关闭" data-op="dismiss"><i data-ac-icon="close"></i></button></div>
+            <form id="ac-form" autocomplete="off">
+              <div id="ac-fields"></div>
+              <p id="ac-error" role="alert" hidden></p>
+              <div class="ac-df" id="ac-actions"></div>
+            </form>
+          </dialog>
+        </section>
+
         <!-- 00 COMPANION HOME -->
         <section class="tab active" id="tab-home" aria-label="陪伴主页">
           <div class="hero-l">
+            <div class="coast-head"><span>BLACK SHORES &nbsp; / &nbsp; LIVE</span><i></i><time id="localWatch"></time></div>
             <div class="eyebrow" data-in>
               <span class="chip"><span id="petIndex">N° 01</span></span>
               <span class="tag" id="petOrigin">鸣潮</span>
-              <button id="homeTrial" type="button" data-r data-code="EXPEDITION">深潮远征<span class="arr">↗</span></button>
-              <button id="btnQuickMutator" type="button" title="立即前往今日双倍词缀星海游乐场">⚡ 双倍词缀 ↗</button>
             </div>
             <div class="v38-name-head" data-in>
               <h2 class="title" id="partnerName"></h2>
@@ -138,8 +169,8 @@
                 <b>+90 辉晶</b>
               </button>
               <button type="button" class="v38-task-btn" id="v38TaskArcade">
-                <span>③ 今日词缀游乐场「双倍月牙疾风潮」</span>
-                <b>+160 · ★王冠</b>
+                <span>③ 在游乐场完成一局</span>
+                <b>+160 辉晶</b>
               </button>
             </div>
             <div class="v38-meta-baseline" id="homeMetaBaseline" data-in>
@@ -165,13 +196,13 @@
             <span class="coord" style="left:62px;top:22px">X <b id="cx">0000</b></span>
             <span class="coord" style="right:72px;top:22px">Y <b id="cy">0000</b></span>
             <span class="coord" style="right:72px;bottom:48px">FOCUS · <b id="focusState">READY</b></span>
-            <button type="button" id="careBubble" title="点击立即前往处理">
+            <button type="button" id="careBubble" hidden title="查看提醒">
               <i class="v38-care-pulse" aria-hidden="true"></i>
-              <span id="careText">今日星轨澄澈，点击查看共鸣契约 ✦</span>
+              <span id="careText"></span>
             </button>
             <svg id="astroSvg" viewBox="-180 -180 360 360" aria-hidden="true">
               <g class="v38-ring-spin">
-                <circle r="158" fill="none" stroke="var(--halo-main, #d6ad58)" stroke-width="1.2" stroke-opacity="0.58" stroke-dasharray="3 9" />
+                <circle r="158" fill="none" stroke="var(--halo-main, #fff1b9)" stroke-width="1.2" stroke-opacity="0.58" stroke-dasharray="3 9" />
                 <circle r="140" fill="none" stroke="var(--halo-sub, #5ca8e6)" stroke-width="1.4" stroke-opacity="0.42" />
               </g>
               <circle id="focusRingArc" r="149" fill="none" stroke="#35d6c2" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="936" stroke-dashoffset="936" transform="rotate(-90)" />
@@ -222,7 +253,7 @@
             <div aria-hidden="true" class="bank-sep" data-mol="h" data-bonds="2" data-nodes="0,.11,.6,.79,1" data-branch=".6"></div>
             <div class="count-box">
               <span class="big-num" id="bigNum">01</span>
-              <span class="tag" id="totalNum">/ 26</span>
+              <span class="tag" id="totalNum">/ 43</span>
             </div>
             <div class="arrows">
               <button class="sq journey" id="priorPet" type="button" data-r data-code="PREV" aria-label="上一位主宠"></button>
@@ -232,7 +263,8 @@
               <div id="quickCast" role="group" aria-label="更换主宠"></div>
               <i id="v38CastDatum" aria-hidden="true"></i>
             </div>
-            <button type="button" id="btnQuickAllRoster" title="打开全角色库">全部 26 ↗</button>
+            <button type="button" id="tsStudio" title="潮线与字间 · 预览并切换主宠" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8c8-10 12 10 20 0 M2 15c8-10 12 10 20 0"/></svg>换人</button>
+            <button type="button" id="btnQuickAllRoster" title="打开全角色库">全部 43 ↗</button>
             <div id="radio" role="group" aria-label="背景音乐"></div>
           </div>
         </section>
@@ -243,7 +275,7 @@
             <div class="phead-l">
               <div class="eyebrow" data-in>
                 <i class="gauge"></i>
-                <span class="chip" id="rosterCountChip">26</span>
+                <span class="chip" id="rosterCountChip">43</span>
                 <span class="tag" id="rosterSummary">RESONATORS / 跨游名册</span>
               </div>
               <div class="titlewrap" data-in>
@@ -252,6 +284,7 @@
             </div>
             <div class="phead-acts" data-in>
               <input class="inline-input v38-roster-search" type="search" id="rosterSearch" placeholder="搜索角色 / 作品…" aria-label="搜索角色或作品" autocomplete="off" />
+              <button type="button" class="sq txt" id="tsRosterHall" title="在长廊浏览所有角色" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V10a8 8 0 0 1 16 0v11H4Z M8 21V11a4 4 0 0 1 8 0v10M2 21h20 M11 3v2 M2 12h5m10 0h5"/></svg>长廊</button>
               <button class="sq txt" id="btnImportPack" type="button" data-icon="folder" data-r data-code="IMPORT">导入角色包</button>
               <button class="sq txt" id="btnOpenWorkshop" type="button" data-icon="layers" data-r data-code="WORKSHOP">角色工坊</button>
             </div>
@@ -284,6 +317,7 @@
             </div>
           </div>
 
+          <div id="notesBody" tabindex="0" role="region" aria-label="便笺和账号列表">
           <div class="v38-batch-banner" id="communityBatchBanner" role="status" aria-live="polite" hidden></div>
 
           <div class="v38-comm-firstscreen">
@@ -316,6 +350,7 @@
           <div class="section" data-in>
             <div class="shead"><span class="num">03</span><b>逐行签到回执</b><span class="tag">最近执行记录</span></div>
             <div class="log-box" id="communityLog">暂无执行记录</div>
+          </div>
           </div>
         </section>
 
@@ -375,6 +410,50 @@
           <!-- 02 DESKTOP INTERACTION -->
           <div class="section" id="sec-02" data-sec="02" data-in>
             <div class="shead sticky"><span class="num">02</span><b>桌面互动</b><span class="tag">DESKTOP BEHAVIOUR</span></div>
+            <div id="pointerTools" hidden>
+              <div class="tgs">
+                <label class="switch tg" data-r data-code="SW-11" data-setting="指针猫咪 鼠标跟随 黑猫 橘猫">
+                  <input type="checkbox" id="cursorCat" />
+                  <span class="track"><i class="sweep"></i><em class="on">ON</em><em class="off">OFF</em><i class="knob"></i></span>
+                  <span class="lab"><b>指针猫咪</b><small>CURSOR CAT</small></span>
+                  <span class="st">DISABLED</span>
+                </label>
+                <label class="switch tg" data-r data-code="SW-12" data-setting="键盘 鼠标 按键计数器">
+                  <input type="checkbox" id="inputCounter" />
+                  <span class="track"><i class="sweep"></i><em class="on">ON</em><em class="off">OFF</em><i class="knob"></i></span>
+                  <span class="lab"><b>按键计数器</b><small>INPUT COUNTER</small></span>
+                  <span class="st">DISABLED</span>
+                </label>
+              </div>
+              <div class="pointer-panels">
+                <div class="paws">
+                  <div class="cat-options">
+                    <div role="group" aria-label="猫咪花色">
+                      <button type="button" data-coat="black">黑猫</button>
+                      <button type="button" data-coat="orange">橘猫</button>
+                      <button type="button" data-coat="maodie">耄耋</button>
+                    </div>
+                    <div role="group" aria-label="猫咪大小">
+                      <button type="button" data-cat-size="56">小</button>
+                      <button type="button" data-cat-size="78">中</button>
+                      <button type="button" data-cat-size="100">大</button>
+                    </div>
+                  </div>
+                  <div id="catPlayground">
+                    <canvas id="catPreview" aria-label="在这里移动鼠标、点按或拖动来逗猫"></canvas>
+                    <span id="catHint"></span>
+                  </div>
+                  <p id="catMoves">左右键拍爪 · 中键双扑 · 拖动推球 · 滚轮翻身</p>
+                </div>
+                <div class="input-totals">
+                  <div class="input-line"><span id="countStatus"></span><span>键盘</span><span>鼠标</span></div>
+                  <div class="input-line"><span>今日</span><b id="todayKeys">0</b><b id="todayClicks">0</b></div>
+                  <div class="input-line"><span>累计</span><b id="totalKeys">0</b><b id="totalClicks">0</b></div>
+                  <p>开启后，主宠下方显示今日次数。长按算一次，滚轮不计。只在本机保存次数。</p>
+                  <button type="button" id="clearInputCounts">清空计数</button>
+                </div>
+              </div>
+            </div>
             <div class="tgs">
               <label class="switch tg" data-r data-code="SW-01" data-setting="全屏鼠标视线跟随 cursor">
                 <input type="checkbox" id="followCursor" />
@@ -529,12 +608,15 @@
                 <button class="btn" id="btnClassicOpening" type="button" title="回看原版灯塔与彼岸花开场">经典回放</button>
               </div>
             </div>
+            <div class="srow sky-options" data-setting="开屏光色 跟随电脑本地时间渐变 跟随时间 凌晨 白天 黄昏 午夜"><div class="k"><b>开屏光色</b><small>跟随电脑本地时间渐变</small></div><div class="ctrl"><div class="sky-switch" role="group" aria-label="开屏光色" data-sky-control="light"><button type="button" data-value="auto">跟随时间</button><button type="button" data-swatch data-value="dawn">凌晨</button><button type="button" data-swatch data-value="day">白天</button><button type="button" data-swatch data-value="dusk">黄昏</button><button type="button" data-swatch data-value="night">午夜</button></div></div></div>
+            <div class="srow sky-options" data-setting="开屏天气 切换后可点「重播开场」预览 晴朗 雨天 暴雪"><div class="k"><b>开屏天气</b><small>切换后可点「重播开场」预览</small></div><div class="ctrl"><div class="sky-switch" role="group" aria-label="开屏天气" data-sky-control="weather"><button type="button" data-value="clear">晴朗</button><button type="button" data-value="rain">雨天</button><button type="button" data-value="snow">暴雪</button></div></div></div>
+            <div class="srow sky-options" data-setting="纸飞机 开屏与陪伴主页 · 可拖动放飞 显示 隐藏"><div class="k"><b>纸飞机</b><small>开屏与陪伴主页 · 可拖动放飞</small></div><div class="ctrl"><div class="sky-switch" role="group" aria-label="纸飞机" data-sky-control="plane"><button type="button" data-value="on">显示</button><button type="button" data-value="off">隐藏</button></div></div></div>
             <div class="srow" data-setting="莫比乌斯粒子 星核粒子 planet particles mobius">
-              <div class="k"><b>莫比乌斯粒子场</b><small>MÖBIUS PARTICLE FIELD</small></div>
+              <div class="k"><b>莫比乌斯环与场景粒子</b><small>PARTICLE DETAIL</small></div>
               <div class="ctrl">
                 <div class="seg" id="uiPlanetSeg"><i class="ind"></i>
-                  <button type="button" data-ui-planet="high" data-r data-code="CORE-92K">高 92K</button>
-                  <button type="button" data-ui-planet="standard" data-r data-code="CORE-64K">标准 64K</button>
+                  <button type="button" data-ui-planet="high" data-r data-code="CORE-92K">细腻</button>
+                  <button type="button" data-ui-planet="standard" data-r data-code="CORE-64K">标准</button>
                   <button type="button" data-ui-planet="off" data-r data-code="CORE-OFF">关闭</button>
                 </div>
               </div>
@@ -693,11 +775,11 @@
       </div>
       <button type="button" class="v38-pill" data-v38-close-drawer>收起 ✕</button>
     </div>
-    <p style="font-size:12px;opacity:.82">每日轻度陪伴、白噪音专注或游玩一局双倍词缀小游戏即可点亮星轨；单日三契圆满额外赠 +200 辉晶：</p>
+    <p style="font-size:12px;opacity:.82">完成互动、专注或签到、游乐场这三项日常任务后，额外获得 200 辉晶。</p>
     <div class="v38-streak-grid" id="v38StreakGrid"></div>
     <div id="v38FullContracts" style="display:flex;flex-direction:column;gap:7px"></div>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-top:auto;padding-top:10px;border-top:1px dashed var(--line2)">
-      <small style="font-size:11px;opacity:.75">右侧莫比乌斯粒子与主宠实时联动</small>
+      <small style="font-size:11px;opacity:.75">专注时，场景粒子会随之放缓</small>
       <button type="button" class="v38-pill gold" id="v38BtnClaimStreak">✦ 领取今日连签礼</button>
     </div>
   </aside>
@@ -754,7 +836,7 @@
       <button type="button" class="v38-pill" data-v38-close-drawer>收起 ✕</button>
     </div>
     <div>
-      <b style="font-size:12.5px;display:block;margin-bottom:6px">✦ 右环星盘谐振光环（右侧粒子场实时响应）：</b>
+      <b style="font-size:12.5px;display:block;margin-bottom:6px">✦ 星盘谐振光环（场景光点实时响应）：</b>
       <div class="v38-halo-grid" id="v38HaloGrid"></div>
     </div>
     <div>
@@ -819,14 +901,49 @@
   <script src="../vendor/bot-avatar.js"></script>
   <script src="../vendor/glyphs.js"></script>
   <script src="../vendor/lettering.js"></script>
+  <script src="./tide-sky.js"></script>
+  <script src="./tide-light.js"></script>
+  <script src="./tide-harbor.js"></script>
+  <script src="./tide-dawn.js"></script>
+  <script src="./tide-views.js"></script>
+  <script src="./coast-radio.js"></script>
   <script src="../vendor/atlas.js"></script>
   <script src="../vendor/field.js"></script>
   <script src="../vendor/mobius-field.js"></script>
   <script src="./motion.js"></script>
   <script src="./retention.js"></script>
+  <script src="./arcade-gallery.js"></script>
+  <script src="./tide-order.js"></script>
+  <script src="./tide-camera.js"></script>
+  <script src="./tide-combat.js"></script>
   <script src="./arcade-v38.js"></script>
+  <script src="./seascape.js"></script>
+  <link rel="stylesheet" href="./tide-objects.css">
+  <script src="./tide-objects.js"></script>
   <script src="./companion.js"></script>
+  <script src="./account-view.js"></script>
+  <script src="./cursor-cat/cat.js"></script>
+  <script src="./cursor-cat/maodie.js"></script>
+  <script src="./cursor-cat/yarn.js"></script>
+  <script src="./cursor-cat/scene.js"></script>
+  <script src="./cursor-cat/preview.js"></script>
   <script src="./settings.js"></script>
+  <script src="./island-studio.js"></script>
   <link rel="stylesheet" href="./v38-spatial.css" />
+  <link rel="stylesheet" href="./seascape.css" />
+  <link rel="stylesheet" href="./tide-bank.css" />
+  <link rel="stylesheet" href="./account-view.css" />
+  <link rel="stylesheet" href="./arcade-gallery.css" />
+  <link rel="stylesheet" href="./tide-combat.css" />
+  <link rel="stylesheet" href="./tide-sky.css">
+  <script src="./tide-glider.js"></script>
+<link rel="stylesheet" href="./tide-views.css">
+  <script src="./tide-studio.js"></script>
+  <script src="./hall-light.js"></script>
+  <script src="./hall-art.js"></script>
+  <link rel="stylesheet" href="./hall.css">
+  <script src="./hall.js"></script>
+  <link rel="stylesheet" href="./coast-radio.css">
+  <link rel="stylesheet" href="./cursor-cat/settings.css" />
 </body>
 </html>

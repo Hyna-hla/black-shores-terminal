@@ -107,6 +107,24 @@
     #hud.visible {
       display: inline-flex;
     }
+    #input-tally {
+      position: absolute; z-index: 8; left: 50%; transform: translateX(-50%);
+      bottom: max(4px, calc(22% - 31px)); display: flex; align-items: center; gap: 9px;
+      padding: 4px 10px; border-radius: 16px; pointer-events: none;
+      background: rgba(14, 25, 43, .9); border: 1px solid #a9d7ef57; color: #f4f9ff;
+      font: 600 12px/15px "Segoe UI", sans-serif; font-variant-numeric: tabular-nums;
+    }
+    #input-tally span { display: flex; align-items: center; gap: 5px; }
+    #input-tally span + span { border-left: 1px solid #b9d3f447; padding-left: 8px; }
+    #input-tally svg { color: #9de1fc; width: 17px; height: 15px; }
+    #input-tally span + span svg { width: 12px; color: #ffda99; }
+    #hud.visible + #input-tally { bottom: max(42px, calc(22% - 31px)); }
+    @media (max-height: 300px) {
+      #hud.visible:has(+ #input-tally:not([hidden])) { bottom: 3px; }
+      #hud.visible + #input-tally { bottom: 32px; }
+    }
+    #input-tally[hidden],
+    #stage:is(.chat-open,.peeking,.dragging,.dial,.history,.auto-game,.paused) #input-tally { display: none; }
     #stage.chat-open #hud,
     #stage.history #bubble,
     #stage.peeking #hud,
@@ -495,6 +513,7 @@
       #stage.crowned #pet-crown { animation: none !important; }
     }
   </style>
+<link rel="stylesheet" href="./tide-dial.css" />
 </head>
 <body>
   <div id="stage">
@@ -503,6 +522,10 @@
     <bot-avatar id="pet" data-direct-webgl blink="auto"></bot-avatar>
     <div id="quick" hidden role="group" aria-label="桌宠快捷菜单"></div>
     <div id="hud"><span id="hudText"></span></div>
+    <div id="input-tally" hidden aria-label="今日键盘和鼠标次数">
+      <span><svg viewBox="0 0 20 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x="1" y="2" width="18" height="12" rx="2.5"/><path d="M4 5.5h.3m3.7 0h.3m3.7 0h.3m3.7 0h.3M4 8h.3m3.7 0h.3m3.7 0h.3m3.7 0h.3M6 11h8"/></svg><b id="tally-keys">0</b></span>
+      <span><svg viewBox="0 0 14 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="1" y="1" width="12" height="16" rx="6"/><path d="M7 4v3"/></svg><b id="tally-clicks">0</b></span>
+    </div>
     <section id="chatPanel" class="chat-panel" aria-label="共鸣对话记录">
       <header class="chat-head">
         <div class="chat-who">
@@ -542,7 +565,10 @@
   <script src="./motion.js"></script>
   <script src="../vendor/motifs.js"></script>
   <script src="../vendor/floating.js"></script>
+  <script src="./coast-radio.js"></script>
   <script src="../vendor/dial.js"></script>
+  <script src="./tide-icons.js"></script>
+  <script src="./tide-dial.js"></script>
   <script src="./renderer.js"></script>
 </body>
 </html>

@@ -33,7 +33,9 @@ public final class VoiceCommands {
         "小灵", "守岸人", "爱弥斯", "清宵", "莉莉", "达妮娅", "漂泊者",
         "卡提希娅", "尤诺", "莫宁", "西格莉卡", "胡桃", "祀",
         "银狼", "绯英", "黍", "史尔特尔", "莫菲丝", "灰姑娘", "曳尔沐", "安魂曲", "丰川祥子", "若叶睦",
-        "艾娅", "露希儿", "安娜"
+        "艾娅", "露希儿", "安娜",
+        "菲比", "千咲", "心", "绯雪", "琳奈", "穗穗", "今汐", "弗洛洛", "椿",
+        "珂莱塔", "长离", "锁暝", "洛可可", "露帕", "嘉贝莉娜", "露西", "芙宁娜"
     };
     private static final String[] ALIASES = {
         "(?:小[灵铃林零琳])",
@@ -61,7 +63,24 @@ public final class VoiceCommands {
         "(?:(?:若叶)?[睦木幕])",
         "(?:[艾爱][娅亚雅])",
         "(?:[露路陆][希西溪]儿)",
-        "(?:安[娜纳])"
+        "(?:安[娜纳])",
+        "(?:[菲非飞][比碧])",
+        "(?:千[咲笑])",
+        "(?:[心欣芯])",
+        "(?:[绯非飞]雪)",
+        "(?:[琳林][奈耐娜])",
+        "(?:[穗岁][穗岁])",
+        "(?:[今金][汐夕西])",
+        "(?:[弗佛][洛罗][洛罗])",
+        "(?:[椿春])",
+        "(?:[珂科可][莱来]塔)",
+        "(?:[长常][离黎丽])",
+        "(?:[锁索][暝明鸣])",
+        "(?:[洛罗][可克][可克])",
+        "(?:[露路][帕怕])",
+        "(?:[嘉加家][贝倍][莉丽]娜)",
+        "(?:[露路][西希])",
+        "(?:[芙符福][宁凝][娜纳])"
     };
 
     public static String forCharacter(String id) {
@@ -90,6 +109,23 @@ public final class VoiceCommands {
         if ("aya".equals(id)) return "艾娅";
         if ("lucielle".equals(id)) return "露希儿";
         if ("anna".equals(id)) return "安娜";
+        if ("phoebe".equals(id)) return "菲比";
+        if ("chisa".equals(id)) return "千咲";
+        if ("hsin".equals(id)) return "心";
+        if ("hiyuki".equals(id)) return "绯雪";
+        if ("lynae".equals(id)) return "琳奈";
+        if ("suisui".equals(id)) return "穗穗";
+        if ("jinhsi".equals(id)) return "今汐";
+        if ("phrolova".equals(id)) return "弗洛洛";
+        if ("camellya".equals(id)) return "椿";
+        if ("carlotta".equals(id)) return "珂莱塔";
+        if ("changli".equals(id)) return "长离";
+        if ("suoming".equals(id)) return "锁暝";
+        if ("roccia".equals(id)) return "洛可可";
+        if ("lupa".equals(id)) return "露帕";
+        if ("galbrena".equals(id)) return "嘉贝莉娜";
+        if ("lucy".equals(id)) return "露西";
+        if ("furina".equals(id)) return "芙宁娜";
         return "小灵";
     }
 

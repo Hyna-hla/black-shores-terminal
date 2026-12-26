@@ -13,7 +13,7 @@ const VALID_PRESETS = new Set([
   'beast-ears',
 ]);
 
-const VALID_BATCHES = new Set(['migrated', 'desktop-reset', 'new-cross-game', 'batch2-wuwa']);
+const VALID_BATCHES = new Set(['migrated', 'desktop-reset', 'new-cross-game', 'batch2-wuwa', 'batch3-wuwa-genshin']);
 
 const REQUIRED_STRING_FIELDS = [
   'id',

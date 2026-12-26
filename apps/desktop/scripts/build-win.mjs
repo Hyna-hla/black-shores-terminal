@@ -19,7 +19,10 @@ if (!fs.existsSync(electronDistDir)) {
   throw new Error(`Electron dist not found at ${electronDistDir}. Run "pnpm install" first.`);
 }
 
-const release = path.join(appRoot, 'release');
+// Allow a separate preview build without replacing the user's installed copy.
+const release = process.env.OMNI_WIN_OUTPUT
+  ? path.resolve(process.env.OMNI_WIN_OUTPUT)
+  : path.join(appRoot, 'release');
 const destination = path.join(release, RELEASE_DIR_NAME);
 fs.mkdirSync(release, { recursive: true });
 const staging = fs.mkdtempSync(path.join(release, '.omni-pet-build-'));
@@ -52,7 +55,7 @@ function embedWindowsIcon(exePath, icoPath) {
 function assemble() {
   fs.cpSync(electronDistDir, outDir, { recursive: true });
   // Keep Electron's own LICENSE intact.
-  for (const [file, name] of [['LICENSE', 'LICENSE-project.txt'], ['NOTICE.md', 'NOTICE.md'], ['V3.1.md', '使用与验证.md']]) {
+  for (const [file, name] of [['LICENSE', 'LICENSE-project.txt'], ['NOTICE.md', 'NOTICE.md'], ['V3.9.1.md', '使用与验证.md']]) {
     fs.copyFileSync(path.resolve(appRoot, '../..', file), path.join(outDir, name));
   }
 

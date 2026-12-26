@@ -28,7 +28,7 @@ const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
         <LangSwitch />
         <ThemeToggle />
         <a
-          class="icon-btn" href="https://github.com/Hyna-hla/black-shores-terminal" target="_blank" rel="noopener noreferrer"
+          class="icon-btn" href="https://github.com/Jaciezyt/bot-avatar" target="_blank" rel="noopener noreferrer"
           aria-label="GitHub" title="GitHub"
         >
           <Icon name="github" :size="17" />

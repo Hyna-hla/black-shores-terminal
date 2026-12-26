@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { CHARACTER_LIST } from '@omni-bot-pet/roster';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -129,7 +130,8 @@ test('Java unit test VoiceCommandsTest covers unified wake words and LocalOnlyWe
 
   const out = execFileSync(
     java,
-    ['-cp', tmpOut, 'com.omnibotpet.app.VoiceCommandsTest'],
+    ['-cp', tmpOut, 'com.omnibotpet.app.VoiceCommandsTest',
+      ...CHARACTER_LIST.flatMap(c => [c.id, c.id.startsWith('rover-') ? '漂泊者' : c.nameZh])],
     { stdio: 'pipe' },
   ).toString('utf8');
   assert.match(out, /Voice checks passed:/);
@@ -226,8 +228,8 @@ test(`Built 黑海岸终端-v${version}.apk exists, bundles Lily launcher icons,
   assert.ok(sawPetStageJs, 'APK missing assets/vendor/pet-stage.js');
   assert.equal(sawSfx, 5, `APK should bundle 5 pet WAVs, got ${sawSfx}`);
   assert.equal(sawPortraits, 46, `APK should bundle 46 gacha portrait assets, got ${sawPortraits}`);
-  assert.equal(sawAllAvatars, 26, `APK should bundle all 26 avatar packs, got ${sawAllAvatars}`);
-  assert.equal(sawThumbs, 26, `APK should bundle all 26 thumbnails (webp/png/svg), got ${sawThumbs}`);
+  assert.equal(sawAllAvatars, 43, `APK should bundle all 43 avatar packs, got ${sawAllAvatars}`);
+  assert.equal(sawThumbs, 43, `APK should bundle all 43 thumbnails (webp/png/svg), got ${sawThumbs}`);
   assert.ok(sawAemeathThumb, 'APK missing aemeath thumbnail (svg+xml data URL)');
 
   const apksignerJar = findApkSignerJar();

@@ -1,4 +1,4 @@
-// Dynamic unified avatar roster: all packs from @omni-bot-pet/roster, built-in Rin,
+// Dynamic unified avatar roster: all 43 packs from @omni-bot-pet/roster, built-in Rin,
 // example Nadeshiko pack, and browser-saved Maker packs (IndexedDB).
 import { computed } from 'vue';
 import type { AvatarAction, AvatarExpression } from '@omni-bot-pet/avatar-core';

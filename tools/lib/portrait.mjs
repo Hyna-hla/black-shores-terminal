@@ -64,6 +64,21 @@ export function stylePortrait(id, pack, customPortrait) {
   // Allow a larger upward glance under the bangs than down toward the blush.
   const eyes = rig.eyes;
   const eyeGain = value => value * 1.2;
+  // Si's ears and buns are painted into the back layer, the earrings into
+  // frontExtra. Keep their roots on the same temple surface as the fringe.
+  const temples = id === 'si' && rig.locks ? {
+    backRecess: false,
+    hairSide: [0.13, 0.185],
+    bumps: [
+      ...(rig.bumps ?? []),
+      ...[0.206, 0.794].map(x => ({
+        x, y: 0.675, rx: 0.102, ry: 0.275, depth: 0.041, mode: 'add',
+      })),
+    ],
+    // The back matte duplicates the upper locks down to v≈0.78. Let only
+    // the part below the earrings swing free, retaining the full head turn.
+    locks: { ...rig.locks, root: 0.758, full: 0.91, rootBlur: 0.04, swing: 0.56, maxSwing: 0.17 },
+  } : null;
   return {
     ...pack,
     layers,
@@ -78,8 +93,12 @@ export function stylePortrait(id, pack, customPortrait) {
       portrait: { depth, spacing, lift, verticalFollow: 0.00115 },
       hairDepth: rig.hairDepth * 0.72,
       backDepth: rig.backDepth * 0.65,
-      backExtraDepth: (rig.backExtraDepth ?? -0.14) * 0.55,
+      ...(pack.meta?.fitVersion!==1 || pack.layers?.backExtra
+        ? { backExtraDepth: (rig.backExtraDepth ?? -0.14) * 0.55 } : {}),
+      ...(pack.layers?.frontExtra && pack.meta?.fitVersion===1
+        ? {frontExtraDepth:(rig.frontExtraDepth ?? 0.085) * 0.75}:{}),
       locks: rig.locks && { ...rig.locks, rootBlur: 0.085 },
+      ...temples,
     },
   };
 }

@@ -226,7 +226,7 @@ function change(current,id,stock,cmd,rng=Math.random,now=Date.now()){
     }
     receipt={mode:4,won:run.end==='clear',dust:run.dust};
   }else if(op==='harbor'){
-    if(p.offers)return error('请先选择上次试炼的奖励');
+    if(p.offers)return error('请先领取上次的奖励');
     const {depth,focus,tape}=cmd;
     if(!int(depth,1,Math.min((p.harbor||0)+1,harbor.maxDepth))||!int(focus,0,7))
       return error('未解锁该难度或部位无效');
@@ -238,26 +238,6 @@ function change(current,id,stock,cmd,rng=Math.random,now=Date.now()){
     p.dust+=dust;
     offer(p,Math.min(12,depth+2),first,it,rng,focus);
     receipt={mode:3,won:true,dust,first,depth,tick:run.tick,score:run.score,hp:run.hero.hp};
-  }else if(op==='fight'){
-    const {mode,floor}=cmd;
-    if(!int(mode,0,2)||!int(floor,1,Math.min(waves.length,p.cleared+1)))return error('尚未解锁此关');
-    if(p.offers)return error('请先选择上次试炼的奖励');
-    receipt=battle(p,id,mode,floor,rng,true);
-    const {kills,won,total}=receipt;
-    let dust=0;
-    if(mode===0&&won){
-      const first=p.cleared<floor;
-      p.cleared=Math.max(p.cleared,floor);
-      dust=5+floor+(first?6:0);
-      offer(p,floor,first,it,rng);
-    }else if(mode===1){
-      receipt.last=p.best;p.best=Math.max(p.best,kills);
-      dust=kills*3+(p.best-receipt.last)*4;
-    }else if(mode===2){
-      receipt.last=p.record;p.record=Math.max(p.record,total);
-    }
-    receipt.dust=dust;
-    p.dust+=dust;
   }else if(op==='take'){
     if(!p.offers||!int(index,0,2))return error('奖励不存在');
     drop={plus:0,...p.offers[index],id:++p.serial,x:-1,y:-1,r:0};
@@ -265,7 +245,7 @@ function change(current,id,stock,cmd,rng=Math.random,now=Date.now()){
     delete p.offers;
     message=sets[drop.s][0]+' · '+gear[drop.t][0]+' 已入库';
   }else if(op==='supply'){
-    if(p.dust<supplyCost)return error('晶砂不足，挑战逐层试炼或守潮可获取');
+    if(p.dust<supplyCost)return error('晶砂不足，挑战沉钟遗港可获取');
     p.dust-=supplyCost;
     const pick=n=>Math.floor(rng()*n);
     const spare={id:++p.serial,t:pick(8),s:pick(3),m:pick(6),q:0,x:-1,y:-1,plus:0,r:0};

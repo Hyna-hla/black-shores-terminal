@@ -778,7 +778,8 @@
       }
       case 'twin-tails':
         rig.locks = { ...(rig.locks || {}), swing: 0.32, maxSwing: 0.13 };
-        if (rig.frontExtra || ctx.frontExtraMode || ctx.frontExtraOpacity != null) {
+        if (rig.frontExtra || ctx.frontExtraMode || ctx.frontExtraOpacity != null || ctx.hasFrontExtra) {
+          rig.frontExtraDepth = rig.frontExtraDepth ?? round4(0.178 * rx);
           rig.frontExtra = {
             ...(rig.frontExtra || {}),
             mode: ctx.frontExtraMode ?? 'crown',

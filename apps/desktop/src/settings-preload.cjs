@@ -3,6 +3,8 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('settingsAPI', {
+  accounts: (op,payload) => ipcRenderer.invoke('accounts:invoke',op,payload),
+  onAccountChange: cb => ipcRenderer.on('accounts:change',()=>cb()),
   journal: (op, data, id) => ipcRenderer.invoke('pet:journal', op, data, id),
   onJournal: cb => ipcRenderer.on('pet:journal-change', (_ev, action) => cb(action)),
   getSnapshot: () => ipcRenderer.invoke('settings:get'),
@@ -27,6 +29,7 @@ contextBridge.exposeInMainWorld('settingsAPI', {
   communityAction: (name, payload) => ipcRenderer.invoke('settings:community-action', name, payload),
   testLlm: (config) => ipcRenderer.invoke('settings:test-llm', config),
   onChanged: (cb) => ipcRenderer.on('settings:changed', (_e, snapshot) => cb(snapshot)),
+  onInputCounts: cb => ipcRenderer.on('pet:input-counts', (_e, data) => cb(data)),
   close: () => ipcRenderer.send('settings:close'),
 });
 

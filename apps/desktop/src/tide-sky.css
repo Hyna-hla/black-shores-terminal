@@ -1,0 +1,22 @@
+#sec-04 .sky-switch{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+#sec-04 .sky-switch button{cursor:pointer;gap:6px;border:1px solid #7891ad38;background:#f4f9ff66;color:#263f5b;font-weight:560;font-size:13px;border-radius:10px;min-height:34px;padding:4px 12px;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}
+#sec-04 .sky-switch button:is(:hover,:focus-visible){box-shadow:inset 0 0 0 1px #86acdb}
+#sec-04 .sky-switch button[aria-pressed=true]{background:#173851!important;color:#f3fbff!important;border-color:transparent}
+#sec-04 .sky-switch button[data-swatch]:before{content:"";display:block;position:static;width:18px;height:18px;opacity:1;border-radius:50%;background:linear-gradient(165deg,var(--swatch));border:1px solid #a9caef8c;transform:none;box-shadow:inset 0 0 0 1px #ffffff24;pointer-events:none}
+#sec-04 .sky-switch [data-value=dawn]{--swatch:#4c5480,#efb7bf 56%,#f3c58d}
+#sec-04 .sky-switch [data-value=day]{--swatch:#357cbb,#a0deff 55%,#fff1b8}
+#sec-04 .sky-switch [data-value=dusk]{--swatch:#55366d,#e27665 56%,#ffcc72}
+#sec-04 .sky-switch [data-value=night]{--swatch:#080f28,#1e3c77 55%,#93b1f4}
+#sec-04 .sky-options .k small{font:500 11px/1.5 var(--cn);letter-spacing:0;color:#506784;text-transform:none}
+@media(max-width:1030px){#sec-04 .sky-switch button{padding:3px 8px;gap:4px}#sec-04 .sky-switch{gap:3px}}
+#shoreGlider,#gliderWake{position:fixed;left:0;top:0;z-index:22;pointer-events:none;user-select:none;-webkit-app-region:no-drag}
+#shoreGlider{display:block;width:64px;height:58px;border:none;background:none;margin:0;padding:0;outline-offset:2px;border-radius:50%;box-shadow:none;pointer-events:auto;touch-action:none;cursor:grab}
+#shoreGlider svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 2px 2px #1d335048);pointer-events:none}
+#shoreGlider:is(:focus-visible,:hover) svg{filter:drop-shadow(0 1px 3px #1d33504a) drop-shadow(0 0 7px #fff3c3)}
+#shoreGlider.air-held{cursor:grabbing}
+#shoreGlider:focus-visible{outline:1.5px dashed #fff4cd}
+#gliderWake{width:0;height:0;overflow:visible}
+#gliderWake i{position:absolute;width:3.4px;height:3.4px;display:block;background:#fffef1;border-radius:50%;box-shadow:0 1px 2px #1c395d77}
+#gliderWake i:nth-child(4n+2){background:#ffe0a4;border-radius:0}
+body:has(#v37-opening) :is(#gliderWake,#shoreGlider){z-index:2147483501}
+#tab-appearance .section .shead.sticky{background:linear-gradient(116deg,#dfebf7fa,#e6f0fbfa)!important}

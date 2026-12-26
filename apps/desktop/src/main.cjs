@@ -19,6 +19,14 @@ const { execFile } = require('node:child_process');
 const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
+// Separate desktop preferences, login partitions, cache and instance lock for this build.
+if (process.platform === 'win32') {
+  const localProfile = path.join(process.env.LOCALAPPDATA, 'BlackShoresTerminal', 'Desktop-Accounts-v1');
+  fs.mkdirSync(localProfile, {recursive:true});
+  app.setPath('userData',localProfile);
+  app.setPath('sessionData',localProfile);
+}
+
 const { isStrictlyLocalPetUrl, isAllowedBridgeOrigin } = require('./network-guard.cjs');
 const { startWorkshopServer } = require('./workshop-server.cjs');
 const { loadUnifiedRoster, createBuiltinPacks } = require('./roster.cjs');
@@ -35,6 +43,8 @@ const { createSettingsStore, normalizeSettings } = require('./settings.cjs');
 const { createGameWatch } = require('./game-watch.cjs');
 const { createChat } = require('./chat.cjs');
 const { createCursorRouter } = require('./cursor.cjs');
+const { createInputCounts } = require('./input-counts.cjs');
+const { createCursorCat } = require('./cursor-cat/host.cjs');
 const { createRecovery } = require('./recovery.cjs');
 const { ALLOWED_SFX_CUES, resolveAllowedSfxPath, customSoundPath, readTouchSound, saveTouchSound } = require('./sfx.cjs');
 const { createRetentionCore } = require('./retention.js');
@@ -88,7 +98,7 @@ if (!gotLock) {
 }
 
 let win = null;
-let tray = null;
+let tray = null, trayPanel = null, trayMusicOn = false;
 let dragTimer = null;
 let companionTimer = null;
 let pomodoroTickTimer = null;
@@ -513,7 +523,7 @@ function initCommunity() {
   return community;
 }
 
-let focusPaused = false;
+let focusPaused = false, pauseLeft = 0;
 let lastPomodoroTotalMinutes = 25;
 function mirrorClock(view,force=false) {
   const end=view.timer?.end||0, paused=!!view.timer?.left;
@@ -522,6 +532,7 @@ function mirrorClock(view,force=false) {
   clearInterval(pomodoroTickTimer);
   pomodoroEndsAt=end;
   focusPaused=paused;
+  pauseLeft=paused?view.timer.left:0;
   state.pomodoroEndsAt=end;
   saveSettings();
   if(end&&!pauses.size) pomodoroTickTimer=setInterval(tickPomodoro,1000);
@@ -564,7 +575,7 @@ function restorePomodoro() {
 function pushHudToRenderer() {
   if (!win || win.isDestroyed() || !state) return;
   const pomo = describePomodoro(pomodoroEndsAt);
-  const pomoText = pomo.active ? '专注 ' + pomo.text : focusPaused ? '专注暂停' : '';
+  const pomoText = !state.showHudPill ? '' : pomo.active ? '专注 ' + pomo.text : focusPaused ? '专注暂停' : '';
   let noteText = '';
   if (state.showHudPill && community) {
     const notes = [...(community.snapshot().notes || [])];
@@ -579,7 +590,9 @@ function pushHudToRenderer() {
       noteText = `⚡ ${gName} ${top.projectedCurrent}/${top.stamina.max}`;
     }
   }
-  win.webContents.send('pet:hud', { wpText: noteText, pomoText });
+  const clock=focusPaused?'paused':pomo.active?'running':'idle';
+  win.webContents.send('pet:hud', { wpText: noteText, pomoText, clock });
+  if(buddyWin&&!buddyWin.isDestroyed())buddyWin.webContents.send('pet:hud',{wpText:'',pomoText:'',clock});
 }
 
 // Loopback-only local bridge bus (127.0.0.1:18765) for external triggers and Workbench hot-push.
@@ -587,6 +600,44 @@ let bridgeServer = null;
 let gameRunning = false;
 const gameWatch = createGameWatch(setGameRunning);
 const pauses = new Set();
+const inputCounts = createInputCounts({
+  directory: resolveStorageRoot,
+  today: localDateKey,
+  publish(snapshot) {
+    for (const target of [win, settingsWin]) {
+      if (target && !target.isDestroyed()) target.webContents.send('pet:input-counts', snapshot);
+    }
+  },
+});
+const cursorCat = createCursorCat({
+  BrowserWindow, screen, onCounts: inputCounts.add,
+  onFailure(message) {
+    state.cursorCat = false;
+    saveSettings();
+    pushStateToRenderer();
+    sendSettingsSnapshot();
+    rebuildTrayMenu();
+    notifyDesktopOrTray('指针猫咪', message);
+  },
+});
+
+function syncInput() {
+  if (process.platform !== 'win32' || !win || win.isDestroyed()) return;
+  const active = !pauses.size && !petHidden && !gameGhostOverride;
+  const count = active && state.inputCounter;
+  try {
+    cursorCat.configure(win, active && state.cursorCat, count,
+      { coat: state.catCoat, size: state.catSize, fps: state.maxFps });
+    inputCounts.enable(count);
+  } catch (error) {
+    cursorCat.close();
+    inputCounts.enable(false);
+    state.cursorCat = state.inputCounter = false;
+    saveSettings();
+    notifyDesktopOrTray('桌面互动', '无法启用键鼠互动，请使用完整的 Windows 桌面包');
+    console.warn('[desktop] Input unavailable:', error.message);
+  }
+}
 let gameGhostOverride = null;
 function isGhost() {
   return gameGhostOverride ?? state.lockedClickThrough;
@@ -798,6 +849,7 @@ function setGameRunning(running) {
     win.webContents.send('pet:toast', '全屏/游戏已退出，欢迎回来~');
   }
   pushStateToRenderer();
+  sendSettingsSnapshot();
   rebuildTrayMenu();
 }
 
@@ -1098,6 +1150,7 @@ function snapNearest(target) {
 }
 
 function refreshDisplays() {
+  cursorCat.refresh();
   for (const target of [win, buddyWin]) {
     if (!target || target.isDestroyed() || target === dragTarget) continue;
     const pet = petFor(target);
@@ -1119,6 +1172,7 @@ function clampToVisibleDisplays(x, y, span) {
 
 function pushStateToRenderer() {
   if (!win || win.isDestroyed()) return;
+  syncInput();
   sendPetState(win);
   cursor.invalidate();
   pushBuddyState();
@@ -1241,6 +1295,7 @@ function bindChat(target, snapshot) {
 
 function sendPetState(target, shift) {
   const snapshot = rendererState(target === buddyWin);
+  if (target === win && state.inputCounter && process.platform === 'win32') snapshot.inputCounts = inputCounts.snapshot();
   if (shift) snapshot.shift = shift;
   bindChat(target, snapshot);
   target.webContents.send('pet:state', snapshot);
@@ -1382,7 +1437,7 @@ function toggleLockedClickThrough() {
   pushStateToRenderer();
   win?.webContents.send(
     'pet:toast',
-    isGhost() ? '已开启全穿透模式 (Ctrl+Shift+M 解除)' : '已恢复互动模式',
+    isGhost() ? (activeShortcuts.ghost?'已开启全穿透模式 (Ctrl+Shift+M 解除)':'鼠标穿透已开启，右键托盘可解除') : '已恢复互动模式',
   );
   rebuildTrayMenu();
 }
@@ -1452,6 +1507,7 @@ function openLocalWorkshopWindow() {
 }
 
 let settingsWin = null;
+const accountCenter = require('./account-ipc.cjs').attachAccounts(() => settingsWin, () => trayPanel?.refresh());
 const APP_BOOT_ID = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
 
 function getAutostartEnabled() {
@@ -1491,6 +1547,12 @@ function buildSettingsSnapshot() {
       size: state.size,
       maxFps: state.maxFps,
       followCursor: state.followCursor,
+      cursorCat: state.cursorCat,
+      catCoat: state.catCoat,
+      catSize: state.catSize,
+      inputCounter: state.inputCounter,
+      inputCounts: inputCounts.snapshot(),
+      inputPaused: Boolean(petHidden || pauses.size || gameGhostOverride),
       ambientIdle: state.ambientIdle,
       showHudPill: state.showHudPill,
       lockedClickThrough: isGhost(),
@@ -1513,6 +1575,7 @@ function buildSettingsSnapshot() {
       pomodoro: {
         ...describePomodoro(pomodoroEndsAt),
         paused: focusPaused,
+        pausedMs: focusPaused ? pauseLeft : 0,
         totalMinutes: lastPomodoroTotalMinutes,
       },
     },
@@ -1534,7 +1597,7 @@ function sendSettingsSnapshot() {
 
 function openSettingsWindow(page) {
   const timed=typeof page==='string'&&/^journal-focus-([1-9][0-9]{0,2})$/.exec(page);
-  const tab = timed&&+timed[1]<=180?page:['home','shelf','garden','model','map','community','roster','appearance','trial','journal','journal-focus','journal-history','journal-prefs','journal-now'].includes(page) ? page : page === 'assistant' ? 'appearance' : 'home';
+  const tab = timed&&+timed[1]<=180?page:['home','shelf','garden','model','map','community','roster','appearance','accounts','journal','journal-focus','journal-history','journal-prefs','journal-now'].includes(page) ? page : page === 'assistant' ? 'appearance' : 'home';
   if (settingsWin && !settingsWin.isDestroyed()) {
     settingsWin.show();
     settingsWin.focus();
@@ -1572,6 +1635,7 @@ function openSettingsWindow(page) {
   for (const event of ['show', 'hide', 'minimize', 'restore']) settingsWin.on(event, reportVisibility);
   settingsWin.on('focus', () => sendSettingsSnapshot());
   settingsWin.on('closed', () => {
+    accountCenter.cancel();
     connectionTest?.cancel();
     settingsWin = null;
   });
@@ -1637,6 +1701,9 @@ function applySettingsUpdate(patch) {
   };
   if (assign('maxFps')) needState = true;
   if (assign('followCursor')) needState = true;
+  for (const key of ['cursorCat', 'catCoat', 'catSize', 'inputCounter']) {
+    if (assign(key)) needState = true;
+  }
   if (assign('ambientIdle')) needState = true;
   if (assign('edgeSnap') && !state.edgeSnap) {
     restorePet(win);
@@ -1746,6 +1813,9 @@ function resetAllSettingsToDefaults() {
 
 async function handleSettingsAction(action, payload) {
   switch (action) {
+    case 'clear-input-counts':
+      return inputCounts.clear() ? { ok: true, snapshot: buildSettingsSnapshot() }
+        : { ok: false, error: '计数未能写入，请检查数据目录' };
     case 'companion': {
       if (!['cuddle','cheek','snack','starry','wink','curious','doze','nod','cheer','greet','happy'].includes(payload?.clip) ||
           !win || win.isDestroyed() || pauses.size) return { ok: false };
@@ -1785,6 +1855,10 @@ async function handleSettingsAction(action, payload) {
       return { ok: true, snapshot: buildSettingsSnapshot() };
     case 'export-backup':
       return await promptExportSanitizedBackup();
+    case 'pause-pomodoro':case 'resume-pomodoro': {
+      const v=switchFocus(action==='pause-pomodoro'?'pause':'resume');
+      return v?.error?{ok:false,error:v.error}:{ok:true,snapshot:buildSettingsSnapshot()};
+    }
     case 'start-pomodoro':
       {const v=startPomodoro(Number(payload?.minutes) || 0);if(v.error)return {ok:false,error:v.error};}
       return { ok: true, snapshot: buildSettingsSnapshot() };
@@ -1823,6 +1897,8 @@ async function handleSettingsAction(action, payload) {
 function setPetVisible(visible, announce = true) {
   if (!win || win.isDestroyed()) return;
   petHidden = !visible;
+  syncInput();
+  if (visible) sendPetState(win);
   if (petHidden && dragTarget) finishDrag();
   for (const target of [win, buddyWin]) {
     if (!target || target.isDestroyed()) continue;
@@ -1905,6 +1981,7 @@ function petMenu(target, basket) {
     },
     { type: 'separator' },
     { label: '便笺签到…', click: () => openSettingsWindow('community') },
+    { label: '账号切换…', click: () => openSettingsWindow('accounts') },
     { label: '控制中心…', click: () => openSettingsWindow('home') },
     { label: '更多选项', submenu: buildMenuTemplate() },
     { label: '隐藏桌宠', click: togglePetHidden },
@@ -1923,6 +2000,7 @@ function buildMenuTemplate() {
     { label: '陪伴主页…', click: () => openSettingsWindow('home') },
     { label: '潮汐群岛…', click: () => openSettingsWindow('map') },
     { label: '便笺签到…', click: () => openSettingsWindow('community') },
+    { label: '账号切换…', click: () => openSettingsWindow('accounts') },
     { label: '播放 / 暂停配乐', click: () => musicCommand('toggle') },
     { type: 'separator' },
     {
@@ -1954,11 +2032,13 @@ function buildMenuTemplate() {
       ],
     },
     {
-      label: pomoActive ? '⏱️ 专注番茄钟 (进行中)' : '⏱️ 专注番茄钟',
+      label: focusPaused ? '专注番茄钟 (已暂停)' : pomoActive ? '⏱️ 专注番茄钟 (进行中)' : '⏱️ 专注番茄钟',
       submenu: [
         { label: '同行手记…', click: () => openSettingsWindow('journal') },
-        { label: '开启 25 分钟专注', click: () => startPomodoro(25) },
-        { label: '开启 45 分钟深度专注', click: () => startPomodoro(45) },
+        ...(pomoActive?[{label:focusPaused?'继续专注':'暂停专注',click:()=>switchFocus(focusPaused?'resume':'pause')}]:[
+          {label:'开启 25 分钟专注',click:()=>startPomodoro(25)},
+          {label:'开启 45 分钟深度专注',click:()=>startPomodoro(45)}
+        ]),
         ...(pomoActive ? [{ label: '停止专注计时', click: () => startPomodoro(0) }] : []),
       ],
     },
@@ -1971,14 +2051,20 @@ function buildMenuTemplate() {
         click: () => setPetSize(p.size),
       })),
     },
+    ...(process.platform === 'win32' ? [
+      { label: '指针猫咪', type: 'checkbox', checked: state.cursorCat,
+        click: item => applySettingsUpdate({ cursorCat: item.checked }) },
+      { label: '按键计数器', type: 'checkbox', checked: state.inputCounter,
+        click: item => applySettingsUpdate({ inputCounter: item.checked }) },
+    ] : []),
     {
-      label: '锁定鼠标全穿透 (Ctrl+Shift+M)',
+      label: activeShortcuts.ghost?'锁定鼠标全穿透 (Ctrl+Shift+M)':'锁定鼠标全穿透',
       type: 'checkbox',
       checked: isGhost(),
       click: () => toggleLockedClickThrough(),
     },
     {
-      label: petHidden ? '显示桌宠 (Ctrl+Shift+H)' : '隐藏桌宠 (Ctrl+Shift+H)',
+      label: (petHidden?'显示桌宠':'隐藏桌宠')+(activeShortcuts.hide?' (Ctrl+Shift+H)':''),
       click: () => togglePetHidden(),
     },
     {
@@ -2005,10 +2091,12 @@ function rebuildTrayMenu() {
   if (!tray) return;
   const charMeta = allCharacters().find((c) => c.id === state.character) || BUILTIN_CHARACTERS[0];
   tray.setToolTip(`黑海岸终端 · ${charMeta?.name || ''}${isGhost() ? ' [全穿透]' : ''}`);
-  tray.setContextMenu(Menu.buildFromTemplate(buildMenuTemplate()));
+  if(trayPanel)trayPanel.refresh();
+  else tray.setContextMenu(Menu.buildFromTemplate(buildMenuTemplate()));
 }
 
 const cursor = createCursorRouter({
+  trackPointer: cursorCat.track,
   position: () => screen.getCursorScreenPoint(),
   sendCursor: (target, data) => target.webContents.send('pet:cursor', data),
   ignoreMouse: (target, value) => target.setIgnoreMouseEvents(value, { forward: true }),
@@ -2160,6 +2248,10 @@ function createWindow() {
   state.y = pos.y;
 
   win = createPetWindow(pos, span, false);
+  win.once('closed', () => {
+    cursorCat.close();
+    inputCounts.enable(false);
+  });
   win.loadFile(path.join(__dirname, 'index.html'));
   win.webContents.on('did-finish-load', () => {
     pushStateToRenderer();
@@ -2202,16 +2294,68 @@ function setPowerPause(reason, paused) {
   pushStateToRenderer();
 }
 
+function trayStatus(){
+  const meta=allCharacters().find(c=>c.id===state.character);
+  return {
+    accounts:accountCenter.recent(),
+    id:state.character, version:packVersions.get(state.character)||0, name:meta?.name||state.character,
+    size:state.size,hidden:petHidden,ghost:isGhost(),playing:trayMusicOn,
+    hideKey:activeShortcuts.hide||'',ghostKey:activeShortcuts.ghost||'',
+    end:pomodoroEndsAt,left:focusPaused?pauseLeft:0
+  };
+}
+async function trayPortrait(){
+  const {flat,face}=JSON.parse(await readPack(state.character)).layers;
+  return [flat,face].find(isImage)||null;
+}
+function switchFocus(op){
+  const valid=(op==='resume'&&focusPaused)||(op==='pause'&&pomodoroEndsAt>Date.now());
+  if(!valid)return {error:'专注状态已更新'};
+  const v=book(state.character,op);
+  mirrorClock(v,true);
+  notifyBook('clock');
+  return v;
+}
+function quickAction(op){
+  if(/^account\/[a-f0-9-]{36}$/.test(op))return accountCenter.quick(op.slice(8));
+  if(['home','map','community','appearance','garden','accounts','roster','journal','journal-focus'].includes(op)){openSettingsWindow(op);return}
+  if(['size160','size220','size290','size360'].includes(op)){setPetSize(Number(op.slice(4)));sendSettingsSnapshot();return}
+  if(['start15','start25','start45'].includes(op))return startPomodoro(Number(op.slice(5))).error;
+  switch(op){
+    case 'pause':case 'resume':return switchFocus(op).error;
+    case 'end':return startPomodoro(0).error;
+    case 'display':togglePetHidden();return;
+    case 'ghost':toggleLockedClickThrough();sendSettingsSnapshot();return;
+    case 'chat':openChat(win);return;
+    case 'music':musicCommand('toggle');return;
+    case 'next':case 'prev':{
+      const list=allCharacters(),i=list.findIndex(c=>c.id===state.character);
+      if(!list.length)return '没有可用的角色';
+      const next=list[(i+(op==='next'?1:-1)+list.length)%list.length];
+      const problem=missingPack(next.id);
+      if(problem)return problem;
+      setCharacter(next.id,false);return;
+    }
+    case 'quit':app.quit();return;
+    default:return '此操作不可用';
+  }
+}
 function createTray() {
-  const iconPath = path.join(__dirname, '../vendor/tray-icon.png');
-  tray = new Tray(nativeImage.createFromPath(iconPath));
+  const iconPath=path.join(__dirname,'../vendor/tide-tray.png');
+  const png=nativeImage.createFromPath(iconPath);
+  const icon=png.isEmpty()?nativeImage.createFromPath(path.join(__dirname,'../vendor/tray-icon.png')):png;
+  tray=new Tray(icon);
+  if(process.platform==='win32'){
+    trayPanel=require('./tide-tray.cjs').createPanel({tray,read:trayStatus,perform:quickAction,portrait:trayPortrait,nativeItems:buildMenuTemplate});
+  }
   rebuildTrayMenu();
   tray.on('click', () => {
+    trayPanel?.hide();
     if (!win || win.isDestroyed()) return;
     if (petHidden) return setPetVisible(true);
     win.webContents.send('pet:play', 'happy');
   });
-  tray.on('double-click', () => openSettingsWindow());
+  tray.on('double-click', () => {trayPanel?.hide();openSettingsWindow('home')});
 }
 
 if (gotLock) app.whenReady().then(() => {
@@ -2230,13 +2374,13 @@ if (gotLock) app.whenReady().then(() => {
   startWindowPerchLoop();
   if (state.buddy?.enabled) spawnOrCloseBuddyWindow(true);
 
-  globalShortcut.register('CommandOrControl+Shift+M', () => toggleLockedClickThrough());
+  if(!globalShortcut.register('CommandOrControl+Shift+M', () => {toggleLockedClickThrough();sendSettingsSnapshot()}))activeShortcuts.ghost='';
   globalShortcut.register('CommandOrControl+Shift+K', () => {
     const chars = allCharacters();
     const idx = chars.findIndex((c) => c.id === state.character);
     setCharacter(chars[(idx + 1) % chars.length].id, true);
   });
-  globalShortcut.register('CommandOrControl+Shift+H', () => togglePetHidden());
+  if(!globalShortcut.register('CommandOrControl+Shift+H', () => togglePetHidden()))activeShortcuts.hide='';
   let chatHotkeyOk = false;
   try { chatHotkeyOk = globalShortcut.register('Alt+Space', () => openChat(win)); } catch {}
   if (chatHotkeyOk) {
@@ -2271,6 +2415,9 @@ ipcMain.on('music:command', (ev, op, value) => {
   if (ev.sender === settingsWin?.webContents) musicCommand(op, value);
 });
 ipcMain.on('music:state', (ev, state) => {
+  if(ev.sender===win?.webContents&&Boolean(state?.playing)!==trayMusicOn){
+    trayMusicOn=Boolean(state?.playing);trayPanel?.refresh();
+  }
   if (ev.sender === win?.webContents && settingsWin && !settingsWin.isDestroyed()) {
     settingsWin.webContents.send('music:state', state);
   }
@@ -2400,8 +2547,10 @@ ipcMain.on('pet:feed-crop', (ev, crop) => feedFromPet(BrowserWindow.fromWebConte
 ipcMain.handle('settings:garden', (ev, op, slot, crop) => {
   if (ev.sender !== settingsWin?.webContents) return null;
   if (op === 'feed') return feedPet(win, crop);
+  if (['master','signal'].includes(op) && !allCharacters().some(c=>c.id===slot)) return {error:'角色已移除'};
   const result=book(state.character,'garden',{op,slot,crop});
-  if(result?.receipt||result?.effect==='harvest')notifyBook('garden');
+  if(result?.receipt||result?.effect==='harvest'||result?.changed)notifyBook('garden');
+  if(result?.changed) settingsWin.webContents.send('settings:garden-changed');
   return result;
 });
 ipcMain.handle('pet:journal', async (ev,op,a={},expected) => {
@@ -2523,7 +2672,11 @@ ipcMain.on('pet:dial-action', (ev, action) => {
   if (!target || !chats.has(target) || isGhost() || pauses.size || dragTarget) return;
   if (action === 'chat') openChat(target);
   if (action === 'dock' && state.edgeSnap) snapNearest(target);
-  if (action === 'pomo25') startPomodoro(pomodoroEndsAt > Date.now() ? 0 : 25);
+  if (action === 'pomo25') {
+    if(focusPaused)switchFocus('resume');
+    else if(pomodoroEndsAt>Date.now())switchFocus('pause');
+    else startPomodoro(25);
+  }
   if (action === 'ambient-waves') ambientCommand('toggle', 'waves');
 });
 
@@ -2534,11 +2687,14 @@ ipcMain.on('pet:context-menu', (ev, native) => {
   const a = screen.getDisplayMatching(b).workArea;
   let basket = null;
   try { basket = readBasket(resolveStorageRoot()); } catch { /* A damaged save must not block the menu. */ }
-  if (!native && !petFor(target).dock) {
-    const shiftX = Math.max(-120, Math.min(120, (b.x < a.x ? a.x - b.x : 0) + (b.x + b.width > a.x + a.width ? (a.x + a.width) - (b.x + b.width) : 0)));
-    const shiftY = Math.max(-120, Math.min(120, (b.y < a.y ? a.y - b.y : 0) + (b.y + b.height > a.y + a.height ? (a.y + a.height) - (b.y + b.height) : 0)));
+  const left = Math.max(0, a.x - b.x), top = Math.max(0, a.y - b.y);
+  const right = Math.max(0, b.x + b.width - a.x - a.width);
+  const bottom = Math.max(0, b.y + b.height - a.y - a.height);
+  const room = Math.min(b.width - left - right, b.height - top - bottom);
+  if (!native && !petFor(target).dock && room >= Math.max(213, .53 * Math.min(b.width,b.height))) {
+    const shiftX = left - right, shiftY = top - bottom;
     target.focus();
-    target.webContents.send('pet:show-dial', state.edgeSnap, basket, { dx: Math.round(shiftX), dy: Math.round(shiftY) });
+    target.webContents.send('pet:show-dial', state.edgeSnap, basket, { dx: shiftX, dy: shiftY, room, clock: focusPaused?'paused':pomodoroEndsAt>Date.now()?'running':'idle' });
     return;
   }
   rebuildTrayMenu();
@@ -2608,6 +2764,13 @@ function finishDrag(action = 'cancel') {
 }
 
 ipcMain.on('pet:drag-stop', (_ev, action) => finishDrag(action));
+
+// Tear down the overlay before Electron closes individual windows. An orderly
+// shutdown should never be mistaken for a renderer crash or reset the switch.
+app.on('before-quit', () => {
+  cursorCat.close();
+  inputCounts.enable(false);
+});
 
 app.on('will-quit', () => {
   clearInterval(dragTimer);

@@ -23,13 +23,13 @@ const REPRESENTATIVE_IDS = [
   'sakiko',
 ];
 
-test('workbench dist renders 9 filter pills, all 26 unified characters, and live WebGL pixels across all 8 categories', async () => {
+test('workbench dist renders 9 filter pills, all 43 unified characters, and live WebGL pixels across all 8 categories', async () => {
   assert.ok(fs.existsSync(path.join(DIST_DIR, 'index.html')), 'missing apps/workbench/dist/index.html');
 
   const expectedGames = listGames();
   const expectedChars = listCharacters();
   assert.equal(expectedGames.length, 8);
-  assert.equal(expectedChars.length, 26);
+  assert.equal(expectedChars.length, 43);
 
   await withHeadlessPage(
     async ({ navigate, evaluate, logs }) => {
@@ -41,7 +41,7 @@ test('workbench dist renders 9 filter pills, all 26 unified characters, and live
         const poll = () => {
           const pills = document.querySelectorAll('#playground [data-game-filter]');
           const chars = document.querySelectorAll('#playground [data-char-id]');
-          if (pills.length >= 9 && chars.length >= 26) return resolve(true);
+          if (pills.length >= 9 && chars.length >= 43) return resolve(true);
           if (Date.now() > deadline) return reject(new Error('Timed out waiting for #playground: pills=' + pills.length + ' chars=' + chars.length));
           setTimeout(poll, 100);
         };

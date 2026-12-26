@@ -485,7 +485,10 @@
 
   function updateZones() {
     const zones = [];
-    if (dial.visible) zones.push({ ...bounds(dial.element), round: true });
+    if(dial.visible){
+      zones.push({...bounds(dial.element),round:true});
+      dial.element.querySelectorAll('button').forEach(b=>zones.push(bounds(b,1)));
+    }
     if (chatOpen) zones.push(bounds(chatCapsule));
     if (historyOpen) zones.push(bounds(chatPanel));
     if (bubble.classList.contains('visible') && bubble.classList.contains('actionable')) {
@@ -731,8 +734,8 @@
       if(result.jump){
         const jump=document.createElement('button');
         jump.type='button';jump.className='chip';
-        jump.textContent=({garden:'打开菜圃',trial:'打开试炼',focus:'陪我专注',history:'同行足迹',now:'记录心情',prefs:'设置称呼'})[result.jump];
-        jump.onclick=()=>window.petAPI.openSettings(['garden','trial'].includes(result.jump)?result.jump:'journal-'+result.jump+(result.minutes?'-'+result.minutes:''));
+        jump.textContent=({garden:'打开菜圃',focus:'陪我专注',history:'同行足迹',now:'记录心情',prefs:'设置称呼'})[result.jump];
+        jump.onclick=()=>window.petAPI.openSettings(result.jump==='garden'?result.jump:'journal-'+result.jump+(result.minutes?'-'+result.minutes:''));
         chatLog.lastElementChild.append(document.createElement('br'),jump);
         scrollChatToEnd();
       }
@@ -1011,7 +1014,27 @@
     }
   });
 
+  const tally = document.getElementById('input-tally');
+  function paintCounts(counts, animate) {
+    for (const id of ['keys', 'clicks']) {
+      const value = document.getElementById('tally-' + id);
+      const text = counts[id].toLocaleString('zh-CN');
+      if (value.textContent === text) continue;
+      value.textContent = text;
+      if (animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const icon = value.previousElementSibling;
+        icon.getAnimations().forEach(a => a.cancel());
+        icon.animate([{ transform: 'translateY(1px) scale(.85)' }, { transform: 'translateY(-1px) scale(1.13)' }, {}],
+          { duration: 175, easing: 'ease-out' });
+      }
+    }
+  }
+  window.petAPI.onInputCounts(counts => {
+    if (!tally.hidden) paintCounts(counts, true);
+  });
   window.petAPI.onState(st => {
+    tally.hidden = !st.inputCounts;
+    if (st.inputCounts) paintCounts(st.inputCounts, false);
     const previous = currentState;
     currentState = st;
     pet.setSuspended(st.suspended);

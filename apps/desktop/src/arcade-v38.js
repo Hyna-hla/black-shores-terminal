@@ -1,6 +1,6 @@
 'use strict';
 
-// Black Shores Terminal v3.8 — Flagship Widescreen Astral Arcade (14 Playable Modes + SSS Rank + Retention Mutator/Crowns)
+// Black Shores Terminal v3.8 — Flagship Widescreen Astral Arcade (14 Playable Modes + SSS Rank + Crowns)
 (function () {
   if (!window.settingsAPI) return;
 
@@ -109,15 +109,7 @@
       ],
     },
     {
-      id: 'defense', badge: 'UPGRADED 精修', cls: 'plus',
-      name: '双人守潮+', sub: '九宫红区走位 · 双首领',
-      en: 'UPGRADED 04 · TACTICAL 3x3 MATRIX DEFENSE',
-      ctrl: '直接点击战场地面九宫格（或按 Tab）闪避首领红区横扫 · Q+W 双星十字协击 · E(甲)/R(乙) 双 16:9 宽银幕大招！',
-      opts: ['三波双首领轮战', '无尽潮汐死斗'],
-      feats: [
-        '<b>首领地面九宫红区预警 + 点击地砖直接瞬步走位</b>：首领蓄力点亮整排危险红砖，点击安全青砖瞬步闪避并获奥义充能！',
-        '<b>0.68s 金芒极意弹反 + 骸骨巨蟹×沉钟巨像轮战</b>：弹反金芒返还 35% 冷却，甲乙双角色均可随时切入 16:9 终式分镜。',
-      ],
+      id: 'tactics', name:'潮序对决', opts:['海港遭遇战','两波精英连战'],
     },
     {
       id: 'brawl', badge: 'PLAYABLE 精修', cls: 'play',
@@ -205,47 +197,6 @@
       -webkit-mask-image: radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0.65), transparent 86%);
       mask-image: radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0.65), transparent 86%);
     }
-    .v38a-head {
-      position: relative;
-      z-index: 9;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 10px 20px;
-      background: linear-gradient(180deg, rgba(10, 16, 28, 0.92), rgba(7, 12, 22, 0.84));
-      border-bottom: 1px solid rgba(222, 184, 106, 0.28);
-      backdrop-filter: blur(14px);
-    }
-    .v38a-head-l { display: flex; align-items: center; gap: 10px; min-width: 0; }
-    .v38a-back, .v38a-exit {
-      height: 30px;
-      padding: 0 13px;
-      border-radius: 999px;
-      flex-shrink: 0;
-      background: rgba(222, 184, 106, 0.15);
-      border: 1px solid rgba(228, 192, 112, 0.56);
-      color: #ffeab6;
-      font: 700 11.5px "Microsoft YaHei UI", sans-serif;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      cursor: pointer;
-      transition: transform 0.15s cubic-bezier(0.23, 1, 0.32, 1), background-color 0.15s ease;
-      white-space: nowrap;
-    }
-    .v38a-back:hover, .v38a-exit:hover { background: rgba(222, 184, 106, 0.30); transform: translateX(-1px); }
-    .v38a-brand { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
-    .v38a-brand h3 {
-      margin: 0;
-      font-size: 16.5px;
-      font-weight: 800;
-      letter-spacing: 0.06em;
-      background: linear-gradient(90deg, #fff9e6, #eac574 55%, #90f6fc);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-    .v38a-brand span { font: 700 9.5px monospace; letter-spacing: 0.15em; color: rgba(232, 214, 180, 0.58); }
     .v38a-rtabs {
       display: flex;
       align-items: center;
@@ -268,300 +219,6 @@
     }
     .v38a-rtab:hover { color: #fff; background: rgba(255,255,255,0.09); }
     .v38a-rtab.on { background: linear-gradient(120deg, #deb562, #fae2a2); color: #131822; }
-    .v38a-head-r { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
-    .v38a-crys {
-      height: 28px;
-      padding: 0 11px;
-      border-radius: 999px;
-      background: rgba(226, 186, 102, 0.15);
-      border: 1px solid rgba(226, 186, 102, 0.52);
-      color: #ffe7a8;
-      font: 800 11px monospace;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      white-space: nowrap;
-    }
-    .v38a-chip {
-      height: 28px;
-      padding: 0 10px;
-      border-radius: 999px;
-      white-space: nowrap;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      color: #d4e6fa;
-      font: 600 10.5px "Microsoft YaHei UI", sans-serif;
-      cursor: pointer;
-    }
-    .v38a-chip.on { border-color: rgba(136, 248, 236, 0.56); color: #9efaf0; background: rgba(136, 248, 236, 0.11); }
-    .v38a-chip.mut.on {
-      border-color: rgba(242, 200, 108, 0.78);
-      color: #fff1be;
-      background: linear-gradient(120deg, rgba(218, 168, 72, 0.28), rgba(84, 198, 224, 0.18));
-      box-shadow: 0 0 14px rgba(236, 196, 108, 0.22);
-    }
-    .v38a-modes {
-      position: relative;
-      z-index: 6;
-      display: grid;
-      grid-template-columns: repeat(7, minmax(0, 1fr));
-      gap: 8px;
-      padding: 9px 20px 7px;
-    }
-    .v38a-mcard {
-      position: relative;
-      padding: 8px 10px;
-      border-radius: 12px;
-      background: rgba(15, 23, 38, 0.80);
-      border: 1px solid rgba(154, 188, 224, 0.18);
-      color: #dceaf9;
-      text-align: left;
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-      transition: transform 0.18s cubic-bezier(0.23, 1, 0.32, 1), background-color 0.18s ease, border-color 0.18s ease;
-    }
-    .v38a-mcard:hover {
-      transform: translateY(-2px);
-      border-color: rgba(226, 188, 110, 0.60);
-      background: rgba(24, 35, 55, 0.94);
-    }
-    .v38a-mcard.active {
-      background: linear-gradient(140deg, rgba(46, 35, 20, 0.96), rgba(16, 25, 42, 0.98));
-      border-color: #eac26e;
-      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.38), inset 0 0 0 1px rgba(250, 224, 160, 0.30);
-    }
-    .v38a-mtag { font: 800 8.5px/1 monospace; padding: 2px 5px; border-radius: 4px; width: fit-content; white-space: nowrap; }
-    .v38a-mtag.new { background: linear-gradient(90deg, #deb458, #fbe2a2); color: #141821; }
-    .v38a-mtag.plus { background: rgba(118, 244, 230, 0.18); color: #92faf0; border: 1px solid rgba(118, 244, 230, 0.44); }
-    .v38a-mtag.play { background: rgba(232, 194, 114, 0.16); color: #f6dc9c; border: 1px solid rgba(232, 194, 114, 0.38); }
-    .v38a-mcard b { font-size: 13px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .v38a-mcard small { font-size: 10px; color: rgba(206, 222, 242, 0.72); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-    .v38a-lobby {
-      position: relative;
-      z-index: 5;
-      flex: 1;
-      min-height: 0;
-      display: grid;
-      grid-template-columns: 1.08fr 1fr;
-      gap: 14px;
-      padding: 2px 20px 8px;
-    }
-    .v38a-panel {
-      border-radius: 15px;
-      padding: 12px 15px;
-      background: rgba(11, 18, 31, 0.82);
-      border: 1px solid rgba(182, 206, 234, 0.16);
-      backdrop-filter: blur(12px);
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 8px;
-      min-width: 0;
-      min-height: 0;
-      overflow-y: auto;
-      overflow-x: hidden;
-      scrollbar-width: thin;
-    }
-    .v38a-stage-box {
-      position: relative;
-      flex: 1;
-      min-height: 190px;
-      border-radius: 12px;
-      overflow: hidden;
-      border: 1px solid rgba(224, 186, 108, 0.38);
-      background: #07101e;
-    }
-    .v38a-stage-box canvas { width: 100%; height: 100%; display: block; }
-    .v38a-stage-top {
-      position: absolute;
-      left: 10px;
-      top: 8px;
-      right: 10px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 6px;
-      pointer-events: none;
-    }
-    .v38a-shud {
-      padding: 3px 9px;
-      border-radius: 999px;
-      background: rgba(7, 12, 22, 0.84);
-      border: 1px solid rgba(224, 186, 108, 0.45);
-      font: 700 10.5px "Microsoft YaHei UI", monospace;
-      color: #f8e5b6;
-      white-space: nowrap;
-    }
-    .v38a-bg-btn {
-      pointer-events: auto;
-      cursor: pointer;
-      padding: 3px 10px;
-      border-radius: 999px;
-      background: rgba(11, 22, 38, 0.86);
-      border: 1px solid rgba(138, 246, 234, 0.44);
-      color: #9efaf0;
-      font: 700 10px "Microsoft YaHei UI", sans-serif;
-      white-space: nowrap;
-    }
-    .v38a-talent {
-      position: absolute;
-      left: 10px;
-      bottom: 8px;
-      max-width: 55%;
-      padding: 3.5px 9px;
-      border-radius: 7px;
-      pointer-events: none;
-      background: rgba(7, 13, 24, 0.86);
-      border-left: 2.5px solid #90faf0;
-      font-size: 10.5px;
-      color: #dceeff;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .v38a-poses { position: absolute; right: 9px; bottom: 8px; display: flex; gap: 4px; }
-    .v38a-pose {
-      padding: 3px 8px;
-      border-radius: 6px;
-      border: 1px solid rgba(255,255,255,0.18);
-      background: rgba(8, 13, 24, 0.86);
-      color: #d8e8fa;
-      font: 600 10px "Microsoft YaHei UI", sans-serif;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .v38a-pose.on, .v38a-pose:hover { border-color: #eac26e; color: #ffecb8; background: rgba(46, 35, 20, 0.94); }
-
-    .v38a-heroes {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: nowrap;
-      overflow-x: auto;
-      padding: 2px 2px 4px;
-      scrollbar-width: thin;
-      scrollbar-color: rgba(236, 198, 114, 0.45) transparent;
-    }
-    .v38a-hbtn {
-      position: relative;
-      width: 36px;
-      height: 36px;
-      border-radius: 50%;
-      padding: 0;
-      flex-shrink: 0;
-      border: 1.5px solid rgba(255, 255, 255, 0.22);
-      background: #172235;
-      color: #ffe8a8;
-      font: 700 12px "Microsoft YaHei UI", sans-serif;
-      cursor: pointer;
-      transition: transform 0.15s cubic-bezier(0.23, 1, 0.32, 1), border-color 0.15s ease;
-    }
-    .v38a-hbtn img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 50%; }
-    .v38a-hbtn.on {
-      border: 2px solid #ecc672;
-      transform: translateY(-1.5px) scale(1.06);
-      box-shadow: 0 0 0 3px rgba(236, 198, 114, 0.28);
-    }
-    .v38a-hbtn.sub { border: 2px solid #86f8ea; box-shadow: 0 0 0 2px rgba(134, 248, 234, 0.28); }
-    .v38a-hcrown {
-      position: absolute;
-      right: -3px;
-      top: -4px;
-      width: 15px;
-      height: 15px;
-      border-radius: 50%;
-      background: linear-gradient(135deg, #ffe79e, #d69c38);
-      color: #16181f;
-      font: 900 9px/15px sans-serif;
-      text-align: center;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.6);
-      pointer-events: none;
-    }
-
-    .v38a-wbar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 5px;
-      padding-top: 6px;
-      border-top: 1px solid rgba(255, 255, 255, 0.08);
-    }
-    .v38a-wbar small { font: 700 9.5px monospace; color: #e0bb6e; margin-right: 2px; white-space: nowrap; }
-    .v38a-wbtn {
-      padding: 3px 8px;
-      border-radius: 999px;
-      border: 1px solid rgba(255,255,255,0.14);
-      background: rgba(255,255,255,0.05);
-      color: #cfe1f6;
-      white-space: nowrap;
-      font: 600 10px "Microsoft YaHei UI", sans-serif;
-      cursor: pointer;
-    }
-    .v38a-wbtn.on { background: rgba(224, 186, 108, 0.25); border-color: #eac472; color: #fff4d0; }
-
-    .v38a-bhead { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
-    .v38a-bhead h4 { margin: 2px 0 0; font-size: 18px; font-weight: 800; color: #fff5d6; }
-    .v38a-rec {
-      padding: 3.5px 10px;
-      border-radius: 999px;
-      white-space: nowrap;
-      background: rgba(224, 186, 108, 0.16);
-      border: 1px solid rgba(224, 186, 108, 0.48);
-      font: 700 10.5px monospace;
-      color: #fbe4ae;
-    }
-    .v38a-mut-banner {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 6px 10px;
-      border-radius: 10px;
-      background: linear-gradient(120deg, rgba(58, 42, 16, 0.72), rgba(16, 36, 52, 0.72));
-      border: 1px solid rgba(236, 198, 114, 0.45);
-      font-size: 11px;
-      color: #ffeec2;
-    }
-    .v38a-mut-banner small { color: #9efaf0; font-size: 10px; white-space: nowrap; flex-shrink: 0; }
-    .v38a-feats { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
-    .v38a-feat {
-      padding: 6.5px 10px;
-      border-radius: 9px;
-      background: rgba(255, 255, 255, 0.045);
-      border-left: 2.5px solid #e2bc68;
-      font-size: 11.4px;
-      line-height: 1.44;
-      color: #dceaf9;
-    }
-    .v38a-feat b { color: #9af8ec; }
-
-    .v38a-bless-bar {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      flex-wrap: wrap;
-      padding: 6px 9px;
-      border-radius: 9px;
-      background: rgba(9, 16, 28, 0.74);
-      border: 1px solid rgba(224, 186, 108, 0.22);
-    }
-    .v38a-bless-bar small { font: 700 9.5px monospace; color: #e6c070; white-space: nowrap; margin-right: 2px; }
-    .v38a-bless {
-      padding: 3px 7.5px;
-      border-radius: 6px;
-      border: 1px solid rgba(152, 196, 236, 0.22);
-      background: rgba(255,255,255,0.04);
-      color: #c8dcf2;
-      font: 600 10px "Microsoft YaHei UI", sans-serif;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .v38a-bless.on { background: rgba(226, 186, 102, 0.24); border-color: #ecc672; color: #fff4ce; }
-
-    .v38a-opts-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     .v38a-opt {
       padding: 4.5px 11px;
       border-radius: 8px;
@@ -591,37 +248,6 @@
       transition: transform 0.15s ease, filter 0.15s ease;
     }
     .v38a-go:hover { transform: translateY(-1px) scale(1.02); filter: brightness(1.06); }
-
-    .v38a-pier {
-      position: relative;
-      z-index: 5;
-      display: grid;
-      grid-template-columns: repeat(7, minmax(0, 1fr));
-      gap: 7px;
-      padding: 7px 20px 10px;
-      border-top: 1px solid rgba(255, 255, 255, 0.08);
-      background: rgba(5, 9, 17, 0.72);
-    }
-    .v38a-pbtn {
-      padding: 5.5px 8px;
-      border-radius: 9px;
-      background: linear-gradient(135deg, rgba(255, 255, 255, 0.045), rgba(14, 24, 39, 0.78));
-      border: 1px solid rgba(255, 255, 255, 0.09);
-      border-bottom: 2px solid var(--pcol, #78ebd6);
-      color: #dceaf9;
-      text-align: left;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      min-width: 0;
-      transition: transform 0.15s cubic-bezier(0.23, 1, 0.32, 1), background-color 0.15s ease, border-color 0.15s ease;
-    }
-    .v38a-pbtn:hover { background: rgba(255, 255, 255, 0.12); transform: translateY(-2px); border-color: var(--pcol); }
-    .v38a-pbtn svg { width: 25px; height: 25px; flex-shrink: 0; }
-    .v38a-pbtn div { min-width: 0; flex: 1; }
-    .v38a-pbtn b { display: block; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .v38a-pbtn small { display: block; font-size: 9.4px; color: rgba(206, 224, 244, 0.72); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
     .v38a-arena {
       position: relative;
@@ -910,32 +536,10 @@
       font: 700 10.5px "Microsoft YaHei UI", monospace;
     }
     @media (max-width: 1020px) {
-      .v38a-head { padding: 8px 14px; gap: 6px; }
-      .v38a-head-l { gap: 7px; }
-      .v38a-brand span { display: none; }
-      .v38a-brand h3 { font-size: 15px; }
-      .v38a-back, .v38a-exit { height: 28px; padding: 0 10px; font-size: 11px; }
-      .v38a-rtab { padding: 0 7px; font-size: 10px; }
-      .v38a-chip.mut { max-width: 168px; overflow: hidden; text-overflow: ellipsis; }
-      .v38a-modes { padding: 6px 14px 5px; gap: 5px; }
-      .v38a-mcard { padding: 6px 7px; }
-      .v38a-mcard b { font-size: 12px; }
-      .v38a-lobby { padding: 2px 14px 6px; gap: 10px; }
-      .v38a-talent { top: 38px; bottom: auto; max-width: calc(100% - 20px); }
-      .v38a-pier { padding: 6px 14px 8px; gap: 5px; }
-      .v38a-pbtn { padding: 4.5px 6px; gap: 4px; }
-      .v38a-pbtn svg { width: 20px; height: 20px; }
       .v38a-hud { padding: 6px 14px; gap: 8px; }
       .v38a-meter { width: 150px; }
     }
     @media (max-height: 670px) {
-      .v38a-panel { padding: 9px 12px; gap: 5px; }
-      .v38a-stage-box { min-height: 140px; }
-      .v38a-bhead h4 { font-size: 16px; }
-      .v38a-mut-banner { padding: 4px 8px; font-size: 10.5px; }
-      .v38a-feats { gap: 4px; margin-top: 2px; }
-      .v38a-feat { padding: 4.5px 8px; font-size: 10.8px; line-height: 1.34; }
-      .v38a-bless-bar { padding: 4px 7px; }
       .v38a-go { height: 35px; padding: 0 18px; font-size: 12.5px; }
     }
   `;
@@ -952,7 +556,7 @@
 
   let curMode = 'survivor';
   let heroA = 0;
-  let heroB = 1;
+  let heroB = 1, editSeat = 0;
   let curSkin = 'character_accent';
   let stageHarborBg = true;
   let poseIdx = 0;
@@ -960,8 +564,8 @@
   let optIdx = 0;
   let juiceOn = true;
   let soundOn = true;
-  let mutatorOn = true;
-  let gridPos = [3, 5, 4];
+  let combat = null;
+  function endCombat(){ combat?.destroy(); combat = null; }
   let lobbyRaf = 0;
   let rafId = 0;
   let gs = null;
@@ -995,14 +599,11 @@
   }
 
   const savedData = loadArcadeSave();
-  const bests = Object.assign(
-    { survivor: 3680, rhythm: 4920, spire: 3150, defense: 3480, brawl: 2890, harbor: 3840, patrol: 3260 },
-    savedData.bests || {}
-  );
+  const bests = { ...savedData.bests };
 
   function saveArcadeData() {
     try {
-      localStorage.setItem(SAVE_KEY, JSON.stringify({ bests, curSkin, heroId: HEROES[heroA]?.id || 'shorekeeper' }));
+      localStorage.setItem(SAVE_KEY, JSON.stringify({ ...savedData,bests,curSkin,heroId:HEROES[heroA]?.id||'shorekeeper' }));
     } catch {}
   }
 
@@ -1012,21 +613,6 @@
 
   function getCrystals() {
     return getRetention()?.getState?.()?.crystals ?? 420;
-  }
-
-  function getTodayMutator() {
-    return (
-      getRetention()?.getTodayMutator?.() || {
-        id: 'crescent_gale',
-        name: '双倍月牙 · 疾风星潮',
-        short: '双倍月牙疾风潮',
-        desc: '全模式剑气波 +2 道、身法移速 +15%；通关即授出战角色「★ 演武王冠」且辉晶收益 ×2.0！',
-        mult: 2.0,
-        extraWaves: 2,
-        speedMul: 1.15,
-        ultChargeMul: 1.35,
-      }
-    );
   }
 
   function isBlessUnlocked(id) {
@@ -1541,72 +1127,7 @@
     overlay.setAttribute('aria-label', '黑海岸星海游乐场');
     overlay.hidden = true;
     overlay.innerHTML = `
-      <header class="v38a-head">
-        <div class="v38a-head-l">
-          <button type="button" class="v38a-exit" id="v38aBtnClose">‹ 返回终端</button>
-          <button type="button" class="v38a-back" id="v38aBtnBack" hidden>‹ 返回演武大厅</button>
-          <div class="v38a-brand">
-            <h3 id="v38aHeadTitle">黑海岸 · 星海游乐场</h3>
-            <span id="v38aHeadSub">ASTRAL ARCADE · v3.8 FLAGSHIP · 14 MODES</span>
-          </div>
-        </div>
-        <div class="v38a-rtabs" id="v38aRunTabs" hidden></div>
-        <div class="v38a-head-r">
-          <button type="button" class="v38a-chip mut on" id="v38aBtnMut" title="开启当日星渊突变词缀享 ×2.0 辉晶与 ★ 角色演武王冠"></button>
-          <span class="v38a-crys" title="任意小游戏结算均可获得星海辉晶，与主界面藏品馆实时互通">✦ 辉晶 <b id="v38aCrysCount">0</b></span>
-          <button type="button" class="v38a-chip" id="v38aBtnPierPause" hidden>暂停</button>
-          <span class="v38a-pier-status" id="v38aPierStatus" hidden>载入中</span>
-          <button type="button" class="v38a-chip on" id="v38aBtnAudio">♪ 律动音效：开</button>
-          <button type="button" class="v38a-chip on" id="v38aBtnJuice">✦ 震屏顿帧：开</button>
-        </div>
-      </header>
-
-      <nav class="v38a-modes" id="v38aModeDeck"></nav>
-
-      <div class="v38a-lobby" id="v38aLobbyPane">
-        <div class="v38a-panel">
-          <div class="v38a-stage-box">
-            <canvas id="v38aLobbyCv"></canvas>
-            <div class="v38a-stage-top">
-              <span class="v38a-shud" id="v38aHeroTag">守岸人 · 守护</span>
-              <button type="button" class="v38a-bg-btn" id="v38aBtnStageBg">舞台：沉钟月光广场 ↻</button>
-              <span class="v38a-shud" id="v38aPoseTag">演武舞台 · 待机</span>
-            </div>
-            <div class="v38a-talent" id="v38aTalentPill"></div>
-            <div class="v38a-poses" id="v38aPoseBar"></div>
-          </div>
-          <div class="v38a-heroes" id="v38aHeroBar" aria-label="出战角色选择"></div>
-          <div class="v38a-wbar" id="v38aWeaponStrip"><small>WEAPON · 佩刀</small></div>
-        </div>
-
-        <div class="v38a-panel">
-          <div>
-            <div class="v38a-bhead">
-              <div>
-                <small id="v38aBSub" style="font:700 10px monospace;color:#8ef8ec;letter-spacing:0.15em"></small>
-                <h4 id="v38aBTitle"></h4>
-              </div>
-              <span class="v38a-rec" id="v38aBRec"></span>
-            </div>
-            <div class="v38a-mut-banner" id="v38aMutBanner"></div>
-            <div class="v38a-feats" id="v38aBFeats"></div>
-          </div>
-
-          <div class="v38a-bless-bar" id="v38aBlessBar">
-            <small>ASTRAL BLESS · 星轨赐福</small>
-          </div>
-
-          <div class="v38a-opts-row" id="v38aBOpts"></div>
-
-          <div class="v38a-launch-bar">
-            <small id="v38aBCtrl" style="font-size:10.8px;color:#b4cce6"></small>
-            <button type="button" class="v38a-go" id="v38aBtnGo">立即开战 ↗</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="v38a-pier" id="v38aPierStrip" aria-label="海岸休闲工坊 7 款小游戏"></div>
-
+      ${Gallery.markup}
       <div class="v38a-arena" id="v38aArenaPane" hidden>
         <div class="v38a-hud">
           <div class="v38a-avatar-ring"><img id="v38aHudAvatar" alt="" /></div>
@@ -1683,7 +1204,6 @@
       headTitle: q('v38aHeadTitle'),
       headSub: q('v38aHeadSub'),
       runTabs: q('v38aRunTabs'),
-      btnMut: q('v38aBtnMut'),
       crysCount: q('v38aCrysCount'),
       btnPierPause: q('v38aBtnPierPause'),
       pierStatus: q('v38aPierStatus'),
@@ -1702,7 +1222,6 @@
       bSub: q('v38aBSub'),
       bTitle: q('v38aBTitle'),
       bRec: q('v38aBRec'),
-      mutBanner: q('v38aMutBanner'),
       bFeats: q('v38aBFeats'),
       blessBar: q('v38aBlessBar'),
       bOpts: q('v38aBOpts'),
@@ -1747,14 +1266,16 @@
       pierFrame: q('v38aPierFrame'),
     };
 
-    const POSE_DEFS = [['待机', 0], ['三连斩', 1], ['突进技', 2], ['16:9 终式分镜', 3], ['胜利', 5]];
+    const POSE_DEFS = [['待机', 0], ['三连斩', 1], ['突进技', 2], ['终式分镜', 3], ['胜利', 5]];
     POSE_DEFS.forEach(([lbl, mIdx], i) => {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'v38a-pose' + (i === 0 ? ' on' : '');
       b.textContent = lbl;
       b.onclick = () => {
+        closeSheet();
         poseIdx = mIdx;
+        syncPose(i);
         poseAt = performance.now();
         els.poseTag.textContent = `演武舞台 · ${lbl}`;
         [...els.poseBar.children].forEach((c, ci) => c.classList.toggle('on', ci === i));
@@ -1765,7 +1286,7 @@
     SKINS.forEach(([id, lbl]) => {
       const b = document.createElement('button');
       b.type = 'button';
-      b.dataset.skin = id;
+      b.dataset.skin = id;press(b,id===curSkin);
       b.className = 'v38a-wbtn' + (id === curSkin ? ' on' : '');
       b.textContent = lbl;
       b.onclick = () => {
@@ -1774,33 +1295,12 @@
         saveArcadeData();
         poseIdx = 1;
         poseAt = performance.now();
-        els.weaponStrip.querySelectorAll('.v38a-wbtn').forEach((el) => el.classList.toggle('on', el === b));
+        els.weaponStrip.querySelectorAll('.v38a-wbtn').forEach((el) => {el.classList.toggle('on',el===b);press(el,el===b)});
       };
       els.weaponStrip.appendChild(b);
     });
 
-    els.btnStageBg.onclick = () => {
-      stageHarborBg = !stageHarborBg;
-      els.btnStageBg.textContent = stageHarborBg ? '舞台：沉钟月光广场 ↻' : '舞台：晴岚星夜海岸 ↻';
-    };
-
-    els.btnMut.onclick = () => {
-      mutatorOn = !mutatorOn;
-      syncMutatorUi();
-    };
-
-    els.btnJuice.onclick = () => {
-      juiceOn = !juiceOn;
-      els.btnJuice.classList.toggle('on', juiceOn);
-      els.btnJuice.textContent = juiceOn ? '✦ 震屏顿帧：开' : '✦ 震屏顿帧：弱';
-    };
-
-    els.btnAudio.onclick = () => {
-      soundOn = !soundOn;
-      els.btnAudio.classList.toggle('on', soundOn);
-      els.btnAudio.textContent = soundOn ? '♪ 律动音效：开' : '♪ 律动音效：静';
-    };
-
+    bindGallery();
     els.btnClose.onclick = () => closeOverlay();
     els.btnBack.onclick = () => {
       if (activePierKey) requestPierExit();
@@ -1816,7 +1316,6 @@
       els.btnPierPause.textContent = activePierPaused ? '继续' : '暂停';
       if (!activePierPaused) els.pierFrame.contentWindow?.focus();
     };
-    els.btnGo.onclick = () => launchMode(curMode);
     els.btnSkipFilm.onclick = () => {
       if (gs?.film) gs.film.t = gs.film.dur;
     };
@@ -1825,53 +1324,249 @@
     bindArenaInputs();
   }
 
-  function syncMutatorUi() {
-    if (!els.btnMut) return;
-    const mut = getTodayMutator();
-    els.btnMut.classList.toggle('on', mutatorOn);
-    els.btnMut.textContent = mutatorOn
-      ? `⚡ 今日词缀：${mut.short} (×2.0 · ★王冠)`
-      : `⚡ 今日词缀：已关闭 (常驻1.0×)`;
-    if (els.mutBanner) {
-      els.mutBanner.innerHTML = `
-        <span><b>⚡ 今日星渊词缀 · ${mut.name}</b> — ${mut.desc}</span>
-        <small>${mutatorOn ? '已激活 ×2.0 辉晶' : '点击顶栏可开启'}</small>
-      `;
-    }
+  function syncCrystalCount() {
     if (els.crysCount) els.crysCount.textContent = String(getCrystals());
   }
 
-  function buildModes() {
-    if (!els.modeDeck) return;
-    els.modeDeck.textContent = '';
-    els.runTabs.textContent = '';
-    MODES.forEach((m) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.dataset.mode = m.id;
-      b.className = 'v38a-mcard' + (m.id === curMode ? ' active' : '');
-      b.innerHTML = `<span class="v38a-mtag ${m.cls}">${m.badge}</span><b>${m.name}</b><small>${m.sub}</small>`;
-      b.onclick = () => {
-        curMode = m.id;
-        optIdx = 0;
-        buildModes();
-        refreshBrief();
-      };
-      els.modeDeck.appendChild(b);
+  const Gallery=window.ArcadeGallery;
+  const $arc=id=>overlay.querySelector('#'+id);
+  let browsingPier=false, selectedPier=PIER[0][0], lastTab='crew', drawerFocus=null, prevFocus=null;
+  let stageKey='',lastFrame=0, runRevision=0, openRevision=0;
+  const reduced=()=>document.documentElement.dataset.motion==='off'||matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const titleOf=m=>m.name.replace(/\+$/,'');
+  const press=(b,on)=>b.setAttribute('aria-pressed',String(on));
 
-      const rt = document.createElement('button');
-      rt.type = 'button';
-      rt.dataset.mode = m.id;
-      rt.className = 'v38a-rtab' + (m.id === curMode ? ' on' : '');
-      rt.textContent = m.name;
-      rt.onclick = () => launchMode(m.id);
-      els.runTabs.appendChild(rt);
-    });
+  function syncSettings(){
+    const label=(b,tip,icon,on)=>{
+      b.title=tip;b.setAttribute('aria-label',tip);press(b,on);b.innerHTML=Gallery.icon(icon);
+    };
+    label(els.btnAudio,soundOn?'关闭游戏音效':'开启游戏音效',soundOn?'sound':'mute',soundOn);
+    label(els.btnJuice,juiceOn?'减弱震屏与顿帧':'恢复震屏与顿帧',juiceOn?'shake':'soft',juiceOn);
+    els.btnStageBg.innerHTML=Gallery.icon('stage')+'切换场景';
+    els.btnStageBg.title=stageHarborBg?'切换至海岸':'切换至港口';
   }
+  function syncPose(index=0){
+    [...els.poseBar.children].forEach((b,i)=>press(b,i===index));
+    const show=index===3;
+    overlay.classList.toggle('ar-film',show);$arc('arEndPose').hidden=!show;
+    if(show)$arc('arEndPose').focus({preventScroll:true});
+  }
+  function resetDemo(){
+    poseIdx=0;poseAt=performance.now();syncPose();
+  }
+  function closeSheet(restore=true){
+    const shade=$arc('arShade');
+    if(shade.hidden)return false;
+    shade.hidden=true;
+    overlay.querySelectorAll(':scope > [inert]').forEach(n=>n.inert=false);
+    if(restore&&drawerFocus?.isConnected)drawerFocus.focus({preventScroll:true});
+    drawerFocus=null;return true;
+  }
+  function showSheet(page){
+    const shade=$arc('arShade');
+    if(shade.hidden){
+      drawerFocus=document.activeElement;
+      [...overlay.children].forEach(n=>{if(n!==shade)n.inert=true});
+    }
+    const kit=page==='crew'||page==='loadout';
+    if(kit)lastTab=page;if(page==='loadout')buildBlessings();
+    $arc('arKitTabs').hidden=!kit;
+    $arc('arDrawerName').textContent=kit?'出战整备':page==='guide'?titleOf(MODES.find(m=>m.id===curMode))+' · 玩法说明':'动作预览';
+    $arc('arDrawer').dataset.page=page;
+    $arc('arKitBody').querySelectorAll('[data-body]').forEach(b=>b.hidden=b.dataset.body!==page);
+    $arc('arKitTabs').querySelectorAll('button').forEach(b=>press(b,b.dataset.kit===page));
+    $arc('arDone').hidden=page==='poses';
+    shade.hidden=false;$arc('arKitBody').scrollTop=0;
+    const target=page==='crew'?(curMode==='tactics'?$arc('arPair').children[editSeat]:els.heroBar.querySelector('.on')):page==='loadout'?els.weaponStrip.querySelector('.on'):page==='poses'?els.poseBar.firstElementChild:$arc('arDone');
+    (target||$arc('arDismiss')).focus({preventScroll:true});
+    if(page==='crew')target?.scrollIntoView({block:'nearest'});
+  }
+  function selectGame(key,focus=false){
+    const pier=PIER.some(p=>p[0]===key);browsingPier=pier;
+    if(pier)selectedPier=key;
+    else if(key!==curMode){curMode=key;optIdx=editSeat=0;if(key==='tactics')restorePair()}
+    resetDemo();
+    refreshBrief();
+    if(focus)(pier?els.pierStrip:els.modeDeck).querySelector('.active')?.focus({preventScroll:true});
+  }
+  function bindGallery(){
+    syncSettings();
+    $arc('arSections').onclick=e=>{
+      const b=e.target.closest('button');
+      if(b?.id==='tsArcadeHall'){window.ShoreHall.open('all');return}
+      if(b)selectGame(b.dataset.section==='action'?curMode:selectedPier)
+    };
+    $arc('arKitTabs').onclick=e=>{const btn=e.target.closest('button');if(btn)showSheet(btn.dataset.kit)};
+    $arc('arDismiss').onclick=$arc('arDone').onclick=()=>closeSheet();
+    $arc('arShade').onclick=e=>{if(e.target===$arc('arShade'))closeSheet()};
+    $arc('arRules').onclick=()=>showSheet('guide');
+    $arc('arSetup').onclick=()=>showSheet(lastTab);
+    $arc('arIdentity').onclick=()=>showSheet('crew');
+    $arc('arPair').querySelectorAll('[data-seat]').forEach((b,i)=>b.onclick=()=>{editSeat=i;refreshHeroCaption()});
+    $arc('arShowPose').onclick=()=>showSheet('poses');
+    $arc('arEndPose').onclick=resetDemo;
+    overlay.querySelectorAll('[data-crew]').forEach(b=>b.onclick=()=>chooseHero((heroA+Number(b.dataset.crew)+HEROES.length)%HEROES.length));
+    els.btnJuice.onclick=()=>{juiceOn=!juiceOn;syncSettings()};
+    els.btnAudio.onclick=()=>{soundOn=!soundOn;syncSettings()};
+    els.btnStageBg.onclick=()=>{stageHarborBg=!stageHarborBg;syncSettings()};
+    els.btnGo.onclick=()=>browsingPier?openPierGame(selectedPier):launchMode(curMode);
+    window.addEventListener('keydown',event=>{
+      if(overlay.hidden||event.metaKey||event.altKey||event.ctrlKey||els.lobbyPane.hidden)return;
+      if(event.key==='Escape')return;
+      if(!$arc('arShade').hidden){
+        if(event.key==='Tab'){
+          const list=[...$arc('arDrawer').querySelectorAll('button:not(:disabled)')].filter(b=>b.offsetWidth);
+          if((!event.shiftKey&&document.activeElement===list.at(-1))||(event.shiftKey&&document.activeElement===list[0])){
+            event.preventDefault();list[event.shiftKey?list.length-1:0].focus();
+          }
+        }
+        return;
+      }
+      if(overlay.classList.contains('ar-film'))return;
+      const sign=event.key==='ArrowLeft'?-1:event.key==='ArrowRight'?1:0;
+      if(!sign)return;
+      event.stopImmediatePropagation();event.preventDefault();
+      if(event.target.closest('#v38aBOpts')){
+        const opts=Array.from(els.bOpts.children),b=opts[(optIdx+opts.length+sign)%opts.length];
+        b?.click();b?.focus();return;
+      }
+      const ids=browsingPier?PIER.map(p=>p[0]):MODES.map(m=>m.id);
+      const key=ids[(ids.indexOf(browsingPier?selectedPier:curMode)+sign+ids.length)%ids.length];
+      selectGame(key,true);
+    },true);
+  }
+  function buildModes(){
+    if(els.modeDeck.childElementCount)return;
+    const tile=(key,title,i,pier=false)=>{
+      const b=document.createElement('button');b.type='button';b.className=pier?'v38a-pbtn':'v38a-mcard';
+      b.dataset[pier?'pier':'mode']=key;b.dataset.game=key;
+      b.innerHTML=Gallery.cover(key,i)+'<b>'+title+'</b><i></i>';
+      b.onclick=()=>selectGame(key);
+      (pier?els.pierStrip:els.modeDeck).append(b);
+    };
+    MODES.forEach((m,i)=>{
+      tile(m.id,titleOf(m),i);
+      const rt=document.createElement('button');
+      rt.type='button';rt.dataset.mode=m.id;rt.className='v38a-rtab';rt.textContent=titleOf(m);
+      rt.onclick=()=>{if(m.id!==curMode)launchMode(m.id)};
+      els.runTabs.append(rt);
+    });
+    PIER.forEach(([id,n],i)=>tile(id,n,i,true));
+  }
+  function restorePair(){
+    if(!Array.isArray(savedData.team)||savedData.team.length!==2)return;
+    const [a,b]=savedData.team.map(id=>HEROES.findIndex(h=>h.id===id));
+    if(a<0||b<0||a===b)return;
+    heroA=a;heroB=b;
+    ensureHeroLoaded(HEROES[a].id).then(refreshHeroCaption);
+    ensureHeroLoaded(HEROES[b].id);
+  }
+  function chooseHero(i){
+    if(i<0||!HEROES[i])return;
+    const second=curMode==='tactics'&&editSeat===1&&!$arc('arShade').hidden;
+    if(second){if(i===heroA)heroA=heroB;heroB=i}
+    else {if(i===heroB)heroB=heroA;heroA=i}
+    if(curMode==='tactics')savedData.team=[HEROES[heroA].id,HEROES[heroB].id];
+    saveArcadeData();
+    ensureHeroLoaded(HEROES[heroA]?.id).then(refreshHeroCaption);
+    if(curMode==='tactics')ensureHeroLoaded(HEROES[heroB]?.id).then(refreshHeroCaption);
+    resetDemo();buildHeroes();
+  }
+  function buildHeroes(){
+    if(!els.heroBar||!HEROES.length)return;
+    const dual=curMode==='tactics';
+    if(dual)ensureHeroLoaded(HEROES[heroB]?.id);
+    if(!els.heroBar.children.length){
+      HEROES.forEach((h,i)=>{
+        const b=document.createElement('button');b.type='button';
+        b.className='v38a-hbtn';b.dataset.hid=h.id;
+        b.setAttribute('aria-label',h.name);
+        const portrait=portraits.get(h.id);
+        if(portrait){const im=new Image();im.src=portrait;im.alt=h.name;b.append(im)}
+        else b.textContent=h.name[0];
+        b.onclick=()=>chooseHero(i);els.heroBar.append(b);
+      });
+    }
+    [...els.heroBar.children].forEach((b,i)=>{
+      const h=HEROES[i],crown=!!getRetention()?.hasCrown?.(h.id);
+      press(b,i===heroA||dual&&i===heroB);
+      b.title=h.name+' · '+h.role+(crown?' · 已获王冠':'');
+      b.classList.toggle('on',i===heroA);b.classList.toggle('sub',dual&&i===heroB);
+      if(crown&&!b.querySelector('.v38a-hcrown'))b.insertAdjacentHTML('beforeend','<span class="v38a-hcrown">★</span>');
+    });
+    $arc('arPickHint').textContent=dual?'先选队员位置，再点头像。选择已出战的队员可交换顺序。':'这里的出战选择不会改变桌面主宠。';
+    refreshHeroCaption();
+  }
+  function refreshHeroCaption(){
+    const h=HEROES[heroA];
+    if(!h||!els.heroTag)return;
+    const dual=curMode==='tactics',partner=HEROES[heroB];
+    const name=dual?h.name+'  +  '+partner.name:h.name;
+    const subtitle=dual?'出战队伍':h.role;
+    els.heroTag.innerHTML='<b>'+name+'</b><small>'+subtitle+'</small>';
+    els.talentPill.textContent=h.name+' · '+h.qName+'　'+h.talent;
+    const pair=$arc('arPair'),info=$arc('arCrewInfo');pair.hidden=!dual;
+    if(dual){
+      [...pair.children].forEach((b,i)=>{const m=i?partner:h;press(b,i===editSeat);b.textContent=(i?'02　':'01　')+m.name});
+      const m=editSeat?partner:h;info.textContent=m.qName+'  ·  '+TideOrder.skill(m).desc;
+    }else info.innerHTML='<strong>'+name+'</strong><span>'+h.qName+'  ·  '+h.talent+'</span>';
+    const im=$arc('arPortrait');
+    const update=src=>{if(h===HEROES[heroA]){im.hidden=!src;if(src&&im.getAttribute('src')!==src)im.src=src}};
+    if(portraits.has(h.id))update(portraits.get(h.id));else ensurePortrait(h.id).then(update);
+  }
+  function refreshBrief(){
+    if(!els.bSub||!HEROES.length)return;
+    buildModes();syncCrystalCount();
+    const pier=browsingPier,key=pier?selectedPier:curMode;
+    const m=MODES.find(x=>x.id===curMode)||MODES[0], p=PIER.find(x=>x[0]===selectedPier);
+    const idx=pier?PIER.indexOf(p):MODES.indexOf(m);
+    const [kind,summary,guide,keys,opts]=Gallery.info[key];
+    overlay.dataset.section=pier?'workshop':'action';
+    overlay.style.setProperty('--ar-tint',Gallery.sky[key][2]);
+    els.pierStrip.hidden=!pier;els.modeDeck.hidden=pier;
+    overlay.querySelectorAll('#arSections button').forEach(b=>press(b,b.dataset.section===overlay.dataset.section));
+    overlay.querySelectorAll('[data-game]').forEach(b=>{
+      const active=b.dataset.game===key;
+      press(b,active);b.classList.toggle('active',active);
+    });
+    els.runTabs.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.mode===curMode));
+    $arc('arRules').hidden=$arc('arSetup').hidden=$arc('arCast').hidden=$arc('arSceneTools').hidden=els.bOpts.hidden=els.lobbyCv.hidden=pier;
+    $arc('arStudioArt').hidden=!pier;
+    if(pier&&stageKey!==key)$arc('arStudioArt').innerHTML=Gallery.cover(key,idx,true);
+    if(stageKey!==key){
+      stageKey=key;
+      if(!reduced()){
+        overlay.querySelector('.ar-info').animate([{opacity:.1,transform:'translateX(10px)'},{opacity:1,transform:'none'}],{duration:210,easing:'ease-out'});
+        (pier?$arc('arStudioArt'):els.lobbyCv).animate([{opacity:.55},{opacity:1}],{duration:260,easing:'ease-out'});
+      }
+    }
+    els.bSub.innerHTML=Gallery.icon('gem')+'<span>0'+(idx+1)+'</span><i></i>'+kind;
+    els.bTitle.textContent=pier?p[1]:titleOf(m);
+    $arc('arSynopsis').textContent=summary;
+    let score=Number(bests[curMode]);
+    els.bRec.innerHTML=Gallery.icon(pier?'casual':'award')+'<span></span>';
+    els.bRec.lastElementChild.textContent=pier?pierSaveSubtitle(key,p[2]):Number.isFinite(score)?'个人最佳  '+score.toLocaleString('zh-CN')+' 分':'暂无个人纪录';
+    els.btnGo.innerHTML=(pier?'进入游戏':'开始挑战')+Gallery.icon('next');
+    if(pier)return;
+    if(optIdx>=m.opts.length)optIdx=0;
+    els.bFeats.textContent=guide;
+    els.bCtrl.innerHTML=keys.map(([key,value])=>'<div><kbd>'+key+'</kbd><span>'+value+'</span></div>').join('');
+    els.bOpts.replaceChildren();
+    m.opts.forEach((op,i)=>{
+      const b=document.createElement('button');b.type='button';b.title=op;
+      b.textContent=opts[i];press(b,i===optIdx);
+      if(curMode==='rhythm')b.insertAdjacentHTML('beforeend','<small>'+[112,128,144][i]+' BPM</small>');
+      b.onclick=()=>{optIdx=i;[...els.bOpts.children].forEach((c,j)=>press(c,i===j))};
+      els.bOpts.append(b);
+    });
+    buildBlessings();buildHeroes();
+  }
+
 
   function buildBlessings() {
     if (!els.blessBar) return;
     while (els.blessBar.children.length > 1) els.blessBar.lastChild.remove();
+    $arc('arTip').textContent='可用辉晶 '+getCrystals()+'　·　赐福解锁后可随时启用或停用。';
     BLESS_DEFS.forEach((bl) => {
       const unlocked = isBlessUnlocked(bl.id);
       const active = unlocked && !disabledBlessings.has(bl.id);
@@ -1879,9 +1574,20 @@
       b.type = 'button';
       b.dataset.bless = bl.id;
       b.className = 'v38a-bless' + (active ? ' on' : '');
-      b.textContent = unlocked ? bl.short : `🔒 ${bl.short} (${bl.cost}✦解锁)`;
+      const label=bl.short.replace(/^✦ /,'').split(' (')[0], detail=curMode==='tactics'?({b_magnet:'初始战技点 +1',b_aegis:'生命 +35，护盾 +20',b_surge:'初始能量 +25，充能 +25%'})[bl.id]:bl.short.slice(bl.short.indexOf('(')+1,-1);
+      b.innerHTML='<span><b>'+label+'</b><small>'+detail+'</small></span><em>'+(unlocked?(active?'已启用':'已停用'):Gallery.icon('lock')+bl.cost+' 辉晶')+'</em>';
+      b.setAttribute('aria-label',label+' '+(unlocked?(active?'已启用':'已停用'):bl.cost+' 辉晶解锁'));
+      if(unlocked)press(b,active);
       b.onclick = () => {
         if (!unlocked) {
+          if(getCrystals()<bl.cost){$arc('arTip').textContent='还差 '+(bl.cost-getCrystals())+' 辉晶';return}
+          if(!b.hasAttribute('data-confirm')){
+            buildBlessings();
+            const pending=els.blessBar.querySelector('[data-bless="'+bl.id+'"]');
+            pending.setAttribute('data-confirm','');pending.querySelector('em').textContent='确认解锁';
+            $arc('arTip').textContent='解锁「'+label+'」将消耗 '+bl.cost+' 辉晶，再点一次确认。';
+            pending.focus();return;
+          }
           const res = getRetention()?.selectOrUnlockBlessing?.(bl.id);
           if (res?.ok) {
             playTone(783.99, 0.14, 'triangle', 0.09, 220, true);
@@ -1893,109 +1599,11 @@
         } else {
           disabledBlessings.add(bl.id);
         }
-        syncMutatorUi();
+        syncCrystalCount();
         buildBlessings();
       };
       els.blessBar.appendChild(b);
     });
-  }
-
-  function buildPierStrip() {
-    if (!els.pierStrip) return;
-    els.pierStrip.textContent = '';
-    PIER.forEach(([key, nm, st, col, svgPath]) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.dataset.pier = key;
-      b.className = 'v38a-pbtn';
-      b.style.setProperty('--pcol', col);
-      const sub = pierSaveSubtitle(key, st);
-      b.innerHTML = `<svg viewBox="0 0 58 58" aria-hidden="true">${svgPath}</svg><div><b>${nm}</b><small>${sub}</small></div>`;
-      b.onclick = () => openPierGame(key, nm);
-      els.pierStrip.appendChild(b);
-    });
-  }
-
-  function buildHeroes() {
-    if (!els.heroBar || !HEROES.length) return;
-    els.heroBar.textContent = '';
-    const dual = curMode === 'defense';
-    const ret = getRetention();
-    HEROES.forEach((h, i) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.dataset.hid = h.id;
-      b.className = 'v38a-hbtn' + (i === heroA ? ' on' : dual && i === heroB ? ' sub' : '');
-      const crowned = Boolean(ret?.hasCrown?.(h.id));
-      b.title = `${h.name}${crowned ? ' ★已授演武王冠' : ''} (${h.role}) — ${h.talent}`;
-      const src = portraits.get(h.id);
-      if (src) {
-        const img = new Image();
-        img.src = src;
-        img.alt = h.name;
-        b.appendChild(img);
-      } else {
-        b.textContent = h.name[0];
-      }
-      if (crowned) {
-        const cr = document.createElement('span');
-        cr.className = 'v38a-hcrown';
-        cr.textContent = '★';
-        b.appendChild(cr);
-      }
-      b.onclick = () => {
-        if (dual && i !== heroA) {
-          heroB = heroA;
-          heroA = i;
-        } else {
-          heroA = i;
-          if (heroB === heroA) heroB = (heroA + 1) % HEROES.length;
-        }
-        saveArcadeData();
-        ensureHeroLoaded(HEROES[heroA]?.id).then(() => refreshHeroCaption());
-        if (dual) ensureHeroLoaded(HEROES[heroB]?.id);
-        poseAt = performance.now();
-        buildHeroes();
-      };
-      els.heroBar.appendChild(b);
-    });
-    refreshHeroCaption();
-  }
-
-  function refreshHeroCaption() {
-    const h = HEROES[heroA];
-    if (!h || !els.heroTag) return;
-    const crowned = getRetention()?.hasCrown?.(h.id) ? ' ★' : '';
-    els.heroTag.textContent = `${h.name}${crowned} · ${h.role}`;
-    els.talentPill.textContent = `✦ [${h.qName}] ${h.talent}`;
-  }
-
-  function refreshBrief() {
-    if (!els.bSub) return;
-    const m = MODES.find((x) => x.id === curMode) || MODES[0];
-    els.bSub.textContent = m.en;
-    els.bTitle.textContent = `${m.name} — ${m.sub}`;
-    els.bRec.textContent = `BEST · ${bests[m.id] || 2800} 分`;
-    els.bFeats.innerHTML = m.feats.map((f) => `<div class="v38a-feat">${f}</div>`).join('');
-    els.bCtrl.textContent = m.ctrl;
-
-    els.bOpts.textContent = '';
-    m.opts.forEach((op, i) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'v38a-opt' + (i === optIdx ? ' on' : '');
-      b.textContent = op;
-      b.onclick = () => {
-        optIdx = i;
-        [...els.bOpts.children].forEach((c, ci) => c.classList.toggle('on', ci === i));
-      };
-      els.bOpts.appendChild(b);
-    });
-    els.btnGo.textContent = `立即开战「${m.name}」 ↗`;
-    syncMutatorUi();
-    buildBlessings();
-    buildHeroes();
-    buildPierStrip();
   }
 
   function tickLobby(now) {
@@ -2003,7 +1611,9 @@
       lobbyRaf = 0;
       return;
     }
-    if (!document.hidden && HEROES.length) {
+    const frameGap=reduced()&&!poseIdx?150:32;
+    if (!document.hidden && !document.documentElement.hasAttribute('data-ts-view') && !browsingPier && HEROES.length && now-lastFrame>=frameGap) {
+      lastFrame=now;
       const cv = els.lobbyCv;
       const w = cv.clientWidth || 480;
       const h = cv.clientHeight || 200;
@@ -2015,59 +1625,58 @@
       const ctx = cv.getContext('2d');
       const acA = actors.get(HEROES[heroA]?.id);
       const elapsed = (now - poseAt) * 0.001;
-      const t = now * 0.001;
+      const t = reduced() ? 0 : now * 0.001;
 
       if (acA && poseIdx === 3) {
         acA.scene(ctx, 3, elapsed);
         if (elapsed > (acA.motions[3]?.duration || 4.5)) {
-          poseIdx = 0;
-          els.poseTag.textContent = '演武舞台 · 待机';
+          resetDemo();
+          els.poseTag.textContent = '待机';
           [...els.poseBar.children].forEach((c, ci) => c.classList.toggle('on', ci === 0));
         }
       } else {
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        if (curMode === 'patrol') paintPixelIsland(ctx, w, h, t, t * 18);
-        else if (stageHarborBg) paintHarborZone(ctx, w, h, curMode === 'harbor' ? 0 : 2, 0.96, t);
-        else paintCoastBg(ctx, w, h, true, 0.94, t);
-
+        const ground=h*.789, scale=Math.min(h,w*.57),dual=curMode==='tactics';
+        const cx=w*(dual?.51:.574);
+        ctx.fillStyle='#0c1727';ctx.fillRect(0,0,w,h);
+        if(!stageHarborBg)paintCoastBg(ctx,w,h,true,1,t);
+        else if(curMode==='patrol')paintPixelIsland(ctx,w,h,t,t*13);
+        else if(curMode==='spire'||curMode==='rhythm')paintCoastBg(ctx,w,h,curMode==='rhythm',1,t);
+        else paintHarborZone(ctx,w,h,curMode==='harbor'?0:curMode==='brawl'?1:2,1,t);
         ctx.save();
-        ctx.strokeStyle = 'rgba(236, 198, 114, 0.48)';
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.ellipse(w * 0.36, h * 0.83, w * 0.22, 13, 0, 0, Math.PI * 2);
-        ctx.stroke();
+        ctx.globalCompositeOperation='screen';ctx.globalAlpha=.16;ctx.fillStyle=Gallery.sky[curMode][1];ctx.fillRect(0,0,w,h);
+        ctx.globalAlpha=.9;
+        const halo=ctx.createRadialGradient(cx,ground-scale*.3,0,cx,ground-scale*.3,scale*.44);
+        halo.addColorStop(0,Gallery.sky[curMode][2]+'75');halo.addColorStop(1,'#498bff00');
+        ctx.fillStyle=halo;ctx.fillRect(0,0,w,h);
+        ctx.translate(cx,ground);ctx.scale(1,.15);ctx.rotate(t*.18);
+        for(let n=0;n<3;n++){
+          ctx.strokeStyle=n===1?'#ffeab599':'#c5f3ff96';ctx.lineWidth=n===1?4:1.5;
+          ctx.setLineDash(n===2?[1.4,6]:n?[scale*.3,16]:[]);
+          ctx.beginPath();ctx.arc(0,0,scale*(.153+n*.012),0,Math.PI*2);ctx.stroke();
+        }
         ctx.restore();
-
         if (acA) {
           if (poseIdx > 0 && elapsed > (acA.motions[poseIdx]?.duration || 1.4) + 0.25) {
-            poseIdx = 0;
-            els.poseTag.textContent = '演武舞台 · 待机';
+            resetDemo();
+            els.poseTag.textContent = '待机';
             [...els.poseBar.children].forEach((c, ci) => c.classList.toggle('on', ci === 0));
           }
-          drawGlow(ctx, w * 0.36, h * 0.68, 56, HEROES[heroA].col, 0.22);
-          acA.draw(ctx, poseIdx, elapsed, { x: w * 0.36, y: h * 0.85, height: h * 0.63, facing: 1, weaponSkin: curSkin });
-          if (curMode === 'defense' && crabReady) {
+          drawGlow(ctx,cx,ground-scale*.28,scale*.31,HEROES[heroA].col,.2);
+          acA.draw(ctx, poseIdx, reduced()&&!poseIdx?0:elapsed, { x: cx, y: ground, height: scale*(dual?.46:.552), facing: 1, weaponSkin: curSkin });
+          if (curMode === 'tactics') {
             actors.get(HEROES[heroB]?.id)?.draw(ctx, 0, t + 0.8, {
-              x: w * 0.52,
-              y: h * 0.86,
-              height: h * 0.56,
+              x:w*.665,y:ground-7,height:scale*.412,
               facing: 1,
               weaponSkin: curSkin,
             });
-            window.IslandActors?.enemy?.(ctx, t, {
-              x: w * 0.79,
-              y: h * 0.86,
-              height: h * 0.46,
-              raise: 0.5 + 0.5 * Math.sin(t * 2.4),
-            });
+            drawWarden(ctx,{kind:2,x:w*.873,y:ground,h:scale*.384,face:-1},t);
           } else {
             drawWarden(
               ctx,
               {
-                kind: curMode === 'rhythm' ? 1 : 2,
-                x: w * 0.75,
-                y: h * 0.85,
-                h: h * 0.54,
+                kind: curMode==='rhythm'||curMode==='spire'?1:curMode==='brawl'?0:2,
+                x: w*.823, y: ground, h: scale*.455,
                 face: -1,
                 wind: 0.5 + 0.5 * Math.sin(t * 2.5),
               },
@@ -2114,7 +1723,6 @@
       getRetention()?.recordArcadeResult?.({
         characterId: HEROES[heroA]?.id || 'shorekeeper',
         score: Math.round(900 + playedSec * 25),
-        mutator: mutatorOn,
         mode: `pier:${finishedKey}`,
         maxCombo: 0,
       });
@@ -2171,11 +1779,17 @@
 
   async function openPierGame(key, title) {
     mountDom();
+    const rev=++runRevision;
+    endCombat();
     await ensureAssetsLoaded();
+    if(rev!==runRevision||overlay.hidden)return;
+    closeSheet(false);resetDemo();
     cancelAnimationFrame(rafId);
     rafId = 0;
     gs = null;
     const entry = PIER.find((p) => p[0] === key);
+    if(!entry)return;
+    browsingPier=true;selectedPier=key;overlay.dataset.view='pier';$arc('arSections').hidden=true;
     const gameTitle = title || entry?.[1] || key;
     activePierKey = key;
     activePierReady = false;
@@ -2196,7 +1810,7 @@
     els.btnPierPause.textContent = '暂停';
     els.pierStatus.hidden = false;
     els.pierStatus.textContent = '载入中';
-    els.headTitle.textContent = `海岸休闲工坊 · ${gameTitle}`;
+    els.headTitle.textContent = gameTitle;
     els.headSub.textContent = 'PIER WORKSHOP · LOCAL SAVE SYNC';
     els.pierFrame.src = new URL(`../vendor/pier/${key}.html`, location.href).href;
   }
@@ -2248,7 +1862,7 @@
         });
       }
     }
-    gs.synMult = (1 + synLinks * 0.16) * (mutatorOn ? 1.15 : 1);
+    gs.synMult = 1 + synLinks * 0.16;
     els.bagRoundTxt.textContent = `第 ${gs.round}/5 轮 · 5×4 星盘锻造`;
     els.bagPowerTxt.textContent = `共鸣 ×${gs.synMult.toFixed(2)} · 铸币 ${gs.coins}`;
 
@@ -2432,6 +2046,13 @@
   }
 
   function stopArena() {
+    endCombat();
+    ++runRevision;
+    if(overlay){
+      closeSheet(false);resetDemo();
+      overlay.dataset.view='lobby';
+      $arc('arSections').hidden=false;
+    }
     cancelAnimationFrame(rafId);
     rafId = 0;
     gs = null;
@@ -2456,9 +2077,9 @@
     els.btnClose.hidden = false;
     els.btnBack.hidden = true;
     els.runTabs.hidden = true;
-    els.headTitle.textContent = '黑海岸 · 星海游乐场';
-    els.headSub.textContent = 'ASTRAL ARCADE · v3.8 FLAGSHIP · 14 MODES';
-    els.headSub.hidden = false;
+    els.headTitle.textContent = '星海游乐场';
+    els.headSub.hidden = true;
+    held.clear();
     refreshBrief();
     if (!overlay.hidden && !lobbyRaf) lobbyRaf = requestAnimationFrame(tickLobby);
   }
@@ -2467,7 +2088,7 @@
     if (!gs) return;
     gs.paused = true;
     const cleanScore = Math.max(0, Math.round(score));
-    if (cleanScore > (bests[modeId] || 0)) {
+    if (bests[modeId] == null || cleanScore > bests[modeId]) {
       bests[modeId] = cleanScore;
       saveArcadeData();
     }
@@ -2476,14 +2097,13 @@
     const retRes = getRetention()?.recordArcadeResult?.({
       characterId: hero.id,
       score: cleanScore,
-      mutator: mutatorOn,
       mode: modeId,
       maxCombo,
     });
     const reward = retRes
       ? (retRes.earnedCrystals || 0) + (retRes.contractBonus || 0) + (retRes.fullClearBonus || 0)
       : Math.max(25, Math.round(cleanScore / 45));
-    syncMutatorUi();
+    syncCrystalCount();
 
     const rank = els.rankBadge?.textContent || 'A · 锋鸣';
     const crownLine = retRes?.crownedNew
@@ -2492,11 +2112,12 @@
       ? `<div style="color:#ffe6a8;font-size:11.5px">★ 「${hero.name}」演武王冠记录已刷新</div>`
       : '';
     playTone(won ? 783.99 : 220, 0.3, 'triangle', 0.11, won ? 260 : -70, won);
-    els.dlgCard.innerHTML = `
+    if(modeId==='tactics'&&combat)combat.report(els.dlgCard,reward,retRes?.crownedNew);
+    else els.dlgCard.innerHTML = `
       <small style="font:700 11px monospace;color:#8ef8ec;letter-spacing:0.16em">${won ? 'ASTRAL VICTORY · 演武凯旋' : 'TIDAL SETTLEMENT · 演武结算'} · ${rank}</small>
       <h4>${title}</h4>
       ${crownLine}
-      <div style="font:800 27px monospace;color:#ffe6a3">${cleanScore} 分 <span style="font-size:13px;color:#96faf0">(+✦${reward} 辉晶${mutatorOn ? ' · 词缀×2.0' : ''})</span></div>
+      <div style="font:800 27px monospace;color:#ffe6a3">${cleanScore} 分 <span style="font-size:13px;color:#96faf0">(+✦${reward} 辉晶)</span></div>
       <p style="margin:0;font-size:12.2px;color:#cde0f5">${summary}</p>
       <div style="display:flex;justify-content:center;gap:10px;margin-top:6px">
         <button type="button" class="v38a-opt" id="v38aEndLobby">返回演武大厅</button>
@@ -2504,6 +2125,7 @@
       </div>`;
     els.dlgOverlay.hidden = false;
     els.dlgCard.querySelector('#v38aEndLobby').onclick = stopArena;
+    if(modeId==='tactics')els.dlgCard.querySelector('#v38aEndLobby').focus({preventScroll:true});
     els.dlgCard.querySelector('#v38aEndRetry').onclick = () => launchMode(modeId);
   }
 
@@ -2521,13 +2143,20 @@
 
   async function launchMode(modeId) {
     mountDom();
+    const rev=++runRevision;
     await ensureAssetsLoaded();
     await Promise.all([
       ensureHeroLoaded(HEROES[heroA]?.id),
       ensureHeroLoaded(HEROES[heroB]?.id),
     ]);
+    if(overlay.hidden||rev!==runRevision)return;
+    endCombat();
     cancelAnimationFrame(rafId);
+    closeSheet(false);resetDemo();
+    if(curMode!==modeId)optIdx=0;
     curMode = MODES.some((m) => m.id === modeId) ? modeId : 'survivor';
+    held.clear();browsingPier=false;overlay.dataset.view='arena';$arc('arSections').hidden=true;
+    els.runTabs.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.mode===curMode));
     activePierKey = null;
     buildModes();
     sparks.length = 0;
@@ -2555,10 +2184,10 @@
 
     const hInfo = HEROES[heroA];
     const m = MODES.find((x) => x.id === curMode);
-    const mut = getTodayMutator();
     els.headTitle.textContent = `${m.name} · ${hInfo.name}`;
     els.headSub.hidden = true;
     const avSrc = portraits.get(hInfo.id) || (await ensurePortrait(hInfo.id));
+    if(rev!==runRevision||overlay.hidden)return;
     if (avSrc) els.hudAvatar.src = avSrc;
 
     els.footControls.textContent = '';
@@ -2568,11 +2197,28 @@
 
     const blessBlade = hasBless('b_magnet') ? 1 : 0;
     const blessHp = hasBless('b_aegis') ? 35 : 0;
-    const blessShield = (hasBless('b_aegis') ? 1 : 0) + (mutatorOn && mut.bonusShield ? mut.bonusShield : 0);
+    const blessShield = hasBless('b_aegis') ? 1 : 0;
     const blessCharge = hasBless('b_surge') ? 25 : 0;
-    const mutSpd = mutatorOn ? mut.speedMul || 1.1 : 1;
-    const mutWaves = mutatorOn ? mut.extraWaves || 1 : 0;
-    const mutChargeMul = (mutatorOn ? mut.ultChargeMul || 1.35 : 1) * (hasBless('b_surge') ? 1.25 : 1);
+    const chargeMultiplier = hasBless('b_surge') ? 1.25 : 1;
+
+    if(curMode==='tactics'){
+      if(!HEROES[heroB]||[heroA,heroB].some(i=>!actors.has(HEROES[i].id))){
+        stopArena();$arc('arSynopsis').textContent='角色素材加载失败，请更换队员后重试。';return;
+      }
+      savedData.team=[HEROES[heroA].id,HEROES[heroB].id];saveArcadeData();
+      gs={mode:curMode,paused:false};
+      els.headTitle.textContent='潮序对决';
+      combat=window.TideCombat.create({parent:els.arenaPane,heroes:[HEROES[heroA],HEROES[heroB]],
+        actors,portraits,skin:curSkin,hard:optIdx===1,blessHp,blessShield,blessCharge,blessBlade,chargeMultiplier,
+        land:paintHarborZone,enemy:drawWarden,shake:()=>juiceOn,reduce:reduced,tone:playTone,
+        finish:({won,score,summary})=>{
+          if(rev!==runRevision||!gs||gs.paused)return;
+          els.rankBadge.textContent=won?(optIdx===1?'S · 精英':'A · 凯旋'):'B · 休整';
+          finishRun(won,won?'敌阵已破':'队伍失去战斗能力',score,summary,'tactics');
+        }
+      });
+      return;
+    }
 
     if (curMode === 'survivor') {
       els.m3Box.hidden = true;
@@ -2599,15 +2245,15 @@
         xpNeed: 4,
         lv: 1,
         ultCharge: Math.min(100, 65 + blessCharge),
-        ultChargeMul: mutChargeMul,
+        ultChargeMul: chargeMultiplier,
         film: null,
         swordRain: 0,
         blades: 3 + extraBlades,
         bladeR: hInfo.id === 'iuno' ? 90 : 76,
         mobiusEvo: false,
-        spd: 238 * (hInfo.cls === 'swift' ? 1.16 : 1) * mutSpd,
-        magnet: Math.round(155 * (hasBless('b_magnet') ? 1.45 : 1) * (mutatorOn && mut.id === 'gravity_vortex' ? 1.35 : 1)),
-        waveCount: 1 + mutWaves,
+        spd: 238 * (hInfo.cls === 'swift' ? 1.16 : 1),
+        magnet: Math.round(155 * (hasBless('b_magnet') ? 1.45 : 1)),
+        waveCount: 1,
         slashCount: 0,
         chainBolt: hInfo.cls === 'concert' ? 1 : 0,
         qCd: 0,
@@ -2625,14 +2271,13 @@
         foes: [],
         shards: [],
         relics: {
-          月牙剑气: 1 + mutWaves,
+          月牙剑气: 1,
           星轨飞剑: 1 + (extraBlades ? 1 : 0),
         },
         spawnCd: 0.15,
         boss1Out: false,
         boss2Out: false,
       };
-      if (mutatorOn) gs.relics[`⚡${mut.short}`] = 1;
       renderRelicTray();
       [
         ['<kbd>左键/J</kbd> 次元裂空斩', () => survivorJudgementCut(gs.aimX, gs.aimY)],
@@ -2724,7 +2369,7 @@
         hearts: maxH,
         maxHearts: maxH,
         fever: Math.min(100, 40 + blessCharge),
-        ultChargeMul: mutChargeMul,
+        ultChargeMul: chargeMultiplier,
         score: 0,
         combo: 0,
         maxCombo: 0,
@@ -2754,57 +2399,6 @@
         spireSwapSide();
       };
       els.footControls.append(b1, b2);
-    } else if (curMode === 'defense') {
-      els.m3Box.hidden = false;
-      els.m1K.textContent = '海岸堤防';
-      els.m2K.textContent = '双星宽银幕终式';
-      els.m3K.textContent = '第1波 · 骸骨巨蟹';
-      gs = {
-        mode: 'defense',
-        t: 0,
-        wave: 1,
-        endless: optIdx === 1,
-        hp: 200 + blessHp,
-        maxHp: 200 + blessHp,
-        energy: Math.min(100, 70 + blessCharge),
-        ultChargeMul: mutChargeMul,
-        score: 0,
-        combo: 0,
-        maxCombo: 0,
-        bossHp: 740,
-        bossMax: 740,
-        smashAt: 4.5,
-        dangerRow: 1,
-        vulnAt: 0,
-        hurtAt: -9,
-        strikeAt: -9,
-        cdA: 0,
-        cdB: 0,
-        lastWho: -1,
-        lastAt: -9,
-        poseA: 0,
-        tA: 0,
-        poseB: 0,
-        tB: 0,
-        crossT: 0,
-        film: null,
-        tileRects: [],
-      };
-      [
-        [`<kbd>Q</kbd> ${HEROES[heroA].name}`, 'v38aDefA', '', () => defenseSkill(0)],
-        [`<kbd>W</kbd> ${HEROES[heroB].name}`, 'v38aDefB', '', () => defenseSkill(1)],
-        ['<kbd>Tab/点地砖</kbd> 闪避红区', 'v38aDefSwap', '', defenseSwap],
-        [`<kbd>E</kbd> ${HEROES[heroA].name}终式`, 'v38aDefUltA', 'gold', () => defenseUlt(0)],
-        [`<kbd>R</kbd> ${HEROES[heroB].name}终式`, 'v38aDefUltB', 'gold', () => defenseUlt(1)],
-      ].forEach(([html, id, cls, fn]) => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.id = id;
-        b.className = 'v38a-abtn ' + cls;
-        b.innerHTML = html;
-        b.onclick = fn;
-        els.footControls.appendChild(b);
-      });
     } else if (curMode === 'brawl') {
       els.m3Box.hidden = false;
       els.m1K.textContent = `${hInfo.name} 生命`;
@@ -2872,8 +2466,8 @@
         hp: 185 + blessHp,
         maxHp: 185 + blessHp,
         energy: Math.min(100, 70 + blessCharge),
-        ultChargeMul: mutChargeMul,
-        spdMul: mutSpd,
+        ultChargeMul: chargeMultiplier,
+        spdMul: 1,
         pose: 0,
         poseT: 0,
         part: 1,
@@ -2918,8 +2512,8 @@
         face: 1,
         hp: 175 + blessHp,
         maxHp: 175 + blessHp,
-        atkMult: mutatorOn ? 1.2 : 1,
-        spdMul: mutSpd,
+        atkMult: 1,
+        spdMul: 1,
         volleyCd: 0.25,
         volleyAnim: 0,
         evadeCd: 0,
@@ -2974,18 +2568,16 @@
   function survivorJudgementCut(tx, ty) {
     if (!gs || gs.mode !== 'survivor' || gs.paused || gs.film || gs.jCd > 0) return;
     const h = HEROES[heroA];
-    const mut = getTodayMutator();
-    const radScale = mutatorOn && mut.id === 'gravity_vortex' ? 1.35 : 1;
     gs.jCd = 0.42;
     gs.face = tx >= gs.x ? 1 : -1;
     gs.slashPose = 1;
     gs.slashT = 0;
-    gs.jCuts.push({ x: tx, y: ty, t: 0, d: 0.34, r: 64 * radScale, col: h.col });
+    gs.jCuts.push({ x: tx, y: ty, t: 0, d: 0.34, r: 64, col: h.col });
     playTone(880, 0.11, 'triangle', 0.08, 280, true);
     let hits = 0;
     const burstMult = h.cls === 'burst' ? 1.25 : 1;
     gs.foes.forEach((f) => {
-      if (Math.hypot(f.x - tx, f.y - 28 - ty) < f.r + 72 * radScale) {
+      if (Math.hypot(f.x - tx, f.y - 28 - ty) < f.r + 72) {
         const dmg = Math.round((46 + gs.lv * 9) * burstMult);
         f.hp -= dmg;
         f.hurt = 1;
@@ -3215,121 +2807,6 @@
     playTone(aim === 'perfect' ? 880 : 587.33, 0.12, 'triangle', 0.09, 130, aim === 'perfect');
   }
 
-  // Mode 4: Defense+ Actions
-  const isAdj = (a, b) => Math.abs((a % 3) - (b % 3)) + Math.abs(Math.floor(a / 3) - Math.floor(b / 3)) === 1;
-  function defenseMoveToTile(targetCell) {
-    if (!gs || gs.mode !== 'defense' || gs.paused || gs.film || targetCell === gridPos[2]) return;
-    const heroIdx =
-      Math.floor(gridPos[0] / 3) === gs.dangerRow ? 0 : Math.floor(gridPos[1] / 3) === gs.dangerRow ? 1 : 0;
-    const other = gridPos.indexOf(targetCell);
-    if (other !== -1) gridPos[other] = gridPos[heroIdx];
-    gridPos[heroIdx] = targetCell;
-    gs.energy = Math.min(100, gs.energy + 15 * (gs.ultChargeMul || 1));
-    playTone(698.46, 0.1, 'sine', 0.08, 180, true);
-    addPopup('✦ 战术移位 · 奥义充能', (els.gameCv.clientWidth || 960) * 0.32, (els.gameCv.clientHeight || 480) * 0.54, '#96faf0', false);
-  }
-
-  function defenseSwap() {
-    if (!gs || gs.mode !== 'defense' || gs.paused || gs.film) return;
-    const safeRow = (gs.dangerRow + 1) % 3;
-    gridPos[0] = safeRow * 3 + (gridPos[0] % 3);
-    if (gridPos[0] === gridPos[2]) gridPos[0] = safeRow * 3 + ((gridPos[0] + 1) % 3);
-    gridPos[1] =
-      ((safeRow + 1) % 3 !== gs.dangerRow ? (safeRow + 1) % 3 : safeRow) * 3 + ((gridPos[0] + 1) % 3);
-    if (gridPos[1] === gridPos[2] || gridPos[1] === gridPos[0]) {
-      for (let c = 0; c < 9; c++) {
-        if (Math.floor(c / 3) !== gs.dangerRow && c !== gridPos[0] && c !== gridPos[2]) {
-          gridPos[1] = c;
-          break;
-        }
-      }
-    }
-    gs.energy = Math.min(100, gs.energy + 20 * (gs.ultChargeMul || 1));
-    playTone(783.99, 0.11, 'sine', 0.08, 220, true);
-    addPopup('⇄ 全员脱离红区 · 奥义+20%！', (els.gameCv.clientWidth || 960) * 0.34, (els.gameCv.clientHeight || 480) * 0.5, '#96faf0', true);
-  }
-
-  function defenseSkill(who) {
-    if (!gs || gs.mode !== 'defense' || gs.paused || gs.film) return;
-    if (who === 0 && gs.cdA > 0) return;
-    if (who === 1 && gs.cdB > 0) return;
-    const h = HEROES[who === 0 ? heroA : heroB];
-    const cdBase = h.cls === 'concert' ? 3.5 : 4.2;
-    if (who === 0) {
-      gs.cdA = cdBase;
-      gs.poseA = 2;
-      gs.tA = 0;
-    } else {
-      gs.cdB = cdBase;
-      gs.poseB = 2;
-      gs.tB = 0;
-    }
-
-    const W = els.gameCv.clientWidth || 960;
-    const H = els.gameCv.clientHeight || 480;
-    const bx = W * 0.77;
-    const by = H * 0.74;
-    const cell = gridPos[who];
-    let dmg = Math.round(110 * (isAdj(cell, gridPos[2]) ? 1.24 : 1));
-    if (h.cls === 'guard') gs.hp = Math.min(gs.maxHp, gs.hp + 16);
-
-    const rem = gs.smashAt - gs.t;
-    const parryWin = mutatorOn && getTodayMutator().id === 'blade_storm' ? 0.88 : 0.68;
-    if (rem > 0 && rem <= 1.85) {
-      const perf = rem <= parryWin;
-      gs.smashAt = gs.t + 5.5;
-      gs.dangerRow = (gs.dangerRow + 1) % 3;
-      gs.vulnAt = gs.t + (perf ? 3.6 : 2.4);
-      if (perf) {
-        if (who === 0) gs.cdA *= 0.65;
-        else gs.cdB *= 0.65;
-        dmg += 85;
-        gs.score += 280;
-        fireJuice(0.78, 68, bx, by - 60, '#96faf0', 30, 0.7);
-        addPopup('✦ 金芒极意弹反！冷却-35%', bx - 40, by - 115, '#96faf0', true);
-      } else {
-        gs.score += 130;
-        fireJuice(0.45, 40, bx, by - 60, '#ffe49e', 16, 0.4);
-        addPopup('截击打断 · 易伤+40%', bx - 30, by - 100, '#ffe49e', false);
-      }
-    }
-
-    if (gs.lastWho !== -1 && gs.lastWho !== who && gs.t - gs.lastAt <= 2.4) {
-      gs.crossT = 0.65;
-      dmg += 160;
-      gs.hp = Math.min(gs.maxHp, gs.hp + 20);
-      gs.energy = Math.min(100, gs.energy + 34 * (gs.ultChargeMul || 1));
-      gs.score += 320;
-      gs.lastWho = -1;
-      playTone(783.99, 0.22, 'triangle', 0.11, 260, true);
-      fireJuice(0.85, 72, bx, by - 60, '#ffe498', 34, -0.7);
-      addPopup('✦ 双星共鸣十字剑阵 +160！', W * 0.5, H * 0.28, '#ffe9a8', true);
-    } else {
-      gs.lastWho = who;
-      gs.lastAt = gs.t;
-      gs.energy = Math.min(100, gs.energy + 22 * (gs.ultChargeMul || 1));
-      playTone(523.25 + who * 130, 0.13, 'triangle', 0.08, 90);
-      fireJuice(0.32, 26, bx, by - 50, '#ffe39f', 12, 0.3);
-    }
-
-    if (gs.vulnAt > gs.t) dmg = Math.round(dmg * 1.4);
-    gs.bossHp = Math.max(0, gs.bossHp - dmg);
-    gs.hurtAt = gs.t;
-    gs.combo++;
-    gs.score += dmg;
-    setCombo(gs.combo);
-    addPopup(`-${dmg}`, bx + (Math.random() - 0.5) * 36, by - 66, '#ffe59e', dmg > 160);
-  }
-
-  function defenseUlt(who = 0) {
-    if (!gs || gs.mode !== 'defense' || gs.paused || gs.film || gs.energy < 100) return;
-    const ac = actors.get(HEROES[who === 0 ? heroA : heroB].id);
-    gs.energy = 0;
-    gs.film = { who, t: 0, dur: Math.min(3.1, ac?.motions?.[3]?.duration || 3.0), hitDone: false };
-    els.btnSkipFilm.hidden = false;
-    playTone(523.25, 0.3, 'triangle', 0.11, 523.25, true);
-  }
-
   // Mode 6 & 7: Harbor & Patrol Actions
   function spawnHarborWave(st, W) {
     st.foes.length = 0;
@@ -3491,9 +2968,6 @@
       } else if (gs.mode === 'spire') {
         if (e.button === 2) spireSwapSide();
         else spireShoot();
-      } else if (gs.mode === 'defense') {
-        const hitTile = gs.tileRects?.find((t) => Math.abs(mx - t.x) < 42 && Math.abs(my - (t.y + 12)) < 16);
-        if (hitTile) defenseMoveToTile(hitTile.c);
       } else if (gs.mode === 'patrol') {
         if (e.button === 2) patrolEvade();
         else gs.volleyCd = 0;
@@ -3515,10 +2989,17 @@
       if (e.key === 'Escape') {
         e.preventDefault();
         e.stopImmediatePropagation();
-        if (!e.repeat) back();
+        if (!e.repeat && !combat?.key('Escape',false)) back();
         return;
       }
       if (!gs || els.arenaPane.hidden) return;
+      if(combat){
+        if(!gs.paused&&!e.altKey&&!e.metaKey&&!e.ctrlKey&&combat.key(e.key,e.repeat)){
+          e.stopImmediatePropagation();
+          e.preventDefault();
+        }
+        return;
+      }
       const k = e.key.toLowerCase();
       held.add(k);
       if (e.repeat && gs.mode !== 'rhythm' && gs.mode !== 'harbor') return;
@@ -3542,14 +3023,6 @@
           e.preventDefault();
           spireShoot();
         } else if (k === 'a' || k === 'd' || k === 'arrowleft' || k === 'arrowright') spireSwapSide();
-      } else if (gs.mode === 'defense') {
-        if (k === 'q') defenseSkill(0);
-        else if (k === 'w') defenseSkill(1);
-        else if (k === 'tab') {
-          e.preventDefault();
-          defenseSwap();
-        } else if (k === 'e') defenseUlt(0);
-        else if (k === 'r') defenseUlt(1);
       } else if (gs.mode === 'brawl' && k === 'r' && gs.phase === 'prep') {
         els.btnBagRot.click();
       } else if (gs.mode === 'harbor') {
@@ -3601,11 +3074,6 @@
           });
           st.score += 450;
           addPopup(`✦ ${HEROES[heroA].name} · 星海剑雨清场！`, W * 0.5, H * 0.3, '#fff2c4', true);
-        } else if (st.mode === 'defense') {
-          st.bossHp = Math.max(0, st.bossHp - 430);
-          st.hurtAt = st.t;
-          st.score += 600;
-          addPopup('✦ 终式断潮 -430！', W * 0.54, H * 0.28, '#fff4ca', true);
         } else if (st.mode === 'harbor') {
           st.foes.forEach((f) => {
             f.hp -= f.boss ? 350 : 999;
@@ -3947,7 +3415,6 @@
         drawSculptedBlade(ctx, i * 2 + 1, bx, by, a + Math.PI, i % 2 === 0 ? '#ffe296' : st.mobiusEvo ? '#2b3346' : hCol, 1.32, true);
       }
 
-      const evoMult = st.mobiusEvo && mutatorOn && getTodayMutator().id === 'astral_overdrive' ? 1.35 : 1;
       const renderQueue = [{ isHero: true, y: st.y }];
       for (let i = st.foes.length - 1; i >= 0; i--) {
         const f = st.foes[i];
@@ -3979,7 +3446,7 @@
         if (f.hitCd <= 0) {
           for (const [bx, by] of blades) {
             if (Math.hypot(bx - f.x, by - (f.y - 26)) < f.r + 20) {
-              const dmg = Math.round(((st.mobiusEvo ? 42 : 27) + st.lv * 6) * evoMult);
+              const dmg = Math.round(((st.mobiusEvo ? 42 : 27) + st.lv * 6));
               f.hp -= dmg;
               f.hitCd = 0.19;
               f.hurt = 1;
@@ -4564,195 +4031,6 @@
         finishRun(st.endless && st.floor >= 12, st.floor >= 12 ? `双塔天梯抵达 ${st.floor}F！` : '登塔试炼结算', st.score, `最高攀登 ${st.floor}F`, 'spire');
         return;
       }
-    } else if (st.mode === 'defense') {
-      st.t += dt;
-      st.cdA = Math.max(0, st.cdA - dt);
-      st.cdB = Math.max(0, st.cdB - dt);
-      st.tA += dt;
-      st.tB += dt;
-      st.crossT = Math.max(0, st.crossT - dt);
-
-      if (st.wave % 2 === 0) paintHarborZone(ctx, W, H, 2, 0.94, st.t);
-      else paintCoastBg(ctx, W, H, false, 0.94, st.t);
-
-      const rem = st.smashAt - st.t;
-      const wind = rem > 0 && rem <= 2.1;
-      const goldParry = rem > 0 && rem <= 0.68;
-
-      const cellXY = (c) => {
-        const col = c % 3;
-        const row = Math.floor(c / 3);
-        return [W * (0.16 + col * 0.115 + row * 0.025), H * (0.68 + row * 0.09)];
-      };
-      st.tileRects = [];
-      ctx.save();
-      for (let c = 0; c < 9; c++) {
-        const [cx, cy] = cellXY(c);
-        st.tileRects.push({ c, x: cx, y: cy });
-        const isDanger = wind && Math.floor(c / 3) === st.dangerRow;
-        const isRelic = gridPos[2] === c;
-        const adj = isAdj(c, gridPos[2]);
-        ctx.strokeStyle = isDanger ? '#ff6a58' : isRelic ? '#ffe396' : adj ? 'rgba(138, 248, 236, 0.65)' : 'rgba(200, 222, 248, 0.24)';
-        ctx.fillStyle = isDanger
-          ? `rgba(220, 48, 52, ${0.22 + 0.18 * Math.sin(st.t * 14)})`
-          : isRelic
-          ? 'rgba(232, 190, 96, 0.22)'
-          : adj
-          ? 'rgba(138, 248, 236, 0.11)'
-          : 'rgba(8, 15, 28, 0.30)';
-        ctx.lineWidth = isDanger ? 2.6 : isRelic || adj ? 2 : 1;
-        ctx.beginPath();
-        ctx.moveTo(cx - 40, cy);
-        ctx.lineTo(cx + 40, cy);
-        ctx.lineTo(cx + 48, cy + 25);
-        ctx.lineTo(cx - 32, cy + 25);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-      }
-      const [rx, ry] = cellXY(gridPos[2]);
-      drawGlow(ctx, rx + 4, ry, 26, '#ffe59c', 0.35);
-      ctx.fillStyle = '#ffe59c';
-      ctx.beginPath();
-      ctx.moveTo(rx + 4, ry - 18 + Math.sin(st.t * 4) * 4);
-      ctx.lineTo(rx + 14, ry - 4);
-      ctx.lineTo(rx + 4, ry + 10);
-      ctx.lineTo(rx - 6, ry - 4);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
-
-      if (Math.floor((st.t - dt) * 1.5) !== Math.floor(st.t * 1.5)) {
-        st.bossHp = Math.max(0, st.bossHp - 24);
-        if (st.poseA === 0) {
-          st.poseA = 1;
-          st.tA = 0;
-        }
-      }
-      if (acA && st.poseA > 0 && st.tA > (acA.motions[st.poseA]?.duration || 1.0)) st.poseA = 0;
-      if (acB && st.poseB > 0 && st.tB > (acB.motions[st.poseB]?.duration || 1.0)) st.poseB = 0;
-
-      if (rem <= 0) {
-        const hitHeroes = [0, 1].filter((k) => Math.floor(gridPos[k] / 3) === st.dangerRow).length;
-        st.smashAt = st.t + Math.max(3.6, 5.1 - st.wave * 0.2);
-        st.dangerRow = (st.dangerRow + 1) % 3;
-        st.strikeAt = st.t;
-        if (hitHeroes === 0) {
-          st.score += 220;
-          st.energy = Math.min(100, st.energy + 25 * (st.ultChargeMul || 1));
-          playTone(880, 0.14, 'triangle', 0.09, 200, true);
-          addPopup('✦ 走位完美闪避！奥义+25%', W * 0.32, H * 0.5, '#96faf0', true);
-        } else {
-          const dmg = 20 * hitHeroes;
-          st.hp = Math.max(0, st.hp - dmg);
-          st.combo = 0;
-          setCombo(0);
-          playTone(164.81, 0.22, 'sawtooth', 0.1, -40);
-          fireJuice(0.7, 52, W * 0.34, H * 0.74, '#ff7262', 24);
-          addPopup(`红区受击 -${dmg}`, W * 0.34, H * 0.52, '#ff8678', true);
-        }
-      }
-
-      const [ax, ay] = cellXY(gridPos[0]);
-      const [bx, by] = cellXY(gridPos[1]);
-      const chainReady = st.lastWho !== -1 && st.t - st.lastAt <= 2.4;
-      ctx.strokeStyle = chainReady ? '#ffe69e' : 'rgba(138, 248, 236, 0.42)';
-      ctx.lineWidth = chainReady ? 3.5 : 1.6;
-      ctx.beginPath();
-      ctx.moveTo(ax + 4, ay - 34);
-      ctx.lineTo(bx + 4, by - 34);
-      ctx.stroke();
-
-      [[ax + 4, ay + 14, acA, st.poseA, st.tA], [bx + 4, by + 14, acB, st.poseB, st.tB]]
-        .sort((a, b) => a[1] - b[1])
-        .forEach(([hx, hy, ac, pz, pt]) => ac?.draw(ctx, pz, pt || st.t, { x: hx, y: hy, height: 122, facing: 1, weaponSkin: curSkin }));
-
-      const ex = W * 0.77;
-      const ey = H * 0.84;
-      const raise = wind ? Math.min(1, 1 - rem / 2.1) : 0;
-      const hurt = Math.max(0, 1 - (st.t - st.hurtAt) / 0.32);
-      const strike = Math.max(0, 1 - (st.t - st.strikeAt) / 0.36);
-
-      if (st.wave % 2 === 0) drawWarden(ctx, { kind: 2, x: ex, y: ey, h: 215, face: -1, wind: raise, swing: strike, hurt }, st.t);
-      else if (crabReady) window.IslandActors?.enemy?.(ctx, st.t, { x: ex, y: ey, height: Math.min(H * 0.62, 260), raise, hurt, strike });
-
-      if (wind) {
-        ctx.fillStyle = goldParry ? '#ffe99e' : '#ff8676';
-        ctx.font = 'bold 13.5px "Microsoft YaHei UI"';
-        ctx.textAlign = 'center';
-        ctx.strokeStyle = '#07101e';
-        ctx.lineWidth = 3.8;
-        const msg = goldParry ? '✦ 金芒极意弹反！按 Q/W 或点青砖闪避！' : `⚠ 红区横扫预警 ${rem.toFixed(1)}s (点青色地砖闪避)`;
-        ctx.strokeText(msg, W * 0.54, H * 0.16);
-        ctx.fillText(msg, W * 0.54, H * 0.16);
-      }
-      if (st.crossT > 0) {
-        drawGlow(ctx, ex - 10, ey - 90, 110, '#ffe89c', st.crossT * 0.6);
-        ctx.save();
-        ctx.globalAlpha = st.crossT * 1.5;
-        ctx.strokeStyle = '#ffe9a4';
-        ctx.lineWidth = 9;
-        ctx.beginPath();
-        ctx.moveTo(ex - 125, ey - 175);
-        ctx.lineTo(ex + 105, ey - 15);
-        ctx.stroke();
-        ctx.strokeStyle = '#92faf0';
-        ctx.lineWidth = 6;
-        ctx.beginPath();
-        ctx.moveTo(ex - 125, ey - 15);
-        ctx.lineTo(ex + 105, ey - 175);
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      const bA = overlay.querySelector('#v38aDefA');
-      const bB = overlay.querySelector('#v38aDefB');
-      const bUA = overlay.querySelector('#v38aDefUltA');
-      const bUB = overlay.querySelector('#v38aDefUltB');
-      if (bA) {
-        bA.disabled = st.cdA > 0;
-        bA.classList.toggle('pulse', goldParry && st.cdA <= 0);
-      }
-      if (bB) {
-        bB.disabled = st.cdB > 0;
-        bB.classList.toggle('pulse', goldParry && st.cdB <= 0);
-      }
-      [bUA, bUB].forEach((btn) => {
-        if (btn) {
-          btn.disabled = st.energy < 100;
-          btn.classList.toggle('pulse', st.energy >= 100);
-        }
-      });
-
-      if (st.bossHp <= 0) {
-        if (!st.endless && st.wave >= 3) {
-          ctx.restore();
-          finishRun(true, '骸骨巨蟹与沉钟巨像全部击溃！', st.score + st.hp * 6, `堤防剩余 ${st.hp}/${st.maxHp}`, 'defense');
-          return;
-        }
-        st.wave++;
-        st.bossMax = Math.round(st.bossMax * 1.3);
-        st.bossHp = st.bossMax;
-        st.smashAt = st.t + 4.2;
-        const nm = st.wave % 2 === 0 ? '沉钟守港巨像' : '深渊骸骨巨蟹';
-        els.m3K.textContent = `第${st.wave}波 · ${nm}`;
-        showWarning(`⚠ WARNING · 第 ${st.wave} 波 ${nm} 降临`);
-      }
-
-      els.m1V.textContent = `${st.hp} / ${st.maxHp}`;
-      els.m1F.style.width = `${(st.hp / st.maxHp) * 100}%`;
-      els.m2V.textContent = `${Math.floor(st.energy)}%`;
-      els.m2F.style.width = `${st.energy}%`;
-      els.m3V.textContent = `${st.bossHp} / ${st.bossMax}`;
-      els.m3F.style.width = `${(st.bossHp / st.bossMax) * 100}%`;
-      els.clockTxt.textContent = `WAVE ${st.wave}`;
-      els.scoreTxt.textContent = `${st.score} 分`;
-
-      if (st.hp <= 0) {
-        ctx.restore();
-        finishRun(st.endless && st.wave > 3, `坚守至第 ${st.wave} 波`, st.score, `抵达 WAVE ${st.wave}`, 'defense');
-        return;
-      }
     } else if (st.mode === 'brawl') {
       st.t += dt;
       st.poseT += dt;
@@ -5263,6 +4541,8 @@
 
   function back() {
     if (!isOpen()) return false;
+    if(closeSheet())return true;
+    if(overlay.classList.contains('ar-film')){resetDemo();return true}
     if (activePierKey) {
       requestPierExit();
       return true;
@@ -5277,7 +4557,11 @@
 
   async function openOverlay(initialMode = 'survivor', opts = {}) {
     mountDom();
-    overlay.hidden = false;
+    const session=++openRevision;
+    prevFocus=document.activeElement;
+    overlay.hidden=false;
+    overlay.dataset.view='loading';
+    buildModes();els.btnClose.focus({preventScroll:true});
     document.documentElement.classList.add('v38-arcade-open');
     window.dispatchEvent(new CustomEvent('isle-play', { detail: true }));
 
@@ -5300,13 +4584,15 @@
       }
     }
 
+    if(session!==openRevision || overlay.hidden)return;
+    browsingPier=false;
+    if(initialMode!==curMode)optIdx=0;
     if (initialMode && PIER.some((p) => p[0] === initialMode)) {
       await openPierGame(initialMode);
     } else {
       if (MODES.some((m) => m.id === initialMode)) curMode = initialMode;
+      if(curMode==='tactics'&&!opts.characterId)restorePair();
       stopArena();
-      buildModes();
-      refreshBrief();
       if (opts.autoLaunch) {
         await launchMode(curMode);
       }
@@ -5321,7 +4607,9 @@
     cancelAnimationFrame(lobbyRaf);
     lobbyRaf = 0;
     held.clear();
+    ++openRevision;
     overlay.hidden = true;
+    prevFocus?.focus?.({preventScroll:true});
     document.documentElement.classList.remove('v38-arcade-open');
     window.dispatchEvent(new CustomEvent('isle-play', { detail: false }));
     return true;
@@ -5335,7 +4623,7 @@
     btn.id = 'btnTopArcadePill';
     btn.className = 'v38-pill gold';
     btn.title = '打开星海游乐场（全 14 款演武与休闲工坊）';
-    btn.innerHTML = '⚔️ <b>游乐场</b>';
+    btn.innerHTML = Gallery.icon('casual')+'<b>游乐场</b>';
     btn.addEventListener('click', () => openOverlay('survivor'));
     const anchor = document.getElementById('btnQuickTone') || topR.firstChild;
     topR.insertBefore(btn, anchor);
@@ -5348,6 +4636,17 @@
   }
 
   window.ShoreArcadeV38 = {
+    exhibits(){
+      const card=(id,name,kind,i)=>({id,name,kind,genre:Gallery.info[id][0],text:Gallery.info[id][1],art:Gallery.cover(id,i,true),colors:Gallery.sky[id]});
+      return [...MODES.map((m,i)=>card(m.id,titleOf(m),'action',i)),...PIER.map(([id,name],i)=>card(id,name,'casual',i))];
+    },
+    async fromHall(id,play){
+      if(!MODES.some(m=>m.id===id)&&!PIER.some(p=>p[0]===id))return;
+      if(!isOpen())await openOverlay();
+      if(!isOpen()||els.lobbyPane.hidden)return;
+      selectGame(id,true);
+      if(play)els.btnGo.click();
+    },
     openOverlay,
     closeOverlay,
     isOpen,
@@ -5360,10 +4659,11 @@
       return {
         open: isOpen(),
         curMode,
-        mutatorOn,
         heroId: HEROES[heroA]?.id || '',
         heroCount: HEROES.length,
         runningMode: gs?.mode || activePierKey || '',
+        battle: combat?.state(),
+        partnerId:curMode==='tactics'?HEROES[heroB]?.id:undefined,
         bests: { ...bests },
       };
     },

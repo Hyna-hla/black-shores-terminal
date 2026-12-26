@@ -49,5 +49,13 @@ if (fs.existsSync(path.join(workbenchDist, 'index.html'))) {
 
 console.log(`[desktop] Staged @omni-bot-pet/avatar-core + community-core + Lily brand icons + ${stagedIds.length} packs into vendor/`);
 
-// Preserve the exact runtime assets shipped with the v3.8.0 Windows build.
-fs.cpSync(path.join(repoRoot, 'assets', 'runtime-v38', 'vendor'), vendorDir, { recursive: true });
+// The generated roster, portraits, avatar engine, and Vite workshop are authoritative.
+// Only copy desktop-specific resources from the integrated shell.
+const runtime = path.join(repoRoot, 'assets', 'runtime-v38', 'vendor');
+const generated = new Set(['avatars','roster.json','bot-avatar.js','workshop','letters.cjs','farm.cjs','voyage.cjs']);
+for (const item of fs.readdirSync(runtime)) {
+  if (!generated.has(item)) fs.cpSync(path.join(runtime,item),path.join(vendorDir,item),{recursive:true});
+}
+for (const name of ['LICENSE','NOTICE.md']) {
+  if (fs.existsSync(workshopVendorDir)) fs.copyFileSync(path.join(repoRoot,name),path.join(workshopVendorDir,name));
+}

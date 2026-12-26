@@ -8,7 +8,7 @@
     * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; outline: none !important; border: none !important; }
     html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: transparent !important; font-family: system-ui, -apple-system, sans-serif; }
     #wrap { position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
-    bot-avatar#pet { display: block; width: 150px; flex: none; transition: transform .31s cubic-bezier(.22,1.35,.44,1); transform-origin: 50% 60%; }
+    bot-avatar#pet { display: block; width: 150px; max-width: 72vh; flex: none; transition: transform .31s cubic-bezier(.22,1.35,.44,1); transform-origin: 50% 60%; }
     #bubble {
       position: absolute; top: 4px; left: 50%; transform: translateX(-50%); padding: 4px 10px; border-radius: 999px;
       background: rgba(16, 22, 36, 0.86); border: 1px solid rgba(135, 228, 255, 0.42) !important;
@@ -54,6 +54,7 @@
   </div>
 
   <script src="vendor/bot-avatar.js"></script>
+  <script src="mobile-avatar.js"></script>
   <script src="vendor/floating.js"></script>
   <script>
     (() => {
@@ -62,7 +63,8 @@
       const bubble = document.getElementById('bubble');
       pet.unbindTracking?.();
 
-      const loaded = new Set();
+      const avatar = createMobileAvatar(pet, window.AndroidOverlay);
+      let requestedId = '';
       let builtinOrder = [];
       let names = {};
       let currentId = '';
@@ -151,30 +153,27 @@
         const order = getOrder();
         if (!order.length) return;
         if (!order.includes(id)) id = order[0];
-        if (!loaded.has(id)) {
-          const raw = window.AndroidOverlay?.loadPack?.(id);
-          if (raw) {
-            window.BotAvatar.define(id, JSON.parse(raw));
-            loaded.add(id);
-          }
+        requestedId = id;
+        try {
+          if (!await avatar.select(id)) return false;
+        } catch {
+          requestedId = '';
+          say('暂时无法加载角色，请重试');
+          return false;
         }
-        loaded.delete(id);loaded.add(id);
-        while(loaded.size>3){
-          const old=loaded.values().next().value;
-          loaded.delete(old);window.BotAvatar.undefine(old);
-        }
+        requestedId = '';
         currentId = id;
         shore.identify(id,names[id]);
         pet.setBreathing(!edge,id);
-        pet.setAttribute('rig', id);
         pet.resize?.();
+        return true;
       }
 
       const rosterReady = loadRoster();
 
       window.__applyOverlayConfig = (charId, sizeDp, edge = 0) => {
         if (sizeDp) pet.style.width = `${sizeDp}px`;
-        if (charId && charId.startsWith('custom-')) loaded.delete(charId);
+        if (charId && charId.startsWith('custom-')) avatar.invalidate(charId);
         rosterReady.then(() => setChar(charId));
         window.__setEdgePeek(edge);
       };
@@ -187,11 +186,11 @@
         window.AndroidOverlay?.playCry?.('tap');
       };
 
-      window.__nextCharacter = () => {
+      window.__nextCharacter = async () => {
         const order = getOrder();
         if (!order.length) return;
-        const next = order[(order.indexOf(currentId) + 1) % order.length];
-        setChar(next);
+        const next = order[(order.indexOf(requestedId || currentId) + 1) % order.length];
+        if (!await setChar(next)) return;
         window.AndroidOverlay?.selectCharacter?.(next);
         say((names[next] || next) + ' 登场~');
       };

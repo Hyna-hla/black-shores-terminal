@@ -330,7 +330,7 @@ function createCommunityIpcController({
       return false;
     }
     let existing = {};
-    if (userDataDir && !(freshLogin && ['kurobbs', 'skland'].includes(adapterId))) {
+    if (userDataDir && !(freshLogin && (['kurobbs', 'skland'].includes(adapterId) || (adapterId === 'nte' && res.webVerified)))) {
       try {
         const cur = bridge.vault.get(adapterId, accountId);
         if (isPlainObject(cur)) existing = cur;
@@ -453,6 +453,9 @@ function createCommunityIpcController({
                 completed: false,
                 message: `未检测到${registry.get(adapterId).nameZh}登录信息，请在官网完成登录后再关闭窗口`,
               };
+          if (savedToVault && res.webVerified && !outcome.completed) {
+            outcome.message = '塔吉多网页会话已加密保存 · ' + outcome.message;
+          }
           if (savedToVault) {
             persistState();
             notifyPet();

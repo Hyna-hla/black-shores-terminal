@@ -91,7 +91,13 @@
             <button type="button" class="mini-btn" data-atlas="shelf">角色卡带</button>
             <button type="button" class="mini-btn" data-atlas="garden">岛上菜圃</button>
           </nav>
+          <div class="roster-search">
+            <input type="search" id="findPet" placeholder="搜索角色名 / 英文名" aria-label="搜索角色" autocomplete="off" enterkeyhint="search" />
+            <button type="button" id="findCurrent">当前</button>
+            <button type="button" id="rosterFloat">开启悬浮窗</button>
+          </div>
           <div class="game-filters" id="gameFilters"></div>
+          <div id="rosterEmpty" role="status" hidden>没有匹配的角色，试试其他名字或分类</div>
           <div class="chips-grid" id="charList"></div>
           <input type="file" id="packFileInput" accept=".json,application/json" hidden />
         </div>
@@ -234,6 +240,7 @@
   <input id="gachaFile" type="file" accept="application/json,.json" hidden />
 
   <script src="vendor/bot-avatar.js"></script>
+  <script src="mobile-avatar.js"></script>
   <script src="vendor/community-core.js"></script>
   <script src="vendor/motion.js"></script>
   <script src="vendor/pet-stage.js"></script>
@@ -277,9 +284,9 @@
       let thumbMap = {};
       let customChars = [];
       let activeFilter = 'all';
-      const loaded = new Set();
+      const avatar = createMobileAvatar(pet, window.AndroidPet);
       let currentGreeting="";
-      let roleTurn = 0, direction = 1, desiredId = '';
+      let direction = 1, desiredId = '';
       let activeId = localStorage.getItem('omni_mobile_char') || '';
       let floatSizeDp = Number(localStorage.getItem('omni_mobile_size') || 150);
       let speechTimer = 0;
@@ -831,7 +838,7 @@
 
       function allChars() {
         return [
-          ...rosterChars.map((c) => ({ id: c.id, name: c.nameZh || c.id, gameId: c.gameId, greet: c.greet || `${c.nameZh} 登场~`, custom: false })),
+          ...rosterChars.map((c) => ({ id: c.id, name: c.nameZh || c.id, nameEn: c.nameEn, recent: c.batch === 'batch3-wuwa-genshin', gameId: c.gameId, greet: c.greet || `${c.nameZh} 登场~`, custom: false })),
           ...customChars.map((c) => ({ id: c.id, name: c.name, gameId: 'custom', greet: `${c.name} 登场~`, custom: true })),
         ];
       }
@@ -958,7 +965,22 @@
           },
         });
       }
-      document.querySelector('.petName').onclick = () => openAtlas('shelf');
+      document.querySelector('.petName').onclick = () => openTools('roster');
+      document.getElementById('rosterFloat').onclick = () => btnFloat.click();
+      const findPet = document.getElementById('findPet');
+      const rosterPane = document.getElementById('pane-roster');
+      findPet.oninput = () => {
+        rosterPane.scrollTop = 0;
+        renderRoster();
+      };
+      findPet.onkeydown = e => { if (e.key === 'Enter') findPet.blur(); };
+      document.getElementById('findCurrent').onclick = () => {
+        findPet.value = '';
+        activeFilter = 'all';
+        renderRoster();
+        gameFilters.scrollLeft = 0;
+        charList.querySelector('.chip.active')?.scrollIntoView({ block: 'center' });
+      };
       for (const btn of document.querySelectorAll('[data-atlas]')) btn.onclick = () => openAtlas(btn.dataset.atlas);
       document.getElementById('toolbox').onclick = () => openTools('roster');
       document.getElementById('closeTools').onclick = () => window.dismissPanel();
@@ -1001,31 +1023,17 @@
       });
       stage.addEventListener('shore-touch',e=>book.touch(e.detail==='double'?'wink':e.detail));
       async function loadCharacter(id, dir = 1) {
-        const turn = ++roleTurn;
         refreshCustomChars();
         const list = allChars();
         if (!list.length) return;
         if (!list.some((c) => c.id === id)) id = list[0].id;
         desiredId = id;
-        if (!loaded.has(id)) {
-          let pack = null;
-          if (window.AndroidPet?.loadPack) {
-            const raw = window.AndroidPet.loadPack(id);
-            if (raw) pack = JSON.parse(raw);
-          } else {
-            pack = await fetch(`vendor/avatars/${id}.json`).then((r) => r.json());
-          }
-          if (turn !== roleTurn) return;
-          if (!pack) throw Error('找不到角色包');
-          if (pack) {
-            window.BotAvatar.define(id, pack);
-            loaded.add(id);
-          }
-        }
-        loaded.delete(id);loaded.add(id);
-        while(loaded.size>3){
-          const old=loaded.values().next().value;
-          loaded.delete(old);window.BotAvatar.undefine(old);
+        try {
+          if (!await avatar.select(id)) return false;
+        } catch {
+          desiredId = '';
+          showToast('暂时无法加载角色，请重试');
+          return false;
         }
         currentGreeting='';
         activeId = id;
@@ -1033,7 +1041,6 @@
         direction = dir;
         window.AndroidPet?.characterChanged?.(id);
         localStorage.setItem('omni_mobile_char', id);
-        pet.setAttribute('rig', id);
         document.documentElement.dataset.pet = id;
         window.refreshVoice?.();
         window.refreshTerminal?.();
@@ -1050,6 +1057,7 @@
         if (window.AndroidPet?.isFloatingRunning?.()) {
           window.AndroidPet.startFloatingPet(activeId, floatSizeDp, false);
         }
+        return true;
       }
 
       function confirmDeleteCustomPack(c) {
@@ -1073,7 +1081,7 @@
             showToast('删除自定义角色失败');
             return;
           }
-          loaded.delete(c.id);
+          avatar.invalidate(c.id);
           window.BotAvatar?.undefine?.(c.id);
           refreshCustomChars();
           if (activeFilter === 'custom' && customChars.length === 0) activeFilter = 'all';
@@ -1092,12 +1100,14 @@
 
       function renderRoster() {
         const list = allChars();
-        const counts = { all: list.length };
+        const counts = { all: list.length, recent: list.filter(c => c.recent).length };
         for (const c of list) counts[c.gameId] = (counts[c.gameId] || 0) + 1;
 
+        const filterScroll = gameFilters.scrollLeft;
         gameFilters.textContent = '';
         const pills = [
           { id: 'all', label: `全部 (${counts.all})` },
+          ...(counts.recent ? [{ id: 'recent', label: '新增 (' + counts.recent + ')' }] : []),
           ...rosterGames.map((g) => ({ id: g.id, label: `${g.nameZh} (${counts[g.id] || 0})` })),
         ];
         if (counts.custom) pills.push({ id: 'custom', label: `自定义 (${counts.custom})` });
@@ -1105,26 +1115,41 @@
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'game-pill' + (activeFilter === p.id ? ' active' : '');
+          btn.setAttribute('aria-pressed', String(activeFilter === p.id));
           btn.textContent = p.label;
           btn.onclick = () => {
             activeFilter = p.id;
+            rosterPane.scrollTop = 0;
             window.petHaptic?.('tick');
             renderRoster();
           };
           gameFilters.appendChild(btn);
         }
 
+        gameFilters.scrollLeft = filterScroll;
         charList.textContent = '';
-        const visible = activeFilter === 'all' ? list : list.filter((c) => c.gameId === activeFilter);
+        const query = findPet.value.trim().toLowerCase();
+        const visible = list.filter(c => {
+          const inGroup = activeFilter === 'recent' ? c.recent : activeFilter === 'all' || c.gameId === activeFilter;
+          return inGroup && [c.name, c.nameEn, c.id].some(name => name?.toLowerCase().includes(query));
+        });
+        document.getElementById('rosterEmpty').hidden = visible.length > 0;
         for (const c of visible) {
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'chip' + (c.id === activeId ? ' active' : '');
+          btn.dataset.character = c.id;
+          btn.setAttribute('aria-pressed', String(c.id === activeId));
           const thumb = document.createElement('span');
           thumb.className = 'portrait';
           if (!c.custom) {
             const src = thumbMap[c.id] || ('vendor/thumbs/' + c.id + '.webp');
-            thumb.style.backgroundImage = 'url(' + JSON.stringify(src) + ')';
+            const img = document.createElement('img');
+            img.loading = 'lazy';
+            img.decoding = 'async';
+            img.alt = '';
+            img.src = src;
+            thumb.appendChild(img);
           } else {
             thumb.textContent = '★';
             btn.title = '长按可删除自定义角色';
@@ -1164,10 +1189,12 @@
           btn.onclick = () => {
             if (holdFired) { holdFired = false; return; }
             window.petHaptic?.('tick');
+            findPet.blur();
             loadCharacter(c.id);
           };
           charList.appendChild(btn);
         }
+        if (query) return;
         const addBtn = document.createElement('button');
         addBtn.type = 'button';
         addBtn.className = 'chip import-chip';
@@ -1190,12 +1217,15 @@
           const raw = await f.text();
           if (window.AndroidPet?.saveCustomPack) {
             const id = window.AndroidPet.saveCustomPack(f.name, raw);
-            if (id) { loaded.delete(id); await loadCharacter(id); pet.play?.('cheer'); }
+            if (id) { avatar.invalidate(id); if (await loadCharacter(id)) pet.play?.('cheer'); }
           }
         } catch { toast('角色包格式无效'); }
       });
 
-      window.__onCustomPackImported = (id) => { loaded.delete(id); loadCharacter(id); pet.play?.('cheer'); toast('自定义角色导入成功'); };
+      window.__onCustomPackImported = async (id) => {
+        avatar.invalidate(id);
+        if (await loadCharacter(id)) { pet.play?.('cheer'); toast('自定义角色导入成功'); }
+      };
       window.__onPackImportError = () => toast('导入失败：请选择有效 .json 角色包');
 
       /* ---------- Tab 3: Gestures, Expressions, Actions, Audio & Tilt ---------- */
@@ -1746,10 +1776,16 @@
 
       syncAudioAndTiltUI();
       loadRosterManifest().then(() => {
+        refreshCustomChars();
+        renderRoster();
         renderDailyNotes();
         renderCommunityCards();
         const host = window.AndroidPet;
-        loadCharacter((host?.isFloatingRunning?.() && host.floatingCharacter?.()) || activeId || rosterChars[0]?.id);
+        const first = rosterChars[0]?.id;
+        const preferred = (host?.isFloatingRunning?.() && host.floatingCharacter?.()) || activeId || first;
+        loadCharacter(preferred).then(ok => {
+          if (!ok && preferred !== first && !desiredId && !document.documentElement.dataset.pet) loadCharacter(first);
+        });
         if (autoRunCb.checked && commStore.listAccounts().length > 0) {
           runAllAccounts().catch(() => {});
         } else {

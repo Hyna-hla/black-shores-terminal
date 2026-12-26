@@ -40,7 +40,10 @@ test('patrol keeps the main blade on the forward hand at contact for both facing
       }
       return {ids, failed};
     })()`);
-    assert.deepEqual(ids.sort(), CHARACTER_LIST.map(a => a.id).sort());
+    // Batch 3 uses spirit portraits in Patrol until it has full sprite sheets.
+    const spriteCast = CHARACTER_LIST.filter(c => c.batch !== 'batch3-wuwa-genshin');
+    assert.equal(spriteCast.length, 26);
+    assert.deepEqual(ids.sort(), spriteCast.map(a => a.id).sort());
     assert.deepEqual(failed, []);
   });
 });

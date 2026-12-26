@@ -221,6 +221,11 @@
     const on = !!host?.voiceOn?.();
     const floating = !!host?.isFloatingRunning?.();
     const name = window.wakeName?.() || '小灵';
+    const rosterFloat = document.getElementById('rosterFloat');
+    if (rosterFloat) {
+      rosterFloat.textContent = floating ? '关闭悬浮窗' : '开启悬浮窗';
+      rosterFloat.setAttribute('aria-pressed', String(floating));
+    }
     const floatButton = document.getElementById('floatQuick') || document.getElementById('btnFloat');
     if (floatButton) {
       floatButton.setAttribute('aria-pressed', String(floating));

@@ -4,6 +4,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { getCharacter, resolvePackPath } from '@omni-bot-pet/roster';
 import { withHeadlessPage } from '../lib/chrome-cdp.mjs';
 import { rearShapes, separateLocks } from './lock-mattes.mjs';
+import { fits, rigFit } from './fit-batch3.mjs';
+import { bindMochi } from './bind-batch3.mjs';
 import { repairCheeks } from './cheek-mattes.mjs';
 
 const PIPELINE_DIR = dirname(fileURLToPath(import.meta.url));
@@ -182,6 +184,8 @@ export async function compileCharacterPack({ charId, layersDir, outPath }) {
   if (matte && spec.id === 'lily') {
     discovered.sources.cheeks = fileToSourceUrl(join(PIPELINE_DIR, 'specs', 'lily-cheeks.png'));
   }
+  const profile=absLayersDir===join(PIPELINE_DIR,'work',spec.id)?fits[charId]:null;
+  if(profile&&charId==='furina')discovered.sources.noBangs=fileToSourceUrl(join(PIPELINE_DIR,'specs/furina_flow2k_nobangs.jpg'));
   const resolvedOutPath =
     outPath === null || outPath === false
       ? null
@@ -193,6 +197,7 @@ export async function compileCharacterPack({ charId, layersDir, outPath }) {
     eyeStyle: 'wuwa',
     throughHair: spec.rigOverrides?.eyes?.throughHair ?? 0,
     ahogeBehindHair: spec.rigOverrides?.ahoge?.behindHair,
+    hideEyes: spec.rigOverrides?.eyes?.hidden,
     frontExtraMode: spec.rigOverrides?.frontExtra?.mode,
     frontExtraOpacity: spec.rigOverrides?.frontExtra?.opacity,
   };
@@ -430,7 +435,8 @@ export async function compileCharacterPack({ charId, layersDir, outPath }) {
 
         // Zero-warp pipeline when pre-aligned transparent back + face + hair are present
         if (sources.back && sources.face && sources.hair) {
-          if (sources.eyes) opts.textureEdits = await (${separateLocks.toString()})(
+          ${profile?'await ('+bindMochi.toString()+')('+JSON.stringify(charId)+','+JSON.stringify(profile)+',sources);':''}
+          if (${!profile} && sources.eyes) opts.textureEdits = await (${separateLocks.toString()})(
             ${JSON.stringify(charId)}, ${JSON.stringify(matte)}, sources, ${repairCheeks.toString()}
           );
           let eyeSrc = sources.eyes || null;
@@ -541,7 +547,7 @@ export async function compileCharacterPack({ charId, layersDir, outPath }) {
             const s = role === 'eyes' ? eyeSrc : sources[role];
             if (s) items.push({ id: role, name: role, role, src: s });
           }
-          const pack = await window.AvatarMaker.buildFromSvgLayers(items, { ...opts, redrawEyes: false });
+          const pack = await window.AvatarMaker.buildFromSvgLayers(items, { ...opts, faceGuide: sources.faceGuide, redrawEyes: false });
           window.AvatarMaker.applyPreset(pack.rig, opts.preset, {
             eyeStyle: opts.eyeStyle,
             frontExtraMode: opts.frontExtraMode,
@@ -589,6 +595,13 @@ export async function compileCharacterPack({ charId, layersDir, outPath }) {
   compiledPack.version = 2;
   compiledPack.name = spec.nameZh;
   compiledPack.rig = deepMerge(compiledPack.rig, spec.rigOverrides || {});
+  if(profile){
+    if (!compiledPack.layers.eyes || !compiledPack.rig.eyes?.at) throw Error(charId + ': missing binocular layer');
+    compiledPack.rig=deepMerge(compiledPack.rig,rigFit(charId));
+    compiledPack.meta={...compiledPack.meta,fitVersion:1,templeCoverage:1};
+    if(!compiledPack.layers.backExtra){delete compiledPack.rig.backExtraDepth;delete compiledPack.rig.backExtra;}
+    if(!compiledPack.layers.frontExtra){delete compiledPack.rig.frontExtraDepth;delete compiledPack.rig.frontExtra;}
+  }
   if (matte && discovered.sources?.eyes && compiledPack.rig.backShell) {
     compiledPack.rig.backShell.radius = 0.87;
   }

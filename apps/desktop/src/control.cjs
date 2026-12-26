@@ -5,6 +5,8 @@
 
 const BOOLEAN_SETTINGS = [
   'followCursor',
+  'cursorCat',
+  'inputCounter',
   'ambientIdle',
   'edgeSnap',
   'showHudPill',
@@ -44,6 +46,14 @@ function sanitizeSettingsPatch(patch, characters, currentLlmConfig) {
       case 'size':
         if (typeof value !== 'number' || !Number.isFinite(value)) return { ok: false, error: '尺寸必须是数字' };
         clean.size = Math.max(130, Math.min(420, Math.round(value)));
+        break;
+      case 'catCoat':
+        if (!['black', 'orange', 'maodie'].includes(value)) return { ok: false, error: '不支持的猫咪花色' };
+        clean.catCoat = value;
+        break;
+      case 'catSize':
+        if (![56, 78, 100].includes(value)) return { ok: false, error: '不支持的猫咪尺寸' };
+        clean.catSize = value;
         break;
       case 'maxFps':
         if (![0, 30, 60, 120].includes(value)) return { ok: false, error: '不支持的帧率' };
