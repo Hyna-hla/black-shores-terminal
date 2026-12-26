@@ -110,7 +110,7 @@ async function request({exe,home,cwd,action,signal,openBrowser,progress,spawnChi
   }
   signal?.addEventListener('abort',cancel,{once:true});
   try {
-    await invoke('initialize',{clientInfo:{name:'black_shores_terminal',title:'Black Shores Terminal',version:'3.9.1'}});
+    await invoke('initialize',{clientInfo:{name:'black_shores_terminal',title:'Black Shores Terminal',version:'3.9.2'}});
     send({method:'initialized',params:{}});
     const read = async()=>summarize(await invoke('account/read',{refreshToken:false}));
     let info=await read();

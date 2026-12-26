@@ -7,7 +7,7 @@ const rootDir = fileURLToPath(new URL('../apps/android/assets/', import.meta.url
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 test('Mobile commits only the last drawn selection to storage and the floating companion', async () => {
-  await withHeadlessPage(async ({ navigate, send, evaluate, logs }) => {
+  await withHeadlessPage(async ({ navigate, send, evaluate, logs, setViewport }) => {
     await send('Page.addScriptToEvaluateOnNewDocument', {source: `
       const read = window.fetch;
       window.fetch = (url, ...args) => {
@@ -60,6 +60,21 @@ test('Mobile commits only the last drawn selection to storage and the floating c
     assert.deepEqual(state, {
       saved: 'furina', drawn: 'furina', active: 'furina', changes: [['furina', 150, false]],
     });
+    for (const [w, h] of [[360, 740], [740, 360], [320, 600]]) {
+      await setViewport(w, h, 1);
+      await wait(160);
+      const visible = await evaluate(`(() => {
+        document.querySelector('#findCurrent').click();
+        const chip = document.querySelector('#charList .chip.active').getBoundingClientRect();
+        const pane = document.querySelector('#pane-roster').getBoundingClientRect();
+        return {
+          top: document.querySelector('main').scrollTop,
+          inList: chip.top >= pane.top && chip.bottom <= pane.bottom + 1,
+          preview: document.querySelector('#hero').getBoundingClientRect().top >= 0,
+        };
+      })()`);
+      assert.deepEqual(visible, { top: 0, inList: true, preview: true }, w + 'x' + h);
+    }
     assert.deepEqual(logs, []);
   }, { rootDir, width: 360, height: 740, deviceScaleFactor: 2 });
 });

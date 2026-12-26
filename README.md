@@ -4,7 +4,7 @@
 
 <h1 align="center">黑海岸终端 · Black Shores Terminal</h1>
 
-[下载已发布版本](https://github.com/Hyna-hla/black-shores-terminal/releases/latest) · [3.9.1 使用说明](V3.9.1.md) · [玩法与验证](V3.1.md) · [构建与签名](V3.md)
+[下载已发布版本](https://github.com/Hyna-hla/black-shores-terminal/releases/latest) · [3.9.2 使用说明](V3.9.2.md) · [玩法与验证](V3.1.md) · [构建与签名](V3.md)
 
 <p align="center">
   跨游戏 2.5D 灵动桌宠、多社区签到与实时体力便笺整合平台（Windows + Android + Web 工坊）
@@ -26,7 +26,7 @@
 
 ---
 
-## v3.9.1 桌宠与移动端
+## v3.9.2 桌宠与移动端
 
 Windows 与 Android 都收录了 43 位桌宠。新增的 17 位修正了转头时额角的遮挡，配有各自的互动短句。安卓点主界面的角色名可以搜索、筛选和定位当前角色，首页底栏和角色库都能开启悬浮窗。Windows 的「桌面互动」里可以启用指针猫咪、耄耋皮肤和按键计数器。
 

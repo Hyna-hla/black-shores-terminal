@@ -979,7 +979,14 @@
         activeFilter = 'all';
         renderRoster();
         gameFilters.scrollLeft = 0;
-        charList.querySelector('.chip.active')?.scrollIntoView({ block: 'center' });
+        // scrollIntoView can also move the hidden-overflow main column and crop the preview.
+        const selected = charList.querySelector('.chip.active');
+        if (!selected) return;
+        const item = selected.getBoundingClientRect();
+        const pane = rosterPane.getBoundingClientRect();
+        const sticky = rosterPane.querySelector('.roster-search');
+        const inset = getComputedStyle(sticky).position === 'sticky' ? sticky.offsetHeight : 0;
+        rosterPane.scrollTop += item.top - pane.top + (item.height - pane.height - inset) / 2;
       };
       for (const btn of document.querySelectorAll('[data-atlas]')) btn.onclick = () => openAtlas(btn.dataset.atlas);
       document.getElementById('toolbox').onclick = () => openTools('roster');
@@ -987,8 +994,10 @@
       document.getElementById('quickVoice').onclick = () => {
         openTools('appearance');
         requestAnimationFrame(() => {
-          document.getElementById('voiceControls')?.scrollIntoView({
-            block: 'start',
+          const pane = document.getElementById('pane-appearance');
+          const controls = document.getElementById('voiceControls');
+          pane.scrollTo({
+            top: pane.scrollTop + controls.getBoundingClientRect().top - pane.getBoundingClientRect().top,
             behavior: motionOff.matches ? 'auto' : 'smooth',
           });
         });
