@@ -9,6 +9,7 @@
   layout(location=2) in vec2 tex;
   layout(location=3) in vec4 mask;
   uniform vec4 root, angles, flow, foot;
+  uniform vec4 braids;
   uniform vec4 legL,legR;
   uniform vec4 wrists;
   uniform float blush;
@@ -53,7 +54,11 @@
     h.y+=face*eye*clamp(bow*bow-1.,-1.,.78)*1.53;
     h.y-=face*.84*smoothstep(1.,5.,abs(q.x))*(1.-smoothstep(6.,11.,abs(q.x)))*(1.-smoothstep(2.,6.,abs(q.y-88.)));
     float endHair=smoothstep(78.,169.,q.y)*mask.w;
-    float swing=s<0.?flow.x:flow.y;
+    // The three links have different lag. Interpolate along each braid so
+    // the ends continue their old path while the roots change direction.
+    vec2 strand=s<0.?braids.xy:braids.zw;
+    float swing=mix(strand.x,strand.y,smoothstep(77.,134.,q.y));
+    swing=mix(swing,s<0.?flow.x:flow.y,smoothstep(123.,177.,q.y));
     float yaw=angles.y*(1.-.62*endHair);
     float tilt=angles.x*(1.-.78*endHair);
     vec2 neck=vec2(0,95);
@@ -65,6 +70,7 @@
     h.y+=endHair*(abs(swing)*.18+sin(flow.z*3.+q.x*.06)*1.7);
     h.z+=endHair*(sin(flow.z*2.7+q.x*.04)*2.8+2.*s*swing*.16);
     vec3 hn=n;hn.xz=rot(-yaw)*hn.xz;hn.yz=rot(angles.z)*hn.yz;hn.xy=rot(tilt)*hn.xy;
+    hn.xy=rot(-.013*swing*endHair)*hn.xy;
     vec3 b=q;
     float bodyRoll=angles.w;
     float row=clamp((q.y-108.)/66.,0.,1.);
@@ -191,7 +197,7 @@
       return p;
     }
     const mesh=program(vs,fs),outline=program(quad,rim);
-    const loc=Object.fromEntries(['root','angles','flow','foot','legL','legR','wrists','blush','fabric'].map(k=>[k,gl.getUniformLocation(mesh,k)]));
+    const loc=Object.fromEntries(['root','angles','flow','braids','foot','legL','legR','wrists','blush','fabric'].map(k=>[k,gl.getUniformLocation(mesh,k)]));
     const raw=atob(window.YayaGLB);
     const bytes=new Uint8Array(raw.length);
     for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
@@ -243,6 +249,7 @@
       const walking=p.steps.stride*(1-p.dancing);
       gl.uniform4f(loc.angles,mix(p.tilt,p.dance[0],p.dancing)*rad,p.turn*(.57+.22*walking),p.nod*.012+p.bend*.038,roll);
       gl.uniform4f(loc.flow,p.hair[0][2].x,p.hair[1][2].x,p.t,p.toss);
+      gl.uniform4f(loc.braids,p.hair[0][0].x,p.hair[0][1].x,p.hair[1][0].x,p.hair[1][1].x);
       const height=207-Math.max(p.dance[9],p.dance[11]);
       function foot(side){
         const step=side>0?p.legR:p.legL,i=side<0?8:10;
@@ -250,7 +257,8 @@
         const x=mix(side*(12+5*p.jump+7*p.rest)+step.x,p.dance[i],p.dancing);
         const y=mix(207-step.lift-(side>0?8:2)*p.jump,p.dance[i+1]+height,p.dancing);
         const w=(1-p.dancing)*(1-s);
-        gl.uniform4f(side>0?loc.legR:loc.legL,w*step.z,w*step.kneeX,w*step.kneeZ,w*step.roll);
+        gl.uniform4f(side>0?loc.legR:loc.legL,w*step.z-1.3*step.danceKnee,w*step.kneeX+side*.44*step.danceKnee,
+          w*step.kneeZ+step.danceKnee,w*step.roll+step.danceHeel);
         return [mix(x,side*12+reach,s),mix(y,201-3*side*(p.fish?.dir||0),s)];
       }
       gl.uniform4f(loc.foot,...foot(-1),...foot(1));

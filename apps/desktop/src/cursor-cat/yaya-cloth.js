@@ -77,7 +77,7 @@
           // A passing knee pushes its own half of the hem. The opposite
           // edge remains free to trail and settle under the panel constraints.
           const leg=u<0?p.legL:p.legR;
-          const contact=(leg.kneeZ+.21*leg.lift)*v*v*v*(4*edge*(1-edge));
+          const contact=(leg.kneeZ+.21*leg.lift+leg.danceKnee)*v*v*v*(4*edge*(1-edge));
           const z=rest[k+2]+seat*v*v*(9-5*edge)+gather*slack*1.8+2.1*edge*v*v*Math.sin(7*u+p.body*.15)+contact*.63;
           const x=rest[k]*cy+(z-7)*sy;
           const raise=(1-v)**3*((yL+yR)*.5-112 + ((yR-yL)*.5-19*si)*u);

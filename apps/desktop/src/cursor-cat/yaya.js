@@ -32,6 +32,55 @@
   const hold=(frame,start,end,inTime,outTime)=>
     ease5(clamp((frame-start)/inTime))*ease5(clamp((end-frame)/outTime));
   const cheeks=frame=>hold(frame,65,79,5,6)+hold(frame,146,167,6,4.5);
+  function danceDetail(d,frame) {
+    const hit=(center,radius)=>beat(frame,center,radius);
+    // The lowered hands frame the little side steps. A beat travels from
+    // the planted foot through the shoulders and finally reaches the head.
+    const right=hit(86.7,5.3), left=hit(94.5,5.5);
+    const weight=right-left;
+    d[2]+=6.1*weight;
+    d[3]-=3.65*weight;
+    d[0]+=3.6*(hit(88.1,5.2)-hit(95.9,5));
+    d[1]+=.19*(hit(87.6,5.8)-hit(95.1,5.4));
+    const narrow=hold(frame,80,118.5,6,5);
+    d[8]+=narrow*4.25+right*5; d[10]-=narrow*4.25+left*5;
+    d[9]-=8.2*right; d[11]-=8.2*left;
+    d[12]+=2.5*hit(84.7,3.8)+3.6*hit(92.5,4.2);
+    for(let side=0;side<2;side++){
+      const j=side?6:4, flutter=side?left:right;
+      const reach=side?right:left;
+      d[j]+=flutter*14+reach*4;
+      d[j+1]+=flutter*28-reach*14;
+      d[13+side]+=flutter*3.5;
+    }
+    // A small wave with the left edge of the silhouette. The free arm
+    // stays tucked, and the hand returns to the original chest-level pose.
+    const hello=hold(frame,98.3,115.4,4.8,4.25);
+    const wave=hit(104.1,3.1)-hit(107.6,3.4)+.84*hit(111.1,3.25);
+    d[4]=mix(d[4],39+4.2*wave,hello);
+    d[5]=blend(d[5],160+21*wave,hello,5);
+    d[13]=mix(d[13],10+1.7*wave,hello);
+    d[1]-=.185*hello;
+    d[0]-=hello*(5+.91*wave);
+    d[2]+=3.65*hello;
+    d[12]-=hello*(2.65+1.38*wave);
+    // Fold the free ankle back twice while balancing on the other foot.
+    // Keep a slower head counter-motion as the sleeves open and reunite.
+    const balance=hold(frame,119,144.5,5.5,7);
+    const kick=hit(124.5,4.4)+.86*hit(133,4.75);
+    const fold=hit(128.5,4.8)+hit(136.5,4.6);
+    d[2]-=balance*6.45;
+    d[0]+=fold*3.6-kick*2.8;
+    d[1]+=balance*.095+kick*.15;
+    d[10]+=kick*5.4-1.3*fold;
+    d[11]-=kick*5.1-2.55*fold;
+    d[12]+=fold*2.15-kick*2.3;
+    d[4]+=balance*8+kick*7.5;
+    d[5]+=balance*9+kick*17;
+    d[6]+=kick*16.5;
+    d[7]+=kick*24;
+    d[13]+=2.3*kick; d[14]+=2.7*kick;
+  }
   function accent(d,frame) {
     const hit=(at,r)=>beat(frame,at,r);
     const snug=cheeks(frame);
@@ -52,6 +101,7 @@
       d[j+1]=blend(d[j+1],-155+side*lean*5,w,j+1);
       d[13+k]=mix(d[13+k],12.1-1.38*side*lean,w);
     }
+    if(frame>80 && frame<146) danceDetail(d,frame);
     // The source crosses its feet in projection. Keep the two feet
     // distinct and retain the height of the lifted leg through the pass.
     const overlap=17.4-(d[10]-d[8]);
@@ -373,6 +423,7 @@
       const goal=-dx*(dy*45+16)-s.roll*8;
       drive(s,'cuff',goal,24,.84);
       const span=38*Math.tanh(delta(s.wrist,angle)/38);
+      limb.wristPitch+=p.dancing*clamp(span,-23,23)*rad*.62;
       const closed=fish?.sit||0;
       const natural=angle+span;
       const palm=side===fish?.dir?131+fish.draw*13:-107+5*(fish?.draw||0);
@@ -630,7 +681,7 @@
       this.danceAmount = follow(this.danceAmount,amount,amount ? .126 : .098);
       const dancing = smooth(this.danceAmount)*(1-smooth(this.steps.transfer/.94));
       const cuddleWeight=cheeks(frame);
-      const glow=cuddleWeight+.38*beat(frame,25,6)+.43*beat(frame,137,7);
+      const glow=cuddleWeight+.38*beat(frame,25,6)+.63*hold(frame,99,115,5,5)+.43*beat(frame,137,7);
       this.blush=follow(this.blush,glow*dancing,glow>this.blush?.124:.25);
       const jump = hop*4*clamp((t-.09)/.405)*(1-clamp((t-.09)/.405));
       const bend = hop*(Math.sin(Math.PI*clamp(t/.15)) + .76*Math.sin(Math.PI*clamp((t-.43)/.18)));
@@ -669,6 +720,16 @@
       };
       pose.lead=lead;
       pose.trail=this.trail;
+      // The shins and the cloth simulation share the same bent knee.
+      // Keep the support foot at floor level during every change of lead.
+      const rise=dance[9]-dance[11];
+      for (let j=0;j<2;j++){
+        const leg=j?pose.legR:pose.legL;
+        const up=Math.max(0,j?rise:-rise);
+        const lift=up*pose.dancing;
+        leg.danceKnee=8.1*Math.tanh(lift/12);
+        leg.danceHeel=.29*Math.tanh(lift/11);
+      }
       pose.roof=21*rest-steps.bob*(1-pose.dancing)+dance[12]*pose.dancing;
       if(fish && fish.show>0){
         pose.fish=fish;
