@@ -10,11 +10,14 @@
   layout(location=3) in vec4 mask;
   uniform vec4 root, angles, flow, foot;
   uniform vec4 legL,legR;
+  uniform vec4 wrists;
+  uniform float blush;
   uniform vec3 fabric[139];
   out vec2 uv;
   out vec3 norm;
   out vec3 point;
-  out float locks;
+  out float shadeArm;
+  out float flush;
   mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
   vec3 grid(vec2 p){
     p=clamp(p,0.,10.);
@@ -40,6 +43,15 @@
     float s=q.x<0.?-1.:1.;
     vec3 n=normal*vec3(1,-1,1);
     vec3 h=q;
+    // Keep the expression attached to the original facial features in
+    // model space. A restrained cheek lift curves the resting eyelids.
+    float face=mask.x*blush*smoothstep(35.,42.,q.z);
+    vec2 cheek=(vec2(abs(q.x),q.y)-vec2(20.,86.5))/vec2(9.6,5.1);
+    flush=face*(1.-smoothstep(.17,1.24,length(cheek)));
+    float eye=1.-smoothstep(3.,10.,abs(q.y-77.5));
+    float bow=(abs(q.x)-20.)*.114;
+    h.y+=face*eye*clamp(bow*bow-1.,-1.,.78)*1.53;
+    h.y-=face*.84*smoothstep(1.,5.,abs(q.x))*(1.-smoothstep(6.,11.,abs(q.x)))*(1.-smoothstep(2.,6.,abs(q.y-88.)));
     float endHair=smoothstep(78.,169.,q.y)*mask.w;
     float swing=s<0.?flow.x:flow.y;
     float yaw=angles.y*(1.-.62*endHair);
@@ -83,6 +95,7 @@
       ln.yz=rot(angle)*ln.yz;
     }
     vec3 arm=q,an=n;
+    shadeArm=0.;
     if(mask.y>0.){
       int start=s<0.?121:130;
       vec3 dir=normalize(vec3(.728*s,.681,-.055));
@@ -93,20 +106,30 @@
       vec3 axis=normalize(band(start,u+.49)-band(start,u-.49));
       vec3 ring=off-dir*along;
       arm=center+bend(ring,dir,axis)*.94+axis*(along-u*5.95);
-      arm.y+=root.y;
       an=bend(n,dir,axis);
+      vec2 wrist=s<0.?wrists.xy:wrists.zw;
+      // Use the cuff as the fulcrum. The trailing hand bends only in the
+      // same sagittal plane as the elbow, fading into the end of the sleeve.
+      float weight=smoothstep(40.,48.,along);
+      vec3 cuff=band(start,7.25);
+      mat2 hinge=rot(wrist.y*weight);
+      arm.yz=hinge*(arm.yz-cuff.yz)+cuff.yz;
+      an.yz=hinge*an.yz;
+      arm.y+=root.y;
+      shadeArm=mask.y*wrist.x*smoothstep(1.,6.5,u)*(1.-smoothstep(7.,34.,center.z));
     }
     float base=max(0.,1.-mask.x-mask.y-mask.z);
     vec3 result=h*mask.x+arm*mask.y+l*mask.z+b*base;
     norm=normalize(hn*mask.x+an*mask.y+ln*mask.z+bn*base);
-    point=result;locks=mask.w;
+    point=result;
     gl_Position=vec4(result.x/132.,(100.-result.y)/132.,-result.z/160.,1.);
   }`;
   const fs=`#version 300 es
   precision highp float;
   in vec2 uv;
   in vec3 norm,point;
-  in float locks;
+  in float shadeArm;
+  in float flush;
   uniform sampler2D skin;
   out vec4 outColor;
   void main(){
@@ -118,6 +141,8 @@
     float shadow=(1.-smoothstep(-.15,.26,key))*(.13+.098*cloth+.037*hair);
     float contact=cloth*(1.-smoothstep(0.,23.,abs(point.y-108.)))*.12;
     c*=vec3(1.02,1.,1.)-vec3(.92,1.05,.71)*(shadow+contact);
+    c*=1.-shadeArm*vec3(.104,.115,.064);
+    c=mix(c,vec3(1.,.48,.57),.32*flush);
     c+=vec3(.072,.056,.039)*smoothstep(.56,.91,key);
     float rim=pow(1.-abs(n.z),3.);
     c+=rim*vec3(.104,.063,.082)*(.4+hair);
@@ -166,7 +191,7 @@
       return p;
     }
     const mesh=program(vs,fs),outline=program(quad,rim);
-    const loc=Object.fromEntries(['root','angles','flow','foot','legL','legR','fabric'].map(k=>[k,gl.getUniformLocation(mesh,k)]));
+    const loc=Object.fromEntries(['root','angles','flow','foot','legL','legR','wrists','blush','fabric'].map(k=>[k,gl.getUniformLocation(mesh,k)]));
     const raw=atob(window.YayaGLB);
     const bytes=new Uint8Array(raw.length);
     for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
@@ -229,6 +254,8 @@
         return [mix(x,side*12+reach,s),mix(y,201-3*side*(p.fish?.dir||0),s)];
       }
       gl.uniform4f(loc.foot,...foot(-1),...foot(1));
+      gl.uniform4f(loc.wrists,p.left.walk,p.left.wristPitch,p.right.walk,p.right.wristPitch);
+      gl.uniform1f(loc.blush,p.blush);
       const rest=YayaFabric.rest;
       for(let i=0;i<rest.length;i+=3){
         fabric[i]=(p.surface[i]-rest[i]-p.rootX)*.89;

@@ -63,3 +63,29 @@ test('Yaya changes direction without crossing ankles, losing contact or snapping
     assert.ok(prev.dancing > .99 && prev.legL.lift + prev.legR.lift < .01, 'resumes after braking');
   }
 });
+
+test('A requested cheek pose interrupts the second dance gently and releases on the next beat', () => {
+  const s = scene();
+  s.input({x: 700, y: 400}, 0);
+  const step = i => s.step(i*1000/120);
+  for(let i = 0; i <= 1200; i++) step(i);
+  const origin = s.cat.danceStart;
+  assert.equal(s.cat.frameAt(origin+10000), 100);
+  assert.equal(s.cat.frameAt(origin+16800), 0);
+  assert.equal(s.state, 'cuddle');
+  s.cat.play('cuddle', 10000);
+  let last = s.cat.frameAt(10000);
+  for (let j = 1; j <= 220; j++) {
+    step(1200+j);
+    const frame = s.cat.frameAt(10000+j*1000/120);
+    assert.ok(frame >= last && frame-last < .085, 'monotone clip clock');
+    const pose = s.pose.pose;
+    if (j === 75) {
+      assert.ok(pose.blush > .9);
+      assert.ok(pose.left.hand.y < 103 && pose.right.hand.y < 103, 'both hands near cheeks');
+    }
+    assert.ok(pose.dance[10]-pose.dance[8] > 17, 'keep both feet visible');
+    last = frame;
+  }
+  assert.ok(s.pose.pose.blush < .1);
+});

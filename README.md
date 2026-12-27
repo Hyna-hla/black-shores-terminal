@@ -4,7 +4,7 @@
 
 <h1 align="center">黑海岸终端 · Black Shores Terminal</h1>
 
-[下载已发布版本](https://github.com/Hyna-hla/black-shores-terminal/releases/latest) · [3.9.3 使用说明](V3.9.3.md) · [玩法与验证](V3.1.md) · [构建与签名](V3.md)
+[下载已发布版本](https://github.com/Hyna-hla/black-shores-terminal/releases/latest) · [3.9.4 使用说明](V3.9.4.md) · [玩法与验证](V3.1.md) · [构建与签名](V3.md)
 
 <p align="center">
   跨游戏 2.5D 灵动桌宠、多社区签到与实时体力便笺整合平台（Windows + Android + Web 工坊）
@@ -26,14 +26,16 @@
 
 ---
 
-## v3.9.3
+## v3.9.4
 
 Windows 和 Android 共用 43 位内置桌宠和 3D 睡衣娅娅。新版带来灯塔开场、[暖木家园](docs/home.md)、液体猫咪双玩法、掘壁越狱与尸潮公路。
+
+娅娅走路时双臂前后交替摆动，提膝会带动同侧睡衣，收步后头发和袖口逐渐停稳。也可以让她去角落钓鱼。
 
 - Windows 在「外观与互动 → 桌面互动」选择娅娅，开启指针伙伴。
 - Android 从主页进入「游乐场」，轻触、拖动或选择钓鱼。打开「悬浮娅娅」可以切换系统悬浮窗角色。
 
-详见[操作与安装](V3.9.3.md)。两端可分别下载，安卓沿用正式签名。
+详见[操作与安装](V3.9.4.md)。两端可分别下载，安卓沿用正式签名。
 
 ## 群岛游乐场
 
@@ -107,7 +109,7 @@ pnpm pet
 # 3. 打包 Windows 独立便携版（输出至 apps/desktop/release/黑海岸终端-win32-x64/黑海岸终端.exe）
 pnpm pet:exe
 
-# 4. 打包签名 Android APK（输出至 apps/android/release/黑海岸终端-v3.9.3.apk）
+# 4. 打包签名 Android APK（输出至 apps/android/release/黑海岸终端-v3.9.4.apk）
 pnpm pet:apk
 
 # 5. 启动 Web 角色工坊开发服务

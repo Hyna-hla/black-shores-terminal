@@ -22,15 +22,54 @@
       loopKeys[i]=phrases[i].map((v,j)=>blend(v,blend(from[j],to[j],smooth(k/4),j),.74,j));
     }
   }
+  const ease5=t=>t*t*t*(10+t*(6*t-15));
+  // Accents use the source frame clock. The shoulders lift on the pickup,
+  // the cheeks settle into the palms, then the feet take the weight again.
+  const beat=(frame,at,radius)=>{
+    const u=(frame-at)/radius;
+    return Math.max(0,1-u*u)**3;
+  };
+  const hold=(frame,start,end,inTime,outTime)=>
+    ease5(clamp((frame-start)/inTime))*ease5(clamp((end-frame)/outTime));
+  const cheeks=frame=>hold(frame,65,79,5,6)+hold(frame,146,167,6,4.5);
+  function accent(d,frame) {
+    const hit=(at,r)=>beat(frame,at,r);
+    const snug=cheeks(frame);
+    // Two soft bounces on the original steps. The first motion is a
+    // small compression, and the return is less pronounced.
+    const step=hit(9,4)+hit(18,4)+hit(37,4)+hit(53,4)+hit(82,4)+hit(99,4)+hit(118,4);
+    const rise=hit(12,4)+hit(21,4)+hit(40,4)+hit(56,4)+hit(85,4)+hit(102,4)+hit(121,4);
+    const lean=hit(72,6.7)*.88-hit(153,6.6)+hit(161,6.8);
+    d[12]+=2*step-1.76*rise+2.3*hit(68,3.6)-2.9*hit(71,4.2)
+      +1.86*hit(74,4)+2.4*hit(149,4.5)-2.33*hit(152.5,4.3)-2.2*hit(160.6,4.7);
+    d[0]+=lean*6.4+2.2*hit(24,6)-1.7*hit(43,6)+1.45*hit(128,6);
+    d[1]+=lean*.08;
+    d[2]+=lean*1.62;
+    d[3]=mix(d[3],-lean*3.5,snug*.72);
+    for(let k=0;k<2;k++){
+      const side=k?1:-1, j=k?6:4, w=cheeks(frame-side*.43);
+      d[j]=mix(d[j],25+side*lean*4,w);
+      d[j+1]=blend(d[j+1],-155+side*lean*5,w,j+1);
+      d[13+k]=mix(d[13+k],12.1-1.38*side*lean,w);
+    }
+    // The source crosses its feet in projection. Keep the two feet
+    // distinct and retain the height of the lifted leg through the pass.
+    const overlap=17.4-(d[10]-d[8]);
+    const pad=(overlap+Math.hypot(overlap,1.3))*.25;
+    d[8]-=pad; d[10]+=pad;
+    d[9]-=4.4*hit(72,5.6)+5.8*hit(161,6);
+    d[11]-=5.6*hit(153.4,5.8);
+    return d;
+  }
   // Cubic B-splines keep velocity and acceleration continuous at the keys.
   function danceFrame(frame) {
     const i = Math.floor(frame), t = frame-i, u = 1-t;
     const a = loopKeys[i], b = loopKeys[index(i+1)];
     const prev = loopKeys[index(i-1)], next = loopKeys[index(i+2)];
-    return a.map((v,j)=>{
+    return accent(a.map((v,j)=>{
       const b1=blend(v,b[j],1,j), p0=blend(v,prev[j],1,j), n1=blend(b1,next[j],1,j);
       return (u*u*u*p0+(4-6*t*t+3*t*t*t)*v+(4-6*u*u+3*u*u*u)*b1+t*t*t*n1)/6;
-    });
+    }),frame);
   }
   const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)');
   // Cardinal interpolation for the original curved tracks. Clamp to neighbouring
@@ -52,7 +91,6 @@
   // One cycle has two footfalls. Keep the same supporting leg through
   // turns, and finish the last step before handing the body back to dance.
   const tau=2*Math.PI;
-  const ease5=t=>t*t*t*(10+t*(6*t-15));
   class Footsteps {
     phase=0;
     speed=0;
@@ -258,7 +296,8 @@
         s.a=u; s.b=v; s.aVelocity=s.bVelocity=0;
         s.wrist=v; s.wristVelocity=s.rollVelocity=s.roll=s.cuffVelocity=s.cuff=0;
         s.pitch=0; s.flex=21; s.pitchVelocity=s.flexVelocity=0;
-        s.advance=s.advanceVelocity=0;
+        s.advance=s.advanceVelocity=s.wristPitch=s.wristPitchVelocity=0;
+        s.scapula=s.scapulaVelocity=0;
       }
       const stride=smooth(gait.weight)*(1-reach);
       u=mix(u,upperHinge.rest,stride);
@@ -277,9 +316,14 @@
       drive(s,'advance',stride*(1-p.dancing),29,.99);
       const walk=clamp(s.advance);
       const pace=gait.run;
-      drive(s,'pitch',1.5+(24+10*pace)*swing,35,.91);
-      drive(s,'flex',20+18*pace+4*swing-.018*s.pitchVelocity,28,.87);
-      const shoulder={x:sx,y:sy,z:0};
+      // A subtle shoulder lead along Z precedes the arm. Its return stroke
+      // loads the elbow, then the relaxed hand settles just after the cuff.
+      const effort=(24+8.5*pace)*swing;
+      drive(s,'scapula',swing*(1.45+.65*pace),47,.94);
+      drive(s,'pitch',1.6+effort*(1-.052*swing),35,.91);
+      drive(s,'flex',20+15*pace+4*swing-.024*s.pitchVelocity,26,.88);
+      drive(s,'wristPitch',clamp(-.034*(s.pitchVelocity+s.flexVelocity)-swing*4.5,-13,13),24,.81);
+      const shoulder={x:sx,y:sy,z:s.scapula*walk};
       const joint=(parent,bone,rot,pitch)=>{
         // Transfer depth separately so an overhead gesture can lower
         // through the side pose without snapping across the shoulder.
@@ -292,7 +336,7 @@
       };
       const elbow=joint(shoulder,upperHinge,s.a,s.pitch);
       const hand=joint(elbow,foreHinge,s.b,s.pitch+s.flex);
-      return {shoulder,elbow,hand,walk};
+      return {shoulder,elbow,hand,walk,wristPitch:s.wristPitch*walk*rad};
     }
     p.left=arm(-1);p.right=arm(1);
     // Rotate at the joints to keep both cuffs readable in the clasped pose.
@@ -404,6 +448,8 @@
       this.danceStart = null;
       this.danceEnd = -Infinity;
       this.danceAmount = 0;
+      this.blush = 0;
+      this.cheekAt = -Infinity;
       this.arms = [{},{}];
       this.fabric = new YayaFabric();
       this.hair = {vx:0,vy:0,strands:Array.from({length:2},()=>Array.from({length:3},()=>({x:0,v:0})))};
@@ -453,10 +499,12 @@
         const offset = action === 'cuddle' ? sway.length : 0;
         const frame = this.frameAt(now);
         const same = (frame >= sway.length) === (offset !== 0);
-        if (!same || !(this.loop || this.danceEnd > now) || this.danceStart === null) {
+        if (!same || !(this.loop || this.danceEnd > now) || this.danceStart === null
+            || (offset && now-this.cheekAt>940)) {
           if(this.dance) this.transition={from:this.dance.slice(),when:now};
+          this.cheekAt=offset ? now : -Infinity;
           this.danceStart = now-offset*100;
-          this.danceEnd = now+(offset ? cuddle : sway).length*100;
+          this.danceEnd = now+(offset ? cuddle.length*100+460 : sway.length*100);
         }
       }
       this.ax = this.px;
@@ -464,7 +512,10 @@
       this.action = action;
     }
     frameAt(now) {
-      return Math.max(0,now-(this.danceStart ?? now)) / 100 % loopKeys.length;
+      // Only a requested cuddle lingers. Ease in and out of the hold,
+      // then continue the source clock without skipping the next step.
+      const pause=Number.isFinite(this.cheekAt) ? 460*ease5(clamp((now-this.cheekAt)/940)) : 0;
+      return Math.max(0,now-(this.danceStart ?? now)-pause) / 100 % loopKeys.length;
     }
     press(button, x, y, now) {
       this.play(button === 'right' ? 'tea' : button === 'both' ? 'cuddle' : 'sway', now);
@@ -578,6 +629,9 @@
       const amount = performing && !trip?.active && !this.carry && !hop && !drink ? 1 : 0;
       this.danceAmount = follow(this.danceAmount,amount,amount ? .126 : .098);
       const dancing = smooth(this.danceAmount)*(1-smooth(this.steps.transfer/.94));
+      const cuddleWeight=cheeks(frame);
+      const glow=cuddleWeight+.38*beat(frame,25,6)+.43*beat(frame,137,7);
+      this.blush=follow(this.blush,glow*dancing,glow>this.blush?.124:.25);
       const jump = hop*4*clamp((t-.09)/.405)*(1-clamp((t-.09)/.405));
       const bend = hop*(Math.sin(Math.PI*clamp(t/.15)) + .76*Math.sin(Math.PI*clamp((t-.43)/.18)));
       const weight = calm ? .22 : 1;
@@ -603,7 +657,9 @@
       const hand = this.hand;
       const pose = {
         t: this.clock, lift, bend: bend*weight, rest, lean:this.lean, lag:this.lag, breath, yaw, tilt,
-        nod: sample(tea.nod,teaTime)*drink-.54*steps.bob+1.9*this.steps.vertical*steps.stride,
+        nod: sample(tea.nod,teaTime)*drink-.54*steps.bob+1.9*this.steps.vertical*steps.stride
+          +dancing*(1.7*this.blush-1.64*beat(frame,71,3.9)+1.4*beat(frame,74.5,3.8)),
+        blush:this.blush*weight,
         forelock: sample(idle.forelock,i)*2 + sample(tea.forelock,teaTime)*drink*1.7,
         braid: sample(idle.braid,i)*1.8, back: sample(idle.back,i)*2,
         dance, dancing:dancing*(calm ? .4 : 1), jump:jump*(calm ? .4 : 1), spin:this.spin, reach:this.reach, hand,

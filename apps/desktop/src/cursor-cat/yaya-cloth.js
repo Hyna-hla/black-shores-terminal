@@ -88,7 +88,7 @@
         }
       }
       for(let side=0;side<2;side++) {
-        const {shoulder:a,elbow:b,hand:c}=side?p.right:p.left;
+        const {shoulder:a,elbow:b,hand:c,walk}=side?p.right:p.left;
         for(let j=0;j<rings;j++) {
           const k=3*(N+side*rings+j), t=j/(rings-1);
           // Round the elbow over a section of the sleeve rather than pinning
@@ -97,7 +97,7 @@
           const wa=(h-f)*.5, wc=(h+f)*.5, wb=1-h;
           out[k]=a.x*wa+b.x*wb+c.x*wc+vx;
           out[k+1]=a.y*wa+b.y*wb+c.y*wc+y0;
-          out[k+2]=13+b.z*wb+c.z*wc;
+          out[k+2]=13+a.z*wa+b.z*wb+c.z*wc+walk*(2.8+2.6*t);
         }
       }
     }
