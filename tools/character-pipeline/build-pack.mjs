@@ -7,6 +7,9 @@ import { rearShapes, separateLocks } from './lock-mattes.mjs';
 import { fits, rigFit } from './fit-batch3.mjs';
 import { bindMochi } from './bind-batch3.mjs';
 import { repairCheeks } from './cheek-mattes.mjs';
+import { finishPlate, windowsByLayer } from './finish-plates.mjs';
+import { cheekArcs, roundJaw } from './round-jaw.mjs';
+import { illustrationFor } from './illustration.mjs';
 
 const PIPELINE_DIR = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(PIPELINE_DIR, '../..');
@@ -180,6 +183,7 @@ export async function compileCharacterPack({ charId, layersDir, outPath }) {
   }
 
   const discovered = discoverLayerSources(absLayersDir);
+  const original = absLayersDir === join(PIPELINE_DIR, 'work', spec.id);
   const matte = absLayersDir === join(PIPELINE_DIR, 'work', spec.id) ? rearShapes[spec.id] : null;
   if (matte && spec.id === 'lily') {
     discovered.sources.cheeks = fileToSourceUrl(join(PIPELINE_DIR, 'specs', 'lily-cheeks.png'));
@@ -435,6 +439,10 @@ export async function compileCharacterPack({ charId, layersDir, outPath }) {
 
         // Zero-warp pipeline when pre-aligned transparent back + face + hair are present
         if (sources.back && sources.face && sources.hair) {
+          ${original && (windowsByLayer[charId] || cheekArcs[charId]) ? `
+          opts.finishTexture=(${finishPlate.toString()})(${JSON.stringify(charId)},${JSON.stringify(windowsByLayer[charId] || {})},opts,
+            ${cheekArcs[charId] ? `(g, eyes) => (${roundJaw.toString()})(g,${JSON.stringify(charId)},${JSON.stringify(cheekArcs[charId])},eyes)` : 'null'});
+          ` : ''}
           ${profile?'await ('+bindMochi.toString()+')('+JSON.stringify(charId)+','+JSON.stringify(profile)+',sources);':''}
           if (${!profile} && sources.eyes) opts.textureEdits = await (${separateLocks.toString()})(
             ${JSON.stringify(charId)}, ${JSON.stringify(matte)}, sources, ${repairCheeks.toString()}
@@ -595,6 +603,10 @@ export async function compileCharacterPack({ charId, layersDir, outPath }) {
   compiledPack.version = 2;
   compiledPack.name = spec.nameZh;
   compiledPack.rig = deepMerge(compiledPack.rig, spec.rigOverrides || {});
+  if (original && discovered.sources?.eyes) {
+    const illustration = illustrationFor(charId);
+    if (illustration) compiledPack.rig.illustration = illustration;
+  }
   if(profile){
     if (!compiledPack.layers.eyes || !compiledPack.rig.eyes?.at) throw Error(charId + ': missing binocular layer');
     compiledPack.rig=deepMerge(compiledPack.rig,rigFit(charId));

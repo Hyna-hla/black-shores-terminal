@@ -124,7 +124,7 @@ self.ShoreHarbor=(()=>{
     const width=Math.round(innerWidth*d)*1000/Math.max(1,Math.round(innerHeight*d));
     try{
       const worker=new Worker('./tide-prepaint.js',{name:'Shore light'});
-      jobs.set(colors,{worker,timer:setTimeout(()=>stop(colors),1400)});
+      jobs.set(colors,{worker,timer:setTimeout(()=>stop(colors),5000)});
       worker.onerror=e=>{e.preventDefault();stop(colors)};
       worker.onmessage=({data})=>{
         if(data.error){stop(colors);return}

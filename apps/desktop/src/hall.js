@@ -15,7 +15,7 @@ window.ShoreHall=(()=>{
   };
   const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[k]+'"/></svg>';
   const btn=(k,label,svg,text='')=>'<button type="button" data-h="'+k+'" title="'+label+'" aria-label="'+label+'">'+icon(svg)+text+'</button>';
-  const groups={all:'全部',action:'演武挑战',casual:'休闲工坊',role:'角色',liked:'我的收藏'};
+  const groups={all:'全部',action:'演武挑战',casual:'休闲工坊',studio3d:'3D 空间馆',role:'角色',liked:'我的收藏'};
   const shelfKey='shore.hall.bookmarks.1';
   function favourites(){
     try{return new Set(JSON.parse(localStorage.getItem(shelfKey)||'[]').filter(k=>typeof k==='string'))}catch{return new Set()}

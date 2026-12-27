@@ -36,8 +36,8 @@ export function pierMenu(){
   }).join('')+'</div>';
 }
 
-export function openPier({pane,scenes,index,exit,offline}){
-  const [id,title]=games[index];
+export function openPier({pane,scenes,index,exit,offline,cartridge}){
+  const [id,title]=cartridge ? [cartridge.id,cartridge.title] : games[index];
   pane.dataset.screen='pier';
   pane.innerHTML=`<div class="pierRoom">
     <div class="pierBar"><button class="arcBack" data-pier-exit>‹ 游乐场</button><b>${title}</b>
@@ -99,7 +99,15 @@ export function openPier({pane,scenes,index,exit,offline}){
   function receive(event){
     const m=event.data;
     if(dead||event.source!==frame.contentWindow||m?.channel!==channel)return;
-    if(m.kind==='hello'&&!playing){send('init',{data:last,awards:awards()});return;}
+    if(m.kind==='hello'&&!playing){send('init',{data:last,awards:awards(),...cartridge?.init});return;}
+    if(id==='cabin'&&m.kind==='homeAsset'){
+      cartridge?.resident?.(m.id,(kind,payload,transfer=[])=>{
+        if(!dead&&!leaving)frame.contentWindow?.postMessage({channel,kind,...payload},'*',transfer);
+      });
+      return;
+    }
+    if(id==='road'&&m.kind==='roadResume'&&paused)toggle(false);
+    if(id==='road'&&m.kind==='expand')pane.classList.toggle('cinema');
     if(m.kind==='failed'){fail(m.reason);return;}
     if(m.kind==='ready'&&!playing){
       clearTimeout(timer);playing=true;action.disabled=false;
@@ -112,7 +120,7 @@ export function openPier({pane,scenes,index,exit,offline}){
     if(m.kind==='left'&&leaving){done();return;}
     if(m.kind!=='writeError'&&(m.kind!=='save'||typeof m.data!=='string'))return;
     try {
-      if(m.kind==='writeError'||m.data.length>(id==='dust'?4150000:360000))throw Error('save too big');
+      if(m.kind==='writeError'||m.data.length>(id==='dust'?4150000:id==='wall60'?1400000:360000))throw Error('save too big');
       const payload=JSON.parse(m.data);
       if(!payload||typeof payload!=='object'||Array.isArray(payload))throw Error('bad data');
       if(m.data!==last)localStorage.setItem(storage(id),m.data);
@@ -137,6 +145,6 @@ export function openPier({pane,scenes,index,exit,offline}){
   frame.onerror=()=>fail();
   timer=setTimeout(()=>fail(),14000);
   if(offline?.[id])frame.srcdoc=offline[id];
-  else frame.src=new URL('../pier/'+id+'.html',scenes).href;
+  else frame.src=new URL('../pier/'+(cartridge?.page||id)+'.html',scenes).href;
   return {back,dispose};
 }

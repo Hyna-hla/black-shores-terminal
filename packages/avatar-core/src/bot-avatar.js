@@ -191,6 +191,7 @@
   const HEAD_SPRING = { stiffness: 110, damping: 0.8 };
   const EYE_SPRING = { stiffness: 520, damping: 0.85 };
   const LOCK_SPRING = { stiffness: 60, damping: 0.45 }; // side locks: a slower follower → a swing or two
+  const NAPE_SPRING = { stiffness: 390, damping: 0.94 }; // a short delay along the hanging length
   const BACK_EXTRA_SPRING = { stiffness: 85, damping: 0.75 }; // rear ornaments / floating ponytail lag
   const AHOGE_SPRING = { stiffness: 135, damping: 0.28 }; // lively underdamped ahoge sway
   const AHOGE_BOB_SPRING = { stiffness: 165, damping: 0.30 }; // elastic vertical ahoge bob
@@ -318,6 +319,25 @@
     const sd = rig.hairSide;
     if (sd) d = b + (d - b) * (1 - smoothstep(sd[0], sd[1], Math.abs(u - 0.5)));
     return d;
+  }
+
+  // The illustrated heads split the same temple across two plates. The old
+  // rear plane reached full recession ABOVE the ear, while the front lock
+  // was already swinging. Keep both on the scalp to the eye line. Release
+  // the tip and the nape independently below it, in units of this head.
+  function joinTemples(rig) {
+    const L = rig.locks, h = rig.head, eye = rig.eyes?.at?.[2];
+    if (!rig.illustration || !L || !h || !Number.isFinite(eye) || rig.backRecess != null) return rig;
+    const root = Math.max(L.root, eye + 0.05 * h.ry);
+    return {
+      ...rig,
+      hairSide: [0.36 * h.rx, 0.56 * h.rx],
+      locks: {
+        ...L, root, full: Math.max(L.full, root + 0.38 * h.ry),
+        rootBlur: Math.min(L.rootBlur ?? 0.05, 0.16 * h.rx),
+      },
+      backRecess: { from: eye + 0.03 * h.ry, to: eye + 0.50 * h.ry, joined: true },
+    };
   }
 
   // How much a point of the front hair hangs freely (0 = stuck to the head, 1 = hangs).
@@ -682,7 +702,8 @@
     uniform float uJellyX;    // mouthless jelly: horizontal volume-keeping scale about the pivot (1.0 = off)
     uniform float uWingFlap;  // backExtra wing fold amount (0.0 = off)
     uniform vec2 uFlapAnchor; // wing-fold UV anchor (the wing root)
-    uniform vec3 uBackRecess; // back hair lower recess: (v0, v1, targetZ) — decouples lower back hair from chin pitch
+    uniform vec4 uBackRecess; // v0, v1, nape depth, protect temple attachments
+    uniform vec4 uNape;       // rear bend, tip bend, nod follow, front tip lag
     uniform vec4 uAhoge;      // ahoge independent spring: (pivotU, pivotV, angleRad, bobAmount)
     uniform float uAhogeSpan; // ahoge UV reach from root pivot to tip (0 = off)
     varying vec2 vUV;
@@ -725,6 +746,10 @@
       // so pitching up/down never drags hair near the chin along with the chin.
       if (uBackRecess.y > uBackRecess.x) {
         float rt = smoothstep(uBackRecess.x, uBackRecess.y, aUV.y);
+        // The lower centre retreats first. Ears and earrings share the
+        // outer scalp until the loose lengths below them can fall away.
+        float ear = smoothstep(0.55, 1.08, abs(e.x)) * (1.0 - smoothstep(0.8, 1.62, -e.y));
+        rt *= 1.0 - uBackRecess.w * ear;
         a.z = mix(a.z, uBackRecess.z, rt);
       }
       // Independent ahoge spring-pendulum bend & elastic bob rooted at uAhoge.xy on the crown.
@@ -764,12 +789,32 @@
       a.xy *= 1.0 - a.z / uCam;
       r.xy *= 1.0 - r.z / uCam;
       vec3 p = uRot * (a - uPivot);
+      if (uBackRecess.w > 0.5) {
+        // A rear plate can include ears, earrings and hair. Leave the whole
+        // ear rigid. Only the length hanging below it can trail a turn.
+        float drop = aUV.y - mix(uBackRecess.x, uBackRecess.y, 0.64);
+        if (drop > 0.0) {
+          float reach = drop / uHeadE.w;
+          float looseWeight = smoothstep(0.0, 0.54, reach);
+          float bend = mix(uNape.x, uNape.y, smoothstep(0.22, 1.0, reach));
+          // At a diagonal, rotating the full length with the skull shears
+          // the tips sideways. Hang it from the turned nape under gravity.
+          float len = drop * (1.0 - a.z / uCam);
+          vec3 rigid = uRot * vec3(0.0, -len, 0.0);
+          vec3 loose = len * vec3(sin(bend), uNape.z - cos(bend), 0.0);
+          p += looseWeight * (loose - rigid);
+        }
+      }
       if (wh > 0.0) {
         // The root turns with the head; below it the lock keeps hanging straight down
         // (gravity doesn't turn with the head), swung about the root by uSwing. The tilt
         // applied below turns everything, so the hanging part is turned back by as much.
         vec2 d = a.xy - r.xy;
-        float c = cos(uSwing - uRoll.z), s = sin(uSwing - uRoll.z);
+        // Braids and long locks bend progressively. A short bang uses the
+        // fast response only, rather than jumping to the slower tip angle.
+        float distal = smoothstep(0.32, 1.16, -d.y / uHeadE.w);
+        float bend = uSwing - uRoll.z + uNape.w * distal;
+        float c = cos(bend), s = sin(bend);
         vec3 hung = uRot * (r - uPivot) + vec3(c * d.x - s * d.y, s * d.x + c * d.y, a.z - r.z);
         p = mix(p, hung, wh);
       }
@@ -853,6 +898,9 @@
     uniform float uAlpha;     // layer opacity multiplier (default 1.0)
     uniform sampler2D uFringe;
     uniform vec4 uPortrait; // projected left/right eye centers, common baseline and signed turn
+    uniform vec4 uPaintHair; // local contrast, reflected colour, sheen height, silhouette light
+    uniform vec4 uPaintFace; // fringe, cheek weight, undertone, painted iris depth
+    uniform vec3 uSurface;   // 0 skip, 1 back, 2 bangs, 3 ornament; signed yaw and pitch
     uniform highp float uCam;
     uniform float uEyeStyle;  // 0 = solid, 1 = wuwa, 2 = wuwa+portrait, 3 = painted, 4 = painted+portrait
     uniform float uBackPass;
@@ -950,6 +998,24 @@
 
       vec3 rawCol = e.rgb / e.a;
       if (uEyeStyle > 2.5) {
+        // Work inside each authored iris. Warm and cool eyes, individual
+        // emblems, white catchlights and liner all keep their own pigment.
+        if (uPaintFace.w > 0.0) {
+          float value = dot(rawCol, vec3(0.25,0.63,0.12));
+          float glass = hlFade * uPaintFace.w * smoothstep(0.08,0.36,value)
+                      * (1.0 - smoothstep(0.78,0.96,value));
+          float rim = smoothstep(0.61,1.05,length(n * vec2(0.96,0.89)));
+          float top = 1.0 - smoothstep(-0.58,0.38,n.y);
+          // The broad lower reflection follows the line of sight with
+          // parallax. No second dot or pupil drawn over the artist's mark.
+          vec2 arc = n - vec2(0.8*pShift.x,0.45*pShift.y);
+          float gleam = 1.0 - smoothstep(0.02,0.32,abs(arc.y+0.34*arc.x*arc.x-0.60));
+          gleam *= 1.0 - smoothstep(0.27,0.91,abs(arc.x));
+          vec3 pigment = rawCol + (rawCol-vec3(value))*0.13;
+          pigment *= 1.0 - 0.19*top - 0.17*rim;
+          pigment += gleam * (1.0-pigment) * 0.28;
+          rawCol = mix(rawCol,clamp(pigment,0.0,1.0),min(glass,1.0));
+        }
         vec3 finalRgb = mix(rawCol, vec3(1.0), clamp(0.96 * centerStar, 0.0, 1.0));
         e.rgb = min(finalRgb * e.a, vec3(e.a)); // strict premultiplied clamp
         return e;
@@ -1078,6 +1144,59 @@
       return source + (plane - center) / (uEyeAt.w * size);
     }
 
+    // In plate coordinates the wash stays attached to the cheeks when the
+    // eyes dart, wink or look through a fringe. Never alter silhouette alpha.
+    vec3 skinPaint(vec4 c) {
+      float span = max(uEyeAt.y-uEyeAt.x,0.10);
+      vec2 axis = (vUV - vec2(0.5*(uEyeAt.x+uEyeAt.y),uEyeAt.z))/span;
+      vec2 cheek = vec2(abs(axis.x)-0.63,axis.y-0.30);
+      float rose = 1.0-smoothstep(0.0,0.38,length(cheek*vec2(0.90,1.65)));
+      float jaw = smoothstep(0.48,0.96,length(axis*vec2(0.82,1.02)));
+      float chin = smoothstep(0.39,0.79,axis.y);
+      vec2 fall = span*vec2(0.017-0.09*uSurface.y,0.052+0.055*uSurface.z);
+      float soft = texture2D(uFringe,vUV-fall,2.25).a;
+      float nearEdge = texture2D(uFringe,vUV-fall*0.44,0.85).a;
+      float shade = (soft*0.58+nearEdge*0.42)*uPaintFace.x;
+      vec3 blush = mix(vec3(1.0,0.44,0.56),vec3(1.0,0.55,0.40),uPaintFace.z);
+      vec3 ink = c.rgb*(1.0 - shade*vec3(0.067,0.157,0.133)
+                       - jaw*vec3(0.013,0.039,0.032) - chin*vec3(0.007,0.039,0.040));
+      // Keep already painted blush and the tiny white cheek marks legible.
+      float intensity = smoothstep(0.47,0.88,c.g/max(c.a,0.001));
+      return mix(ink,blush*c.a,0.245*uPaintFace.y*rose*intensity);
+    }
+
+    // One existing mip level supplies both the local ink contrast and the
+    // silhouette coverage. Normalize premultiplied neighbours before use.
+    vec3 strandPaint(vec4 c) {
+      vec4 soft = texture2D(uTex,vUV,1.60);
+      vec3 src = c.rgb / max(c.a,0.001);
+      vec3 diff = src - soft.rgb / max(soft.a,0.001);
+      float tone = dot(src,vec3(0.26,0.62,0.12));
+      float light = smoothstep(0.16,0.68,tone);
+      float weight = uPaintHair.x;
+      float back = uSurface.x < 1.5 ? 1.0 : 0.0;
+      float trim = uSurface.x > 2.5 ? 1.0 : 0.0;
+      float side = (vUV.x-0.5) * 2.0;
+      float roll = side+0.20+uSurface.y*0.78;
+      float line = uPaintHair.z + 0.165*roll*roll + uSurface.z*0.16;
+      float silk = (1.0-smoothstep(0.0,0.12,abs(vUV.y-line)))
+                 * (1.0-smoothstep(0.35,1.04,abs(roll)));
+      vec3 reflection = mix(vec3(0.60,0.81,1.0),vec3(1.0,0.82,0.61),uPaintHair.y*0.5+0.5);
+      vec3 rgb = src + clamp(diff,vec3(-0.15),vec3(0.15))
+                       * (0.36*weight*smoothstep(0.40,0.93,soft.a));
+      // Separate underlayers and cool the recesses, sparing dark outlines.
+      float foot = smoothstep(uPaintHair.z+0.04,uPaintHair.z+0.46,vUV.y);
+      float shade = (0.022+0.049*foot + 0.067*back)*(1.0-trim*0.65);
+      rgb *= 1.0 - weight*shade*vec3(1.0,0.92,0.60)*smoothstep(0.12,0.55,tone);
+      rgb += weight*(src-tone)*0.065;
+      // The sheen follows existing strokes. It is not a stripe across ink.
+      float sheen = silk*(0.062+0.12*light)*(1.0-0.56*back)*(1.0-0.57*trim);
+      sheen *= smoothstep(0.055,0.34,tone) * (1.0+clamp(diff.g*5.0,-0.88,1.5));
+      float rim = max(0.0,c.a-soft.a)*uPaintHair.w*(0.19+0.14*abs(side));
+      rgb += (1.0-rgb)*reflection*(sheen*weight+rim);
+      return clamp(rgb,0.0,1.0)*c.a;
+    }
+
     void main() {
       // The back shell continues the outline next to it (see shellColor); solid — its edge is
       // the mesh's. Without the map (layer pixels unreadable) it shows a scaled-down drawing.
@@ -1100,19 +1219,21 @@
         vec2 o = vec2(left ? uEyeAt.x : uEyeAt.y, uEyeAt.z);
         vec2 t = o + (p - o) * vec2(left ? uEyeWide.x : uEyeWide.y, 1.0) / uEyeAt.w;
         bool isPortrait = (uEyeStyle > 1.5 && uEyeStyle < 2.5) || uEyeStyle > 3.5;
+        if (!eyesOnly && uPaintFace.x > 0.0) c.rgb = skinPaint(c);
         if (!eyesOnly && isPortrait) {
           vec2 plane = portraitPlane();
           left = plane.x < (uPortrait.x + uPortrait.y) * 0.5;
           vec2 center = vec2(left ? uPortrait.x : uPortrait.y, uPortrait.z);
           float span = max(0.001, uPortrait.y - uPortrait.x);
-          // Soft cast shadow beneath the actual fringe, plus a warm cheek bounce.
-          vec2 shadowUV = vUV - vec2(0.003, 0.011);
-          float shadow = texture2D(uFringe, shadowUV, 2.3).a;
-          vec2 cheek = (plane - center) / span - vec2(left ? -0.092 : 0.092, 0.32);
-          float flush = 1.0 - smoothstep(0.0, 0.34, length(cheek * vec2(0.92, 1.65)));
-          float under = smoothstep(0.33, 0.73, (plane.y-center.y)/span);
-          c.rgb *= 1.0 - shadow * vec3(0.053, 0.125, 0.105) - under * vec3(0.006, 0.04, 0.045);
-          c.rgb = mix(c.rgb, vec3(1.0,0.54,0.60)*c.a, 0.16 * flush);
+          if (uPaintFace.x <= 0.0) {
+            vec2 shadowUV = vUV - vec2(0.003, 0.011);
+            float shadow = texture2D(uFringe, shadowUV, 2.3).a;
+            vec2 cheek = (plane - center) / span - vec2(left ? -0.092 : 0.092, 0.32);
+            float flush = 1.0 - smoothstep(0.0, 0.34, length(cheek * vec2(0.92, 1.65)));
+            float under = smoothstep(0.33, 0.73, (plane.y-center.y)/span);
+            c.rgb *= 1.0 - shadow * vec3(0.053, 0.125, 0.105) - under * vec3(0.006, 0.04, 0.045);
+            c.rgb = mix(c.rgb, vec3(1.0,0.54,0.60)*c.a, 0.16 * flush);
+          }
           t = portraitEyeUV(plane);
           p = vec2(uEyeAt.x, uEyeAt.z) + (plane - uPortrait.xz) * ((uEyeAt.y - uEyeAt.x) / span);
         }
@@ -1175,6 +1296,7 @@
         c.rgb = mix(c.rgb, uSkin * c.a, erase);
         c.rgb = mix(c.rgb, uIris * c.a, moved);
       }
+      if (uSurface.x > 0.5 && uBackPass < 0.5) c.rgb = strandPaint(c);
       if (uBackPass > 0.5) {
         c *= uBackFade;
         if (uShellRim > 0.0) c *= smoothstep(0.0, uShellRim, vRimZ);
@@ -1271,12 +1393,16 @@
         uWingFlap: U('uWingFlap'),
         uFlapAnchor: U('uFlapAnchor'),
         uBackRecess: U('uBackRecess'),
+        uNape: U('uNape'),
         uAhoge: U('uAhoge'),
         uAhogeSpan: U('uAhogeSpan'),
         uChibiFx: U('uChibiFx'),
         uCutoff: U('uCutoff'),
         uAlpha: U('uAlpha'),
         uPortrait: U('uPortrait'),
+        uPaintFace: U('uPaintFace'),
+        uPaintHair: U('uPaintHair'),
+        uSurface: U('uSurface'),
         uEyeStyle: U('uEyeStyle'),
         uEyeMode: U('uEyeMode'),
         uEyeShift: U('uEyeShift'),
@@ -1324,7 +1450,7 @@
       gl.uniform1f(U('uJellyX'), 1);
       gl.uniform1f(U('uWingFlap'), 0);
       gl.uniform2f(U('uFlapAnchor'), 0.38, 0.42);
-      gl.uniform3f(U('uBackRecess'), 0, 0, 0);
+      gl.uniform4f(U('uBackRecess'), 0, 0, 0, 0);
       gl.uniform4f(U('uAhoge'), 0.5, 0.25, 0, 0);
       gl.uniform1f(U('uAhogeSpan'), 0);
       gl.uniform4f(U('uChibiFx'), 0, 0, 0, 0);
@@ -1594,11 +1720,24 @@
       gl.uniform3f(loc.uFloatK, 0, 0, 1);
       gl.uniform1f(loc.uShellOn, 0);
       const fx = av.fx;
-      const [yaw, pitch] = av.headPose();
+      const [yaw, motionPitch] = av.headPose();
+      // Breathing is a sampled whole-head pose, not a fresh pointer impulse.
+      // Including it in the spring targets keeps the idle renderer awake.
+      const pitch = motionPitch + (fx.breathPitch || 0);
       const lk = rig.locks;
       // swing angle from how far the locks trail the head, softly capped at maxSwing
       const swing = lk && lk.maxSwing > 0 ? lk.maxSwing * Math.tanh(((av.lockYaw - yaw) * DEG * lk.swing) / lk.maxSwing) : 0;
       gl.uniform1f(loc.uSwing, swing + (lk ? av.breeze || 0 : 0));
+      // Always set the entire uniform. A shared program can render a
+      // separate classic (non-illustrated) character on the very next draw.
+      if (rig.backRecess?.joined && lk?.maxSwing > 0 && !reduceMotion?.matches) {
+        const tip = lk.maxSwing * Math.tanh((av.napeYaw - yaw) * DEG * lk.swing / lk.maxSwing);
+        const bob = 0.033 * Math.tanh((av.napePitch - motionPitch) * 0.07);
+        const tilt = (av.breeze || 0) * 0.52 - (fx.roll || 0) * DEG * 0.55;
+        gl.uniform4f(loc.uNape, swing * 0.52 + tilt, tip * 0.76 + tilt, bob, (tip - swing) * 0.60);
+      } else {
+        gl.uniform4f(loc.uNape, 0, 0, 0, 0);
+      }
       gl.uniform3fv(loc.uStraight, lk?.straighten ?? [0.5, 1, 0]);
       gl.uniform3fv(loc.uLockW, lk?.width ?? [1, 0, 1]);
       gl.uniform1f(loc.uLockC, lk?.center ?? 0);
@@ -1654,17 +1793,29 @@
       const thinking = av.agentState === 'thinking' && eyeMode === 2 && !!geo;
       gl.uniform1f(loc.uForm, form ? 1 : 0);
       const portrait = wuwaEyes && eyes.at && av.hairTex && rig.portrait;
+      const ink = paintedEyes && eyes.at && av.hairTex && rig.illustration;
+      const finish = Array.isArray(ink?.face) && Array.isArray(ink?.hair) &&
+        ink.face.length === 4 && ink.hair.length === 4 &&
+        ink.face.every(Number.isFinite) && ink.hair.every(Number.isFinite);
+      if (finish) {
+        gl.uniform4fv(loc.uPaintFace, ink.face);
+        gl.uniform4fv(loc.uPaintHair, ink.hair);
+      } else {
+        gl.uniform4f(loc.uPaintFace, 0, 0, 0, 0);
+      }
+      const turn = Math.sin(yaw * DEG);
+      const nod = Math.sin(pitch * DEG);
       gl.uniform1f(loc.uEyeStyle, paintedEyes ? (portrait ? 4 : 3) : (portrait ? 2 : wuwaEyes ? 1 : 0));
-      if (portrait) {
-        // Project a single binocular baseline before roll and squash. Curvature of
-        // the relief still moves the face, but cannot shear or pinch the irises.
+      if (portrait || finish) {
         gl.activeTexture(gl.TEXTURE4);
         gl.bindTexture(gl.TEXTURE_2D, av.hairTex);
         gl.activeTexture(gl.TEXTURE0);
+      }
+      if (portrait) {
+        // Project a single binocular baseline before roll and squash. Curvature of
+        // the relief still moves the face, but cannot shear or pinch the irises.
         const [l, r, v] = eyes.irisFraction ? [geo.L[0],geo.R[0],eyes.at[2]] : eyes.at;
         const h = rig.head;
-        const turn = Math.sin(yaw * DEG);
-        const nod = Math.sin(pitch * DEG);
         const mid = (l + r) * 0.5;
         const x = mid + turn * h.depth * portrait.depth + av.ex * 0.82;
         const y = v - portrait.lift + nod * h.depth * 0.63 + av.ey * 0.82;
@@ -1721,6 +1872,10 @@
         }
       }
       const layer = (tex, dz, withEyes) => {
+        const surface = !finish || tex === av.tex ? 0 :
+          tex === av.backTex ? 1 : tex === av.hairTex || tex === av.ahogeTex ? 2 :
+          tex === av.backExtraTex && rig.backExtra?.unlit !== false ? 0 : 3;
+        gl.uniform3f(loc.uSurface, surface, turn, nod);
         gl.activeTexture(gl.TEXTURE0);
         gl.bindTexture(gl.TEXTURE_2D, tex);
         gl.uniform1f(loc.uDz, dz);
@@ -1842,11 +1997,11 @@
           const v0 = br?.from ?? rig.head.y - 0.14 * rig.head.ry;
           const v1 = br?.to ?? rig.head.y + 0.28 * rig.head.ry;
           const tz = br?.z ?? -0.24 * rig.head.rx;
-          gl.uniform3f(loc.uBackRecess, v0, v1, tz);
+          gl.uniform4f(loc.uBackRecess, v0, v1, tz, br?.joined ? 1 : 0);
         }
         layer(av.backTex, rig.backDepth ?? -0.08, false);
         gl.drawElements(gl.TRIANGLES, m.count, gl.UNSIGNED_SHORT, 0);
-        if (useBackRecess) gl.uniform3f(loc.uBackRecess, 0, 0, 0);
+        if (useBackRecess) gl.uniform4f(loc.uBackRecess, 0, 0, 0, 0);
       }
 
       // Helper for optional independent spring-physics ahoge (呆毛) layer.
@@ -1861,7 +2016,7 @@
           [-maxAng, maxAng],
         );
         const bob = clamp(
-          (pitch - av.ahogePitch) * DEG * (ah.bob ?? 1.5) + (av.jelly || 0) * 1.8,
+          (motionPitch - av.ahogePitch) * DEG * (ah.bob ?? 1.5) + (av.jelly || 0) * 1.8,
           [-0.38, 0.38],
         );
         gl.disable(gl.DEPTH_TEST);
@@ -1942,6 +2097,7 @@
         gl.depthFunc(gl.LEQUAL);
         gl.uniform1f(loc.uCutoff, 0.002);
         gl.uniform1f(loc.uAlpha, throughHair);
+        gl.uniform3f(loc.uSurface, 0, turn, nod);
         gl.activeTexture(gl.TEXTURE0);
         gl.bindTexture(gl.TEXTURE_2D, av.tex);
         gl.uniform1f(loc.uDz, 0);
@@ -2364,7 +2520,8 @@
       const { portrait } = pack.rig;
       const invalidPortrait = portrait && (!Number.isFinite(portrait.depth) ||
         !Number.isFinite(portrait.lift) || !Number.isFinite(portrait.spacing) || portrait.spacing <= 0);
-      rigs[id] = invalidPortrait ? { ...pack.rig, portrait: null } : pack.rig;
+      const rig = joinTemples(pack.rig);
+      rigs[id] = invalidPortrait ? { ...rig, portrait: null } : rig;
       packs[id] = pack.layers;
       renderer?.forget(id);
       directRenderer()?.forget(id);
@@ -2409,6 +2566,7 @@
       this.yaw = this.pitch = this.vy = this.vp = 0;
       this.ex = this.ey = this.vex = this.vey = 0;
       this.lockYaw = this.vLock = 0; // the side locks trail the head yaw
+      this.napeYaw = this.napePitch = this.vNapeYaw = this.vNapePitch = 0;
       this.backExtraYaw = this.vBackExtra = 0; // rear ornaments trail with optional lag spring
       this.ahogeYaw = this.vAhogeYaw = 0; // independent ahoge horizontal spring follower
       this.ahogePitch = this.vAhogePitch = 0; // independent ahoge vertical elastic bob follower
@@ -2497,6 +2655,7 @@
         this.vy = this.vp = this.vex = this.vey = 0;
         this.lockYaw = this.yaw;
         this.vLock = 0;
+        this.resetNape(this.yaw, this.pitch);
         this.backExtraYaw = this.yaw;
         this.vBackExtra = 0;
         this.ahogeYaw = this.yaw;
@@ -2667,10 +2826,18 @@
       return [clamp((this.gy - this.yaw) * e.perDeg, e.x), clamp(y, e.y)];
     }
 
+    resetNape(yaw, pitch) {
+      this.napeYaw = yaw;
+      this.napePitch = pitch;
+      this.vNapeYaw = this.vNapePitch = 0;
+    }
+
     applyPose() {
       const pose = this.getAttribute('pose');
       if (!pose) return;
       const [y, p] = pose.trim().split(/[\s,]+/).map(Number);
+      this.breeze = 0;
+      this.fx = this.computeFx();
       this.gy = y || 0;
       this.gp = p || 0;
       [this.yaw, this.pitch] = this.headTarget();
@@ -2681,6 +2848,7 @@
       this.backExtraYaw = this.lockYaw;
       this.vBackExtra = 0;
       const [, headPitchNow] = this.headPose();
+      this.resetNape(this.lockYaw, headPitchNow);
       this.ahogeYaw = this.lockYaw;
       this.vAhogeYaw = 0;
       this.ahogePitch = headPitchNow;
@@ -2776,7 +2944,7 @@
       const fx = this.fx;
       fx.y += weight * (.025 * volume - .01);
       fx.sy += weight * .009 * (volume - .5);
-      fx.pitch += weight * (1.0 - 2.45 * volume);
+      fx.breathPitch = weight * (1.0 - 2.45 * volume);
       fx.roll += weight * drift * (this.following ? .68 : 1.42);
       this.breeze = weight * (.021 * Math.sin(cycles * Math.PI * 2 - .75) + .013 * drift);
       return true;
@@ -2791,6 +2959,7 @@
       const [hy, hp] = this.headTarget();
       const hasBackExtraLag = (this.config.backExtra?.lag ?? 0) > 0;
       const hasAhoge = !!this.ahogeTex;
+      const hasNape = this.config.backRecess?.joined && this.config.locks?.maxSwing > 0 && !reduceMotion?.matches;
       for (let i = 0; i < steps; i++) {
         [this.yaw, this.vy] = spring(this.yaw, this.vy, hy, HEAD_SPRING, h);
         [this.pitch, this.vp] = spring(this.pitch, this.vp, hp, HEAD_SPRING, h);
@@ -2799,6 +2968,10 @@
         [this.ey, this.vey] = spring(this.ey, this.vey, ey, EYE_SPRING, h);
         const [headYawNow, headPitchNow] = this.headPose();
         [this.lockYaw, this.vLock] = spring(this.lockYaw, this.vLock, headYawNow, LOCK_SPRING, h);
+        if (hasNape) {
+          [this.napeYaw, this.vNapeYaw] = spring(this.napeYaw, this.vNapeYaw, this.lockYaw, NAPE_SPRING, h);
+          [this.napePitch, this.vNapePitch] = spring(this.napePitch, this.vNapePitch, headPitchNow, NAPE_SPRING, h);
+        }
         if (hasBackExtraLag) {
           [this.backExtraYaw, this.vBackExtra] = spring(this.backExtraYaw, this.vBackExtra, headYawNow, BACK_EXTRA_SPRING, h);
         } else {
@@ -2851,6 +3024,9 @@
         Math.abs(this.vey) < 1e-4 &&
         Math.abs(this.lockYaw - this.yaw) < 0.05 &&
         Math.abs(this.vLock) < 0.2 &&
+        (!hasNape ||
+          (Math.abs(this.napeYaw - this.yaw) < 0.05 && Math.abs(this.vNapeYaw) < 0.2 &&
+            Math.abs(this.napePitch - this.pitch) < 0.05 && Math.abs(this.vNapePitch) < 0.2)) &&
         (!hasBackExtraLag || (Math.abs(this.backExtraYaw - this.yaw) < 0.05 && Math.abs(this.vBackExtra) < 0.2)) &&
         (!hasAhoge ||
           (Math.abs(this.ahogeYaw - this.yaw) < 0.05 &&
@@ -2864,6 +3040,7 @@
         this.vy = this.vp = this.vex = this.vey = 0;
         this.lockYaw = this.yaw;
         this.vLock = 0;
+        this.resetNape(this.yaw, this.pitch);
         this.backExtraYaw = this.yaw;
         this.vBackExtra = 0;
         this.ahogeYaw = this.yaw;
@@ -3066,9 +3243,11 @@
       const r=currentRenderer(this);
       if(!r||!this.tex||!this.canvas.isConnected||!this.canvas.width)return null;
       const old={fx:this.fx,yaw:this.yaw,pitch:this.pitch,ex:this.ex,ey:this.ey,
-        lockYaw:this.lockYaw,backExtraYaw:this.backExtraYaw,jelly:this.jelly};
+        lockYaw:this.lockYaw,backExtraYaw:this.backExtraYaw,jelly:this.jelly,
+        napeYaw:this.napeYaw,napePitch:this.napePitch,breeze:this.breeze,ahogeYaw:this.ahogeYaw,ahogePitch:this.ahogePitch};
       try{
-        Object.assign(this,{fx:this.computeFx([]),yaw:0,pitch:-1,ex:0,ey:0,lockYaw:0,backExtraYaw:0,jelly:0});
+        Object.assign(this,{fx:this.computeFx([]),yaw:0,pitch:-1,ex:0,ey:0,lockYaw:0,backExtraYaw:0,jelly:0,
+          napeYaw:0,napePitch:-1,breeze:0,ahogeYaw:0,ahogePitch:-1});
         r.draw(this);
         const sheet=document.createElement('canvas');
         sheet.width=sheet.height=Math.min(this.canvas.width,640);
@@ -3117,6 +3296,7 @@
       this.backExtraYaw = this.lockYaw;
       this.ahogeYaw = this.lockYaw;
       this.ahogePitch = this.headPose()[1];
+      this.resetNape(this.lockYaw, this.ahogePitch);
       currentRenderer(this)?.draw(this);
     }
   }

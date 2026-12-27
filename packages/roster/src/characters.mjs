@@ -119,7 +119,7 @@ const RAW_CHARACTERS = [
       frontExtra: { mode: 'crown', opacity: 1 },
       locks: { root: 0.63, full: 0.72, swing: 0.14, maxSwing: 0.06 },
     },
-    portrait: [16, 10, 9, 0.67, 0.96, 0.009, 1.10],
+    portrait: [16, 10, 9, 0.67, 0.96, 0.009, 1.21],
     wikiQueries: {
       huiji: ['清宵'],
       fandom: ['Qingxiao'],
@@ -231,7 +231,7 @@ const RAW_CHARACTERS = [
       frontExtra: { mode: 'crown', opacity: 1 },
       ahoge: { behindHair: true },
     },
-    portrait: [14, 10, 8, 0.58, 0.94, 0.002, 1.10],
+    portrait: [14, 10, 8, 0.58, 0.94, 0.002, 1.155],
     wikiQueries: {
       huiji: ['漂泊者', '女漂泊者', '漂泊者·女'],
       fandom: ['Rover', 'Female_Rover'],
@@ -268,7 +268,7 @@ const RAW_CHARACTERS = [
       locks: { swing: 0, maxSwing: 0 },
       ahoge: { behindHair: true },
     },
-    portrait: [15, 10, 8, 0.65, 0.95, 0.001, 1.12],
+    portrait: [15, 10, 8, 0.65, 0.95, 0.001, 1.175],
     wikiQueries: {
       huiji: ['漂泊者', '男漂泊者', '漂泊者·男'],
       fandom: ['Rover', 'Male_Rover'],
@@ -500,6 +500,7 @@ const RAW_CHARACTERS = [
     rigOverrides: {
       backExtraDepth: -0.09,
       backExtra: { lag: 0.08, unlit: false },
+      locks: { root: 0.57, full: 0.73, swing: 0.24, maxSwing: 0.092 },
     },
     promptDescriptor:
       'Chibi 2.5D head-only front-facing lineless mochi avatar of Togawa Sakiko (Ave Mujica / BanG Dream!): ice-blue braided twintails with voluminous curled side locks, twin black-and-gold striped ribbons on frontExtra, amber-gold gemstone eyes, mouthless porcelain mochi face, clean empty gap directly below chin, flat cel-shaded sticker illustration on solid #2B303A backdrop.',

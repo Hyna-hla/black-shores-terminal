@@ -2,6 +2,7 @@
 // The launcher uses a shared scene, a selection rail and an optional setup sheet.
 window.ArcadeGallery = (() => {
   const info={
+    road:['横版生存','在暮色中守住公路。瞄准薄弱处，绕开尸群，在休整时购买武器、合成配件。','停步点射可以缩小散布。迅捷丧尸会绕行，重型丧尸会砸毁路障。配件三合一升品，强化会保留。生存进度按天保存。',[['WASD','移动换道'],['鼠标左键','按住连射'],['Q / E','换枪 / 近战'],['R / 空格','换弹 / 脚踢'],['1 – 4','道具，回车投放'],['Esc / F','暂停 / 切换大画面']]],
     survivor:['动作生存','挡住涌上堤岸的守卫，击倒两位首领。','收集晶簇提升等级，靠近星碑可以占领。升级时选择适合当前局势的强化。',[['WASD','移动'],['左键','指向斩击'],['Q','角色技能'],['空格','闪避'],['E','奥义']],['标准讨伐','无尽狂潮']],
     rhythm:['节奏挑战','跟着潮声，在音符抵达判定线时出剑。接住首领的重击，守住连击。','看准上、下两条轨道。连击达到 15 次后会进入狂热状态，拼刀段注意观察长条。',[['D / J','上轨斩击'],['F / K','下轨突刺'],['空格','拼刀']],['晴岚夜曲','沉钟幻想曲','黑金莫比乌斯']],
     spire:['双塔竞速','用剑刃在塔壁搭起落脚点。踩准时机跳到对面，避开落星。','落脚点的时机决定攀升速度。留意双塔两侧的金币，切换塔壁还能躲开迎面落下的陨石。',[['空格 / 左键','投掷剑刃'],['A / D','切换塔壁'],['右键','切换塔壁']],['十二层竞速','无尽天梯']],
@@ -15,7 +16,10 @@ window.ArcadeGallery = (() => {
     dust:['自由实验','把砂砾、水和盐放进同一个立体沙盒，看它们如何沉积、结晶。'],
     legs:['手绘竞速','画出机械腿的轮廓，让小车翻越陡坡。卡住时就换一种画法。'],
     timber:['林场经营','伐木、装车、送货。为林场调度重卡，完成一笔笔运输委托。'],
-    tribe:['背包策略','选择适合下一波敌人的装备，利用相邻格子组合出更强的阵容。']
+    tribe:['背包策略','选择适合下一波敌人的装备，利用相邻格子组合出更强的阵容。'],
+    cabin:['团子家园','十位团子住进错层暖木宅。摸摸它们，陪它们追球，或一起在露台荡秋千。','从角色库安排十位住户。团子会自己去吃点心、蹦床、爬猫架和休息。点头像找它，拖动团子可把它抱到家具上。看房模式保留原来的剖面、白模及楼层拆解。',[['轻点团子','摸摸并查看心情'],['按住拖动','抱到家具或空地'],['点头像','找到它并跟拍'],['点家具','邀请团子去玩'],['滚轮 / 空白处拖动','缩放 / 旋转镜头']]],
+    wall60:['3D 越狱掘进','挥拳、吸尘、爆破，在左·前·右三面 60 米厚十阶 PBR 立体巨墙中掘出越狱通道。','面对 714,000 块十阶 PBR 砖岩、7 座隐藏密室与 10 张线索纸条。粉碎砖块吸入粉碎机换取金币，在商店升级拳套、吸尘器、炸药、TNT 与激光钻；可随时一键往返大厅与挖掘点、转动幸运转盘，或查看三面巨墙雷达寻找出口。',[['左键 / 长按','挥拳掘壁 / 激光掘进'],['WASD + 空格','第一人称移动与跳跃'],['1 - 4 / 滚轮','切换拳套 / 吸尘器 / 炸药 / TNT'],['B / Q · M · T','商店 · 三面巨墙雷达 · 转盘'],['H · E · F','回大厅/挖掘点 · 交互 · 吹尘']]],
+    catomino:['3D 拼图解压','挑战装箱可以撤销、看提示，或试试每日一箱。选「互动版」可以轻抚猫耳、看它眨眼，再把猫咪抱进纸箱。','内置 11 道经典立体装箱关卡、每日更新的「每日一箱」以及原片彩蛋短剧。拎起猫咪可体验物理悬挂与划水爪，贴近相邻猫猫会弯折推挤；支持撤销、提示与分关自动记忆进度，装满后可来回抚摸撸出呼噜与爱心。',[['左键拖拽','拎起与摆放液体猫咪'],['单击 / 右键 / R','旋转猫咪朝向'],['Z / H','撤销上一步 · 获取装箱提示'],['顶部节点栏','自由切换 11 关与每日一箱'],['纯净模式','隐藏界面专注撸猫']]]
   };
   const strokes={
     back:'M20 12H4m7-7-7 7 7 7',next:'M3 12h17m-7-7 7 7-7 7',
@@ -33,25 +37,29 @@ window.ArcadeGallery = (() => {
     close:'M6 6l12 12M18 6 6 18',
     team:'M15 20v-2c0-5-12-5-12 0v2M9 4a4 4 0 1 0 .05 0M16 5a3.6 3.6 0 0 1 0 7m1 2q5 1 4 6',
     spin:'M4 9a8 8 0 0 1 14-3l2 3m0-5v5h-5M20 15a8 8 0 0 1-14 3l-2-3m0 5v-5h5',
-    yes:'m4 12 5 5L20 6',play:'M7 4v16l12-8Z',lock:'M5 10h14v11H5zM8 9V7a4 4 0 0 1 8 0v2m-4 5v3'
+    yes:'m4 12 5 5L20 6',play:'M7 4v16l12-8Z',lock:'M5 10h14v11H5zM8 9V7a4 4 0 0 1 8 0v2m-4 5v3',
+    cube:'M12 2.5 20.5 7v10L12 21.5 3.5 17V7ZM12 2.5V12m0 0 8.5-5M12 12 3.5 7m8.5 5v9.5'
   };
   const icon=k=>'<svg aria-hidden="true" class="ar-icon" viewBox="0 0 24 24"><path d="'+strokes[k]+'"/></svg>';
 
 
   // Each cover is a small illustration. The same image is used on the workshop stage.
   const sky={
+    road:['#321f42','#dd6846','#ffce78','#171329'],
     survivor:['#121d49','#2977aa','#b8f6ff','#0d1a38'],rhythm:['#391854','#9c4383','#ffc3aa','#2a143a'],
     spire:['#41203d','#e57136','#ffe7a4','#2c1d38'],tactics:['#0c3445','#158b92','#bcffe7','#072637'],
     brawl:['#49243e','#c66244','#ffdc87','#251627'],harbor:['#252249','#5c5ca9','#ffe5b6','#191833'],patrol:['#072a44','#29837b','#b2fbd7','#0b2238'],
     tank:['#052043','#147594','#91ffe9','#061d38'],drill:['#1d1842','#5352ba','#b7f0ff','#15142e'],
     mint:['#44213c','#c76f38','#ffe891','#261a34'],dust:['#251544','#804ecb','#ffc0fb','#1a1334'],
-    legs:['#382265','#d64d80','#ffe1aa','#251638'],timber:['#12353d','#438476','#ffed9c','#092632'],tribe:['#632733','#e48446','#fff198','#2f1b2b']
+    legs:['#382265','#d64d80','#ffe1aa','#251638'],timber:['#12353d','#438476','#ffed9c','#092632'],tribe:['#632733','#e48446','#fff198','#2f1b2b'],
+    cabin:['#261b18','#b77242','#ffe0a6','#191311'],wall60:['#211218','#a94028','#ffb86b','#140c11'],catomino:['#153f2f','#4ca853','#fff1aa','#10281e']
   };
   const many=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
   const star=(x,y,r)=>'<path transform="translate('+x+' '+y+') scale('+r+')" d="M0-1Q.1-.1 1 0Q.1.1 0 1Q-.1.1-1 0Q-.1-.1 0-1Z"/>';
   const tree=(x,y,s)=>'<path transform="translate('+x+' '+y+') scale('+s+')" d="M-3 0v-10h-21l13-19h-8l14-20h-6L0-75l11 26h-6l14 20h-8l13 19H3V0Z"/>';
   const blade='<path d="M-2 26V-29L0-38 3-29V26H7L0 30-7 26ZM-1 30h2v9h-2Z"/>';
   function cover(id,idx,large=false){
+    if(id==='road')return "<svg xmlns=\"http://www.w3.org/2000/svg\" class=\"ar-cover\" viewBox=\"0 0 240 150\" preserveAspectRatio=\"xMidYMid slice\" aria-hidden=\"true\"><defs><linearGradient id=\"rrSky\" x2=\"0\" y2=\"1\"><stop stop-color=\"#452a54\"/><stop offset=\".36\" stop-color=\"#f36b46\"/><stop offset=\".60\" stop-color=\"#ffc572\"/></linearGradient></defs><path fill=\"url(#rrSky)\" d=\"M0 0H240V150H0Z\"/><circle cx=\"136\" cy=\"59\" r=\"35\" fill=\"#ffd57a\" opacity=\".42\"/><circle cx=\"136\" cy=\"59\" r=\"31\" fill=\"#fff2b3\"/><g shape-rendering=\"crispEdges\"><path fill=\"#ffb077\" opacity=\".68\" d=\"M2 28h51v-4h16v4h19v3H2zm158 12h31v-3h20v2h29v4h-80zM67 55h57v2H67zm80-7h27v2h-27z\"/><path fill=\"#a25253\" d=\"M0 46h20v7h9v6h13v-3h17v6h17v-7h6v-2h6v-6h4v6h9v9h6v6h14v3h30v-4h9v-8h6V47h4v9h5v5h8v-8h8v3h7v-3h9V41h8v10h8v5h17v33H0Z\"/><path fill=\"#522d44\" d=\"M0 32h6v8h8v17h12V46h9v14h12v6h21v-5h9v9h29v4h38v-2h19v-4h12v-5h7v2h9v-9h11v3h20V42h4V30h6v19h8v51H0Z\"/><path fill=\"#37243b\" d=\"M0 92h240v58H0z\"/><path fill=\"#634154\" d=\"M0 85h240v7H0z\"/><path fill=\"#c66c53\" d=\"M0 90h240v2H0zm0 34h240v3H0z\"/><path fill=\"#ffc874\" d=\"M5 107h26v2H5zm54 0h26v2H59zm54 0h26v2h-26zm54 0h26v2h-26zm54 0h19v2h-19z\"/><g stroke=\"#272037\" fill=\"none\"><path stroke-width=\"3\" d=\"M39 91V29M24 35h30M200 90V42m-10 5h21\"/><path stroke-width=\"1.3\" d=\"M-5 39q11 27 35-5 42 15 69 0M198 46q21 21 47-30M48 34q28 13 55 2\"/></g><path fill=\"#241e32\" d=\"M5 91v-9h12l6-6h15l6 6h9v9zM208 90V78h9l10-12h13v25z\"/><path fill=\"#2c2032\" d=\"M134 34l5 2 4-3-4 5zm30-11 5 2 3-3-3 5zm-7 9 4 2 3-3-3 5z\"/><path fill=\"#251e31\" d=\"M77 57h5V47h3V44h14v4h2v6h5v4h-3v10h-5v4h8v-4h9V56h18v9h-9v7h-8v8H98v11h4v12h4v12h7v5H95v-10h-4V97h-6v10h-6v9h5v5H67v-10h5V97h6V85h-6V67h5z\"/><path fill=\"#e39960\" d=\"M94 58h8v6h-4v5h-5zm6 15h10v-4h6v-5h6v6h-8v6h-14z\"/><path fill=\"#c58961\" d=\"M90 56h12v8h-4v5h-6v-4h-3v-6h3zm21 12h9v5h-9z\"/><path fill=\"#382334\" d=\"M96 58h6v2h-6zm-1 6h7v2h-7zM79 55h29v3H79z\"/><path fill=\"#945139\" d=\"M85 51h15v3H85z\"/><path fill=\"#d1b08a\" d=\"M116 56h17v1h-17zm1 7h5v2h-5z\"/><path fill=\"#567485\" d=\"M80 69h10v4h10v9h-6v5H79zm-1 24h5v8h-5zm11 0h7v10h-4v-6h-3z\"/><path fill=\"#ffe0a4\" d=\"M85 44h14v2H85zm16 10h5v2h-5zm14 2h18v2h-18zm-21 14h9v2h-9z\"/><path fill=\"#ffba40\" d=\"M133 59l10-7-3 6 23 1-22 3 3 6z\"/><path fill=\"#fffbd2\" d=\"M133 60l6-2 10 1-11 3z\"/><path fill=\"#251f32\" d=\"M159 69h5v-5h9v6h7v17h-3v8h4v7h-9v-9h-4v9h-7v-5h3V81h-10v-5h12v-3h-7zm41 0h7V54h12v5h6v20h-5v20h-8v-8h-3v9h-11v-5h6V79h-11v-5h7z\"/><path fill=\"#ffcd66\" d=\"M161 67h4v2h-4zm46-7h4v3h-4z\"/><path fill=\"#261f2f\" d=\"M170 52h3v-6h19v4h4v17h8v18h-7v9h7v14h5v8h-15v-11h-5v-9h-5v14h-6v8h-14v-5h7v-9h5V85h3V74h-20v4h-7v-9h5v-4h18v-4h-5Z\"/><path fill=\"#75926e\" d=\"M170 53h15v7h-4v6h-6v-6h-5zm-15 15h14v4h-12v4h-5v-5h3z\"/><path fill=\"#d76544\" d=\"M178 67h13v5h6v13h-13v-9h-6z\"/><path fill=\"#ffda5b\" d=\"M170 54h6v3h-6zm-12 10h6v2h-6zm15-18h16v2h-16z\"/><path fill=\"#26333c\" d=\"M172 58h6v2h-6zM185 71h4v5h6v3h-8zm-8 12h6v2h-6z\"/><path fill=\"#ccd092\" d=\"M171 53h9v1h-9v-1zm-10 15h-9v2h9z\"/><path fill=\"#fff2af\" d=\"M121 55h4v2h-4zm51 4h2v2h-2z\"/><path fill=\"#141a2c\" d=\"M0 139h13v-5h34v3h36v-4h66v-3h50v4h5v-6h36v22H0z\"/></g></svg>".replaceAll('rrSky',large?'rrSkyL':'rrSkyS');
     const [a,b,c,d]=sky[id], ns='ga-'+id+(large?'-l':'-s');
     const gold='#ffe5a0', grad=k=>'url(#'+ns+k+')';
     let seed=idx*87+128;
@@ -89,8 +97,9 @@ window.ArcadeGallery = (() => {
      default:{
        scenery=id==='tank'?'<path fill="#9effec" opacity=".16" d="M91 0h12L33 121H4ZM127 0h36L85 131H48ZM191 0h9l-52 108h-23Z"/>':(sun+mountain(a,93,.32));
        if(id==='tank')extra+=many(39,i=>dot(22+rnd()*210,9+rnd()*107,.4+rnd()*1.8,'#bfffff',.15+rnd()*.55));
-       if(id==='timber'||id==='tribe')extra+=fill(d,many(14,i=>tree(i*19,118,i>4&&i<9?.22:.36+rnd()*.63)));
-       if(id==='dust'||id==='drill')extra+=fill(c,many(19,i=>group('translate('+rnd()*235+' '+(70+rnd()*36)+') rotate(25)', '<path d="M0 2l-4-13 3-7 5 4 1 10z"/>')),.38);
+       if(id==='timber'||id==='tribe'||id==='cabin')extra+=fill(d,many(14,i=>tree(i*19,118,i>4&&i<9?.22:.36+rnd()*.63)));
+       if(id==='dust'||id==='drill'||id==='wall60')extra+=fill(c,many(19,i=>group('translate('+rnd()*235+' '+(70+rnd()*36)+') rotate(25)', '<path d="M0 2l-4-13 3-7 5 4 1 10z"/>')),.38);
+       if(id==='catomino')extra+=many(16,i=>dot(16+rnd()*210,72+rnd()*42,1.2+rnd()*1.6,'#fff8c4',.42+rnd()*.45));
        const shape=workshopArt(id,c,d);
        art=glow(124,70)+group('translate(119 64)',shape);
      }
@@ -108,7 +117,10 @@ window.ArcadeGallery = (() => {
     dust:'<g fill="#4a3880" stroke="#b9a5ff" stroke-width="1"><path d="M0-46 45-21 45 22 0 45-45 22-45-21Z"/><path fill="#9c6aea" d="M-45-21 0 3 45-21 0-46Z"/><path fill="#51a7e8" d="M0 3 45-21 45 22 0 45Z"/></g>'+many(24,i=>'<rect x="'+(i%6*6-40)+'" y="'+(Math.floor(i/6)*7+i%6*3-8)+'" width="5" height="6" fill="'+(i%3===0?'#f6c4ff':'#c188fc')+'"/>')+'<path fill="#ffd7fb" d="M-15-16l12-23 9 14-6 19zm21-1 16-16 4 13L9-6Z"/>',
     legs:'<path d="M-28 9l-12 22h-16M23 7l12 25h20" fill="none" stroke="#ffebc4" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><g transform="rotate(-9)"><rect x="-36" y="-23" width="72" height="42" rx="12" fill="#fc776b"/><path fill="#ffe998" d="M-28-23l4-10H5l6 10Z"/><rect x="-30" y="-17" width="60" height="30" rx="8" fill="#241e48"/><path d="M5-11V5m12-16V5" stroke="#9ffff1" stroke-width="6"/></g>',
     timber:'<path fill="#8f5134" d="M-46-14h70V7h-70Z"/><circle cx="-34" cy="-8" r="13" fill="#edba65"/><circle cx="-32" cy="-28" r="12" fill="#f7c771"/><circle cx="-12" cy="-11" r="12" fill="#ec9b4c"/><path fill="#f8b854" d="M-50-3H9v-28h26L50-6v25h-100Z"/><path fill="#235065" d="M16-25H32L43-7H16Z"/><path stroke="#bc5835" stroke-width="5" d="M-50 4H8M-50 13H7"/>'+[-32,-6,32].map(x=>'<circle cx="'+x+'" cy="20" r="14" fill="#102133"/><circle cx="'+x+'" cy="20" r="7" fill="#94b5bc"/>').join(''),
-    tribe:'<path fill="none" d="M-16-24v-9q0-20 32 0v10" stroke="#512e27" stroke-width="8"/><rect x="-38" y="-30" width="76" height="68" rx="11" fill="#6c3056"/><rect x="-33" y="-26" width="66" height="59" rx="9" fill="#bf5a37"/><path fill="#ed8549" d="M-38-15Q-38-34-19-33H22Q38-32 38-12V2L0 12-38 2Z"/><path fill="#ffe7a4" d="M-23-17h9v40h-9Zm37 0h9v40h-9Z"/><path fill="#fff4a9" d="M0-13L12 2 0 16-12 2Z"/>'
+    tribe:'<path fill="none" d="M-16-24v-9q0-20 32 0v10" stroke="#512e27" stroke-width="8"/><rect x="-38" y="-30" width="76" height="68" rx="11" fill="#6c3056"/><rect x="-33" y="-26" width="66" height="59" rx="9" fill="#bf5a37"/><path fill="#ed8549" d="M-38-15Q-38-34-19-33H22Q38-32 38-12V2L0 12-38 2Z"/><path fill="#ffe7a4" d="M-23-17h9v40h-9Zm37 0h9v40h-9Z"/><path fill="#fff4a9" d="M0-13L12 2 0 16-12 2Z"/>',
+    cabin:'<path fill="#32231e" d="M-52 24 0 42 52 24 0 8Z"/><path fill="#d8a268" d="M-44 20V-14L0-38 44-14V20L0 36Z"/><path fill="#8e5633" d="M0 36V-38L44-14V20Z"/><path fill="#f7d59c" d="M-38 14V-9L-4-27V29Z"/><path fill="#2c292b" d="M-50-11 0-43 50-11 45-5 0-34-45-5Z"/><path fill="#fff3c8" opacity=".92" d="M-30-6l20-11v14l-20 11Zm2 21 16-9v10l-16 9Z"/><path fill="#453d3b" d="M12-23l24 13v23L12 0Z"/><path stroke="#ffe8b0" stroke-width="2" fill="none" d="M-44 4L0 20 44 4M0-38v74"/><path stroke="#f7be72" stroke-width="1.6" stroke-dasharray="3 3" fill="none" d="M-58-15v42M58-15v42"/>',
+    wall60:'<path fill="#6d291c" d="M-48-26H48V34H-48Z"/><path fill="#b84a2c" d="M-46-24h28v13h-28zm32 0h28v13h-28zm32 0h28v13h-28zM-34-8h28v13h-28zm32 0h28v13h-28zm-44 16h28v13h-28zm32 0h28v13h-28zm32 0h28v13h-28z"/><path fill="#201118" d="M-14 34 -4 8 -13-11 3-31 15-8 6 10 18 34Z"/><path fill="#ffcf70" d="M-7 34 0 9 -7-10 2-28 9-8 2 10 10 34Z"/><path fill="#fff7cc" d="M-2 34 1 11 -3-8 2-24 5-8 1 11 4 34Z"/><rect x="-32" y="-34" width="11" height="8" rx="1.5" transform="rotate(-18 -32 -34)" fill="#dc6a3e"/><rect x="24" y="-31" width="12" height="8" rx="1.5" transform="rotate(22 24 -31)" fill="#f08f4e"/><rect x="-41" y="21" width="10" height="7" rx="1.5" transform="rotate(14 -41 21)" fill="#e37243"/>',
+    catomino:'<path fill="#c7833d" d="M-44-6 0 12 44-6 44 30 0 46-44 30Z"/><path fill="#e3a458" d="M-44-6 0 12 0 46-44 30Z"/><path fill="#f7c87e" d="M-44-6-58-18-14-34 0-22Z"/><path fill="#f5bd6e" d="M44-6 58-18 14-34 0-22Z"/><path fill="#7c4724" d="M-38-7 0 8 38-7 0-21Z"/><path fill="#f7a440" d="M-32-2c0-18 13-29 29-27 16 2 24 12 24 25 0 9-9 15-26 14-18-1-27-4-27-12Z"/><path fill="#f7a440" d="M-28-18l-5-13 13 6Zm24-7 11-11 2 14Z"/><circle cx="-16" cy="-12" r="3" fill="#231824"/><circle cx="-2" cy="-11" r="3" fill="#231824"/><circle cx="-17" cy="-13" r="1" fill="#fff"/><circle cx="-3" cy="-12" r="1" fill="#fff"/><path stroke="#7a3b14" stroke-width="2" fill="none" stroke-linecap="round" d="M-12-8q3 3 6 0"/><path fill="#8e9bb2" d="M6 1c0-10 10-16 22-14 11 2 14 10 11 17-3 7-17 9-26 6-5-2-7-5-7-9Z"/><path fill="#ff84a8" d="M29-30c0-4 6-4 6 0 0 4-6 8-6 8s-6-4-6-8c0-4 6-4 6 0Z"/>'
    };
    return '<ellipse cy="42" rx="51" ry="5" fill="'+d+'" opacity=".37"/><g class="ar-object">'+body[id]+'</g>'+[[-59,-13],[39,-35],[56,24],[-40,38]].map(([x,y],i)=>'<g fill="'+c+'">'+star(x,y,i%2?3.3:5)+'</g>').join('');
   }
@@ -121,7 +133,9 @@ window.ArcadeGallery = (() => {
     </div>
     <nav id="arSections" aria-label="游戏分类">
       <button type="button" data-section="action" aria-pressed="true">${icon('battle')}演武挑战</button>
-      <button type="button" data-section="workshop" aria-pressed="false">${icon('casual')}休闲工坊</button><button type="button" id="tsArcadeHall" title="走进星海长廊" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V10a8 8 0 0 1 16 0v11H4Z M8 21V11a4 4 0 0 1 8 0v10M2 21h20 M11 3v2 M2 12h5m10 0h5"/></svg>星海长廊</button>
+      <button type="button" data-section="workshop" aria-pressed="false">${icon('casual')}休闲工坊</button>
+      <button type="button" data-section="studio3d" aria-pressed="false">${icon('cube')}3D 空间馆</button>
+      <button type="button" id="tsArcadeHall" title="走进星海长廊" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V10a8 8 0 0 1 16 0v11H4Z M8 21V11a4 4 0 0 1 8 0v10M2 21h20 M11 3v2 M2 12h5m10 0h5"/></svg>星海长廊</button>
     </nav>
     <div class="v38a-rtabs" id="v38aRunTabs" hidden></div>
     <div class="ar-top-right">
@@ -141,7 +155,7 @@ window.ArcadeGallery = (() => {
       <p id="arSynopsis"></p>
       <div class="ar-insights"><span id="v38aBRec"></span><button id="arRules" type="button">${icon('book')}玩法说明</button></div>
       <div id="v38aBOpts" role="group" aria-label="挑战模式"></div>
-      <div class="ar-enter"><button type="button" id="v38aBtnGo"></button><button type="button" id="arSetup">${icon('team')}出战整备</button></div>
+      <div class="ar-enter"><button type="button" id="v38aBtnGo"></button><button type="button" id="arPetCats" title="精细造型与触摸互动，共享经典关卡通关记录" hidden>互动版</button><button type="button" id="arSetup">${icon('team')}出战整备</button></div>
     </section>
     <div id="arSceneTools">
       <button type="button" id="v38aBtnStageBg"></button>
@@ -156,6 +170,7 @@ window.ArcadeGallery = (() => {
    </div>
    <nav id="v38aModeDeck" class="ar-deck" aria-label="演武游戏"></nav>
    <nav id="v38aPierStrip" class="ar-deck" aria-label="工坊游戏" hidden></nav>
+   <nav id="v38aStudio3dStrip" class="ar-deck ar-deck-3d" aria-label="3D 空间馆" hidden></nav>
    <div id="arShade" hidden>
      <section id="arDrawer" role="dialog" aria-modal="true" aria-labelledby="arDrawerName">
        <header><h2 id="arDrawerName"></h2><button type="button" id="arDismiss" title="关闭" aria-label="关闭">${icon('close')}</button></header>

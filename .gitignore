@@ -9,6 +9,8 @@ vendor/
 build/
 .superpowers/sdd/
 tools/character-pipeline/work/*/raw_*.png
+hs_err_pid*.log
+*.hprof
 tools/character-pipeline/refs/
 # Local secrets written by `elevenlabs onboard`
 /.env

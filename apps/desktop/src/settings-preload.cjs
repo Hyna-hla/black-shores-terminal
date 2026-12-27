@@ -16,6 +16,7 @@ contextBridge.exposeInMainWorld('settingsAPI', {
   saveRetention: (data) => ipcRenderer.invoke('retention:save', data),
   onRetentionChanged: cb => ipcRenderer.on('retention:changed', (_ev, data) => cb(data)),
   getPortrait: id => ipcRenderer.invoke('settings:portrait', id),
+  getHomeMesh: id => ipcRenderer.invoke('settings:home-mesh', id),
   getModel: id => ipcRenderer.invoke('settings:model', id),
   garden: (op, slot, crop) => ipcRenderer.invoke('settings:garden', op, slot, crop),
   onGardenChange: cb => ipcRenderer.on('settings:garden-changed', () => cb()),

@@ -348,9 +348,12 @@
       return { ok: true, minutes: mins, gainedCrystals: gained };
     }
 
-    function recordCheckinRun(accountCount = 1) {
+    function recordCheckinRun(accountCount, manual = false) {
+      if (!Number.isSafeInteger(accountCount) || accountCount <= 0) {
+        return { ok: false, gainedCrystals: 0 };
+      }
       ensureToday();
-      state.checkinCount = Math.max(0, Number(state.checkinCount || 0)) + Math.max(1, Number(accountCount) || 1);
+      state.checkinCount = Math.max(0, Number(state.checkinCount || 0)) + accountCount;
       unlockMedal('m_checkin');
       let gained = 0;
       if (!state.contracts.focus) {
@@ -359,7 +362,7 @@
         gained += 90;
         emit('reward', {
           title: '共鸣契约 ② 达成',
-          desc: '完成体力便笺校准 / 社区签到 +90 星海辉晶',
+          desc: manual ? '体力已校准 · +90 星海辉晶' : '签到已确认 · +90 星海辉晶',
           crystals: 90,
         });
         gained += checkFullClearBonus();
@@ -997,9 +1000,7 @@
           };
         })()
       : createAmbientSoundscape();
-    let activeDrawer = '';
-    let praiseText = '';
-    let praiseUntil = 0;
+    let activeDrawer = '', drawerTrigger = null;
     let selectedPomoMins = 25;
     let pomoTotalSec = 25 * 60;
     let pomoRemainSec = 25 * 60;
@@ -1036,8 +1037,6 @@
       onEvent(type, payload) {
         if (type === 'reward' && payload) {
           showGoldenToast(payload.title, payload.desc);
-          praiseText = `「${payload.title}！${payload.desc}」`;
-          praiseUntil = Date.now() + 10000;
         } else if (type === 'medal' && payload) {
           showGoldenToast(`蚀刻勋章点亮 · ${payload.icon} ${payload.name}`, payload.desc);
         }
@@ -1114,21 +1113,18 @@
         }
       }
 
-      bubble.hidden = !urgentNote && !(praiseText && now < praiseUntil);
+      bubble.hidden = !urgentNote;
       if (urgentNote) {
         const pct = Math.min(100, Math.round(urgentNote.ratio * 100));
         bubble.classList.add('warn');
         bubble.dataset.jump = 'community';
-        textEl.textContent = `${urgentNote.label} ${urgentNote.cur}/${urgentNote.max} (${pct}%) 即将蓄满 · 点此前往便笺签到 →`;
+        const label = urgentNote.ratio >= 1 ? '已满' : '即将回满';
+        bubble.title = urgentNote.label + ' ' + pct + '% · 打开便笺签到';
+        textEl.textContent = `${urgentNote.label} ${urgentNote.cur}/${urgentNote.max} ${label} · 查看 →`;
         return;
       }
 
       bubble.classList.remove('warn');
-      if (praiseText && now < praiseUntil) {
-        bubble.dataset.jump = 'codex';
-        textEl.textContent = praiseText;
-        return;
-      }
 
       delete bubble.dataset.jump;
       textEl.textContent = '';
@@ -1166,35 +1162,76 @@
       });
     }
 
+    const stopFocus = document.getElementById('stopFocus');
+    let stopDeadline = 0;
+    function clearStopRequest() {
+      clearTimeout(stopDeadline);
+      stopDeadline = 0;
+      stopFocus.textContent = '结束计时';
+      stopFocus.classList.remove('confirm-stop');
+    }
+    stopFocus.addEventListener('blur', clearStopRequest);
+    stopFocus.addEventListener('click', async () => {
+      if (!pomoRunning && !pomoPaused) return;
+      if (!stopDeadline) {
+        stopFocus.textContent = '确认结束';
+        stopFocus.classList.add('confirm-stop');
+        stopDeadline = setTimeout(clearStopRequest, 3500);
+        return;
+      }
+      clearStopRequest();
+      try {
+        const result = await window.settingsAPI.action('start-pomodoro', {minutes:0});
+        if (!result?.ok) throw Error(result?.error || '未能结束专注');
+        if (activeDrawer === 'focus') document.getElementById('v38BtnTogglePomo').focus({preventScroll:true});
+      } catch (err) {
+        window.__BS_CONTROL__?.showToast?.(err.message, true);
+      }
+    });
+
+    let focusContractDone = false;
     function syncPomoVisuals() {
+      const bonus = document.getElementById('sessionBonus');
+      const gain = focusContractDone ? Math.max(15, Math.round(selectedPomoMins * 1.6)) : 90;
+      const awardText = '完成本次专注可得 ' + gain + ' 辉晶';
+      if (bonus && bonus.textContent !== awardText) bonus.textContent = awardText;
+      stopFocus.hidden = !pomoRunning && !pomoPaused;
+      if (stopFocus.hidden && stopDeadline) clearStopRequest();
       const mm = pad2(Math.floor(pomoRemainSec / 60));
       const ss = pad2(pomoRemainSec % 60);
       const clockEl = document.getElementById('v38PomoClock');
       if (clockEl) clockEl.textContent = `${mm}:${ss}`;
 
       const toggleBtn = document.getElementById('v38BtnTogglePomo');
-      if (toggleBtn) toggleBtn.textContent = pomoRunning ? '⏸ 暂停专注' : pomoPaused ? '▶ 继续专注' : '▶ 开启专注';
+      if (toggleBtn) toggleBtn.textContent = pomoRunning ? '暂停专注' : pomoPaused ? '继续专注' : '开始专注';
+      const session = document.getElementById('sessionStatus');
+      const sessionLabel = pomoRunning ? '正在专注' : pomoPaused ? '已暂停' : '准备专注';
+      if (session && session.textContent !== sessionLabel) session.textContent = sessionLabel;
+      document.querySelectorAll('[data-v38-pomo]').forEach((b) => {
+        const selected = Number(b.dataset.v38Pomo) === selectedPomoMins;
+        b.setAttribute('aria-pressed', String(selected));
+        b.classList.toggle('active', selected);
+        b.disabled = pomoRunning || pomoPaused;
+      });
 
-      const miniEl = document.getElementById('v38FocusMiniStatus');
       const tracks = soundscape.getTracks();
       const activeNames = [
         tracks.waves ? '海浪' : '',
         tracks.rain ? '微雨' : '',
-        tracks.chime ? '星铃' : '',
+        tracks.chime ? '风铃' : '',
       ].filter(Boolean);
-      if (miniEl) {
-        miniEl.textContent = pomoPaused ? '暂停 '+mm+':'+ss : pomoRunning
-          ? `专注中 ${mm}:${ss}`
-          : activeNames.length
-            ? `混音: ${activeNames.join('+')}`
-            : '伴学混音：待机';
-      }
-
+      const hint = document.getElementById('mixHint');
+      if (hint) hint.textContent = activeNames.length
+        ? '正在播放' + activeNames.join('、') + '，收起面板后仍会播放。'
+        : (pomoRunning || pomoPaused) ? '环境音已关闭。' : '未选择环境音时，开始专注将播放海浪。';
+      const level = document.getElementById('mixLevel');
+      if (level) level.textContent = document.getElementById('v38AmbVolume').value + '%';
       const topAmb = document.getElementById('btnAmbientPill');
       if (topAmb) {
-        topAmb.classList.toggle('on', pomoRunning || activeNames.length > 0);
+        topAmb.classList.toggle('on', pomoRunning || pomoPaused || activeNames.length > 0);
+        topAmb.title = [pomoPaused ? '专注暂停中' : pomoRunning ? '专注中' : '专注与环境音', activeNames.join('、')].filter(Boolean).join(' · ');
         const b = topAmb.querySelector('b');
-        if (b) b.textContent = pomoPaused ? '已暂停 '+mm+':'+ss : pomoRunning ? `${mm}:${ss}` : activeNames.length ? activeNames.join('+') : '专注混音';
+        if (b) b.textContent = pomoPaused ? '已暂停' : pomoRunning ? `${mm}:${ss}` : activeNames.length ? '环境音' : '专注';
       }
 
       const arc = document.getElementById('focusRingArc');
@@ -1209,7 +1246,8 @@
       // Sync Home #focusPet button & Minimalist Immersive Focus readout (M5: real remaining time + exit)
       const appEl = document.querySelector('.app');
       appEl?.classList.toggle('v38-focus-running', pomoRunning);
-      const homeFocusTxt = document.getElementById('focusTxt');
+      // The journal still maintains its legacy #focusTxt. Use the actual selected timer here.
+      const homeFocusTxt = document.getElementById('coastFocusTime');
       const homeFocusBtn = document.getElementById('focusPet');
       const homeFocusProg = document.getElementById('focusProg');
       const presetMm = pad2(Math.max(1, Math.round(pomoTotalSec / 60)));
@@ -1218,11 +1256,13 @@
       }
       if (homeFocusBtn) {
         homeFocusBtn.classList.toggle('is-running', pomoRunning);
-        homeFocusBtn.setAttribute('aria-pressed', String(pomoRunning));
+        homeFocusBtn.setAttribute('aria-expanded', String(activeDrawer === 'focus'));
       }
       if (homeFocusProg) {
         const pRatio = (pomoRunning||pomoPaused) ? Math.max(0.02, 1 - pomoRemainSec / Math.max(1, pomoTotalSec)) : 0;
         homeFocusProg.style.transform = `scaleX(${pRatio.toFixed(4)})`;
+        const progress = document.getElementById('sessionProgress');
+        if (progress) progress.style.transform = `scaleX(${pRatio.toFixed(4)})`;
       }
       const imFocusWrap = document.getElementById('imFocusClock');
       const imFocusTxt = document.getElementById('imFocusTimeTxt');
@@ -1272,7 +1312,7 @@
         fullList.textContent = '';
         const items = [
           ['interact', '① 与主宠亲密互动或投喂 1 次', '+60 辉晶', 'home'],
-          ['focus', '② 完成一次潮汐白噪音专注 或 社区签到/校准', '+90 辉晶', 'focus'],
+          ['focus', '② 完成专注、社区签到或便笺校准', '+90 辉晶', 'focus'],
           ['arcade', '③ 在游乐场完成一局', '+160 辉晶', 'arcade'],
         ];
         for (const [k, label, rew, target] of items) {
@@ -1380,7 +1420,7 @@
         (st.contracts.focus ? 1 : 0) +
         (st.contracts.arcade ? 1 : 0);
       const progEl = document.getElementById('v38ContractProg');
-      if (progEl) progEl.textContent = `(${doneCount} / 3)`;
+      if (progEl) progEl.textContent = `${doneCount} / 3`;
 
       const dotEl = document.getElementById('v38ContractDot');
       if (dotEl) dotEl.hidden = doneCount >= 3;
@@ -1394,6 +1434,7 @@
 
       const focusTotal = document.getElementById('v38FocusTotal');
       if (focusTotal) focusTotal.textContent = `${st.focusMinutes}m`;
+      focusContractDone = Boolean(st.contracts.focus);
 
       syncPlanetCalmAndHalo();
       syncPomoVisuals();
@@ -1408,23 +1449,34 @@
         focus: 'v38DrawerFocus',
         codex: 'v38DrawerCodex',
       };
-      activeDrawer = activeDrawer === name ? '' : name;
+      if (activeDrawer === name) return closeDrawer();
+      if (!activeDrawer || !document.activeElement?.closest('.v38-drawer')) drawerTrigger = document.activeElement;
+      activeDrawer = name;
       for (const [k, domId] of Object.entries(ids)) {
         const el = document.getElementById(domId);
         if (el) el.hidden = k !== activeDrawer;
       }
       document.querySelector('.app')?.classList.toggle('v38-drawer-open', Boolean(activeDrawer));
+      document.querySelector('#tab-home .hero-l').inert = true;
       syncUi();
+      const drawer = document.getElementById(ids[name]);
+      const first = name === 'focus' ? document.getElementById('v38BtnTogglePomo') : drawer?.querySelector('[data-v38-close-drawer]');
+      first?.focus({preventScroll:true});
     }
 
     function closeDrawer() {
       if (!activeDrawer) return false;
+      if (stopDeadline) clearStopRequest();
       activeDrawer = '';
       for (const domId of ['v38DrawerContracts', 'v38DrawerFocus', 'v38DrawerCodex']) {
         const el = document.getElementById(domId);
         if (el) el.hidden = true;
       }
       document.querySelector('.app')?.classList.remove('v38-drawer-open');
+      document.querySelector('#tab-home .hero-l').inert = document.querySelector('.app')?.classList.contains('immersive');
+      document.getElementById('focusPet')?.setAttribute('aria-expanded', 'false');
+      if (drawerTrigger?.isConnected) drawerTrigger.focus({preventScroll:true});
+      drawerTrigger = null;
       return true;
     }
 
@@ -1454,10 +1506,6 @@
       if ((pomo.active||pomoPaused) && Number(pomo.totalMinutes) > 0) {
         selectedPomoMins = Math.round(Number(pomo.totalMinutes));
       }
-      document.querySelectorAll('[data-v38-pomo]').forEach((b) => {
-        b.classList.toggle('active', Number(b.dataset.v38Pomo) === selectedPomoMins);
-      });
-      document.querySelectorAll('[data-v38-pomo]').forEach(b=>b.disabled=Boolean(pomo.active||pomoPaused));
       if (pomo.active && Number(pomo.remainingMs) > 0) {
         pomoRunning = true;
         pomoTotalSec = Math.max(60, selectedPomoMins * 60);
@@ -1493,13 +1541,6 @@
     function setPomodoroMinutes(mins) {
       if(pomoRunning||pomoPaused)return;
       selectedPomoMins = Math.max(1, Math.round(Number(mins) || 25));
-      document.querySelectorAll('[data-v38-pomo]').forEach((b) => {
-        b.classList.toggle('active', Number(b.dataset.v38Pomo) === selectedPomoMins);
-      });
-      if (pomoRunning && window.settingsAPI?.action) {
-        window.settingsAPI.action('start-pomodoro', { minutes: selectedPomoMins });
-        return;
-      }
       pomoTotalSec = selectedPomoMins * 60;
       pomoRemainSec = pomoTotalSec;
       syncPlanetCalmAndHalo();
@@ -1507,6 +1548,7 @@
     }
 
     function togglePomodoro() {
+      if (stopDeadline) clearStopRequest();
       const nextRunning = !pomoRunning;
       if (nextRunning && !pomoPaused && !soundscape.isAnyActive()) {
         soundscape.toggle('waves');
@@ -1569,6 +1611,7 @@
 
       document.getElementById('v38AmbVolume')?.addEventListener('input', (e) => {
         soundscape.setVolume(Number(e.target.value) / 100);
+        document.getElementById('mixLevel').textContent = e.target.value + '%';
       });
 
       window.addEventListener('pet-page', () => {

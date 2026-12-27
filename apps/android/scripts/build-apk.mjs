@@ -7,6 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { stageVoice } from './voice.mjs';
 import { stagePet } from '../../../tools/lib/stage-pet.mjs';
 import { stageAtlas } from '../../../tools/lib/stage-atlas.mjs';
+import { stageStudio } from '../../../tools/lib/stage-studio.mjs';
+import { buildSync } from 'esbuild';
 import { writeCommunityCoreBundle } from '../../../tools/lib/bundle-community-core.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -75,6 +77,22 @@ const { stagedIds } = stagePet(vendor, { repoRoot });
 writeCommunityCoreBundle(path.join(vendor, 'community-core.js'), { repoRoot });
 fs.cpSync(path.join(appRoot, 'scenes'), path.join(vendor, 'scenes'), { recursive: true });
 stageAtlas(repoRoot, vendor);
+stageStudio(repoRoot, vendor, true);
+const desktopSrc = path.join(repoRoot,'apps/desktop/src');
+const companion = path.join(desktopSrc,'cursor-cat');
+const rigFiles = ['cat','maodie','yarn','yaya-tracks','yaya-cloth','yaya-model','yaya-art','yaya','scene'];
+const rig = rigFiles.map(k=>fs.readFileSync(path.join(companion,k+'.js'),'utf8')).join('\n;\n');
+fs.writeFileSync(path.join(vendor,'touch-rig.js'),rig);
+fs.copyFileSync(path.join(companion,'LICENSE'),path.join(vendor,'CatCursor-LICENSE.txt'));
+for(const name of ['tide-cape.js','tide-optics.js','tide-plans.js']){
+  fs.copyFileSync(path.join(desktopSrc,name),path.join(vendor,name));
+}
+fs.cpSync(path.join(desktopSrc,'cape'),path.join(vendor,'cape'),{recursive:true});
+for (const tone of ['day','dusk','night','dawn']) {
+  fs.copyFileSync(path.join(desktopSrc,'sky-previews',tone+'-clear.jpg'),path.join(vendor,tone+'.jpg'));
+}
+buildSync({entryPoints:[path.join(appRoot,'scripts/mobile-studio.js')],bundle:true,format:'iife',
+  outfile:path.join(vendor,'mobile-studio.js'),target:'chrome93'});
 fs.copyFileSync(path.join(repoRoot, 'LICENSE'), path.join(vendor, 'LICENSE-project.txt'));
 fs.copyFileSync(path.join(repoRoot, 'NOTICE.md'), path.join(vendor, 'NOTICE.md'));
 

@@ -77,7 +77,7 @@
   }
   function animate(ts){
     raf=0;if(!visible||reduce)return;
-    if(prev&&ts-prev<(drag||loop<1?10:standby?60:20)){raf=requestAnimationFrame(animate);return}
+    if(!boot&&prev&&ts-prev<(drag||loop<1?10:standby?60:20)){raf=requestAnimationFrame(animate);return}
     const dt=prev?Math.min(.10,(ts-prev)*.001):.016;
     prev=ts;
     const slow=!drag&&(hover||focused);

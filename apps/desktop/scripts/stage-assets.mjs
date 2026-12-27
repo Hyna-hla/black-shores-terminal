@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stageLettering } from './stage-lettering.mjs';
 import { stagePet } from '../../../tools/lib/stage-pet.mjs';
+import { stageStudio } from '../../../tools/lib/stage-studio.mjs';
 import { stageAtlas } from '../../../tools/lib/stage-atlas.mjs';
 import { writeCommunityCoreBundle } from '../../../tools/lib/bundle-community-core.mjs';
 
@@ -12,6 +13,11 @@ const repoRoot = path.resolve(appRoot, '../..');
 const vendorDir = path.join(appRoot, 'vendor');
 const brandDir = path.join(repoRoot, 'assets', 'brand');
 
+// Rebuild generated files from this checkout so removed game and skin assets cannot linger.
+if (fs.existsSync(vendorDir)) {
+  if (fs.lstatSync(vendorDir).isSymbolicLink()) throw Error("Refusing linked vendor directory");
+  fs.rmSync(vendorDir,{recursive:true});
+}
 const { stagedIds } = stagePet(vendorDir, { repoRoot });
 stageLettering(vendorDir);
 for (const file of ['lettering.js', 'field.js', 'logo.svg']) {
@@ -49,12 +55,15 @@ if (fs.existsSync(path.join(workbenchDist, 'index.html'))) {
 
 console.log(`[desktop] Staged @omni-bot-pet/avatar-core + community-core + Lily brand icons + ${stagedIds.length} packs into vendor/`);
 
-// The generated roster, portraits, avatar engine, and Vite workshop are authoritative.
-// Only copy desktop-specific resources from the integrated shell.
-const runtime = path.join(repoRoot, 'assets', 'runtime-v38', 'vendor');
-const generated = new Set(['avatars','roster.json','bot-avatar.js','workshop','letters.cjs','farm.cjs','voyage.cjs']);
-for (const item of fs.readdirSync(runtime)) {
-  if (!generated.has(item)) fs.cpSync(path.join(runtime,item),path.join(vendorDir,item),{recursive:true});
+stageStudio(repoRoot,vendorDir,false);
+// The integrated shell uses its own login rules, atlas, clock and radio.
+const desktopAssets=path.join(repoRoot,'assets/desktop');
+for(const file of fs.readdirSync(desktopAssets)){
+  fs.copyFileSync(path.join(desktopAssets,file),path.join(vendorDir,file));
+}
+const music=path.join(repoRoot,'assets/music');
+for(const file of fs.readdirSync(music).filter(n=>n.endsWith('.ogg'))){
+  fs.copyFileSync(path.join(music,file),path.join(vendorDir,file));
 }
 for (const name of ['LICENSE','NOTICE.md']) {
   if (fs.existsSync(workshopVendorDir)) fs.copyFileSync(path.join(repoRoot,name),path.join(workshopVendorDir,name));

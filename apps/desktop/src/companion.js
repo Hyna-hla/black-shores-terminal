@@ -72,7 +72,7 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     if (len >= 10) return narrow ? 28 : 32;
     if (len >= 7) return narrow ? 34 : 40;
     if (len >= 5) return narrow ? 40 : 50;
-    return narrow ? 46 : 62;
+    return narrow ? 54 : 66;
   }
 
   function syncCastEdges() {
@@ -167,19 +167,47 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     syncCastEdges();
   }
 
-  function choose(id, direction = 1) {
-    if (!id) return;
+  const switchNotice = $('switchNotice');
+  const undo = $('undoSwitch');
+  let switchToken = 0, undoTimer, undoChoice;
+  function clearUndo() {
+    clearTimeout(undoTimer);
+    undoChoice = null;
+    if (undo === document.activeElement) strip.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
+    switchNotice.hidden = true;
+  }
+
+  function choose(id, direction = 1, offerUndo = true) {
+    if (!id || id === snapshot?.current?.character && !pendingId) return;
+    const previous = snapshot?.current?.character;
+    const ticket = ++switchToken;
+    clearUndo();
     dir = direction;
     chosen = id;
     // T = 0..80ms: Immediate selection feedback on bottom rail before async IPC & model load
     markPendingSelection(id);
     update({ character: id }).then((ok) => {
+      if (ticket !== switchToken) return;
       if (!ok && chosen === id && active) {
         chosen = active.id;
         markPendingSelection(active.id);
+      } else if (ok && offerUndo && previous && previous !== id && snapshot.current.character === id && isHome() && !shell.classList.contains('immersive')) {
+        const next = snapshot.characters.find(c => c.id === id);
+        const before = snapshot.characters.find(c => c.id === previous);
+        if (!next || !before) return;
+        undoChoice = { previous, id, direction };
+        undo.title = '换回' + before.name;
+        switchNotice.hidden = false;
+        $('switchLine').textContent = '已换为' + next.name;
+        undoTimer = setTimeout(clearUndo, 5500);
       }
     });
   }
+  undo.onclick = () => {
+    const choice = undoChoice;
+    if (!choice || snapshot.current.character !== choice.id || !snapshot.characters.some(c => c.id === choice.previous)) return clearUndo();
+    choose(choice.previous, -choice.direction, false);
+  };
 
   function step(delta) {
     const chars = snapshot?.characters || [];
@@ -503,6 +531,7 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     if (next) snapshot = next;
     const current = snapshot?.current;
     const isVisible = isStageLive();
+    if (undoChoice && (!isVisible || current?.character !== undoChoice.id)) clearUndo();
     shell.classList.toggle('obscured', !isVisible);
     pet.setSuspended(!isVisible);
     // A roster change must also update the sidebar when the home stage is suspended.
@@ -596,8 +625,8 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
       K?.A?.(
         petHitEl,
         [
-          { opacity: 0.36, transform: `translate3d(${dir * 12}px, 0, 0)` },
-          { opacity: 1, transform: 'translate3d(0, 0, 0)' },
+          { opacity: 0.36, translate: `${dir * 12}px 0` },
+          { opacity: 1, translate: '0 0' },
         ],
         { duration: 210, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' },
       );
@@ -822,6 +851,7 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
   }
 
   function quiet(on) {
+    if (on) clearUndo();
     shell.classList.toggle('immersive', on);
     if (!on) {
       clearTimeout(calmTimer);
@@ -927,6 +957,8 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     commit(i){scene(i);spot.focus({preventScroll:true})},
     close(focus=true){expand(false);if(focus)spot.focus({preventScroll:true})}
   });
+  const castLabel = $('toCast')?.querySelector('span');
+  if (castLabel) castLabel.textContent = '角色唱片';
   const initialScene = localStorage.getItem('shore-scene');
   const firstCoast = !localStorage.getItem('shore-coast-v39');
   scene(firstCoast && !Number(initialScene) ? 4 : Number(initialScene), false);

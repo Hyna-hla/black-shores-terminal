@@ -17,7 +17,6 @@ export async function bindMochi(id,fit,sources) {
   const [cx,top,rx,widest,low,bottom,sideT,chinT]=fit.jaw;
   const [xl,xr,sy,sw,sh,span,ty,size]=fit.iris;
   const eyes=cv(),face=cv();
-  let rearAccent=null;
   const eyeSource=id==='furina'?await sheet('noBangs'):master;
   // Trace Lucy's red sweep from the upper lid in iris-local coordinates.
   // The master includes a second low triangle. Use it only as a cleanup
@@ -126,19 +125,16 @@ export async function bindMochi(id,fit,sources) {
 
   // Keep the original face measurement, including ear and jewellery anchors,
   // separate from the larger skin plate. Hair occlusion must not move the rig.
-  const [padL,padR,lift,t]=fit.temples;
-  const lerp=(a,b)=>[a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1])];
+  const [padL,padR,lift]=fit.temples;
   function half(sign,pad){
-    // Split the existing cheek cubic. Keep its entire lower segment and
-    // meet it along the same tangent, with no seam or new jawline.
-    const a=[cx+sign*rx,widest],b=[a[0],cheek],c=[cx+sign*chinRadius,bottom],d=[cx,bottom];
-    const ab=lerp(a,b),bc=lerp(b,c),cd=lerp(c,d);
-    const rest=lerp(bc,cd),join=lerp(lerp(ab,bc),rest);
+    // A single arc from under the fringe to the chin. The previous
+    // two spans shared a tangent but changed curvature mid-cheek.
     const x=cx+sign*(rx+pad),y=ty-rx*.24;
-    const slope=(join[0]-rest[0])/(rest[1]-join[1]);
-    const handle=(join[1]-y)*.23;
+    const end=bottom+rx*.017;
+    const side=(end-y)*(sideT+.081);
+    const base=(rx+pad)*(chinT-.073);
     return [[cx,top-lift],[cx+sign*(rx+pad)*.76,top-lift],[x,y-rx*.56],[x,y],
-      [x,y+(join[1]-y)*.45],[join[0]+handle*slope,join[1]-handle],join,rest,cd,d];
+      [x,y+side],[cx+sign*base,end],[cx,end]];
   }
   const points=[...half(-1,padL),...half(1,padR).reverse().slice(1)];
   const coverage=new Path2D();
@@ -180,7 +176,8 @@ export async function bindMochi(id,fit,sources) {
     }else{
       rim.addColorStop(0,'rgba(164,91,87,.18)');rim.addColorStop(.52,'rgba(148,83,84,.54)');rim.addColorStop(1,'rgba(134,79,78,.68)');
     }
-    face.lineWidth=k*.027;face.strokeStyle=rim;face.stroke(shape);face.restore();
+    if(render)face.globalAlpha=.53;
+    face.lineWidth=k*(render ? .018 : .027);face.strokeStyle=rim;face.stroke(shape);face.restore();
     // Keep the original pigment and all the dots above the old face cut.
     // The matte must not carry the rectangular light skin behind each mark.
     face.save();
@@ -203,12 +200,20 @@ export async function bindMochi(id,fit,sources) {
     }
     // Only these three heads have exposed individual ear anchors in this batch.
     if(id==='lucy'){
-      const ear='M297 572Q298 533 336 547L359 584L352 634Q302 625 297 572Z';
-      put(face,master,'M297 572Q298 533 324 546L336 626Q298 619 297 572Z');
+      // Turn the lobe back into the head before the cheek starts to recede.
+      const ear=render?'M297 572Q298 533 336 547L360 586Q352 626 333 620Q302 611 297 572Z'
+        :'M297 572Q298 533 336 547L359 584L352 634Q302 625 297 572Z';
+      put(face,master,render?'M297 572Q298 533 324 546L335 620Q299 613 297 572Z'
+        :'M297 572Q298 533 324 546L336 626Q298 619 297 572Z');
       mask(face,ear,'destination-over','#ffe7dd');
       // Keep just the original eyebrow, not the rectangular patch of lighter skin.
       put(face,master,render?'M373 492Q435 456 460 481Q411 479 373 492Z':'M366 495L377 474L441 460L460 488Z');
-      if(render)mask(face,'M292 577C289 549 308 519 346 535L347 585L314 599Z','destination-over','#9996c2');
+      if(render){
+        // The front lock moves away from the ear on upturns. Continue
+        // the lavender shadow under the lobe to meet the lock's inner edge.
+        mask(face,'M292 577C289 549 308 519 346 535L347 585L314 599Z','destination-over','#9996c2');
+        mask(face,'M293 566Q313 594 339 596L342 637Q299 625 293 566Z','destination-over','#aaa7d2');
+      }
       if(render)mask(hair,'M297 570Q298 542 323 545L334 621Q299 615 297 570Z');
     } else if(id==='lynae'){
       const ear='M692 596C694 558 717 534 741 554C766 580 741 654 689 649L683 635Z';
@@ -231,14 +236,9 @@ export async function bindMochi(id,fit,sources) {
       face.save();face.globalCompositeOperation='destination-over';
       put(face,back,'M688 528C748 500 775 531 779 580Q767 638 711 656L697 638Q742 567 688 528Z');
       face.restore();
-      // Release the backing hair behind the earring from the fringe pass.
-      const rearLock='M646 600Q705 664 750 608L743 683L728 747L644 715Z';
-      const bang=cv();put(bang,hair,rearLock);mask(hair,rearLock);
-      mask(bang,'M646 600H696L730 624L703 662L658 687Z');
-      const fall=bang.createLinearGradient(657,621,747,680);
-      fall.addColorStop(0,'#a57261');fall.addColorStop(1,'#d6ad96');
-      mask(bang,'M635 567Q721 576 760 615L736 738Q703 708 648 706Z','destination-over',fall);
-      rearAccent=bang;
+      // The ear already has a shadow on the face. A second rectangular
+      // backing here escaped from beneath the star when looking up.
+      mask(hair,'M646 600Q705 664 750 608L743 683L728 747L644 715Z');
     } else if(id==='carlotta'){
       for (const side of [-1,1]){
         face.save(); face.translate(511,0);face.scale(side,1);
@@ -310,6 +310,5 @@ export async function bindMochi(id,fit,sources) {
     lupa:'M348 593C410 666 595 669 674 590L668 669L649 739H358L351 670Z'
   };
   if(belowChin[id])mask(back,belowChin[id]);
-  if(rearAccent)back.drawImage(rearAccent.canvas,0,0);
   for(const [k,layer] of Object.entries({eyes,face,hair,back}))sources[k]=layer.canvas.toDataURL('image/png');
 }

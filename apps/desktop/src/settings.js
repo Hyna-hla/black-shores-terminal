@@ -149,6 +149,33 @@
     return res;
   }
 
+  const isCheckedIn = status => status === 'SUCCESS' || status === 'ALREADY_DONE';
+  function verifiedAttendance(action, response, accounts) {
+    const checked = new Map();
+    if (!response?.ok || !accounts?.length) return checked;
+    const results = action === 'run-all' ? response.result?.accountResults
+      : action === 'resume-after-human-verify' && response.result?.completed ? [response.result.accountResult]
+      : action === 'run-account' ? [response.result] : [];
+    if (!Array.isArray(results)) return checked;
+    const known = new Set(accounts.map(a => a.accountId));
+    for (const row of results) {
+      if (!row?.accountId || !known.has(row.accountId) || !isCheckedIn(row.status)) continue;
+      const detail = row.gameCheckin;
+      if (detail?.reason === 'NO_BOUND_ROLE' || detail?.status && !isCheckedIn(detail.status)) continue;
+      const roles = Array.isArray(detail?.results) ? detail.results.filter(r => isCheckedIn(r?.status)) : null;
+      if (roles && !roles.length && !detail.skipped) continue;
+      checked.set(row.accountId, roles);
+    }
+    return checked;
+  }
+
+  function matchesCheckedNote(checked, note) {
+    if (!checked?.has(note.accountId) || note.source !== 'api' || note.accountId === 'local-manual') return false;
+    const roles = checked.get(note.accountId);
+    return !roles?.length || roles.some(role => (!role.gameId || role.gameId === note.gameId)
+      && (!role.uid || !note.uid || String(role.uid) === String(note.uid)));
+  }
+
   async function runCommunity(name, payload, toastMsg) {
     const res = await api.communityAction(name, payload);
     if (!res?.ok) {
@@ -156,13 +183,33 @@
       return res;
     }
     if (res.community && snap) snap.community = res.community;
-    const isCheckinOrCalib = name === 'run-all' || name === 'run-account' || name === 'calibrate-note';
-    if (isCheckinOrCalib) {
-      window.ShoreRetention?.recordCheckinRun?.(1);
-    }
+    const checked = verifiedAttendance(name, res, snap?.community?.accounts);
+    const savedNote = name === 'calibrate-note' && res.note?.source === 'manual-fallback'
+      && res.note.gameId === payload?.gameId && res.note.accountId === 'local-manual';
+    const count = savedNote ? 1 : checked.size;
+    const reward = count ? window.ShoreRetention?.recordCheckinRun?.(count, savedNote) : null;
     window.ShoreRetention?.onSnapshot?.(snap);
-    renderCommunity(name === 'run-all' || name === 'run-account');
-    if (toastMsg) showToast(toastMsg);
+    renderCommunity(checked);
+    if (name === 'run-all') {
+      const total = res.result?.accountResults?.length || 0;
+      if (!total) showToast('没有可签到的社区账号', true);
+      else if (checked.size < total) showToast(`签到完成 ${checked.size} 个账号，${total - checked.size} 个待处理`, true);
+      else if (!reward?.gainedCrystals) showToast(`已确认 ${checked.size} 个账号签到完成`);
+    } else if (name === 'run-account') {
+      const status = res.result?.status;
+      const alias = snap?.community?.accounts?.find(a => a.accountId === payload?.accountId)?.alias;
+      const prefix = alias ? alias + ' · ' : '';
+      if (!checked.size) {
+        const reason = res.result?.gameCheckin?.reason === 'NO_BOUND_ROLE' ? '未找到绑定角色'
+          : (!isCheckedIn(status) && STATUS_META[status]?.label) || '尚未确认签到结果';
+        showToast(prefix + reason, true);
+      } else if (!reward?.gainedCrystals) {
+        showToast(prefix + (status === 'ALREADY_DONE' ? '今日已签到' : '签到完成'));
+      }
+    } else if (name === 'resume-after-human-verify') {
+      if (!checked.size) showToast(STATUS_META[res.result?.status]?.label || '尚未确认签到结果', true);
+      else if (!reward?.gainedCrystals) showToast('已确认签到完成');
+    } else if (toastMsg && !reward?.gainedCrystals) showToast(toastMsg);
     return res;
   }
 
@@ -301,7 +348,18 @@
       btn.className = 'filter-pill' + (activeGameFilter === pill.id ? ' active' : '');
       btn.dataset.r = '';
       btn.dataset.code = 'FLT-' + pill.id.toUpperCase();
-      btn.textContent = pill.label;
+      const short = {hsr:'星穹铁道', endfield:'终末地', anime:'番剧联动'}[pill.id];
+      if (short) {
+        const name = document.createElement('span');
+        name.className = 'filter-long';
+        name.textContent = pill.label;
+        const compact = document.createElement('span');
+        compact.className = 'filter-short';
+        compact.textContent = short;
+        btn.append(name, compact);
+        btn.title = pill.label;
+      } else btn.textContent = pill.label;
+
       const small = document.createElement('small');
       small.textContent = pad(pill.count);
       btn.append(small);
@@ -339,6 +397,13 @@
       empty.style.color = 'var(--ink-muted)';
       empty.style.fontSize = '13px';
       empty.textContent = q ? `未找到匹配「${rosterSearchQuery}」的角色` : '该分组下暂无角色';
+      empty.className='roster-empty';
+      empty.setAttribute('role', 'status');
+      const clear = document.createElement('button');
+      clear.textContent = '清除筛选';
+      clear.type = 'button';
+      clear.onclick = () => { resetRoster(); $('rosterSearch').focus(); };
+      empty.append(clear);
       grid.append(empty);
       return;
     }
@@ -353,7 +418,23 @@
       card.className = 'char-card' + (isMain ? ' main-active' : '') + (isBuddy ? ' buddy-active' : '');
       card.dataset.charId = c.id;
 
-      const head = document.createElement('div');
+      const preview = document.createElement('button');
+      preview.className = 'shore-preview';
+      preview.type = 'button';
+      preview.setAttribute('aria-label', '预览' + c.name + ' · 潮线与字间');
+      preview.setAttribute('aria-haspopup', 'dialog');
+      preview.onclick = () => {
+        const tab = $('tab-roster');
+        const scroll = tab.scrollTop;
+        window.TideStudio.open(c.id);
+        $('tsSwitch')?.addEventListener('close', () => {
+          if (activeRoute !== 'roster') return;
+          tab.scrollTop = scroll;
+          grid.querySelector(`[data-char-id="${CSS.escape(c.id)}"] .shore-preview`)?.focus({ preventScroll: true });
+        }, { once: true });
+      };
+
+      const head = document.createElement('span');
       head.className = 'head';
       const gameTag = document.createElement('span');
       gameTag.className = 'tag';
@@ -361,7 +442,7 @@
       head.append(gameTag);
 
       if (isMain || isBuddy) {
-        const roleWrap = document.createElement('div');
+        const roleWrap = document.createElement('span');
         roleWrap.style.display = 'inline-flex';
         roleWrap.style.gap = '4px';
         roleWrap.style.marginLeft = 'auto';
@@ -380,7 +461,7 @@
         head.append(roleWrap);
       }
 
-      const pic = document.createElement('div');
+      const pic = document.createElement('span');
       pic.className = 'pic';
       const portrait = new Image();
       portrait.alt = c.name;
@@ -390,12 +471,14 @@
       });
       pic.append(portrait);
 
-      const nm = document.createElement('div');
+      const nm = document.createElement('span');
       nm.className = 'nm';
       const b = document.createElement('b');
       b.textContent = c.name;
       b.title = c.name;
-      nm.append(b);
+      const prompt = document.createElement('span');
+      prompt.textContent = '预览 ↗';
+      nm.append(b, prompt);
 
       const actions = document.createElement('div');
       actions.className = 'char-card-actions';
@@ -442,7 +525,8 @@
         actions.append(btnDel);
       }
 
-      card.append(head, pic, nm, actions);
+      preview.append(head, pic, nm);
+      card.append(preview, actions);
       grid.append(card);
 
         if (animateStagger && K && !K.isReduced()) {
@@ -483,7 +567,7 @@
     }, 60000);
   }
 
-  function renderDailyNotes(justCheckedIn = false) {
+  function renderDailyNotes(checked) {
     const comm = snap?.community;
     if (!comm) return;
     const nowMs = Date.now();
@@ -503,25 +587,10 @@
       const emptyTxt = document.createElement('div');
       emptyTxt.style.fontSize = '12.5px';
       emptyTxt.style.color = 'var(--ink-muted)';
-      emptyTxt.textContent = '暂无体力数据 · 可直接在右侧添加/登录社区账号同步实测便笺，或立即手动校准预测：';
-      const emptyActs = document.createElement('div');
-      emptyActs.style.display = 'flex';
-      emptyActs.style.gap = '8px';
-      const focusAcctBtn = document.createElement('button');
-      focusAcctBtn.type = 'button';
-      focusAcctBtn.className = 'btn sm primary';
-      focusAcctBtn.textContent = '+ 去右侧添加账号';
-      focusAcctBtn.onclick = () => {
-        const inp = document.querySelector('#communityGrid .comm-add-row input');
-        inp?.focus();
-      };
-      const focusCalibBtn = document.createElement('button');
-      focusCalibBtn.type = 'button';
-      focusCalibBtn.className = 'btn sm';
-      focusCalibBtn.textContent = '◌ 手动校准体力';
-      focusCalibBtn.onclick = () => $('calibValue')?.focus();
-      emptyActs.append(focusAcctBtn, focusCalibBtn);
-      emptyBox.append(emptyTxt, emptyActs);
+      const heading = document.createElement('b');
+      heading.textContent = '暂无体力便笺';
+      emptyTxt.textContent = '登录社区同步体力，或在下方手动估算回满时间。';
+      emptyBox.append(heading, emptyTxt);
       noteGrid.append(emptyBox);
       return;
     }
@@ -739,7 +808,7 @@
       card.append(body);
 
       // Ink Stamp Drop on check-in completion
-      if (justCheckedIn) {
+      if (!isManualOrOrphan && checked && matchesCheckedNote(checked, note)) {
         const stamp = document.createElement('span');
         stamp.className = 'checkin-stamp';
         stamp.textContent = `已签到 · ${stampDate}`;
@@ -758,19 +827,29 @@
     startTideCanvasLoop();
   }
 
-  function renderCommunity(justCheckedIn = false) {
+  function renderCommunity(checked) {
     const comm = snap?.community;
     if (!comm) return;
 
-    renderDailyNotes(justCheckedIn);
+    renderDailyNotes(checked);
 
     // First-screen summary & batch health banner (instant rush-hour scan without relying on color alone)
     const allAccts = comm.accounts || [];
-    const okCount = allAccts.filter((a) => a.lastStatus === 'SUCCESS' || a.lastStatus === 'ALREADY_DONE').length;
-    const errCount = allAccts.filter((a) => a.lastStatus === 'FAILED' || a.lastStatus === 'NEEDS_LOGIN').length;
-    const warnCount = allAccts.filter(
-      (a) => !a.hasCredential || a.lastStatus === 'NEEDS_HUMAN_VERIFICATION' || a.lastStatus === 'DEGRADED_WEBVIEW',
-    ).length;
+    const hasAccounts = allAccts.length > 0;
+    const batchButton = $('btnRunAllCheckin');
+    batchButton.querySelector('b').textContent = hasAccounts ? '全部签到并刷新' : '添加社区账号';
+    batchButton.title = hasAccounts ? '签到并同步已添加的账号' : '选择社区，添加账号';
+    if (hasAccounts) batchButton.removeAttribute('aria-haspopup');
+    else batchButton.setAttribute('aria-haspopup', 'dialog');
+    $('btnRefreshNotes').disabled = !hasAccounts || $('btnRefreshNotes').classList.contains('busy');
+    $('btnRefreshNotes').title = hasAccounts ? '同步游戏体力数据' : '添加社区账号后可刷新';
+    const day = new Date().toDateString();
+    let okCount = 0, errCount = 0;
+    for (const a of allAccts) {
+      if (a.lastStatus === 'FAILED' || a.lastStatus === 'NEEDS_LOGIN') errCount++;
+      else if (a.hasCredential && isCheckedIn(a.lastStatus) && new Date(a.lastRunAt).toDateString() === day) okCount++;
+    }
+    const warnCount = allAccts.length - okCount - errCount;
     const latestFetchMs = (comm.notes || []).reduce((mx, n) => {
       const t = Date.parse(n?.fetchedAt);
       return Number.isFinite(t) && t > mx ? t : mx;
@@ -784,8 +863,8 @@
     const summaryEl = $('communitySummaryLine');
     if (summaryEl) {
       summaryEl.textContent = allAccts.length
-        ? `共 ${allAccts.length} 个账号 · ✓ 已完成 ${okCount} · ⏱ 待处理 ${warnCount + errCount} · ${latestStr}`
-        : `未添加社区账号 · 可在右侧添加或用左侧手动校准预测`;
+        ? `${allAccts.length} 个账号 · 今日已签 ${okCount} · ${latestStr}`
+        : '未添加社区账号';
     }
     const batchBanner = $('communityBatchBanner');
     if (batchBanner) {
@@ -795,8 +874,9 @@
         batchBanner.hidden = false;
         batchBanner.classList.toggle('has-err', errCount > 0);
         batchBanner.classList.toggle('has-warn', errCount === 0 && warnCount > 0);
-        const prefix = errCount > 0 ? '⚠ 存在需处理异常：' : warnCount > 0 ? '⏱ 待处理提醒：' : '✓ 今日状态正常：';
-        batchBanner.textContent = `${prefix}成功/已签 ${okCount} 项 · 待验证/未登录 ${warnCount} 项 · 失败/需重登 ${errCount} 项（${latestStr}）`;
+        batchBanner.textContent = errCount + warnCount
+          ? `待处理 ${warnCount + errCount} 个账号 · 待签到或验证 ${warnCount} · 失败或需重登 ${errCount}`
+          : '所有账号今日均已签到';
       }
     }
 
@@ -805,6 +885,7 @@
     comm.adapters.forEach((adapter, aIdx) => {
       const card = document.createElement('div');
       card.className = 'comm-card';
+      card.dataset.community = adapter.id;
 
       const head = document.createElement('div');
       head.className = 'comm-head';
@@ -824,11 +905,12 @@
       badgeWrap.className = 'comm-badges';
       const modeBadge = document.createElement('span');
       modeBadge.className = 'badge' + (adapter.mode === 'webview-only' ? ' warn' : '');
-      modeBadge.textContent = adapter.mode === 'webview-only' ? '网页降级' : 'API + WEB';
+      modeBadge.textContent = adapter.mode === 'webview-only' ? '网页登录' : '支持同步';
       const countBadge = document.createElement('span');
       countBadge.className = 'badge';
-      countBadge.textContent = `${pad(accounts.length)} 账号`;
-      badgeWrap.append(modeBadge, countBadge);
+      countBadge.textContent = `${accounts.length} 个账号`;
+      if (adapter.mode === 'webview-only') badgeWrap.append(modeBadge);
+      if (accounts.length) badgeWrap.append(countBadge);
       head.append(nameWrap, badgeWrap);
       card.append(head);
 
@@ -858,7 +940,9 @@
           authBadge.className = 'badge warn';
           authBadge.textContent = '未登录';
         }
-        const stMeta = STATUS_META[acct.lastStatus] || { label: acct.lastStatus || '待执行', cls: '' };
+        const stMeta = isCheckedIn(acct.lastStatus) && new Date(acct.lastRunAt).toDateString() !== day
+          ? { label: '今日待签到', cls: '' }
+          : STATUS_META[acct.lastStatus] || { label: acct.lastStatus || '待执行', cls: '' };
         const stBadge = document.createElement('span');
         stBadge.className = 'badge' + (stMeta.cls ? ' ' + stMeta.cls : '');
         stBadge.textContent = stMeta.label;
@@ -914,11 +998,7 @@
         btnRun.onclick = async () => {
           btnRun.disabled = true;
           try {
-            const res = await runCommunity('run-account', { accountId: acct.accountId });
-            if (!res?.ok) return;
-            const status = STATUS_META[res.result.status];
-            const lbl = res.result.gameCheckin?.reason === 'NO_BOUND_ROLE' ? '未找到绑定角色' : status?.label;
-            showToast(`${acct.alias} · ${lbl || '签到失败'}`, status?.cls !== 'ok');
+            await runCommunity('run-account', { accountId: acct.accountId });
           } finally {
             btnRun.disabled = false;
           }
@@ -1031,9 +1111,12 @@
       const aliasInput = document.createElement('input');
       aliasInput.type = 'text';
       aliasInput.className = 'inline-input';
-      aliasInput.placeholder = '账号备注（如 官服主号）';
+      aliasInput.placeholder = '账号备注（可选）';
+      aliasInput.setAttribute('aria-label', adapter.nameZh + '账号备注');
+      aliasInput.maxLength = 32;
       const chSel = document.createElement('select');
       chSel.className = 'inline-select';
+      chSel.setAttribute('aria-label', adapter.nameZh + '服务区');
       for (const ch of comm.channels) {
         const opt = document.createElement('option');
         opt.value = ch;
@@ -1154,6 +1237,11 @@
       for (const b of document.querySelectorAll('#pointerTools [data-coat], #pointerTools [data-cat-size]')) {
         b.setAttribute('aria-pressed', String(b.dataset.coat === cur.catCoat || Number(b.dataset.catSize) === cur.catSize));
       }
+      $('yayaOptions').hidden = cur.catCoat !== 'yaya';
+      $('yayaLoop').setAttribute('aria-pressed', String(cur.yayaLoop));
+      $('yayaFish').setAttribute('aria-pressed', String(cur.yayaFish));
+      $('yayaGoFish').textContent = cur.cursorCat ? '去钓鱼' : '试玩钓鱼';
+      $('yayaGoFish').disabled = !!(cur.cursorCat && cur.inputPaused);
       $('countStatus').textContent = !cur.inputCounter ? '未开启' : cur.inputPaused ? '已暂停' : '计数中';
       renderCounts(cur.inputCounts);
       window.updateCatPreview(cur);
@@ -1455,7 +1543,7 @@
     document.querySelectorAll('.tab').forEach(el => el.classList.toggle('active', el === next));
     syncShellChrome(tab);
     home.render(snap);
-    if (tab === 'roster' && snap) renderRoster();
+    if (tab === 'roster' && snap) { renderRoster(); requestAnimationFrame(() => { moveRosterUnderline(true); syncToFilters(); }); }
     if (tab === 'accounts') window.ShoreAccounts?.enter();
     if (tab === 'community') startTideCanvasLoop();
     else stopTideCanvasLoop();
@@ -1463,6 +1551,7 @@
     if (tab === 'appearance') {
       next.querySelectorAll('.seg').forEach(seg => moveSegIndicator(seg, true));
       syncChapterIndex();
+      syncWeatherPreview();
     }
     K?.enterPage(next, dir);
   }
@@ -1490,13 +1579,59 @@
     openPage(nextTab);
   }, { passive: false });
 
+  const more = $('shoreMore');
+  const tools = $('shoreTools');
+  const panel = $('shoreMorePanel');
+  function showTools(open) {
+    panel.hidden = !open;
+    more.setAttribute('aria-expanded', String(open));
+  }
+  more.onclick = (e) => {
+    showTools(panel.hidden);
+    if (!panel.hidden && !e.detail) panel.querySelector('button')?.focus();
+  };
+  panel.addEventListener('click', (e) => {
+    if (!e.target.closest('button')) return;
+    more.focus({ preventScroll: true });
+    showTools(false);
+  }, true);
+  document.addEventListener('pointerdown', e => {
+    if (!panel.hidden && !tools.contains(e.target)) showTools(false);
+  });
+  tools.addEventListener('focusout', e => {
+    if (!tools.contains(e.relatedTarget)) showTools(false);
+  });
+  tools.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !panel.hidden) {
+      e.stopPropagation();
+      e.preventDefault();
+      showTools(false);
+      more.focus();
+    }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      showTools(true);
+      const items = [...panel.querySelectorAll('button')];
+      let i = items.indexOf(document.activeElement);
+      if (i < 0 && e.key === 'ArrowUp') i = 0;
+      items[(i + items.length + (e.key === 'ArrowDown' ? 1 : -1)) % items.length].focus();
+    }
+  });
+  window.addEventListener('pet-page', () => showTools(false));
+  $('todayToggle').onclick = () => {
+    const tasks = $('todayTasks');
+    tasks.hidden = !tasks.hidden;
+    $('todayToggle').setAttribute('aria-expanded', String(!tasks.hidden));
+  };
+
   // Quick 1-click Qinglan brightness cycle in Top HUD
   function syncQuickToneLabel() {
     const btn = $('btnQuickTone');
     if (!btn || !K) return;
     const p = K.getPrefs();
-    const map = { soft: '☀ 晴岚柔光', bright: '✦ 晴岚明亮', low: '🌙 晴岚低亮' };
-    btn.textContent = p.theme === 'paper' ? '📄 浅色纸面' : (map[p.tone] || '☀ 晴岚');
+    const map = { soft: '柔光', bright: '明亮', low: '低亮' };
+    btn.textContent = p.theme === 'paper' ? '纸面' : (map[p.tone] || '柔光');
+    btn.title = p.theme === 'paper' ? '切换至晴岚柔光' : '切换晴岚亮度 · 当前' + btn.textContent;
   }
   $('btnQuickTone')?.addEventListener('click', () => {
     if (!K) return;
@@ -1590,7 +1725,7 @@
 
   // Global keyboard shortcuts (P0 #6: 0-7 nav, Esc, Ctrl+K)
   window.addEventListener('keydown', (e) => {
-    if (document.getElementById('ac-dialog')?.open) return;
+    if ($('ac-dialog')?.open || $('communityPicker')?.open) return;
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
       e.preventDefault();
       window.ShoreUX?.toggleCommandPalette?.();
@@ -1641,6 +1776,42 @@
   });
 
   // Roster search & actions
+  const rosterTab = $('tab-roster');
+  function resetRoster() {
+    rosterSearchQuery = $('rosterSearch').value = '';
+    activeGameFilter = 'all';
+    renderRoster(false);
+    rosterTab.scrollTop = 0;
+  }
+  $('locateMain').onclick = () => {
+    resetRoster();
+    const target = $('charGrid').querySelector('.main-active .shore-preview');
+    if (!target) return;
+    target.focus({preventScroll:true});
+    const row = target.closest('.char-card');
+    const box = row.getBoundingClientRect(), port = rosterTab.getBoundingClientRect();
+    if (box.bottom > port.bottom - 12) {
+      rosterTab.scrollTop += box.top - port.top - Math.max(0, (port.height - box.height) / 2);
+    }
+  };
+  const toFilters = $('backToFilters');
+  const syncToFilters = () => { toFilters.hidden = rosterTab.scrollTop < 170; };
+  rosterTab.addEventListener('scroll', syncToFilters, {passive:true});
+  toFilters.onclick = () => {
+    rosterTab.scrollTop = 0;
+    $('rosterSearch').focus({preventScroll:true});
+  };
+  $('rosterFilters').addEventListener('keydown', e => {
+    if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key)) return;
+    const list = [...e.currentTarget.querySelectorAll('button')];
+    const at = list.indexOf(e.target);
+    if (at < 0) return;
+    e.stopPropagation();
+    e.preventDefault();
+    const i = e.key === 'Home' ? 0 : e.key === 'End' ? list.length - 1 :
+      (at + (e.key === 'ArrowLeft' ? -1 : 1) + list.length) % list.length;
+    list[i].focus();
+  });
   $('rosterSearch')?.addEventListener('input', (e) => {
     rosterSearchQuery = String(e.target.value || '');
     rosterKey = '';
@@ -1650,12 +1821,46 @@
   $('btnOpenWorkshop').onclick = () => runAction('open-workshop', null, '正在打开离线角色工坊…');
 
   // Community actions
+  const picker = $('communityPicker');
+  $('closeCommunityPicker').onclick = () => picker.close();
+  picker.addEventListener('keydown', e => e.stopPropagation());
+  picker.addEventListener('click', e => {
+    if (e.target !== picker) return;
+    const rect = picker.getBoundingClientRect();
+    if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) picker.close();
+  });
+  function chooseCommunity() {
+    if (activeRoute !== 'community') openPage('community');
+    const list = $('communityChoices');
+    list.replaceChildren();
+    for (const adapter of snap?.community?.adapters || []) {
+      const item = document.createElement('button');
+      const name = document.createElement('b');
+      const games = document.createElement('small');
+      item.type = 'button';
+      name.textContent = adapter.nameZh;
+      games.textContent = adapter.supportedGames.map(game => GAME_LABELS[game] || game).join(' / ');
+      item.append(name, games);
+      item.onclick = () => {
+        picker.close();
+        const target = $('communityGrid').querySelector(`[data-community="${CSS.escape(adapter.id)}"] .comm-add-row input`);
+        target?.focus({ preventScroll:true });
+        target?.closest('.comm-card')?.scrollIntoView({ block:'center', behavior:K?.isReduced?.() ? 'instant' : 'smooth' });
+      };
+      list.append(item);
+    }
+    if (list.childElementCount && !picker.open) {
+      picker.showModal();
+      list.firstElementChild.focus();
+    }
+  }
   $('btnRunAllCheckin').onclick = async () => {
+    if (!snap?.community?.accounts?.length) return chooseCommunity();
     const btn = $('btnRunAllCheckin');
     btn.classList.add('busy');
     btn.disabled = true;
     try {
-      await runCommunity('run-all', null, '已执行四社区签到与便笺刷新');
+      await runCommunity('run-all', null);
     } finally {
       btn.classList.remove('busy');
       btn.disabled = false;
@@ -1666,10 +1871,16 @@
     btn.classList.add('busy');
     btn.disabled = true;
     try {
-      await runCommunity('refresh-notes', null, '已刷新全部实时便笺');
+      const started = Date.now();
+      const response = await runCommunity('refresh-notes', null);
+      if (response?.ok) {
+        const updated = response.notes?.filter(n => n.source === 'api' && Date.parse(n.fetchedAt) >= started).length || 0;
+        if (updated) showToast(`已同步 ${updated} 条便笺`);
+        else showToast('没有新的体力数据');
+      }
     } finally {
       btn.classList.remove('busy');
-      btn.disabled = false;
+      btn.disabled = !snap?.community?.accounts?.length;
     }
   };
   $('autoRunCommunityOnStart').addEventListener('change', () => {
@@ -1699,6 +1910,8 @@
   syncCalibMaxPlaceholder();
 
   const submitCalibNote = async () => {
+    const btn = $('btnCalibNote');
+    if (btn.disabled) return;
     const raw = String($('calibValue').value ?? '').trim();
     if (!raw) return showToast('请先输入当前体力数值', true);
     const val = Number(raw);
@@ -1710,12 +1923,14 @@
     }
     const payload = { gameId: $('calibGame').value, current: val };
     if (customMax) payload.max = Math.round(customMax);
-    const res = await runCommunity('calibrate-note', payload, '已更新便笺本地预测');
-    if (res?.ok) {
-      $('calibValue').value = '';
-      if ($('calibMax')) $('calibMax').value = '';
-      window.ShoreRetention?.recordCheckinRun?.(1);
-    }
+    btn.disabled = true;
+    try {
+      const res = await runCommunity('calibrate-note', payload, '已更新本地体力预测');
+      if (res?.ok && res.note) {
+        $('calibValue').value = '';
+        if ($('calibMax')) $('calibMax').value = '';
+      }
+    } finally { btn.disabled = false }
   };
   $('btnCalibNote').onclick = submitCalibNote;
   for (const inpId of ['calibValue', 'calibMax']) {
@@ -1885,18 +2100,52 @@
     renderUiPrefsControls(false);
     showToast('场景粒子档位已更新 · ' + b.textContent);
   });
+  // The lighthouse is already a full-window overlay. Keeping the current route also
+  // keeps the scroll position, focus and any unsaved preferences when the user skips.
   function replayOpening(classic) {
-    openPage('home');
     window.ShoreOpening?.replay({ classic });
   }
   $('btnReplayOpening')?.addEventListener('click', () => replayOpening(false));
   $('btnClassicOpening')?.addEventListener('click', () => replayOpening(true));
+  $('weatherPreview').addEventListener('click', () => replayOpening(false));
+  function syncWeatherPreview() {
+    const sky = window.ShoreSky;
+    if (!sky) return;
+    const light = sky.setting('light');
+    const weather = sky.setting('weather');
+    // Use the same local-time palette weights as the running lighthouse.
+    const {dawn, dusk, night} = sky.palette('soft', new Date(), light, weather);
+    const weights = {dawn, day: Math.max(0, 1 - dawn - dusk - night), dusk, night};
+    const frames = Object.keys(weights).filter(k => weights[k] > .0001);
+    const still = $('weatherStill');
+    const blend = $('weatherBlend');
+    const frame = part => './sky-previews/' + part + '-' + weather + '.jpg';
+    if (still.getAttribute('src') !== frame(frames[0])) still.src = frame(frames[0]);
+    blend.hidden = frames.length < 2;
+    if (!blend.hidden) {
+      if (blend.getAttribute('src') !== frame(frames[1])) blend.src = frame(frames[1]);
+      blend.style.opacity = String(weights[frames[1]]);
+    }
+    const label = {auto:'跟随时间',dawn:'凌晨',day:'白天',dusk:'黄昏',night:'午夜',clear:'晴朗',rain:'雨天',snow:'暴雪'};
+    const caption = label[light] + ' · ' + label[weather];
+    $('weatherCaption').textContent = caption;
+    $('weatherPreview').setAttribute('aria-label', '重播开场，' + caption);
+  }
+  $('sec-04').addEventListener('click', (e) => {
+    if (e.target.closest('[data-sky-control] button')) syncWeatherPreview();
+  });
   window.addEventListener('v37-prefs', () => renderUiPrefsControls(false));
 
   // Switches
   for (const b of document.querySelectorAll('#pointerTools [data-coat]')) {
     b.onclick = () => update({ catCoat: b.dataset.coat });
   }
+  $('yayaLoop').onclick = () => update({ yayaLoop: !snap.current.yayaLoop });
+  $('yayaFish').onclick = () => update({ yayaFish: !snap.current.yayaFish });
+  $('yayaGoFish').onclick = () => {
+    if (snap.current.cursorCat) runAction('yaya-fish');
+    else window.previewYayaFishing();
+  };
   for (const b of document.querySelectorAll('#pointerTools [data-cat-size]')) {
     b.onclick = () => update({ catSize: Number(b.dataset.catSize) });
   }
@@ -2014,10 +2263,19 @@
     }
   }
   appTab?.addEventListener('scroll', syncChapterIndex, { passive: true });
-  ciBtns.forEach((b) => {
+  ciBtns.forEach((b, index) => {
+    b.addEventListener('keydown', (e) => {
+      const n = ciBtns.length;
+      const next = {ArrowUp:(index+n-1)%n, ArrowDown:(index+1)%n, Home:0, End:n-1}[e.key];
+      if (next === undefined) return;
+      e.preventDefault();
+      ciBtns[next].focus({ preventScroll:true });
+      ciBtns[next].click();
+    });
     b.addEventListener('click', () => {
       const sec = $('sec-' + b.dataset.sec);
-      if (sec) sec.scrollIntoView({ behavior: K?.isReduced?.() ? 'auto' : 'smooth', block: 'start' });
+      if (sec) sec.scrollIntoView({ behavior: K?.isReduced?.() || K?.isOff?.() ? 'instant' : 'smooth', block: 'start' });
+      if (b.dataset.sec === '04') syncWeatherPreview();
     });
   });
 

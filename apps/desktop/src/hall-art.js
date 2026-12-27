@@ -59,7 +59,7 @@ window.HallArt=(()=>{
     p.font=(n%3===1?'italic 900 63px "Microsoft YaHei"':'900 73px SimSun,serif');
     p.fillText(item.name,194,356,349);p.shadowBlur=0;
     p.font='bold 15px Georgia';p.letterSpacing='4px';p.fillStyle='#fff1ce';
-    p.fillText((role?'BLACK SHORES':item.kind==='action'?'TIDAL ARENA':'ATELIER')+'   /   '+String(n+1).padStart(2,'0'),194,392,340);
+    p.fillText((role?'BLACK SHORES':item.kind==='action'?'TIDAL ARENA':item.kind==='studio3d'?'3D STUDIO':'ATELIER')+'   /   '+String(n+1).padStart(2,'0'),194,392,340);
     rect(p,'#ffedb69c',10,10,368,396,1.6);
     fill(p,linear(p,0,0,26,0,'#100911cc','#f7f8ff77','#37253329','#ffffff00'),0,0,26,416);
     return c;

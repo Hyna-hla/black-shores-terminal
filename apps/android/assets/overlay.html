@@ -56,6 +56,7 @@
   <script src="vendor/bot-avatar.js"></script>
   <script src="mobile-avatar.js"></script>
   <script src="vendor/floating.js"></script>
+  <script src="vendor/mobile-studio.js"></script>
   <script>
     (() => {
       const CLIPS = ['wink', 'starry', 'happy', 'cheer', 'greet', 'curious', 'shy', 'surprised', 'dizzy', 'doze', 'nod', 'shake', 'angry'];
@@ -144,6 +145,7 @@
           const result=await shore.act(t?(t.left?'resume':'pause'):'start',{minutes:25});
           if(result)say(result.timer?.left?'已暂停':'我陪你专注。');
         }else{
+          window.MobileStudio.action(kind);
           pet.play?.(kind==='cuddle'?'shy':'happy');
           window.AndroidOverlay?.playCry?.(kind);
           shore.touch(kind);
@@ -172,6 +174,7 @@
       const rosterReady = loadRoster();
 
       window.__applyOverlayConfig = (charId, sizeDp, edge = 0) => {
+        window.MobileStudio.syncOverlay();
         if (sizeDp) pet.style.width = `${sizeDp}px`;
         if (charId && charId.startsWith('custom-')) avatar.invalidate(charId);
         rosterReady.then(() => setChar(charId));
@@ -179,6 +182,7 @@
       };
 
       window.__tapReact = () => {
+        if (window.MobileStudio.tap()) return;
         shore.touch('tap');
         const clip = CLIPS[clipIdx++ % CLIPS.length];
         pet.play?.(clip);
@@ -225,8 +229,9 @@
         respondTimer = setTimeout(() => peek(), listening ? 6000 : 2400);
       };
       window.__screen=on=>{
+        window.MobileStudio.visible(on);
         if(!on)dismiss();
-        pet.setSuspended(!on);
+        pet.setSuspended(!on||window.MobileStudio.active());
         document.getElementById('wrap').classList.toggle('paused',!on);
         if(on)shore.sync();
       };

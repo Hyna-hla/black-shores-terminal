@@ -121,7 +121,12 @@ dialog.to-collection[open]{width:min(920px,92vw);padding:20px 26px 22px;overflow
 #scenery .to-flip{position:absolute;inset:0;transform-style:preserve-3d}
 #scenery .to-sky{position:absolute;inset:0;border-radius:11px;overflow:hidden;background-size:cover;background-position:center;backface-visibility:hidden}
 #scenery .to-sky:after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,#08213c,white);opacity:calc(var(--travel)*.45)}
-#scenery .to-sky.is-mobius:before{content:"∞";font:italic 700 148px/.5 Georgia;position:absolute;left:50%;top:47%;color:#cbfcff;text-shadow:0 0 24px #78f5ff;transform:translate(-50%,-50%) rotate(-12deg)}
+/* Both the card and the tiny tile show the procedural field. The live scene is unchanged. */
+#scenery .is-mobius{--field-preview:url("./landscapes/mobius-preview.png"),radial-gradient(ellipse at 63% 33%,#c4d8e8,#83afd6 62%,#547da9 100%)}
+html[data-planet="off"] #scenery .is-mobius{--field-preview:url("./landscapes/still-preview.jpg")}
+#scenery .to-sky.is-mobius{background-image:var(--field-preview)!important;background-size:100% 100%}
+#landscape #scenery>button.is-mobius{--photo:var(--field-preview)!important;background-size:100% 100%!important}
+#landscape #scenery>button.is-mobius::before{content:"∞";font:italic 700 19px/1 Georgia;color:#ffedbd;margin-right:5px;text-shadow:0 1px 4px #0c2448;position:static;display:inline-block;inset:auto;background:none;opacity:1}
 #scenery .to-sky.back{transform:rotateY(180deg)}
 #landscape #scenery>button{height:clamp(45px,7.4vh,87px)!important;min-height:0!important;align-items:flex-end!important;border-radius:10px!important;display:flex!important;justify-content:start!important;padding:7px 9px!important;margin:0!important;font-size:12px!important}
 #landscape #scenery>button.to-browse{outline:2px solid #f4c368;outline-offset:-2px}

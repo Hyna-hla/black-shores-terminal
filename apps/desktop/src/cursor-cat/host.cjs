@@ -19,7 +19,9 @@ function createCursorCat({ BrowserWindow, screen, onCounts, onFailure }) {
       refreshRate = display.displayFrequency;
       // Avoid covering every pixel of the display (Windows fullscreen detection).
       overlay.setBounds({ ...bounds, height: bounds.height - 1 });
-      overlay.webContents.send('cat:config', { ...config, reset: true });
+      const area=display.workArea || bounds;
+      const workArea={ x:area.x-bounds.x, y:area.y-bounds.y, width:area.width, height:area.height };
+      overlay.webContents.send('cat:config', { ...config, reset: true, workArea });
     }
     overlay.webContents.send('cat:pointer', { x: p.x - bounds.x, y: p.y - bounds.y, action, delta });
   }
@@ -42,6 +44,10 @@ function createCursorCat({ BrowserWindow, screen, onCounts, onFailure }) {
     }
     if (!hidden && (moved || !bounds)) frame(point);
     if (quiet > 800 || hidden) return 25;
+    if (config.coat === 'yaya') {
+      const hz = Math.max(120, Math.min(240, refreshRate || 120));
+      return Math.max(4, Math.floor(1000 / hz));
+    }
     const hz = Math.min(120, refreshRate || 60, config.fps || 120);
     return Math.max(8, Math.floor(1000 / hz));
   }
@@ -73,7 +79,7 @@ function createCursorCat({ BrowserWindow, screen, onCounts, onFailure }) {
     const failed = () => {
       if (window !== overlay) return;
       closeOverlay();
-      onFailure('指针猫咪未能启动，请重新开启');
+      onFailure('指针伙伴未能启动，请重新开启');
     };
     contents.once('render-process-gone', failed);
     window.once('closed', failed);
@@ -106,7 +112,8 @@ function createCursorCat({ BrowserWindow, screen, onCounts, onFailure }) {
         }
       }
     }
-    const changed = !config || next.coat !== config.coat || next.size !== config.size || next.fps !== config.fps;
+    const changed = !config || next.coat !== config.coat || next.size !== config.size || next.fps !== config.fps
+      || next.loop !== config.loop || next.fish !== config.fish;
     config = next;
     if (!show) closeOverlay();
     else if (!overlay) open();
@@ -115,6 +122,11 @@ function createCursorCat({ BrowserWindow, screen, onCounts, onFailure }) {
 
   return {
     configure, track, refresh() { bounds = null; },
+    fish() {
+      if (!ready || hidden || config?.coat !== 'yaya' || !overlay || overlay.isDestroyed()) return false;
+      frame(null,'fish');
+      return true;
+    },
     close() { closeOverlay(); observer?.close(); observer = null; mode = ''; },
   };
 }

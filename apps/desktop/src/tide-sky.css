@@ -20,3 +20,6 @@
 #gliderWake i:nth-child(4n+2){background:#ffe0a4;border-radius:0}
 body:has(#v37-opening) :is(#gliderWake,#shoreGlider){z-index:2147483501}
 #tab-appearance .section .shead.sticky{background:linear-gradient(116deg,#dfebf7fa,#e6f0fbfa)!important}
+
+/* Retain the final sidebar raster under the travelling mark. */
+.app .coastBrand img{will-change:opacity}

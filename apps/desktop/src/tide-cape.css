@@ -1,0 +1,24 @@
+#v37-opening.cape {
+  background: transparent;
+  isolation: isolate;
+}
+#v37-opening.cape[data-cape="loading"] { background:radial-gradient(ellipse at 43% 37%,#213e5a,#0a192a 70%,#051222) }
+#v37-opening.cape .cape-ink { position:absolute; inset:0; pointer-events:none }
+#v37-opening.cape .boot-mark { filter:none; }
+#v37-opening.cape button {
+  right:clamp(19px,2.3vw,48px);bottom:clamp(18px,3.45vh,52px);
+  color:#f3f6ff; background:rgba(7,18,33,.62);
+  border:1px solid #d0e2f04f;border-radius:4px;
+  font:500 12px/1.2 var(--cn); letter-spacing:.11em;
+  height:32px; padding:0 8px 0 13px; box-shadow:0 2px 12px #04112521;
+  transition:background 160ms ease,border-color 160ms ease;
+}
+#v37-opening.cape kbd {font:500 10px/1.33 var(--lat);border-radius:3px;letter-spacing:.06em;border-color:#e4f0fe5a}
+#v37-opening.cape .boot-progress {height:1.5px;background:linear-gradient(90deg,#7fb4ca7a,#cbebffdd 86%,#ffe1a2);box-shadow:0 -1px 6px #85d1ff50}
+@media (hover:hover) and (pointer:fine) {
+  #v37-opening.cape button:hover {background:rgba(16,43,68,.94);border-color:#e5f5ffa3}
+}
+#v37-opening.cape button:focus-visible {outline:2px solid #fde5b6;outline-offset:3px}
+body:has(#v37-opening.cape) #shoreGlider:not(.air-held) svg {scale:.71;opacity:.82}
+body:has(#v37-opening.cape) #gliderWake{opacity:.48}
+@media (prefers-reduced-motion:reduce) {#v37-opening.cape button{transition:none}}

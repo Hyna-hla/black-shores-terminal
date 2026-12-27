@@ -716,6 +716,21 @@ public class MainActivity extends Activity implements SensorEventListener {
         @JavascriptInterface public String loadPack(String id) {
             return readPackJson(MainActivity.this, id);
         }
+        @JavascriptInterface public String homeMesh(String id) {
+            if (id == null || !id.equals(sanitizeBuiltinId(MainActivity.this, id))) return "";
+            try (InputStream in = getAssets().open("vendor/pier/residents/" + id + ".glb");
+                 ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+                byte[] buf = new byte[32768];
+                int count;
+                while ((count = in.read(buf)) != -1) {
+                    if (out.size() + count > 4194304) return "";
+                    out.write(buf, 0, count);
+                }
+                return android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP);
+            } catch (java.io.IOException ignored) {
+                return "";
+            }
+        }
         @JavascriptInterface public String listCustomPacks() {
             return listCustomPacksJson(MainActivity.this);
         }

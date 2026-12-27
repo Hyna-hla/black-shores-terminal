@@ -30,7 +30,8 @@ window.ShoreDawn=(()=>{
       gr.addColorStop(0,'#fff');gr.addColorStop(.13,'#fff5d8');gr.addColorStop(.34,p.gold+'8a');gr.addColorStop(1,p.gold+'00');
       g.globalAlpha=alpha;g.fillStyle=gr;g.fillRect(x-r,y-r,r*2,r*2);
     };
-    return (g,t,filled,fade)=>{
+    const strokes=[[1119,437,1192,415,1320,456,1413,431,1445,443],[1250,553,1434,553],[771,842,1061,831,1212,767,1361,767,1570,672],[764,658,424,658,0,725],[1624,695,1706,645,1826,646]];
+    const paint=(g,t,filled,fade)=>{
       if(t>=1.99)return;
       g.save();g.lineCap='round';g.lineJoin='round';
       const guide=ramp(0,.2,t)*(1-ramp(.77,1.52,t));
@@ -95,7 +96,7 @@ window.ShoreDawn=(()=>{
         g.globalAlpha=f;g.beginPath();g.arc(x,y,4+8*f,0,tau);g.stroke();
       }
       // Sequentially light the actual railings, roofs and gallery corners as the ink resolves.
-      const strokes=[[1119,437,1192,415,1320,456,1413,431,1445,443],[1250,553,1434,553],[771,842,1061,831,1212,767,1361,767,1570,672],[764,658,424,658,0,725],[1624,695,1706,645,1826,646]];
+
       for(let i=0;i<strokes.length;i++){
         const a=strokes[i],v=t-.54-i*.104;
         const progress=ramp(0,.59,v)*(a.length/2-1);
@@ -111,9 +112,122 @@ window.ShoreDawn=(()=>{
       }
       g.restore();
     };
+    paint.geometry={groups,pins,anchors,strokes};
+    return paint;
   }
   const duration=5.92,prepare=3.98,depart=4.18,arrive=5.80;
-  function flight({logo,home,stage,skip,progress,renderer}){
+  function flight(args){
+    const {logo,home,stage,skip,progress,renderer}=args;
+    const cover=stage.parentElement;
+    if(renderer?.cape)return {...window.ShoreCape.flight(args,setCovered),lock};
+    const c=renderer.palette,night=smooth(((c.night||0)-.28)/.54);
+    let gpu;
+    try{gpu=window.ShoreDawnGL?.create({...args,night})}
+    catch(error){console.warn('Dawn GPU unavailable',error)}
+    if(!gpu)return canvasFlight(args);
+    const view=gpu.canvas;
+    const gradient=c.night>.82?'radial-gradient(ellipse at 42% 4%, #556586, #2c364e 40%,#10192a 86%)':
+      'linear-gradient(180deg,'+c.sky[0]+','+c.sky[2]+' 56%,'+c.water[3]+')';
+    let fallback=null,box,w,h,started=false,stable=0,warm=0,last=-1,active=false;
+    let cx,cy,visual={x:0,y:0,w:0,h:0};
+    stage.style.display='none';logo.style.opacity='0';
+    view.style.opacity='0';view.style.willChange='opacity';stage.after(view);
+    progress.style.transform='scaleX(0)';progress.style.willChange='transform,opacity';
+    skip.style.willChange='opacity';cover.style.background=gradient;
+    function layout(){
+      if(fallback)return fallback.layout();
+      box=home.getBoundingClientRect();cx=innerWidth*.5;cy=innerHeight*.5;
+      w=Math.min(innerWidth*.52,innerHeight*.86,940);h=w*366/1327;
+      if(!box.width||box.left<0)box={left:15,top:17,width:112,height:112*366/1327};
+      last=-1;
+    }
+    function position(t){
+      const u=ramp(depart,arrive,t),arch=Math.sin(pi*u);
+      const s=mix(1,box.width/w,u)-.031*arch+.012*ramp(3.96,4.16,t)*(1-ramp(4.16,4.55,t));
+      visual.w=w*s;visual.h=h*s;
+      visual.x=mix(cx,box.left+box.width*.5,u)+arch*cx*.114-visual.w*.5;
+      visual.y=mix(cy,box.top+box.height*.5,u)-arch*cy*.153-visual.h*.5;
+      return visual;
+    }
+    function setCovered(covered){
+      if(window.ShoreDawn.covered===covered)return;
+      window.ShoreDawn.covered=covered;
+      window.ShorePlanet?.syncRunning?.();
+    }
+    function render(t){
+      const time=t<1.64?.66*t+.088*t*t:t<2.57?1.3183+(t-1.64)*.348:t<3.58?1.642+(t-2.57)*1.069:t-.86;
+      gpu.render(Math.min(3.68,time),t,position(t));
+    }
+    function show(t,manual){
+      if(fallback)return fallback.show(t,manual);
+      if(!manual&&!started&&(window.ShoreHarbor.pending(c)||!home.complete||!logo.complete||document.readyState==='loading'))return;
+      try{
+        if(!manual&&!started){
+          if(!warm){
+            // Exercise draw states before starting the clock. The home is
+            // already laid out under the cover, including its first WebGL pass.
+            layout();render(1.25);render(3.18);render(5.1);render(0);
+            warm=performance.now();view.style.opacity='.001';
+          }
+          return;
+        }
+        if(t!==last){
+          setCovered(t<4.45);
+          render(t);last=t;
+        }
+        if(!active||manual){
+          view.style.opacity=String(Math.max(.001,ramp(0,.34,t)));
+          cover.style.background=t<.34?gradient:'';
+          active=t>=.34;
+        }
+        if(t>=prepare||manual)skip.style.opacity=String(1-ramp(prepare,4.42,t));
+        progress.style.transform='scaleX('+t/duration+')';
+        if(t>=prepare||manual)progress.style.opacity=String(1-clamp((t-prepare)/(duration-prepare)));
+      }catch(error){
+        console.warn('Dawn canvas fallback',error);setCovered(false);gpu.dispose();gpu=null;
+        cover.style.background='';stage.style.display='';view.remove();
+        fallback=canvasFlight(args);fallback.layout();fallback.show(t,manual);
+      }
+    }
+    function next(t,dt){
+      if(fallback)return fallback.next(t,dt);
+      if(!started){
+        if(!warm)return 0;
+        stable=dt<.012?stable+1:0;
+        if((stable<8||performance.now()-warm<95)&&performance.now()-warm<640)return 0;
+        layout();started=true;
+        return 0;
+      }
+      return t+Math.min(dt,.066);
+    }
+    // The fixed overlay owns hit testing and the transport traps Tab and Esc.
+    // Switching inert on thousands of descendants at landing invalidates the
+    // whole page. Move focus and isolate the background for screen readers.
+    function lock(app,signal){
+      const previous=app.getAttribute('aria-hidden'),oldOpacity=home.style.opacity;
+      home.style.opacity='.001';
+      cover.tabIndex=-1;cover.setAttribute('aria-modal','true');
+      cover.focus({preventScroll:true});
+      app.setAttribute('aria-hidden','true');
+      document.addEventListener('focusin',e=>{
+        if(app.contains(e.target))cover.focus({preventScroll:true});
+      },{capture:true,signal});
+      window.addEventListener('keydown',e=>{
+        if(!signal.aborted&&e.target?.id!=='shoreGlider')e.stopImmediatePropagation();
+      },{capture:true,signal});
+      signal.addEventListener('abort',()=>{
+        setCovered(false);home.style.opacity=oldOpacity;
+        if(previous==null)app.removeAttribute('aria-hidden');
+        else app.setAttribute('aria-hidden',previous);
+      },{once:true});
+    }
+    // Release the home under the opaque warm-up, keeping the original modal
+    // input lock and logo target in place until the shared clock finishes.
+    return {duration,prepare:0,lock,layout,show,next,freeze(){fallback?.freeze()},
+      dispose(){gpu?.dispose();fallback?.dispose()}};
+  }
+
+  function canvasFlight({logo,home,stage,skip,progress,renderer}){
     const night=smooth(((renderer.palette?.night||0)-.28)/.54);
     const white=night>0?logo.cloneNode(false):null;
     if(white){

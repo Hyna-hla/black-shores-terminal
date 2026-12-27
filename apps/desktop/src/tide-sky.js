@@ -49,11 +49,11 @@ window.ShoreSky=(()=>{
   let seed=7121;
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   const field=Array.from({length:830},()=>[rand(),rand(),rand(),rand(),rand()*TAU]);
-  function horizon(g,x,y,t,w,c){
+  function horizon(g,x,y,t,w,c,fixed=false){
     const {night,dusk,dawn,weather}=c;
     if(night>.82)return;const clear=weather==='clear';
     g.save();
-    if(night>.04&&clear){
+    if(!fixed&&night>.04&&clear){
       g.fillStyle='#dbedff';
       for(let i=0;i<380;i++){
         const [a,b,d,l,ph]=field[i];
@@ -84,7 +84,7 @@ window.ShoreSky=(()=>{
         g.fillStyle=ray;g.fillRect(x-290,sunY-1,580,2);
       }
       g.fillStyle=night>.5?'#b9e1ff':'#fff3c6';
-      for(let i=0;i<95;i++){
+      if(!fixed)for(let i=0;i<95;i++){
         const [a,b,d,l,ph]=field[i];
         g.globalAlpha=(.06+l*.44)*(1-b*.78);
         g.fillRect(x+Math.sin(ph+t*2)*d*(65+b*110)-a*28,y+302*b*b,6+a*59,.7+1.8*b);
@@ -133,5 +133,5 @@ window.ShoreSky=(()=>{
     }
     g.restore();
   }
-  return {palette,horizon,weather,setting,prefs};
+  return {palette,horizon,weather,setting,prefs,field};
 })();

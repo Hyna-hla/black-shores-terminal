@@ -152,7 +152,7 @@
     const b = document.body;
     const stageOpen = !doc.classList.contains('atlas-visible') && !doc.classList.contains('journal-open') && b.dataset.tab === 'home' && !b.classList.contains('compact') &&
       !b.classList.contains('sheet-up') && !b.classList.contains('framing') && !b.classList.contains('toolsOpen');
-    const shouldRun = tiltEnabled && stageOpen && !document.hidden && !motionOff.matches;
+    const shouldRun = tiltEnabled && stageOpen && !doc.classList.contains('studio-open') && !document.hidden && !motionOff.matches;
     if (shouldRun !== tiltActive) {
       tiltActive = shouldRun;
       window.AndroidPet?.setGyro?.(shouldRun);
@@ -195,7 +195,7 @@
     const visible = !doc.classList.contains('atlas-visible') && !doc.classList.contains('journal-open') && document.body.dataset.tab === 'home' &&
       (!document.body.classList.contains('compact') || document.body.classList.contains('framing'));
     window.AndroidAppearance?.setStageVisible?.(visible);
-    const obscured = doc.classList.contains('journal-open') || doc.classList.contains('atlas-visible') || document.hidden;
+    const obscured = doc.classList.contains('journal-open') || doc.classList.contains('atlas-visible') || doc.classList.contains('studio-open') || document.hidden;
     if (obscured !== lastObscured) document.getElementById('pet')?.setSuspended?.(obscured);
     lastObscured = obscured;
     syncTilt();

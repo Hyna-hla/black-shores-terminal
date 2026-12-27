@@ -920,6 +920,18 @@
       const ctx = out.getContext('2d');
       ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(c0, -x0 * kScale, -y0 * kScale, w * kScale, h * kScale);
+      // Optional plate-space finish, after measurement and before the only
+      // encode. A replacement drawing in the editor never inherits a mask.
+      if (role && opts.finishTexture) {
+        // Give face retouching the already measured centres in output
+        // pixels. Don't sample the composited iris or move its anchor.
+        const eyes = role === 'face' && pair ? [
+          (pair.eyes[0].cx - x0) * kScale,
+          (pair.eyes[1].cx - x0) * kScale,
+          ((pair.eyes[0].cy + pair.eyes[1].cy) / 2 - y0) * kScale,
+        ] : null;
+        opts.finishTexture(ctx, role, eyes);
+      }
       if (png) return out.toDataURL('image/png');
       const url = out.toDataURL('image/webp', quality);
       return url.startsWith('data:image/webp') ? url : out.toDataURL('image/png');
@@ -947,10 +959,10 @@
       back: encode(back, 0.94, false, 'back'),
       face: encode(faceL, 0.94, false, 'face'),
       hair: encode(hair, 0.94, false, 'hair'),
-      eyes: pair ? (eyeSpec ? encodeDrawnEyes(eyeSpec) : encode(eyesL, 0.95, losslessEyes)) : null,
+      eyes: pair ? (eyeSpec ? encodeDrawnEyes(eyeSpec) : encode(eyesL, 0.95, losslessEyes, 'eyes')) : null,
       ...(hasFrontExtra ? { frontExtra: encode(frontExtra, 0.96, false, 'frontExtra') } : {}),
       ...(hasAhoge ? { ahoge: encode(ahoge, 0.96, false, 'ahoge') } : {}),
-      flat: encode(F, 0.9),
+      flat: encode(F, 0.9, false, 'flat'),
     };
 
     let visEyesL = pair ? eyesL : null;

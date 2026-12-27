@@ -355,6 +355,10 @@ window.TideObjects=(()=>{
     panel.prepend(deck);
     const stage=$('.to-scenic',deck),flipper=$('.to-flip',deck),faces=$$('.to-sky',deck),use=$('.to-use',deck);
     const current=()=>Math.max(0,items.findIndex(b=>b.getAttribute('aria-pressed')==='true'));
+    const ringIndex=7;
+    items[ringIndex]?.classList.add('is-mobius');
+    items.forEach((b,i)=>{ b.title='直接应用 · '+o.scenes[i][1] });
+    const caption=$('.to-pick span',deck);
     const q={x:0,v:0};
     let goal=0,shown=-1,request=0,touching=false,loading=false;
     const motion=animate(dt=>{const running=spring(q,goal,dt);paint();return running&&!panel.hidden&&!touching});
@@ -373,14 +377,16 @@ window.TideObjects=(()=>{
         if(f.dataset.id===String(id))continue;
         f.dataset.id=id;
         f.style.backgroundImage=o.sceneURL(id);
-        f.classList.toggle('is-mobius',id===7);
+        f.classList.toggle('is-mobius',id===ringIndex);
       }
       flipper.style.transform='rotateY('+(-180*k)+'deg)';
       deck.style.setProperty('--travel',Math.sin(Math.PI*k));
       if(near!==shown){
         shown=near;
         $('strong',deck).textContent=o.scenes[near][1];
-        $('span',deck).textContent=pad(near+1)+' / '+pad(n)+'　左右拖动预览';
+        const still=near===ringIndex&&document.documentElement.dataset.planet==='off';
+        caption.textContent=pad(near+1)+' / '+pad(n)+'　'+(still?'粒子已关闭':'左右拖动预览');
+        caption.title=still?'可在外观与互动 → 界面主题中开启粒子':'拖动画面或按方向键浏览，点击下方缩略图可直接应用';
         items.forEach((it,j)=>it.classList.toggle('to-browse',j===near));
       }
       syncUse();

@@ -604,6 +604,9 @@ function createCommunityIpcController({
       case 'runAll':
       case 'run-all': {
         if (pendingAuth.size) return { ok: false, error: '请等登录检查完成后再签到' };
+        if (!store.listAccounts().length) {
+          return { ok: false, error: '请先添加社区账号并登录', community: getSnapshot() };
+        }
         runningAll = true;
         let result;
         try {
@@ -613,7 +616,7 @@ function createCommunityIpcController({
         }
         persistState();
         if (result.accountResults.length === 0) {
-          pushLog('尚未添加任何社区账号（请在右侧卡片点击 + 添加账号）');
+          pushLog('没有可签到的社区账号');
         } else {
           const statusMap = {
             SUCCESS: '✓ 签到完成',

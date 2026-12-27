@@ -71,7 +71,15 @@
     ['legs',   '画腿狂飙',   '手绘机械腿闯关', '#ffb9d5', '<path fill="none" stroke="#ff80b0" stroke-width="5" stroke-linecap="round" d="M28 30q-12 27-20 13m23-16q18 3 12 19"/><path d="M20 8h24l6 6v14l-6 6H20l-6-6V14Z" fill="#ff9bbf"/>'],
     ['timber', '疯狂林场',   '伐木与重卡调度', '#a9e8ab', '<path fill="#46c596" d="M8 42l10-14h-5L25 8l12 20h-5l10 14Z"/><path fill="#a0f1b2" d="M27 40l8-11h-4l9-14 11 14h-4l7 11Z"/>'],
     ['tribe',  '部落背包战', '邻接配装三选一', '#ffbb84', '<path fill="#ee8851" d="M10 16l8-5h22l8 5v33H10Z"/><path fill="#a4453c" d="M12 26h34v10H12Z"/><path fill="#ffdf8d" d="M21 24h16v12H21Z"/>'],
+    ['road',   '尸潮公路', '配件合成与公路生存', '#ffce78', '<path d="M7 48L23 8H36L54 48Z" fill="#e57b43"/><path d="M30 13V43" stroke="#ffe5a1" stroke-width="4" stroke-dasharray="6 5"/>'],
+    ['cabin',  '暖木家园', '错层暖木宅 · 10 位团子自由生活', '#ffd89b', '<path fill="#d8a268" d="M10 26 32 12 54 26v24H10Z"/><path fill="#2c292b" d="M6 26 32 9 58 26l-3 4-23-15L9 30Z"/><path fill="#fff3c8" d="M18 30h10v10H18zm16 4h10v10H34z"/>'],
+    ['wall60', '掘壁越狱 60m', '三面 60m 十阶立体巨墙越狱', '#ffa66b', '<path fill="#b84a2c" d="M10 12h44v40H10Z"/><path fill="#ffcf70" d="M28 52l4-18-5-10 7-12 6 12-4 10 5 18Z"/>'],
+    ['catomino','液体猫咪 3D', '软弹液体猫咪立体装箱拼图', '#9ef0a8', '<path fill="#e3a458" d="M12 26h40v24H12Z"/><path fill="#f7a440" d="M18 26c0-10 7-15 14-14 7 1 12 6 12 14Z"/>'],
   ];
+  const STUDIO3D_KEYS = new Set(['cabin', 'wall60', 'catomino']);
+  const isStudio3dKey = (k) => STUDIO3D_KEYS.has(k);
+  const WORKSHOP_PIER = PIER.filter((p) => !STUDIO3D_KEYS.has(p[0]));
+  const STUDIO3D_PIER = PIER.filter((p) => STUDIO3D_KEYS.has(p[0]));
 
   const MODES = [
     {
@@ -646,6 +654,8 @@
 
   function pierSaveSubtitle(key, fallback) {
     const r = readPierSaveObj(key);
+    if (key === 'road' && r.save?.run) return '第 '+Number(r.save.run.day)+' 天 · 击杀 '+Number(r.save.run.kills)+' · 最佳 '+Number(r.best||0)+' 天';
+    if (key === 'road' && r.best) return '个人最佳 '+Number(r.best)+' 天';
     if (key === 'tank' && r.scene) return `已入住 ${r.scene.population || 6} 只`;
     if (key === 'drill' && r.totalBlocks) return `累计采掘 ${r.totalBlocks} 块`;
     if (key === 'mint' && r.stageId) return `第 ${r.stageId} 关 · 连击 ${r.rushBest || 0}`;
@@ -653,6 +663,27 @@
     if (key === 'legs' && r.laps) return `赛道 ${Number(r.index || 0) + 1} · 完赛 ${Object.keys(r.laps).length}/4`;
     if (key === 'timber' && r.trucksOwned) return `重卡 ${r.trucksOwned} 辆 · 委托 ${r.vip?.completedCount || 0}`;
     if (key === 'tribe' && r.wave) return `第 ${r.wave} 波 · 击败 ${r.totalKills || 0}`;
+    if (key === 'cabin' && r.home?.ids?.length) {
+      return '入住 ' + r.home.ids.length + ' 位 · 陪玩 ' + (Number(r.home.plays)||0) + ' 次';
+    }
+    if (key === 'cabin' && r.viewMode) {
+      const vm = { full: '完整外观', cutaway: '剖面透视', exploded: '楼层拆解' }[r.viewMode] || '剖面透视';
+      const lt = { day: '晨光', morning: '晨光', sunset: '日落', night: '夜景' }[r.lighting] || '日落';
+      return `${vm} · ${r.maquetteMode ? '建构白模' : '实景材质'} · ${lt}`;
+    }
+    if (key === 'wall60' && r.state && !r.reset) {
+      const d = Number(r.maxDepthM ?? r.state.maxDepthM ?? 0).toFixed(1);
+      const cash = Math.floor(r.cash ?? r.state.coins ?? r.state.cash ?? 0);
+      const mult = r.prestigeMult || r.state.prestigeMult || 1;
+      return `最深掘进 ${d}m · $${cash.toLocaleString('zh-CN')}${mult > 1 ? ` · ${mult}周目` : ''}`;
+    }
+    if (key === 'catomino' && (Array.isArray(r.completed) || Array.isArray(r.won))) {
+      const done = Array.isArray(r.completed) ? r.completed : r.won;
+      const total = r.totalLevels || 11;
+      const idx = Number.isInteger(r.levelIndex) ? r.levelIndex : (Number.isInteger(r.idx) ? r.idx : 0);
+      const stage = idx === total ? '每日一箱' : `第 ${idx + 1} 关`;
+      return `已通关 ${done.length} / ${total} 关 · ${stage}`;
+    }
     return fallback;
   }
 
@@ -1192,7 +1223,7 @@
       </div>
 
       <div class="v38a-pier-room" id="v38aPierPane" hidden>
-        <iframe class="v38a-pier-frame" id="v38aPierFrame" sandbox="allow-scripts" allow="accelerometer; gyroscope" title="海岸休闲工坊" tabindex="0"></iframe>
+        <iframe class="v38a-pier-frame" id="v38aPierFrame" sandbox="allow-scripts allow-pointer-lock" allow="accelerometer; gyroscope" title="海岸休闲工坊与 3D 空间馆" tabindex="0"></iframe>
       </div>
     `;
     document.body.appendChild(overlay);
@@ -1228,6 +1259,7 @@
       bCtrl: q('v38aBCtrl'),
       btnGo: q('v38aBtnGo'),
       pierStrip: q('v38aPierStrip'),
+      studio3dStrip: q('v38aStudio3dStrip'),
       arenaPane: q('v38aArenaPane'),
       hudAvatar: q('v38aHudAvatar'),
       m1K: q('v38aM1K'),
@@ -1330,13 +1362,14 @@
 
   const Gallery=window.ArcadeGallery;
   const $arc=id=>overlay.querySelector('#'+id);
-  let browsingPier=false, selectedPier=PIER[0][0], lastTab='crew', drawerFocus=null, prevFocus=null;
+  let browsingPier=false, curSection='action', selectedPier=WORKSHOP_PIER[0][0], selectedStudio3d=STUDIO3D_PIER[0][0], lastTab='crew', drawerFocus=null, prevFocus=null;
   let stageKey='',lastFrame=0, runRevision=0, openRevision=0;
   const reduced=()=>document.documentElement.dataset.motion==='off'||matchMedia('(prefers-reduced-motion: reduce)').matches;
   const titleOf=m=>m.name.replace(/\+$/,'');
   const press=(b,on)=>b.setAttribute('aria-pressed',String(on));
 
   function syncSettings(){
+    if(activePierKey==='road'&&activePierReady){els.pierFrame.contentWindow?.postMessage({channel:PIER_CHANNEL,kind:'roadOptions',soundOn,juiceOn},'*');els.pierFrame.contentWindow?.focus()}
     const label=(b,tip,icon,on)=>{
       b.title=tip;b.setAttribute('aria-label',tip);press(b,on);b.innerHTML=Gallery.icon(icon);
     };
@@ -1371,7 +1404,10 @@
     const kit=page==='crew'||page==='loadout';
     if(kit)lastTab=page;if(page==='loadout')buildBlessings();
     $arc('arKitTabs').hidden=!kit;
-    $arc('arDrawerName').textContent=kit?'出战整备':page==='guide'?titleOf(MODES.find(m=>m.id===curMode))+' · 玩法说明':'动作预览';
+    const activeGuideTitle = browsingPier
+      ? (PIER.find(p => p[0] === (curSection === 'studio3d' ? selectedStudio3d : selectedPier))?.[1] || '')
+      : titleOf(MODES.find(m => m.id === curMode));
+    $arc('arDrawerName').textContent=kit?'出战整备':page==='guide'?activeGuideTitle+' · 玩法说明':'动作预览';
     $arc('arDrawer').dataset.page=page;
     $arc('arKitBody').querySelectorAll('[data-body]').forEach(b=>b.hidden=b.dataset.body!==page);
     $arc('arKitTabs').querySelectorAll('button').forEach(b=>press(b,b.dataset.kit===page));
@@ -1382,19 +1418,25 @@
     if(page==='crew')target?.scrollIntoView({block:'nearest'});
   }
   function selectGame(key,focus=false){
-    const pier=PIER.some(p=>p[0]===key);browsingPier=pier;
-    if(pier)selectedPier=key;
+    const pier=PIER.some(p=>p[0]===key);
+    const s3d=isStudio3dKey(key);
+    browsingPier=pier;
+    curSection=s3d?'studio3d':pier?'workshop':'action';
+    if(s3d)selectedStudio3d=key;
+    else if(pier)selectedPier=key;
     else if(key!==curMode){curMode=key;optIdx=editSeat=0;if(key==='tactics')restorePair()}
     resetDemo();
     refreshBrief();
-    if(focus)(pier?els.pierStrip:els.modeDeck).querySelector('.active')?.focus({preventScroll:true});
+    if(focus)(s3d?els.studio3dStrip:pier?els.pierStrip:els.modeDeck).querySelector('.active')?.focus({preventScroll:true});
   }
   function bindGallery(){
     syncSettings();
     $arc('arSections').onclick=e=>{
       const b=e.target.closest('button');
       if(b?.id==='tsArcadeHall'){window.ShoreHall.open('all');return}
-      if(b)selectGame(b.dataset.section==='action'?curMode:selectedPier)
+      if(!b||!b.dataset.section)return;
+      const sec=b.dataset.section;
+      selectGame(sec==='action'?curMode:sec==='studio3d'?selectedStudio3d:selectedPier);
     };
     $arc('arKitTabs').onclick=e=>{const btn=e.target.closest('button');if(btn)showSheet(btn.dataset.kit)};
     $arc('arDismiss').onclick=$arc('arDone').onclick=()=>closeSheet();
@@ -1406,10 +1448,13 @@
     $arc('arShowPose').onclick=()=>showSheet('poses');
     $arc('arEndPose').onclick=resetDemo;
     overlay.querySelectorAll('[data-crew]').forEach(b=>b.onclick=()=>chooseHero((heroA+Number(b.dataset.crew)+HEROES.length)%HEROES.length));
-    els.btnJuice.onclick=()=>{juiceOn=!juiceOn;syncSettings()};
+    els.btnJuice.onclick=()=>{juiceOn=!juiceOn;syncSettings();
+      if(activePierKey==='cabin')els.pierFrame.contentWindow?.postMessage({channel:PIER_CHANNEL,kind:'gentle',value:!juiceOn},'*');
+    };
     els.btnAudio.onclick=()=>{soundOn=!soundOn;syncSettings()};
     els.btnStageBg.onclick=()=>{stageHarborBg=!stageHarborBg;syncSettings()};
-    els.btnGo.onclick=()=>browsingPier?openPierGame(selectedPier):launchMode(curMode);
+    $arc('arPetCats').onclick=()=>openPierGame('catomino','液体猫咪 3D · 互动版',true);
+    els.btnGo.onclick=()=>browsingPier?openPierGame(curSection==='studio3d'?selectedStudio3d:selectedPier):launchMode(curMode);
     window.addEventListener('keydown',event=>{
       if(overlay.hidden||event.metaKey||event.altKey||event.ctrlKey||els.lobbyPane.hidden)return;
       if(event.key==='Escape')return;
@@ -1430,28 +1475,36 @@
         const opts=Array.from(els.bOpts.children),b=opts[(optIdx+opts.length+sign)%opts.length];
         b?.click();b?.focus();return;
       }
-      const ids=browsingPier?PIER.map(p=>p[0]):MODES.map(m=>m.id);
-      const key=ids[(ids.indexOf(browsingPier?selectedPier:curMode)+sign+ids.length)%ids.length];
+      const ids=curSection==='studio3d'?STUDIO3D_PIER.map(p=>p[0]):curSection==='workshop'?WORKSHOP_PIER.map(p=>p[0]):MODES.map(m=>m.id);
+      const curKey=curSection==='studio3d'?selectedStudio3d:curSection==='workshop'?selectedPier:curMode;
+      const key=ids[(ids.indexOf(curKey)+sign+ids.length)%ids.length];
       selectGame(key,true);
     },true);
   }
   function buildModes(){
     if(els.modeDeck.childElementCount)return;
-    const tile=(key,title,i,pier=false)=>{
+    const tile=(key,title,i,deckKind='action',subtitle='')=>{
+      const pier=deckKind!=='action';
       const b=document.createElement('button');b.type='button';b.className=pier?'v38a-pbtn':'v38a-mcard';
       b.dataset[pier?'pier':'mode']=key;b.dataset.game=key;
-      b.innerHTML=Gallery.cover(key,i)+'<b>'+title+'</b><i></i>';
+      if(deckKind==='studio3d'){
+        const genre=Gallery.info[key]?.[0]||'3D 空间';
+        b.innerHTML=Gallery.cover(key,i)+'<span class="ar-3d-tag">'+genre+'</span><b>'+title+'</b><small>'+subtitle+'</small><i></i>';
+      }else{
+        b.innerHTML=Gallery.cover(key,i)+'<b>'+title+'</b><i></i>';
+      }
       b.onclick=()=>selectGame(key);
-      (pier?els.pierStrip:els.modeDeck).append(b);
+      (deckKind==='studio3d'?els.studio3dStrip:deckKind==='workshop'?els.pierStrip:els.modeDeck).append(b);
     };
     MODES.forEach((m,i)=>{
-      tile(m.id,titleOf(m),i);
+      tile(m.id,titleOf(m),i,'action');
       const rt=document.createElement('button');
       rt.type='button';rt.dataset.mode=m.id;rt.className='v38a-rtab';rt.textContent=titleOf(m);
       rt.onclick=()=>{if(m.id!==curMode)launchMode(m.id)};
       els.runTabs.append(rt);
     });
-    PIER.forEach(([id,n],i)=>tile(id,n,i,true));
+    WORKSHOP_PIER.forEach(([id,n],i)=>tile(id,n,i,'workshop'));
+    STUDIO3D_PIER.forEach(([id,n,desc],i)=>tile(id,n,i+7,'studio3d',desc));
   }
   function restorePair(){
     if(!Array.isArray(savedData.team)||savedData.team.length!==2)return;
@@ -1517,22 +1570,27 @@
   function refreshBrief(){
     if(!els.bSub||!HEROES.length)return;
     buildModes();syncCrystalCount();
-    const pier=browsingPier,key=pier?selectedPier:curMode;
-    const m=MODES.find(x=>x.id===curMode)||MODES[0], p=PIER.find(x=>x[0]===selectedPier);
-    const idx=pier?PIER.indexOf(p):MODES.indexOf(m);
+    const s3d=curSection==='studio3d';
+    const pier=browsingPier,key=s3d?selectedStudio3d:pier?selectedPier:curMode;
+    const m=MODES.find(x=>x.id===curMode)||MODES[0], p=PIER.find(x=>x[0]===key);
+    const idx=s3d?STUDIO3D_PIER.findIndex(x=>x[0]===key):pier?WORKSHOP_PIER.findIndex(x=>x[0]===key):MODES.indexOf(m);
     const [kind,summary,guide,keys,opts]=Gallery.info[key];
-    overlay.dataset.section=pier?'workshop':'action';
+    overlay.dataset.section=curSection;
     overlay.style.setProperty('--ar-tint',Gallery.sky[key][2]);
-    els.pierStrip.hidden=!pier;els.modeDeck.hidden=pier;
+    els.modeDeck.hidden=curSection!=='action';
+    els.pierStrip.hidden=curSection!=='workshop';
+    els.studio3dStrip.hidden=curSection!=='studio3d';
     overlay.querySelectorAll('#arSections button').forEach(b=>press(b,b.dataset.section===overlay.dataset.section));
     overlay.querySelectorAll('[data-game]').forEach(b=>{
       const active=b.dataset.game===key;
       press(b,active);b.classList.toggle('active',active);
     });
     els.runTabs.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.mode===curMode));
-    $arc('arRules').hidden=$arc('arSetup').hidden=$arc('arCast').hidden=$arc('arSceneTools').hidden=els.bOpts.hidden=els.lobbyCv.hidden=pier;
+    const hasGuide=Boolean(guide&&Array.isArray(keys));
+    $arc('arRules').hidden=!hasGuide;
+    $arc('arSetup').hidden=$arc('arCast').hidden=$arc('arSceneTools').hidden=els.bOpts.hidden=els.lobbyCv.hidden=pier;
     $arc('arStudioArt').hidden=!pier;
-    if(pier&&stageKey!==key)$arc('arStudioArt').innerHTML=Gallery.cover(key,idx,true);
+    if(pier&&stageKey!==key)$arc('arStudioArt').innerHTML=Gallery.cover(key,s3d?idx+7:idx,true);
     if(stageKey!==key){
       stageKey=key;
       if(!reduced()){
@@ -1540,17 +1598,22 @@
         (pier?$arc('arStudioArt'):els.lobbyCv).animate([{opacity:.55},{opacity:1}],{duration:260,easing:'ease-out'});
       }
     }
-    els.bSub.innerHTML=Gallery.icon('gem')+'<span>0'+(idx+1)+'</span><i></i>'+kind;
+    els.bSub.innerHTML=Gallery.icon(s3d?'cube':'gem')+'<span>0'+(idx+1)+'</span><i></i>'+kind;
     els.bTitle.textContent=pier?p[1]:titleOf(m);
     $arc('arSynopsis').textContent=summary;
     let score=Number(bests[curMode]);
-    els.bRec.innerHTML=Gallery.icon(pier?'casual':'award')+'<span></span>';
+    els.bRec.innerHTML=Gallery.icon(s3d?'cube':pier?'casual':'award')+'<span></span>';
     els.bRec.lastElementChild.textContent=pier?pierSaveSubtitle(key,p[2]):Number.isFinite(score)?'个人最佳  '+score.toLocaleString('zh-CN')+' 分':'暂无个人纪录';
-    els.btnGo.innerHTML=(pier?'进入游戏':'开始挑战')+Gallery.icon('next');
+    $arc('arPetCats').hidden=key!=='catomino';
+    els.btnGo.innerHTML=key==='catomino'?'挑战装箱'+Gallery.icon('next')
+      : (s3d?(key==='cabin'?'进入家园':'进入 3D 空间'):pier?'进入游戏':'开始挑战')+Gallery.icon('next');
+    if(hasGuide){
+      els.bFeats.textContent=guide;
+      els.bCtrl.innerHTML=keys.map(([k,v])=>'<div><kbd>'+k+'</kbd><span>'+v+'</span></div>').join('');
+    }
+    if(els.talentPill)els.talentPill.hidden=pier;
     if(pier)return;
     if(optIdx>=m.opts.length)optIdx=0;
-    els.bFeats.textContent=guide;
-    els.bCtrl.innerHTML=keys.map(([key,value])=>'<div><kbd>'+key+'</kbd><span>'+value+'</span></div>').join('');
     els.bOpts.replaceChildren();
     m.opts.forEach((op,i)=>{
       const b=document.createElement('button');b.type='button';b.title=op;
@@ -1697,6 +1760,23 @@
     };
   }
 
+  function cabinRoster() {
+    const snap = window.__BS_CONTROL__?.getSnapshot();
+    const current = snap?.current || {};
+    const entries = (snap?.characters || []).filter(c => c.builtin);
+    const pref = [current.character,current.buddyEnabled && current.buddyCharacter];
+    const ordered = [...new Set([...pref, ...entries.map(c=>c.id)])]
+      .map(id=>entries.find(c=>c.id===id)).filter(Boolean);
+    const rev=runRevision;
+    for(const c of ordered){
+      ensurePortrait(c.id).then(src => {
+        if(src && rev===runRevision && activePierKey==='cabin')
+          els.pierFrame.contentWindow?.postMessage({channel:PIER_CHANNEL,kind:'homeFace',id:c.id,src},'*');
+      });
+    }
+    return ordered.map(({id,name,gameName})=>({id,name,gameName}));
+  }
+
   function requestPierExit() {
     if (!activePierKey) return;
     clearTimeout(pierLeaveTimer);
@@ -1735,13 +1815,38 @@
     const d = ev.data;
     if (!d || d.channel !== PIER_CHANNEL) return;
     const key = activePierKey;
+    if (key === 'cabin') {
+      if (d.kind === 'homeAsset' && typeof d.id === 'string') {
+        const id = d.id, rev = runRevision;
+        const character = window.__BS_CONTROL__?.getSnapshot()?.characters?.find(c => c.builtin && c.id === id);
+        if (!character) return;
+        Promise.all([window.settingsAPI.getHomeMesh(id), window.settingsAPI.getModel(id)])
+          .then(([mesh,pack]) => {
+            if (activePierKey !== 'cabin' || runRevision !== rev || activePierLeaving) return;
+            els.pierFrame.contentWindow?.postMessage({channel:PIER_CHANNEL,kind:'homeModel',id,mesh,pack},'*',mesh ? [mesh] : []);
+          }).catch(() => {
+            if (activePierKey === 'cabin' && rev === runRevision) els.pierFrame.contentWindow?.postMessage({channel:PIER_CHANNEL,kind:'homeModel',id},'*');
+          });
+        return;
+      }
+      if (d.kind === 'homeSound') {
+        const cue = {pet:[690,.19,'sine',.046,260],snack:[430,.14,'triangle',.055,165],
+          toss:[360,.14,'sine',.042,350],catch:[790,.22,'sine',.05,420],place:[290,.16,'sine',.05,-110]}[d.cue];
+        if (Array.isArray(cue) && !activePierPaused && !window.__BS_CONTROL__?.getSnapshot()?.current?.sfxMute) playTone(...cue);
+        return;
+      }
+    }
+    if (key==='road' && d.kind==='roadResume') { activePierPaused=false;els.btnPierPause.textContent='暂停';return; }
+    if (key==='road' && d.kind==='expand') { overlay.classList.toggle('road-wide');els.pierFrame.contentWindow?.focus();return; }
     if (d.kind === 'hello' && !activePierReady) {
       els.pierFrame.contentWindow?.postMessage(
         {
           channel: PIER_CHANNEL,
           kind: 'init',
           data: readPierSaveRaw(key),
+          ...(key==='road'?{soundOn,juiceOn}:{}),
           awards: computePierAwards(),
+          ...(key === 'cabin' ? {residents: cabinRoster(), gentle: !juiceOn} : {}),
         },
         '*'
       );
@@ -1757,7 +1862,7 @@
     if (d.kind === 'save' && typeof d.data === 'string') {
       let ok = false;
       try {
-        const maxLen = key === 'dust' ? 4150000 : 360000;
+        const maxLen = key === 'dust' ? 4150000 : key === 'wall60' ? 1400000 : 360000;
         if (d.data.length > maxLen) throw new Error('save too big');
         const parsed = JSON.parse(d.data);
         if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('bad data');
@@ -1777,7 +1882,7 @@
     }
   });
 
-  async function openPierGame(key, title) {
+  async function openPierGame(key, title, petCats=false) {
     mountDom();
     const rev=++runRevision;
     endCombat();
@@ -1789,7 +1894,11 @@
     gs = null;
     const entry = PIER.find((p) => p[0] === key);
     if(!entry)return;
-    browsingPier=true;selectedPier=key;overlay.dataset.view='pier';$arc('arSections').hidden=true;
+    const s3d = isStudio3dKey(key);
+    browsingPier=true;
+    curSection=s3d?'studio3d':'workshop';
+    if(s3d)selectedStudio3d=key;else selectedPier=key;
+    overlay.dataset.view='pier';$arc('arSections').hidden=true;
     const gameTitle = title || entry?.[1] || key;
     activePierKey = key;
     activePierReady = false;
@@ -1800,6 +1909,7 @@
     els.modeDeck.hidden = true;
     els.lobbyPane.hidden = true;
     els.pierStrip.hidden = true;
+    els.studio3dStrip.hidden = true;
     els.arenaPane.hidden = true;
     els.pierPane.hidden = false;
     els.btnClose.hidden = true;
@@ -1811,8 +1921,10 @@
     els.pierStatus.hidden = false;
     els.pierStatus.textContent = '载入中';
     els.headTitle.textContent = gameTitle;
-    els.headSub.textContent = 'PIER WORKSHOP · LOCAL SAVE SYNC';
-    els.pierFrame.src = new URL(`../vendor/pier/${key}.html`, location.href).href;
+    els.headSub.hidden = false;
+    els.headSub.textContent = key==='cabin' ? '错层暖木宅' : s3d ? '3D SPACE STUDIO · THREE.JS WEBGL · LOCAL SYNC' : 'PIER WORKSHOP · LOCAL SAVE SYNC';
+    const page=key==='catomino'&&petCats?'catomino-pet':key;
+    els.pierFrame.src = new URL('../vendor/pier/'+page+'.html',location.href).href;
   }
 
   // Mode 5: Multi-Cell Backpack Board
@@ -2046,6 +2158,7 @@
   }
 
   function stopArena() {
+    overlay?.classList.remove('road-wide');
     endCombat();
     ++runRevision;
     if(overlay){
@@ -2074,6 +2187,7 @@
     els.modeDeck.hidden = false;
     els.lobbyPane.hidden = false;
     els.pierStrip.hidden = false;
+    if (els.studio3dStrip) els.studio3dStrip.hidden = false;
     els.btnClose.hidden = false;
     els.btnBack.hidden = true;
     els.runTabs.hidden = true;
@@ -2155,7 +2269,7 @@
     closeSheet(false);resetDemo();
     if(curMode!==modeId)optIdx=0;
     curMode = MODES.some((m) => m.id === modeId) ? modeId : 'survivor';
-    held.clear();browsingPier=false;overlay.dataset.view='arena';$arc('arSections').hidden=true;
+    held.clear();browsingPier=false;curSection='action';overlay.dataset.view='arena';$arc('arSections').hidden=true;
     els.runTabs.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.mode===curMode));
     activePierKey = null;
     buildModes();
@@ -2171,6 +2285,7 @@
     els.modeDeck.hidden = true;
     els.lobbyPane.hidden = true;
     els.pierStrip.hidden = true;
+    if (els.studio3dStrip) els.studio3dStrip.hidden = true;
     els.pierPane.hidden = true;
     els.btnPierPause.hidden = true;
     els.pierStatus.hidden = true;
@@ -4586,9 +4701,21 @@
 
     if(session!==openRevision || overlay.hidden)return;
     browsingPier=false;
+    curSection='action';
     if(initialMode!==curMode)optIdx=0;
-    if (initialMode && PIER.some((p) => p[0] === initialMode)) {
-      await openPierGame(initialMode);
+    if (initialMode === 'studio3d') {
+      browsingPier = true;
+      curSection = 'studio3d';
+      stopArena();
+    } else if (initialMode && PIER.some((p) => p[0] === initialMode)) {
+      if (opts.lobbyOnly) {
+        browsingPier = true;
+        curSection = isStudio3dKey(initialMode) ? 'studio3d' : 'workshop';
+        if (isStudio3dKey(initialMode)) selectedStudio3d = initialMode; else selectedPier = initialMode;
+        stopArena();
+      } else {
+        await openPierGame(initialMode);
+      }
     } else {
       if (MODES.some((m) => m.id === initialMode)) curMode = initialMode;
       if(curMode==='tactics'&&!opts.characterId)restorePair();
@@ -4617,16 +4744,28 @@
 
   function mountTopPillButton() {
     const topR = document.getElementById('topTools') || document.querySelector('header.top .top-tools');
-    if (!topR || document.getElementById('btnTopArcadePill')) return;
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.id = 'btnTopArcadePill';
-    btn.className = 'v38-pill gold';
-    btn.title = '打开星海游乐场（全 14 款演武与休闲工坊）';
-    btn.innerHTML = Gallery.icon('casual')+'<b>游乐场</b>';
-    btn.addEventListener('click', () => openOverlay('survivor'));
+    if (!topR) return;
     const anchor = document.getElementById('btnQuickTone') || topR.firstChild;
-    topR.insertBefore(btn, anchor);
+    if (!document.getElementById('btnTopArcadePill')) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'btnTopArcadePill';
+      btn.className = 'v38-pill gold';
+      btn.title = '打开星海游乐场（全 18 款演武、工坊与 3D 空间馆）';
+      btn.innerHTML = Gallery.icon('casual')+'<b>游乐场</b>';
+      btn.addEventListener('click', () => openOverlay('survivor'));
+      topR.insertBefore(btn, anchor);
+    }
+    if (!document.getElementById('btnTopStudio3dPill')) {
+      const btn3d = document.createElement('button');
+      btn3d.type = 'button';
+      btn3d.id = 'btnTopStudio3dPill';
+      btn3d.className = 'v38-pill studio3d';
+      btn3d.title = '直达 3D 空间馆（暖木家园 · 掘壁越狱 60m · 液体猫咪 3D）';
+      btn3d.innerHTML = Gallery.icon('cube')+'<b>3D空间</b>';
+      btn3d.addEventListener('click', () => openOverlay('studio3d'));
+      topR.insertBefore(btn3d, anchor);
+    }
   }
 
   if (document.readyState === 'loading') {
@@ -4638,7 +4777,14 @@
   window.ShoreArcadeV38 = {
     exhibits(){
       const card=(id,name,kind,i)=>({id,name,kind,genre:Gallery.info[id][0],text:Gallery.info[id][1],art:Gallery.cover(id,i,true),colors:Gallery.sky[id]});
-      return [...MODES.map((m,i)=>card(m.id,titleOf(m),'action',i)),...PIER.map(([id,name],i)=>card(id,name,'casual',i))];
+      return [
+        ...MODES.map((m,i)=>card(m.id,titleOf(m),'action',i)),
+        ...WORKSHOP_PIER.map(([id,name],i)=>card(id,name,'casual',i)),
+        ...STUDIO3D_PIER.map(([id,name],i)=>card(id,name,'studio3d',i+7)),
+      ];
+    },
+    openStudio3D(key){
+      return key && isStudio3dKey(key) ? openOverlay(key) : openOverlay('studio3d');
     },
     async fromHall(id,play){
       if(!MODES.some(m=>m.id===id)&&!PIER.some(p=>p[0]===id))return;

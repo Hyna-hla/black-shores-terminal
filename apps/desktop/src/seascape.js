@@ -154,7 +154,7 @@ window.SeaParticles = (() => {
     const night = root.dataset.theme === 'ink' || (root.dataset.theme === 'qinglan' && root.dataset.tone === 'low');
     const next = [w,h,dense,night].join('/');
     const reduced = window.ShoreKinetics?.isReduced?.() || matchMedia('(prefers-reduced-motion:reduce)').matches;
-    const settle = start == null || reduced ? 1 : Math.min(1,(now-start)/880);
+    const settle = start == null || reduced || window.ShoreOpening?.isPlaying?.() && window.ShoreOpening.time < 4 ? 1 : Math.min(1,(now-start)/880);
     if (key !== next || start != null) {
       if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
       draw(w,h,dense,night,settle);

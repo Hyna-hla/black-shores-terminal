@@ -6,10 +6,11 @@
   const sin = Math.sin(CatRig.ELEVATION), cos = Math.cos(CatRig.ELEVATION);
   const clamp = (x, a, b) => Math.max(a, Math.min(x, b));
   class CursorCatScene {
-    constructor(width, height, coat, scale) {
+    constructor(width, height, coat, scale, preview = false) {
       this.width = width;
       this.height = height;
-      this.coat = coat;
+      this.preview = preview;
+      this._coat = coat;
       this.scale = scale;
       this.lastTap = -Infinity;
       this.hissAt = -Infinity;
@@ -17,6 +18,29 @@
       this.attention = 1;
       this.lastTime = null;
       this.activity = 0;
+    }
+
+    get coat() { return this._coat; }
+    set coat(next) {
+      const changeRig = (this._coat === 'yaya') !== (next === 'yaya');
+      this._coat = next;
+      if (!changeRig || !this.cat) return;
+      this.down = this.ball = this.pose = null;
+      this.holding = this.grabbed = false;
+      this.lastTap = this.hissAt = -Infinity;
+      this.activity = this.lastTime ?? this.activity;
+      this.lastTime = null;
+      this.state = 'idle';
+      this.createActor(this.x, this.y, this.activity);
+    }
+
+    createActor(x, y, now) {
+      const props = { x, y, scale: this.scale };
+      this.cat = this.coat === 'yaya' ? new YayaController(props, this.preview) : CatController.create(props);
+      this.cat.setBounds(this.width, this.height);
+      this.cat.pointerMove(x, y, now);
+      this.x = x;
+      this.y = y;
     }
 
     resize(width, height, scale) {
@@ -32,11 +56,15 @@
     }
 
     input({ x, y, action, delta }, now) {
-      if (!this.cat) {
-        this.cat = CatController.create({ x, y, scale: this.scale });
-        this.cat.setBounds(this.width, this.height);
-      }
+      if (!this.cat) this.createActor(x, y, now);
       this.activity = now;
+      if (action === 'fish') {
+        if (this.coat === 'yaya') {
+          this.cancelDrag(now);
+          this.cat.goFish(now,this.workArea,true);
+        }
+        return;
+      }
       if (x !== this.x || y !== this.y) {
         this.cat.pointerMove(x, y, now);
         this.x = x;
@@ -119,7 +147,7 @@
       if (this.holding) {
         this.gripTime += dt;
         const g = pose.grip?.g || 0;
-        const angle = pose.pose.root.yaw;
+        const angle = pose.pose.root?.yaw || 0;
         const x = pose.hotspot.x, y = pose.hotspot.y + b.r * cos;
         const tx = x + g * ((pose.grip?.x || 0) + Math.sin(angle) * b.r * .85 - x);
         const ty = y + g * ((pose.grip?.y || 0) + Math.cos(angle) * b.r * .85 * sin - y);
@@ -138,7 +166,13 @@
       // Split slow display frames for stable paw contacts and yarn inertia.
       const elapsed = this.lastTime === null ? 16 : clamp(now - this.lastTime, 1, this.state === 'sleep' ? 100 : 66);
       this.lastTime = now;
-      const n = Math.ceil(elapsed / 18);
+      const yaya = this.coat === 'yaya';
+      if (yaya) {
+        this.cat.loop = this.loop !== false;
+        this.cat.autoFish = this.autoFish !== false && !this.down;
+        this.cat.workArea = this.workArea;
+      }
+      const n = Math.ceil(elapsed / (yaya ? 1000 / 120 : 18) - 1e-8);
       const dt = elapsed / n / 1000;
       for (let i = 1; i <= n; i++) {
         const t = now - (n - i) * dt * 1000;
@@ -150,6 +184,12 @@
         this.stepBall(this.pose, dt, t);
       }
       const { x, y, scale, state } = this.pose;
+      if (this.coat === 'yaya') {
+        // Human feet, hair and hands already share display coordinates.
+        this.dx = this.dy = 0;
+        this.state = this.holding ? 'push' : state;
+        return this.state;
+      }
       // Keep ears and tail inside the display even on negative-origin monitors.
       this.dx = clamp(x, 82 * scale, this.width - 82 * scale) - x;
       this.dy = clamp(y, 105 * scale, this.height - 46 * scale) - y;
@@ -165,6 +205,7 @@
 
     drawCat(ctx) {
       const p = this.pose;
+      if (this.coat === 'yaya') return window.drawYaya(ctx, p);
       CatRig.draw(ctx, p.pose, {
         x: p.x + this.dx, y: p.y + this.dy, scale: p.scale, coat: this.coat,
       });

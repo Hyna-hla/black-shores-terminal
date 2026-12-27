@@ -617,7 +617,7 @@ const cursorCat = createCursorCat({
     pushStateToRenderer();
     sendSettingsSnapshot();
     rebuildTrayMenu();
-    notifyDesktopOrTray('指针猫咪', message);
+    notifyDesktopOrTray('指针伙伴', message);
   },
 });
 
@@ -627,7 +627,7 @@ function syncInput() {
   const count = active && state.inputCounter;
   try {
     cursorCat.configure(win, active && state.cursorCat, count,
-      { coat: state.catCoat, size: state.catSize, fps: state.maxFps });
+      { coat: state.catCoat, size: state.catSize, fps: state.maxFps, loop: state.yayaLoop, fish: state.yayaFish });
     inputCounts.enable(count);
   } catch (error) {
     cursorCat.close();
@@ -1550,6 +1550,8 @@ function buildSettingsSnapshot() {
       cursorCat: state.cursorCat,
       catCoat: state.catCoat,
       catSize: state.catSize,
+      yayaLoop: state.yayaLoop,
+      yayaFish: state.yayaFish,
       inputCounter: state.inputCounter,
       inputCounts: inputCounts.snapshot(),
       inputPaused: Boolean(petHidden || pauses.size || gameGhostOverride),
@@ -1701,7 +1703,7 @@ function applySettingsUpdate(patch) {
   };
   if (assign('maxFps')) needState = true;
   if (assign('followCursor')) needState = true;
-  for (const key of ['cursorCat', 'catCoat', 'catSize', 'inputCounter']) {
+  for (const key of ['cursorCat', 'catCoat', 'catSize', 'yayaLoop', 'yayaFish', 'inputCounter']) {
     if (assign(key)) needState = true;
   }
   if (assign('ambientIdle')) needState = true;
@@ -1813,6 +1815,9 @@ function resetAllSettingsToDefaults() {
 
 async function handleSettingsAction(action, payload) {
   switch (action) {
+    case 'yaya-fish':
+      if (state.cursorCat && state.catCoat === 'yaya' && cursorCat.fish()) return { ok: true };
+      return { ok: false, error: '请先恢复指针伙伴后再试' };
     case 'clear-input-counts':
       return inputCounts.clear() ? { ok: true, snapshot: buildSettingsSnapshot() }
         : { ok: false, error: '计数未能写入，请检查数据目录' };
@@ -2052,7 +2057,7 @@ function buildMenuTemplate() {
       })),
     },
     ...(process.platform === 'win32' ? [
-      { label: '指针猫咪', type: 'checkbox', checked: state.cursorCat,
+      { label: '指针伙伴', type: 'checkbox', checked: state.cursorCat,
         click: item => applySettingsUpdate({ cursorCat: item.checked }) },
       { label: '按键计数器', type: 'checkbox', checked: state.inputCounter,
         click: item => applySettingsUpdate({ inputCounter: item.checked }) },
@@ -2493,6 +2498,15 @@ ipcMain.handle('settings:portrait', async (ev, id) => {
   try {
     const { flat, face } = JSON.parse(await readPack(id)).layers;
     return [flat, face].find(isImage) || null;
+  } catch { return null; }
+});
+
+// Only a bundled resident ID may select a home mesh, never an arbitrary path.
+ipcMain.handle('settings:home-mesh', async (ev, id) => {
+  if (ev.sender !== settingsWin?.webContents || !BUILTIN_CHARACTERS.some(c => c.id === id)) return null;
+  try {
+    const bytes = await fs.promises.readFile(path.join(vendorDir, 'pier', 'residents', id + '.glb'));
+    return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
   } catch { return null; }
 });
 

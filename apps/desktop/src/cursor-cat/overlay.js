@@ -29,7 +29,7 @@
   function tick(time) {
     raf = 0;
     if (!scene?.cat || document.hidden) return;
-    if (time + 2 < due) { raf = requestAnimationFrame(tick); return; }
+    if (scene.coat !== 'yaya' && time + 2 < due) { raf = requestAnimationFrame(tick); return; }
     const now = performance.now();
     const state = scene.step(now);
     const p = scene.pose;
@@ -43,7 +43,7 @@
       timer = setTimeout(wake, 65);
     } else {
       const interval = 1000 / fps;
-      due = Math.max(time - interval * .5, due) + interval;
+      due = scene.coat === 'yaya' ? 0 : Math.max(time - interval * .5, due) + interval;
       raf = requestAnimationFrame(tick);
     }
   }
@@ -60,7 +60,7 @@
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) wake();
   });
-  window.catInput.listen(({ coat, size, fps: limit, reset }) => {
+  window.catInput.listen(({ coat, size, fps: limit, reset, loop, fish, workArea }) => {
     fps = limit || 120;
     if (!scene || reset) {
       scene = new CursorCatScene(innerWidth, innerHeight, coat, size / 100);
@@ -70,6 +70,9 @@
       scene.coat = coat;
       scene.resize(innerWidth, innerHeight, size / 100);
     }
+    scene.loop = loop;
+    scene.autoFish = fish !== false;
+    if (workArea) scene.workArea = workArea;
     wake();
   }, input => {
     scene.input(input, performance.now());

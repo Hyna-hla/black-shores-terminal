@@ -1,5 +1,5 @@
 /* Star Sea launcher. The playfield and local workshop iframe share only the header. */
-#btnTopArcadePill .ar-icon,#v38ArcadeOverlay .ar-icon{display:block;width:1.28em;height:1.28em;stroke:currentColor;fill:none;stroke-linejoin:round;stroke-linecap:round;stroke-width:1.7;flex:none}
+#btnTopArcadePill .ar-icon,#btnTopStudio3dPill .ar-icon,#v38ArcadeOverlay .ar-icon{display:block;width:1.28em;height:1.28em;stroke:currentColor;fill:none;stroke-linejoin:round;stroke-linecap:round;stroke-width:1.7;flex:none}
 #v38ArcadeOverlay{
  --cream:#ffe1a6; --snow:#f5f9ff; --silver:#bfccde; --hair:#b4d7ff2b;
  --pad:clamp(24px,3vw,78px);
@@ -14,7 +14,7 @@
 #v38ArcadeOverlay .ar-top :is(.ar-top-left,.ar-top-right,.ar-coins,#arSections){display:flex;align-items:center;gap:1.1em;font-size:var(--ui)}
 #v38ArcadeOverlay .ar-top-left i{height:1.22em;width:1px;background:var(--hair)}
 #v38ArcadeOverlay .ar-top-left h2{font-size:1.22em;letter-spacing:.1em;font-weight:650;white-space:nowrap;color:var(--snow)}
-#v38ArcadeOverlay .ar-top button{color:var(--silver);height:2.45em}
+#v38ArcadeOverlay .ar-top button{color:var(--silver);height:2.45em;border-radius:9px;padding-inline:.65em}
 #v38ArcadeOverlay .ar-top button:hover{color:white}
 #v38ArcadeOverlay #arSections{position:absolute;left:50%;height:100%;translate:-50% 0;gap:1.7em}
 #v38ArcadeOverlay #arSections button{height:100%;position:relative;padding:0 .54em;color:var(--silver);font-size:1.08em;letter-spacing:.03em}
@@ -45,6 +45,7 @@
 #v38ArcadeOverlay .ar-info{position:relative;width:39%;margin-left:5vw;z-index:1;font-size:var(--ui);color:#fff;text-shadow:0 2px 10px #04102866}
 #v38ArcadeOverlay #v38aBSub{display:flex;align-items:center;gap:.82em;letter-spacing:.19em;font-size:var(--sm);color:var(--cream);font-weight:550}
 #v38ArcadeOverlay #v38aBSub svg{fill:var(--cream);stroke-width:.9}
+#v38ArcadeOverlay[data-section=studio3d] #v38aBSub svg{fill:none;stroke:var(--cream);stroke-width:1.75}
 #v38ArcadeOverlay #v38aBSub span{font:650 1.22em Consolas,monospace;letter-spacing:.08em}
 #v38ArcadeOverlay #v38aBSub i{height:1px;width:3.3em;background:var(--cream);opacity:.62}
 #v38ArcadeOverlay #v38aBTitle{font-size:clamp(48px,min(5.3vw,8.2vh),100px);font-weight:850;line-height:1.28;letter-spacing:.055em;margin:1.5vh 0 1.8vh -.055em;white-space:nowrap;transform:skewX(-5deg);text-shadow:0 3px 38px #b8ebff22}
@@ -65,7 +66,7 @@
 #v38ArcadeOverlay #v38aBtnGo,#v38ArcadeOverlay #arDone{background:linear-gradient(118deg,#fff0c9,#ffd693);border-color:#fff2c3;color:#1b2837;font-weight:750;letter-spacing:.09em;min-width:11.1em;justify-content:space-between;box-shadow:0 6px 23px #c27d1924}
 #v38ArcadeOverlay #v38aBtnGo:hover,#v38ArcadeOverlay #arDone:hover{filter:brightness(1.09);transform:translateY(-2px)}
 #v38ArcadeOverlay #arSetup:hover{border-color:var(--cream);color:var(--cream)}
-#v38ArcadeOverlay[data-section=workshop] .ar-enter{margin-top:6vh}
+#v38ArcadeOverlay[data-section=workshop] .ar-enter,#v38ArcadeOverlay[data-section=studio3d] .ar-enter{margin-top:5.4vh}
 #v38ArcadeOverlay #arSceneTools,#v38ArcadeOverlay #arCast{display:flex;align-items:center;position:absolute;right:var(--pad);font-size:var(--sm);gap:.66em}
 #v38ArcadeOverlay #arSceneTools{top:3vh}
 #v38ArcadeOverlay #arSceneTools button,#v38ArcadeOverlay #arEndPose{padding:.62em 1em;border-radius:24px;background:#061627ac;border:1px solid #c7e3ff42;font-size:var(--sm);backdrop-filter:blur(15px)}
@@ -82,6 +83,13 @@
 
 
 #v38ArcadeOverlay .ar-deck{background:#081423;display:grid;gap:1vw;position:relative;padding:1.8vh var(--pad) 3.25vh;grid-template-columns:repeat(7,minmax(0,1fr));flex:none}
+#v38ArcadeOverlay #v38aPierStrip.ar-deck{grid-template-columns:repeat(8,minmax(0,1fr));gap:.72vw}
+#v38ArcadeOverlay[data-view=pier].road-wide .ar-top{display:none!important}
+#v38ArcadeOverlay .ar-deck.ar-deck-3d{grid-template-columns:repeat(3,minmax(0,1fr));gap:1.35vw}
+#v38ArcadeOverlay .ar-deck.ar-deck-3d button{height:clamp(112px,min(12.2vw,18.2vh),216px);flex-direction:column;justify-content:flex-end;align-items:flex-start;padding:0 1.25em 1.05em;gap:.24em;text-align:left}
+#v38ArcadeOverlay .ar-deck.ar-deck-3d button span.ar-3d-tag{position:absolute;top:.85em;right:.95em;font-size:clamp(10px,.78vw,13px);font-weight:650;letter-spacing:.08em;padding:.24em .68em;border-radius:999px;background:#071426b8;border:1px solid #d5ecff38;color:#d6e9ff;backdrop-filter:blur(8px)}
+#v38ArcadeOverlay .ar-deck.ar-deck-3d button.active span.ar-3d-tag{color:var(--cream);border-color:#ffdf9888;background:#1e2636d4}
+#v38ArcadeOverlay .ar-deck.ar-deck-3d small{font-size:clamp(11px,.86vw,14px);color:#c3d7ee;font-weight:450;letter-spacing:.02em;text-shadow:0 1px 6px #040d1d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 #v38ArcadeOverlay .ar-deck button{overflow:hidden;height:clamp(96px,min(10.7vw,16.6vh),202px);position:relative;display:flex;align-items:flex-end;min-width:0;border-radius:12px;border:1px solid #c3e4ff29;isolation:isolate;padding-bottom:.83em;gap:0}
 #v38ArcadeOverlay .ar-deck .ar-cover{position:absolute;inset:0;width:100%;height:100%;z-index:-2;transition:transform .35s cubic-bezier(.18,.74,.21,1);filter:saturate(.85)}
 #v38ArcadeOverlay .ar-deck button:before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#040e1ffb 0%,#071223cb 20%,#06112342 51%,#06112315);z-index:-1}
@@ -152,3 +160,7 @@ html[data-motion=off] #v38ArcadeOverlay .ar-deck :is(button,.ar-cover){transitio
 #v38ArcadeOverlay #arPair button:is([aria-pressed=true],:hover){color:var(--pair);border-color:var(--pair);background:color-mix(in srgb,var(--pair) 12%,#102336)}
 #v38ArcadeOverlay #arPair:not([hidden]) + #arCrewInfo{min-height:1.65em}
 #v38ArcadeOverlay[data-view=arena]:has(.turn-mode) .ar-top-left :is(i,h2){display:block}
+
+#v38ArcadeOverlay #arPetCats:hover{border-color:var(--cream);color:var(--cream)}
+#v38ArcadeOverlay #arPetCats[hidden]{display:none}
+#v38ArcadeOverlay .ar-enter:has(#arPetCats:not([hidden])) button{min-width:0;padding-inline:1.08em;white-space:nowrap}
