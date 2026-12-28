@@ -4,7 +4,7 @@
 
 <h1 align="center">黑海岸终端 · Black Shores Terminal</h1>
 
-[下载已发布版本](https://github.com/Hyna-hla/black-shores-terminal/releases/latest) · [3.9.7 使用说明](V3.9.7.md) · [3.9.6 说明](V3.9.6.md) · [玩法与验证](V3.1.md) · [构建与签名](V3.md)
+[下载已发布版本](https://github.com/Hyna-hla/black-shores-terminal/releases/latest) · [3.9.8 指针互动](V3.9.8.md) · [3.9.7 使用说明](V3.9.7.md) · [3.9.6 说明](V3.9.6.md) · [玩法与验证](V3.1.md) · [构建与签名](V3.md)
 
 <p align="center">
   跨游戏 2.5D 灵动桌宠、多社区签到与实时体力便笺整合平台（Windows + Android + Web 工坊）

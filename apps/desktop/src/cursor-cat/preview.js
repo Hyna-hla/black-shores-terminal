@@ -40,13 +40,13 @@
       ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
       scene = new CursorCatScene(w, h, coat, scale, true);
       const now = performance.now();
-      scene.input({ x: w * .5, y: h * .85 }, now);
+      scene.input({ x: w * .5, y: h * .5 }, now);
     } else if (scene.coat !== coat || scene.scale !== scale) {
       const switched = scene.coat !== coat;
       scene.coat = coat;
       scene.resize(w, h, scale);
       if (coat === 'lucille' || coat === 'yaya') {
-        if (switched) scene.input({x: w / 2, y: h * .85}, performance.now());
+        if (switched) scene.input({x: w / 2, y: h * .5}, performance.now());
       } else if (coat === 'maodie') scene.hiss(performance.now());
       else scene.cat.meow(.6);
     }
@@ -54,22 +54,19 @@
     scene.autoFish = options.fish;
     wake();
   }
-  window.previewLucille = action => {
+  window.previewCompanion = (coat,action) => {
     sync();
-    if (!scene || scene.coat !== 'lucille') return;
-    scene.input({x:scene.x, y:scene.y, action}, performance.now());
-    wake();
-  };
-  window.previewYayaFishing = () => {
-    sync();
-    if (!scene || scene.coat !== 'yaya') return;
-    scene.input({x:scene.x,y:scene.y,action:'fish'},performance.now());
+    if (!scene || scene.coat !== coat) return;
+    const now=performance.now();
+    scene.input({x:scene.width/2,y:scene.height/2},now);
+    scene.input({x:scene.x,y:scene.y,action},now);
     wake();
   };
   function pointer(event, action, delta) {
     if (!scene) return;
     const box = canvas.getBoundingClientRect();
-    scene.input({ x: event.clientX - box.left, y: event.clientY - box.top, action, delta }, performance.now());
+    const x=event.clientX-box.left,y=event.clientY-box.top;
+    scene.input({x:Math.max(0,Math.min(box.width,x)),y:Math.max(0,Math.min(box.height,y)),action,delta},performance.now());
     wake();
   }
   canvas.onpointermove = e => pointer(e);
@@ -80,7 +77,7 @@
     pointer(e, ['left', 'both', 'right'][e.button]);
   };
   canvas.onpointerup = e => pointer(e, 'up');
-  canvas.onpointercancel = () => scene?.cancelDrag(performance.now());
+  canvas.onpointercancel = canvas.onlostpointercapture = () => scene?.cancelDrag(performance.now());
   canvas.oncontextmenu = e => { if (scene) e.preventDefault(); };
   canvas.onwheel = e => {
     // Let the first tick play a roll without scrolling the playground away.
@@ -98,15 +95,15 @@
     options = { live: cur.cursorCat, coat: cur.catCoat, size: cur.catSize, loop: lucille ? cur.lucilleLoop : cur.yayaLoop, fish: lucille ? cur.lucilleNap : cur.yayaFish };
     const yaya = cur.catCoat === 'yaya';
     document.getElementById('catMoves').textContent = lucille
-      ? '左键摇摆 · 右键欢笑 · 滚轮猫跳 · 拖动推球'
+      ? '左键拍爪 · 双击合扑 · 拖动追指针 · 右键哈气 · 滚轮猫跳'
       : yaya
-      ? '左键摇摆 · 双击捧脸舞 · 右键喝奶茶 · 拖动推球 · 滚轮跳跃'
+      ? '左键轻点 · 双击合接 · 拖动牵手 · 右键奶茶 · 滚轮跳跃'
       : cur.catCoat === 'maodie'
       ? '右键哈气 · 双击双扑 · 拖动推球 · 滚轮翻身'
       : '左右键拍爪 · 中键双扑 · 拖动推球 · 滚轮翻身';
     canvas.parentElement.dataset.live = String(cur.cursorCat);
     document.getElementById('catHint').textContent = cur.cursorCat
-      ? (cur.inputPaused ? '已随桌宠暂停' : lucille ? (cur.lucilleNap ? '停下鼠标 22 秒，露希尔会去角落睡觉' : '露希尔正在跟随指针，右键看她笑') : yaya ? (cur.yayaFish ? '停下鼠标 22 秒，娅娅会去钓鱼' : '娅娅正在跟随指针，右键请她喝奶茶') : '猫咪已跟随系统指针，试试来回晃动')
+      ? (cur.inputPaused ? '已随桌宠暂停' : lucille ? (cur.lucilleNap ? '停下鼠标 22 秒，露希尔会去角落睡觉' : '露希尔正在跟随指针，右键看她哈气') : yaya ? (cur.yayaFish ? '停下鼠标 22 秒，娅娅会去钓鱼' : '娅娅正在跟随指针，右键请她喝奶茶') : '猫咪已跟随系统指针，试试来回晃动')
       : (lucille || yaya) ? '移入互动' : '移入试逗';
     sync();
   };

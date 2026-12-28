@@ -1830,8 +1830,12 @@ async function handleSettingsAction(action, payload) {
     case 'lucille-nap':
       if (state.cursorCat && state.catCoat === 'lucille' && cursorCat.perform(action.slice(8))) return { ok: true };
       return { ok: false, error: '请先恢复指针伙伴后再试' };
+    case 'yaya-sway':
+    case 'yaya-cuddle':
+    case 'yaya-jump':
+    case 'yaya-tea':
     case 'yaya-fish':
-      if (state.cursorCat && state.catCoat === 'yaya' && cursorCat.fish()) return { ok: true };
+      if (state.cursorCat && state.catCoat === 'yaya' && cursorCat.perform(action.slice(5))) return { ok: true };
       return { ok: false, error: '请先恢复指针伙伴后再试' };
     case 'clear-input-counts':
       return inputCounts.clear() ? { ok: true, snapshot: buildSettingsSnapshot() }

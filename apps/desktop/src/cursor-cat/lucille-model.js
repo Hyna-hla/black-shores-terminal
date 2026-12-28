@@ -8,6 +8,9 @@ layout(location=1) in vec3 normal;
 layout(location=2) in vec2 tex;
 layout(location=3) in vec4 rig;
 layout(location=4) in vec4 strand;
+layout(location=5) in vec4 tailBind;
+uniform vec3 tailCurve[17];
+uniform vec4 heading,touch,aim;
 uniform vec4 beat,locks,tuck,stride,spring,cat,trim,body,head,look,hair,fly,cue,detail,armL,armR,legL,legR;
 out vec2 uv;
 out vec3 norm;
@@ -70,16 +73,19 @@ void main(){
     q=mix(q,leg,rig.z);N=mix(N,nn,rig.z);
   }
   if(rig.w>.0001){
-    vec3 tail=p-vec3(.015,.255,-.087);float tip=smoothstep(.07,.275,x);
-    tail.xy=rot(motion*((.066+.105*max(raise,stepW))*sin((2.3+0.)*t-1.97*tip)+(.017+.055*stepW)*sin(8.4*t-1.72*tip))+.71*hair.x-.47*jump+.10*crouch)*tail.xy;
-    float fan=smoothstep(.045,.80,-stride.y*stepW);
-    float wag=.15+motion*.19*sin(t*3.2-tip)-body.w*.21;
-    tail.xz=rot(wag+fan*(2.30-.16*tip))*tail.xz;
-    tail.y+=tip*motion*(.025*sin(t*5.4-1.74*tip)*stepW+.016*run);
-    tail.y+=tip*(.033*beat.x+.32*locks.y-.011*beat.y);
-    tail.z+=tip*(.025*locks.z);
-    tail.y=max(-.224,tail.y);
-    q=mix(q,tail+vec3(.015,.255,-.087)+offset,rig.w);
+    float along=tailBind.x*16.;
+    int i=min(15,int(along));
+    float u=along-float(i);
+    vec3 p0=tailCurve[max(0,i-1)],p1=tailCurve[i],p2=tailCurve[i+1],p3=tailCurve[min(16,i+2)];
+    vec3 v0=(i==0?p2-p1:.5*(p2-p0)),v1=(i==15?p2-p1:.5*(p3-p1));
+    vec3 center=mix(p1,p2,u*u*(3.-2.*u))+u*(1.-u)*((1.-u)*v0-u*v1);
+    vec3 tangent=normalize(6.*u*(1.-u)*(p2-p1)+(3.*u*u-4.*u+1.)*v0+(3.*u*u-2.*u)*v1);
+    vec3 side=normalize(cross(vec3(0,1,0),tangent));
+    vec3 up=cross(tangent,side);
+    vec3 radial=tailBind.y*up+tailBind.z*side+tailBind.w*tangent;
+    vec3 skin=center+radial;
+    q=mix(q,skin,rig.w);
+    N=mix(N,normalize(radial+vec3(.000001)),rig.w);
   }
   if(rig.y>.0001){
     // Elbow and wrist in model space, with a small lateral arc on the way up.
@@ -121,6 +127,30 @@ void main(){
     vec3 ba=mix(rest1,b-a,u),cb=mix(rest2,c-b,u);
     ba=normalize(ba)*mix(length(rest1),length(b-a),u);
     cb=normalize(cb+vec3(.026*s,0,.057)*u*(1.-u)*4.)*mix(length(rest2),length(c-b),u);
+    // After the anticipation arc, solve the paw in the same plane as
+    // the cursor. The spare arm folds across the body for balance.
+    if(touch.x>.00001){
+      float pair=touch.z;
+      float lead=s==touch.y?1.:pair;
+      float load=heading.z;
+      float strong=touch.x;
+      vec2 spot=vec2(s*mix(clamp(s*aim.x,.217,.296),.061,pair),
+                     clamp(aim.y,.265,.540)+.144*load+.047*touch.w);
+      spot=mix(vec2(s*.168,.424+.049*load),spot,lead);
+      vec2 local=rot(-body.z)*(spot-pivot.xy-offset.xy)+pivot.xy;
+      vec3 reachTo=vec3(local,.10+.083*pair+.031*load);
+      reachTo.x=(local.x-sin(body.w)*(reachTo.z-pivot.z))/max(.80,cos(body.w));
+      vec3 delta=reachTo-a;
+      delta*=min(1.,.198/max(.001,length(delta)));
+      vec3 aimDir=normalize(delta);
+      vec3 pole=vec3(s*(.20+.59*pair),-1.,-.21);
+      pole=normalize(pole-aimDir*dot(pole,aimDir));
+      vec3 halfSpan=.5*delta;
+      vec3 bendArc=pole*sqrt(max(.0001,.100*.100-dot(halfSpan,halfSpan)));
+      vec3 goalA=halfSpan+bendArc,goalB=halfSpan-bendArc;
+      ba=normalize(mix(ba,goalA,strong))*mix(length(ba),length(goalA),strong);
+      cb=normalize(mix(cb,goalB,strong))*mix(length(cb),length(goalB),strong);
+    }
     b=a+ba;c=b+cb;
     float bend=1.-smoothstep(.366,.415,p.y-.46*(x-.177));
     vec3 up=a+alignBone(p-a0,upper,ba),fore=b+alignBone(p-b0,lower,cb);
@@ -128,7 +158,7 @@ void main(){
     up+=ba*clamp(dot(p-a0,upper)/dot(upper,upper),0.,1.)*(1.-length(upper)/length(ba));
     vec3 arm=mix(up,fore,bend),an=mix(alignBone(n,upper,ba),alignBone(n,lower,cb),bend);
     float distal=dot(p-c0,lower)/length(lower);
-    float paw=max(u,catJump);float fingers=smoothstep(.002,.049,distal)*paw;
+    float paw=max(touch.x,max(u,catJump));float fingers=smoothstep(.002,.049,distal)*paw;
     glove=rig.y*smoothstep(-.031,-.010,distal)*smoothstep(.21,.86,paw);
     arm=mix(arm,c+(arm-c)*vec3(.86,.69,.79)+vec3(-.002*s,-.011,-.006),fingers);
     vec3 knuckle=arm-c;
@@ -189,7 +219,7 @@ void main(){
     float skin=smoothstep(.134,.158,p.z)*(1.-smoothstep(.215,.227,p.z));
     float iris=1.-smoothstep(.021,.042,length((vec2(x,p.y)-vec2(.096,.680))*vec2(1.,1.16)));
     h.x+=skin*iris*look.w;
-    h.y-=skin*iris*.0028*beat.y*(1.-head.w);
+    h.y-=skin*iris*(.0028*beat.y+.005*touch.x)*(1.-head.w);
     float cheekMask=1.-smoothstep(.006,.051,length(vec2(x-.106,p.y-.635)));
     float chinMask=(1.-smoothstep(.557,.596,p.y))*(1.-smoothstep(.045,.119,x));
     h.y+=skin*(.0041*cheekMask-.0031*chinMask)*look.z*locks.w;
@@ -319,14 +349,25 @@ void main(){
       // Bend the original striped tail along the spine of each pose.
       float u=clamp((-p.x-.048)/.276,0.,1.);
       float v=p.y-(.257-.105*smoothstep(0.,.59,u)+.043*smoothstep(.54,.99,u));
-      float loft=sin(4.7*t-1.6*u),tip=sin(2.28*t-1.2*u);
-      vec3 trail=vec3(-d*(.212+.29*u+.042*loft*u),.193+.211*u*u+.105*b*u+.033*loft*u,-.148+.136*u);
-      trail.xy+=vec2(d*v*smoothstep(.15,.74,u),v*(1.-smoothstep(.06,1.04,u)));
+      float tip=sin(2.28*t-1.2*u);
+      // In the defensive stance the hips anchor the tail. A travelling
+      // wave lifts the middle, then the tip curls back over the crest.
+      float f0=tailBind.x,f1=1.-f0;
+      float swish=.5+.5*sin(5.6*t-2.4*f0);
+      vec3 a0=vec3(-d*.211,.198+.056*b,-.148);
+      vec3 a1=vec3(-d*.365,.166+.107*b,-.138);
+      vec3 a2=vec3(-d*(.535+.036*swish),.350+.094*b,-.072);
+      vec3 a3=vec3(-d*(.443+.047*sin(4.8*t)+.018*b),.426+.086*b+.043*swish,-.018+.061*tip);
+      vec3 trail=f1*f1*f1*a0+3.*f0*f1*f1*a1+3.*f0*f0*f1*a2+f0*f0*f0*a3;
+      vec3 axle=normalize(f1*f1*(a1-a0)+2.*f1*f0*(a2-a1)+f0*f0*(a3-a2));
+      vec3 across=normalize(vec3(d*axle.y,-d*axle.x,0.));
+      vec3 grain=across*tailBind.y+axle*tailBind.w;
+      trail+=grain;
       vec3 curl=vec3(-d*(.303-.286*u+.009*tip*u),.076-.035*sin(3.14159*u)+.033*u*u+.005*tip*u+v,.127+.234*u);
       curl.x-=d*.044*sin(3.14159*u);
       curl.z-=.15*(1.-smoothstep(0.,.24,u));
       vec3 tube=mix(trail,curl,wrap);
-      tube.z+=p.z+.13;
+      tube.z+=mix(tailBind.z,p.z+.13,wrap);
       r=mix(r,tube,rig.w*smoothstep(.031,.094,x));
       rn=mix(rn,vec3(-d*n.x,n.y,n.z),rig.w);
     }
@@ -367,6 +408,9 @@ void main(){
     r.y=max(.003,r.y);
     q=mix(q,r,f);N=mix(N,rn,f);
   }
+  // Turn the entire rig, after local deformations and before projection.
+  // Normals turn with it, keeping a fixed key light on rear views.
+  q.xz=rot(-heading.x)*q.xz;N.xz=rot(-heading.x)*N.xz;
   q.y+=cue.y;norm=normalize(N);
   gl_Position=vec4(q.x/.715,(q.y-.562)/.715,-q.z,1.);
 }`;
@@ -508,6 +552,49 @@ void main(){
   }`;
   const side=window.LucilleRenderSize || 384;
   const fallback=new Image(); const dataPath=new URL('lucille-data.js',document.currentScript.src).href;
+  // Bind once, using the spine measured from Lucille's original tail.
+  // Closest points keep each cross-section perpendicular, even on the bend.
+  // Preserve the original indices, colour map and markings.
+  function bindTail(pos,weights){
+    const out=new Float32Array(weights.length);
+    const arc=[];
+    let length=0;
+    for(let j=0;j<=150;j++){
+      const u=j/150;
+      const x=-.050-.252*u, y=.272-.300*u+.203*u*u+.013*u*u*u, z=-.120-.072*u+.071*u*u;
+      const q=arc[j-1];
+      if(q)length+=Math.hypot(x-q.x,y-q.y,z-q.z);
+      arc.push({x,y,z,length});
+    }
+    for(let i=0,k=0;i<weights.length;i+=4,k+=3){
+      if(!weights[i+3])continue;
+      const x=pos[k]-.003273,y=pos[k+1],z=pos[k+2];
+      let best=1e3;
+      for(let j=0;j<150;j++){
+        const a=arc[j],b=arc[j+1];
+        const len=b.length-a.length;
+        const tx=(b.x-a.x)/len,ty=(b.y-a.y)/len,tz=(b.z-a.z)/len;
+        const along=(x-a.x)*tx+(y-a.y)*ty+(z-a.z)*tz;
+        const d=Math.min(len,Math.max(0,along));
+        const dx=x-a.x-d*tx,dy=y-a.y-d*ty,dz=z-a.z-d*tz;
+        const dist=dx*dx+dy*dy+dz*dz;
+        if(dist>=best)continue;
+        best=dist;
+        const l=Math.hypot(tx,tz),u=(a.length+d)/length;
+        const up=(dy-ty*(dx*tx+dy*ty+dz*tz))/l;
+        const side=(dx*tz-dz*tx)/l;
+        const radius=Math.hypot(up,side);
+        const soften=Math.min(1,Math.max(0,(u-.08)*5));
+        const cap=Math.max(0,along-d);
+        const tip=Math.sqrt(Math.max(0,1-(cap/.033)**2));
+        const r=.033*(1-.20*u**4)*tip;
+        const scale=1+soften*.74*(r/Math.max(.009,radius)-1);
+        out[i]=u;out[i+1]=up*scale;out[i+2]=side*scale;out[i+3]=cap;
+      }
+    }
+    return out;
+  }
+
   let gpu,failed=false;
   function init(){
     const canvas=document.createElement('canvas');
@@ -526,7 +613,7 @@ void main(){
       return p;
     }
     const mesh=program(vs,fs),outline=program(quad,rim);
-    const loc=Object.fromEntries(['face','beat','locks','tuck','cat','stride','spring','trim','body','head','look','hair','fly','cue','detail','armL','armR','legL','legR'].map(k=>[k,gl.getUniformLocation(mesh,k)]));
+    const loc=Object.fromEntries(['heading','touch','aim','face','beat','locks','tuck','cat','stride','spring','trim','body','head','look','hair','fly','cue','detail','armL','armR','legL','legR'].map(k=>[k,gl.getUniformLocation(mesh,k)]));
     const raw=atob(window.LucilleGLB);
     const bytes=new Uint8Array(raw.length);
     for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
@@ -540,6 +627,11 @@ void main(){
       gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,get(a.bufferView),gl.STATIC_DRAW);
       gl.enableVertexAttribArray(at);gl.vertexAttribPointer(at,Number(a.type.slice(-1)),a.componentType,!!a.normalized,0,0);
     }
+    const bind=bindTail(new Float32Array(get(asset.accessors[prim.attributes.POSITION].bufferView).slice().buffer),
+      get(asset.accessors[prim.attributes._RIG].bufferView));
+    gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,bind,gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(5);gl.vertexAttribPointer(5,4,gl.FLOAT,false,0,0);
+    const tailLoc=gl.getUniformLocation(mesh,'tailCurve[0]');
     const indices=asset.accessors[prim.indices];
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,get(indices.bufferView),gl.STATIC_DRAW);
@@ -574,6 +666,7 @@ void main(){
       gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
       gl.useProgram(mesh);gl.enable(gl.DEPTH_TEST);gl.bindVertexArray(vao);gl.bindTexture(gl.TEXTURE_2D,color);
       for(const k in loc)gl.uniform4fv(loc[k],p[k]);
+      gl.uniform3fv(tailLoc,p.tail);
       gl.drawElements(gl.TRIANGLES,indices.count,indices.componentType,0);
       gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.disable(gl.DEPTH_TEST);
       gl.useProgram(outline);gl.bindVertexArray(null);gl.bindTexture(gl.TEXTURE_2D,target);

@@ -123,14 +123,11 @@ function createCursorCat({ BrowserWindow, screen, onCounts, onFailure }) {
   return {
     configure, track, refresh() { bounds = null; },
     perform(action) {
-      if (!ready || hidden || config?.coat !== 'lucille' || !overlay || overlay.isDestroyed()) return false;
-      if (!['dance','laugh','hiss','nap','jump'].includes(action)) return false;
+      if (!ready || hidden || !overlay || overlay.isDestroyed()) return false;
+      const allowed=config?.coat==='lucille'?['dance','laugh','hiss','nap','jump']:
+        config?.coat==='yaya'?['sway','cuddle','tea','fish','jump']:[];
+      if (!allowed.includes(action)) return false;
       frame(null, action);
-      return true;
-    },
-    fish() {
-      if (!ready || hidden || config?.coat !== 'yaya' || !overlay || overlay.isDestroyed()) return false;
-      frame(null,'fish');
       return true;
     },
     close() { closeOverlay(); observer?.close(); observer = null; mode = ''; },

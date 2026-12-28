@@ -180,7 +180,7 @@
       const t=this.phase, a=t*tau, run=this.run;
       const stance=.58-.08*run;
       const reach=Math.min(34+10*run,this.speed/(.516*this.rate));
-      const side=this.horizontal, depth=1-.55*Math.abs(side);
+      const side=this.horizontal, depth=1;
       const stride=weight*(.36+.64*smooth(this.speed/77));
       const step=sign=>{
         const u=(t+(sign>0?.5:0))%1;
@@ -194,10 +194,10 @@
         const passing=arc*(.7+.3*Math.cos(Math.PI*swing));
         const drive=-Math.cos(tau*(u+.039+this.rate*.026))*stride;
         return {
-          x:lead*side+sign*(1.8*arc+.9*run)*weight,
-          z:lead*depth*(1-.28*this.vertical)-arc*stride*(2+run*5),
+          x:sign*(1.8*arc+.9*run)*weight,
+          z:lead*depth-arc*stride*(2+run*5),
           lift, drive, roll:arc*(.32-.39*swing)*stride,
-          kneeX:passing*side*stride*(4+run*2.6),
+          kneeX:passing*sign*stride*1.5,
           kneeZ:passing*stride*(6.7+3.6*run),
         };
       };
@@ -491,6 +491,7 @@
       this.side = 1;
       this.vx = this.vy = this.gait = 0;
       this.steps = new Footsteps();
+      this.motion = new CompanionMotion('yaya');
       this.look = this.lean = this.lag = this.lagVelocity = this.rest = this.reach = 0;
       this.action = '';
       this.spin = 1;
@@ -526,7 +527,7 @@
       else if (this.px < Math.max(121*s,w - 208*s)) this.side = 1;
       const mx = Math.min(w/2, 61*s), my = Math.min(h/2, 74*s);
       this.tx = clamp(this.px + (this.preview ? 0 : 64*s*this.side), mx, w-mx);
-      this.ty = clamp(this.py + (this.preview ? -h*.35 : 33*s), my, h-my);
+      this.ty = clamp(this.py + (this.preview ? 0 : 33*s), my, h-my);
     }
     pointerMove(x, y, now) {
       const trip=this.trip;
@@ -538,6 +539,7 @@
       this.aim();
     }
     play(action, now) {
+      this.motion.clear();
       this.comeBack(now);
       this.touched = now;
       if (action === 'tea') {
@@ -569,7 +571,11 @@
       return Math.max(0,now-(this.danceStart ?? now)-pause) / 100 % loopKeys.length;
     }
     press(button, x, y, now) {
-      this.play(button === 'right' ? 'tea' : button === 'both' ? 'cuddle' : 'sway', now);
+      if(button==='left'||button==='both'){
+        this.comeBack(now);
+        this.cancel(now); this.touched=now; this.jumpStart=-Infinity;
+        this.motion.press(this,button,x,y,now);
+      }else if(button==='right')this.play('tea',now);
     }
     goFish(now,area,manual=false) {
       if (this.carry || (this.trip && this.trip.home>now)) return;
@@ -643,14 +649,15 @@
       this.y = clamp(ty + (dy + ay*dt)*decay, Math.min(this.height/2, 73*s), Math.max(this.height/2,this.height-73*s));
       this.vx = (this.vx - k*ax*dt)*decay;
       this.vy = (this.vy - k*ay*dt)*decay;
-      const speed = Math.hypot(this.vx,this.vy)/s;
-      this.gait = this.steps.update(this.vx/s,this.vy/s,dt);
+      const {vx,vy}=this.motion.velocity(this,now);
+      const speed = Math.hypot(vx,vy);
+      this.gait = this.steps.update(vx,vy,dt);
       this.clock += dt;
       if (this.danceStart === null) this.danceStart = now;
       if (this.wasLoop && !this.loop) { this.danceEnd=-Infinity; this.touched=now; }
       const pause = (now - this.touched)/1000;
       this.wasLoop=this.loop;
-      const performing = this.loop || now < this.danceEnd;
+      const performing = !this.motion.stroke && ((this.loop&&!calm) || now < this.danceEnd);
       const resting = !trip && !performing && !this.carry && pause > 6.5 && now-this.danceEnd > 650;
       this.rest = follow(this.rest, Number(resting), resting ? .34 : .082);
       this.reach = follow(this.reach, Number(this.carry), this.carry ? .073 : .105);
@@ -686,8 +693,10 @@
       const jump = hop*4*clamp((t-.09)/.405)*(1-clamp((t-.09)/.405));
       const bend = hop*(Math.sin(Math.PI*clamp(t/.15)) + .76*Math.sin(Math.PI*clamp((t-.43)/.18)));
       const weight = calm ? .22 : 1;
-      const steps = this.steps.pose(this.gait*(1-this.rest)*(1-cup*.8)*(1-jump)*(1-(fish?.sit||0))*weight);
-      const lean=Math.tanh(this.vx/s/300)-.32*this.steps.braking*steps.side;
+      const hit = this.motion.update(this,dt,now,!drink&&!hop&&!(fish?.sit>.01),calm);
+      const strike=hit.amount, leadSide=hit.side*(1-hit.pair);
+      const steps = this.steps.pose(this.gait*(1-strike*.85)*(1-this.rest)*(1-cup*.8)*(1-jump)*(1-(fish?.sit||0))*weight);
+      const lean=Math.tanh(vx/300)-.32*this.steps.braking*steps.side;
       this.lean = follow(this.lean,lean*weight,.075);
       this.look = follow(this.look,mix(this.preview ? 0 : -.16*this.side,steps.side*(.9+.38*steps.run),this.gait),.058);
       // A damped pendulum gives the braids and loose lock their own follow-through.
@@ -700,17 +709,17 @@
 
       const i = (this.clock*idle.duration/4.2)%idle.duration, rest = this.rest;
       const breath = mix(sample(idle.breath,i)*8, sample(sleep.breath,this.clock%sleep.duration)-9,rest);
-      const yaw = this.look*.54*(1-drink)*(1-rest);
+      const yaw = (this.look*.10*(1-drink)*(1-rest)+hit.lead)*(1-strike)+.29*leadSide*strike;
       const lift = (jump*27 - bend*7)*weight;
       const tilt = (sample(idle.tilt,i)-1)*(1-this.gait)+steps.head+this.lean*3.7
         + sample(tea.tilt,teaTime)*drink - jump*4 + rest*13;
       if (!this.carry || !this.hand) this.hand = this.preview ? (this.px < this.width/2 ? 1 : -1) : -this.side;
       const hand = this.hand;
       const pose = {
-        t: this.clock, lift, bend: bend*weight, rest, lean:this.lean, lag:this.lag, breath, yaw, tilt,
-        nod: sample(tea.nod,teaTime)*drink-.54*steps.bob+1.9*this.steps.vertical*steps.stride
+        t: this.clock, hit, heading:hit.yaw, lift, bend: bend*weight, rest, lean:this.lean, lag:this.lag, breath, yaw, tilt:tilt+leadSide*strike*(3.4+5*hit.tap),
+        nod: strike*(4.8+3*hit.tap-2*hit.load)+sample(tea.nod,teaTime)*drink-.54*steps.bob+1.9*this.steps.vertical*steps.stride
           +dancing*(1.7*this.blush-1.64*beat(frame,71,3.9)+1.4*beat(frame,74.5,3.8)),
-        blush:this.blush*weight,
+        blush:Math.max(this.blush,.44*strike+.36*hit.tap)*weight,
         forelock: sample(idle.forelock,i)*2 + sample(tea.forelock,teaTime)*drink*1.7,
         braid: sample(idle.braid,i)*1.8, back: sample(idle.back,i)*2,
         dance, dancing:dancing*(calm ? .4 : 1), jump:jump*(calm ? .4 : 1), spin:this.spin, reach:this.reach, hand,
@@ -737,17 +746,64 @@
         pose.roof=mix(pose.roof,fish.hip,fish.sit);
         pose.nod=mix(pose.nod,fish.nod,fish.sit);
       }
+      const stepArc=strike*(hit.load+.52*hit.rebound)*weight;
+      const support=hit.side<0?pose.legL:pose.legR;
+      const trailing=hit.side<0?pose.legR:pose.legL;
+      trailing.lift+=6.5*stepArc;
+      trailing.z-=7.2*stepArc;trailing.roll+=.34*stepArc;
+      support.x+=hit.side*stepArc*3.1;
+      support.kneeZ+=2.4*hit.tap;
+      pose.roof+=strike*(1.7+3.4*hit.tap);
       solveSleeves(pose,this.arms,dt);
+      if(strike>0)this.reachFor(pose);
+      // The visible cup follows the actual two-hand grip, not the timer.
+      // Let go as soon as either sleeve opens for the next interaction.
+      const L=pose.left.hand,R=pose.right.hand;
+      const error=Math.max(Math.abs(L.x+16),Math.abs(R.x-16),Math.abs(L.y-R.y),Math.abs(hit.yaw)*32);
+      pose.grip=smooth((12-error)/9)*cup;
+      pose.teaY=(L.y+R.y)*.5-13;
+      pose.sip*=pose.grip;
       hairMotion(this.hair,pose,dt);
       pose.surface=this.fabric.update(pose,dt);
-      const state = this.carry ? 'push' : trip?.active ? fish.state : drink ? 'tea' : hop ? 'jump'
+      const state = strike>.02 ? (hit.drag?'guide':hit.pair>.5?'catch':'touch') : this.carry ? 'push' : trip?.active ? fish.state : drink ? 'tea' : hop ? 'jump'
         : dancing > .5 ? (frame<sway.length?'sway':'cuddle')
         : resting ? (rest > .93 ? 'sleep' : 'sit')
         : this.gait > .1 ? (speed>215 ? 'run' : 'walk') : 'idle';
       const wrist = (hand===1?pose.right:pose.left).hand;
       const hotspot = { x: this.x+(wrist.x*.516+hand*21)*s,
         y:this.y+(wrist.y-100+pose.roof-lift)*.516*s };
-      return { x:this.x, y:this.y, scale:s, state, pose, hotspot };
+      return { x:this.x+hit.dx*s, y:this.y+hit.dy*s, scale:s, state, pose, hotspot };
+    }
+    reachFor(p) {
+      const h=p.hit;
+      for(const side of [-1,1]){
+        const limb=side<0?p.left:p.right;
+        const active=side===h.side?1:h.pair;
+        const f=h.amount;
+        const a=limb.shoulder,b=limb.elbow,c=limb.hand;
+        // Fit the palm to the target in the local plane, then triangulate
+        // two 23-unit links with the elbow pointing down and slightly out.
+        const x=clamp(h.aimX/.516*side,34,59);
+        const tx=mix(38+5*h.load,mix(x,12.5,h.pair),active);
+        const ty=mix(135-7*h.load,clamp(100+h.aimY/.516-p.roof,94,155)-23*h.load-8*h.rebound,active);
+        const tz=mix(19,19+14*h.pair+9*h.load,active);
+        let dx=mix(c.x,tx*side,f)-a.x,dy=mix(c.y,ty,f)-a.y,dz=mix(c.z,tz,f)-a.z;
+        const len=Math.hypot(dx,dy,dz)||1;
+        const r=Math.min(1,45.7/len);
+        dx*=r;dy*=r;dz*=r;
+        const poleX=side*(.31+.49*h.pair),poleY=1,poleZ=-.28;
+        const span=dx*dx+dy*dy+dz*dz;
+        const offset=Math.sqrt(Math.max(0,529-span*.25));
+        const ux=mix(b.x-a.x-dx*.5,poleX*offset,f);
+        const uy=mix(b.y-a.y-dy*.5,poleY*offset,f);
+        const uz=mix(b.z-a.z-dz*.5,poleZ*offset,f);
+        const proj=(dx*ux+dy*uy+dz*uz)/Math.max(span,.001);
+        const px=ux-dx*proj,py=uy-dy*proj,pz=uz-dz*proj;
+        const m=offset/Math.max(.00001,Math.hypot(px,py,pz));
+        Object.assign(b,{x:a.x+dx*.5+px*m,y:a.y+dy*.5+py*m,z:a.z+dz*.5+pz*m});
+        Object.assign(c,{x:a.x+dx,y:a.y+dy,z:a.z+dz});
+        limb.wristPitch=mix(limb.wristPitch,-.32*h.tap,f);
+      }
     }
   }
 

@@ -73,11 +73,76 @@
         body:Math.cos(a-.22)*step};
     }
   }
+  // A chain of tangent angles keeps the length of the tail independent
+  // of its bend. Each link has angular velocity, with less stiffness and
+  // a delayed impulse towards the tip. Units match the original mesh.
+  class Tail {
+    constructor(){
+      this.links=Array.from({length:16},()=>({v:0,w:0}));
+      this.line=new Float32Array(51);
+      this.drive=0;
+    }
+    step(dt,p) {
+      const xyz=this.line;
+      const [sway,bob,roll,torso]=p.body;
+      const [heading,rate]=p.heading;
+      const [motion,run,jump]=p.detail;
+      const [charge,air,land]=p.spring;
+      const hit=p.hit;
+      const m=this.links.length,t=p.t;
+      let x=-.050+sway-.094*torso+.040*roll,y=.270+bob-.048*roll,z=-.119+.037*torso;
+      xyz[0]=x;xyz[1]=y;xyz[2]=z;
+      const prev=this.drive;
+      this.drive=mix(prev,p.step,1-Math.exp(-dt/.100));
+      const walk=this.drive;
+      const spin=Math.tanh(rate/6);
+      const braking=Math.max(0,(prev-walk)/dt);
+      this.swish=(this.swish||0)*Math.exp(-dt/.238)+braking*dt;
+      const sideView=Math.sin(heading)**2;
+      // The root starts backwards and down. At rest the middle traces a
+      // shallow S, while turns, footfalls and a paw landing travel outwards.
+      for(let i=0;i<m;i++){
+        const bone=this.links[i],u=(i+.5)/m;
+        const end=ease((u-.48)/.52);
+        const delay=hit.age-155*u;
+        const flick=hit.amount*(windowed(4,88,118,242,delay)-.66*windowed(127,212,250,460,delay));
+        const step=Math.sin(t*7.64-3.6*u+.62*p.stride[3]);
+        const settle=Math.sin(2.05*t-2.9*u)+.34*Math.sin(3.78*t-4.7*u+.4);
+        const tick=Math.pow(.5+.5*Math.sin(t*1.64-.7*u),7)*Math.sin(t*8.8-3.2*u);
+        const sweep=motion*(.25*settle+.11*Math.sin(t*.78-2.1*u)+.32*end*tick);
+        const trail=.74-.73*sideView+.19*Math.sin(2*heading)+.29*Math.sin(4*t-2.02*u);
+        const phi=mix(1.07+.26*Math.sin(u*3)+sweep,trail,walk)
+          -motion*spin*(.23+.83*u)+motion*(.11*p.beat[0]+.18*flick*hit.side+.13*jump);
+        // Orient the last few links upwards even at a gallop. Avoid a sharp
+        // hinge at the root or at the point where the tail clears the legs.
+        const curve=-.91+1.55*ease(u)+.36*end+.14*Math.sin(4.3*u+.8);
+        const rest=curve+motion*((.14+.47*u)*Math.sin(t*2.20-2.5*u)
+          +(.094+.21*u)*Math.sin(t*3.46-4.3*u)+.37*tick*end+.20*end*Math.sin(t*1.18-2.5*u));
+        const chase=-.44+.58*ease(u)+.33*end+.17*run+
+          motion*((.25+.36*u)*Math.sin(t*5.12-3.64*u)+.19*step+.12*end*tick);
+        const pitch=sat(mix(rest,chase,walk)+motion*(.45*flick+.22*p.beat[0]+.25*air
+          -.36*land-.15*charge+.48*this.swish*end+.15*Math.sin(3.9*t-5*u)*p.raise),-1.14,1.36);
+        const omega=32-17*u;
+        if(bone.phi===undefined){bone.phi=phi;bone.pitch=pitch}
+        bone.v+=dt*(omega*omega*(phi-bone.phi)-1.52*omega*bone.v);
+        bone.w+=dt*(omega*omega*(pitch-bone.pitch)-1.42*omega*bone.w);
+        bone.phi+=bone.v*dt;bone.pitch=sat(bone.pitch+bone.w*dt,-1.22,1.40);
+        const span=.363/m,flat=span*Math.cos(bone.pitch);
+        x-=flat*Math.sin(bone.phi);
+        z-=flat*Math.cos(bone.phi);
+        y+=span*Math.sin(bone.pitch);
+        xyz[3*i+3]=x;xyz[3*i+4]=y;xyz[3*i+5]=z;
+      }
+      return xyz;
+    }
+  }
+
   class LucilleController {
     constructor({x,y,scale},preview=false) {
       this.px=x;this.py=y;this.scale=scale;this.preview=preview;
       this.side=1;this.loop=false;this.autoNap=true;this.clock=0;this.vx=this.vy=0;
-      this.steps=new Stride();
+      this.steps=new Stride();this.tail=new Tail();
+      this.motion=new CompanionMotion('lucille');
       this.raise=this.quick=this.turn=this.nod=this.grasp=this.joy=this.lids=0;
       this.free=[0,0,0,0];this.vel=[0,0,0,0];
       this.since=this.shortStart=this.hopAt=this.pat=this.hissTime=this.shortEnd=-1e6;
@@ -97,7 +162,7 @@
       else if(this.px<Math.max(122*s,w-216*s))this.side=1;
       const mx=Math.min(w/2,60*s),my=Math.min(h/2,72*s);
       this.tx=sat(this.px+(this.preview?0:this.side*63*s),mx,w-mx);
-      this.ty=sat(this.py+(this.preview?-h*.35:33*s),my,h-my);
+      this.ty=sat(this.py+(this.preview?0:33*s),my,h-my);
     }
     wake(now){
       if(this.den||this.hissTime>now-2520){
@@ -123,9 +188,16 @@
       this.stop=this.shortEnd=now;this.hopAt=this.hissTime=-1e6;
     }
     press(action,x,y,now){
+      if(action==='left'||action==='both'){
+        this.wake(now);
+        this.hopAt=-1e6;this.stop=this.shortEnd=now;this.pat=now;
+        this.motion.press(this,action,x,y,now);
+        return;
+      }
+      this.motion.clear();
       if(action==='nap'){if(this.den)this.wake(now);else this.nest(now,true);return}
       this.wake(now);
-      if(action==='hiss'){
+      if(action==='hiss'||action==='right'){
         this.wakePose=null;
         this.hopAt=-1e6;
         this.stop=this.shortEnd=now;this.hissTime=now;
@@ -133,15 +205,15 @@
         return;
       }
       if(action==='jump'){this.scroll(0,120,now);return}
-      if(action==='right'||action==='laugh'){
+      if(action==='laugh'){
         this.hopAt=-1e6;
         if(now>=this.shortEnd||this.shortStart<0){
           this.shortStart=now;
           this.cheerPhase=this.raise>.4?matchCheer(this.channels):0;
           this.cheerLids=this.lids;this.cheerSmile=this.joy;
         }
-        this.shortEnd=now+(action==='right'?1670:2170);this.stop=now;this.from=null;
-      }else if(action==='left'||action==='both'||action==='dance'){
+        this.shortEnd=now+2170;this.stop=now;this.from=null;
+      }else if(action==='dance'){
         this.hopAt=-1e6;
         if(action==='dance'||this.stop<=now||this.shortEnd>now){
           this.from=this.raise>.4?this.channels?.slice():null;this.origin=now;this.since=now;
@@ -152,6 +224,7 @@
       }
     }
     scroll(_,delta,now){
+      this.motion.clear();
       this.wake(now);
       if(now-this.hopAt<735)return;
       this.hopAt=now;this.hopDir=delta>=0?1:-1;
@@ -214,17 +287,19 @@
       this.vx=(this.vx-dt*rate*ax)*e;this.vy=(this.vy-dt*rate*ay)*e;
       const mx=Math.min(this.width/2,57*s),my=Math.min(this.height/2,(nest?56:67-11*fold)*s);
       this.x=sat(this.x,mx,this.width-mx);this.y=sat(this.y,my,this.height-my);
-      const vx=this.vx/s,vy=this.vy/s;
+      const {vx,vy}=this.motion.velocity(this,now);
       const gait=this.steps.advance(vx,vy,dt);
       this.clock+=dt;
       const t=this.clock,ms=(now-this.origin)%7620;
       const short=now<this.shortEnd;
       const age=(now-this.hopAt)/1000;
       const jumping=age<.764;
-      const active=!nest&&!hissing&&!jumping&&(short||now<this.stop||(this.loop&&!calm));
+      const hit=this.motion.update(this,dt,now,!hissing&&!jumping&&!short&&fold<.06&&(!nest||sleepAge<-.18),calm);
+      const strike=hit.amount,leadSide=hit.side*(1-hit.pair);
+      const active=!this.motion.stroke&&!nest&&!hissing&&!jumping&&(short||now<this.stop||(this.loop&&!calm));
       this.grasp=follow(this.grasp,Number(!!this.carry),.075);
       // When coming out of a cheer keep its last gesture until the wrists have dropped.
-      const looping=this.loop&&!calm;
+      const looping=this.loop&&!calm&&!this.motion.stroke;
       const linger=!looping&&this.quick>.55&&now-this.shortEnd<226&&now>=this.stop&&!nest&&!hissing&&!jumping;
       const returnBlend=looping?ease((this.shortEnd-now)/164):1;
       const cheer=(short||linger)?returnBlend:0;
@@ -267,23 +342,23 @@
       const blinkDance=Math.max(.93*blink((ms-1105)/1000),.84*blink((ms-6040)/1000))*w*(1-q);
       const shut=Math.max(this.lids,blinkDance,blink((t+1.03)%3.83-.48)*(1-w)*(1-hiss),.94*land,doze,
         .48*windowed(.40,.56,.63,.80,sleepAge));
-      const step=gait.step*(1-.92*jump)*(1-fold),run=gait.run;
+      const step=gait.step*(1-strike*.87)*(1-.92*jump)*(1-fold),run=gait.run;
       this.turn=follow(this.turn,gait.dir*step*(.76+.24*run),.070);
       this.nod=follow(this.nod,sat(vy/550,-1,1),.088);
       const drift=this.turn,idle=(1-w)*(1-step)*(1-fold);
       const lookX=sat((this.px-this.x)/(s*98),-1,1),lookY=sat((this.py-this.y)/(s*101),-1,1);
       const weight=c[15],accent=c[16],velocity=c[19];
-      const roll=motion*(-c[1]*rad*w+.014*idle*Math.sin(2.36*t)+.036*gait.shift-.058*drift+.016*pat+.124*hopSide*spring);
-      const yaw=motion*(.885*drift+.095*lookX*idle+(.0036*c[2]-.0047*c[4]-.028*velocity)*w+.056*gait.body);
-      const pitch=motion*(.09*this.nod+.055*lookY*idle-(.0026*c[3]+.020*accent)*w+.023*pat+.052*g+.125*(land+charge)-.092*spring);
+      const roll=-strike*leadSide*(.075+.073*hit.tap)+motion*(-c[1]*rad*w+.014*idle*Math.sin(2.36*t)+.036*gait.shift-.058*drift+.016*pat+.124*hopSide*spring);
+      const yaw=hit.lead*(1-strike)+.25*leadSide*strike+motion*(.085*drift+.095*lookX*idle+(.0036*c[2]-.0047*c[4]-.028*velocity)*w+.056*gait.body);
+      const pitch=strike*(.104+.092*hit.tap-.09*hit.load)+motion*(.09*this.nod+.055*lookY*idle-(.0026*c[3]+.020*accent)*w+.023*pat+.052*g+.125*(land+charge)-.092*spring);
       const flex=(.009+.008*run)*step;
       // Shoulder bounce, hip shift and head roll each reach their limits on a different frame.
-      const bounce=motion*((.00116*c[3]+.0062*accent-.010)*w-.0035*idle*Math.sin(2.61*t)+gait.bob*(.009+.009*run)-flex-squat);
-      const swing=motion*((.018*weight+.0011*c[4]-.003)*w+gait.shift*.018-.0023*idle*Math.sin(2.1*t)+.014*spring*hopSide);
+      const bounce=-strike*(.007+.023*hit.tap)+motion*((.00116*c[3]+.0062*accent-.010)*w-.0035*idle*Math.sin(2.61*t)+gait.bob*(.009+.009*run)-flex-squat);
+      const swing=leadSide*strike*.012+motion*((.018*weight+.0011*c[4]-.003)*w+gait.shift*.018-.0023*idle*Math.sin(2.1*t)+.014*spring*hopSide);
       const hx=motion*w*(.00089*c[2]+.0065*weight+.0083)+.018*drift+.36*swing*(1-w);
       const hy=bounce+.0025*Math.sin(3.1*t)*(1-w)-.008*step-w*motion*(.0061*accent+.00035*c[3]);
-      const twist=motion*(.84*drift+.055*lookX*idle+(.0091*c[4]+.071*velocity-.032)*w+.092*gait.body);
-      const lean=motion*((-.005*c[1]+.055*weight-.029*velocity)*w-.083*drift-.037*gait.shift+.046*spring*hopSide);
+      const twist=leadSide*strike*.068+motion*(.064*drift+.055*lookX*idle+(.0091*c[4]+.071*velocity-.032)*w+.092*gait.body);
+      const lean=-leadSide*strike*.080+motion*((-.005*c[1]+.055*weight-.029*velocity)*w-.083*drift-.037*gait.shift+.046*spring*hopSide);
       const wind=-motion*.089*Math.tanh(vx/284);
       const lift=motion*(.103*jump)*(1-fold);
       const base=motion*(.001*(c[9]+c[10])+.0013*c[17])*w;
@@ -303,20 +378,24 @@
       const leg=(p,side)=>{
         const forward=motion*p.disp*(1-jump);
         const back=side===hopSide;
-        const toe=motion*p.roll+(back?.44:.26)*jump;
-        const heel=motion*p.lift+(back?.079:.028)*jump;
+        const springStep=motion*strike*(hit.load+.50*hit.rebound);
+        const pushing=side===leadSide;
+        const toe=motion*p.roll+(back?.44:.26)*jump+(pushing?.13:.31)*springStep;
+        const heel=motion*p.lift+(back?.079:.028)*jump+(pushing?.011:.038)*springStep;
         const off=ease((-side*weight-.05)/.90)*w*motion*(1-gait.step);
         const tap=off*(.15+.15*energy);
         const plant=.070*Math.sin(tap)-.054*(1-Math.cos(tap));
-        return [forward+.054*Math.sin(tap)+.070*(1-Math.cos(tap)),heel+plant,toe+tap,p.knee*motion+.54*off];
+        return [forward+(pushing?.031:-.052)*springStep+.054*Math.sin(tap)+.070*(1-Math.cos(tap)),heel+plant,toe+tap,p.knee*motion+.54*off+.62*springStep];
       };
-      const smile=Math.max(laugh,ease(jump),g*.16);
+      const smile=Math.max(laugh,ease(jump),g*.16,strike*(.10+.38*hit.tap+.16*hit.pair));
       const effort=motion*w;
       const eyes=Math.max(smile,this.lids);
       const cheeks=Math.max(eyes,windowed(2200,2420,4690,4970,ms)*w*(1-q),.19*blinkDance);
-      const glance=(.0036*weight+.0027*velocity)*effort*(1-shut);
+      const glance=((.0036*weight+.0027*velocity)*effort+.007*leadSide*strike)*(1-shut);
       const pose={
-        root:{yaw:twist},t,air:hissAge,jump,lift,roll,smile,shut,raise:w,quick:q,step,fold,doze,hiss,
+        root:{yaw:twist+hit.yaw},hit,heading:[hit.yaw,hit.rate,hit.load,hit.tap],
+        touch:[strike,hit.side,hit.pair,hit.rebound],
+        aim:[hit.aimX/95.1059,.562-hit.aimY/95.1059,0,0],t,air:hissAge,jump,lift,roll,smile,shut,raise:w,quick:q,step,fold,doze,hiss,
         body:[swing,bounce,lean,twist],head:[roll,yaw,pitch,shut],
         beat:[effort*weight,effort*accent,c[20]*effort,c[21]*effort],
         locks:[effort*c[17]*.01,effort*c[18]*.01,effort*velocity,effort],
@@ -326,12 +405,13 @@
         hair:this.free.slice(),fly:[w*c[9]*.00109*motion,w*c[10]*.00109*motion,
           motion*(-.038*this.nod+.058*Math.sin((flight-.60)*Math.PI)*jump-.025*land+.018*charge+.009*velocity*w),wind],
         cue:[t,lift,w,g],detail:[motion,run*step,jump,doze],
-        stride:[step,gait.dir,gait.shift,gait.body],spring:[charge,spring,land,hopSide],
+        stride:[step,0,gait.shift,gait.body],spring:[charge,spring,land,hopSide],
         tuck:[this.hips,this.paws,this.chin,this.wrap],cat:[fold,doze,hiss,this.denDir],armL:arm(-1,gait.R),armR:arm(1,gait.L),legL:leg(gait.L,-1),legR:leg(gait.R,1)
       };
-      const state=this.carry?'push':jumping?'jump':hissing?'hiss':doze>.98?'sleep':fold>.14?'curl':q>.2?'laugh':step>.16?(run>.38?'run':'walk'):w>.1?'dance':'idle';
+      pose.tail=this.tail.step(dt,pose);
+      const state=strike>.02?(hit.drag?'guide':hit.pair>.5?'catch':'swat'):this.carry?'push':jumping?'jump':hissing?'hiss':doze>.98?'sleep':fold>.14?'curl':q>.2?'laugh':step>.16?(run>.38?'run':'walk'):w>.1?'dance':'idle';
       const hotspot={x:this.x+this.side*-20*s,y:this.y+(11-lift*94)*s};
-      return {x:this.x,y:this.y,scale:s,state,pose,hotspot};
+      return {x:this.x+hit.dx*s,y:this.y+hit.dy*s,scale:s,state,pose,hotspot};
     }
   }
   window.LucilleController=LucilleController;

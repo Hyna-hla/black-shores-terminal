@@ -18,7 +18,7 @@ function normalizeSettings(raw, characters) {
     catSize: 78,
     lucilleLoop: false,
     lucilleNap: true,
-    yayaLoop: true,
+    yayaLoop: false,
     yayaFish: true,
     inputCounter: false,
     maxFps: 60,

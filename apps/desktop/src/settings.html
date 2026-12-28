@@ -579,18 +579,34 @@
                     </div>
                   </div>
                   <div id="lucilleOptions" hidden>
-                    <button type="button" id="lucilleLoop" title="关掉循环后，点击鼠标播放动作">循环摇摆</button>
-                    <button type="button" id="lucilleNap" title="静止 22 秒后去角落睡觉，移动鼠标就会醒来">闲时睡觉</button>
-                    <button type="button" id="lucilleSleep" title="去最近的角落睡觉，再点一次唤醒">睡觉 / 唤醒</button>
-                    <button type="button" id="lucilleDance" title="睁眼摇摆，闭眼笑后再睁眼">摇摆</button>
-                    <button type="button" id="lucilleLaugh" title="闭眼笑，双手跟着节拍摆动">欢笑</button>
-                    <button type="button" id="lucilleJump" title="原地蓄力再跳起">猫跳</button>
-                    <button type="button" id="lucilleHiss" title="四脚着地，压耳哈气">哈气</button>
+                    <div class="companion-actions" role="group" aria-label="露希尔日常">
+                      <span>日常</span>
+                      <button type="button" id="lucilleHiss" title="四脚着地，压耳哈气">哈气</button>
+                      <button type="button" id="lucilleJump" title="屈膝起跳">猫跳</button>
+                      <button type="button" id="lucilleSleep" title="去角落睡觉，再点一次唤醒">睡觉 / 唤醒</button>
+                      <button type="button" id="lucilleNap" title="停留 22 秒后去角落睡觉">闲时睡觉</button>
+                    </div>
+                    <div class="companion-actions stage-mode" role="group" aria-label="露希尔表演">
+                      <span>表演</span>
+                      <button type="button" id="lucilleDance">摇摆舞</button>
+                      <button type="button" id="lucilleLaugh">欢笑</button>
+                      <button type="button" id="lucilleLoop" title="空闲时循环摇摆，点击和移动优先">循环跳舞</button>
+                    </div>
                   </div>
                   <div id="yayaOptions" hidden>
-                    <button type="button" id="yayaLoop" title="关闭后，点按跳一段，闲置时休息">循环跳舞</button>
-                    <button type="button" id="yayaFish" title="鼠标静止 22 秒后，娅娅会自己去屏幕角落钓鱼">闲时钓鱼</button>
-                    <button type="button" id="yayaGoFish" title="让娅娅现在去钓鱼，移动鼠标可以叫她回来">去钓鱼</button>
+                    <div class="companion-actions" role="group" aria-label="娅娅日常">
+                      <span>日常</span>
+                      <button type="button" id="yayaTea">奶茶</button>
+                      <button type="button" id="yayaJump">跳跃</button>
+                      <button type="button" id="yayaGoFish">去钓鱼</button>
+                      <button type="button" id="yayaFish" title="停留 22 秒后去角落钓鱼">闲时钓鱼</button>
+                    </div>
+                    <div class="companion-actions stage-mode" role="group" aria-label="娅娅表演">
+                      <span>表演</span>
+                      <button type="button" id="yayaSway">摇摆舞</button>
+                      <button type="button" id="yayaCuddle">捧脸舞</button>
+                      <button type="button" id="yayaLoop" title="空闲时循环两段舞，点击和移动优先">循环跳舞</button>
+                    </div>
                   </div>
                   <div id="catPlayground">
                     <canvas id="catPreview" aria-label="在这里移动鼠标、点按或拖动，与指针伙伴互动"></canvas>

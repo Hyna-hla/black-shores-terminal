@@ -1248,7 +1248,9 @@
       $('yayaLoop').setAttribute('aria-pressed', String(cur.yayaLoop));
       $('yayaFish').setAttribute('aria-pressed', String(cur.yayaFish));
       $('yayaGoFish').textContent = cur.cursorCat ? '去钓鱼' : '试玩钓鱼';
-      $('yayaGoFish').disabled = !!(cur.cursorCat && cur.inputPaused);
+      for(const id of ['yayaGoFish','yayaSway','yayaCuddle','yayaJump','yayaTea']){
+        $(id).disabled=!!(cur.cursorCat&&cur.inputPaused);
+      }
       $('countStatus').textContent = !cur.inputCounter ? '未开启' : cur.inputPaused ? '已暂停' : '计数中';
       renderCounts(cur.inputCounts);
       window.updateCatPreview(cur);
@@ -2152,14 +2154,13 @@
   $('lucilleLoop').onclick = () => update({lucilleLoop: !snap.current.lucilleLoop});
   $('lucilleNap').onclick = () => update({lucilleNap: !snap.current.lucilleNap});
   for (const [key,action] of [['lucilleDance','dance'],['lucilleLaugh','laugh'],['lucilleHiss','hiss'],['lucilleJump','jump'],['lucilleSleep','nap']]) {
-    $(key).onclick = () => snap.current.cursorCat ? runAction('lucille-'+action) : window.previewLucille(action);
+    $(key).onclick = () => snap.current.cursorCat ? runAction('lucille-'+action) : window.previewCompanion('lucille',action);
   }
   $('yayaLoop').onclick = () => update({ yayaLoop: !snap.current.yayaLoop });
   $('yayaFish').onclick = () => update({ yayaFish: !snap.current.yayaFish });
-  $('yayaGoFish').onclick = () => {
-    if (snap.current.cursorCat) runAction('yaya-fish');
-    else window.previewYayaFishing();
-  };
+  for(const [key,action] of [['yayaGoFish','fish'],['yayaJump','jump'],['yayaTea','tea'],['yayaSway','sway'],['yayaCuddle','cuddle']]) {
+    $(key).onclick=()=>snap.current.cursorCat?runAction('yaya-'+action):window.previewCompanion('yaya',action);
+  }
   for (const b of document.querySelectorAll('#pointerTools [data-cat-size]')) {
     b.onclick = () => update({ catSize: Number(b.dataset.catSize) });
   }

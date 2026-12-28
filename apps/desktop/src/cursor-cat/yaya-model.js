@@ -12,7 +12,7 @@
   uniform vec4 braids;
   uniform vec4 legL,legR;
   uniform vec4 wrists;
-  uniform float blush;
+  uniform float blush,heading;
   uniform vec3 fabric[139];
   out vec2 uv;
   out vec3 norm;
@@ -127,6 +127,8 @@
     float base=max(0.,1.-mask.x-mask.y-mask.z);
     vec3 result=h*mask.x+arm*mask.y+l*mask.z+b*base;
     norm=normalize(hn*mask.x+an*mask.y+ln*mask.z+bn*base);
+    result.xz=rot(-heading)*result.xz;
+    norm.xz=rot(-heading)*norm.xz;
     point=result;
     gl_Position=vec4(result.x/132.,(100.-result.y)/132.,-result.z/160.,1.);
   }`;
@@ -197,7 +199,7 @@
       return p;
     }
     const mesh=program(vs,fs),outline=program(quad,rim);
-    const loc=Object.fromEntries(['root','angles','flow','braids','foot','legL','legR','wrists','blush','fabric'].map(k=>[k,gl.getUniformLocation(mesh,k)]));
+    const loc=Object.fromEntries(['root','angles','flow','braids','foot','legL','legR','wrists','blush','heading','fabric'].map(k=>[k,gl.getUniformLocation(mesh,k)]));
     const raw=atob(window.YayaGLB);
     const bytes=new Uint8Array(raw.length);
     for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
@@ -263,7 +265,7 @@
       }
       gl.uniform4f(loc.foot,...foot(-1),...foot(1));
       gl.uniform4f(loc.wrists,p.left.walk,p.left.wristPitch,p.right.walk,p.right.wristPitch);
-      gl.uniform1f(loc.blush,p.blush);
+      gl.uniform1f(loc.blush,p.blush);gl.uniform1f(loc.heading,p.heading||0);
       const rest=YayaFabric.rest;
       for(let i=0;i<rest.length;i+=3){
         fabric[i]=(p.surface[i]-rest[i]-p.rootX)*.89;

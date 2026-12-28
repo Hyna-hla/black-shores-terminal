@@ -70,9 +70,9 @@
 
   const glass = 'M-16 1 L-13 29 Q-13 32 -9 32 H9 Q13 32 13 29 L16 1Z';
   function milkTea(p,y,mouth) {
-    if(p.cup<.01) return;
-    at(0,y,p.cupAngle,.7+.3*p.cup,.7+.3*p.cup);
-    c.globalAlpha = p.cup;
+    if(p.grip<.01) return;
+    at((p.left.hand.x+p.right.hand.x)*.5,y,p.cupAngle,.89+.11*p.grip,.89+.11*p.grip);
+    c.globalAlpha = p.grip;
     const pipe = new Path2D();
     pipe.moveTo(0,4);
     pipe.lineTo(mix(3,mouth.x,p.sip),mix(-15,mouth.y-y,p.sip));
@@ -299,7 +299,7 @@
     if(p.steps.stride>.01) {
       for(const sign of [-1,1]){
         const step=sign<0?p.legL:p.legR;
-        at(sign*12+step.x,207,0,.28,.049);
+        at((sign*12+step.x)*Math.cos(p.heading)+step.z*Math.sin(p.heading),207,0,.28,.049);
         c.globalAlpha*=sat(1-step.lift/7)*p.steps.stride*(1-p.dancing);
         oval(0,0,48,48,shade);end();
       }
@@ -320,7 +320,7 @@
     const {rootX,roof,teaY}=p;
     at(0,-p.lift);
     const drawn=window.paintYayaMesh(c,p);
-    if(drawn && (p.fish?.rod>=.001 || p.cup>=.01 || p.rest>.25 || p.sip>.05)) {
+    if(drawn && (p.fish?.rod>=.001 || p.grip>=.01 || p.rest>.25 || p.sip>.05)) {
       const paintProps=beginProps(false,p.fish?.dir);
       fishingRod(p);
       if(p.fish?.rod>.01) {
