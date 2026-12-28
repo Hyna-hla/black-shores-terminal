@@ -44,7 +44,7 @@ function createCursorCat({ BrowserWindow, screen, onCounts, onFailure }) {
     }
     if (!hidden && (moved || !bounds)) frame(point);
     if (quiet > 800 || hidden) return 25;
-    if (config.coat === 'yaya') {
+    if (config.coat === 'yaya' || config.coat === 'lucille') {
       const hz = Math.max(120, Math.min(240, refreshRate || 120));
       return Math.max(4, Math.floor(1000 / hz));
     }
@@ -122,6 +122,12 @@ function createCursorCat({ BrowserWindow, screen, onCounts, onFailure }) {
 
   return {
     configure, track, refresh() { bounds = null; },
+    perform(action) {
+      if (!ready || hidden || config?.coat !== 'lucille' || !overlay || overlay.isDestroyed()) return false;
+      if (!['dance','laugh','hiss','nap','jump'].includes(action)) return false;
+      frame(null, action);
+      return true;
+    },
     fish() {
       if (!ready || hidden || config?.coat !== 'yaya' || !overlay || overlay.isDestroyed()) return false;
       frame(null,'fish');

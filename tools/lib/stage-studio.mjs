@@ -87,6 +87,10 @@ export function stageStudio(root,vendor,mobile) {
   const source=path.join(root,'assets/atlas/pier'),dir=path.join(vendor,'pier');
   const residents=path.join(dir,'residents');
   fs.mkdirSync(residents,{recursive:true});
+  // These self-contained desktop pages are built and pinned by games/build.mjs.
+  if (!mobile) for (const name of ['blackice.html','pachinko.html']) {
+    fs.copyFileSync(path.join(source,name),path.join(dir,name));
+  }
   for(const key of ['cabin','catomino','catomino-pet','wall60','road']){
     const file=key+'.html';
     fs.writeFileSync(path.join(dir,file),studioPage(fs.readFileSync(path.join(source,file),'utf8'),key,mobile));

@@ -69,7 +69,7 @@ function createPanel({tray,read,perform,portrait,nativeItems}){
     if(!panel||e.sender!==panel.webContents||!desired||typeof action!=='string')return;
     if(action==='dismiss'){hide();return}
     if(action==='advanced'){classic();return}
-    if(['home','map','community','appearance','garden','accounts','roster','journal','journal-focus','chat','quit'].includes(action))hide();
+    if(['home','map','community','appearance','garden','accounts','videos','roster','journal','journal-focus','chat','quit'].includes(action))hide();
     try{
       const error=await perform(action);
       if(desired)refresh();

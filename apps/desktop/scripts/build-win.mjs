@@ -55,7 +55,7 @@ function embedWindowsIcon(exePath, icoPath) {
 function assemble() {
   fs.cpSync(electronDistDir, outDir, { recursive: true });
   // Keep Electron's own LICENSE intact.
-  for (const [file, name] of [['LICENSE', 'LICENSE-project.txt'], ['NOTICE.md', 'NOTICE.md'], ['V3.9.5.md', '使用与验证.md'], ['docs/home.md','暖木家园.md']]) {
+  for (const [file, name] of [['LICENSE', 'LICENSE-project.txt'], ['NOTICE.md', 'NOTICE.md'], ['V3.9.7.md', '使用与验证.md'], ['docs/home.md','暖木家园.md']]) {
     fs.copyFileSync(path.resolve(appRoot, '../..', file), path.join(outDir, name));
   }
 

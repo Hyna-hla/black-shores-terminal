@@ -29,7 +29,7 @@
   function tick(time) {
     raf = 0;
     if (!scene?.cat || document.hidden) return;
-    if (scene.coat !== 'yaya' && time + 2 < due) { raf = requestAnimationFrame(tick); return; }
+    if (scene.coat !== 'lucille' && scene.coat !== 'yaya' && time + 2 < due) { raf = requestAnimationFrame(tick); return; }
     const now = performance.now();
     const state = scene.step(now);
     const p = scene.pose;
@@ -43,7 +43,7 @@
       timer = setTimeout(wake, 65);
     } else {
       const interval = 1000 / fps;
-      due = scene.coat === 'yaya' ? 0 : Math.max(time - interval * .5, due) + interval;
+      due = (scene.coat === 'yaya' || scene.coat === 'lucille') ? 0 : Math.max(time - interval * .5, due) + interval;
       raf = requestAnimationFrame(tick);
     }
   }

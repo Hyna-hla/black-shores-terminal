@@ -16,6 +16,8 @@ function normalizeSettings(raw, characters) {
     cursorCat: false,
     catCoat: 'maodie',
     catSize: 78,
+    lucilleLoop: false,
+    lucilleNap: true,
     yayaLoop: true,
     yayaFish: true,
     inputCounter: false,
@@ -63,7 +65,7 @@ function normalizeSettings(raw, characters) {
   }
   if (typeof result.buddy.enabled !== 'boolean') result.buddy.enabled = false;
   if (![0, 30, 60, 120].includes(result.maxFps)) result.maxFps = defaults.maxFps;
-  if (!['black', 'orange', 'maodie', 'yaya'].includes(result.catCoat)) result.catCoat = defaults.catCoat;
+  if (!['black', 'orange', 'maodie', 'yaya', 'lucille'].includes(result.catCoat)) result.catCoat = defaults.catCoat;
   if (![56, 78, 100].includes(result.catSize)) result.catSize = defaults.catSize;
   if (!Number.isInteger(result.bridgePort) || result.bridgePort < 1 || result.bridgePort > 65535) {
     result.bridgePort = defaults.bridgePort;

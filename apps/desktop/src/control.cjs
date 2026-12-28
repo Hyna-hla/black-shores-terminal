@@ -6,6 +6,8 @@
 const BOOLEAN_SETTINGS = [
   'followCursor',
   'cursorCat',
+  'lucilleLoop',
+  'lucilleNap',
   'yayaLoop',
   'yayaFish',
   'inputCounter',
@@ -50,7 +52,7 @@ function sanitizeSettingsPatch(patch, characters, currentLlmConfig) {
         clean.size = Math.max(130, Math.min(420, Math.round(value)));
         break;
       case 'catCoat':
-        if (!['black', 'orange', 'maodie', 'yaya'].includes(value)) return { ok: false, error: '不支持的指针伙伴' };
+        if (!['black', 'orange', 'maodie', 'yaya', 'lucille'].includes(value)) return { ok: false, error: '不支持的指针伙伴' };
         clean.catCoat = value;
         break;
       case 'catSize':

@@ -17,9 +17,10 @@
   let lastLogText = '';
   let noteLiveTimer = 0;
 
-  const ROUTE_ORDER = ['home', 'map', 'shelf', 'garden', 'roster', 'community', 'appearance', 'accounts'];
+  const ROUTE_ORDER = ['home', 'map', 'shelf', 'garden', 'roster', 'community', 'appearance', 'accounts', 'videos'];
   const ROUTE_META = {
     accounts: ['07','ACCOUNTS','账号切换','管理独立登录和启动目录。'],
+    videos: ['08', 'VIDEOS', '视频下载', '解析并下载 B站 与 抖音 视频。'],
     home:       ['00', 'COMPANION', '陪伴', ''],
     map:        ['01', 'TIDAL ATLAS', '潮汐群岛', '三维群岛海图与驻岛角色'],
     shelf:      ['02', 'TAPE DECK', '角色卡带', '立体带架与磁带装载'],
@@ -1237,6 +1238,12 @@
       for (const b of document.querySelectorAll('#pointerTools [data-coat], #pointerTools [data-cat-size]')) {
         b.setAttribute('aria-pressed', String(b.dataset.coat === cur.catCoat || Number(b.dataset.catSize) === cur.catSize));
       }
+      $('lucilleOptions').hidden = cur.catCoat !== 'lucille';
+      $('lucilleLoop').setAttribute('aria-pressed', String(cur.lucilleLoop));
+      $('lucilleNap').setAttribute('aria-pressed', String(cur.lucilleNap));
+      for (const id of ['lucilleDance','lucilleLaugh','lucilleHiss','lucilleJump','lucilleSleep']) {
+        $(id).disabled = !!(cur.cursorCat && cur.inputPaused);
+      }
       $('yayaOptions').hidden = cur.catCoat !== 'yaya';
       $('yayaLoop').setAttribute('aria-pressed', String(cur.yayaLoop));
       $('yayaFish').setAttribute('aria-pressed', String(cur.yayaFish));
@@ -1504,6 +1511,7 @@
   function openPage(tab) {
     if (!tab) return;
     if (tab !== 'accounts') window.ShoreAccounts?.dismiss();
+    if (tab !== 'videos') window.ShoreVideos?.dismiss();
     if (tab.startsWith('journal')) {
       openPage('home');
       const [, action, minutes] = tab.split('-');
@@ -1545,6 +1553,7 @@
     home.render(snap);
     if (tab === 'roster' && snap) { renderRoster(); requestAnimationFrame(() => { moveRosterUnderline(true); syncToFilters(); }); }
     if (tab === 'accounts') window.ShoreAccounts?.enter();
+    if (tab === 'videos') window.ShoreVideos?.enter();
     if (tab === 'community') startTideCanvasLoop();
     else stopTideCanvasLoop();
     next.scrollTop = lastScroll.get(next.id) || 0;
@@ -1765,7 +1774,7 @@
     if (e.target?.matches?.('input,textarea,select,[contenteditable="true"]')) return;
     if (document.documentElement.classList.contains('journal-open')) return;
     if (document.documentElement.classList.contains('v38-arcade-open')) return;
-    if (e.key >= '0' && e.key <= '7') {
+    if (e.key >= '0' && e.key <= '8') {
       const targetTab = ROUTE_ORDER[Number(e.key)];
       if (targetTab) {
         e.preventDefault();
@@ -2139,6 +2148,11 @@
   // Switches
   for (const b of document.querySelectorAll('#pointerTools [data-coat]')) {
     b.onclick = () => update({ catCoat: b.dataset.coat });
+  }
+  $('lucilleLoop').onclick = () => update({lucilleLoop: !snap.current.lucilleLoop});
+  $('lucilleNap').onclick = () => update({lucilleNap: !snap.current.lucilleNap});
+  for (const [key,action] of [['lucilleDance','dance'],['lucilleLaugh','laugh'],['lucilleHiss','hiss'],['lucilleJump','jump'],['lucilleSleep','nap']]) {
+    $(key).onclick = () => snap.current.cursorCat ? runAction('lucille-'+action) : window.previewLucille(action);
   }
   $('yayaLoop').onclick = () => update({ yayaLoop: !snap.current.yayaLoop });
   $('yayaFish').onclick = () => update({ yayaFish: !snap.current.yayaFish });

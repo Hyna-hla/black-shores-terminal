@@ -2,6 +2,8 @@
 // The launcher uses a shared scene, a selection rail and an optional setup sheet.
 window.ArcadeGallery = (() => {
   const info={
+    blackice:['雨夜牌局','在霓虹雨夜中打出一手好牌。打磨破甲技巧，或去六门试炼里挑选强化，挑战限手通关。','按回车发牌，决定看牌还是闷跟。手动完成牌局可积攒印记，集齐五枚后领取奖励。自由牌局和六门试炼分别保存。',[['Enter','发牌 / 主操作'],['1','看牌'],['2','跟注'],['3 / 4','加注'],['5 / 6','比牌 / 全押'],['F','弃牌']]],
+    pachinko:['物理弹珠','瞄准机关，让弹珠穿过磁极、传送环和旋转装甲。一路深入井底，或用有限的弹珠挑战八项试炼。','左右微调落点，观察弹珠被撞偏的轨迹。看准闸门开启的瞬间连续放珠，能量攒满后引爆狂热。主局进度与试炼成绩分别保存。',[['Z','按住连续放珠'],['← / →','移动发射器'],['↑ / ↓','切换楼层'],['E','释放技能'],['F','引爆狂热'],['P','局内暂停']]],
     road:['横版生存','在暮色中守住公路。瞄准薄弱处，绕开尸群，在休整时购买武器、合成配件。','停步点射可以缩小散布。迅捷丧尸会绕行，重型丧尸会砸毁路障。配件三合一升品，强化会保留。生存进度按天保存。',[['WASD','移动换道'],['鼠标左键','按住连射'],['Q / E','换枪 / 近战'],['R / 空格','换弹 / 脚踢'],['1 – 4','道具，回车投放'],['Esc / F','暂停 / 切换大画面']]],
     survivor:['动作生存','挡住涌上堤岸的守卫，击倒两位首领。','收集晶簇提升等级，靠近星碑可以占领。升级时选择适合当前局势的强化。',[['WASD','移动'],['左键','指向斩击'],['Q','角色技能'],['空格','闪避'],['E','奥义']],['标准讨伐','无尽狂潮']],
     rhythm:['节奏挑战','跟着潮声，在音符抵达判定线时出剑。接住首领的重击，守住连击。','看准上、下两条轨道。连击达到 15 次后会进入狂热状态，拼刀段注意观察长条。',[['D / J','上轨斩击'],['F / K','下轨突刺'],['空格','拼刀']],['晴岚夜曲','沉钟幻想曲','黑金莫比乌斯']],
@@ -45,6 +47,8 @@ window.ArcadeGallery = (() => {
 
   // Each cover is a small illustration. The same image is used on the workshop stage.
   const sky={
+    blackice:['#072136','#075665','#f2c379','#081021'],
+    pachinko:['#171335','#392586','#74e8fc','#0c102d'],
     road:['#321f42','#dd6846','#ffce78','#171329'],
     survivor:['#121d49','#2977aa','#b8f6ff','#0d1a38'],rhythm:['#391854','#9c4383','#ffc3aa','#2a143a'],
     spire:['#41203d','#e57136','#ffe7a4','#2c1d38'],tactics:['#0c3445','#158b92','#bcffe7','#072637'],
@@ -58,7 +62,44 @@ window.ArcadeGallery = (() => {
   const star=(x,y,r)=>'<path transform="translate('+x+' '+y+') scale('+r+')" d="M0-1Q.1-.1 1 0Q.1.1 0 1Q-.1.1-1 0Q-.1-.1 0-1Z"/>';
   const tree=(x,y,s)=>'<path transform="translate('+x+' '+y+') scale('+s+')" d="M-3 0v-10h-21l13-19h-8l14-20h-6L0-75l11 26h-6l14 20h-8l13 19H3V0Z"/>';
   const blade='<path d="M-2 26V-29L0-38 3-29V26H7L0 30-7 26ZM-1 30h2v9h-2Z"/>';
+  function nightCover(id,large){
+    const card=id==='blackice',ns='bs-'+id+(large?'-stage':'-tile');
+    const paint=k=>'url(#'+ns+k+')',hot=card?'#f7c576':'#ff8365',neon=card?'#52ebdd':'#68e5ff';
+    const bg=card?'#064752':'#362283';
+    let svg='<svg xmlns="http://www.w3.org/2000/svg" class="ar-cover" viewBox="0 0 240 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>'+
+      '<linearGradient id="'+ns+'bg" x2=".8" y2="1"><stop stop-color="#071322"/><stop offset=".55" stop-color="'+bg+'"/><stop offset="1" stop-color="#060c21"/></linearGradient>'+
+      '<linearGradient id="'+ns+'foil" x2=".55" y2="1"><stop stop-color="#fff6d6"/><stop offset=".58" stop-color="#efd5aa"/><stop offset="1" stop-color="#c17765"/></linearGradient>'+
+      '<radialGradient id="'+ns+'orb" cx=".3" cy=".21" r=".84"><stop stop-color="#fff"/><stop offset=".19" stop-color="#ffeff7"/><stop offset=".43" stop-color="#6cebff"/><stop offset=".73" stop-color="#2270ce"/><stop offset="1" stop-color="#193060"/></radialGradient>'+
+      '<radialGradient id="'+ns+'light"><stop stop-color="'+neon+'" stop-opacity=".5"/><stop offset="1" stop-color="'+neon+'" stop-opacity="0"/></radialGradient></defs>'+
+      '<path fill="'+paint('bg')+'" d="M0 0h240v150H0z"/><circle cx="134" cy="71" r="88" fill="'+paint('light')+'"/>';
+    for(let i=0;i<25;i++){
+      const x=10*i,y=27+i*29%54;
+      svg+='<g opacity=".54"><rect fill="#091427" x="'+x+'" y="'+y+'" width="12" height="140"/><path stroke="'+(i%3?neon:hot)+'" stroke-width="1.2" stroke-dasharray="4 3" d="M'+(x+4)+' '+(y+2)+'v26"/></g>';
+    }
+    const cx=large?127:120;
+    svg+='<g transform="translate('+cx+' '+(large?76:69)+') scale('+(large?1:.88)+')">';
+    if(card){
+      svg+='<path d="M-140 10Q0 75 140 5V95H-140Z" fill="#0d5559" stroke="#d89748" stroke-width="2"/><path d="M-135 19Q10 82 142 12" fill="none" stroke="#7dd9ca" stroke-width=".65"/>';
+      for(const [dx,deg,top,col,symbol] of [[-22,-29,-1,'#b22838','M0 12L-11-1C-17-13-3-16 0-8C4-16 17-13 11-1Z'],[24,27,0,'#c03634','M0-15L11 0L0 15L-11 0Z'],[0,-3,-9,'#122a39','M0-15C-6-7-15-3-13 5Q-10 12-2 6L-5 13H5L2 6C17 14 17 0 8-7Z']]){
+        svg+='<g transform="translate('+dx+' '+top+') rotate('+deg+')"><rect x="-23" y="-34" width="50" height="76" rx="5" fill="#031023" opacity=".76"/><rect x="-25" y="-38" width="50" height="76" rx="4" fill="'+paint('foil')+'" stroke="#fff0ba"/><rect x="-22" y="-35" width="44" height="70" rx="3" stroke="#925135" stroke-width=".65" fill="none"/><g fill="'+col+'"><path d="'+symbol+'"/><path d="'+symbol+'" transform="rotate(180) translate(-16 -18) scale(.28)"/><path d="M-19-24L-16-32L-13-24M-18-27H-14" fill="none" stroke="'+col+'" stroke-width="1.4"/><path d="'+symbol+'" transform="translate(-16 -18) scale(.28)"/></g></g>';
+      }
+      for(const [u,v,n] of [[-46,43,3],[43,36,4],[59,45,2]]){
+        for(let k=0;k<n;k++)svg+='<g transform="translate('+u+' '+(v-k*4)+')"><ellipse cy="2" rx="13" ry="5" fill="#712636"/><ellipse rx="13" ry="5" fill="#d44c42" stroke="#ffd590" stroke-dasharray="4 4" stroke-width="2"/><ellipse rx="8" ry="3" fill="#9f3139" stroke="#ffb06c"/></g>';
+      }
+    }else{
+      svg+='<circle cy="-11" r="46" fill="#ff8361"/><path fill="#522566" d="M-39 6H39V9H-39ZM-42-1H42V1H-42ZM-46-7H46V-5H-46Z"/><path fill="#110f34" stroke="#57e8fb" stroke-width="2" d="M-52 74L-69-22L-56-44L-47-35L-40 10L-15 36H15L40 10L47-35L56-44L69-22L52 74Z"/>';
+      for(const d of [-1,1])svg+='<g transform="scale('+d+' 1)"><path d="M55 58L62-19L55-29L49 8L24 39" stroke="#f1569d" stroke-width="5" fill="none"/><path d="M22 44L47 25L45 44L24 53Z" fill="#ffae57" stroke="#fff1a8"/><path d="M30 15L48-14" stroke="#fff1e2" stroke-width="1.8"/></g>';
+      svg+='<path d="M-32-47Q51-38 7 5" fill="none" stroke="#ffcf9b" stroke-width="4" stroke-linecap="round"/><path d="M-28-55Q54-47 17-5" fill="none" stroke="#fff0a3" stroke-width="1.2"/>';
+      for(let j=0;j<3;j++)for(let i=-2;i<=2;i++)svg+='<circle cx="'+(i*17+(j%2)*7)+'" cy="'+(16+j*13)+'" r="2.5" fill="'+(j%2?hot:neon)+'" stroke="#fff8e1" stroke-width=".8"/>';
+      svg+='<circle cy="-3" r="18" fill="#0f3166"/><circle cy="-6" r="17" fill="'+paint('orb')+'" stroke="#affaff" stroke-width="1.6"/><path d="M-11-10Q-10-15-5-16" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>';
+    }
+    svg+='<g fill="#fff5bc">';
+    for(const [x,y,r] of [[-53,-34,4],[30,-41,3],[ -62,12,2.6],[51,-8,4],[22,27,2]])svg+=star(x,y,r);
+    return svg+'</g></g></svg>';
+  }
+
   function cover(id,idx,large=false){
+    if (id==='blackice'||id==='pachinko') return nightCover(id,large);
     if(id==='road')return "<svg xmlns=\"http://www.w3.org/2000/svg\" class=\"ar-cover\" viewBox=\"0 0 240 150\" preserveAspectRatio=\"xMidYMid slice\" aria-hidden=\"true\"><defs><linearGradient id=\"rrSky\" x2=\"0\" y2=\"1\"><stop stop-color=\"#452a54\"/><stop offset=\".36\" stop-color=\"#f36b46\"/><stop offset=\".60\" stop-color=\"#ffc572\"/></linearGradient></defs><path fill=\"url(#rrSky)\" d=\"M0 0H240V150H0Z\"/><circle cx=\"136\" cy=\"59\" r=\"35\" fill=\"#ffd57a\" opacity=\".42\"/><circle cx=\"136\" cy=\"59\" r=\"31\" fill=\"#fff2b3\"/><g shape-rendering=\"crispEdges\"><path fill=\"#ffb077\" opacity=\".68\" d=\"M2 28h51v-4h16v4h19v3H2zm158 12h31v-3h20v2h29v4h-80zM67 55h57v2H67zm80-7h27v2h-27z\"/><path fill=\"#a25253\" d=\"M0 46h20v7h9v6h13v-3h17v6h17v-7h6v-2h6v-6h4v6h9v9h6v6h14v3h30v-4h9v-8h6V47h4v9h5v5h8v-8h8v3h7v-3h9V41h8v10h8v5h17v33H0Z\"/><path fill=\"#522d44\" d=\"M0 32h6v8h8v17h12V46h9v14h12v6h21v-5h9v9h29v4h38v-2h19v-4h12v-5h7v2h9v-9h11v3h20V42h4V30h6v19h8v51H0Z\"/><path fill=\"#37243b\" d=\"M0 92h240v58H0z\"/><path fill=\"#634154\" d=\"M0 85h240v7H0z\"/><path fill=\"#c66c53\" d=\"M0 90h240v2H0zm0 34h240v3H0z\"/><path fill=\"#ffc874\" d=\"M5 107h26v2H5zm54 0h26v2H59zm54 0h26v2h-26zm54 0h26v2h-26zm54 0h19v2h-19z\"/><g stroke=\"#272037\" fill=\"none\"><path stroke-width=\"3\" d=\"M39 91V29M24 35h30M200 90V42m-10 5h21\"/><path stroke-width=\"1.3\" d=\"M-5 39q11 27 35-5 42 15 69 0M198 46q21 21 47-30M48 34q28 13 55 2\"/></g><path fill=\"#241e32\" d=\"M5 91v-9h12l6-6h15l6 6h9v9zM208 90V78h9l10-12h13v25z\"/><path fill=\"#2c2032\" d=\"M134 34l5 2 4-3-4 5zm30-11 5 2 3-3-3 5zm-7 9 4 2 3-3-3 5z\"/><path fill=\"#251e31\" d=\"M77 57h5V47h3V44h14v4h2v6h5v4h-3v10h-5v4h8v-4h9V56h18v9h-9v7h-8v8H98v11h4v12h4v12h7v5H95v-10h-4V97h-6v10h-6v9h5v5H67v-10h5V97h6V85h-6V67h5z\"/><path fill=\"#e39960\" d=\"M94 58h8v6h-4v5h-5zm6 15h10v-4h6v-5h6v6h-8v6h-14z\"/><path fill=\"#c58961\" d=\"M90 56h12v8h-4v5h-6v-4h-3v-6h3zm21 12h9v5h-9z\"/><path fill=\"#382334\" d=\"M96 58h6v2h-6zm-1 6h7v2h-7zM79 55h29v3H79z\"/><path fill=\"#945139\" d=\"M85 51h15v3H85z\"/><path fill=\"#d1b08a\" d=\"M116 56h17v1h-17zm1 7h5v2h-5z\"/><path fill=\"#567485\" d=\"M80 69h10v4h10v9h-6v5H79zm-1 24h5v8h-5zm11 0h7v10h-4v-6h-3z\"/><path fill=\"#ffe0a4\" d=\"M85 44h14v2H85zm16 10h5v2h-5zm14 2h18v2h-18zm-21 14h9v2h-9z\"/><path fill=\"#ffba40\" d=\"M133 59l10-7-3 6 23 1-22 3 3 6z\"/><path fill=\"#fffbd2\" d=\"M133 60l6-2 10 1-11 3z\"/><path fill=\"#251f32\" d=\"M159 69h5v-5h9v6h7v17h-3v8h4v7h-9v-9h-4v9h-7v-5h3V81h-10v-5h12v-3h-7zm41 0h7V54h12v5h6v20h-5v20h-8v-8h-3v9h-11v-5h6V79h-11v-5h7z\"/><path fill=\"#ffcd66\" d=\"M161 67h4v2h-4zm46-7h4v3h-4z\"/><path fill=\"#261f2f\" d=\"M170 52h3v-6h19v4h4v17h8v18h-7v9h7v14h5v8h-15v-11h-5v-9h-5v14h-6v8h-14v-5h7v-9h5V85h3V74h-20v4h-7v-9h5v-4h18v-4h-5Z\"/><path fill=\"#75926e\" d=\"M170 53h15v7h-4v6h-6v-6h-5zm-15 15h14v4h-12v4h-5v-5h3z\"/><path fill=\"#d76544\" d=\"M178 67h13v5h6v13h-13v-9h-6z\"/><path fill=\"#ffda5b\" d=\"M170 54h6v3h-6zm-12 10h6v2h-6zm15-18h16v2h-16z\"/><path fill=\"#26333c\" d=\"M172 58h6v2h-6zM185 71h4v5h6v3h-8zm-8 12h6v2h-6z\"/><path fill=\"#ccd092\" d=\"M171 53h9v1h-9v-1zm-10 15h-9v2h9z\"/><path fill=\"#fff2af\" d=\"M121 55h4v2h-4zm51 4h2v2h-2z\"/><path fill=\"#141a2c\" d=\"M0 139h13v-5h34v3h36v-4h66v-3h50v4h5v-6h36v22H0z\"/></g></svg>".replaceAll('rrSky',large?'rrSkyL':'rrSkyS');
     const [a,b,c,d]=sky[id], ns='ga-'+id+(large?'-l':'-s');
     const gold='#ffe5a0', grad=k=>'url(#'+ns+k+')';

@@ -6,6 +6,8 @@
 
   const SAVE_KEY = 'black-shores.arcade.v38.1';
   const PIER_CHANNEL = 'black-shores.pier.v1';
+  const nightGame = key => key === 'blackice' || key === 'pachinko';
+  let exitAfterSave = false;
 
   const HERO_PRESETS = {
     sakiko:       { name: '丰川祥子', role: '协奏 · 琴键', col: '#9bb8ff', qName: '琴键震波', cls: 'concert', talent: 'Q 释放黄金琴键音爆环；每第 3 斩迸发三连和弦剑气波' },
@@ -64,6 +66,8 @@
   ].map((d) => new Path2D(d));
 
   const PIER = [
+    ['blackice','黑冰金花','自由牌局 · 六门试炼','#f2c379','<path fill="#46c3ca" d="M5 16L25 7L38 39L17 48Z"/><path fill="#ffdfa1" d="M23 8L49 13L42 49L16 44Z"/><path fill="#4c2739" d="M32 17L39 29L29 37L23 25Z"/>'],
+    ['pachinko','赛博深井弹珠机','深井闯关 · 八项限珠试炼','#74e8fc','<path fill="none" stroke="#af83ff" stroke-width="4" d="M6 8L22 27L10 43M49 8L36 28L48 44"/><circle fill="#69eafa" cx="29" cy="16" r="10"/><circle fill="#efffff" cx="26" cy="12" r="3"/><path fill="#ffa271" d="M28 32l6 7-6 7-6-7Z"/>'],
     ['tank',   '赛博鱼缸',   '生物造景与生态', '#56e1df', '<path d="M8 29Q21 9 40 24L52 16V42L40 34Q19 49 8 29Z" fill="#56e1df"/><path d="M23 18L33 11L37 22M23 37L34 44V36" fill="#ffbc78"/><circle cx="18" cy="27" r="2.8" fill="#0a2542"/><circle cx="10" cy="12" r="4" stroke="#b3fff0" fill="none" stroke-width="2.5"/>'],
     ['drill',  '掘地求芯',   '钻矿脉破星核',   '#82bdff', '<path d="M11 8L29 10L42 23L25 41L11 27Z" fill="#93caff"/><path d="M28 41L42 26L53 51Z" fill="#ffb949"/><path d="M26 9L41 6L49 17L40 21M10 26L6 40L17 48L24 39" fill="#4c83d7"/>'],
     ['mint',   '硬币工厂',   '合成与限时冲压', '#ffd37b', '<circle cx="32" cy="24" r="15" fill="#f29c36" stroke="#ffcf67" stroke-width="3"/><path d="M32 14L40 24L32 34L24 24Z" fill="#ffeaa0"/>'],
@@ -654,6 +658,22 @@
 
   function pierSaveSubtitle(key, fallback) {
     const r = readPierSaveObj(key);
+    if (nightGame(key)) {
+      const slots = r.slots;
+      if (!slots || r.game !== key) return fallback;
+      try {
+        if (key === 'blackice') {
+          if (slots.cyber_zjh_mode_v2 === 'trial' && slots.cyber_zjh_trial_v2) {
+            const t = JSON.parse(slots.cyber_zjh_trial_v2).trial;
+            return '六门试炼 · 得分 ' + Number(t?.score || 0);
+          }
+          const game = JSON.parse(slots.cyber_zhajinhua_save_v1);
+          return '第 ' + (1 + Number(game.currentVenue || 0)) + ' 桌 · 破甲熟练度 ' + Number(game.mastery || 0);
+        }
+        const game = JSON.parse(slots.cyber_pachinko_save_v2);
+        return '已解锁 ' + Number(game.run.maxUnlockedFloor) + ' 层 · 累计投珠 ' + Number(game.telemetry.totalMarblesDropped || 0);
+      } catch { return fallback; }
+    }
     if (key === 'road' && r.save?.run) return '第 '+Number(r.save.run.day)+' 天 · 击杀 '+Number(r.save.run.kills)+' · 最佳 '+Number(r.best||0)+' 天';
     if (key === 'road' && r.best) return '个人最佳 '+Number(r.best)+' 天';
     if (key === 'tank' && r.scene) return `已入住 ${r.scene.population || 6} 只`;
@@ -1369,6 +1389,10 @@
   const press=(b,on)=>b.setAttribute('aria-pressed',String(on));
 
   function syncSettings(){
+    if (nightGame(activePierKey) && activePierReady) {
+      els.pierFrame.contentWindow?.postMessage({channel:PIER_CHANNEL,kind:'options',game:activePierKey,soundOn,juiceOn},'*');
+      if (!activePierPaused) els.pierFrame.contentWindow?.focus();
+    }
     if(activePierKey==='road'&&activePierReady){els.pierFrame.contentWindow?.postMessage({channel:PIER_CHANNEL,kind:'roadOptions',soundOn,juiceOn},'*');els.pierFrame.contentWindow?.focus()}
     const label=(b,tip,icon,on)=>{
       b.title=tip;b.setAttribute('aria-label',tip);press(b,on);b.innerHTML=Gallery.icon(icon);
@@ -1491,7 +1515,9 @@
         const genre=Gallery.info[key]?.[0]||'3D 空间';
         b.innerHTML=Gallery.cover(key,i)+'<span class="ar-3d-tag">'+genre+'</span><b>'+title+'</b><small>'+subtitle+'</small><i></i>';
       }else{
-        b.innerHTML=Gallery.cover(key,i)+'<b>'+title+'</b><i></i>';
+        const label=key==='pachinko'?'<span class="ar-wide-name">赛博</span>深井弹珠机':title;
+        b.setAttribute('aria-label',title);
+        b.innerHTML=Gallery.cover(key,i)+'<b>'+label+'</b><i></i>';
       }
       b.onclick=()=>selectGame(key);
       (deckKind==='studio3d'?els.studio3dStrip:deckKind==='workshop'?els.pierStrip:els.modeDeck).append(b);
@@ -1598,7 +1624,7 @@
         (pier?$arc('arStudioArt'):els.lobbyCv).animate([{opacity:.55},{opacity:1}],{duration:260,easing:'ease-out'});
       }
     }
-    els.bSub.innerHTML=Gallery.icon(s3d?'cube':'gem')+'<span>0'+(idx+1)+'</span><i></i>'+kind;
+    els.bSub.innerHTML=Gallery.icon(s3d?'cube':'gem')+'<span>'+String(idx+1).padStart(2,'0')+'</span><i></i>'+kind;
     els.bTitle.textContent=pier?p[1]:titleOf(m);
     $arc('arSynopsis').textContent=summary;
     let score=Number(bests[curMode]);
@@ -1752,7 +1778,7 @@
     lobbyRaf = requestAnimationFrame(tickLobby);
   }
 
-  // Pier 7 Casual Games Host (Exact `black-shores.pier.v1` postMessage protocol!)
+  // Workshop and studio game host (Exact `black-shores.pier.v1` postMessage protocol!)
   function computePierAwards() {
     return {
       crystal: (readPierSaveObj('drill').veinBest || 0) >= 3,
@@ -1779,6 +1805,7 @@
 
   function requestPierExit() {
     if (!activePierKey) return;
+    if (activePierLeaving && nightGame(activePierKey)) return;
     clearTimeout(pierLeaveTimer);
     if (!activePierReady || activePierLeaving) {
       finishPierExit();
@@ -1808,6 +1835,10 @@
       });
     }
     stopArena();
+    if (exitAfterSave) {
+      exitAfterSave = false;
+      closeOverlay();
+    }
   }
 
   window.addEventListener('message', (ev) => {
@@ -1815,6 +1846,13 @@
     const d = ev.data;
     if (!d || d.channel !== PIER_CHANNEL) return;
     const key = activePierKey;
+    if (nightGame(key)) {
+      if (d.game !== key) return;
+      if (d.kind === 'pierResume') {
+        if (activePierPaused && !activePierLeaving) els.btnPierPause.click();
+        return;
+      }
+    }
     if (key === 'cabin') {
       if (d.kind === 'homeAsset' && typeof d.id === 'string') {
         const id = d.id, rev = runRevision;
@@ -1844,7 +1882,7 @@
           channel: PIER_CHANNEL,
           kind: 'init',
           data: readPierSaveRaw(key),
-          ...(key==='road'?{soundOn,juiceOn}:{}),
+          ...(key==='road'||nightGame(key)?{soundOn,juiceOn,game:key}:{}),
           awards: computePierAwards(),
           ...(key === 'cabin' ? {residents: cabinRoster(), gentle: !juiceOn} : {}),
         },
@@ -1866,13 +1904,24 @@
         if (d.data.length > maxLen) throw new Error('save too big');
         const parsed = JSON.parse(d.data);
         if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('bad data');
+        if (nightGame(key) && (parsed.game !== key || parsed.v !== 1 ||
+            !parsed.slots || typeof parsed.slots !== 'object' || Array.isArray(parsed.slots) ||
+            !Object.values(parsed.slots).every(v => typeof v === 'string'))) throw new Error('bad slots');
         localStorage.setItem(pierStorageKey(key), d.data);
+        // Chromium may otherwise delay committing the last few seconds of DOM storage.
+        if (activePierLeaving || activePierPaused || document.hidden) window.settingsAPI?.flushArcadeStorage?.();
         ok = true;
         if (els.pierStatus) els.pierStatus.textContent = '已保存';
       } catch {
         if (els.pierStatus) els.pierStatus.textContent = '存档失败';
+        if (nightGame(key)) {
+          clearTimeout(pierLeaveTimer);
+          activePierLeaving = exitAfterSave = false;
+          activePierPaused = true;
+          els.btnPierPause.textContent = '继续';
+        }
       }
-      els.pierFrame.contentWindow?.postMessage({ channel: PIER_CHANNEL, kind: 'saved', ok }, '*');
+      els.pierFrame.contentWindow?.postMessage({ channel: PIER_CHANNEL, kind: 'saved', ok, ...(nightGame(key)?{seq:d.seq,game:key}:{}) }, '*');
       return;
     }
     if (d.kind === 'back') {
@@ -4730,6 +4779,11 @@
 
   function closeOverlay() {
     if (!overlay || overlay.hidden) return false;
+    if (nightGame(activePierKey) && activePierReady) {
+      exitAfterSave = true;
+      requestPierExit();
+      return true;
+    }
     stopArena();
     cancelAnimationFrame(lobbyRaf);
     lobbyRaf = 0;
@@ -4751,7 +4805,7 @@
       btn.type = 'button';
       btn.id = 'btnTopArcadePill';
       btn.className = 'v38-pill gold';
-      btn.title = '打开星海游乐场（全 18 款演武、工坊与 3D 空间馆）';
+      btn.title = '打开星海游乐场（全 20 款演武、工坊与 3D 空间馆）';
       btn.innerHTML = Gallery.icon('casual')+'<b>游乐场</b>';
       btn.addEventListener('click', () => openOverlay('survivor'));
       topR.insertBefore(btn, anchor);

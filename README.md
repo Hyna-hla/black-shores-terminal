@@ -4,7 +4,7 @@
 
 <h1 align="center">黑海岸终端 · Black Shores Terminal</h1>
 
-[下载已发布版本](https://github.com/Hyna-hla/black-shores-terminal/releases/latest) · [3.9.5 使用说明](V3.9.5.md) · [玩法与验证](V3.1.md) · [构建与签名](V3.md)
+[下载已发布版本](https://github.com/Hyna-hla/black-shores-terminal/releases/latest) · [3.9.7 使用说明](V3.9.7.md) · [3.9.6 说明](V3.9.6.md) · [玩法与验证](V3.1.md) · [构建与签名](V3.md)
 
 <p align="center">
   跨游戏 2.5D 灵动桌宠、多社区签到与实时体力便笺整合平台（Windows + Android + Web 工坊）
@@ -25,6 +25,17 @@
 > - 本项目仅为非商业免费开源玩家工具，**如有侵权，请提交 GitHub Issue 或联系 [@Hyna-hla](https://github.com/Hyna-hla)，核实后第一时间删除**。详见 [NOTICE.md](NOTICE.md)。
 
 ---
+
+## v3.9.7（Windows x64）
+
+在 `v3.9.5` 基础上整合 `3.9.6` 与 `3.9.7` 桌面端更新（Android 版本沿用 `v3.9.4` 正式签名版）：
+
+- **08 视频下载（B站与抖音）**：内置链接解析与队列下载模块（支持视频与 M4A / MP3 纯音频），基于独立的 `yt-dlp`（Unlicense）与 LGPL 版 `ffmpeg`，支持本机环境自动复用或按官方 SHA-256 严格校验一键准备内核，并提供隔离窗口登录/验证与双任务并发队列。
+- **3D 露希尔指针伙伴**：与折耳橘猫「耄耋」、120fps「睡衣娅娅」组成三套鼠标指针伙伴，支持滚轮猫跳、欢笑、热舞、哈气与角落蜷睡。
+- **星海游乐场新增两款离线玩法**：加入《黑冰金花 · 雨夜牌局 2.0》与《赛博深井弹珠机 2.0》（完整源码位于 `games/blackice` 与 `games/pachinko`），离线沙盒直启、独立存档。
+- **3D 暖木家园升级**：优化住户绕行家具与水池的寻路，补齐 43 位住户的侧面与背面发型建模。
+
+详见 [v3.9.7 使用说明](V3.9.7.md) 与 [暖木家园文档](docs/home.md)。桌面端构建方式：使用 Node.js 24 与 pnpm 11 执行 `pnpm install --frozen-lockfile && pnpm run pet:exe`，产物位于 `apps/desktop/release/黑海岸终端-win32-x64/黑海岸终端.exe`。
 
 ## v3.9.5
 

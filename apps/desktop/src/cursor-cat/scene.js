@@ -22,7 +22,7 @@
 
     get coat() { return this._coat; }
     set coat(next) {
-      const changeRig = (this._coat === 'yaya') !== (next === 'yaya');
+      const changeRig = this._coat !== next && [this._coat,next].some(c => c === 'yaya' || c === 'lucille');
       this._coat = next;
       if (!changeRig || !this.cat) return;
       this.down = this.ball = this.pose = null;
@@ -36,7 +36,7 @@
 
     createActor(x, y, now) {
       const props = { x, y, scale: this.scale };
-      this.cat = this.coat === 'yaya' ? new YayaController(props, this.preview) : CatController.create(props);
+      this.cat = this.coat === 'lucille' ? new LucilleController(props, this.preview) : this.coat === 'yaya' ? new YayaController(props, this.preview) : CatController.create(props);
       this.cat.setBounds(this.width, this.height);
       this.cat.pointerMove(x, y, now);
       this.x = x;
@@ -166,9 +166,13 @@
       // Split slow display frames for stable paw contacts and yarn inertia.
       const elapsed = this.lastTime === null ? 16 : clamp(now - this.lastTime, 1, this.state === 'sleep' ? 100 : 66);
       this.lastTime = now;
-      const yaya = this.coat === 'yaya';
+      const yaya = this.coat === 'yaya' || this.coat === 'lucille';
       if (yaya) {
-        this.cat.loop = this.loop !== false;
+        this.cat.loop = this.coat === 'lucille' ? this.loop === true : this.loop !== false;
+        if (this.coat === 'lucille') {
+          this.cat.autoNap = this.autoFish !== false;
+          this.cat.held = !!this.down;
+        }
         this.cat.autoFish = this.autoFish !== false && !this.down;
         this.cat.workArea = this.workArea;
       }
@@ -184,7 +188,7 @@
         this.stepBall(this.pose, dt, t);
       }
       const { x, y, scale, state } = this.pose;
-      if (this.coat === 'yaya') {
+      if (yaya) {
         // Human feet, hair and hands already share display coordinates.
         this.dx = this.dy = 0;
         this.state = this.holding ? 'push' : state;
@@ -205,6 +209,7 @@
 
     drawCat(ctx) {
       const p = this.pose;
+      if (this.coat === 'lucille') return window.drawLucille(ctx, p);
       if (this.coat === 'yaya') return window.drawYaya(ctx, p);
       CatRig.draw(ctx, p.pose, {
         x: p.x + this.dx, y: p.y + this.dy, scale: p.scale, coat: this.coat,

@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#0a0e20">
+    <link rel="icon" href="/mark.svg">
+    <title>NEON ABYSS · 赛博深井弹珠机</title>
+  </head>
+  <body>
+    <div id="app" class="app-shell illustrated">
+      <header class="game-header">
+        <h1 class="brand"><img src="/mark.svg" alt=""><span>NEON <em>ABYSS</em></span><small>赛博深井弹珠机</small></h1>
+        <nav id="camera-controls" aria-label="镜头">
+          <button class="active" data-cam="focus" title="1 · 聚焦所选楼层"><i data-icon="focus"></i>聚焦</button>
+          <button data-cam="panorama" title="2 · 同时查看多层"><i data-icon="layers"></i>全景</button>
+          <button data-cam="deepest" title="3 · 追踪最深的弹珠"><i data-icon="down"></i>追深</button>
+          <button data-cam="chosen" title="4 · 跟随天选之球，未诞生时追深"><i data-icon="crown"></i>天选</button>
+        </nav>
+        <div id="trial-hud" class="trial-only"><b id="trial-time"></b><span id="trial-remaining"></span><span id="trial-total"></span></div>
+        <div class="tools">
+          <button id="btn-trial" title="限珠试炼"><i data-icon="crown"></i><span>限珠试炼</span></button>
+          <button id="btn-help" title="玩法与快捷键" aria-label="玩法与快捷键"><i data-icon="guide"></i><span>玩法</span></button>
+          <button id="btn-mute" aria-label="静音"></button>
+          <button id="btn-pause" aria-label="暂停" title="暂停 · P"><i data-icon="pause"></i></button>
+          <button id="btn-settings" aria-label="打开设置" title="档案与设置"><i data-icon="settings"></i></button>
+        </div>
+      </header>
+      <main class="arena">
+        <button class="scrim" aria-label="关闭侧栏" tabindex="-1"></button>
+        <canvas id="skyline" aria-hidden="true"></canvas>
+        <div class="mural" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="ambient" aria-hidden="true"></div>
+        <aside class="elevator-rail" aria-label="深井楼层">
+          <div class="trial-only trial-intro">
+            <div class="kicker">TRIAL</div>
+            <h2 id="trial-name"></h2><p id="trial-tip"></p>
+            <div id="trial-targets"></div><p id="trial-record"></p>
+          </div>
+          <div class="rail-top">
+            <div class="rail-label"><i data-icon="layers"></i>深井导航 <b id="hud-depth"></b></div>
+            <div id="elevator-list" class="elevator-list"></div>
+          </div>
+          <div class="tips"><div id="combo" class="combo hidden"><strong id="combo-count"></strong><em>COMBO</em><span><i id="combo-time"></i></span></div>
+          <section class="objective">
+            <div><i data-icon="target"></i><b id="objective-heading">本层目标</b></div>
+            <p id="objective-text"></p>
+            <button id="btn-hack">改造本层 <span>↗</span></button>
+          </section>
+          </div>
+        </aside>
+
+        <div class="stage-column">
+          <div id="stage-canvas-wrap" class="stage-canvas-wrap">
+            <canvas id="game-canvas" aria-label="弹珠井道，点击顶部瞄准投珠，按住井道吸引弹珠"></canvas>
+
+            <button id="resume" class="pause-screen hidden"><i data-icon="play"></i>游戏暂停<small>点击继续 · P</small></button>
+          </div>
+          <footer class="controls">
+            <div class="instruments">
+              <button id="fever-trigger" title="怒气蓄满后点击或按 F 开启狂热">
+                <i data-icon="tilt"></i>狂热 <kbd>F</kbd>
+                <span class="meter"><i id="fever-fill"></i></span><b id="fever-pct">0%</b>
+              </button>
+              <div id="heat-wrap" title="按住井道吸引附近弹珠，松开散热">
+                <i data-icon="magnet"></i><span id="heat-title">引力热量</span>
+                <span class="meter"><i id="heat-fill"></i></span>
+              </div>
+              <button id="btn-sweep" title="切换轨道巡航与手动瞄准"><i data-icon="sweep"></i><span>自动巡航</span><i class="switch"></i></button>
+            </div>
+            <div class="action-row">
+              <button id="btn-nudge" class="action-btn" title="空格或右键拍台，2 秒内再拍会锁定 5 秒">
+                <i data-icon="nudge"></i>拍台救球<kbd id="nudge-status">Space</kbd>
+              </button>
+              <button id="btn-manual-drop" class="action-btn primary" title="点击或按住连续投珠 · Z">
+                <i data-icon="shot"></i>投珠 <small>长按连发</small><kbd>Z</kbd>
+              </button>
+              <button id="btn-skill" class="action-btn skill" title="累计碰撞充能，按 E 释放">
+                <i data-icon="skill"></i><span id="skill-label">时空缓滞</span><kbd id="skill-status">0%</kbd>
+              </button>
+            </div>
+          </footer>
+        </div>
+        <div id="trial-mobile" class="trial-only"></div>
+        <button id="trial-brief" class="trial-only" aria-label="试炼目标与关卡选择"><b></b><span></span><i data-icon="guide"></i></button>
+        <div class="mobile-bar">
+          <button id="mobile-floor"><i data-icon="layers"></i><span id="mobile-floor-name"></span></button>
+          <span class="combo-mobile hidden" id="mobile-streak"></span><button id="mobile-console"><span class="coin">₵</span><b id="mobile-balance">0</b> 升级<i data-icon="menu"></i></button>
+        </div>
+      </main>
+      <aside class="console-sidebar" aria-label="深井控制台">
+        <div class="trial-only trial-side">
+          <div class="kicker">CHALLENGE</div><h2>限珠试炼 <small class="trial-stars-earned"></small></h2>
+          <p>首发计时 · 40 秒内最多 30 颗<br>初始技能已充满，深井主局暂停。</p>
+          <h3>选择弹种</h3><div id="trial-ammo"></div>
+          <h3>切换关卡</h3><div class="trial-options" id="trial-switch"></div>
+          <button class="buy-btn" id="trial-repeat">重新挑战</button>
+          <button class="buy-btn" id="trial-return">返回深井</button>
+        </div>
+        <section class="hud-header">
+          <div class="currency-block"><span class="currency-label">数据币</span>
+            <div class="currency-value"><span class="coin">₵</span><b id="hud-credits">0</b><span class="cps" id="hud-cps">+0/s</span></div>
+          </div>
+          <div class="currency-block"><span class="currency-label">密钥</span><div class="currency-value key"><i data-icon="diamond"></i><b id="hud-keys">0</b></div></div>
+          <button id="close-console" aria-label="返回球台"><i data-icon="close"></i></button>
+        </section>
+        <div id="directive-banner" class="directive-banner hidden"></div>
+        <nav class="console-tabs" id="console-tabs" aria-label="控制台栏目">
+          <button class="tab-btn active" data-tab="army"><i data-icon="stack"></i>军备</button>
+          <button class="tab-btn" data-tab="hack"><i data-icon="hack"></i>黑入</button>
+          <button class="tab-btn" data-tab="neural"><i data-icon="neural"></i>星图</button>
+          <button class="tab-btn" data-tab="overclock"><i data-icon="overclock"></i>超频</button>
+          <button class="tab-btn" data-tab="archive"><i data-icon="archive"></i>档案</button>
+        </nav>
+        <div id="tab-content" class="tab-content"></div>
+        <section class="telemetry-dock">
+          <div class="dock-title"><i data-icon="terminal"></i>实时日志 <span id="hud-balls"></span></div>
+          <div id="ticker-box" class="ticker-box">
+            <div class="ticker-line">巡航已启动，长按投珠可连续发射</div>
+            <div class="ticker-line muted">按住井道启动引力，拖动引导弹珠</div>
+          </div>
+        </section>
+      </aside>
+      <div id="toast-layer" class="toast-layer" role="status"></div>
+      <div id="offline-banner" class="offline-banner hidden"></div>
+    </div>
+    <dialog id="trial-pick" aria-labelledby="pick-title">
+      <form method="dialog"><button aria-label="关闭试炼"><i data-icon="close"></i></button></form>
+      <div class="kicker">CHALLENGE</div><h2 id="pick-title">限珠试炼 <small class="trial-stars-earned"></small></h2>
+      <p>首发开始计时，40 秒内最多投 30 颗。点击顶轨定点投珠，或打开巡航后长按连发。试炼独立计分，返回后继续原局。</p>
+      <div class="trial-options" id="trial-list"></div>
+    </dialog>
+    <dialog id="trial-info" aria-labelledby="info-title">
+      <form method="dialog"><button aria-label="继续游戏"><i data-icon="close"></i></button></form>
+      <div class="kicker">TRIAL</div><h2 id="info-title"></h2>
+      <p id="info-hint"></p>
+      <div id="info-targets"></div>
+      <p id="info-record"></p>
+      <div class="dialog-actions">
+        <button class="buy-btn" id="info-resume">继续挑战</button>
+        <button class="buy-btn" id="info-repeat">重新挑战</button>
+        <button class="buy-btn" id="info-pick">切换关卡</button>
+      </div>
+    </dialog>
+    <dialog id="trial-results" aria-labelledby="result-title">
+      <div class="kicker">TRIAL RESULT</div><h2 id="result-title">试炼结束</h2>
+      <div id="trial-stars"></div>
+      <p id="trial-summary"></p>
+      <div class="save-actions">
+        <button class="buy-btn" id="try-again">再来一次</button>
+        <button class="buy-btn" id="try-next">选择关卡</button>
+        <button class="buy-btn" id="leave-trial">返回深井</button>
+      </div>
+    </dialog>
+    <dialog id="guide" aria-labelledby="guide-title">
+      <form method="dialog"><button aria-label="关闭玩法"><i data-icon="close"></i></button></form>
+      <div class="kicker">NEON ABYSS</div><h2 id="guide-title">深井操作指南</h2>
+      <p>让弹珠穿过绿色箭头，逐层向下。碰撞和穿层都能赚取数据币，用来强化军备或黑入当前机关。每 10 层有一座防火墙。</p>
+      <dl>
+        <dt>投珠 <kbd>Z</kbd></dt><dd>长按连发，点起始层顶轨定点投珠。关掉巡航后移动指针或按左右键瞄准。</dd>
+        <dt>引力</dt><dd>按住井道吸引附近的弹珠，松开散热。绿箭头附近不能直接吸球进洞。</dd>
+        <dt>拍台 <kbd>Space</kbd></dt><dd>右键也能拍台，冲量左右交替。冷却 4 秒，2 秒内重复按空格或右键会锁定 5 秒。</dd>
+        <dt>技能 <kbd>E</kbd></dt><dd>撞钉积累能量。1.5 秒内连续命中，每 10 连击额外充能 5 点。初始技能让机关减速并轻推弹珠靠近出口。</dd>
+        <dt>狂热 <kbd>F</kbd></dt><dd>擦边、掉进假洞等会积攒怒气。满格后可加速自动发射、反转假洞、降低开闸要求。</dd>
+        <dt>三连轮盘</dt><dd>穿过三个紫色感应环。三个 7 可令机关停机，主局还会追加 10 颗弹珠，三道闪电使撞钉收益翻十倍，三个骷髅让机关强化并增加怒气。</dd>
+        <dt>镜头 <kbd>1–4</kbd></dt><dd>滚轮、上下键或楼层列表切换楼层。追深跟随最深弹珠，连穿八层后可用天选追踪该球。</dd>
+        <dt>暂停 <kbd>P</kbd></dt><dd>游戏自动保存在当前浏览器。档案中可调整动效、导出存档和查看纪录。</dd>
+      </dl>
+    </dialog>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

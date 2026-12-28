@@ -33,7 +33,10 @@
 .app aside.rail {
   background:linear-gradient(180deg,#f4fcff36,#e2effd22)!important;
 }
-.app aside.rail nav#mainNav { gap:clamp(3px,.88vh,9px)!important }
+.app aside.rail nav#mainNav { gap:clamp(2px,.62vh,7px)!important }
+@media (max-height:700px) {
+  .app aside.rail .nav-item { height:34px!important; min-height:34px!important }
+}
 .app aside.rail .nav-item { color:var(--coast-dim)!important }
 .app aside.rail .nav-item.active { color:var(--coast-night)!important }
 .app aside.rail .nav-item .nav-copy b { font-size:13px!important }

@@ -33,7 +33,7 @@
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       return;
     }
-    const scale = Math.min(size / 100, h / 153, coat==='yaya' ? w/219 : 1);
+    const scale = Math.min(size / 100, h / 153, coat==='lucille' ? w/135 : coat==='yaya' ? w/219 : 1);
     if (!scene || scene.width !== w || scene.height !== h || canvas.width !== Math.round(w * devicePixelRatio)) {
       canvas.width = Math.round(w * devicePixelRatio);
       canvas.height = Math.round(h * devicePixelRatio);
@@ -45,7 +45,7 @@
       const switched = scene.coat !== coat;
       scene.coat = coat;
       scene.resize(w, h, scale);
-      if (coat === 'yaya') {
+      if (coat === 'lucille' || coat === 'yaya') {
         if (switched) scene.input({x: w / 2, y: h * .85}, performance.now());
       } else if (coat === 'maodie') scene.hiss(performance.now());
       else scene.cat.meow(.6);
@@ -54,6 +54,12 @@
     scene.autoFish = options.fish;
     wake();
   }
+  window.previewLucille = action => {
+    sync();
+    if (!scene || scene.coat !== 'lucille') return;
+    scene.input({x:scene.x, y:scene.y, action}, performance.now());
+    wake();
+  };
   window.previewYayaFishing = () => {
     sync();
     if (!scene || scene.coat !== 'yaya') return;
@@ -88,17 +94,20 @@
   layout.observe(canvas);
   document.addEventListener('visibilitychange', sync);
   window.updateCatPreview = cur => {
-    options = { live: cur.cursorCat, coat: cur.catCoat, size: cur.catSize, loop: cur.yayaLoop, fish: cur.yayaFish };
+    const lucille = cur.catCoat === 'lucille';
+    options = { live: cur.cursorCat, coat: cur.catCoat, size: cur.catSize, loop: lucille ? cur.lucilleLoop : cur.yayaLoop, fish: lucille ? cur.lucilleNap : cur.yayaFish };
     const yaya = cur.catCoat === 'yaya';
-    document.getElementById('catMoves').textContent = yaya
+    document.getElementById('catMoves').textContent = lucille
+      ? '左键摇摆 · 右键欢笑 · 滚轮猫跳 · 拖动推球'
+      : yaya
       ? '左键摇摆 · 双击捧脸舞 · 右键喝奶茶 · 拖动推球 · 滚轮跳跃'
       : cur.catCoat === 'maodie'
       ? '右键哈气 · 双击双扑 · 拖动推球 · 滚轮翻身'
       : '左右键拍爪 · 中键双扑 · 拖动推球 · 滚轮翻身';
     canvas.parentElement.dataset.live = String(cur.cursorCat);
     document.getElementById('catHint').textContent = cur.cursorCat
-      ? (cur.inputPaused ? '已随桌宠暂停' : yaya ? (cur.yayaFish ? '停下鼠标 22 秒，娅娅会去钓鱼' : '娅娅正在跟随指针，右键请她喝奶茶') : '猫咪已跟随系统指针，试试来回晃动')
-      : yaya ? '移入互动' : '移入试逗';
+      ? (cur.inputPaused ? '已随桌宠暂停' : lucille ? (cur.lucilleNap ? '停下鼠标 22 秒，露希尔会去角落睡觉' : '露希尔正在跟随指针，右键看她笑') : yaya ? (cur.yayaFish ? '停下鼠标 22 秒，娅娅会去钓鱼' : '娅娅正在跟随指针，右键请她喝奶茶') : '猫咪已跟随系统指针，试试来回晃动')
+      : (lucille || yaya) ? '移入互动' : '移入试逗';
     sync();
   };
 })();

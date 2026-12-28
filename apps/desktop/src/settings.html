@@ -39,6 +39,7 @@
         <button class="nav-item" data-tab="community" data-r data-code="NAV-05" title="实时便笺与多社区签到中心"><span class="n">05</span><span class="nav-ico" data-icon="calendar"></span><span class="nav-copy"><b>便笺签到</b><small>DAILY NOTES</small></span></button>
         <button class="nav-item" data-tab="appearance" data-r data-code="NAV-06"><span class="n">06</span><span class="nav-ico" data-icon="appearance"></span><span class="nav-copy"><b>外观与互动</b><small>APPEARANCE</small></span></button>
         <button class="nav-item" data-tab="accounts" data-r data-code="NAV-07" title="多账号切换 · 7"><span class="n">07</span><span class="nav-ico"><svg class="symbol" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M10 12a4 4 0 1 0 0-8 4 4 0 1 0 0 8ZM2 21v-1q0-5 8-5 5 0 7 3v3M16 5a4 4 0 0 1 0 7m3 3q3 1 3 5"/></svg></span><span class="nav-copy"><b>账号切换</b><small>ACCOUNTS</small></span></button>
+        <button class="nav-item" data-tab="videos" data-r data-code="NAV-08" title="B站与抖音视频下载 · 8"><span class="n">08</span><span class="nav-ico"><svg class="symbol" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 19h16"/></svg></span><span class="nav-copy"><b>视频下载</b><small>VIDEOS</small></span></button>
       </nav>
       <div class="rail-foot" data-open>
         <div class="mainpet" id="railMainPet" role="button" tabindex="0" data-r data-code="MAIN-PET" title="回到陪伴主页">
@@ -50,7 +51,7 @@
         </div>
         <div class="rail-status">
           <span class="badge" id="portableBadge">LOCAL</span>
-          <span id="versionText">v3.9.5</span>
+          <span id="versionText">v3.9.6</span>
         </div>
       </div>
     </aside>
@@ -140,6 +141,110 @@
               <p id="ac-error" role="alert" hidden></p>
               <div class="ac-df" id="ac-actions"></div>
             </form>
+          </dialog>
+        </section>
+
+        <!-- 08 VIDEO DOWNLOADER (Bilibili & Douyin) -->
+        <section class="tab" id="tab-videos" aria-label="视频下载">
+          <div class="vd-head">
+            <div class="vd-head-left">
+              <h2>视频下载</h2>
+              <span class="vd-sub">仅支持 B站 · 抖音 公开与自有账号权限视频</span>
+            </div>
+            <div class="vd-head-tools">
+              <div id="vd-runtime"></div>
+              <button type="button" class="vd-btn" id="vd-auth-bili" data-op="auth-bili">B站登录</button>
+              <button type="button" class="vd-btn" id="vd-auth-douyin" data-op="auth-douyin">抖音登录/验证</button>
+              <button type="button" class="vd-btn" data-op="open-settings" title="下载设置与内核管理"><i data-vd-icon="tune"></i>设置</button>
+            </div>
+          </div>
+
+          <div class="vd-body">
+            <div class="vd-input-card">
+              <textarea id="vd-url" rows="2" placeholder="粘贴 B站 / 抖音 视频链接或整段分享口令（如 b23.tv、BV号、v.douyin.com），按 Enter 立即解析…" spellcheck="false" autocomplete="off"></textarea>
+              <div class="vd-input-ops">
+                <button type="button" class="vd-btn vd-plain" data-op="clear-input" title="清空输入"><i data-vd-icon="close"></i></button>
+                <button type="button" class="vd-btn vd-go" data-op="paste-parse"><i data-vd-icon="paste"></i>粘贴并解析</button>
+                <button type="button" class="vd-btn vd-dark" data-op="parse"><i data-vd-icon="link"></i>解析链接</button>
+              </div>
+            </div>
+
+            <div id="vd-notice" role="status" aria-live="polite" hidden></div>
+            <div id="vd-preview" hidden></div>
+
+            <div class="vd-queue-wrap">
+              <div class="vd-queue-head">
+                <h4>下载队列与历史</h4>
+                <span id="vd-queue-count">共 0 条记录</span>
+                <button type="button" class="vd-btn vd-sm" data-op="open-root-folder"><i data-vd-icon="folder"></i>打开下载目录</button>
+                <button type="button" class="vd-btn vd-sm vd-plain" id="vd-clear-history" data-op="clear-history" disabled>清空已完成</button>
+              </div>
+              <div id="vd-queue-list"></div>
+            </div>
+          </div>
+
+          <dialog id="vd-settings" aria-labelledby="vd-settings-title">
+            <div class="vd-dh">
+              <h3 id="vd-settings-title">视频下载设置</h3>
+              <button type="button" class="vd-btn vd-plain" data-op="close-settings" aria-label="关闭"><i data-vd-icon="close"></i></button>
+            </div>
+
+            <div class="vd-set-sec">
+              <h4>默认保存目录</h4>
+              <div class="vd-set-row">
+                <input id="vd-set-savedir" type="text" readonly />
+                <button type="button" class="vd-btn" data-op="pick-dir"><i data-vd-icon="folder"></i>选择文件夹</button>
+              </div>
+            </div>
+
+            <div class="vd-set-sec">
+              <h4>网络代理（选填）</h4>
+              <div class="vd-set-row">
+                <input id="vd-set-proxy" type="text" placeholder="留空默认直连或跟随系统代理，例：http://127.0.0.1:7890" spellcheck="false" autocomplete="off" />
+                <button type="button" class="vd-btn vd-dark" data-op="save-proxy">保存</button>
+              </div>
+            </div>
+
+            <div class="vd-set-sec">
+              <h4>独立下载内核（yt-dlp · Unlicense / ffmpeg · LGPL）</h4>
+              <div class="vd-set-box">
+                <div class="vd-set-line">
+                  <b>yt-dlp</b>
+                  <span id="vd-set-ytdlp-info">检测中…</span>
+                </div>
+                <div class="vd-set-line">
+                  <b>ffmpeg</b>
+                  <span id="vd-set-ffmpeg-info">检测中…</span>
+                </div>
+                <div class="vd-set-row" style="flex-wrap:wrap;margin-top:4px">
+                  <button type="button" class="vd-btn vd-sm vd-dark" data-op="install-runtime">一键准备缺失内核</button>
+                  <button type="button" class="vd-btn vd-sm vd-go" data-op="update-runtime">直连 GitHub 校验更新 yt-dlp</button>
+                  <button type="button" class="vd-btn vd-sm" data-op="pick-ytdlp">手动选 yt-dlp</button>
+                  <button type="button" class="vd-btn vd-sm" data-op="pick-ffmpeg">手动选 ffmpeg</button>
+                  <button type="button" class="vd-btn vd-sm vd-plain" data-op="reset-tools">恢复自动探测</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="vd-set-sec">
+              <h4>本机隔离登录状态（Cookie 仅存本机）</h4>
+              <div class="vd-set-box">
+                <div class="vd-set-line">
+                  <span>B站：<b id="vd-set-bili-st">未登录</b></span>
+                  <div class="vd-set-row">
+                    <button type="button" class="vd-btn vd-sm" data-op="auth-bili">打开登录窗</button>
+                    <button type="button" class="vd-btn vd-sm vd-plain" data-op="clear-auth-bili">清除 Cookie</button>
+                  </div>
+                </div>
+                <div class="vd-set-line">
+                  <span>抖音：<b id="vd-set-dy-st">未登录</b></span>
+                  <div class="vd-set-row">
+                    <button type="button" class="vd-btn vd-sm" data-op="auth-douyin">打开验证/登录窗</button>
+                    <button type="button" class="vd-btn vd-sm vd-plain" data-op="clear-auth-douyin">清除 Cookie</button>
+                  </div>
+                </div>
+              </div>
+            </div>
           </dialog>
         </section>
 
@@ -444,7 +549,7 @@
             <div class="shead sticky"><span class="num">02</span><b>桌面互动</b><span class="tag">DESKTOP BEHAVIOUR</span></div>
             <div id="pointerTools" hidden>
               <div class="tgs">
-                <label class="switch tg" data-r data-code="SW-11" data-setting="指针伙伴 指针猫咪 鼠标跟随 黑猫 橘猫 耄耋 花色 娅娅 Yaya 奶茶 跳舞 睡衣 钓鱼">
+                <label class="switch tg" data-r data-code="SW-11" data-setting="指针伙伴 指针猫咪 鼠标跟随 黑猫 橘猫 耄耋 花色 露希尔 Lucille 欢笑 摇摆 睡觉 哈气 猫跳 娅娅 Yaya 奶茶 跳舞 睡衣 钓鱼">
                   <input type="checkbox" id="cursorCat" />
                   <span class="track"><i class="sweep"></i><em class="on">ON</em><em class="off">OFF</em><i class="knob"></i></span>
                   <span class="lab"><b>指针伙伴</b><small>CURSOR PET</small></span>
@@ -465,12 +570,22 @@
                       <button type="button" data-coat="orange">橘猫</button>
                       <button type="button" data-coat="maodie">耄耋</button>
                       <button type="button" data-coat="yaya">娅娅</button>
+                      <button type="button" data-coat="lucille">露希尔</button>
                     </div>
                     <div role="group" aria-label="指针伙伴大小">
                       <button type="button" data-cat-size="56">小</button>
                       <button type="button" data-cat-size="78">中</button>
                       <button type="button" data-cat-size="100">大</button>
                     </div>
+                  </div>
+                  <div id="lucilleOptions" hidden>
+                    <button type="button" id="lucilleLoop" title="关掉循环后，点击鼠标播放动作">循环摇摆</button>
+                    <button type="button" id="lucilleNap" title="静止 22 秒后去角落睡觉，移动鼠标就会醒来">闲时睡觉</button>
+                    <button type="button" id="lucilleSleep" title="去最近的角落睡觉，再点一次唤醒">睡觉 / 唤醒</button>
+                    <button type="button" id="lucilleDance" title="睁眼摇摆，闭眼笑后再睁眼">摇摆</button>
+                    <button type="button" id="lucilleLaugh" title="闭眼笑，双手跟着节拍摆动">欢笑</button>
+                    <button type="button" id="lucilleJump" title="原地蓄力再跳起">猫跳</button>
+                    <button type="button" id="lucilleHiss" title="四脚着地，压耳哈气">哈气</button>
                   </div>
                   <div id="yayaOptions" hidden>
                     <button type="button" id="yayaLoop" title="关闭后，点按跳一段，闲置时休息">循环跳舞</button>
@@ -965,6 +1080,7 @@
   <script src="./tide-objects.js"></script>
   <script src="./companion.js"></script>
   <script src="./account-view.js"></script>
+  <script src="./video-view.js"></script>
   <script src="./cursor-cat/cat.js"></script>
   <script src="./cursor-cat/maodie.js"></script>
   <script src="./cursor-cat/yarn.js"></script>
@@ -974,6 +1090,9 @@
   <script src="./cursor-cat/yaya-model.js"></script>
   <script src="./cursor-cat/yaya-art.js"></script>
   <script src="./cursor-cat/yaya.js"></script>
+  <script src="./cursor-cat/lucille-clips.js"></script>
+  <script src="./cursor-cat/lucille.js"></script>
+  <script src="./cursor-cat/lucille-model.js"></script>
   <script src="./cursor-cat/scene.js"></script>
   <script src="./cursor-cat/preview.js"></script>
   <script src="./settings.js"></script>
@@ -982,6 +1101,7 @@
   <link rel="stylesheet" href="./seascape.css" />
   <link rel="stylesheet" href="./tide-bank.css" />
   <link rel="stylesheet" href="./account-view.css" />
+  <link rel="stylesheet" href="./video-view.css" />
   <link rel="stylesheet" href="./arcade-gallery.css" />
   <link rel="stylesheet" href="./tide-combat.css" />
   <link rel="stylesheet" href="./tide-sky.css">

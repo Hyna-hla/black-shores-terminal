@@ -29,11 +29,11 @@
   box-shadow: 0 0 0 1px #c57595;
 }
 #pointerTools .cat-options { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 7px; }
-#pointerTools .cat-options div:first-child { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); }
+#pointerTools .cat-options div:first-child { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); }
 #pointerTools .cat-options div:first-child button { padding-inline: 0; white-space: nowrap; text-align: center; display: flex; align-items: center; justify-content: center; }
 #pointerTools .cat-options div:first-child button::before { flex-shrink: 0; margin-right: 4px; }
 #pointerTools .paws { container-type: inline-size; }
-@container (max-width: 325px) {
+@container (max-width: 398px) {
   #pointerTools .cat-options { grid-template-columns: 1fr; }
   #pointerTools .cat-options div:last-child button { flex: 1; }
 }
@@ -63,3 +63,15 @@
 .input-line:first-child { padding: 5px 0 10px; border-bottom: 1px solid var(--line-hair); }
 .input-line:nth-child(2) b { color: var(--datum); }
 #pointerTools #clearInputCounts { font-size: 12px; color: var(--ink-muted); align-self: flex-end; margin-top: auto; border: 1px solid var(--line-hair); }
+
+#pointerTools [data-coat="lucille"]::before { background: radial-gradient(circle at 26% 65%, #fff1a7 0 18%, transparent 23%),linear-gradient(135deg,#ffd3b9 52%,#b44326 53%);box-shadow: 0 0 0 1px #c86c4c; }
+#pointerTools .cat-options div:first-child { grid-template-columns: repeat(4,minmax(0,1fr)) minmax(0,1.24fr); }
+#lucilleOptions:not([hidden]) {display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;align-items:center;font-size:12px;}
+#pointerTools #lucilleOptions button {display:flex;justify-content:center;align-items:center;text-align:center;grid-column:span 3;border:1px solid var(--line-hair);padding:5px 1px;border-radius:8px;white-space:nowrap;}
+#pointerTools #lucilleOptions button:nth-child(-n+3) {grid-column:span 4;}
+#lucilleOptions [aria-pressed]::before {content:"";display:inline-block;width:6px;height:6px;border-radius:50%;border:1px solid currentColor;margin-right:4px}
+#lucilleOptions [aria-pressed="true"]::before {background:#ffc6a4;border-color:#ffc6a4}
+#pointerTools #lucilleSleep {color:var(--datum);}
+@container (max-width: 277px) {
+ #pointerTools .cat-options div:first-child button::before {display:none;}
+}

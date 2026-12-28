@@ -33,7 +33,7 @@ window.HallArt=(()=>{
   async function poster(item,back){
     const c=paper(388,416),p=c.getContext('2d',{alpha:false}),n=item.index,role=item.kind==='role';
     const [a,b,d]=palettes[(n*7+Math.floor(n/12)*3)%palettes.length];
-    const src=role?await TideViews.portrait(item.entry).catch(()=>''):'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(item.art.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="720" height="450" '));
+    const src=role?await TideViews.portrait(item.entry).catch(()=>''):'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(item.art.replace(/^<svg\b[^>]*>/i, tag => tag.replace(/\s+(?:xmlns|width|height)="[^"]*"/gi, '')).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="720" height="450" '));
     const im=await load(src);
     fill(p,linear(p,0,0,220,395,a,b,d),0,0,388,416);
     p.globalAlpha=.55;cover(p,back[n%4],0,0,388,416,(n%5)*.25);p.globalAlpha=1;

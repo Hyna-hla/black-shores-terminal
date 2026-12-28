@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-eOIo/nLK9Tt54cibeMvfrQrn5ObB3KBc7mDCGeevf8M=' 'sha256-5Pb7VoQRSAyAEF1imjkWEFzFGyV6BCV/7pgOQHnfMtU=' 'sha256-Nyg+XWkMcH4aQGILeNtBrxY248l3Vfi0qizgR7oNZw0='; style-src 'self' 'unsafe-inline'; img-src data: 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-eOIo/nLK9Tt54cibeMvfrQrn5ObB3KBc7mDCGeevf8M=' 'sha256-5Pb7VoQRSAyAEF1imjkWEFzFGyV6BCV/7pgOQHnfMtU=' 'sha256-d24D9C0yaMxLPM486eAKTNk2dnv9u/BmIpVFG6aWH5g='; style-src 'self' 'unsafe-inline'; img-src data: 'self'; base-uri 'none'; form-action 'none'">
 <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>暖木家园 · 错层暖木宅</title>
@@ -3470,6 +3470,14 @@ const TideGame = (() => {
       group('books','窗边书席','看风景','rest','二楼','sun','windowSeat');
       group('study','画画桌','画画','joy','二楼','book','desk');
       group('pond','月光鱼池','看锦鲤','joy','露台','koi','pondL pondR');
+      // Permanent corners for clear paths around the sofa and the patio table.
+      via('breezeway',4.65,-.423,1.54,'garden sill aisle3');
+      via('patioGate',4.81,-.423,-.54,'breezeway north walk');
+      via('poolPath',7.31,-.423,-.71,'bankR shade');
+      via('rimPath',7.28,-.423,1.69,'deck poolPath');
+      via('stairway',-2.14,0,-.32,'corner pass');
+      via('atelier',-1.65,2.86,1.17,'gallery desk');
+      link('lobby','post');link('pass','galley');
       const all=Array.from(points.values());
       // All-pairs routes make retargeting in the middle of a chase inexpensive.
       for(const p of all){p.cost=new Map([[p,0]]);p.next=new Map();
@@ -3491,7 +3499,73 @@ const TideGame = (() => {
         if(val<(p.walk.get(q)??Infinity)){p.walk.set(q,val);p.via.set(q,p.via.get(k));}
       }
       const floor=all.filter(p=>p.wander);
-      return {get,all,groups,floor,find:id=>groups.find(g=>g.id===id)};
+      // Coordinates bound the centre of a resident, with space for the radius
+      // at the basin, guard rails, island, sofa and other fixed objects.
+      // Overlapping floor rectangles form one continuous walkable area per level.
+      const sections=[
+        ['loft',2.86,[
+          [-2.94,-.24,-1.98,.1],[-2.18,-.1,-2.64,-.47],
+          [-2.25,-1.22,-.48,1.17],[-1.85,-1.2,1.05,1.35],
+          [-2.96,-2.29,-.72,-.21],[-1.11,.09,-2.15,-.75]]],
+        ['foyer',.02,[
+          [-2.21,.64,1.24,1.76],[-2.22,-1.81,.14,2.89],[-.39,.48,1.55,3.57],
+          [-1.9,.52,3.12,3.59],[-3.91,-2.02,-.85,.08],
+          [-3.23,-1.88,-.61,.37],[-2.61,-1.77,-1.44,.05],
+          [-2.16,.16,-2.42,-1.14],[-.12,.58,-1.67,1.4],
+          [-.44,.22,-2.24,-1.3],[-1.93,-1.63,-1.52,-.72]]],
+        ['lounge',-.423,[
+          [1.85,2.33,-.54,1.56],[2.12,3.48,-.52,-.21],[1.9,3.27,1.28,1.55],
+          [1.69,4.67,3.01,3.57],[4.33,5.34,2.84,3.44],[4.37,5.44,-1.93,2.96],
+          [3.0,5.08,-2.07,-1.73],[4.91,6.99,1.39,1.96],[5.01,5.52,1.96,3.12],
+          [5.06,7.29,-1.53,-.49],[4.83,5.26,-2.63,-1.26],
+          [7.15,7.49,-2.79,-.64],[7.08,7.44,-.81,1.88]]]
+      ].map(([key,height,tiles])=>({key,height,tiles,anchors:[]}));
+      const inside=(zone,x,z)=>zone.tiles.some(t=>x>=t[0]&&x<=t[1]&&z>=t[2]&&z<=t[3]);
+      // A straight segment must remain on the union of the floor polygons.
+      function direct(zone,u,v){
+        const dx=v.x-u.x,dz=v.z-u.z;
+        const steps=Math.ceil(Math.hypot(dx,dz)/.085);
+        for(let i=1;i<steps;i++)if(!inside(zone,u.x+dx*i/steps,u.z+dz*i/steps))return false;
+        return true;
+      }
+      for(const zone of sections)for(const p of all){
+        if(p.station||Math.abs(p.pos.y-zone.height)>.055||!inside(zone,p.pos.x,p.pos.z))continue;
+        p.zone=zone;zone.anchors.push(p);
+      }
+      // A free location is temporary. Only the ten current destinations, plus
+      // the ends of unfinished steps, are retained. Never grow the house graph.
+      function ground(zone,x,z){
+        x=Math.round(x*100);z=Math.round(z*100);
+        if(!zone||!inside(zone,x/100,z/100))return;
+        const pos=new V(x/100,zone.height,z/100);
+        const doors=zone.anchors.filter(q=>direct(zone,pos,q.pos));
+        if(!doors.length)return;
+        const p={zone,id:'@'+zone.key+'/'+x+'/'+z,pos,free:true,wander:true,doors};
+        p.cost={get:q=>route(p,q).d};
+        return p;
+      }
+      function route(p,q){
+        if(p===q)return {d:0,to:q};
+        if(p.zone&&p.zone===q.zone&&direct(p.zone,p.pos,q.pos))return {d:p.pos.distanceTo(q.pos),to:q};
+        let d=Infinity,to;
+        for(const a of p.doors||[p])for(const b of q.doors||[q]){
+          const len=p.pos.distanceTo(a.pos)+a.walk.get(b)+b.pos.distanceTo(q.pos);
+          if(len>=d)continue;
+          d=len;to=a!==p?a:b===p?q:p.via.get(b);
+        }
+        return {d,to};
+      }
+      function restore(id){
+        if(points.has(id))return get(id);
+        if(typeof id!=='string'||!/^@[a-z]+\/-?\d{1,3}\/-?\d{1,3}$/.test(id))return;
+        const [key,x,z]=id.slice(1).split('/');
+        return ground(sections.find(s=>s.key===key),x/100,z/100);
+      }
+      function sample(zone){
+        const t=zone.tiles[Math.floor(Math.random()*zone.tiles.length)];
+        return ground(zone,t[0]+(t[1]-t[0])*Math.random(),t[2]+(t[3]-t[2])*Math.random());
+      }
+      return {get:restore,all,groups,floor,sections,ground,sample,route,inside,direct,find:id=>groups.find(g=>g.id===id)};
     }
 
     // A shallow fish pond replaces the basalt fountain only in play mode.
@@ -3816,6 +3890,9 @@ const TideGame = (() => {
         const gltf=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,len)));
         const read=index=>{
           const a=gltf.accessors[index], view=gltf.bufferViews[a.bufferView],offset=28+len+(view.byteOffset||0);
+          if(a.type==='VEC4')return new Float32Array(buf,offset,a.count*4);
+          if(a.type==='VEC2')return new Float32Array(buf,offset,a.count*2);
+          if(a.type==='SCALAR'&&a.componentType===5126)return new Float32Array(buf,offset,a.count);
           return a.type==='VEC3'? new Float32Array(buf,offset,a.count*3):new (a.componentType===5125?Uint32Array:Uint16Array)(buf,offset,a.count);
         };
         return gltf.meshes.map(({primitives:[p,...parts]})=>{
@@ -3823,12 +3900,28 @@ const TideGame = (() => {
           g.setAttribute('position',new T.BufferAttribute(read(p.attributes.POSITION),3));
           g.setIndex(new T.BufferAttribute(read(p.indices),1));
           g.userData.tone=gltf.asset.extras.groom?.color;
+          g.userData.portrait=gltf.asset.extras.groom?.portrait;
+          if(g.userData.portrait){
+            g.setAttribute('normal',new T.BufferAttribute(read(p.attributes.NORMAL),3));
+            g.setAttribute('portraitWeight',new T.BufferAttribute(new Float32Array(g.attributes.position.count),1));
+          }
+          if(p.attributes._PART!=null)g.setAttribute('rootMix',new T.BufferAttribute(read(p.attributes._PART),1));
+          if(p.attributes._FRONT!=null)g.setAttribute('portraitWeight',new T.BufferAttribute(read(p.attributes._FRONT),1));
           if(p.attributes.COLOR_0!=null)g.setAttribute('strandColor',new T.BufferAttribute(read(p.attributes.COLOR_0),3));
           for(const patch of parts){
             const pin=!!patch.extras?.piece;
             const cap=new T.BufferGeometry();
             cap.setAttribute('position',new T.BufferAttribute(read(patch.attributes.POSITION),3));
             cap.setAttribute('normal',new T.BufferAttribute(read(patch.attributes.NORMAL),3));
+            if(g.userData.portrait&&patch.attributes.TEXCOORD_0!=null)cap.setAttribute('uv',new T.BufferAttribute(read(patch.attributes.TEXCOORD_0),2));
+            if(patch.attributes._TEMPLE!=null)cap.setAttribute('templeDye',new T.BufferAttribute(read(patch.attributes._TEMPLE),4));
+            if(patch.extras?.sweptHair){
+              cap.setAttribute('strandColor',new T.BufferAttribute(read(patch.attributes.COLOR_0),3));
+              cap.setAttribute('portraitWeight',new T.BufferAttribute(new Float32Array(cap.attributes.position.count),1));
+              cap.setIndex(new T.BufferAttribute(read(patch.indices),1));
+              g.userData.sweep=cap;
+              continue;
+            }
             const flag=new Float32Array(cap.attributes.position.count*3);flag.fill(patch.extras?.forelock?-1.25:pin?-2:-1);
             if(patch.attributes.COLOR_0!=null){
               flag.set(read(patch.attributes.COLOR_0));
@@ -3863,9 +3956,9 @@ const TideGame = (() => {
           }
         };
         const front=tex(1024,(c,n)=>draw(c,['backExtra','back','face',...top],n));
-        const locks=tex(1024,(c,n)=>draw(c,pack.id==='cinderella'?['back']:['back','hair'],n));
+        const locks=tex(1024,(c,n)=>draw(c,pack.studio?['hair']:pack.id==='cinderella'?['back']:['back','hair'],n));
         const eyes=tex(1024,(c,n)=>{
-          draw(c,['eyes'],n);c.globalCompositeOperation='destination-out';draw(c,top,n);
+          draw(c,['eyes'],n);if(pack.studio)return;c.globalCompositeOperation='destination-out';draw(c,top,n);
           if(forelock){c.globalCompositeOperation='source-over';c.save();c.beginPath();c.rect(n*.362,n*.484,n*.107,n*.216);c.clip();draw(c,['eyes'],n);c.restore();}
         });
         const rear=tex(512,(c,n)=>draw(c,['backExtra','back'],n));
@@ -3887,23 +3980,28 @@ const TideGame = (() => {
             chin=clamp((j/n-head.y)/head.ry-.013,.82,1.46);break;
           }
         }
-        const u={templeClip:{value:pack.id==='aemeath'?1:pack.id==='rover-female'?2:forelock?3:0},locksMap:{value:locks},skin:{value:skin},oval:{value:new T.Vector4(head.x,1-head.y-.135*head.ry,head.rx,(chin-.10)*head.ry)},front:{value:front},eyes:{value:eyes},rear:{value:rear},
+        const u={templeClip:{value:pack.studio?4:pack.id==='aemeath'?1:pack.id==='rover-female'?2:forelock?3:0},locksMap:{value:locks},skin:{value:skin},oval:{value:new T.Vector4(head.x,1-head.y-.135*head.ry,head.rx,(chin-.10)*head.ry)},front:{value:front},eyes:{value:eyes},rear:{value:rear},
           bounds:{value:new T.Vector4((x0+x1)/2/n,1-(y0+y1)/2/n,(x1-x0)/n,(y1-y0)/n)},
           focus:{value:new T.Vector3(left,right,1-ey)},blink:{value:1},look:{value:new T.Vector2()},
           baseTone:{value:new T.Vector3(1,1,1)},seat:{value:-100},cover:{value:1},pendulum:{value:new T.Vector2()},sway:{value:new T.Vector2()},happy:{value:0},night:{value:0}};
         const painted=new T.ShaderMaterial({uniforms:u,side:T.DoubleSide,
           vertexShader:[
-            'attribute vec3 strandColor; varying vec3 tint;varying vec3 p; varying vec3 norm; varying vec3 sight;uniform vec2 sway,pendulum;',
-            'varying vec3 softNormal; uniform float seat; uniform vec4 oval;uniform vec4 bounds;',
-            'void main(){p=position;tint=strandColor; norm=normalize(normalMatrix*normal);',
+            'attribute vec4 templeDye; attribute float rootMix; varying vec4 templePaint;',
+            'attribute float portraitWeight;varying float frontWeight,turned;attribute vec3 strandColor; varying vec3 tint;varying vec3 p; varying vec3 norm; varying vec3 sight;uniform vec2 sway,pendulum;',
+            'varying vec3 softNormal; uniform float templeClip;uniform float seat; uniform vec4 oval;uniform vec4 bounds;',
+            'void main(){templePaint=templeDye;templePaint.a-=rootMix;frontWeight=portraitWeight;p=position;tint=strandColor; norm=normalize(normalMatrix*normal);',
             'vec2 q=(bounds.xy+p.xy*bounds.zw*.972-oval.xy)/oval.zw;',
             'softNormal=normalMatrix*vec3(q.x,q.y*.89,sqrt(max(.06,1.-dot(q,q)*.83)));',
             'vec3 pos=position;',
             'float locks=smoothstep(.18,.34,abs(p.x))*(1.-smoothstep(-.41,.1,p.y));',
             'float tuft=smoothstep(.255,.492,p.y);',
+            'if(templeClip==4.){',
+            '  if(frontWeight< -1.5){locks=0.;tuft=0.;}',
+            '  if(tint.r< -1.12&&tint.r> -1.5)p.xy=(vec2(uv.x,1.-uv.y)-bounds.xy)/(bounds.zw*.972);',
+            '}',
             'pos.x+=sway.x*(locks-.45*tuft);pos.y+=sway.y*(locks+.38*tuft);',
             'pos.z+=locks*sway.y*.8;',
-            'if(tint.r< -1.12&&tint.r> -1.5){',
+            'if(tint.r< -1.12&&tint.r> -1.5&&templeClip!=4.){',
             '  float ends=1.-smoothstep(-.155,.018,p.y);',
             '  pos.x+=.163*ends*sway.x;pos.z+=ends*(.26*sway.y+.066*sway.x);',
             '}',
@@ -3917,10 +4015,11 @@ const TideGame = (() => {
             'vec2 outwards=w.xz-modelMatrix[3].xz;',
             'w.xz+=outwards*(curl*.39*locks/max(.13,length(outwards)));',
             'w.y+=curl*curl/(curl+.086);',
-            'vec4 eye=viewMatrix*w; sight=-eye.xyz;gl_Position=projectionMatrix*eye;}'
+            'vec4 eye=viewMatrix*w; sight=-eye.xyz;turned=abs(dot(normalize(sight),normalize(normalMatrix[0])));gl_Position=projectionMatrix*eye;}'
           ].join('\n'),
           fragmentShader:[
-            'uniform vec3 baseTone;varying vec3 tint;uniform sampler2D front,eyes,rear,skin,locksMap;uniform vec4 bounds,oval;uniform vec3 focus;uniform vec2 look;varying vec3 softNormal;',
+            'varying vec4 templePaint;',
+            'varying float frontWeight,turned;uniform vec3 baseTone;varying vec3 tint;uniform sampler2D front,eyes,rear,skin,locksMap;uniform vec4 bounds,oval;uniform vec3 focus;uniform vec2 look;varying vec3 softNormal;',
             'uniform float blink,night,happy,cover,templeClip;varying vec3 p;varying vec3 norm;varying vec3 sight;',
             'void main(){',
             'vec3 N=normalize(norm);if(!gl_FrontFacing)N=-N;',
@@ -3972,12 +4071,23 @@ const TideGame = (() => {
             'float span=clamp((focus.y-focus.x)*.166,.025,.047);float s=dx/span;',
             'float arc=uv.y-focus.z-(happy-.5)*.011+(happy-.5)*.024*s*s;',
             'float aa=max(.001,fwidth(uv.y)*.52);float width=mix(.006,.003,smoothstep(.69,1.,s));',
+            'if(templeClip==4.&&frontWeight< -1.5){smoothFace=1.;paint=clean;eye.a*=smoothstep(.05,.141,p.z);}',
             'float lid=(1.-smoothstep(width-aa,width+aa,abs(arc)))*(1.-smoothstep(.78,1.03,s))*smoothFace;',
             'paint=mix(paint,eye.rgb,eye.a*smoothstep(.02,.23,blink));',
-            'paint=mix(paint,vec3(.22,.15,.22),lid*(1.-smoothstep(.08,.34,blink)));',
+            'paint=mix(paint,vec3(.22,.15,.22),lid*(1.-smoothstep(.08,.34,blink))*(templeClip==4.?smoothstep(.05,.141,p.z):1.));',
             'float face=max(smoothFace,smoothstep(-.017,.102,p.z));',
             'vec3 alb=mix(hair,paint,face*(1.-edgeMask));',
             'if(side>.001){vec4 unlit=texture2D(locksMap,uv);alb=mix(alb,mix(unlit.rgb,baseTone,.76*edgeMask),unlit.a*side);}',
+            'if(tint.r>0.&&frontWeight>-.1){',
+            ' vec3 wrap=1.055*pow(max(vec3(.0001),tint),vec3(1./2.4))-.055;',
+            ' alb=mix(wrap,alb,frontWeight);smoothFace*=frontWeight;',
+            '}',
+            'if(frontWeight< -1.5&&tint.r>0.){',
+            ' float jaw=smoothstep(.64,.94,-q.y)*(1.-smoothstep(.61,.83,abs(q.x)));',
+            ' float wrapSkin=(1.-smoothstep(-.019,.061,p.z))*jaw;',
+            ' alb=mix(alb,clean*vec3(.965,.934,.953),wrapSkin);',
+            ' smoothFace=max(smoothFace,wrapSkin);',
+            '}',
             'float key=dot(N,normalize(vec3(-.45,.75,.52)));',
             'float rim=pow(clamp(1.-abs(dot(normalize(sight),N)),0.,1.),3.);',
             'vec3 rgb=alb*(.87+.146*smoothstep(-.77,.55,key)+.019*max(0.,N.y));',
@@ -3987,7 +4097,18 @@ const TideGame = (() => {
             'if(tint.r< -2.5){alb=pow(max(vec3(.001),vec3(-tint.r-3.,tint.gb)),vec3(.45455));smoothFace=0.;glint=max(glint,smoothstep(.83,.984,gloss)*1.82);}else if(tint.r< -1.5){alb=mix(baseTone,a.rgb,a.a);smoothFace=0.;glint*=1.46;}else if(tint.r<0.){',
             '  vec4 strand=tint.r< -1.12?a:texture2D(locksMap,uv);',
             '  alb=mix(baseTone,strand.rgb,smoothstep(.13,.83,strand.a));smoothFace=0.;',
+            // The width of projected UVs collapses across a curl at grazing angles.
+            '  if(tint.r> -1.12){',
+            '    vec3 fallback=baseTone*(.84+.14*smoothstep(-.72,.93,k));',
+            '    alb=mix(alb,fallback,smoothstep(.691,.985,turned)*.79);',
+            '  }',
             '  if(tint.r< -1.12){contour=0.;glint=0.;spark=0.;fres=vec3(0.);}',
+            '}',
+            'if(templeClip==4.){',
+            '  if(tint.r< -1.12&&tint.r> -1.51){vec4 bang=texture2D(locksMap,uv);alb=mix(baseTone,bang.rgb,smoothstep(.21,.78,bang.a));alb=mix(alb,templePaint.rgb,templePaint.a);smoothFace=0.;}',
+            '  if(templePaint.a<0.){vec4 part=texture2D(locksMap,uv);alb=mix(alb,part.rgb,-templePaint.a*part.a);}',
+            '  if(frontWeight< -1.5){alb=paint;smoothFace=1.;}else if(frontWeight>=0.)smoothFace=0.;',
+            '  toon=mix(toon,1.,.46);glint*=.23;spark*=.21;fres*=.32;contour*=.69;',
             '}',
             'if(templeClip==3.&&p.z>.197&&tint.r> -1.5){',
             ' float f=smoothstep(-.291,-.234,p.x)*(1.-smoothstep(.105,.157,p.x))*(1.-smoothstep(.112,.181,p.y))*smoothstep(-.215,-.144,p.y);',
@@ -3998,6 +4119,11 @@ const TideGame = (() => {
             ' float glossLine=.065*smoothstep(.81,.972,dot(shell,normalize(L+V)))*smoothstep(-.05,.074,p.y);',
             ' if(tint.r< -1.12)f=1.;',
             ' toon=mix(toon,band,f);fres*=1.-f;glint=mix(glint,glossLine,f);spark*=1.-f;contour*=1.-f;',
+            '}',
+            'if(frontWeight>=0.){',
+            ' float satinZone=(1.-frontWeight)*smoothstep(.06,.21,abs(p.x)-min(0.,p.z));',
+            ' fres*=1.-.61*satinZone;glint*=1.-.83*satinZone;spark*=1.-.8*satinZone;',
+            ' toon=mix(toon,.981,.35*satinZone);contour*=1.-.39*satinZone;',
             '}',
             'vec3 cel=alb*mix(vec3(toon),vec3(.96,.95,1.),.29)+fres*.76;',
             // Keep the dark locks glossy along the painted strokes. Broad
@@ -4012,7 +4138,10 @@ const TideGame = (() => {
             'rgb=mix(rgb,rgb*vec3(.855,.83,.913)+vec3(.014,.024,.047),night);',
             'gl_FragColor=vec4(rgb,cover);}'
           ].join('\n')});
+        painted.defaultAttributeValues.rootMix=[0];
+        painted.defaultAttributeValues.templeDye=[0,0,0,0];
         painted.defaultAttributeValues.strandColor=[0,0,0];
+        painted.defaultAttributeValues.portraitWeight=[-1];
         painted.userData.chin=chin;return painted;
       }
       function smoothScan(geo){
@@ -4036,7 +4165,7 @@ const TideGame = (() => {
         actors.delete(a.id);
         if(a.skin){
           a.root.remove(a.skin);
-          for(const g of a.lods){g.userData.front?.dispose();g.userData.pin?.dispose();g.dispose();}
+          for(const g of a.lods){g.userData.sweep?.dispose();g.userData.front?.dispose();g.userData.pin?.dispose();g.dispose();}
           a.cheeks.geometry.dispose();
           for(const k of ['eyes','front','rear','skin','locksMap'])a.skin.material.uniforms[k].value.dispose();
           a.skin.material.dispose();
@@ -4059,14 +4188,19 @@ const TideGame = (() => {
         try{
           if(!mesh || !pack)throw Error('missing GLB or avatar layers');
           const lods=geometry(mesh);
-          const mat=await paint({...pack,id,forelock:!!lods[0].userData.front});
-          if(actors.get(id)!==a){for(const g of lods){g.userData.front?.dispose();g.userData.pin?.dispose();g.dispose();}for(const k of ['eyes','front','rear','skin','locksMap'])mat.uniforms[k].value.dispose();mat.dispose();return;}
+          const studio=lods[0].userData.portrait;
+          const mat=await paint({...pack,id,studio,forelock:!!lods[0].userData.front});
+          if(actors.get(id)!==a){for(const g of lods){g.userData.sweep?.dispose();g.userData.front?.dispose();g.userData.pin?.dispose();g.dispose();}for(const k of ['eyes','front','rear','skin','locksMap'])mat.uniforms[k].value.dispose();mat.dispose();return;}
           a.lods=lods;
           if(lods[0].userData.tone)mat.uniforms.baseTone.value.fromArray(lods[0].userData.tone);
           a.height=lods[0].boundingBox.max.y-lods[0].boundingBox.min.y;
           a.width=lods[0].boundingBox.max.x-lods[0].boundingBox.min.x;
           mat.uniforms.bounds.value.z/=a.width;mat.uniforms.bounds.value.w/=a.height;
+          if(studio)mat.uniforms.bounds.value.fromArray(studio.uv);
           a.skin=new T.Mesh(lods[1],mat);
+          if(lods[0].userData.sweep){
+            a.sweep=new T.Mesh(lods[0].userData.sweep,mat);a.sweep.userData.resident=id;a.skin.add(a.sweep);
+          }
           if(lods[0].userData.pin){
             a.pin=new T.Mesh(lods[0].userData.pin,mat);a.pin.userData.resident=id;a.skin.add(a.pin);
           }
@@ -4076,21 +4210,19 @@ const TideGame = (() => {
           // Reconstruct the missing volume under translucent bangs on hollow reconstructions.
           // Work in the same coordinates as the scan, including for the eye and eyelid shaders.
           const b=mat.uniforms.bounds.value, h=pack.rig.head, sx=b.z*.972, sy=b.w*.972;
-          const cheeks=new T.SphereGeometry(1,48,32);
+          const cheeks=studio?new T.SphereGeometry(1,96,58):new T.SphereGeometry(1,48,32);
           const chin=mat.userData.chin;
           const offsets={aemeath:.024,denia:.074,'rover-female':.052,'rover-male':.022,sigrika:.098,
             shorekeeper:.021,si:.015,furina:.012,phrolova:.021,hiyuki:.026,suisui:.035,anna:.024,changli:.034,
             camellya:.018,galbrena:.033,mornye:.014};
           const faceDepth=offsets[id]||0;
-          cheeks.scale(.906*h.rx/sx,(chin-.155)*h.ry/sy,.875*h.depth/sx+faceDepth*.55);
-          cheeks.translate((h.x-b.x)/sx,(1-h.y-.155*h.ry-b.y)/sy,.044+faceDepth*.45);
+          
           // The scan can contain the painted eyes as raised ridges. Seat those
           // vertices under the curved eye surface so blinks stay clean in profile.
-          const centerX=(h.x-b.x)/sx,centerY=(1-h.y-.155*h.ry-b.y)/sy;
+          const [centerX,centerY,centerZ,radiusX,radiusY,radiusZ]=studio?.head||[(h.x-b.x)/sx,(1-h.y-.155*h.ry-b.y)/sy,.044+faceDepth*.45,.906*h.rx/sx,(chin-.155)*h.ry/sy,.875*h.depth/sx+faceDepth*.55];
+          cheeks.scale(radiusX,radiusY,radiusZ);cheeks.translate(centerX,centerY,centerZ);
           const [left,right,ey]=pack.rig.eyes.at;
-          const radiusX=.906*h.rx/sx,radiusY=(chin-.155)*h.ry/sy;
-          const radiusZ=.875*h.depth/sx+faceDepth*.55;
-          for(const geo of lods){
+          if(!studio)for(const geo of lods){
             const attr=geo.attributes.position,d=attr.array;
             for(let k=0;k<d.length;k+=3){
               if(d[k+2]<.06)continue;
@@ -4117,6 +4249,7 @@ const TideGame = (() => {
             cheekColors[i]=Math.pow((.83*color+.055)/1.055,2.4);
           }
           cheeks.setAttribute('strandColor',new T.BufferAttribute(cheekColors,3));
+          cheeks.setAttribute('portraitWeight',new T.BufferAttribute(new Float32Array(cheeks.attributes.position.count).fill(-2),1));
           a.cheeks=new T.Mesh(cheeks,mat);
           a.cheeks.userData.resident=a.id;a.skin.add(a.cheeks);
           // Use the central hull for support. Loose ornaments and curls may touch
@@ -4127,7 +4260,7 @@ const TideGame = (() => {
             if(y<.12)hull.push(x,y+Math.min(.116,Math.max(0,Math.abs(x)-.16)*.61),z);
           }
           a.hull=new Float32Array(hull);
-          a.head={x:centerX,y:centerY,z:.044+faceDepth*.45,rx:radiusX,ry:radiusY,rz:radiusZ};
+          a.head={x:centerX,y:centerY,z:centerZ,rx:radiusX,ry:radiusY,rz:radiusZ};
           a.skin.position.y=support(a);
           a.skin.frustumCulled=false;a.skin.userData.resident=a.id;
           a.root.add(a.skin);a.shadow.visible=true;
@@ -4148,7 +4281,8 @@ const TideGame = (() => {
         if(!a.skin)return;
         const near=selected||camera.position.distanceTo(a.pos)<6.25;
         a.skin.geometry=a.lods[selected?0:near&&a.lods.length>2?1:a.lods.length-1];
-
+        
+        if(a.sweep)a.sweep.geometry=a.skin.geometry.userData.sweep;
         if(a.pin)a.pin.geometry=a.skin.geometry.userData.pin;
         if(a.front)a.front.geometry=a.skin.geometry.userData.front;
         const time=t+a.phase;
@@ -4164,6 +4298,12 @@ const TideGame = (() => {
         const towards=Math.atan2(camera.position.x-a.pos.x,camera.position.z-a.pos.z);
         let want=towards*.74+shift;
         if(Math.abs(towards)>1.4)want=shift;
+        if(e&&!a.lure){
+          // Follow the tangent of the walk. A moving pet can turn its face
+          // slightly towards the viewer while keeping a real heading.
+          const glance=Math.atan2(Math.sin(towards-e.yaw),Math.cos(towards-e.yaw));
+          want=e.yaw+clamp(glance,-.34,.34)*(selected?.72:.37)+.035*Math.sin(step*.5);
+        }
         if(held||joy||hover||selected&&!moving)want=towards;
         const pal=n==='hello'?a.greeting:a.playing&&a.pal;
         if(pal&&!held&&!hover&&!['pet','snack'].includes(n)){
@@ -4173,8 +4313,8 @@ const TideGame = (() => {
         const tilt=clamp(Math.atan2(camera.position.y-a.pos.y-.32,Math.hypot(camera.position.x-a.pos.x,camera.position.z-a.pos.z))*.818,.075,selected?.835:.665);
         const reading=act==='tea'||act==='study';
         const lookUp=(a.edge?clamp((e.to.pos.y-e.from.pos.y)*.31,-.21,.24):0);
-        let pitch=tilt+(held?.07:0)+lookUp + (a.playing?.16+.118*Math.sin(t*6.48):reading&&!joy?-.34:snacking?-.22+.165*Math.sin(9*time):sleeping?-.21:joy?.126*pop:wave*.035);
-        let roll=(sleeping?.46:act==='sofa'&&!a.lure?.23:0)+amb*(held?clamp(a.dragTilt||0,-.45,.45):moving?.096*Math.sin(step):joy?.15*Math.cos(a.timer*6):.041*wave);
+        let pitch=(e&&!hover&&!joy&&!held?tilt*.32:tilt)+(held?.07:0)+lookUp + (a.playing?.16+.118*Math.sin(t*6.48):reading&&!joy?-.34:snacking?-.22+.165*Math.sin(9*time):sleeping?-.21:joy?.126*pop:wave*.035);
+        let roll=(sleeping?.46:act==='sofa'&&!a.lure?.23:0)+amb*(held?clamp(a.dragTilt||0,-.45,.45):moving?.082*Math.sin(step):joy?.15*Math.cos(a.timer*6):.041*wave);
         const lure=a.lure?.ready?a.lure:null;
         const pond=act==='pond'&&!n&&!held&&!hover&&!lure;
         if(pond){
@@ -4249,7 +4389,8 @@ const TideGame = (() => {
           friends:Object.fromEntries([...map.keys()].filter(k=>k!==id&&safe(r?.friends?.[k],0)>0).map(k=>[k,safe(r.friends[k],0,1e7)])),joy:safe(r?.joy,random(55,86)),rest:safe(r?.rest,random(55,88)),food:safe(r?.food,random(58,85)),
           visits:Object.fromEntries(plan.groups.map(g=>[g.id,safe(r?.visits?.[g.id],0,1e7)]))};
       }
-      const taken=(p,a)=>pets.some(b=>b!==a&&(b.goal===p || (p.station&&b.at===p&&b!==held)));
+      const samePlace=(p,q)=>p===q||p.id===q.id||((p.free||q.free)&&p.pos.distanceToSquared(q.pos)<.68*.68);
+      const taken=(p,a)=>pets.some(b=>b!==a&&(samePlace(p,b.goal) || (p.station&&b.at===p&&b!==held)));
       const available=(a,slots)=>slots.filter(p=>!taken(p,a));
       const near=(a,slots)=>available(a,slots).sort((p,q)=>p.pos.distanceToSquared(a.pos)-q.pos.distanceToSquared(a.pos))[0];
       function make(id,i,point){
@@ -4257,8 +4398,8 @@ const TideGame = (() => {
         const hash=[...id].reduce((s,c)=>s*31+c.charCodeAt(0)>>>0,0);
         const a={...map.get(id),i,at:p,goal:p,pos:p.pos.clone(),s:stats[id],air:0,dx:0,land:0,blink:random(.2,4),phase:random(0,6.28),stride:0,flash:0,offset:new V(),
           spring:0,drive:0,lure:null,size:.96+(hash%8)*.014,speed:1.16+(hash%29)*.015,like:likes[hash%likes.length],hold:'',timer:0,
-          wait:2.15+(i%4)*1.13+random(0,.7),activity:p.station?.id||'',busy:0,edge:null,command:'',visits:0};
-        if(a.activity){a.wait+=random(2,6);a.s.visits[a.activity]=Math.max(1,a.s.visits[a.activity]);}
+          stroll:0,wait:.35+(i%5)*.56+random(.08,.51),activity:p.station?.id||'',busy:0,edge:null,command:'',visits:0};
+        if(a.activity){a.wait+=(i===1?2.5:i===0?3.24:(i%3)*.86);a.s.visits[a.activity]=Math.max(1,a.s.visits[a.activity]);}
         actors.request(a);
         return a;
       }
@@ -4273,7 +4414,8 @@ const TideGame = (() => {
         if(a.command==='fetch')return '追绣球';
         if(a.edge||a.goal!==a.at){
           if(/^(up|return|landing)/.test(a.edge?.to.id||''))return '走楼梯';
-          return a.goal.station?'去'+a.goal.station.name:'散步';
+          if(a.goal.station)return '去'+a.goal.station.name;
+          return a.command==='meet'?'跑过来啦':a.goal.pos.x>4.85?'去露台散步':a.goal.pos.y>2.8?'去二楼逛逛':'自由散步';
         }
         if(a.at.id==='den')return '在猫窝里打盹';
         return a.at.station?.verb || (a.at.pos.x>4.8?'吹风':'四处看看');
@@ -4326,6 +4468,12 @@ const TideGame = (() => {
       function go(a,p,command=''){
         if(!p||!a?.skin||a===held||taken(p,a))return false;
         clearProps(a);a.hold='';a.timer=0;
+        // A new destination can interrupt a walk anywhere on an open floor,
+        // but never cut a jump, staircase, or moving furniture short.
+        if(a.edge&&!a.edge.arc&&a.edge.from.zone&&a.edge.from.zone===a.edge.to.zone){
+          const q=plan.ground(a.edge.from.zone,a.pos.x,a.pos.z);
+          if(q){a.at=q;a.edge=null;a.air=0;a.offset.setScalar(0);a.pos.copy(q.pos);}
+        }
         a.goal=p;a.command=command;a.wait=0;
         if(!a.spring)a.activity='';
         if(p===a.at&&!a.edge)arrive(a);
@@ -4347,33 +4495,63 @@ const TideGame = (() => {
         if(g){
           const first=a.s.visits[g.id]===0;
           a.s.visits[g.id]++;
-          a.wait=(g.need==='rest'?random(9,17):random(6,11))+(a.like===g.id?2:0);
+          a.stroll=0;a.lastPlay=g.id;
+          const invited=cmd==='visit'||cmd==='carry';
+          a.wait=invited?random(7.2,10):g.need==='rest'?random(4.5,7.3):random(3.4,5.9);
+          if(a.s[g.need]<29)a.wait+=2.6;
           if(cmd==='visit'||cmd==='carry'){bond(a,first?2:1);emit(first?'discover':'arrive',a,g);}
-        }else a.wait=random(1.8,4.8);
+        }else a.wait=cmd==='meet'||cmd==='carry'?2.7:random(.49,1.47);
         if(cmd==='fetch'&&ball?.pet===a){
           a.s.catches++;clearProps(a);a.s.joy=clamp(a.s.joy+29,0,100);bond(a,2);hold(a,'catch',1.6);emit('catch',a);
         }
         if(cmd==='meet'){hold(a,'cheer',1.3);emit('meet',a);}
       }
+      function explore(a,far,force=false){
+        const here=a.edge?.to||a.at;
+        let best,score=-Infinity;
+        // Pick an actual floor coordinate. Bias towards new areas and uncrowded
+        // destinations. A play session ends with a short walk off the furniture.
+        const same=here.zone||plan.sections.find(s=>Math.abs(s.height-here.pos.y)<.28);
+        for(let k=0;k<13;k++){
+          const zone=!far&&k<9&&same?same:plan.sections[Math.floor(Math.random()*plan.sections.length)];
+          const p=plan.sample(zone);
+          if(!p||taken(p,a)||p.pos.distanceToSquared(a.pos)<1.36)continue;
+          const distance=plan.route(here,p).d;
+          if(!Number.isFinite(distance)||distance<1.31||distance>(far?26:9.3))continue;
+          let crowd=0;
+          for(const b of pets)if(b!==a){
+            if(b.pos.distanceToSquared(p.pos)<1.25)crowd+=1.22;
+            if(b.goal.pos.distanceToSquared(p.pos)<3.25)crowd+=.92;
+          }
+          const rank=Math.random()*3-crowd-Math.abs(distance-(far?10:3.7))*.29+(far&&zone!==same?1.3:0);
+          if(rank>score){score=rank;best=p;}
+        }
+        if(!best&&force)best=near(a,plan.floor.filter(q=>q.pos.distanceToSquared(a.pos)>2.25));
+        if(!best)return false;
+        a.stroll=(a.stroll||0)+1;
+        return go(a,best);
+      }
       function decide(a){
         const opts=[],canPick=a.at.station?.id;
+        const urgent=Math.min(a.s.food,a.s.rest)<25;
+        // Run a few connected legs before settling down. Staggered departures
+        // leave residents playing with their toys throughout the day.
+        const roam=canPick||a.stroll<1||a.stroll<3&&Math.random()<.57;
+        if(roam&&!urgent&&explore(a,Math.random()<.32))return;
         for(const g of plan.groups){
-          if(g.id===canPick)continue;
+          if(g.id===canPick||g.id===a.lastPlay&&!urgent)continue;
           const free=available(a,g.slots);
           if(!free.length)continue;
           const need=100-a.s[g.need],bias=g.id===a.like?1.85:1;
-          let weight=bias*(.15+need/55)*(need>67?6:1)*(g.id==='tree'?2.3:1);
+          let weight=bias*(.15+need/55)*(need>67?6:1)*(g.id==='tree'?2:1);
           const p=free[Math.floor(Math.random()*free.length)];
-          const distance=a.at.cost.get(p);
-          if(distance>9)weight*=.39;
+          if(plan.route(a.at,p).d>9)weight*=.48;
           if(g.need==='food'&&a.s.food>76)weight*=.24;
           opts.push({p,weight});
         }
-        let floors=available(a,plan.floor).filter(p=>p!==a.at&&a.at.cost.get(p)<(Math.random()<.13?13:5.2));
-        if(floors.length)opts.push({p:floors[Math.floor(Math.random()*floors.length)],weight:canPick?8:4});
         let x=Math.random()*opts.reduce((s,v)=>s+v.weight,0);
         for(const {p,weight} of opts)if((x-=weight)<=0){go(a,p);return;}
-        a.wait=.6;
+        if(!explore(a,true,true))a.wait=.52;
       }
       function giveWay(a,b){
         if(b===held||!b.edge||a===b)return false;
@@ -4381,18 +4559,18 @@ const TideGame = (() => {
       }
       function advance(a,dt){
         if(!a.edge&&a.at!==a.goal){
-          let to=a.at.via.get(a.goal);
+          let to=plan.route(a.at,a.goal).to;
           // The tower's top perch can be reached directly past a busy middle platform.
           if(to.id==='tree2'&&taken(to,a)){
             if(a.at.id==='landingMid'&&a.goal.id==='tree3')to=plan.get('tree3');
             else if(a.at.id==='tree3')to=plan.get('landingMid');
           }
           const diff=to.pos.clone().sub(a.at.pos),len=diff.length();
-          const stairs=len<.44;
+          const stairs=len<.44&&Math.abs(diff.y)>.085;
           const jump=!stairs&&a.at.id!=='den'&&to.id!=='den'&&(a.at.station||to.station||Math.abs(diff.y)>.27);
-          a.edge={from:a.at,to,u:0,origin:a.pos.clone(),dist:len,duration:jump?clamp(.35+len*.18,.41,.79):len/(a.speed*(a.command==='fetch'?1.69:a.command?1.34:1)),
+          a.edge={from:a.at,to,u:0,origin:a.pos.clone(),dist:len,duration:jump?clamp(.35+len*.18,.41,.79):Math.max(len,.035)/(a.speed*(a.command==='fetch'?1.69:a.command?1.34:1)),
             arc:jump?clamp(.19+len*.09,.21,.46):stairs?.056:0,
-            lane:new V(-diff.z,0,diff.x).normalize()};
+            lane:new V(-diff.z,0,diff.x).normalize(),yaw:Math.atan2(diff.x,diff.z)};
           a.dx=diff.x/Math.max(.1,len);
           a.air=0;
         }
@@ -4470,7 +4648,7 @@ const TideGame = (() => {
           else a.pos.copy(a.at.pos);
           return;
         }
-        a.pos.copy(p.pos); a.at=a.goal=p;a.edge=null;
+        a.pos.copy(p.pos); a.at=a.goal=p;a.edge=null;a.stroll=0;
         a.spring=0;a.air=0;a.land=.23;a.command='carry';a.activity='';arrive(a);
         if(!p.station)emit('place',a);
       }
@@ -4479,7 +4657,7 @@ const TideGame = (() => {
         if(pair)stopPass();
         const base=a.pos;
         const options=available(a,plan.floor).filter(q=>q!==a.at&&Math.abs(q.pos.y-base.y)<.72&&q.pos.distanceTo(base)>.9&&a.at.cost.get(q)<6);
-        if(!p||taken(p,a)||p===a.at)p=options[(Math.random()*options.length)|0]||near(a,plan.floor.filter(q=>q!==a.at));
+        if(!p||taken(p,a)||p===a.at||p.pos.distanceTo(a.pos)<.67)p=options[(Math.random()*options.length)|0]||near(a,plan.floor.filter(q=>q!==a.at));
         if(!p)return;
         if(ball)ball.pet.command='';
         const start=base.clone().add(new V(.03,1.16,.43));
@@ -4932,7 +5110,7 @@ const TideGame = (() => {
         Object.entries(areas).map(([k,v])=>btn('area',v,k==='all'?'home':'',k)).join('')+'</nav>'+
         '<div class="hn-panel hn-tools">'+btn('journal','手记','book')+btn('setup','布置','gear')+btn('arch','看房','arch')+btn('guide','','guide','','玩法说明')+btn('hide','','view','','隐藏界面 · H')+'</div>'+
         '<div class="hn-panel hn-bar"><div class="hn-track"></div><i></i>'+btn('change','住户','people')+btn('play','家具','tree')+'</div>'+
-        '<div class="hn-hintline">轻点团子摸摸它，按住可抱到家具上</div>'+
+        '<div class="hn-hintline">轻点摸头，选中后点空地让它走过去</div>'+
         '<section class="hn-panel hn-detail" hidden></section><aside class="hn-panel hn-sheet" hidden></aside>'+
         '<div class="hn-msg" role="status" hidden></div><div class="hn-tip" hidden></div><div class="hn-air"></div>'+
         '<div class="hn-restore">'+btn('hide','显示界面','view')+'</div>'+
@@ -4966,7 +5144,7 @@ const TideGame = (() => {
           if(p.skin)loaded++;
         }
         const line=$('.hn-hintline');line.hidden=!!(a||sheet||world.time>11);
-        line.textContent=loaded<world.pets.length?'正在入住  '+loaded+' / '+world.pets.length:'轻点团子摸摸它，按住可抱到家具上';
+        line.textContent=loaded<world.pets.length?'正在入住  '+loaded+' / '+world.pets.length:'轻点摸头，选中后点空地让它走过去';
         for(const b of root.querySelectorAll('.hn-nav button'))b.setAttribute('aria-pressed',String(!follow&&view===b.dataset.key));
         const mini=$('.hn-wand'),l=a?.lure;
         mini.hidden=!l;detail.hidden=!a||!!sheet||!!l;
@@ -5040,6 +5218,7 @@ const TideGame = (() => {
           body+='<dl>'+[
             ['轻点团子','摸摸它，查看心情、饱腹与精力。点底部头像可一路跟拍。'],
             ['近看','选中团子后点「近看」，轻点摸头，拖动看不同角度，滚轮缩放。下方头像可以换人，Esc 返回。'],
+            ['自由散步','团子会自己走动、换楼层和去露台。选中一只后，鼠标移到空地，点亮起的光圈就能让它走过去。'],
             ['抱起与放下','按住团子拖动，看到光圈再松手。没有落点时会回到原位。'],
             ['散步与玩耍','选中团子，点空地或家具让它过去。猫爬架上的小星铃可以直接点，团子会伸过去扑它。'],
             ['绣球','点「抛球」再点空地，团子会跑去接球。也可以让它找伙伴，两位团子会在空地上接力传球。'],
@@ -5168,6 +5347,7 @@ const TideGame = (() => {
         subject=a;quiet();touches=0;
         copy=new T.Mesh(a.lods[0],a.skin.material);
         copy.add(new T.Mesh(a.cheeks.geometry,a.skin.material));
+        if(a.lods[0].userData.sweep)copy.add(new T.Mesh(a.lods[0].userData.sweep,a.skin.material));
         if(a.lods[0].userData.pin)copy.add(new T.Mesh(a.lods[0].userData.pin,a.skin.material));
         if(a.lods[0].userData.front)copy.add(new T.Mesh(a.lods[0].userData.front,a.skin.material));
         deck.add(copy);wrap.hidden=false;root.classList.add('viewing');
@@ -5466,7 +5646,7 @@ const TideGame = (() => {
         }
         let pick=null,rate=1e5;
         for(const p of plan.all){
-          if(!p.wander&&!p.station||!placeVisible(p))continue;
+          if(!p.station||!placeVisible(p))continue;
           const pt=project(p.pos);if(pt.z>1||pt.z<0)continue;
           const dist=Math.hypot(x-pt.x,y-pt.y);
           const pixel=innerHeight/(Math.tan(camera.fov*Math.PI/360)*2*camera.position.distanceTo(p.pos));
@@ -5474,7 +5654,18 @@ const TideGame = (() => {
             pick=p;rate=dist/(p.station?1.2:1);
           }
         }
-        return {g:pick?.station,p:pick};
+        if(pick)return {g:pick.station,p:pick};
+        // Cast onto each visible floor in depth order. A pointer can select
+        // any clear point in the room, not just the waypoint under a label.
+        const {origin,direction}=eyeRay.ray;
+        if(direction.y<-.01)for(const z of plan.sections){
+          if(z.key==='loft'&&!levelGroups['2F'].visible)continue;
+          const t=(z.height-origin.y)/direction.y;
+          if(t<0)continue;
+          const p=plan.ground(z,origin.x+t*direction.x,origin.z+t*direction.z);
+          if(p)return {p};
+        }
+        return {};
       }
       function targetAt(x,y,a){
         let {p,g}=hit(x,y,true);
@@ -5516,8 +5707,11 @@ const TideGame = (() => {
           const match=hit(e.clientX,e.clientY,mode==='aim');
           over=match.a;hoverPlace=match.g;
           canvasEl.style.cursor=mode==='aim'?'crosshair':over?'grab':match.toy||hoverPlace?'pointer':'';
-          if(mode==='aim'){preview.visible=!!match.p;if(match.p)preview.position.copy(match.p.pos);preview.position.y+=.035;}
-          ui.hint(e.clientX,e.clientY,match.toy?'轻拨星铃':match.water?'撒鱼食':over?.name||hoverPlace?.name||'');return;
+          const walking=selected&&match.p?.free&&!world.taken(match.p,selected);
+          preview.visible=mode==='aim'?!!match.p:!!walking;
+          if(preview.visible){preview.position.copy(match.p.pos);preview.position.y+=.035;}
+          if(walking)canvasEl.style.cursor='pointer';
+          ui.hint(e.clientX,e.clientY,match.toy?'轻拨星铃':match.water?'撒鱼食':over?.name||hoverPlace?.name||(walking&&mode==='normal'?'走到这里':''));return;
         }
         if(drag.pointer!==e.pointerId)return;
         const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
@@ -5557,8 +5751,9 @@ const TideGame = (() => {
         else if(d.g){
           const a=selected||world.pets.filter(a=>a.skin&&a.at.station!==d.g).sort((a,b)=>a.pos.distanceToSquared(d.p.pos)-b.pos.distanceToSquared(d.p.pos))[0];
           if(a){select(a,d.was);world.sendTo(a,d.g,d.p);}
-        }else if(selected&&d.p&&!world.taken(d.p,selected)){
-          world.go(selected,d.p,'meet');ui.bubble(selected,'来啦','meet');
+        }else if(selected&&d.p){
+          if(world.go(selected,d.p,'meet')){ui.bubble(selected,'来啦','meet');saveCabin();}
+          else ui.toast('这里有团子啦，换一块空地吧');
         }else if(selected){select(null);if(d.was)focus(view);}
       }
       function cancelDrag(){
@@ -5672,7 +5867,7 @@ const TideGame = (() => {
         portrait:portrait.info(),time:world.time,plays:world.saveState().plays,held:world.held?.id,
         wand:selected?.lure&&{ready:selected.lure.ready,hits:selected.lure.hits,jumping:!!selected.lure.jump,look:selected.lure.lookX},
         pets:world.pets.map(a=>({id:a.id,loaded:!!a.skin,triangles:a.skin?.geometry.index.count/3,from:a.at.id,to:a.goal.id,
-          status:world.status(a),pounces:a.s.pounces,pal:a.pal?.id,playing:!!a.playing,visible:a.root.visible,visits:a.visits,pos:a.pos.toArray().map(x=>+x.toFixed(2)),
+          walking:!!a.edge,goal:a.goal.pos.toArray(),status:world.status(a),pounces:a.s.pounces,pal:a.pal?.id,playing:!!a.playing,visible:a.root.visible,visits:a.visits,pos:a.pos.toArray().map(x=>+x.toFixed(2)),
           screen:project(v0.copy(a.pos).add(new V(0,.365,0)))})),
         pond:{...project(decor.pond.center),feeding:decor.pond.feeding,fish:decor.pond.fish.map(f=>[f.g.position.x,f.g.position.z])},
         bell:project(bellTip.set(0,-.309,.075).applyMatrix4(decor.charm.matrixWorld)),

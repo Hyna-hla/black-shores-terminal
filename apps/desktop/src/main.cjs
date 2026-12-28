@@ -627,7 +627,7 @@ function syncInput() {
   const count = active && state.inputCounter;
   try {
     cursorCat.configure(win, active && state.cursorCat, count,
-      { coat: state.catCoat, size: state.catSize, fps: state.maxFps, loop: state.yayaLoop, fish: state.yayaFish });
+      { coat: state.catCoat, size: state.catSize, fps: state.maxFps, loop: state.catCoat === 'lucille' ? state.lucilleLoop : state.yayaLoop, fish: state.catCoat === 'lucille' ? state.lucilleNap : state.yayaFish });
     inputCounts.enable(count);
   } catch (error) {
     cursorCat.close();
@@ -1508,6 +1508,11 @@ function openLocalWorkshopWindow() {
 
 let settingsWin = null;
 const accountCenter = require('./account-ipc.cjs').attachAccounts(() => settingsWin, () => trayPanel?.refresh());
+const videoDownloader = require('./video-ipc.cjs').attachVideoDownloader({
+  windowForSettings: () => settingsWin,
+  resolveStorageRoot,
+  vendorDir,
+});
 const APP_BOOT_ID = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
 
 function getAutostartEnabled() {
@@ -1550,6 +1555,8 @@ function buildSettingsSnapshot() {
       cursorCat: state.cursorCat,
       catCoat: state.catCoat,
       catSize: state.catSize,
+      lucilleLoop: state.lucilleLoop,
+      lucilleNap: state.lucilleNap,
       yayaLoop: state.yayaLoop,
       yayaFish: state.yayaFish,
       inputCounter: state.inputCounter,
@@ -1599,7 +1606,7 @@ function sendSettingsSnapshot() {
 
 function openSettingsWindow(page) {
   const timed=typeof page==='string'&&/^journal-focus-([1-9][0-9]{0,2})$/.exec(page);
-  const tab = timed&&+timed[1]<=180?page:['home','shelf','garden','model','map','community','roster','appearance','accounts','journal','journal-focus','journal-history','journal-prefs','journal-now'].includes(page) ? page : page === 'assistant' ? 'appearance' : 'home';
+  const tab = timed&&+timed[1]<=180?page:['home','shelf','garden','model','map','community','roster','appearance','accounts','videos','journal','journal-focus','journal-history','journal-prefs','journal-now'].includes(page) ? page : page === 'assistant' ? 'appearance' : 'home';
   if (settingsWin && !settingsWin.isDestroyed()) {
     settingsWin.show();
     settingsWin.focus();
@@ -1636,6 +1643,7 @@ function openSettingsWindow(page) {
   };
   for (const event of ['show', 'hide', 'minimize', 'restore']) settingsWin.on(event, reportVisibility);
   settingsWin.on('focus', () => sendSettingsSnapshot());
+  settingsWin.on('close', () => session.defaultSession.flushStorageData());
   settingsWin.on('closed', () => {
     accountCenter.cancel();
     connectionTest?.cancel();
@@ -1703,7 +1711,7 @@ function applySettingsUpdate(patch) {
   };
   if (assign('maxFps')) needState = true;
   if (assign('followCursor')) needState = true;
-  for (const key of ['cursorCat', 'catCoat', 'catSize', 'yayaLoop', 'yayaFish', 'inputCounter']) {
+  for (const key of ['cursorCat', 'catCoat', 'catSize', 'lucilleLoop', 'lucilleNap', 'yayaLoop', 'yayaFish', 'inputCounter']) {
     if (assign(key)) needState = true;
   }
   if (assign('ambientIdle')) needState = true;
@@ -1815,6 +1823,13 @@ function resetAllSettingsToDefaults() {
 
 async function handleSettingsAction(action, payload) {
   switch (action) {
+    case 'lucille-dance':
+    case 'lucille-laugh':
+    case 'lucille-hiss':
+    case 'lucille-jump':
+    case 'lucille-nap':
+      if (state.cursorCat && state.catCoat === 'lucille' && cursorCat.perform(action.slice(8))) return { ok: true };
+      return { ok: false, error: '请先恢复指针伙伴后再试' };
     case 'yaya-fish':
       if (state.cursorCat && state.catCoat === 'yaya' && cursorCat.fish()) return { ok: true };
       return { ok: false, error: '请先恢复指针伙伴后再试' };
@@ -1987,6 +2002,7 @@ function petMenu(target, basket) {
     { type: 'separator' },
     { label: '便笺签到…', click: () => openSettingsWindow('community') },
     { label: '账号切换…', click: () => openSettingsWindow('accounts') },
+    { label: '视频下载…', click: () => openSettingsWindow('videos') },
     { label: '控制中心…', click: () => openSettingsWindow('home') },
     { label: '更多选项', submenu: buildMenuTemplate() },
     { label: '隐藏桌宠', click: togglePetHidden },
@@ -2006,6 +2022,7 @@ function buildMenuTemplate() {
     { label: '潮汐群岛…', click: () => openSettingsWindow('map') },
     { label: '便笺签到…', click: () => openSettingsWindow('community') },
     { label: '账号切换…', click: () => openSettingsWindow('accounts') },
+    { label: '视频下载…', click: () => openSettingsWindow('videos') },
     { label: '播放 / 暂停配乐', click: () => musicCommand('toggle') },
     { type: 'separator' },
     {
@@ -2323,7 +2340,7 @@ function switchFocus(op){
 }
 function quickAction(op){
   if(/^account\/[a-f0-9-]{36}$/.test(op))return accountCenter.quick(op.slice(8));
-  if(['home','map','community','appearance','garden','accounts','roster','journal','journal-focus'].includes(op)){openSettingsWindow(op);return}
+  if(['home','map','community','appearance','garden','accounts','videos','roster','journal','journal-focus'].includes(op)){openSettingsWindow(op);return}
   if(['size160','size220','size290','size360'].includes(op)){setPetSize(Number(op.slice(4)));sendSettingsSnapshot();return}
   if(['start15','start25','start45'].includes(op))return startPomodoro(Number(op.slice(5))).error;
   switch(op){
@@ -2634,6 +2651,11 @@ ipcMain.on('pet:open-settings', (_ev, page) => openSettingsWindow(page));
 
 // Control Center IPC
 ipcMain.handle('settings:get', (ev) => (ev.sender === settingsWin?.webContents ? buildSettingsSnapshot() : null));
+ipcMain.on('settings:flush-arcade-storage', ev => {
+  if (ev.sender === settingsWin?.webContents && ev.senderFrame === ev.sender.mainFrame) {
+    ev.sender.session.flushStorageData();
+  }
+});
 ipcMain.on('settings:close', (ev) => {
   const target = BrowserWindow.fromWebContents(ev.sender);
   if (target && target === settingsWin) target.close();
@@ -2781,9 +2803,21 @@ ipcMain.on('pet:drag-stop', (_ev, action) => finishDrag(action));
 
 // Tear down the overlay before Electron closes individual windows. An orderly
 // shutdown should never be mistaken for a renderer crash or reset the switch.
-app.on('before-quit', () => {
+let videoQuitDone = false;
+app.on('before-quit', (event) => {
+  if (app.isReady()) session.defaultSession.flushStorageData();
   cursorCat.close();
   inputCounts.enable(false);
+  if (!videoQuitDone) {
+    event.preventDefault();
+    videoQuitDone = true;
+    Promise.race([
+      videoDownloader.shutdown().catch(() => {}),
+      new Promise((resolve) => setTimeout(resolve, 1500)),
+    ]).finally(() => {
+      app.quit();
+    });
+  }
 });
 
 app.on('will-quit', () => {

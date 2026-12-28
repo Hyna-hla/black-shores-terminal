@@ -23,6 +23,7 @@
   waves:'M2 7Q5 4 9 7T16 7T22 7M2 12Q5 9 9 12T16 12T22 12M2 17Q5 14 9 17T16 17T22 17',
   dock:'M4 3V21M9 12H22M15 6L9 12L15 18',
   play:'M6 4V20L20 12Z',pause:'M8 5V19M16 5V19',check:'M4 12L9 18L20 6',
+  download:'M12 3V15M7 10L12 15L17 10M4 19H20',
  };
  window.tideIcon=key=>{
    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'), path=document.createElementNS(svg.namespaceURI,'path');
