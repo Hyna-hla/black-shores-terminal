@@ -80,9 +80,10 @@ stageAtlas(repoRoot, vendor);
 stageStudio(repoRoot, vendor, true);
 const desktopSrc = path.join(repoRoot,'apps/desktop/src');
 const companion = path.join(desktopSrc,'cursor-cat');
-const rigFiles = ['cat','maodie','yarn','yaya-tracks','yaya-cloth','yaya-model','yaya-art','yaya','scene'];
+const rigFiles = ['cat','maodie','yarn','yaya-tracks','yaya-cloth','yaya-model','yaya-art','yaya','lucille-clips','lucille-model','lucille','scene'];
 const rig = rigFiles.map(k=>fs.readFileSync(path.join(companion,k+'.js'),'utf8')).join('\n;\n');
 fs.writeFileSync(path.join(vendor,'touch-rig.js'),rig);
+fs.copyFileSync(path.join(companion,'lucille-data.js'),path.join(vendor,'lucille-data.js'));
 fs.copyFileSync(path.join(companion,'LICENSE'),path.join(vendor,'CatCursor-LICENSE.txt'));
 for(const name of ['tide-cape.js','tide-optics.js','tide-plans.js']){
   fs.copyFileSync(path.join(desktopSrc,name),path.join(vendor,name));

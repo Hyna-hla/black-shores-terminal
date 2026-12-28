@@ -172,6 +172,9 @@ test(`Built 黑海岸终端-v${version}.apk exists, bundles Lily launcher icons,
   let sawRecordsJs = false;
   let sawGachaJs = false;
   let sawPetStageJs = false;
+  let sawLucilleData = false;
+  let sawBlackIce = false;
+  let sawPachinko = false;
   let sawAllAvatars = 0;
   let sawThumbs = 0;
   let sawSfx = 0;
@@ -209,6 +212,9 @@ test(`Built 黑海岸终端-v${version}.apk exists, bundles Lily launcher icons,
     if (name === 'assets/records.js') sawRecordsJs = true;
     if (name === 'assets/gacha.js') sawGachaJs = true;
     if (name === 'assets/vendor/pet-stage.js') sawPetStageJs = true;
+    if (name === 'assets/vendor/lucille-data.js') sawLucilleData = true;
+    if (name === 'assets/vendor/pier/blackice.html') sawBlackIce = true;
+    if (name === 'assets/vendor/pier/pachinko.html') sawPachinko = true;
     if (name.startsWith('assets/vendor/sfx/riling_') && name.endsWith('.wav')) sawSfx++;
     if (name.startsWith('assets/portraits/') && /\.(png|webp)$/.test(name)) sawPortraits++;
     if (name.startsWith('assets/vendor/avatars/') && name.endsWith('.json')) sawAllAvatars++;
@@ -226,6 +232,9 @@ test(`Built 黑海岸终端-v${version}.apk exists, bundles Lily launcher icons,
   assert.ok(sawRecordsJs, 'APK missing assets/records.js');
   assert.ok(sawGachaJs, 'APK missing assets/gacha.js');
   assert.ok(sawPetStageJs, 'APK missing assets/vendor/pet-stage.js');
+  assert.ok(sawLucilleData, 'APK missing assets/vendor/lucille-data.js (3D Lucille companion)');
+  assert.ok(sawBlackIce, 'APK missing assets/vendor/pier/blackice.html');
+  assert.ok(sawPachinko, 'APK missing assets/vendor/pier/pachinko.html');
   assert.equal(sawSfx, 5, `APK should bundle 5 pet WAVs, got ${sawSfx}`);
   assert.equal(sawPortraits, 46, `APK should bundle 46 gacha portrait assets, got ${sawPortraits}`);
   assert.equal(sawAllAvatars, 43, `APK should bundle all 43 avatar packs, got ${sawAllAvatars}`);
