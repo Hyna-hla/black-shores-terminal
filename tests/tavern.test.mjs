@@ -118,3 +118,122 @@ test('planning or rejecting a pair cannot spend the action or change the RNG',()
   T.clink(s,1,2);const settled=JSON.stringify(s);
   assert.equal(T.clink(s,1,2),null);assert.equal(JSON.stringify(s),settled);
 });
+
+const B=T.story;
+function toQuestion(g,p){
+  const n=B.current(g,p);
+  p.page=B.pagesOf(g,p).length-1;
+  if(n.objects){
+    p.read=1;
+    assert.deepEqual([...B.choicesOf(g,p)],[]);
+    p.read=3;
+  }
+}
+function readThrough(g,p){
+  p.page=B.pagesOf(g,p).length-1;
+  assert.equal(B.finishNight(g,p),true);
+  assert.equal(B.finishNight(g,p),false);
+}
+function completeRequest(s){
+  const goal=B.storyGoal(s),seen=s.known.findIndex(x=>!x);
+  if(goal==='peek')return T.action(s,'peek',seen);
+  if(goal==='pass')return T.action(s,'pass');
+  if(goal==='wash')return T.action(s,'shuffle');
+  if(goal==='seal'||goal==='swap')return T.action(s,'shift',s.read.i,(s.read.i+1)%3);
+  if(goal==='pair')return T.clink(s,0,1);
+  assert.ok(T.action(s,'tide'));
+  const slots=T.visible(s),clear=slots.findIndex(x=>x.value===0);
+  const wine=slots.findIndex(x=>x.value>0);
+  if(goal==='dry')return T.clink(s,clear,wine);
+  if(goal==='strong')return T.drink(s,slots.findIndex(x=>x.value>=2),'her');
+  if(goal==='warm')return T.drink(s,wine,'me');
+  if(goal==='giveWater')return T.drink(s,clear,'her');
+  assert.ok(goal==='water'||goal==='return');
+  return T.drink(s,clear,'me');
+}
+
+test('every story request can be earned on the table and persists through a real settlement',()=>{
+  for(const [g,r] of B.stories.entries())for(const pick of [0,1])for(let seed=1;seed<=12;seed++){
+    const p=B.emptyStory();
+    for(let k=0;k<5;k++){
+      const n=B.current(g,p);
+      toQuestion(g,p);
+      assert.ok(B.answerStory(g,p,n.goals?pick:seed%2));
+      assert.equal(B.answerStory(g,p,pick),false);
+      if(n.goals){
+        p.page=1;
+        const s=B.storySeat(g,p,seed);
+        assert.equal(s.coins,k&&seed%2?2:1);
+        assert.equal(s.known[0],k>0&&seed%2===0);
+        assert.equal(s.me,k);assert.equal(s.her,k);
+        p.seat=s;
+        const saved=B.restoreStory(g,structuredClone(p));
+        assert.deepEqual(structuredClone(saved.seat),structuredClone(s));
+        assert.equal(B.storySeat(g,saved),null);
+        assert.ok(completeRequest(s),r.theme+' '+n.title);
+        assert.equal(s.secret,true,B.storyGoal(s));
+        for(let turns=0;!s.winner&&turns<60;turns++){
+          if(!T.active(s).length)T.deal(s);
+          const d=s.actor==='her'?T.decide(s):{i:T.active(s)[0],target:'her'};
+          T.drink(s,d.i,d.target);
+        }
+        assert.ok(s.winner);
+        assert.ok(B.settleStory(g,p,s));
+        assert.equal(B.settleStory(g,p,s),false);
+        assert.equal(p.seat,null);
+        assert.ok(B.pagesOf(g,p).includes(n.aside));
+      }
+      readThrough(g,p);
+      assert.equal(B.restoreStory(g,structuredClone(p)).h.length,k+1);
+    }
+    toQuestion(g,p);assert.ok(B.choicesOf(g,p).includes(2));
+  }
+});
+
+test('the five decisions select the ending, private lines open a third reply and rewind keeps the album',()=>{
+  const ends=new Set();
+  for(let g=0;g<T.people.length;g++)for(let mask=0;mask<32;mask++)for(const count of [0,1,2,3]){
+    const p=B.emptyStory();
+    for(let i=0;i<5;i++){
+      const n=B.current(g,p),pick=mask>>i&1;
+      for(const line of B.pagesOf(g,p))assert.ok(typeof line==='string'&&line.length>0);
+      toQuestion(g,p);assert.ok(B.answerStory(g,p,pick));
+      if(n.goals){
+        const s=B.storySeat(g,p,42);s.winner=mask%2?'me':'her';s.secret=i/2<count;
+        s[s.winner==='me'?'her':'me']=6;
+        assert.ok(B.settleStory(g,p,s));
+        assert.equal(B.pagesOf(g,p).includes(n.aside),s.secret);
+      }
+      readThrough(g,p);
+    }
+    toQuestion(g,p);
+    const first=p.h.filter(x=>x.pick===1).length>=3?1:0;
+    assert.deepEqual([...B.choicesOf(g,p)],count>=2?[first,2]:[first]);
+    assert.equal(B.answerStory(g,p,1-first),false);
+    assert.equal(B.rewindStory(g,p,0),false);
+    for(const idx of [...B.choicesOf(g,p)]){
+      toQuestion(g,p);assert.ok(B.answerStory(g,p,idx));readThrough(g,p);
+      ends.add(B.stories[g].ends[idx][1]);
+      assert.equal(B.storyPhase(g,p),'end');assert.ok(p.album.includes(first));
+      assert.equal(B.rewindStory(g,p,5),true);
+      assert.ok(p.album.includes(idx));
+    }
+  }
+  assert.equal(ends.size,15);
+});
+
+test('unfinished, foreign and invalid seats cannot grant whispers or answer on behalf of the player',()=>{
+  const g=2,p=B.restoreStory(g,undefined);toQuestion(g,p);
+  assert.equal(B.answerStory(g,p,0),true);
+  const s=B.storySeat(g,p,36);
+  const fake=structuredClone(s);fake.g=3;fake.winner='me';
+  assert.equal(B.settleStory(g,p,fake),false);
+  assert.equal(B.settleStory(g,p,s),false);
+  assert.equal(T.clink(s,0,0),null);assert.equal(s.secret,false);
+  s.actor='her';T.drink(s,T.active(s)[0],'me');assert.equal(s.secret,false);
+  p.seat={...s,known:[false]};const restored=B.restoreStory(g,p);
+  assert.equal(restored.seat,null);assert.equal(restored.pick,0);
+  assert.ok(B.storySeat(g,restored,37));
+  const broken=B.restoreStory(3,{h:[{pick:0,secret:true,win:false},{pick:19}],album:[-1,1,2,2,6]});
+  assert.equal(broken.h.length,1);assert.deepEqual([...broken.album],[1,2]);
+});

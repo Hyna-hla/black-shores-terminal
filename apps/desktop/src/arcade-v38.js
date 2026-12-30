@@ -695,16 +695,21 @@
           const seat = loadSlot('nightTide.harbor.3.seat');
           const records = Array.isArray(prof?.records) ? prof.records.slice(0,names.length) : [];
           const found = records.filter(x => x?.found).length;
+          const routeIndex = ['changli','shorekeeper','aemeath','si','denia'].indexOf(prof?.lastLetter);
+          const route = routeIndex >= 0 && prof.letters?.[prof.lastLetter];
+          const nights = Array.isArray(route?.h) ? Math.min(6, route.h.length) : -1;
+          const story = nights < 0 ? '' : '剧情 · ' + names[routeIndex] + ' · ' +
+            (nights === 6 ? '已读完' : '第 ' + (nights + 1) + ' 夜' + (route.seat ? '对饮中' : ''));
           const collection = '信物 ' + found + '/5';
           if (seat && !seat.winner && names[seat.g]) {
             return '暂存对局 · ' + names[seat.g] + ' · 第 ' + Number(seat.round || 1) + ' 巡' +
-              (found ? ' · ' + collection : '') + (seat.mode === 'tour' ? ' · 连宴第 ' + (1 + Number(seat.seat || 0)) + ' 席' : '');
+              (found ? ' · ' + collection : '') + (seat.mode === 'tour' ? ' · 连宴第 ' + (1 + Number(seat.seat || 0)) + ' 席' : '') + (story ? '　｜　' + story : '');
           }
           const played = records.reduce((sum,x) => sum + (Number(x?.n) || 0), 0);
           const wins = records.reduce((sum,x) => sum + (Number(x?.w) || 0), 0);
           const solved = Object.values(prof?.riddles || {}).filter(n => n === 1 || n === 2).slice(0,10).length;
-          if (!played && !found && !prof?.tours && !prof?.chains && !solved) return fallback;
-          return collection + ' · 已胜 ' + wins + '/' + played + ' 席' +
+          if (!played && !found && !prof?.tours && !prof?.chains && !solved) return story || fallback;
+          return (story ? story + '　｜　' : '') + collection + ' · 已胜 ' + wins + '/' + played + ' 席' +
             (solved ? ' · 残局 ' + solved + '/10' : '') +
             (prof.tours ? ' · 连宴通关 ' + Number(prof.tours) + ' 次' : '') +
             (prof.chains > 1 ? ' · ' + Number(prof.chains) + ' 连胜' : '');

@@ -163,7 +163,8 @@ test('tavern puzzle marks, intimacy and gallery survive archive export, pack, un
       {id:'si',n:1,w:0,found:false,chats:0,endings:1},
       {id:'denia',n:4,w:2,found:true,chats:5,endings:27}
     ],
-    chains:2,tours:1,riddles:{spark:2,mirror:1}
+    chains:2,tours:1,riddles:{spark:2,mirror:1},lastLetter:'aemeath',
+    letters:{aemeath:{h:[{pick:1,win:false,secret:true}],read:1,page:4,pick:null,seat:null,result:null,album:[2]}}
   });
   const source=storage(),target=storage();
   source.setItem(archive.keys.tavern,slot('tavern',{'nightTide.harbor.3':profile}));
@@ -174,4 +175,6 @@ test('tavern puzzle marks, intimacy and gallery survive archive export, pack, un
   assert.equal(restored.records[4].chats,5);
   assert.equal(restored.records[4].endings,27);
   assert.deepEqual(restored.riddles,{spark:2,mirror:1});
+  assert.equal(restored.lastLetter,'aemeath');
+  assert.deepEqual(restored.letters,JSON.parse(profile).letters);
 });
