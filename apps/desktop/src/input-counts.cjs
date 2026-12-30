@@ -7,13 +7,25 @@ const path = require('node:path');
 function createInputCounts({ directory, today, publish }) {
   const safe = value => Number.isSafeInteger(value) && value > 0 ? value : 0;
   let data, dirty, notifyTimer, writeTimer, dayTimer;
+  // Archive only aggregate counts. Keep the renderer snapshot and legacy
+  // lifetime totals unchanged. Clearing the counter also clears this history.
+  const days = Object.create(null);
+  function archive(row) {
+    if (!/^\d{4}-\d\d-\d\d$/.test(row?.day) || !(safe(row.keys) || safe(row.clicks))) return;
+    days[row.day] = { keys: safe(row.keys), clicks: safe(row.clicks) };
+    for (const key of Object.keys(days).sort().slice(0, -14)) delete days[key];
+  }
   function read() {
     let old = {};
     try { old = JSON.parse(fs.readFileSync(filename(), 'utf8')) || {}; } catch {}
+    const day = today();
+    for (const [date, counts] of Object.entries(old.days || {})) archive({ ...counts, day: date });
+    if (old.day !== day) archive(old);
+    const current = old.day === day ? old : days[day];
     return {
-      day: today(),
-      keys: old.day === today() ? safe(old.keys) : 0,
-      clicks: old.day === today() ? safe(old.clicks) : 0,
+      day,
+      keys: safe(current?.keys),
+      clicks: safe(current?.clicks),
       totalKeys: safe(old.totalKeys),
       totalClicks: safe(old.totalClicks),
     };
@@ -23,7 +35,8 @@ function createInputCounts({ directory, today, publish }) {
     data ??= read();
     const day = today();
     if (day !== data.day) {
-      Object.assign(data, { day, keys: 0, clicks: 0 });
+      archive(data);
+      Object.assign(data, { day, keys: 0, clicks: 0 }, days[day]);
       dirty = true;
     }
     return { ...data };
@@ -35,7 +48,7 @@ function createInputCounts({ directory, today, publish }) {
     try {
       const file = filename();
       fs.mkdirSync(path.dirname(file), { recursive: true });
-      fs.writeFileSync(file + '.tmp', JSON.stringify(data));
+      fs.writeFileSync(file + '.tmp', JSON.stringify(Object.keys(days).length ? { ...data, days } : data));
       fs.renameSync(file + '.tmp', file);
       dirty = false;
       return true;
@@ -72,12 +85,19 @@ function createInputCounts({ directory, today, publish }) {
     }
   }
   function clear() {
+    for (const day of Object.keys(days)) delete days[day];
     data = { day: today(), keys: 0, clicks: 0, totalKeys: 0, totalClicks: 0 };
     dirty = true;
     send();
     return flush();
   }
-  return { snapshot, enable, add, clear, flush };
+  function history() {
+    const { day, keys, clicks } = snapshot();
+    const result = structuredClone(days);
+    if (dayTimer || keys || clicks) result[day] = { keys, clicks };
+    return result;
+  }
+  return { snapshot, enable, add, clear, flush, history };
 }
 
 module.exports = { createInputCounts };

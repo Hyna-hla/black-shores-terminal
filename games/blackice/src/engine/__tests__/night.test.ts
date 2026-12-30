@@ -93,6 +93,34 @@ describe('House accounting',()=>{
 });
 
 describe('Stamps and trial',()=>{
+  it('keeps a first manual losing hand in the album without farming folds, autoplay or the trial',()=>{
+    const e=make(),s=e.state;
+    e.startHand();e.playerFold();e.startHand(false);e.playerShowdown();
+    expect(s.album).toHaveLength(0);
+    e.startHand();e.peekCards();
+    s.round.playerCards=[s.deck[0],s.deck[3],s.deck[18]];
+    s.round.aiCards=[s.deck[12],s.deck[25],s.deck[38]];
+    e.playerShowdown();
+    expect(s.round.outcome?.winner).toBe('ai');
+    expect(s.album.map(p=>p.id)).toEqual(['entry','read']);
+    expect(e.chooseCardBack(2)).toBe(false);
+    expect(e.chooseCardBack(1)).toBe(true);
+    const saved=hydrate(JSON.parse(JSON.stringify(s)),createInitialState(1));
+    expect(saved.cardBack).toBe(1);
+    expect(saved.album[0].cards).toEqual(s.history[0].own);
+    const trial=GameEngine.challenge(35);
+    trial.startHand();trial.playerShowdown();
+    expect(trial.state.album).toHaveLength(0);
+  });
+  it('does not relock a mastered gate, heal damaged bosses, or re-migrate an existing album',()=>{
+    const raw=JSON.parse(JSON.stringify(make().state));
+    delete raw.album;delete raw.cardBack;delete raw.lastManualLoss;
+    raw.mastery=76;raw.bossRemaining=[37,135,170,210,255,300];
+    const current=hydrate(raw,createInitialState());
+    expect(current.mastery).toBe(86);
+    expect(current.bossRemaining.slice(0,3)).toEqual([37,VENUES[1].bossBankroll,VENUES[2].bossBankroll]);
+    expect(hydrate(JSON.parse(JSON.stringify(current)),createInitialState()).mastery).toBe(86);
+  });
   it('rewards manual play including a loss, excludes folds and autoplay',()=>{
     const e=make();
     for(let i=0;i<5;i++){e.startHand();e.playerShowdown()}

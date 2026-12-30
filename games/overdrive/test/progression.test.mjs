@@ -1,0 +1,130 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {build} from 'esbuild'
+import {fileURLToPath} from 'node:url'
+
+const {outputFiles:[bundle]}=await build({
+  stdin:{contents:[
+    "export * from './src/profile'",
+    "export * from './src/catalog'"
+  ].join('\n'),resolveDir:fileURLToPath(new URL('../',import.meta.url))},
+  bundle:true,platform:'node',format:'esm',write:false
+})
+const api=await import('data:text/javascript;base64,'+Buffer.from(bundle.contents).toString('base64'))
+const {fresh,perk,perks,quotePerk,buyPerk,effective,spent,decode}=api
+
+test('every cheat is a ten-step paid ladder with an exponential price ramp',()=>{
+  assert.equal(perks.length,22)
+  for(const def of perks){
+    assert.ok(def.cost.length>=30,`${def.id} keeps enough micro-levels`)
+    for(let i=1;i<def.cost.length;i++)assert.ok(def.cost[i]>def.cost[i-1],`${def.id} price step ${i} rises`)
+  }
+  const lock=perk('lock')
+  assert.equal(lock.cost[0],60000)
+  assert.equal(lock.cost[1],70800)
+  assert.ok(lock.cost[9]>=250000)
+})
+
+test('single, ten-step and maximum purchase modes keep the ledger exact',()=>{
+  const p=fresh()
+  p.earned=p.money=2_500_000
+  assert.equal(buyPerk(p,'scan'),true)
+  assert.equal(p.levels.scan,1)
+  assert.equal(effective(p,'scan'),1)
+  const ten=quotePerk(p,'scan',10)
+  assert.equal(ten.steps,10)
+  assert.equal(buyPerk(p,'scan',10),true)
+  assert.equal(p.levels.scan,11)
+  const before=p.money
+  const max=quotePerk(p,'scan',Infinity)
+  assert.ok(max.steps>0)
+  assert.equal(buyPerk(p,'scan',Infinity),true)
+  assert.ok(p.levels.scan>11)
+  assert.equal(p.money,before-max.cost)
+  assert.equal(p.earned,2_500_000)
+  assert.equal(p.earned,spent(p)+p.money)
+  assert.equal(quotePerk(p,'scan',Infinity).steps,0)
+  assert.equal(buyPerk(p,'scan',Infinity),false)
+  assert.ok(p.money<perk('scan').cost[p.levels.scan])
+  assert.deepEqual(decode(JSON.stringify(p)),p)
+})
+
+test('pinned targets include unpaid prerequisites, survive reloads and never buy automatically',()=>{
+  const p=fresh();p.goal='lock';p.money=p.earned=4_293_842
+  const next=api.upgradeGoal(p)
+  assert.deepEqual(next,{name:'自瞄 Lv.1',total:4_293_842,gap:0,step:'scan',locked:true})
+  assert.ok(buyPerk(p,'scan',19))
+  assert.equal(api.upgradeGoal(p).total,p.money)
+  assert.ok(buyPerk(p,'scan'))
+  const q=decode(JSON.stringify(p))
+  assert.equal(q.goal,'lock')
+  assert.equal(api.upgradeGoal(q).step,'lock')
+  assert.equal(q.levels.lock,undefined)
+  assert.ok(buyPerk(q,'lock'))
+  assert.equal(q.money,0);assert.equal(api.upgradeGoal(q).gap,70_800)
+  q.goal='bounty'
+  assert.equal(api.upgradeGoal(q).step,'magnet')
+})
+
+test('self-aim keeps its front-loaded prerequisite and is never free',()=>{
+  const p=fresh();p.money=1_000_000
+  assert.equal(quotePerk(p,'lock',1).steps,0,'scan prerequisite is required')
+  p.levels.scan=20
+  const quote=quotePerk(p,'lock',1)
+  assert.equal(quote.cost,60000)
+  assert.equal(buyPerk(p,'lock',1),true)
+  assert.equal(p.levels.lock,1)
+  assert.ok(p.money<1_000_000)
+})
+
+test('all micro-levels have distinct effects, prerequisites cost less than downstream unlocks',()=>{
+  for(const d of perks){
+    assert.equal(d.effects.length,d.cost.length)
+    assert.equal(new Set(d.effects.map(t=>t.replace(/^Lv\.\d+\s*/,''))).size,d.cost.length,d.id)
+    if(d.req)assert.ok(d.cost[0]>perk(d.req[0]).cost[0],d.id)
+  }
+  assert.equal(perks.reduce((v,d)=>v+d.cost.length,0),perks.reduce((v,d)=>v+d.effects.length,0))
+  assert.ok(perk('magnet').effects[0].includes('0.8 厘米'))
+  assert.ok(perk('lock').effects[0].includes('0.5° · 3.5°/秒'))
+  assert.ok(perk('lock').effects.at(-1).includes('360°'))
+  assert.equal(api.savedRoundsAt(3.1),1)
+  assert.equal(api.savedRoundsAt(3.9),9)
+  assert.equal(api.savedRoundsAt(4),10)
+  for(let i=1;i<=50;i++)assert.ok(api.delayAt(i/10)<api.delayAt((i-1)/10))
+  for(let i=1;i<=30;i++){
+    const a=(i-1)/10,b=i/10
+    assert.ok(api.dashCooldownAt(b)<api.dashCooldownAt(a)&&api.strideAt(b)>api.strideAt(a))
+  }
+})
+
+test('a v2 invoice survives migration, discounted history, new purchases and repeated reloads',()=>{
+  const legacy={...fresh(),economy:2,levels:{scan:2,lock:1,magnet:1},tuning:{scan:1,magnet:0},money:1000000,earned:1007200}
+  legacy.ops.mode='clash'
+  const p=decode(JSON.stringify(legacy))
+  assert.deepEqual(p.levels,{scan:20,lock:10,magnet:10})
+  assert.equal(p.tuning.scan,10);assert.equal(p.tuning.magnet,0)
+  assert.equal(p.ops.mode,'duel');assert.deepEqual(p.ops.field.paid,[])
+  assert.equal(spent(p),7200);assert.equal(p.earned,legacy.earned)
+  assert.deepEqual(decode(JSON.stringify(p)),p)
+  assert.ok(buyPerk(p,'lock'))
+  assert.equal(p.money,700000)
+  assert.equal(p.earned,legacy.earned)
+  assert.deepEqual(decode(JSON.stringify(p)),p)
+  assert.throws(()=>decode(JSON.stringify({...p,money:p.money+1})),/余额/)
+})
+
+test('first v3 magnet invoices retain their paid price without discounting later purchases',()=>{
+  const p=decode(JSON.stringify({...fresh(),levels:{scan:10,magnet:1},money:100000,earned:100000+705642+30000}))
+  assert.equal(p.earlyMagnet,1)
+  assert.ok(buyPerk(p,'magnet'))
+  assert.equal(p.money,100000-perk('magnet').cost[1])
+  assert.deepEqual(decode(JSON.stringify(p)),p)
+})
+
+test('all 22 branches can be bought from scratch and still round-trip with exact large balances',()=>{
+  const p=fresh();p.money=p.earned=500_000_000_000
+  for(let round=0;round<perks.length;round++)for(const d of perks)buyPerk(p,d.id,Infinity)
+  for(const d of perks)assert.equal(p.levels[d.id],d.cost.length,d.id)
+  assert.equal(p.money+spent(p),p.earned)
+  assert.deepEqual(decode(JSON.stringify(p)),p)
+})

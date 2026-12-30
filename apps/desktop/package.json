@@ -1,6 +1,6 @@
 {
   "name": "desktop",
-  "version": "3.9.8",
+  "version": "3.18.0",
   "license": "SEE LICENSE IN LICENSE",
   "private": true,
   "description": "黑海岸终端 — 跨游戏 2.5D 桌宠与多社区签到便笺桌面端 (powered by @omni-bot-pet/avatar-core & Electron)",
@@ -9,7 +9,8 @@
     "test": "node --test ../../tests/desktop-app.test.mjs",
     "prepare-assets": "node scripts/stage-assets.mjs",
     "start": "node scripts/stage-assets.mjs && electron .",
-    "build:exe": "node scripts/build-win.mjs"
+    "build:exe": "node scripts/build-win.mjs",
+    "build:installer": "node scripts/build-installer.mjs"
   },
   "devDependencies": {
     "electron": "^35.1.5",

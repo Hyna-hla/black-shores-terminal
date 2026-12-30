@@ -1,0 +1,73 @@
+/* Reserve search and profile space before distributing the route buttons. */
+:root .app aside.rail {display:flex!important;flex-direction:column!important}
+:root .app aside.rail nav#mainNav {
+  display:flex!important;flex-direction:column!important;flex:1 1 auto!important;min-height:0!important;
+  gap:clamp(2px,.52vh,6px)!important;justify-content:flex-start!important;
+}
+:root .app aside.rail nav#mainNav button.nav-item {
+  flex:1 1 0!important;min-height:0!important;max-height:48px!important;margin:0!important;height:auto!important;
+}
+:root .app aside.rail :is(.rail-foot,#findAnything,.coastBrand){flex-shrink:0!important}
+:root .app aside.rail #findAnything{margin:clamp(5px,1.2vh,12px) 0 3px}
+@media(max-width:1030px){
+  :root .app aside.rail nav#mainNav button.nav-item{padding-inline:8px!important;gap:6px!important}
+}
+@media(max-height:685px){
+  :root .app aside.rail {padding-block:10px!important}
+  :root .app aside.rail .rail-foot{padding-top:6px!important;margin-top:3px!important}
+  :root .app aside.rail #findAnything{padding-block:5px}
+}
+#pages > section#tab-github.tab:not(#tab-home){
+  padding:clamp(16px,2.5vw,34px)!important;overflow:auto!important;color:var(--c-ink);
+  background:linear-gradient(144deg,var(--c-soft),var(--c-paper) 78%)!important;
+}
+#tab-github .gh-wrap {max-width:960px;margin:auto;display:grid;gap:18px}
+#tab-github article{position:relative;isolation:isolate;border-radius:22px;padding:clamp(21px,2.8vw,36px);overflow:hidden}
+#tab-github button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0;letter-spacing:normal}
+#tab-github button:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+#tab-github .gh-hero{
+  color:#fff;background:radial-gradient(ellipse at 94% 9%,#3c7999aa,transparent 58%),linear-gradient(120deg,#102f4b,var(--c-deep));
+  box-shadow:0 10px 22px -15px #102f4b99;
+}
+#tab-github .gh-orbit{position:absolute;z-index:-1;right:-1%;top:0;width:31%;height:100%;color:#b9e7ff66;pointer-events:none}
+#tab-github .gh-kicker,#tab-github .gh-links,#tab-github .gh-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#tab-github .gh-kicker{font:13px/1.4 Consolas,monospace;color:#d2e9fa}
+#tab-github #ghVersion{border:1px solid #d6f3ff4d;border-radius:20px;background:#beefff14;padding:4px 10px;font:12px/1.35 "Microsoft YaHei UI",sans-serif}
+#tab-github h2{font-size:19px;line-height:1.35;font-weight:650;letter-spacing:0}
+#tab-github .gh-hero h2{font-size:clamp(21px,2.35vw,32px);margin:17px 0 5px;color:white}
+#tab-github p{line-height:1.65;color:var(--c-note);margin-top:5px}
+#tab-github .gh-hero p{color:#d1e5f4}
+#tab-github .gh-star,#tab-github #ghCheck{
+  font-weight:650;font-size:14px;line-height:1.5;padding:11px 20px;border-radius:12px;transition:filter .18s,transform .18s;
+}
+#tab-github .gh-star{color:#3d300e;background:linear-gradient(125deg,#ffe7a5,#ffcd67);box-shadow:0 4px 14px #07172736;margin:22px 0}
+#tab-github .gh-links{gap:10px 23px;border-top:1px solid #daf3ff30;padding-top:16px;color:#e7f4ff}
+#tab-github :is(.gh-links,.gh-kicker) button:hover,#tab-github #ghGo:hover{text-decoration:underline;text-underline-offset:4px}
+#tab-github .gh-check{background:var(--c-paper);border:1px solid var(--c-line);box-shadow:var(--c-rest)}
+#tab-github .gh-row{justify-content:space-between}
+#tab-github #ghCheck{background:var(--c-deep);color:white}
+#tab-github :is(#ghCheck,.gh-star):enabled:hover{filter:brightness(1.09);transform:translateY(-1px)}
+#tab-github #ghCheck:disabled{cursor:progress;opacity:.7}
+#tab-github #ghResult{border-top:1px solid var(--c-line);margin-top:18px;padding-top:16px}
+#tab-github #ghStatus{font-size:15px}
+#tab-github [data-state=update] #ghStatus{color:#087458;font-size:18px}
+#tab-github #ghNotes{white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;margin-top:12px}
+#tab-github #ghGo{color:var(--c-deep);font-weight:650;margin-top:12px}
+:root[data-tone=low] #tab-github .gh-check,:root[data-theme=dark] #tab-github .gh-check{--c-paper:#18354e;--c-note:#c1d5e6;--c-line:#bcdfff40;--c-deep:#95d7ff;color:#eef8ff}
+:root:is([data-tone=low],[data-theme=dark]) #tab-github #ghCheck{color:#123653}
+:root:is([data-tone=low],[data-theme=dark]) #tab-github [data-state=update] #ghStatus{color:#8ae3cd}
+@media(max-height:690px){
+  #tab-github .gh-wrap{gap:12px}
+  #tab-github article{padding:18px 24px}
+  #tab-github .gh-hero h2{margin-top:12px}
+  #tab-github .gh-star{margin:14px 0}
+  #tab-github .gh-links{padding-top:12px}
+}
+#tab-github .gh-policy, #tab-github #ghTransfer:not([hidden]) {display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:16px;font-size:13px}
+#tab-github .gh-policy label{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:650}
+#ghAuto{accent-color:var(--c-deep);width:17px;height:17px}
+#ghPolicy{color:var(--c-note)}
+#ghTransfer[hidden], #ghTransfer [hidden]{display:none!important}
+#tab-github #ghTransfer button{color:var(--c-deep);border:1px solid currentColor;border-radius:10px;padding:7px 14px;font-weight:650}
+#tab-github #ghTransfer button:hover{background:var(--c-soft)}
+#ghProgress{width:150px;accent-color:#258981}

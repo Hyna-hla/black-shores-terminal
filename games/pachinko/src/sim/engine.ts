@@ -1,4 +1,5 @@
 import { Trial } from './trial';
+import { TRAILS,canWear } from './trails';
 import {
   CHOSEN_CODENAMES,
   CURSOR_EXIT_EXCLUSION,
@@ -25,6 +26,7 @@ import {
 import {
   awardFloorKeys,
   buyFloorHack,
+  openingWeight,
   buyMarbleUnlock,
   buyNeuralNode,
   buyRunUpgrade,
@@ -136,6 +138,7 @@ export class GameEngine {
   public nudgeDoubleTimer = 0;
   public nudgeTiltLock = 0;
   private lastNudgeDir: -1 | 1 = 1;
+  private readonly nudgedBalls=new Set<number>();
 
   public smoothedCps = 0;
   public activeChosenMarbleId: number | null = null;
@@ -209,6 +212,7 @@ export class GameEngine {
     this.feverTimer = 0;
     this.skillCharge = this.skillTimer = 0;
     this.combo = this.comboTimer = this.bestCombo = 0;
+    this.nudgedBalls.clear();
     this.cursorHeat = this.nudgeCooldown = this.nudgeDoubleTimer = this.nudgeTiltLock = 0;
     this.cursorOverheated = this.cursorActive = false;
     this.cpsBuckets.length = this.pendingEvents.length = 0;
@@ -259,9 +263,11 @@ export class GameEngine {
     this.lastNudgeDir = nudgeDir;
     this.nudgeCooldown = NUDGE_COOLDOWN;
     this.nudgeDoubleTimer = NUDGE_DOUBLE_WINDOW;
+    this.nudgedBalls.clear();
 
     for (const m of this.marbles) {
       if (Math.abs(m.floor - viewFloorIndex) <= 1) {
+        if(!this.trial)this.nudgedBalls.add(m.id);
         m.vx += nudgeDir * (145 / Math.sqrt(Math.max(0.5, m.mass)));
         m.vy -= 75 / Math.sqrt(Math.max(0.5, m.mass));
       }
@@ -282,6 +288,7 @@ export class GameEngine {
     const needed = this.getSkillChargeNeeded();
     if (this.skillCharge < needed || this.skillTimer > 0) return false;
     this.skillCharge = 0;
+    if(!this.trial)this.recordTrail('casts',this.telemetry.casts+1);
     this.skillFloor = Math.max(1, Math.min(this.run.maxUnlockedFloor, viewFloorIndex));
     const branch = this.run.activeSkill;
     this.skillTimer = branch === 'singularity' ? 2.2 : branch === 'demolition' ? 4.0 : 3.5;
@@ -301,6 +308,22 @@ export class GameEngine {
     this.tiltMeter = 0;
     this.feverTimer = this.getFeverDuration();
     this.pendingEvents.push({ type: 'fever_start', duration: this.feverTimer });
+    return true;
+  }
+
+  private recordTrail(key:typeof TRAILS[number]['key'],value:number){
+    const previous=this.telemetry[key];
+    if(value<=previous)return;
+    this.telemetry[key]=value;
+    for(let i=1;i<TRAILS.length;i++){
+      const t=TRAILS[i];
+      if(t.key===key&&previous<t.need&&value>=t.need)this.pendingEvents.push({type:'trail_unlocked',index:i});
+    }
+  }
+
+  public chooseTrail(index:number){
+    if(this.trial||index===this.telemetry.trail||!canWear(this.telemetry,index))return false;
+    this.telemetry.trail=index;
     return true;
   }
 
@@ -742,6 +765,7 @@ export class GameEngine {
         if (stepRes.hitPeg) {
           this.comboTimer = 1.5;
           this.bestCombo = Math.max(this.bestCombo, ++this.combo);
+          if(!this.trial&&this.combo>this.telemetry.comboRecord)this.recordTrail('comboRecord',this.combo);
           if (this.combo % 10 === 0 && this.skillTimer <= 0) stepRes.skillCharge += 5 / m.weight;
         }
 
@@ -897,6 +921,13 @@ export class GameEngine {
             toRemove.add(m.id);
             this.pendingEvents.push({type:'breach',floor:m.floor,nextFloor:m.floor+1,x:m.x,y:m.y,credits:0,pierceStreak:1,weight:1});
             continue;
+          }
+          this.recordTrail('breaches',this.telemetry.breaches+1);
+          if(this.nudgeCooldown>=NUDGE_COOLDOWN-2&&this.nudgedBalls.has(m.id)){
+            // A single nudge can contribute at most one mark, even in multi-shot.
+            this.nudgedBalls.clear();
+            this.recordTrail('nudgeShots',this.telemetry.nudgeShots+1);
+            this.pendingEvents.push({type:'nudge_breach'});
           }
           this.handleMarbleBreach(m, toRemove, toSpawn, totalMult);
           continue;
@@ -1207,7 +1238,8 @@ export class GameEngine {
     }
 
     // Standard gutter consolation payout
-    const consolation = getFloorBaseReward(m.floor) * ECONOMY.gutter * totalMult;
+    const gutter = ECONOMY.gutter+(ECONOMY.starterGutter-ECONOMY.gutter)*openingWeight(m.floor);
+    const consolation = getFloorBaseReward(m.floor) * gutter * totalMult;
     this.addCredits(consolation);
     this.pendingEvents.push({ type: 'gutter', floor: m.floor, x: m.x, y: m.y, credits: consolation });
 

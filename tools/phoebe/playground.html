@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=4">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline' blob:; connect-src blob:; worker-src blob:">
+<title>菲比 · 指针伙伴试玩 | 黑海岸终端</title>
+<style>
+:root {color-scheme:dark;--gold:#ffda90;--ink:#fff9ed;--muted:#d3e3ff;--glass:#081e40ce;--line:#b1d5ff3d;--offset:clamp(18px,3.4vw,60px)}
+* {box-sizing:border-box}
+body {font-family:"Microsoft YaHei UI","PingFang SC",system-ui,sans-serif;color:var(--ink);background:#122448;overflow:hidden;margin:0;user-select:none;-webkit-user-select:none}
+body,.world {width:100vw;height:100vh;height:100dvh}
+button {font:inherit;color:inherit;cursor:pointer;border:0;background:transparent;display:inline-flex;justify-content:center;align-items:center;gap:8px;white-space:nowrap;transition:background .15s,box-shadow .15s,color .15s,transform .15s}
+button:focus-visible {outline:2px solid #fff3b6;outline-offset:4px}
+button:active {transform:scale(.96)}
+svg {display:block;flex:none;width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.world, .world::before,.world::after {position:fixed;inset:0;pointer-events:none}
+.world {isolation:isolate}
+.world::before,.world::after{content:"";display:block;background-position:center center;background-size:cover;transition:opacity .5s}
+.world::before {background-image:var(--night);z-index:-2}
+.world::after {background-image:var(--day);opacity:0;z-index:-1}
+.day .world::after {opacity:1}
+.shade {position:absolute;inset:0;background:linear-gradient(to bottom,#020c26aa 0%,#04133229 22%,#03122c0c 50%,#06153412 67%,#04163391 86%,#04132ae8 100%)}
+.day .shade{background:linear-gradient(#04224f84 0%,transparent 24%,transparent 66%,#07234275 81%,#071b37de 100%)}
+header {position:absolute;left:var(--offset);right:var(--offset);top:clamp(22px,4.8vh,55px);display:flex;align-items:center;justify-content:space-between;gap:16px;pointer-events:none}
+.brand,.tools,.sizes,footer,.actionbar,.status {display:flex;align-items:center}
+.brand {gap:18px;text-shadow:0 2px 9px #14233b77;white-space:nowrap}
+.brand svg{color:var(--gold);width:42px;height:42px;stroke-width:1.1}
+h1 {font-size:30px;font-weight:650;letter-spacing:.09em;line-height:1;margin:0}
+.brand small{color:var(--muted);font-size:13px;letter-spacing:.17em;border-left:1px solid #e3edff77;padding:0 0 1px 20px}
+.tools {gap:10px;pointer-events:auto}
+.glass {background:var(--glass);border:1px solid var(--line);box-shadow:0 8px 23px #020c222e,inset 0 1px #fafafa08;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.sizes {padding:4px;border-radius:100px;gap:1px}
+.sizes button {font-size:13px;min-width:37px;height:32px;border-radius:100px;color:#deebfc;padding-inline:11px}
+.round {width:42px;height:42px;border-radius:50%}
+.round:hover,.actionbar button:hover,.sizes button:hover{background:#41648db5;color:white}
+.sizes button[aria-pressed="true"],.round[aria-expanded="true"] {background:#f5f5ea;color:#17304b;font-weight:600}
+#stage {position:absolute;overflow:hidden;inset:0;touch-action:none;cursor:default;outline:0}
+#pet {position:absolute;left:0;top:0;will-change:transform;pointer-events:none}
+footer {position:absolute;bottom:clamp(21px,4.75vh,60px);left:0;right:0;flex-direction:column;gap:18px;pointer-events:none}
+.status {max-width:95%;min-height:24px;gap:14px;justify-content:center;font-size:clamp(14px,1.3vw,17px);font-weight:500;letter-spacing:.035em;text-align:center;text-shadow:0 1px 6px #051733,0 2px 9px #051733}
+.status::before,.status::after {content:"";height:1px;width:38px;background:linear-gradient(90deg,transparent,#ffdc9ac2)}
+.status::after {transform:rotate(180deg)}
+.actionbar {padding:7px;gap:4px;border-radius:21px;pointer-events:auto;max-width:calc(100% - 26px)}
+.actionbar button {font-size:14px;min-height:49px;padding:0 19px;border-radius:14px;color:#edf4ff;font-weight:500}
+.actionbar button svg {color:#c7dffa}
+.actionbar button.game {color:#fff1c8;font-weight:600;background:#ffcf710f}
+.actionbar button.game svg {color:var(--gold)}
+.actionbar button.game:not(.active):hover {background:#ffdb8630}
+.actionbar button.active {background:linear-gradient(115deg,#fff2cf,#f4cf87);color:#493a23;font-weight:650;box-shadow:0 2px 7px #0001}
+.actionbar button.active svg {color:#87591b}
+#quiet[aria-pressed=true]{background:#315a88}
+#quiet b{display:none;font-weight:inherit}
+.actionbar i {width:1px;height:23px;background:#aecdfc40;margin:0 5px}
+#help {position:absolute;right:var(--offset);top:clamp(76px,calc(4.8vh + 55px),112px);width:min(340px,calc(100vw - 32px));padding:21px 23px;border-radius:21px;background:#0b2042f2;box-shadow:0 18px 55px #0015314d;max-height:calc(100dvh - 108px);overflow:auto;z-index:4}
+#help[hidden]{display:none}
+#help h2 {font-size:17px;margin:0 0 14px;color:var(--gold)}
+dl {display:grid;grid-template-columns:1fr auto;gap:12px 14px;margin:0;font-size:13px}
+dt{color:#c6d9f3}dd{margin:0;font-weight:600}
+#help p {font-size:12px;line-height:1.8;color:#c3d8f4;padding-top:13px;margin:17px 0 0;border-top:1px solid var(--line)}
+#wait {position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#fff8e8;font-size:14px;white-space:nowrap;padding:9px 18px;border-radius:12px;pointer-events:none}
+[hidden]{display:none!important}
+@media(max-width:1330px){
+  .brand{gap:10px}.brand small{display:none}.brand svg{width:33px;height:33px}h1{font-size:24px}
+  .tools{gap:6px}
+}
+@media(max-width:940px){.actionbar button{padding:0 10px}}
+@media(max-width:1120px){
+  header{display:grid;grid-template-columns:auto 1fr;gap:12px;top:clamp(12px,3vh,28px)}.tools{justify-self:end}
+}
+@media(max-width:740px){
+  :root{--offset:14px}
+  .brand svg{width:27px;height:27px}.brand{gap:6px}h1{font-size:21px}.round{width:35px;height:35px}.round svg{width:18px}
+  .sizes{padding:3px}.sizes button{min-width:26px;height:27px;padding:0 7px;font-size:12px}
+  
+  .actionbar {width:calc(100% - 24px);justify-content:space-around;gap:1px;border-radius:17px;padding:6px}
+  .actionbar i{margin:0}.actionbar button{padding:6px 2px;min-height:51px;border-radius:11px;gap:4px;flex:1 1 0;font-size:12px;flex-direction:column}
+  .actionbar button svg{height:20px;width:20px}.status{gap:8px;font-size:13px}.status::before,.status::after{width:16px}
+}
+@media(max-width:440px){#quiet span{display:none}#quiet b{display:inline}.actionbar{padding:4px}}
+@media(max-width:360px){.brand svg{display:none}.tools{gap:4px}.sizes button{padding:0 5px}.actionbar button{font-size:11px}.actionbar svg{width:17px}}
+@media(max-height:520px){header{top:10px;gap:7px}footer{bottom:10px;gap:5px}.actionbar button{min-height:34px}.status{font-size:12px}#help{top:63px;max-height:calc(100dvh - 78px)}}
+@media(prefers-reduced-motion:reduce){*,.world::after{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="world" aria-hidden="true"><div class="shade"></div></div>
+<main id="stage" aria-label="菲比互动区域，移动鼠标、轻点、双击或拖动"><canvas id="pet"></canvas></main>
+<div id="wait" class="glass">菲比正在戴帽子…</div>
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M17 3C17 15 21 20 35 20C21 20 17 24 17 37C17 24 13 20 1 20C13 20 17 15 17 3Z" fill="currentColor"/><path d="M31 3v10m-5-5h10m-3 20v7m-3.5-3.5h7"/></svg>
+    <h1>菲比</h1><small>黑海岸终端 · 指针伙伴</small>
+  </div>
+  <div class="tools">
+    <div class="sizes glass" role="group" aria-label="指针伙伴大小">
+      <button data-size=".56" aria-pressed="false" title="桌面小号，56%">小</button>
+      <button data-size=".78" aria-pressed="false" title="桌面中号，78%">中</button>
+      <button data-size="1" aria-pressed="false" title="桌面大号，100%">大</button>
+      <button data-size="2.15" aria-pressed="true" title="放大预览，便于看清动作">放大</button>
+    </div>
+    <button id="light" class="round glass" aria-label="切换到白天" title="切换到白天"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19"/></svg></button>
+    <button id="how" class="round glass" aria-label="怎么玩" title="怎么玩" aria-expanded="false" aria-controls="help"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 0 1 6 0c0 2-3 2.5-3 4.6m0 3.2v.2"/></svg></button>
+  </div>
+</header>
+<footer>
+  <div class="status"><span id="hint">移动鼠标，和菲比打个招呼</span></div>
+  <div class="actionbar glass" role="group" aria-label="动作与小游戏">
+    <button data-act="wish" title="捧星 · 1"><svg viewBox="0 0 24 24"><path d="M11 2Q12 11 21 12Q12 13 11 22Q10 13 1 12Q10 11 11 2ZM19 2v5m-2.5-2.5h5"/></svg>捧星</button>
+    <button data-act="rainbow" title="吐彩虹 · 2"><svg viewBox="0 0 24 24"><path d="M2 18v-2a10 10 0 0 1 20 0v2m-16 0v-2a6 6 0 0 1 12 0v2m-8 0v-2a2 2 0 0 1 4 0v2"/></svg>吐彩虹</button>
+    <button data-act="sit" title="坐一会 · 3"><svg viewBox="0 0 24 24"><path d="M5 12V6q0-3 3-3h8q3 0 3 3v6M5 17v4m14-4v4M3 12h18v5H3zM9 6v3m6-3v3"/></svg>坐一会</button>
+    <button data-act="shoo" title="捂鼻 · 4"><svg viewBox="0 0 24 24"><path d="M2 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M2 16h7a3 3 0 1 1-3 3"/></svg>捂鼻</button>
+    <i></i>
+    <button class="game" data-act="bubble" title="吹泡泡 · 5"><svg viewBox="0 0 24 24"><circle cx="9.5" cy="13.5" r="7.2"/><path d="M5.5 13a4.5 4.5 0 0 1 3.7-3.8"/><circle cx="17.8" cy="5.4" r="3.1"/><circle cx="20.2" cy="14" r="1.4"/></svg>吹泡泡</button>
+    <button class="game" data-act="peek" title="躲猫猫 · 6"><svg viewBox="0 0 24 24"><path d="M2 12Q12 0 22 12Q12 24 2 12ZM6 4l1 1m5-3v1.5M18 4l-1 1"/><circle cx="12" cy="12" r="3.3"/></svg>躲猫猫</button>
+    <i></i>
+    <button id="quiet" title="保留跟随和手动表演，暂停自动手势" aria-label="安静跟随" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M20 15a9 9 0 0 1-11-11 9 9 0 1 0 11 11ZM17 3v6m-3-3h6"/></svg><span class="quiet-label">安静跟随</span><b aria-hidden="true">安静</b></button>
+  </div>
+</footer>
+<aside id="help" class="glass" hidden>
+  <h2>和菲比玩</h2>
+  <dl>
+    <dt>吹泡泡 · 对准泡泡</dt><dd>悬停或点破</dd>
+    <dt>躲猫猫 · 等她探头</dt><dd>悬停或轻点</dd>
+    <dt>轻点 / 快速双击</dt><dd>击掌 / 双手接星</dd>
+    <dt>按住左键拖动再松开</dt><dd>牵星回到发夹</dd>
+    <dt>不按键，画个圈</dt><dd>捧星</dd>
+    <dt>坐好后轻扫帽檐</dt><dd>摸摸她</dd>
+    <dt>快速左右晃动</dt><dd>吐彩虹</dd>
+    <dt>滚动滚轮 / 点右键</dt><dd>捂鼻 / 吐彩虹</dd>
+    <dt>1 至 6 / Esc</dt><dd>开始 / 回到中央</dd>
+  </dl>
+  <p>小游戏中按右键或 Esc 即可退出。桌面上直接悬停就能互动，无需点击下面的窗口。</p>
+</aside>
+<!-- BUNDLE -->
+<script>
+(()=>{
+  'use strict';
+  const $=id=>document.getElementById(id);
+  const $all=s=>[...document.querySelectorAll(s)];
+  const urls=new Map();
+  window.localAsset=name=>{
+    if(urls.has(name))return urls.get(name);
+    const [type,src]=window.__pack[name];
+    const raw=atob(src),bytes=new Uint8Array(raw.length);
+    for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+    const url=URL.createObjectURL(new Blob([bytes],{type}));
+    delete window.__pack[name];urls.set(name,url);return url;
+  };
+  const bg=(key,file)=>document.documentElement.style.setProperty('--'+key,'url("'+localAsset(file)+'")');
+  bg('night','deck.png');
+  const stage=$('stage'),pet=$('pet'),ctx=pet.getContext('2d'),hint=$('hint');
+  let scene,scale=2.15,zoom=1,edge,ratio,quiet=false,interacted=false,manual=false;
+  let last='',title='',timer=0,pending=0,frameAt=0,canvasReady=false;
+  const calm=matchMedia('(prefers-reduced-motion: reduce)');
+  const point=(action,x=scene.x,y=scene.y,delta=0)=>{
+    scene.input({x,y,action,delta},performance.now());
+    wake();
+  };
+  const home=()=>{
+    const x=scene.width/2,y=scene.workArea.y+scene.workArea.height*.53;
+    const c=scene.cat;
+    if(c){c.interactivePreview=false;c.gestures.reset(x,y);c.pointerMove(x,y,performance.now(),true);scene.x=x;scene.y=y}
+    else point(null,x,y);
+  };
+  function layout(){
+    const w=stage.clientWidth,h=stage.clientHeight;
+    const top=document.querySelector('header').getBoundingClientRect().bottom;
+    const bottom=document.querySelector('footer').getBoundingClientRect().top;
+    zoom=Math.min(scale,w/208,Math.max(.52,(bottom-top-16)/175));
+    const init=!scene;
+    if(init)scene=new CursorCatScene(w,h,'phoebe',zoom,true);
+    else scene.resize(w,h,zoom);
+    scene.phoebeQuiet=quiet;
+    scene.workArea={x:0,y:Math.floor(top+5),width:w,height:Math.max(110,bottom-top-9)};
+    ratio=Math.min(devicePixelRatio||1,2.25);edge=Math.ceil(245*zoom);
+    pet.width=pet.height=Math.ceil(edge*ratio);
+    pet.style.width=pet.style.height=edge+'px';
+    if(!init){scene.cancelDrag();scene.cat.cancel(performance.now());scene.cat.workArea=scene.workArea}
+    home();wake();
+  }
+  const lines={
+    touch:'击掌！再连点两下，让她接住星星',
+    catch:'接住啦！',
+    drag:'松开鼠标，星星会飞回她的发夹',
+    wish:'看，星星正飞向她的发夹',
+    bubble:'把鼠标移到泡泡上，或轻点戳破它',
+    pop:'啵！泡泡变成了星光',
+    escape:'泡泡飞走啦，再吹一颗吧',
+    peek:'等她从书后探头，轻点或停在她眼前',
+    found:'找到你啦，菲比！',
+    miss:'差一点！再看看书的另一边',
+    shoo:'她捂着鼻子，扇了扇风',
+    rainbow:'轻点一下，就能结束这道彩虹',
+    sit:'等她坐稳，沿着帽檐左右轻扫',
+    pat:'摸到啦，再摸摸嘛'
+  };
+  function message(state){
+    if(quiet&&['walk','idle','sit'].includes(state))return '安静跟随中，仍可点下方按钮看动作';
+    if(lines[state])return lines[state];
+    if(!interacted)return '轻点和菲比击掌，或选下方的吹泡泡、躲猫猫';
+    if(calm.matches)return '已减少动态效果，可以点下方按钮看动作';
+    return '按住拖动牵星，也可以松开按键画一圈';
+  }
+  function draw(now){
+    pending=0;
+    if(document.hidden||!scene)return;
+    if(now+.5<frameAt){pending=requestAnimationFrame(draw);return}
+    scene.step(now);
+    const p=scene.pose;
+    const ox=Math.round((p.x-edge/2)*ratio)/ratio,oy=Math.round((p.y-edge/2)*ratio)/ratio;
+    pet.style.transform='translate3d('+ox+'px,'+oy+'px,0)';
+    ctx.resetTransform();ctx.clearRect(0,0,pet.width,pet.height);
+    ctx.setTransform(ratio,0,0,ratio,-ox*ratio,-oy*ratio);
+    scene.drawCat(ctx);
+    if(!canvasReady&&(window.PhoebeGL||window.PhoebeAnchors)){
+      const n=pet.width>>1;
+      if(ctx.getImageData(n,n,1,1).data[3]){canvasReady=true;$('wait').hidden=true}
+    }
+    const state=scene.state;
+    if(last!==state){
+      last=stage.dataset.state=state;
+      const action=p.pose.hit.game?.action||state;
+      for(const b of $all('[data-act]'))b.classList.toggle('active',b.dataset.act===action);
+    }
+    const next=state==='wish'&&p.pose.time<.84?'她在掌心捧起一颗星':state==='wish'&&p.pose.time>2.1?'星星落回了发夹':
+      state==='bubble'&&p.pose.hit.game?.phase==='intro'?'等泡泡离开吹泡杆，再戳它':message(state);
+    if(title!==next)hint.textContent=title=next;
+    if(!scene.cat.special&&!scene.cat.game)manual=false;
+    if(p.rest===1&&canvasReady){timer=setTimeout(wake,73);return}
+    frameAt=Math.max(now-8,frameAt)+1000/60;
+    pending=requestAnimationFrame(draw);
+  }
+  function wake(){
+    clearTimeout(timer);
+    if(!pending&&!document.hidden){frameAt=0;pending=requestAnimationFrame(draw)}
+  }
+  function act(name){
+    if(!$('help').hidden)help(false);
+    scene.cancelDrag();scene.cat.cancel(performance.now());
+    scene.lastTap=-Infinity;home();
+    if(name){manual=true;point(name)}else {manual=false;wake()}
+  }
+  const emit=(e,action,delta=0)=>{
+    const x=Math.max(0,Math.min(stage.clientWidth,e.clientX)),y=Math.max(0,Math.min(stage.clientHeight,e.clientY));
+    if(!action&&manual&&!scene.cat.game&&scene.cat.special&&!scene.cat.special.seated)return;
+    interacted=true;
+    scene.cat.interactivePreview=true;
+    if(action==='left'||action==='both')manual=false;
+    point(action,x,y,delta);
+  };
+  stage.onpointermove=e=>{if(e.isPrimary)emit(e,null)};
+  stage.onpointerdown=e=>{
+    if(!e.isPrimary||e.button>2)return;
+    e.preventDefault();
+    if(!$('help').hidden){help(false);return}
+    stage.setPointerCapture(e.pointerId);emit(e,['left','both','right'][e.button]);
+  };
+  stage.onpointerup=e=>{if(e.isPrimary&&e.button===0)emit(e,'up')};
+  stage.onlostpointercapture=stage.onpointercancel=()=>{scene.cancelDrag();wake()};
+  stage.oncontextmenu=e=>e.preventDefault();
+  stage.onwheel=e=>{
+    if(e.ctrlKey)return;
+    e.preventDefault();emit(e,'wheel',-e.deltaY);
+  };
+  stage.onpointerleave=()=>{
+    if(!scene.down&&!scene.cat.special?.seated&&!scene.cat.game&&!manual){home();wake()}
+  };
+  for(const b of $all('[data-act]'))b.onclick=()=>act(b.dataset.act);
+  for(const b of $all('[data-size]'))b.onclick=()=>{
+    scale=+b.dataset.size;
+    for(const s of $all('[data-size]'))s.setAttribute('aria-pressed',String(s===b));
+    layout();
+  };
+  $('quiet').onclick=()=>{
+    quiet=!quiet;scene.phoebeQuiet=scene.cat.quiet=quiet;
+    $('quiet').setAttribute('aria-pressed',String(quiet));act(null);
+  };
+  const sun=$('light').innerHTML;
+  $('light').onclick=()=>{
+    bg('day','haven-day.png');
+    const day=document.body.classList.toggle('day');
+    const name=day?'切换到夜晚':'切换到白天';
+    $('light').title=name;$('light').setAttribute('aria-label',name);
+    $('light').innerHTML=day?'<svg viewBox="0 0 24 24"><path d="M20 15a9 9 0 0 1-11-11 9 9 0 1 0 11 11ZM17 3v6m-3-3h6"/></svg>':sun;
+  };
+  const help=open=>{
+    $('how').setAttribute('aria-expanded',String(open));$('help').hidden=!open;
+  };
+  $('how').onclick=()=>help($('help').hidden);
+  addEventListener('keydown',e=>{
+    if(e.repeat||e.altKey||e.metaKey||e.ctrlKey)return;
+    if(e.key==='Escape'){if(!$('help').hidden)help(false);else act(null)}
+    if(/^[1-6]$/.test(e.key))act(['wish','rainbow','sit','shoo','bubble','peek'][Number(e.key)-1]);
+  });
+  addEventListener('blur',()=>{scene.cancelDrag();scene.lastTap=-Infinity});
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden){cancelAnimationFrame(pending);clearTimeout(timer);pending=0;scene.cancelDrag()}
+    else wake();
+  });
+  addEventListener('resize',layout);
+  layout();
+  setTimeout(()=>{if(!canvasReady)$('wait').textContent='未能显示角色，请在新版 Edge 或 Chrome 中打开此文件。'},9500);
+})();
+</script>
+</body></html>

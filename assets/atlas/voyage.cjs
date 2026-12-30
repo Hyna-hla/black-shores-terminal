@@ -1,6 +1,7 @@
 'use strict';
 
 const { gardenAction, plotAction } = require('./farm.cjs');
+const {dishes,favorite}=require('./kitchen.cjs');
 const tide = require('./tidepack.cjs');
 const {personalLetter}=require('./talk.cjs');
 const { voice, actions, response, moods } = require('./letters.cjs');
@@ -69,14 +70,17 @@ function summary(s,id,j,now) {
   const nick=j.prefs.nick;
   const last=p.entries.find(e=>e.kind==='mood');
   const hour=new Date(now).getHours();
+  const keepsake=s.kitchen?.[id]?.wear??-1;
+  const [fav,note]=favorite(id);
   let greet=voice(id)[0];
   if (j.timer)greet=j.timer.end?'你安心做事，我来记时间。':'休息一会，计时已经暂停。';
   else if(last&&day(last.at)===day(now)&&last.mood===2)greet='肩膀放松一点了吗？我还在。';
   else if(last&&day(last.at)===day(now)&&last.mood===3)greet=voice(id)[4];
   else if(p.sessions && p.week[day(now)])greet='今天已专注 '+p.week[day(now)]+' 分钟，辛苦了。';
   else if(ready)greet='菜圃有 '+ready+' 块地可以收获啦。';
+  else if(keepsake>=0)greet=keepsake===fav?note:dishes[keepsake].line;
   else if(p.days>1||nick)greet=(nick?nick+'，':'')+(hour<5?'夜深了，轻轻说晚安。':hour<11?'早安，今天也一起走吧。':hour<18?'下午好，留了个位置给你。':'晚上好，回来就好。');
-  return {id,p,prefs:j.prefs,timer:j.timer,feeds,floor,ready,level,bond,nextLevel:thresholds[level],greet};
+  return {id,p,prefs:j.prefs,timer:j.timer,keepsake,feeds,floor,ready,level,bond,nextLevel:thresholds[level],greet};
 }
 
 // One writer on Windows, compare-and-swap in the two Android WebViews.
@@ -86,6 +90,7 @@ function execute(saved,id,op='read',a={},now=Date.now()) {
   const loaded=gardenAction(saved,null,'read');
   const s=saved||{plots:loaded.plots,stock:loaded.stock};
   const j=journal(s);
+  const finishing=j.timer;
   const completed=finish(j,now);
   let dirty=!!completed, reply='', error='';
   const t=j.timer;
@@ -151,16 +156,24 @@ function execute(saved,id,op='read',a={},now=Date.now()) {
     default: throw Error('未识别的手记操作');
   }
   if(dirty)s.journey=j;
-  return {save:dirty?s:null,view:{...summary(s,id,j,now),reply,completed,error}};
+  const receipt=completed?{completedMinutes:finishing.minutes,completedAt:finishing.end}:{};
+  return {save:dirty?s:null,view:{...summary(s,id,j,now),reply,completed,...receipt,error}};
 }
 function withGarden(saved,persist,op,slot,crop,now,id) {
   let changed;
   const res=gardenAction(saved,s=>{changed=s;},op,slot,crop,now,id);
   if(!changed)return res;
-  if(safeId(id)&&(res.fed||res.receipt)){
+  if(safeId(id)&&(res.fed||res.served||res.receipt)){
+    if(res.fed)res.note=voice(id)[2];
+    if(res.served){
+      const counts=(changed.tastings?.[id]||[0,0,0]).slice();
+      if(!Number.isSafeInteger(++counts[crop]))throw Error('Invalid island save');
+      changed.tastings={...changed.tastings,[id]:counts};
+      res.tastings=changed.tastings;
+    }
     const j=changed.journey=journal(changed);
     const p=begin(j,id,now);
-    if(res.fed){stamp(p,3,now);entry(p,{kind:'feed',at:now,crop});}
+    if(res.fed||res.served){stamp(p,3,now);entry(p,{kind:'feed',at:now,crop,...(res.served?{text:dishes[crop].name}:{})});}
     if(res.receipt?.mode===0 && res.receipt.won){
       const floor=res.receipt.floor;
       stamp(p,4,now);
@@ -196,7 +209,7 @@ function checkPeople(people){
   }
 }
 function checkSave(s){
-  checkKeys(s,['plots','stock','tastings','tidepacks','journey','studio']);
+  checkKeys(s,['plots','stock','tastings','tidepacks','journey','studio','kitchen']);
   gardenAction(s,null,'read');
   for(const p of s.plots)if(p)checkKeys(p,['crop','watered']);
   for(const id of Object.keys(s.tastings||{}))requireValid(safeId(id));
@@ -217,9 +230,9 @@ function checkSave(s){
   return s;
 }
 function encode(saved,now=Date.now()){
-  const {plots,stock,tastings,tidepacks,studio}=gardenAction(saved,null,'read');
+  const {plots,stock,tastings,tidepacks,studio,kitchen}=gardenAction(saved,null,'read');
   const journey={...journal(saved||{}),timer:null};
-  const data=checkSave({plots,stock,...(studio?{studio}:{}),...(tastings?{tastings}:{}),...(tidepacks?{tidepacks}:{}),journey});
+  const data=checkSave({plots,stock,...(kitchen?{kitchen}:{}),...(studio?{studio}:{}),...(tastings?{tastings}:{}),...(tidepacks?{tidepacks}:{}),journey});
   return JSON.stringify({format:'black-shores/journey',version:1,at:now,data});
 }
 function decode(raw){

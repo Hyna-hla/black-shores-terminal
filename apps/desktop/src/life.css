@@ -1,0 +1,62 @@
+#openLife,#lifeDialog{font:14px/1.55 "Microsoft YaHei UI","Segoe UI",sans-serif;color:var(--ink-primary,#193849);background:var(--surface-card,#eef6fa);letter-spacing:normal}
+#openLife{display:flex;align-items:center;text-align:left;border:1px solid var(--line-hair);padding:12px 18px;gap:16px;width:100%;border-radius:14px;margin:4px 0 14px;cursor:pointer;background-image:linear-gradient(105deg,var(--datum-soft),transparent 65%)}
+#openLife svg,#openLife strong{color:var(--datum)}
+#openLife b,#openLife small{display:block}
+#openLife strong{margin-left:auto;font-size:13px}
+#lifeDialog{margin:auto;inset:0;padding:0;width:min(612px,94vw);max-height:min(760px,91vh);border-radius:22px;border:1px solid var(--line-hair);background-color:var(--surface-strong,#eff7fa);backdrop-filter:blur(30px);box-shadow:0 28px 80px #0019314d;overflow:hidden;user-select:text}
+#lifeDialog[open]{display:flex;flex-direction:column}
+#lifeDialog [hidden]{display:none!important}
+#lifeDialog::backdrop{background:#09182e70;backdrop-filter:blur(5px)}
+#lifeDialog *{box-sizing:border-box}
+#lifeDialog header,#lifeDialog nav,#lifeDialog .lifeLine,#moment,#travelArt,#travelStart{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#lifeDialog header{padding:22px 26px 12px}
+#lifeDialog header small{color:var(--datum);font:700 11px/1.2 "Consolas",monospace;letter-spacing:.16em}
+#lifeDialog h2{font:bold 25px/1.4 "Microsoft YaHei UI";margin:4px 0 0;color:inherit}
+#lifeDialog nav{gap:4px;margin:0 24px 6px;padding:4px;border-radius:14px;background:var(--datum-soft);flex-shrink:0}
+#lifeDialog button,#lifeDialog input,#lifeDialog select{color:inherit;background:var(--surface-card);border-radius:10px;border:1px solid var(--line-hair);padding:9px 12px;font:inherit;letter-spacing:normal;min-width:0;outline-offset:1px}
+#lifeDialog button{cursor:pointer;font-size:13px;font-weight:600}
+#lifeDialog button:disabled{opacity:.55;cursor:default}
+#lifeDialog button:focus-visible,#lifeDialog input:focus-visible,#lifeDialog select:focus-visible{outline:2px solid var(--datum)}
+#lifeDialog nav button{background:none;border-color:transparent;flex:1;border-radius:10px}
+#lifeDialog button[aria-pressed=true],#lifeDialog .lifePrimary,#lifeDialog #saveLife,#lifeDialog #lifeGo{background:#19506a;color:#f3faff}
+#lifeDialog #lifeClose{border-radius:50%;font:24px/1 Arial;width:36px;height:36px;padding:0}
+#lifeDialog .lifeBody{overflow:auto;overscroll-behavior:contain;padding:12px 24px 0;scrollbar-width:thin}
+#lifeDialog .lifeLine{margin:12px 0 7px;flex-wrap:wrap}
+#lifeDialog b{font-weight:700;font-size:15px}
+#lifeDialog small,#openLife small,#lifeDialog p{color:var(--ink-muted);font-size:12px}
+#lifeDialog p{margin:6px 0 14px;line-height:1.75}
+#lifeDialog #moment{padding:12px 18px;justify-content:flex-start;gap:16px;background:radial-gradient(ellipse at 18% -42%,#59a5ac,#286081 62%,#204569);border-radius:16px;color:#fff}
+#momentPic{width:76px;height:76px;flex-shrink:0;border-radius:50%;background:#dcfaff38}
+#lifeDialog #momentLine{font-size:14px;line-height:1.65;color:#fff;margin:4px 0 0}
+#lifeDialog #momentWho{color:#beedf3;font-weight:600}
+#momentPic img{width:100%;height:100%;object-fit:contain}
+#lifeDialog #lifeStamp{margin-left:auto}
+#lifeDialog #lifeRefresh{padding:5px 12px}
+#lifeDialog .lifeExamples,#sensors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+#lifeDialog #sensors button{text-align:left;border-radius:12px;padding:12px 15px}
+#sensors strong,#sensors small{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#sensors strong{font:700 17px/1.8 "Segoe UI","Microsoft YaHei";margin-top:3px}
+#sensors small::before{content:'';display:inline-block;margin:0 7px 2px 0;width:7px;height:7px;border-radius:50%;background:#43ac9b}
+#sensors [data-kind=steps] small::before,#sensors [data-kind=light] small::before{background:#eeab52}
+#sensors :disabled small::before{background:#a6aebb}
+#lifeDialog #offlineLife,#lifeDialog #travelRun{padding:18px;text-align:center;border:1px dashed var(--line-hair);border-radius:14px;background:var(--datum-soft);margin:8px 0 19px}
+#lifeDialog .lifeExamples button{padding-block:13px}
+#lifeDialog #lifeRule{margin:10px 0 0}
+#lifeDialog footer{min-height:24px;padding:6px 24px 14px;font-size:13px;color:var(--datum)}
+#lifeDialog footer.bad{color:#bd5836}
+#lifeDialog label{display:flex;align-items:center;font-size:13px;gap:7px}
+#lifeDialog input[type=checkbox]{width:18px;height:18px;appearance:auto;accent-color:#328c83}
+#stepGoal{width:109px}
+#lifeDialog hr{border:0;border-top:1px solid var(--line-hair);margin:19px 0}
+#lifeDialog .haPair,#lifeDialog #haList>div{display:grid;gap:9px;grid-template-columns:1.2fr 1fr;margin:10px 0}
+#lifeDialog .haPair label{display:grid;gap:6px;grid-template-columns:100%}
+#lifeDialog .haPair label,#lifeDialog #haList input{min-width:0}
+#lifeDialog #haList>div{grid-template-columns:1fr 118px 36px}
+#lifeDialog option{background:var(--surface-strong,#edf5fb);color:var(--ink-primary)}
+#lifeDialog #travelArt{background:linear-gradient(130deg,#113957,#407f92);color:#bdeceb;padding:28px 8%;border-radius:16px;font-weight:bold}
+#lifeDialog #travelArt span{white-space:nowrap;color:#fff}
+#lifeDialog #travelStart,#lifeDialog #travelStart label{display:grid;grid-template-columns:1fr;gap:10px}
+#lifeDialog #travelPin{display:block;font:700 28px Consolas;letter-spacing:.2em;color:var(--datum);padding-top:6px}
+@media(hover:hover){#lifeDialog button:enabled:hover,#openLife:hover{border-color:var(--datum)}}
+@media(max-width:540px){#lifeDialog .haPair{grid-template-columns:1fr}#sensors{grid-template-columns:repeat(2,minmax(0,1fr))}}
+

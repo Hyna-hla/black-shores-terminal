@@ -87,9 +87,13 @@ export function stageStudio(root,vendor,mobile) {
   const source=path.join(root,'assets/atlas/pier'),dir=path.join(vendor,'pier');
   const residents=path.join(dir,'residents');
   fs.mkdirSync(residents,{recursive:true});
-  // These self-contained pages are built and pinned by games/build.mjs (touch-ready on mobile & desktop).
-  for (const name of ['blackice.html','pachinko.html']) {
-    fs.copyFileSync(path.join(source,name),path.join(dir,name));
+  // These self-contained desktop pages are built and pinned by games/build.mjs.
+  if (!mobile) {
+    for (const name of ['blackice.html','pachinko.html','overdrive.html','tavern.html','tavern-cover.jpg']) {
+      fs.copyFileSync(path.join(source,name),path.join(dir,name));
+    }
+    const gameArt=path.join(root,'games/overdrive/assets');
+    fs.copyFileSync(path.join(gameArt,'key-art.png'),path.join(dir,'overdrive-cover.png'));
   }
   for(const key of ['cabin','catomino','catomino-pet','wall60','road']){
     const file=key+'.html';

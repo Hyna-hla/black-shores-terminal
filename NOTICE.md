@@ -33,6 +33,10 @@
 3. **侵权联系删除**：
    - 如本仓库任何内容（含角色形象、名称、素材等）侵犯了您的合法权益，请通过本仓库 **GitHub Issues** 或联系仓库维护者（[@Hyna-hla](https://github.com/Hyna-hla)），我们将在收到通知并核实后**第一时间删除相关内容**。
 
+## 开屏配乐《潮光序》
+
+三版配乐的旋律、配器、合成弦乐与潮声见 `tools/opening-score.py`。钢琴与竖琴使用 earshot 提供的 VSCO-2 Community Edition 和 Versilian Community Sample Library 单音音色（CC0）。桌面发行包内含渲染后的立体声 Vorbis 音频。
+
 ## 指针猫咪
 
 指针猫咪使用 [CatCursor](https://github.com/SpaceX-Vision/CatCursor/tree/73c68e087022b698586bca6d875f5799badefcf3) 的部分脚本及改编逻辑，遵循 MIT 协议。Copyright (c) 2026 CatCursor contributors. 许可证和改编说明随 Windows 包保存在 `resources/app/src/cursor-cat/`。

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { deserializeSave, serializeSave } from '../src/sim/save';
+import { deserializeSave, serializeSave,createDefaultTelemetry } from '../src/sim/save';
 import { createInitialMetaState, createInitialRunState } from '../src/sim/economy';
 
 describe('save serialization and corruption resilience', () => {
@@ -15,6 +15,7 @@ describe('save serialization and corruption resilience', () => {
       run,
       meta,
       telemetry: {
+        ...createDefaultTelemetry(),
         nearMisses: 10,
         friendlyFires: 2,
         decoySwallows: 3,

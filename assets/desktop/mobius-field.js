@@ -116,6 +116,11 @@
   layout(location = 6) in vec3 aVel;
   uniform vec2 uRes, uOrigin, uWavePos, uEditorialCalm;
   uniform vec4 uQuietEllipse, uCharWave;
+  // The focus timer temporarily gathers the field into a progress ring.
+  uniform vec4 uOrbit, uCourse;
+  uniform vec2 uShape;
+  uniform vec2 uEmote;
+  uniform vec4 uStarlight;
   uniform float uScale, uDpr, uTime, uBoot, uNight, uWaveT, uDirKick, uOverScene;
   uniform vec3 uGoldCol, uDarkCol;
   uniform mat3 uRot;
@@ -130,6 +135,62 @@
     vec3 rp = uRot * (rest + aOff);
     float persp = 3.7 / max(0.45, 3.7 - rp.z * 0.72);
     vec2 screen = uOrigin + vec2(rp.x, -rp.y) * uScale * persp;
+    float turn = fract(aParam.x + aStyle.w * 0.002);
+    float signal = 0.0;
+    float lane = 0.0;
+    float gathered = 0.0;
+    float shaped = uShape.x+uShape.y;
+    if (shaped>0.001 && uOrbit.w<0.999) {
+      // Preserve strand identity, depth, pigment and the pointer's impulse
+      // during transitions between the lemniscate, inclined paths and tide.
+      float a = turn*6.2831853;
+      float strand = aStyle.z<0.30 ? -1.0 : aStyle.z<0.60 ? 1.0 : sin(aParam.z+aStyle.w);
+      float t = uTime*0.40;
+      float dust = (aParam.w>1.5 ? .14 : .025)*sin(aParam.z+aStyle.w*2.0+t);
+      float tilt = strand*.68+.16*sin(t);
+      vec2 orbit = vec2(cos(a),sin(a)*(.74+.10*abs(strand)));
+      orbit = mat2(cos(tilt),sin(tilt),-sin(tilt),cos(tilt))*orbit*(1.27+dust+.042*rp.z);
+      float flow = .109*cos(5.0*a-t+strand*.72)+.043*sin(8.0*a+2.0*t+strand);
+      vec2 blossom = vec2(cos(a),sin(a))*(1.12+flow+dust+.072*strand+.024*rp.z);
+      vec2 offset = (orbit*uShape.x+blossom*uShape.y)*uQuietEllipse.z;
+      offset += vec2(aOff.x,-aOff.y)*uScale*shaped*.69;
+      screen = screen*(1.0-shaped)+uQuietEllipse.xy*shaped+offset;
+    }
+    if (uOrbit.w > 0.001) {
+      // The outer filaments keep a little of their original helical depth.
+      // The face itself is left open even in the densest quality setting.
+      float a = turn * 6.2831853;
+      vec2 radial = vec2(sin(a),-cos(a));
+      float ripple = sin(a*3.0+aParam.z-uCourse.w)*0.052 + (aStyle.z-0.5)*0.076;
+      float radius = uOrbit.z * (1.0 + ripple + 0.022*rp.z);
+      lane = uOrbit.w * smoothstep(0.042,0.22,aStyle.z);
+      screen = mix(screen,uOrbit.xy + radial * radius,lane);
+      float head = abs(fract(turn-uCourse.x+0.5)-0.5);
+      signal = exp(-head*76.0);
+      signal += (1.0-step(uCourse.x,turn))*0.54;
+    }
+    if (uEmote.y >= 0.0) {
+      float t = uEmote.y;
+      float beat = sin(3.14159*t);
+      vec2 rel = screen-uQuietEllipse.xy;
+      float r = max(1.0,length(rel));
+      float sweep = sin((turn-t)*6.2831853);
+      if (uEmote.x < 1.5) {
+        screen += rel/r * (beat*11.0*sin(12.0*t-r*0.034));
+      } else if (uEmote.x < 2.5) {
+        screen += beat*(vec2(-rel.y,rel.x)*0.095+vec2(0.0,-8.0*sweep));
+      } else if (uEmote.x < 3.5) {
+        screen += beat*(vec2(5.0*sweep,-24.0*(0.3+aStyle.z))-0.075*rel);
+      } else {
+        float a = turn*6.2831853;
+        float star = 7.0+22.0*pow(abs(cos(a*2.0)),6.0);
+        vec2 top = uQuietEllipse.xy-vec2(0.,uQuietEllipse.w*0.90);
+        gathered = smoothstep(0.0,0.40,t)*(1.0-smoothstep(0.64,1.0,t))*step(0.66,aStyle.z);
+        float fill = sqrt(fract(aStyle.w*.913+aParam.z*.782+aStyle.z*8.3));
+        screen = mix(screen,top+vec2(cos(a),sin(a))*star*fill,gathered);
+      }
+      signal += beat*(0.5+0.5*sweep);
+    }
     float waveGlow = (uWaveT >= 0.0 && uWaveT <= 1.0)
       ? exp(-pow(abs(length(screen - uWavePos) - uWaveT * uScale * 3.2) / 36.0, 2.0)) * (1.0 - uWaveT)
       : 0.0;
@@ -200,6 +261,22 @@
       vCol = mix(col, lit, (isDarkMat ? 0.72 : 0.16) * (1.0 - glowAmt));
       vAlpha = min(0.99, vAlpha * (isDarkMat ? 1.76 : 1.45));
       ptSz *= 1.10;
+    }
+    if (uStarlight.a>0.0 && !isDarkMat)
+      vCol=mix(vCol,uStarlight.rgb,uStarlight.a*(0.42+0.26*sheen));
+    if (lane>0.0 || uEmote.y>=0.0) {
+      vec3 tide = uCourse.z>0.5 ? vec3(0.93,0.77,0.55) : vec3(0.38,0.93,1.0);
+      vec3 ink = mix(vec3(0.053,0.28,0.51),tide,0.36+0.50*aStyle.z);
+      if(turn>uCourse.x)ink=vec3(0.15,0.38,0.54);
+      vec3 gold = vec3(1.0,0.855,0.45);
+      if (uEmote.y>=0.0 && uEmote.x<3.5)
+        gold = uEmote.x<1.5 ? vec3(0.52,0.96,1.0) : uEmote.x<2.5 ? vec3(1.0,0.75,0.88) : gold;
+      vCol=mix(vCol,ink,lane*0.88);
+      if(gathered>.5)gold=mix(gold,vec3(1.,.998,.924),1.0-smoothstep(3.,21.,length(screen-uQuietEllipse.xy+vec2(0.,uQuietEllipse.w*.90))));
+      vCol=mix(vCol,gold,min(1.,signal*0.92+gathered));
+      vAlpha=mix(vAlpha,clamp(aStyle.y*(0.18+signal*0.22),0.032,0.45),lane);
+      vAlpha=min(0.97,vAlpha*(1.0+signal*0.75)+0.55*gathered);
+      ptSz=mix(ptSz*(1.0+0.48*signal),1.05,gathered);
     }
     gl_PointSize = clamp(ptSz * uDpr, 1.0, 7.8);
   }`;
@@ -596,6 +673,7 @@
         'uDirKick',
         'uOverScene',
         'uCharWave',
+        'uOrbit','uCourse','uEmote','uStarlight','uShape',
       ].map((k) => [k, gl.getUniformLocation(renP, k)]),
     );
 
@@ -661,6 +739,39 @@
     let raf = 0;
     let lastT = 0;
     let frameCount = 0;
+    // The particle camera is anchored to layout boxes, not the breathing child.
+    // Cache those boxes until geometry changes. A 240 Hz display used to force
+    // three synchronous bounding-box reads for every simulation step.
+    const petbox = document.getElementById('petbox');
+    const heroL = document.querySelector('#tab-home .hero-l');
+    let bounds, geometryDirty = true, nextFrame = 0, activeUntil = 0;
+    let focus = -1, focusHeld = false, orbitMix = 0, laneTime = 0;
+    let mood = 0, moodAt = -1, starlight = [0,0,0,0];
+    let shape='mobius',shapeOrbit=0,shapeTide=0;
+    function setShape(value) {
+      if(!['mobius','orbit','tide'].includes(value)||value===shape)return;
+      shape=value;interact();startLoop();
+    }
+    function setFocus(progress, paused) {
+      if (focus===progress && focusHeld===paused) return;
+      focus = progress; focusHeld=paused;
+      startLoop();
+    }
+    function setStarlight(rgb) {
+      if(rgb?starlight[3]&&rgb.every((n,i)=>n===starlight[i]):!starlight[3])return;
+      starlight = rgb ? [...rgb,1] : [0,0,0,0];
+      startLoop();
+    }
+    function react(kind) {
+      if (!shouldRun() || isReduced()) return;
+      mood = ({cheek:1,cuddle:2,snack:3,complete:4})[kind] || 0;
+      if (!mood) return;
+      interact(); moodAt=performance.now();
+      waveX=eyeX; waveY=eyeY; waveStart=moodAt;
+      startLoop();
+    }
+    function invalidateGeometry() { geometryDirty = true; }
+    function interact() { activeUntil = performance.now() + 1800; }
 
     function isReduced() {
       return Boolean(K?.isReduced?.());
@@ -762,8 +873,7 @@
       scale = app.dataset.land === 'points'
         ? Math.min(W * 0.145, H * 0.214)
         : Math.min(W * 0.198, H * 0.34);
-      const petbox = document.getElementById('petbox');
-      const heroL = document.querySelector('#tab-home .hero-l');
+      geometryDirty = false;
       const appRect = app.getBoundingClientRect();
       let cx = W * 0.72;
       let cy = H * 0.49;
@@ -803,6 +913,7 @@
 
     function resize() {
       const r = app.getBoundingClientRect();
+      bounds = canvas.getBoundingClientRect();
       W = Math.max(320, Math.round(r.width || window.innerWidth || 1200));
       H = Math.max(320, Math.round(r.height || window.innerHeight || 760));
       dpr = Math.min(1.85, window.devicePixelRatio || 1);
@@ -813,15 +924,13 @@
         canvas.height = ph;
       }
       computeEyeAndOrigin();
-      if (enabled && shouldRun() && isReduced()) {
-        renderFrame(performance.now(), 0.016, true);
-      }
+      if (enabled && shouldRun() && !raf)startLoop();
     }
 
     function shouldRun() {
       if (!enabled || !gpu || !data) return false;
       const doc = document.documentElement;
-      if (document.hidden || doc.hasAttribute('data-window-hidden')) return false;
+      if (document.hidden || doc.hasAttribute('data-window-hidden') || doc.hasAttribute('data-game-paused')) return false;
       if (app.classList.contains('v37-opening-hold') || window.ShoreDawn?.covered) return false;
       if (doc.classList.contains('journal-open') || doc.classList.contains('v38-arcade-open')) return false;
       if (doc.classList.contains('atlas-visible')) return false;
@@ -838,7 +947,7 @@
     function renderFrame(now, dt, staticOnly = false) {
       if (!enabled || !gpu || !data) return;
       frameCount++;
-      computeEyeAndOrigin();
+      if (geometryDirty || staticOnly) computeEyeAndOrigin();
       const followRate = staticOnly || isReduced() ? 1.0 : Math.min(1, dt * 11.5);
       eyeX += (targetEyeX - eyeX) * followRate;
       eyeY += (targetEyeY - eyeY) * followRate;
@@ -958,6 +1067,20 @@
       gl.uniform1f(rL.uDirKick, dirKickVal);
       gl.uniform1f(rL.uOverScene, app.dataset.land === 'points' ? 1 : 0);
       gl.uniform4f(rL.uCharWave, charWaveCol[0], charWaveCol[1], charWaveCol[2], charWaveStrength);
+      const goal=focus>=0 ? 1 : 0;
+      orbitMix=staticOnly?goal:orbitMix+(goal-orbitMix)*Math.min(1,dt*9.5);
+      if(Math.abs(orbitMix-goal)<.002)orbitMix=goal;
+      if(!focusHeld)laneTime+=dt;
+      const blend=staticOnly?1:1-Math.exp(-dt*6.8);
+      shapeOrbit+=((shape==='orbit'?1:0)-shapeOrbit)*blend;
+      shapeTide+=((shape==='tide'?1:0)-shapeTide)*blend;
+      gl.uniform2f(rL.uShape,shapeOrbit,shapeTide);
+      gl.uniform4f(rL.uOrbit,eyeX,eyeY,Math.max(90,quietRx*1.042),orbitMix);
+      gl.uniform4f(rL.uCourse,focus,-1,focusHeld?1:0,laneTime);
+      const elapsed=moodAt<0?-1:(now-moodAt)/(mood===4?1780:mood===1?620:960);
+      if(elapsed>=1||staticOnly)moodAt=-1;
+      gl.uniform2f(rL.uEmote,mood,moodAt<0?-1:Math.max(0,elapsed));
+      gl.uniform4fv(rL.uStarlight,starlight);
       gl.drawArrays(gl.POINTS, 0, data.count);
       gl.bindVertexArray(null);
     }
@@ -969,10 +1092,26 @@
         renderFrame(now, 0.016, true);
         return;
       }
-      const dt = lastT ? Math.min(0.035, Math.max(0.001, (now - lastT) / 1000)) : 0.016;
+      // Keep physics in seconds and carry the next deadline across refresh
+      // boundaries. Do not re-simulate missed frames after a blocked renderer.
+      const active = now < activeUntil || waveStart >= 0 || bootStart >= 0 || explodeStart >= 0 || moodAt >= 0;
+      const hz = active ? 60 : app.classList.contains('v37-standby') || calmMode ? 20 : 30;
+      const step = 1000 / hz;
+      if (active && nextFrame - now > step) nextFrame = lastT + step;
+      if (now + 0.65 < nextFrame) {
+        raf = requestAnimationFrame(loop);
+        return;
+      }
+      nextFrame = now - nextFrame >= step ? now + step : nextFrame + step;
+      const dt = lastT ? Math.min(0.055, Math.max(0.001, (now - lastT) / 1000)) : 0.016;
       lastT = now;
       renderFrame(now, dt, false);
-      raf = requestAnimationFrame(loop);
+      // Stationary puzzles and paused timers retain the last composited
+      // frame until a resize, user action or clock transition wakes them.
+      const held=focus>=0&&focusHeld;
+      const settled=orbitMix===1&&moodAt<0&&waveStart<0&&bootStart<0&&explodeStart<0&&
+        Math.abs(eyeX-targetEyeX)+Math.abs(eyeY-targetEyeY)<.25;
+      if(!held||!settled)raf = requestAnimationFrame(loop);
     }
 
     function startLoop() {
@@ -982,6 +1121,8 @@
         return;
       }
       if (!raf) {
+        geometryDirty = true;
+        nextFrame = 0;
         lastT = performance.now();
         raf = requestAnimationFrame(loop);
       }
@@ -995,6 +1136,7 @@
     }
 
     function syncRunning() {
+      invalidateGeometry();
       if (shouldRun()) startLoop();
       else stopLoop();
     }
@@ -1003,11 +1145,12 @@
     window.addEventListener(
       'pointermove',
       (e) => {
-        if (!shouldRun() || isReduced()) {
+        if (!shouldRun() || isReduced() || (focus>=0&&focusHeld)) {
           hover = false;
           return;
         }
-        const r = canvas.getBoundingClientRect();
+        interact();
+        const r = bounds || canvas.getBoundingClientRect();
         const inside =
           e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
         if (!inside) {
@@ -1125,6 +1268,7 @@
     }
 
     window.addEventListener('v37-character-change', (e) => {
+      invalidateGeometry();
       const parsedAcc = parseHexRgb01(e.detail?.accentColor);
       if (parsedAcc) charWaveCol = parsedAcc;
       if (!e.detail?.firstMount && !isReduced()) {
@@ -1137,7 +1281,7 @@
         waveStart = now;
         charWaveStrength = parsedAcc ? 1.0 : 0.45;
       }
-      if (shouldRun() && isReduced()) renderFrame(performance.now(), 0.016, true);
+      startLoop();
     });
 
     window.addEventListener('v37-planet-pulse', () => {
@@ -1145,6 +1289,7 @@
       waveX = eyeX;
       waveY = eyeY;
       waveStart = performance.now();
+      startLoop();
     });
 
     window.addEventListener('v37-immersive', () => {
@@ -1172,11 +1317,14 @@
     const mo = new MutationObserver(syncRunning);
     mo.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ['class', 'data-window-hidden', 'data-theme', 'data-tone', 'data-planet'],
+      attributeFilter: ['class', 'data-window-hidden', 'data-game-paused', 'data-theme', 'data-tone', 'data-planet'],
     });
-    mo.observe(app, { attributes: true, attributeFilter: ['class', 'data-active'] });
+    mo.observe(app, { attributes: true, attributeFilter: ['class', 'data-active', 'data-land'] });
     document.addEventListener('visibilitychange', syncRunning);
-    new ResizeObserver(resize).observe(app);
+    const geometry = new ResizeObserver(resize);
+    for (const el of [app, petbox, heroL, document.getElementById('stage')]) if (el) geometry.observe(el);
+    app.addEventListener('transitionend', invalidateGeometry, true);
+    app.addEventListener('animationend', invalidateGeometry, true);
 
     configureQuality(K?.getPrefs?.()?.planet || 'high');
     resize();
@@ -1184,6 +1332,7 @@
 
     const api = {
       engine: 'mobius-webgl2-v38',
+      setFocus, setStarlight, setShape, react,
       coalesce,
       triggerShockwave,
       scatterAt,
@@ -1197,6 +1346,7 @@
         enabled,
         quality,
         particles: data?.count || 0,
+        shape, focus, focusHeld,
         calm: calmMode,
         cameraLocked: true,
         pitch: PITCH,
@@ -1406,10 +1556,9 @@
     const K = window.ShoreKinetics;
 
     function playDawnLighthouseOpening(opts = {}) {
-      if (opts.classic) {
-        return classicOpening.replay({ ...opts, classic: true });
-      }
-      return classicOpening.replay({ ...opts, classic: false });
+      const result = classicOpening.replay({ ...opts, classic: !!opts.classic });
+      window.ShoreOpeningScore?.start(classicOpening, opts);
+      return result;
     }
 
     function maybePlay() {
@@ -1461,8 +1610,14 @@
       maybePlay,
       play: (opts = {}) => playDawnLighthouseOpening(opts),
       replay: (opts = {}) => playDawnLighthouseOpening(opts),
-      skip: () => classicOpening?.skip?.(),
-      seek: (t) => classicOpening?.seek?.(t),
+      skip() {
+        window.ShoreOpeningScore?.stop();
+        return classicOpening?.skip?.();
+      },
+      seek(t) {
+        window.ShoreOpeningScore?.stop();
+        return classicOpening?.seek?.(t);
+      },
       get duration() {
         return classicOpening?.duration ?? 4.15;
       },

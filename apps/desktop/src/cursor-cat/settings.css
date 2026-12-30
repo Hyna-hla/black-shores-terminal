@@ -29,11 +29,11 @@
   box-shadow: 0 0 0 1px #c57595;
 }
 #pointerTools .cat-options { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 7px; }
-#pointerTools .cat-options div:first-child { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); }
+#pointerTools .cat-options div:first-child { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); }
 #pointerTools .cat-options div:first-child button { padding-inline: 0; white-space: nowrap; text-align: center; display: flex; align-items: center; justify-content: center; }
 #pointerTools .cat-options div:first-child button::before { flex-shrink: 0; margin-right: 4px; }
 #pointerTools .paws { container-type: inline-size; }
-@container (max-width: 398px) {
+@container (max-width: 457px) {
   #pointerTools .cat-options { grid-template-columns: 1fr; }
   #pointerTools .cat-options div:last-child button { flex: 1; }
 }
@@ -76,7 +76,23 @@
 #pointerTools #clearInputCounts { font-size: 12px; color: var(--ink-muted); align-self: flex-end; margin-top: auto; border: 1px solid var(--line-hair); }
 
 #pointerTools [data-coat="lucille"]::before { background: radial-gradient(circle at 26% 65%, #fff1a7 0 18%, transparent 23%),linear-gradient(135deg,#ffd3b9 52%,#b44326 53%);box-shadow: 0 0 0 1px #c86c4c; }
-#pointerTools .cat-options div:first-child { grid-template-columns: repeat(4,minmax(0,1fr)) minmax(0,1.24fr); }
-@container (max-width: 277px) {
+#pointerTools .cat-options div:first-child { grid-template-columns: repeat(4,minmax(0,1fr)) minmax(0,1.24fr) minmax(0,1fr); }
+#pointerTools [data-coat="phoebe"]::before {background:linear-gradient(145deg,#fff5d7 42%,#f3cb79 43% 62%,#7160b3 63%);box-shadow:0 0 0 1px #bca271;}
+@container (max-width: 318px) {
  #pointerTools .cat-options div:first-child button::before {display:none;}
 }
+
+@container (max-width: 235px){#pointerTools .cat-options div:first-child{grid-template-columns:repeat(3,minmax(0,1fr))}}
+#pointerTools [hidden],#pointerTools .companion-actions [hidden]{display:none!important}
+#pointerTools #pinOptions,#pointerTools #pinSpot {row-gap:6px}
+#pointerTools #pinOptions button::before,#pointerTools #pinSpot button::before {display:none}
+#pointerTools #pinOptions button,#pointerTools #pinSpot button {padding:6px 7px}
+#pointerTools #showPane {margin-top:auto;display:grid;gap:7px;border-top:1px solid var(--line-hair);padding-top:12px}
+#showPane>div {display:flex;align-items:center;justify-content:space-between;color:var(--ink-muted);flex-wrap:wrap;gap:6px}
+#pointerTools #tryShow {background:var(--datum-soft);color:var(--datum);font-weight:bold;font-size:12px;padding:7px 14px}
+#pointerTools #clearInputCounts {margin-top:0}
+#pointerTools #catPlayground[data-live=true]{min-height:58px}
+@media(max-width:890px){#pointerTools .pointer-panels{grid-template-columns:minmax(0,1fr)}}
+
+#pointerTools #catPlayground[data-fixed=true]{min-height:168px}
+#pointerTools #catPlayground[data-fixed=true] #catHint{inset:10px auto auto 12px;display:block;opacity:1;font-size:11px}

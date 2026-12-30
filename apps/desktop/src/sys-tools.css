@@ -1,0 +1,42 @@
+.sys-tool{color:var(--c-ink);padding:2px 2px 24px;line-height:1.55;font-size:13px;max-width:1180px;margin:auto;min-width:0}
+.sys-tool *{box-sizing:border-box}
+.sys-tool .sys-actions,.sys-residue-bottom{display:flex;align-items:center;gap:10px 15px;flex-wrap:wrap;margin:0 0 11px}
+.sys-tool .sys-actions label{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--c-note)}
+.sys-tool .sys-actions input[type=checkbox]{accent-color:var(--c-deep);width:16px;height:16px;margin:0 1px 0 0}
+.sys-tool button.sys-btn,.sys-tool select{appearance:auto;border:1px solid var(--c-line,#bad4e4);background:var(--c-paper);color:var(--c-deep);border-radius:10px;padding:7px 13px;min-height:35px;cursor:pointer;line-height:1.4;font-family:inherit;font-size:13px;font-weight:600}
+.sys-tool .sys-actions>.sys-btn:first-child{background:var(--c-deep);color:var(--c-paper);border-color:var(--c-deep)}
+.sys-tool button.sys-btn:hover,.sys-tool select:hover{box-shadow:0 2px 8px #1145681a;border-color:var(--c-deep)}
+.sys-tool button.sys-btn:disabled,.sys-tool :disabled{opacity:.58;cursor:wait}
+.sys-tool button.sys-warn{color:#994729}
+.sys-tool .sys-note,.sys-tool small{font-size:12px;color:var(--c-note);font-weight:400;line-height:1.65}
+.sys-tool .sys-note{margin:6px 0 12px}
+.sys-tool .sys-status{min-height:23px;font-size:12px;margin:5px 0 7px;color:var(--c-deep);overflow-wrap:anywhere}
+.sys-tool .sys-status.is-error{color:#a54526}
+.sys-tool .sys-empty{color:var(--c-note);background:var(--c-paper);text-align:center;padding:34px 20px;border-radius:14px;margin:2px 0 0}
+.sys-tool .sys-drives{display:grid;grid-template-columns:repeat(auto-fit,minmax(225px,1fr));gap:12px}
+.sys-tool .sys-drive,.sys-tool .sys-residue{background:var(--c-paper);border:1px solid var(--c-line,#bad4e4);border-radius:14px;padding:16px;min-width:0}
+.sys-tool .sys-drive{display:grid;grid-template-columns:1fr auto;gap:7px 10px;align-items:center}
+.sys-tool .sys-drive b,.sys-tool .sys-drive small,.sys-tool .sys-residue b,.sys-tool .sys-residue small,.sys-tool .sys-residue code{display:block;overflow-wrap:anywhere}
+.sys-tool .sys-drive b{font-size:15px;margin-bottom:3px}
+.sys-tool .sys-drive em{font-style:normal;color:var(--c-deep);font-weight:650;font-size:19px}
+.sys-tool .sys-bar{grid-column:1/-1;background:var(--c-soft);border-radius:99px;overflow:hidden;height:7px}
+.sys-tool .sys-bar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#4e9cca,#67cbbf)}
+.sys-tool h3,.sys-tool summary{cursor:pointer;font-size:14px;font-weight:600;margin:0;line-height:1.6}
+.sys-tool h3{margin:19px 0 6px;cursor:default}
+.sys-tool .sys-details{border-top:1px solid var(--c-line,#bad4e4);padding:12px 0}
+.sys-tool .sys-details[open] summary{margin-bottom:9px}
+.sys-tool .sys-row,.sys-tool .sys-proc{font-size:12px;gap:12px;padding:9px 5px;border-top:1px solid var(--c-line,#bad4e4);font-variant-numeric:tabular-nums}
+.sys-tool .sys-row{display:flex;justify-content:space-between;flex-wrap:wrap}
+.sys-tool .sys-row b,.sys-tool .sys-proc b{overflow-wrap:anywhere;font-weight:600;min-width:0}
+.sys-tool .sys-row span,.sys-tool .sys-proc span{color:var(--c-note);text-align:right}
+.sys-tool .sys-proc{display:grid;align-items:center;grid-template-columns:minmax(110px,1.6fr) minmax(45px,.6fr) repeat(3,minmax(80px,1fr))}
+.sys-tool .sys-labels{background:var(--c-paper);border-radius:8px 8px 0 0;font-weight:600;border:none}
+.sys-tool .sys-network{background:var(--c-paper);border-radius:10px;display:flex;align-items:center;flex-wrap:wrap;gap:7px 14px;padding:10px 14px;margin:7px 0;font-size:13px;color:var(--c-deep)}
+.sys-tool .sys-app-net:empty{display:none}
+.sys-tool .sys-app-net .sys-details{border:1px solid var(--c-line,#bad4e4);border-radius:12px;background:var(--c-paper);padding:12px 16px;margin:0 0 14px;max-height:280px;overflow:auto}
+.sys-tool .sys-residue{margin-bottom:10px}
+.sys-tool .sys-residue code{font:12px/1.6 Consolas,monospace;color:var(--c-deep);margin:5px 0;user-select:text}
+.sys-tool .sys-residue-bottom{justify-content:space-between;margin:9px 0 0}
+.sys-tool .sys-residue summary{font-size:12px;color:var(--c-note)}
+@media(max-width:740px){.sys-tool .sys-proc{gap:5px;font-size:11px;grid-template-columns:minmax(80px,1.5fr) .6fr 1fr 1fr 1fr}.sys-tool .sys-proc span{overflow-wrap:anywhere}}
+

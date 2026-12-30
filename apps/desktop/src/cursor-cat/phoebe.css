@@ -1,0 +1,63 @@
+#pointerTools #phoebeOptions {
+  display:grid;gap:9px;
+}
+#pointerTools .paws:has([data-coat="phoebe"][aria-pressed=true]) #pinOptions{
+  display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr)) minmax(0,1.22fr) minmax(0,1fr);
+  gap:3px;padding:4px;
+}
+#pointerTools .paws:has([data-coat="phoebe"][aria-pressed=true]) #pinOptions span {
+  padding-inline:3px;letter-spacing:0;font-size:11.5px;
+}
+#pointerTools .paws:has([data-coat="phoebe"][aria-pressed=true]) #pinOptions button {
+  padding:4px 1px;font-size:12px;
+}
+#pointerTools .paws:has([data-coat="phoebe"][aria-pressed=true]) [data-cat-size]{
+  display:flex;align-items:center;justify-content:center;
+}
+#pointerTools .phoebe-acts {
+  display:grid;grid-template-columns:auto repeat(4,minmax(0,1fr));gap:5px;
+}
+#pointerTools .phoebe-acts span {
+  padding:0 0 0 7px;letter-spacing:0;font-size:11.5px;
+}
+#pointerTools .phoebe-acts button {
+  gap:4px;padding:7px 1px;font-size:12px;
+  border-color:var(--c-line);background:var(--c-soft);color:var(--c-deep);
+}
+#pointerTools .phoebe-acts svg {
+  width:17px;height:17px;fill:none;stroke:currentColor;
+  stroke-width:1.65;stroke-linejoin:round;stroke-linecap:round;
+}
+#pointerTools .phoebe-acts button[data-phoebe="wish"] {
+  color:#79531a;border-color:#ebcb8b;background:linear-gradient(130deg,#fff9e8,#ffedbe);
+}
+#pointerTools .phoebe-acts button:not(:disabled):hover {
+  border-color:currentColor;box-shadow:0 1px 4px #20426b17;
+}
+#pointerTools #catPlayground[data-phoebe=true][data-live=false] {
+  min-height:216px;
+  background:linear-gradient(180deg,#091d3d60,transparent 56%,#10183533),url("../landscapes/deck.png") center 70%/cover;
+}
+#pointerTools #catPlayground[data-phoebe=true]::after {display:none}
+#pointerTools #catPlayground[data-phoebe=true][data-live=false] #catHint {
+  font-size:11.5px;line-height:1.55;font-weight:500;max-width:calc(100% - 24px);
+}
+#pointerTools #catPlayground[data-phoebe=true][data-reaction=true][data-live=false] #catHint {
+  opacity:1;background:#0b1d3fd1;color:#fff2c9;
+}
+#pointerTools #catPlayground[data-phoebe=true] ~ #catMoves {
+  white-space:pre-line;margin:0;line-height:1.65;letter-spacing:.01em;
+}
+@container (max-width:309px){
+  #pointerTools .phoebe-acts button{flex-direction:column;gap:2px;font-size:12px}
+  #pointerTools #phoebeOptions .companion-actions:not(.phoebe-acts) button{font-size:11.5px;padding-inline:2px}
+}
+@container (max-width:245px){
+  #pointerTools .paws:has([data-coat="phoebe"][aria-pressed=true]) #pinOptions {
+    grid-template-columns:repeat(3,minmax(0,1fr));
+  }
+  #pointerTools .phoebe-acts span {padding-left:1px}
+}
+#pointerTools #phoebeOptions .phoebe-games {grid-template-columns:auto 1fr 1fr}
+#pointerTools #phoebeOptions .phoebe-games button {flex-direction:row;gap:6px}
+#pointerTools .phoebe-games button[data-phoebe="peek"] {color:#624b8b;background:#f4efff;border-color:#dcd0ee}

@@ -85,3 +85,16 @@ dialog.to-radio.musicSheet .to-studio .syncDance {min-height:25px;line-height:15
  .to-radio .coast-songs {height:clamp(112px,calc(100vh - 380px),228px)}
  .to-radio .to-plinth{width:min(100%,calc(100vh - 158px));align-self:center}
 }
+
+dialog.to-radio.musicSheet .coast-filter{display:flex;align-items:center;gap:8px;background:#9dd9ef0a;border:1px solid #b9e6fc30;border-radius:10px;padding:0 11px;min-height:32px}
+dialog.to-radio.musicSheet .coast-filter:focus-within{border-color:#92d8e2aa;background:#99deff10}
+dialog.to-radio.musicSheet input.coast-search{flex:1;min-width:0;width:100%;border:0!important;outline:0;background:none!important;box-shadow:none;color:var(--frost);font:13px/1.5 "Microsoft YaHei UI",sans-serif;padding:5px 0}
+.coast-search::placeholder{color:#abc1d3}
+.coast-hits,.coast-empty{color:#b1cbdc;font-size:12px;white-space:nowrap}
+.coast-empty{text-align:center;padding-top:20px}
+dialog.to-radio.musicSheet .to-studio .coast-songs button.song[hidden]{display:none!important}
+dialog.to-radio.musicSheet .coast-songs{height:clamp(100px,calc(100vh - 466px),247px);min-height:78px}
+.to-radio .coast-now strong{font-size:clamp(18px,2.1vw,24px);letter-spacing:.035em}
+.to-radio .coast-id{white-space:nowrap;letter-spacing:0}
+dialog.to-radio.musicSheet .musicHead .coast-mode[data-mode=shuffle]{color:#a4f2e4!important;background:#67cac419!important}
+@media(max-height:685px){dialog.to-radio.musicSheet .coast-songs{height:clamp(80px,calc(100vh - 430px),182px)}}

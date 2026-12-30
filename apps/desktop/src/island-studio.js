@@ -150,8 +150,9 @@
     let noticeTimeout;
     function report(text){
       clearTimeout(noticeTimeout);
+      $('fieldNotice').dataset.feedback='true';
       $('fieldNotice').textContent=text;
-      noticeTimeout=setTimeout(()=>{$('fieldNotice').textContent=fieldHint},2800);
+      noticeTimeout=setTimeout(()=>{delete $('fieldNotice').dataset.feedback;$('fieldNotice').textContent=fieldHint},2800);
     }
     let request=0;
     async function refresh(){

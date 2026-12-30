@@ -1,0 +1,30 @@
+'use strict';
+const choices = {
+  yaya:['fish','tea','dance'], lucille:['nap','dance'], phoebe:['sit','rainbow','shoo','wish'],
+  maodie:['nap','knead','sit'], black:['nap','knead','sit'], orange:['nap','knead','sit'],
+};
+function validPins(v) {
+  return !!v && typeof v==='object' && !Array.isArray(v) &&
+    Object.entries(v).every(([key,val])=>Object.hasOwn(choices,key)&&(val===''||choices[key].includes(val)));
+}
+// Counts, never individual keys, are passed to the director. One scene per burst.
+const theatreOptions={
+  typingStyle:['mix','carry','toss','plane'],
+  typingRate:['normal','calm','often'],
+  typingPlace:['near','wide'],
+};
+const intervals={normal:24000,calm:60000,often:12000};
+function createDirector(send,rate='normal'){
+  let first=0,last=0,n=0,until=0;
+  return now=>{
+    if(now<until)return;
+    if(!n||now-last>1350||now-first>5200){n=0;first=now}
+    last=now;
+    if(++n<9)return;
+    n=0;
+    // A cancelled drag, pin or focus session must not consume the next scene.
+    until=now+(send()===false?1700:(intervals[rate]||intervals.normal));
+  };
+}
+module.exports={validPins,createDirector,theatreOptions};
+

@@ -981,9 +981,17 @@ html.atlas-visible header.top #immerse {
   overflow: visible;
   opacity: 0.72;
 }
+#astroSvg { aspect-ratio: 1 }
+#astroSvg > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
 #astroSvg .v38-ring-spin {
   animation: v38AstroSpin 56s linear infinite;
-  transform-origin: 0 0;
+  transform-origin: center;
 }
 @keyframes v38AstroSpin {
   to {

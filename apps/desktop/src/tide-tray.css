@@ -19,3 +19,20 @@ footer{margin:0 15px;display:flex;align-items:center;gap:5px;padding:8px 0 7px;b
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
 #sub{max-height:100%;overflow-y:auto;scrollbar-width:thin}#options button .ac-short{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#surface nav button{font-size:12px;white-space:nowrap}
+
+nav{margin-bottom:6px}nav button{height:60px}
+.states{padding-block:1px 3px}.states button{height:37px}
+.station,.air{display:flex;align-items:center;gap:7px;margin:0 14px;padding:0 9px;border-radius:11px;background:#89c6ef0c;color:#e7f3ff;font-size:12px}
+.station{height:42px;margin-bottom:3px}
+#finish{width:21px;height:21px;flex:none;border:1px solid #98c7d6a6;border-radius:50%;color:#a2e8e1}
+#finish .ti{width:13px}#finish:hover{background:#9ceddd;color:#173746}
+#task,#song{min-width:0;flex:1;display:block;text-align:left;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+#task{line-height:30px;padding-inline:3px}#task.due{color:#ffce94}
+#water{padding:6px 7px;gap:6px;background:#7edbc61a;color:#abf4ea;white-space:nowrap}
+#water:hover{background:#7edbc633}#cups{color:#ddfffa;border-left:1px solid #c9fffb45;padding-left:6px}
+.air{height:37px;margin-bottom:6px;background:linear-gradient(100deg,#68bad91c,#7facca0a)}
+.air button{height:30px;padding:0 4px}#music{flex:1;min-width:0;color:#cdeaff}#music.on{color:#ffdfa8}
+.air [data-op=music-next]{gap:3px;color:#c1e7ff}.air i .ti{width:14px}
+#tip{pointer-events:none;font-size:13px;bottom:94px;box-shadow:0 4px 15px #05122555}
+@media(max-height:550px){header{height:108px;padding-top:12px}.orbit,#portrait{scale:.84;transform-origin:top center}nav button{height:49px}.states button{height:32px}.focus{height:56px}.sq.back,.sq.forward{top:38px}}
+@media(max-height:475px){#veil{position:fixed;inset:9px 10px 12px}#tip{position:fixed;bottom:22px}}

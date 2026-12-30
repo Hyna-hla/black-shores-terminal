@@ -2,7 +2,7 @@
 <html lang="zh-CN" data-theme="qinglan" data-tone="soft" data-accent="tide">
 <head>
   <meta charset="utf-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; frame-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; frame-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' blob:;" />
   <link rel="icon" href="../vendor/app-icon.png" />
   <title>黑海岸终端 · 控制中心</title>
   <style>
@@ -32,15 +32,20 @@
       <nav id="mainNav" aria-label="主要功能导航">
         <i id="v38DockVernier" aria-hidden="true"></i>
         <button class="nav-item active" data-tab="home" data-r data-code="NAV-00"><span class="n">00</span><span class="nav-ico" data-icon="home"></span><span class="nav-copy"><b>陪伴</b><small>COMPANION</small></span></button>
+        <button type="button" class="nav-item" data-tab="games" title="游戏库　Ctrl + G" aria-keyshortcuts="Control+g"><span class="nav-ico"><svg class="symbol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5h10c3 0 4 4 5 11 0 3-3 4-5 1l-2-2H9l-2 2c-2 3-5 2-5-1C3 9 4 5 7 5ZM6 10h4m-2-2v4m7-1h.3m2.5-2h.3"/></svg></span><span class="nav-copy"><b>游戏库</b></span></button>
+        <button class="nav-item" data-tab="roster" data-r data-code="NAV-02"><span class="n">02</span><span class="nav-ico" data-icon="grid"></span><span class="nav-copy"><b>角色库</b><small>LIBRARY</small></span></button>
         <button class="nav-item" data-tab="map" data-r data-code="NAV-01"><span class="n">01</span><span class="nav-ico" data-icon="map"></span><span class="nav-copy"><b>潮汐群岛</b><small>TIDAL ATLAS</small></span></button>
-        <button class="nav-item" data-tab="shelf" data-r data-code="NAV-02"><span class="n">02</span><span class="nav-ico" data-icon="books"></span><span class="nav-copy"><b>角色卡带</b><small>TAPE DECK</small></span></button>
         <button class="nav-item" data-tab="garden" data-r data-code="NAV-03"><span class="n">03</span><span class="nav-ico" data-icon="garden"></span><span class="nav-copy"><b>岛上菜圃</b><small>SEED BANK</small></span></button>
-        <button class="nav-item" data-tab="roster" data-r data-code="NAV-04"><span class="n">04</span><span class="nav-ico" data-icon="grid"></span><span class="nav-copy"><b>全角色库</b><small>ROSTER</small></span></button>
-        <button class="nav-item" data-tab="community" data-r data-code="NAV-05" title="实时便笺与多社区签到中心"><span class="n">05</span><span class="nav-ico" data-icon="calendar"></span><span class="nav-copy"><b>便笺签到</b><small>DAILY NOTES</small></span></button>
-        <button class="nav-item" data-tab="appearance" data-r data-code="NAV-06"><span class="n">06</span><span class="nav-ico" data-icon="appearance"></span><span class="nav-copy"><b>外观与互动</b><small>APPEARANCE</small></span></button>
-        <button class="nav-item" data-tab="accounts" data-r data-code="NAV-07" title="多账号切换 · 7"><span class="n">07</span><span class="nav-ico"><svg class="symbol" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M10 12a4 4 0 1 0 0-8 4 4 0 1 0 0 8ZM2 21v-1q0-5 8-5 5 0 7 3v3M16 5a4 4 0 0 1 0 7m3 3q3 1 3 5"/></svg></span><span class="nav-copy"><b>账号切换</b><small>ACCOUNTS</small></span></button>
-        <button class="nav-item" data-tab="videos" data-r data-code="NAV-08" title="B站与抖音视频下载 · 8"><span class="n">08</span><span class="nav-ico"><svg class="symbol" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 19h16"/></svg></span><span class="nav-copy"><b>视频下载</b><small>VIDEOS</small></span></button>
+        <i class="rail-break" aria-hidden="true"></i>
+        <button type="button" class="nav-item" data-tab="tools" title="效率工具"><span class="nav-ico"><svg class="symbol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18v13H3zM8 7V4h8v3M3 12h18M8 11v3m8-3v3"/></svg></span><span class="nav-copy"><b>效率工具</b></span></button>
+        <button class="nav-item" data-tab="haven" data-r data-code="NAV-08" title="潮间小站 · 待办、休息和数字生活报告　8"><span class="n">08</span><span class="nav-ico"><svg class="symbol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M9 9 7 19M15 9l2 10M6 9h12M8 9V5l4-3 4 3v4M12 6v1M2 5l3 1m14 0 3-1M2 21q2-2 5 0t5 0 5 0 5 0M11 18v-3h2v3"/></svg></span><span class="nav-copy"><b>潮间小站</b><small>HAVEN</small></span></button>
+        <button class="nav-item" data-tab="community" data-r data-code="NAV-04" title="实时便笺与多社区签到中心"><span class="n">04</span><span class="nav-ico" data-icon="calendar"></span><span class="nav-copy"><b>社区签到</b><small>DAILY NOTES</small></span></button>
+        <button class="nav-item" data-tab="appearance" data-r data-code="NAV-05"><span class="n">05</span><span class="nav-ico" data-icon="appearance"></span><span class="nav-copy"><b>外观与互动</b><small>APPEARANCE</small></span></button>
       </nav>
+      <button type="button" id="findAnything" aria-label="搜索游戏、页面、设置或角色" title="搜索游戏、页面、设置或角色　Ctrl + K">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.6"/><path d="M15 15l6 6"/></svg>
+        快速查找<kbd>Ctrl K</kbd>
+      </button>
       <div class="rail-foot" data-open>
         <div class="mainpet" id="railMainPet" role="button" tabindex="0" data-r data-code="MAIN-PET" title="回到陪伴主页">
           <img class="face" id="mainFace" alt="" />
@@ -51,7 +56,7 @@
         </div>
         <div class="rail-status">
           <span class="badge" id="portableBadge">LOCAL</span>
-          <span id="versionText">v3.9.6</span>
+          <span id="versionText">v3.17.0</span>
         </div>
       </div>
     </aside>
@@ -82,12 +87,17 @@
             <div id="scenery" role="group" aria-label="切换场景" hidden></div>
           </div>
           <button class="v38-pill" id="btnAmbientPill" type="button" title="专注与环境音" aria-controls="v38DrawerFocus"><svg class="shore-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13v-1a9 9 0 0 1 18 0v1M3 12h4v8H5a2 2 0 0 1-2-2ZM21 12h-4v8h2a2 2 0 0 0 2-2Z"/></svg><b>专注</b></button>
+          <button class="v38-pill" id="btnNotes" type="button" aria-haspopup="dialog" aria-keyshortcuts="Control+n" title="桌宠便签　Ctrl + N"><svg class="shore-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16v12l-6 6H4ZM14 21v-6h6M8 8h8M8 12h4"/></svg><b>便签</b></button>
           <button class="v38-pill" id="btnQuickTone" type="button" title="切换亮度">晴岚柔光</button>
           <div id="shoreTools">
-            <button class="v38-pill" id="shoreMore" type="button" title="今日契约、辉晶藏品与快捷指令" aria-controls="shoreMorePanel" aria-expanded="false">
+            <button class="v38-pill" id="shoreMore" type="button" title="账号、视频、更新与更多功能" aria-controls="shoreMorePanel" aria-expanded="false">
               更多<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="3" cy="8" r="1.4"/><circle cx="8" cy="8" r="1.4"/><circle cx="13" cy="8" r="1.4"/></svg>
             </button>
             <div id="shoreMorePanel" role="group" aria-label="更多功能" hidden>
+              <button data-extra="accounts" type="button"><span>账号切换</span><kbd>6</kbd></button>
+              <button data-extra="videos" type="button"><span>视频下载</span><kbd>7</kbd></button>
+              <button data-extra="github" type="button"><span>GitHub 与版本更新</span><kbd>9</kbd></button>
+              <hr>
               <button id="btnStreakPill" type="button" aria-controls="v38DrawerContracts"><span>今日契约 <i class="v38-dot" id="v38ContractDot"></i></span><span>连签 <b id="v38StreakNum">1</b> 天</span></button>
               <button id="btnCrystalsPill" type="button" aria-controls="v38DrawerCodex"><span>星海藏品</span><span>✦ <b id="v38CrysNum">240</b> 辉晶</span></button>
               <button id="cmdBtn" type="button" data-r data-code="CMD · CTRL+K" aria-keyshortcuts="Control+k"><span>快捷指令</span><kbd>Ctrl + K</kbd></button>
@@ -114,6 +124,75 @@
         <button type="button" data-sec="06" data-r data-code="SEC-06" aria-controls="sec-06"><span>06</span>工具与系统</button>
       </aside>
       <div class="content" id="pages">
+        <section class="tab" id="tab-games" aria-label="游戏库">
+          <div class="gl-shell">
+            <div class="gl-tools">
+              <label class="gl-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.8"/><path d="m16 16 5 5"/></svg>
+                <input type="search" id="gameSearch" aria-label="搜索游戏名或玩法" placeholder="搜游戏名或玩法，如挖矿、打枪" aria-keyshortcuts="Control+f" spellcheck="false" autocomplete="off">
+                <kbd>Ctrl F</kbd>
+              </label>
+              <button type="button" id="glView" aria-pressed="false" aria-label="紧凑列表"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h.2M4 12h.2M4 19h.2M9 5h12M9 12h12M9 19h12"/></svg><span>紧凑列表</span></button>
+              <button type="button" id="glHall" title="在星海长廊浏览游戏和角色"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V10a8 8 0 0 1 16 0v11H4ZM8 21V11a4 4 0 0 1 8 0v10M2 21h20"/></svg>星海长廊</button>
+              <button type="button" id="glFiles" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v5H3zM5 9v11h14V9m-9 4h4"/></svg>存档</button>
+            </div>
+            <div class="gl-bar"><div role="group" aria-label="游戏分类" id="glCategories"></div>
+              <span id="glTotal" role="status"></span></div>
+            <div id="glScroll" tabindex="-1">
+              <div id="glCards"></div>
+              <div id="glEmpty" hidden><strong></strong><p></p><button type="button" id="glReset">查看全部游戏</button></div>
+            </div>
+          </div>
+        </section>
+        <section class="tab" id="tab-tools" aria-label="效率工具">
+          <div class="et-page">
+            <nav id="etNav" hidden aria-label="效率工具导航"><button type="button" id="etAll">‹　全部工具</button><i></i><select id="etSwitch" aria-label="切换工具"></select></nav>
+            <div id="etSurface"></div>
+          </div>
+        </section>
+        <section class="tab" id="tab-github" aria-label="GitHub 仓库">
+          <div class="gh-wrap">
+            <article class="gh-hero">
+              <svg class="gh-orbit" aria-hidden="true" viewBox="0 0 270 220" fill="none">
+                <g stroke="currentColor"><circle cx="161" cy="107" r="95"/><circle cx="161" cy="107" r="72" stroke-dasharray="2 6"/>
+                <ellipse cx="161" cy="107" rx="133" ry="37" transform="rotate(-33 161 107)"/>
+                <path d="M161 14v186M68 107h186" stroke-dasharray="3 6"/></g>
+                <path fill="#ffdf92" d="M161 46Q164 102 211 107Q164 110 161 168Q157 111 111 107Q158 103 161 46Z"/>
+                <path fill="white" d="M223 40l3 10 10 3-10 3-3 10-3-10-10-3 10-3zM86 132l3 9 9 3-9 3-3 9-3-9-9-3 9-3z"/>
+              </svg>
+              <div class="gh-kicker"><button data-gh="repo">Hyna-hla / black-shores-terminal ↗</button><span id="ghVersion"></span></div>
+              <h2>黑海岸终端 · Black Shores Terminal</h2>
+              <p>非商用同人开源项目　·　CC BY-NC-SA 4.0</p>
+              <button class="gh-star" data-gh="star">★ 前往 GitHub 点亮 Star<span id="ghStars"></span></button>
+              <div class="gh-links">
+                <button data-gh="releases">查看 Releases 更新日志 ↗</button>
+                <button data-gh="issues">问题反馈 (Issues) ↗</button>
+                <button id="ghCopy">复制仓库链接</button>
+              </div>
+            </article>
+            <article class="gh-check">
+              <div class="gh-row"><div><h2>看看有没有更新</h2><p id="ghLast">还没有检查过更新</p></div>
+              <button id="ghCheck">立即检查更新</button></div>
+              <div class="gh-policy">
+                <label><input id="ghAuto" type="checkbox"> 自动更新</label>
+                <span id="ghPolicy">安装版可在后台下载更新，退出后安装。</span>
+              </div>
+              <div id="ghResult" role="status" aria-live="polite">
+                <strong id="ghStatus">只在你点击检查时连接 GitHub</strong>
+                <p id="ghInfo">发现新版时，可以在这里下载并校验安装包。</p>
+                <p id="ghNotes" hidden></p>
+                <div id="ghTransfer" hidden>
+                  <span id="ghProgressText" role="status"></span>
+                  <progress id="ghProgress" max="100" hidden></progress>
+                  <button id="ghDownload" hidden>下载更新</button>
+                  <button id="ghInstall" hidden>重启并安装</button>
+                  <button id="ghCancel" hidden>取消下载</button>
+                </div>
+                <button id="ghGo" data-gh="releases" hidden></button>
+              </div>
+            </article>
+          </div>
+        </section>
+        <section class="tab" id="tab-haven" aria-label="潮间小站"></section>
         <section class="tab" id="tab-accounts" aria-label="账号切换">
           <div class="ac-title">
             <h2>账号切换</h2><span id="ac-summary">正在检测客户端…</span>
@@ -254,7 +333,7 @@
             <div class="eyebrow" data-in>
               <span class="chip"><span id="petIndex">N° 01</span></span>
               <span class="tag" id="petOrigin">鸣潮</span>
-              <span class="coast-head"><i></i><time id="localWatch"></time></span>
+              <span class="coast-head"><i></i><button type="button" id="castQuick" title="收藏与最近陪伴">常用</button><time id="localWatch"></time></span>
             </div>
             <div class="v38-name-head" data-in>
               <h2 class="title" id="partnerName"></h2>
@@ -324,13 +403,18 @@
               <i class="v38-care-pulse" aria-hidden="true"></i>
               <span id="careText"></span>
             </button>
-            <svg id="astroSvg" viewBox="-180 -180 360 360" aria-hidden="true">
-              <g class="v38-ring-spin">
+            <div id="astroSvg" aria-hidden="true">
+              <svg class="v38-ring-spin" viewBox="-180 -180 360 360">
                 <circle r="158" fill="none" stroke="var(--halo-main, #fff1b9)" stroke-width="1.2" stroke-opacity="0.58" stroke-dasharray="3 9" />
                 <circle r="140" fill="none" stroke="var(--halo-sub, #5ca8e6)" stroke-width="1.4" stroke-opacity="0.42" />
-              </g>
-              <circle id="focusRingArc" r="149" fill="none" stroke="#35d6c2" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="936" stroke-dashoffset="936" transform="rotate(-90)" />
-            </svg>
+              </svg>
+              <svg class="focus-dial" viewBox="-180 -180 360 360">
+              <circle r="149" fill="none" stroke="#062846" stroke-opacity=".58" stroke-width="8" />
+              <circle r="149" fill="none" stroke="#e1f6ff" stroke-opacity=".76" stroke-dasharray="1 12" stroke-width="3.3" />
+              <circle id="focusRingArc" r="149" fill="none" stroke="#35d6c2" stroke-width="4.2" stroke-linecap="round" stroke-dasharray="936" stroke-dashoffset="936" transform="rotate(-90)" />
+              <g id="focusHead" transform="rotate(-90)"><circle cx="149" r="8" fill="#134760"/><circle cx="149" r="5.6" fill="currentColor"/><circle cx="149" r="3.3" fill="#fff"/></g>
+              </svg>
+            </div>
             <div id="cove" tabindex="0" role="button" aria-label="轻点戳脸，长按摸头，左右拖动切换角色">
               <div class="quiet-line"></div>
               <div id="petbox" data-r data-code="PET · LIVE">
@@ -343,7 +427,9 @@
                 </div>
               </div>
             </div>
-            <span class="paren"><b>轻点戳脸</b><i></i>长按摸头<i></i>左右滑动换人</span>
+            <span class="paren"><span class="orbit-hint"><b>轻点戳脸</b><i></i>长按摸头<i></i>左右滑动换人</span>
+              <button type="button" id="orbitLooks" aria-controls="orbitPalette" aria-expanded="false" aria-label="粒子环外观" title="粒子环外观和光色">粒子环<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg></button>
+            </span>
             <div id="switchNotice" hidden>
               <span role="status" id="switchLine"></span>
               <button id="undoSwitch" type="button">撤销</button>
@@ -392,13 +478,13 @@
               <i id="v38CastDatum" aria-hidden="true"></i>
             </div>
             <button type="button" id="tsStudio" title="潮线与字间 · 预览并切换主宠" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8c8-10 12 10 20 0 M2 15c8-10 12 10 20 0"/></svg>角色预览</button>
-            <button type="button" id="btnQuickAllRoster" title="打开全角色库">全部 43 ↗</button>
+            <button type="button" id="btnQuickAllRoster" title="打开角色库">全部 43 ↗</button>
             <div id="radio" role="group" aria-label="背景音乐"></div>
           </div>
         </section>
 
         <!-- 04 ROSTER -->
-        <section class="tab scroll" id="tab-roster" aria-label="全角色库">
+        <section class="tab scroll" id="tab-roster" aria-label="角色库 · 图鉴">
           <div class="phead">
             <div class="phead-l">
               <div class="eyebrow" data-in>
@@ -407,11 +493,11 @@
                 <span class="tag" id="rosterSummary">RESONATORS / 跨游名册</span>
               </div>
               <div class="titlewrap" data-in>
-                <span class="sk"><h2 class="title" data-assemble>全角色库</h2></span>
+                <span class="sk"><h2 class="title" data-assemble>角色库</h2><span class="sr-only">全角色库</span></span><span id="libraryModes"></span>
               </div>
             </div>
             <div class="phead-acts" data-in>
-              <input class="inline-input v38-roster-search" type="search" id="rosterSearch" placeholder="搜角色、作品或 ID" aria-label="搜索角色名、作品或角色 ID" autocomplete="off" />
+              <input class="inline-input v38-roster-search" type="search" id="rosterSearch" title="搜索角色、作品或 ID　Ctrl + F" aria-keyshortcuts="Control+f" placeholder="搜角色、作品或 ID" aria-label="搜索角色名、作品或角色 ID" autocomplete="off" />
               <button type="button" class="sq txt" id="locateMain" title="清除筛选并定位当前主宠" aria-label="定位当前主宠"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>当前</button>
               <button type="button" class="sq txt" id="tsRosterHall" title="在长廊浏览所有角色" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V10a8 8 0 0 1 16 0v11H4Z M8 21V11a4 4 0 0 1 8 0v10M2 21h20 M11 3v2 M2 12h5m10 0h5"/></svg>长廊</button>
               <button class="sq txt" id="btnImportPack" type="button" data-icon="folder" data-r data-code="IMPORT">导入角色包</button>
@@ -423,11 +509,11 @@
         </section>
 
         <!-- 05 DAILY NOTES & COMMUNITY CHECK-IN (First-Screen Dual-Column Above-the-Fold Layout) -->
-        <section class="tab scroll" id="tab-community" aria-label="便笺签到">
+        <section class="tab scroll" id="tab-community" aria-label="社区签到">
           <div class="phead v38-compact-phead">
             <div class="phead-l">
               <div class="titlewrap" data-in>
-                <span class="sk"><h2 class="title" data-assemble>便笺签到</h2></span>
+                <span class="sk"><h2 class="title" data-assemble>社区签到</h2></span>
               </div>
               <span class="v38-comm-summary" id="communitySummaryLine">账号与实时体力总览</span>
             </div>
@@ -438,16 +524,53 @@
               </button>
               <button class="btn" id="btnRefreshNotes" type="button" data-r data-code="REFRESH">刷新便笺</button>
               <button class="btn" id="btnExportBackup" type="button" data-r data-code="BACKUP">导出脱敏备份</button>
-              <label class="switch tg inline-tg" data-r data-code="AUTO-RUN">
-                <input type="checkbox" id="autoRunCommunityOnStart" />
-                <span class="track"><i class="sweep"></i><em class="on">ON</em><em class="off">OFF</em><i class="knob"></i></span>
-                <span class="lab"><b>启动自动签到</b></span>
-              </label>
             </div>
           </div>
 
           <div id="notesBody" tabindex="0" role="region" aria-label="便笺和账号列表">
           <div class="v38-batch-banner" id="communityBatchBanner" role="status" aria-live="polite" hidden></div>
+
+          <article id="communityCalendar" aria-label="签到日历与定时计划">
+            <!-- Retained for migration checks. The visible selector below supersedes this legacy flag. -->
+            <input id="autoRunCommunityOnStart" type="checkbox" hidden aria-hidden="true" tabindex="-1">
+            <div class="ck-tools">
+              <button type="button" id="ckFold" aria-expanded="true" aria-controls="ckSpread">
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><rect x="2" y="4" width="16" height="14" rx="3"/><path d="M6 2v4m8-4v4M2 9h16m-11 4 2 2 4-4"/></svg>
+                签到日历 <span aria-hidden="true">⌃</span>
+              </button>
+              <form id="ckPlan" aria-label="自动签到计划">
+                <select id="ckMode" aria-label="签到方式">
+                  <option value="manual">仅手动</option>
+                  <option value="startup">启动签到</option>
+                  <option value="daily">每天定时</option>
+                </select>
+                <input type="time" id="ckTime" value="09:00" required aria-label="本地签到时间" disabled>
+                <label><input id="ckNotify" type="checkbox" checked> 桌面通知</label>
+                <button id="ckSave" type="submit" disabled>保存计划</button>
+              </form>
+            </div>
+            <div id="ckSpread">
+              <div class="ck-cover">
+                <div class="ck-legend"><span>茶会手记</span><i></i><small>TEA JOURNAL</small></div>
+                <div class="ck-figures">
+                  <div><b id="ckSigned">0</b> 天<small>连续签到</small></div>
+                  <div><b id="ckActive">0</b> 天<small>连续同行</small></div>
+                </div>
+                <p id="ckStatus" role="status">正在核对签到记录…</p>
+                <p id="ckHint">按本机时间执行，错过后当天启动会补签。</p>
+              </div>
+              <div class="ck-page">
+                <div class="ck-month">
+                  <button type="button" id="ckPrev" aria-label="上一月">‹</button>
+                  <button type="button" id="ckMonth" title="回到今天"></button>
+                  <button type="button" id="ckNext" aria-label="下一月">›</button>
+                  <span><i class="ck-tick">✓</i> 签到　<i class="ck-dot">●</i> 同行　<i class="ck-alert">!</i> 待处理</span>
+                </div>
+                <div id="ckDays" aria-label="按日查看记录"></div>
+                <div id="ckDetail" role="status"></div>
+              </div>
+            </div>
+          </article>
 
           <div class="v38-comm-firstscreen">
             <div class="section v38-comm-col" data-in>
@@ -504,6 +627,14 @@
                 <span class="sk"><h2 class="title" data-assemble>外观与互动</h2></span>
               </div>
             </div>
+            <div id="settingsJumps">
+              <button type="button" data-jump="pointerTools">指针伙伴</button>
+              <button type="button" data-jump="pinOptions">固定动作</button>
+              <button type="button" data-jump="showPane">搬字演出</button>
+              <button type="button" data-jump="openLife">生活联动</button>
+              <button type="button" data-open-report aria-haspopup="dialog">数字生活报告</button>
+              <button type="button" data-jump="sec-04">主题与场景</button>
+            </div>
           </div>
 
           <!-- 01 SIZE & FRAMERATE -->
@@ -547,9 +678,13 @@
           <!-- 02 DESKTOP INTERACTION -->
           <div class="section" id="sec-02" data-sec="02" data-in>
             <div class="shead sticky"><span class="num">02</span><b>桌面互动</b><span class="tag">DESKTOP BEHAVIOUR</span></div>
+            <button type="button" id="openLife" data-setting="生活联动 手环 物联 设备 步数 家庭 智能家居 接力 屏幕 Home Assistant">
+              <svg viewBox="0 0 48 48" width="42" height="42" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"><rect x="4" y="13" width="31" height="22" rx="5"/><path d="M11 24h4l3-6 5 12 3-6h3M19 36v5m-8 0h16M34 9q6-1 7 5M33 4q12-1 13 10"/><rect x="31" y="25" width="12" height="18" rx="3" fill="var(--surface-card)"/></svg>
+              <span><b>生活联动</b><small>本机状态 · Home Assistant · 跨屏接力</small></span><strong id="lifeBrief">管理设备　›</strong>
+            </button>
             <div id="pointerTools" hidden>
               <div class="tgs">
-                <label class="switch tg" data-r data-code="SW-11" data-setting="指针伙伴 指针猫咪 鼠标跟随 黑猫 橘猫 耄耋 花色 露希尔 Lucille 欢笑 摇摆 睡觉 哈气 猫跳 娅娅 Yaya 奶茶 跳舞 睡衣 钓鱼">
+                <label class="switch tg" data-r data-code="SW-11" data-setting="指针伙伴 指针猫咪 鼠标跟随 固定动作 睡觉 钓鱼 踩奶 黑猫 橘猫 耄耋 花色 露希尔 Lucille 欢笑 摇摆 睡觉 哈气 猫跳 娅娅 Yaya 奶茶 跳舞 睡衣 钓鱼 菲比 Phoebe 吐彩虹 我坐好了 捂鼻嫌弃 挥手 画圈 捧星 接星 摸头 帽檐 安静跟随 吹泡泡 躲猫猫">
                   <input type="checkbox" id="cursorCat" />
                   <span class="track"><i class="sweep"></i><em class="on">ON</em><em class="off">OFF</em><i class="knob"></i></span>
                   <span class="lab"><b>指针伙伴</b><small>CURSOR PET</small></span>
@@ -571,12 +706,23 @@
                       <button type="button" data-coat="maodie">耄耋</button>
                       <button type="button" data-coat="yaya">娅娅</button>
                       <button type="button" data-coat="lucille">露希尔</button>
+                      <button type="button" data-coat="phoebe">菲比</button>
                     </div>
                     <div role="group" aria-label="指针伙伴大小">
                       <button type="button" data-cat-size="56">小</button>
                       <button type="button" data-cat-size="78">中</button>
                       <button type="button" data-cat-size="100">大</button>
                     </div>
+                  </div>
+                  <div class="companion-actions" id="pinOptions" role="group" aria-label="固定动作">
+                    <span>固定动作</span><button type="button" data-pin="">跟随</button>
+                    <button type="button" data-pin="nap">睡觉</button><button type="button" data-pin="knead">踩奶</button>
+                    <button type="button" data-pin="sit">坐看</button><button type="button" data-pin="fish">钓鱼</button>
+                    <button type="button" data-pin="tea">奶茶</button><button type="button" data-pin="dance">跳舞</button>
+                    <button type="button" data-pin="wish">捧星</button><button type="button" data-pin="rainbow">吐彩虹</button><button type="button" data-pin="shoo">捂鼻嫌弃</button>
+                  </div>
+                  <div class="companion-actions" id="pinSpot" role="group" aria-label="固定位置" hidden>
+                    <span>停留位置</span><button type="button" data-corner="left">左下角</button><button type="button" data-corner="right">右下角</button>
                   </div>
                   <div id="lucilleOptions" hidden>
                     <div class="companion-actions" role="group" aria-label="露希尔日常">
@@ -608,9 +754,37 @@
                       <button type="button" id="yayaLoop" title="空闲时循环两段舞，点击和移动优先">循环跳舞</button>
                     </div>
                   </div>
+                  <div id="phoebeOptions" hidden>
+                    <div class="companion-actions" role="group" aria-label="菲比日常">
+                      <button type="button" id="phoebeSit" aria-pressed="true" title="静置 18 秒后坐下。轻扫帽檐摸摸她，移远就会起身。">闲时坐下 · 18 秒</button>
+                      <button type="button" id="phoebeQuiet" aria-pressed="false" title="保留跟随、右键让位和手动表演，暂停点击反馈与自动手势。">安静跟随</button>
+                    </div>
+                    <div class="companion-actions phoebe-acts" role="group" aria-label="菲比动作，播放一次">
+                      <span>单次</span>
+                      <button type="button" data-phoebe="wish" title="合掌捧起星星，目送它落回发夹">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 2Q12 11 21 12Q12 13 11 22Q10 13 1 12Q10 11 11 2ZM19 2v5m-2.5-2.5h5"/></svg>捧星</button>
+                      <button type="button" data-phoebe="rainbow" title="闭眼蓄力，吐出一道彩虹">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 18v-2a10 10 0 0 1 20 0v2m-16 0v-2a6 6 0 0 1 12 0v2m-8 0v-2a2 2 0 0 1 4 0v2"/></svg>吐彩虹</button>
+                      <button type="button" data-phoebe="sit" title="搬椅子坐下，再用鼠标轻扫帽檐">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12V6q0-3 3-3h8q3 0 3 3v6M5 17v4m14-4v4M3 12h18v5H3zM9 6v3m6-3v3"/></svg>坐一会</button>
+                      <button type="button" data-phoebe="shoo" title="捂住口鼻，挥手扇风">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 0-2.5-4.6M6 16h7a3 3 0 1 1-3 3"/></svg>捂鼻</button>
+                    </div>
+                    <div class="companion-actions phoebe-acts phoebe-games" role="group" aria-label="和菲比互动">
+                      <span>互动</span>
+                      <button type="button" data-phoebe="bubble" title="等菲比吹出泡泡，移动鼠标碰破它">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="14" r="7"/><circle cx="18.5" cy="5.5" r="3.5"/><path d="M5.5 14a3.5 3.5 0 0 1 3.5-3.5M19 15v4m-2-2h4"/></svg>吹泡泡</button>
+                      <button type="button" data-phoebe="peek" title="留意绘本两边，菲比探头时把鼠标移到她脸上">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10q5-2 10 1 5-3 10-1v10q-5-2-10 1-5-3-10-1ZM12 11v10M5 9a7 7 0 0 1 14 0M9.5 6.5v1M14.5 6.5v1"/></svg>躲猫猫</button>
+                    </div>
+                  </div>
                   <div id="catPlayground">
                     <canvas id="catPreview" aria-label="在这里移动鼠标、点按或拖动，与指针伙伴互动"></canvas>
                     <span id="catHint"></span>
+                  </div>
+                  <div id="applyPin" hidden>
+                    <span id="pinSummary" role="status"></span>
+                    <button type="button" id="pinCommit"></button>
                   </div>
                   <p id="catMoves">左右键拍爪 · 中键双扑 · 拖动推球 · 滚轮翻身</p>
                 </div>
@@ -620,6 +794,26 @@
                   <div class="input-line"><span>累计</span><b id="totalKeys">0</b><b id="totalClicks">0</b></div>
                   <p>开启后，主宠下方显示今日次数。长按算一次，滚轮不计。只在本机保存次数。</p>
                   <button type="button" id="clearInputCounts">清空计数</button>
+                  <section id="showPane" aria-label="屏幕搬字演出" data-setting="搬字演出 打字演出 角色 抛字 飞机 字形 输入">
+                    <label class="switch tg" data-r data-code="SW-13">
+                      <input type="checkbox" id="typingShow" aria-describedby="inkInfo"/>
+                      <span class="track"><i class="sweep"></i><em class="on">ON</em><em class="off">OFF</em><i class="knob"></i></span>
+                      <span class="lab"><b>打字时自动搬字</b><small>INK PLAY</small></span><span class="st">DISABLED</span>
+                    </label>
+                    <p id="inkInfo">连续打字时，伙伴会从鼠标附近拿走一个字。只在本机临时取样，原文不变。</p>
+                    <div class="ink-actions" role="group" aria-label="选择演出">
+                      <button type="button" data-ink="mix"><svg viewBox="0 0 28 24"><path d="M3 6h3c8 0 7 12 15 12h4m-4-4 4 4-4 4M3 18h3c2 0 3-1 4-2m7-8c1-1 2-2 4-2h4m-4-4 4 4-4 4"/></svg>轮换</button>
+                      <button type="button" data-ink="carry"><svg viewBox="0 0 28 24"><path d="m3 9 11-7 11 7v12H3ZM3 9l11 7 11-7M3 21l8-7m6 0 8 7"/></svg>装信封</button>
+                      <button type="button" data-ink="toss"><svg viewBox="0 0 28 24"><path d="M3 19Q8-6 17 14m-4-2 4 3 1-5M20 18l4-2 2 4-4 2zM2 22h9"/></svg>抛出去</button>
+                      <button type="button" data-ink="plane"><svg viewBox="0 0 28 24"><path d="M2 10 26 2l-7 20-6-8-5 4 1-6ZM9 12 26 2 13 14"/></svg>折飞机</button>
+                    </div>
+                    <div class="ink-opts">
+                      <label>间隔<select id="typingRate" aria-label="演出最短间隔"><option value="often">12 秒</option><option value="normal">24 秒</option><option value="calm">60 秒</option></select></label>
+                      <label>范围<select id="typingPlace" aria-label="取字范围"><option value="near">鼠标周围</option><option value="wide">更大范围</option></select></label>
+                    </div>
+                    <div class="ink-play"><span id="showState" role="status"></span><button type="button" id="tryShow" aria-describedby="inkHint">试演一次</button></div>
+                    <p id="inkHint">试演时有 3 秒把鼠标移到文字旁。找不到清晰的字就跳过。</p>
+                  </section>
                 </div>
               </div>
             </div>
@@ -777,6 +971,17 @@
                 <button class="btn" id="btnClassicOpening" type="button" title="回看原版灯塔与彼岸花开场">经典回放</button>
               </div>
             </div>
+            <div class="srow sky-options" data-setting="开屏配乐 开场音乐 潮光序 静音 轻柔 标准">
+              <div class="k"><b>开屏配乐</b></div>
+              <div class="ctrl">
+                <div id="openingMusic" class="sky-switch" role="group" aria-label="开屏配乐">
+                  <button type="button" data-value="off">静音</button>
+                  <button type="button" data-value="soft">轻柔</button>
+                  <button type="button" data-value="normal">标准</button>
+                </div>
+                <span class="opening-piece">《潮光序》</span>
+              </div>
+            </div>
             <div class="srow sky-options" data-setting="开屏光色 跟随电脑本地时间渐变 跟随时间 凌晨 白天 黄昏 午夜"><div class="k"><b>开屏光色</b><small>跟随电脑本地时间渐变</small></div><div class="ctrl"><div class="sky-switch" role="group" aria-label="开屏光色" data-sky-control="light"><button type="button" data-value="auto">跟随时间</button><button type="button" data-swatch data-value="dawn">凌晨</button><button type="button" data-swatch data-value="day">白天</button><button type="button" data-swatch data-value="dusk">黄昏</button><button type="button" data-swatch data-value="night">午夜</button></div></div></div>
             <div id="openingWeather">
             <div class="srow sky-options" data-setting="开屏天气 晴朗 雨天 暴雪"><div class="k"><b>开屏天气</b></div><div class="ctrl"><div class="sky-switch" role="group" aria-label="开屏天气" data-sky-control="weather"><button type="button" data-value="clear">晴朗</button><button type="button" data-value="rain">雨天</button><button type="button" data-value="snow">暴雪</button></div></div></div>
@@ -850,6 +1055,18 @@
               </div>
             </div>
             <div class="tgs">
+              <label class="switch tg" id="trackAppUsageRow" data-r data-code="SW-APPS" data-setting="应用时长 前台 进程 数字生活报告" title="仅在本机记录前台进程名与时长，锁屏和睡眠时暂停。关闭后保留已有统计。">
+                <input type="checkbox" id="trackAppUsage" />
+                <span class="track"><i class="sweep"></i><em class="on">ON</em><em class="off">OFF</em><i class="knob"></i></span>
+                <span class="lab"><b>统计应用时长</b><small>仅本机 · 前台应用</small></span>
+                <span class="st">ENABLED</span>
+              </label>
+              <label class="switch tg" id="pauseFullscreenRow" data-r data-code="SW-FS" data-setting="全屏游戏暂停渲染 指针伙伴 主页粒子 性能" title="进入全屏游戏后暂停指针伙伴和主页粒子，切回桌面自动恢复">
+                <input type="checkbox" id="pauseFullscreen" />
+                <span class="track"><i class="sweep"></i><em class="on">ON</em><em class="off">OFF</em><i class="knob"></i></span>
+                <span class="lab"><b>全屏游戏暂停渲染</b><small>指针伙伴与主页粒子</small></span>
+                <span class="st">ENABLED</span>
+              </label>
               <label class="switch tg" id="autoGhostRow" data-r data-code="SW-10" data-setting="游戏运行时自动穿透">
                 <input type="checkbox" id="autoGhostInGame" />
                 <span class="track"><i class="sweep"></i><em class="on">ON</em><em class="off">OFF</em><i class="knob"></i></span>
@@ -875,6 +1092,10 @@
                 <input class="inline-input" type="number" id="bridgePort" min="1" max="65535" style="width:110px" />
                 <button class="btn" id="btnSaveBridge" type="button" data-r data-code="PORT">应用端口</button>
               </div>
+            </div>
+            <div class="srow" data-setting="游乐场 游戏存档 整包备份 恢复 换机 云盘同步">
+              <div class="k"><b>游乐场存档</b><small>GAME SAVES</small></div>
+              <div class="ctrl"><button class="btn" id="btnArcadeFiles" type="button" aria-haspopup="dialog">整包备份、恢复与同步</button></div>
             </div>
             <div class="srow" data-setting="窗口操作 便携模式 角色包目录">
               <div class="k"><b>维护与数据</b><small>MAINTENANCE</small></div>
@@ -1087,6 +1308,10 @@
   <script src="./motion.js"></script>
   <script src="./retention.js"></script>
   <script src="./arcade-gallery.js"></script>
+  <script src="./arcade-progress.js"></script>
+  <script src="./arcade-archive.js"></script>
+  <link rel="stylesheet" href="./arcade-files.css">
+  <script src="./arcade-files.js"></script>
   <script src="./tide-order.js"></script>
   <script src="./tide-camera.js"></script>
   <script src="./tide-combat.js"></script>
@@ -1094,23 +1319,28 @@
   <script src="./seascape.js"></script>
   <link rel="stylesheet" href="./tide-objects.css">
   <script src="./tide-objects.js"></script>
+  <template id="openingSoundToggle">
+    <button type="button" class="opening-sound" aria-label="开屏配乐" aria-keyshortcuts="M">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+        <path d="M3 9h4l5-4v14l-5-4H3z"/>
+        <path class="sound-on" d="M15.7 8.6a5 5 0 0 1 0 6.8M18.5 5.7a9 9 0 0 1 0 12.6"/>
+        <path class="sound-off" d="m16 10 5 5m0-5-5 5"/>
+      </svg>
+      <kbd>M</kbd>
+    </button>
+  </template>
+  <script src="./opening-score.js"></script>
   <script src="./companion.js"></script>
   <script src="./account-view.js"></script>
   <script src="./video-view.js"></script>
-  <script src="./cursor-cat/cat.js"></script>
-  <script src="./cursor-cat/maodie.js"></script>
-  <script src="./cursor-cat/yarn.js"></script>
-  <script src="./cursor-cat/yaya-tracks.js"></script>
-  <script src="./cursor-cat/yaya-cloth.js"></script>
-  <script src="../vendor/yaya-data.js"></script>
-  <script src="./cursor-cat/yaya-model.js"></script>
-  <script src="./cursor-cat/yaya-art.js"></script>
-  <script src="./cursor-cat/yaya.js"></script>
-  <script src="./cursor-cat/lucille-clips.js"></script>
-  <script src="./cursor-cat/lucille.js"></script>
-  <script src="./cursor-cat/lucille-model.js"></script>
-  <script src="./cursor-cat/scene.js"></script>
-  <script src="./cursor-cat/preview.js"></script>
+  <script src="./cursor-cat/preview-loader.js"></script>
+  <script src="./coastline.js"></script>
+  <script src="./cast-library.js"></script>
+  <script src="./stash-tools.js"></script>
+  <script src="./clip-tools.js"></script>
+  <script src="./sys-tools.js"></script>
+  <script src="./quick-view.js"></script>
+  <script src="./efficiency-tools.js"></script>
   <script src="./settings.js"></script>
   <script src="./island-studio.js"></script>
   <link rel="stylesheet" href="./v38-spatial.css" />
@@ -1133,5 +1363,31 @@
   <link rel="stylesheet" href="./shore-ui.css">
   <link rel="stylesheet" href="./shore-craft.css">
   <script src="./shore-craft.js"></script>
+  <link rel="stylesheet" href="./life.css">
+  <script src="./life-panel.js"></script>
+  <link rel="stylesheet" href="./coastline.css">
+  <link rel="stylesheet" href="./coast-desktop.css">
+  <link rel="stylesheet" href="./cast-library.css">
+  <link rel="stylesheet" href="./cursor-cat/theatre.css">
+  <link rel="stylesheet" href="./cursor-cat/phoebe.css">
+  <link rel="stylesheet" href="./haven.css">
+  <link rel="stylesheet" href="./particle-looks.css">
+  <link rel="stylesheet" href="./community-calendar.css">
+  <script src="./community-calendar.js"></script>
+  <link rel="stylesheet" href="./github.css">
+  <script src="./local-day.js"></script>
+  <script src="./haven-ui.js"></script>
+  <script src="./particle-looks.js"></script>
+  <link rel="stylesheet" href="./app-usage.css">
+  <script src="./app-usage.js"></script>
+  <link rel="stylesheet" href="./digital-report.css">
+  <script src="./digital-report.js"></script>
+  <link rel="stylesheet" href="./game-library.css">
+  <script src="./game-library.js"></script>
+  <link rel="stylesheet" href="./stash-tools.css">
+  <link rel="stylesheet" href="./clip-tools.css">
+  <link rel="stylesheet" href="./sys-tools.css">
+  <link rel="stylesheet" href="./quick-panel.css">
+  <link rel="stylesheet" href="./efficiency-tools.css">
 </body>
 </html>

@@ -23,11 +23,6 @@ test('retention flywheel tracks 3 daily contracts, awards +200 full-clear bonus,
   const storage = makeMemoryStorage();
   const core = createRetentionCore({ storage, nowFn: () => Date.parse('2026-12-24T10:00:00') });
 
-  const m1 = core.getTodayMutator('2026-12-24');
-  const m2 = core.getTodayMutator('2026-12-24');
-  assert.equal(m1.id, m2.id, 'daily mutator must be deterministic for a given date');
-  assert.equal(m1.mult, 2.0);
-
   const initialCrystals = core.getState().crystals;
   core.recordInteraction('sakiko');
   assert.equal(core.getState().contracts.interact, true);
@@ -38,11 +33,11 @@ test('retention flywheel tracks 3 daily contracts, awards +200 full-clear bonus,
   assert.equal(core.getState().focusMinutes, 25);
   assert.equal(core.getState().crystals, initialCrystals + 60 + 90);
 
-  const arcRes = core.recordArcadeResult({ characterId: 'qingxiao', score: 1800, mutator: true });
+  const arcRes = core.recordArcadeResult({ characterId: 'qingxiao', score: 1800, mode:'survivor' });
   assert.equal(core.getState().contracts.arcade, true);
   assert.equal(core.hasCrown('qingxiao'), true);
   assert.equal(core.getState().contracts.bonusClaimed, true);
-  assert.ok(arcRes.earnedCrystals >= 40, 'expected x2.0 mutator crystal payout');
+  assert.equal(arcRes.earnedCrystals,60,'normal runs pay one crystal per 30 points');
   assert.equal(
     core.getState().crystals,
     initialCrystals + 60 + 90 + 160 + 200 + arcRes.earnedCrystals,
@@ -84,7 +79,7 @@ test('encodeQrMatrix encodes full ~168-byte production MiYouShe QR URLs (V7-V9) 
   // Give enough crystals via contracts + arcade
   core.recordInteraction('shorekeeper');
   core.recordFocusComplete(25, 'shorekeeper');
-  core.recordArcadeResult({ characterId: 'shorekeeper', score: 2400, mutator: true });
+  core.recordArcadeResult({ characterId: 'shorekeeper', score: 2400, mode:'survivor' });
 
   const b1 = core.selectOrUnlockBlessing('b_aegis');
   assert.equal(b1.ok, true);

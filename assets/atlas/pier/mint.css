@@ -882,7 +882,18 @@ html, body {
 #mint-bars{height:101px;display:flex;align-items:end;gap:6px;border-bottom:3px solid #497595;margin-bottom:14px;background:repeating-linear-gradient(0deg,#425776 0 1px,transparent 1px 25px)}
 #mint-bars i{flex:1;background:#52d4c7;border-top:5px solid #aff6dd}
 #mint-ledger button,#rush-room button{background:#ffbf49;border:3px solid #09111c;box-shadow:inset 0 -5px #b96c20;color:#352211;padding:13px 19px;border-radius:8px;font-size:21px;font-weight:900;cursor:pointer}
-#mint-ledger button{margin:29px 0 10px;width:100%}
+#mint-ledger button{margin:14px 0 8px;width:100%}
+#mint-order{display:grid;gap:8px;font-size:15px;font-weight:700;margin-top:10px;color:#9cebdc}
+#mint-order i{display:block;height:5px;background:#10243c;border-radius:3px;overflow:hidden}
+#mint-order b{display:block;height:100%;background:#70e7c4;transform-origin:left;transition:transform .15s}
+#mint-medal{font-size:15px;color:#ffdb8a}
+#rush-meter{height:11px;background:linear-gradient(90deg,#ce7b63,#f5c872 27.7%,#63e0bf 27.7% 72.3%,#f5c872 72.3%,#ce7b63);position:relative;border-radius:3px;margin:15px 4px 6px}
+#rush-meter:before,#rush-meter i{content:'';position:absolute;left:50%;width:2px;top:-2px;bottom:-2px;background:#fff}
+#rush-meter i{left:var(--pos,50%);opacity:0;top:-5px;bottom:-5px;width:5px;background:#fff;box-shadow:0 0 0 2px #152a43;transform:translateX(-50%);transition:left .1s}
+#rush-meter.scored i{opacity:1}
+#rush-split{display:flex;justify-content:space-between;color:#a9bad1;font-size:14px}
+#rush-record{font-size:15px;margin-top:12px;color:#93efdc;font-variant-numeric:tabular-nums}
+@media(prefers-reduced-motion:reduce){#mint-order b,#rush-meter i{transition:none}}
 #rush-room{position:absolute;z-index:72;inset:0;background:repeating-linear-gradient(135deg,#142337 0 20px,#18283e 20px 40px);color:#d7e9ff;padding:21px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px}
 #rush-room .press,#rush-room .orders{width:390px}
 #rush-board{display:block;border-radius:12px;touch-action:none}

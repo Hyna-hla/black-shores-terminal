@@ -170,6 +170,7 @@ export interface RoundState {
     bossDamage: number;
     bossCleared: boolean;
     bounty?: string;
+    discoveries?: string[];
     training?: {xp:number; skill:boolean; shortcut:boolean};
     breakdown: PayoutBreakdownItem[];
     headline: string;
@@ -246,6 +247,9 @@ export interface GameState {
   history: HandRecord[];
   lockpick: { taps:number; hits:number; phase:number; center:number } | null;
   stamps: number;
+  album: {id:string; cards:string; venue:number}[];
+  cardBack: number;
+  lastManualLoss: boolean;
   boostHands: number;
   contractChoice: number;
   winsByVenue: number[];

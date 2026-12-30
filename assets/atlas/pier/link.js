@@ -90,6 +90,7 @@ const TideGame = (() => {
   window.addEventListener('error', () => { if (!started) send('failed'); });
   return {
     mount, embedded,
+    progress(action){if(started&&!paused)send('progress',{action})},
     run(build) {
       let lifecycle;
       mount(() => { lifecycle = build(); }, () => lifecycle.save(), paused => lifecycle.suspend(paused));

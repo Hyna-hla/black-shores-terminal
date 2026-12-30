@@ -1,0 +1,75 @@
+#tab-haven .hv-cove .hv-report {
+  position:absolute; right:20px; top:18px; gap:8px; font-weight:600;
+  border:1px solid #ffffff65; background:#082744b8; color:#fff;
+  border-radius:24px; padding:9px 16px; backdrop-filter:blur(12px);
+}
+#tab-haven .hv-cove .hv-report:hover {background:#123654}
+#reportDialog {
+  --deep:#15364d; --muted:#526b7e; --blue:#106773; --edge:#ccdee4;
+  margin:auto; padding:0; border:0; border-radius:23px;
+  color:var(--deep); background:#f6fafb; overflow:auto;
+  width:min(1130px,94vw,calc((94vh - 40px)*1.1826 + 320px)); max-height:94vh;
+  font:14px/1.55 "Microsoft YaHei UI","Microsoft YaHei",sans-serif;
+  box-shadow:0 24px 100px #06192e55; -webkit-app-region:no-drag;
+}
+#reportDialog::backdrop {background:#061a34a8;backdrop-filter:blur(6px)}
+#reportDialog .dr-layout {display:grid;grid-template-columns:minmax(0,1fr) 278px;align-items:center;gap:24px;padding:20px}
+#reportDialog .dr-preview {
+  min-width:0;overflow:hidden;aspect-ratio:1360/1150;border-radius:14px;
+  box-shadow:0 3px 12px #13375015,0 0 0 1px #123e6210;background:#ddedf4;
+}
+#reportDialog canvas {display:block;width:100%;height:auto}
+#reportDialog .dr-side {display:flex;flex-direction:column;align-self:stretch;padding:4px 5px 3px 0;gap:17px}
+#reportDialog .dr-head {display:flex;align-items:center;justify-content:space-between}
+#reportDialog h2 {font-size:22px;line-height:1.4;font-weight:700;letter-spacing:.01em;margin:0}
+#reportDialog button {appearance:none;border:none;cursor:pointer;background:transparent;color:inherit;font:inherit;letter-spacing:0;line-height:1.4;border-radius:10px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;-webkit-app-region:no-drag}
+#reportDialog button:focus-visible {outline:2px solid #1b949b;outline-offset:3px}
+#reportDialog button:disabled {opacity:.5;cursor:wait}
+#reportDialog svg {width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#reportDialog #drClose {background:#e6eef2;width:32px;height:32px;border-radius:50%}
+#reportDialog #drClose:hover {background:#dbe7ee}
+#reportDialog .dr-switch {display:flex;padding:4px;background:#e5eef2;border-radius:12px}
+#reportDialog .dr-switch button {height:35px;flex:1;color:var(--muted);font-weight:600}
+#reportDialog .dr-switch button[aria-pressed=true] {background:white;color:var(--blue);box-shadow:0 1px 3px #19364d23}
+#reportDialog .dr-info {display:flex;flex-direction:column;gap:9px}
+#reportDialog .dr-info p {font-size:13px;line-height:1.65;color:var(--muted)}
+#reportDialog .dr-info b {font-weight:650;color:var(--deep);margin-right:8px}
+#reportDialog .dr-time {display:flex;align-items:center;justify-content:space-between;padding-bottom:10px;border-bottom:1px solid var(--edge)}
+#reportDialog #drRefresh {font-weight:600;color:var(--blue);font-size:13px}
+#reportDialog #drRefresh:hover {text-decoration:underline}
+#reportDialog #drRefresh svg {width:15px;height:15px}
+#reportDialog .dr-save {margin-top:auto;display:grid;gap:9px}
+#reportDialog #drHint {font-size:12px;color:var(--muted);min-height:18px}
+#reportDialog #drHint.bad {color:#a73f30}
+#reportDialog #drExport {height:45px;background:var(--blue);color:white;font-weight:600;font-size:15px;border-radius:13px}
+#reportDialog #drExport:hover {background:#075862}
+@media (max-height:715px), (max-width:1010px) {
+  #reportDialog .dr-side {gap:12px}
+  #reportDialog .dr-layout {grid-template-columns:minmax(0,1fr) 251px;gap:18px;padding:15px}
+  #reportDialog .dr-info {gap:6px}
+  #reportDialog .dr-info p {font-size:12px}
+  #reportDialog .dr-switch button {height:32px}
+}
+
+#reportDialog .dr-apps{display:flex;justify-content:space-between;align-items:center;padding:4px 0}
+#reportDialog #drAllApps{font-size:13px;font-weight:600;color:var(--blue);padding:4px 0}
+#reportDialog #drAllApps:hover{text-decoration:underline}
+#reportDialog #drTop{display:grid;gap:9px;font-size:12px;color:var(--muted)}
+#reportDialog #drTop div{display:grid;gap:8px;align-items:center;grid-template-columns:minmax(0,1.4fr) 1fr 74px}
+#reportDialog #drTop span{color:var(--deep);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+#reportDialog #drTop strong{font-variant-numeric:tabular-nums;font-weight:500;text-align:right}
+#reportDialog #drTop i{border-radius:8px;height:6px;background:#dfe9ec;overflow:hidden}
+#reportDialog #drTop i b{display:block;height:100%;border-radius:8px;background:#23897f}
+#reportDialog .dr-include{display:flex;gap:8px;align-items:center;font-size:13px;margin-top:7px;color:var(--deep);cursor:pointer}
+#reportDialog .dr-include:has(:disabled){opacity:.55}
+#reportDialog details{border-top:1px solid var(--edge);margin-top:5px;padding-top:10px;color:var(--muted)}
+#reportDialog details p{margin-top:7px}
+#reportDialog details summary{font-weight:600;font-size:13px;cursor:pointer;color:var(--blue)}
+#reportDialog .dr-preview{align-self:start}
+@media (max-height:640px) {
+  #reportDialog .dr-side{gap:9px}
+  #reportDialog .dr-info{gap:4px}
+  #reportDialog #drTop{gap:5px}
+  #reportDialog #drExport{height:38px}
+  #reportDialog .dr-save{gap:5px}
+}

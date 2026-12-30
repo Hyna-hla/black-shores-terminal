@@ -1,0 +1,47 @@
+/* The entry stays within the existing gesture legend. Only its button takes
+   input; the rest of the stage retains the normal swipe and press targets. */
+html body .app:not(.immersive) #tab-home #stage .paren {
+ display:flex!important;align-items:center;gap:12px;white-space:nowrap;width:max-content;max-width:115%;
+ height:37px;padding:3px 4px 3px 15px!important;border-radius:24px;overflow:visible;pointer-events:none;
+ background:#0b2c4ae3!important;border:1px solid #e5f5ff45;color:#f4fbff!important;letter-spacing:0;
+ box-shadow:0 3px 17px -8px #001d40ad;z-index:7;
+}
+#tab-home .orbit-hint{display:flex;align-items:center;gap:7px;font-size:12px}
+#tab-home .orbit-hint i{width:3px;height:3px;border-radius:50%;background:#b9e6ff;display:block;margin:0;opacity:.85}
+#tab-home .orbit-hint b{color:#fff!important;font-size:inherit}
+#tab-home #orbitLooks{display:inline-flex;align-items:center;gap:2px;height:27px;padding:0 6px 0 12px;background:#ffdf9b;cursor:pointer;border:0;pointer-events:auto;border-radius:22px;flex:none;box-shadow:none;color:#50391b;font:600 12.5px "Microsoft YaHei UI",sans-serif;-webkit-app-region:no-drag}
+#orbitLooks:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#tab-home #orbitLooks svg{display:block;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#tab-home #orbitLooks[aria-expanded=true] svg{transform:rotate(180deg)}
+#tab-home #orbitLooks:is([aria-expanded=true],:hover){background:#fff3ca}
+#orbitPalette{position:fixed;inset:auto;z-index:20;margin:0;box-sizing:border-box;width:302px;max-width:94vw;border:1px solid #c6e8ff50;padding:16px;border-radius:20px;color:#edf7ff;background:linear-gradient(145deg,#184369,#0b2949 84%);box-shadow:0 12px 36px -10px #091d3d77;font:13px/1.5 "Microsoft YaHei UI",sans-serif;letter-spacing:0;text-align:left;-webkit-app-region:no-drag}
+#orbitPalette[hidden]{display:none}
+#orbitPalette :is(button,span,div){box-sizing:border-box;letter-spacing:0}
+#orbitPalette .or-p-head{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px}
+#orbitPalette .or-p-head strong{font-size:15px;color:#fff}
+#orbitPalette button{cursor:pointer;background:none;color:inherit;border:0;box-shadow:none;-webkit-app-region:no-drag}
+#orbitPalette button:focus-visible{outline:2px solid #ffe39c;outline-offset:2px}
+#orbitPalette .or-p-close{display:grid;place-items:center;border-radius:40px;width:25px;height:25px;background:#c5e6ff12;padding:0}
+#orbitPalette .or-p-head svg{width:15px;height:15px}
+#orbitPalette .or-p-shapes{display:flex;gap:7px}
+#orbitPalette button[data-curve]{padding:7px 3px;display:grid;justify-items:center;font:550 13px/1.45 "Microsoft YaHei UI";background:#c2deff0d;border:1px solid #b9daff23;border-radius:12px;flex:1;color:#d2e7ff;gap:3px}
+#orbitPalette button[data-curve] svg{display:block;width:56px;height:33px;fill:none;stroke-width:1.5;stroke:currentColor}
+#orbitPalette button[data-curve] svg path+path{stroke:#83d9f8;stroke-width:1.1}
+#orbitPalette button[data-curve][aria-pressed=true]{border-color:#ffde8d9c;color:#ffe6aa;background:#fff0ae13}
+#orbitPalette button[data-curve]:hover,#orbitPalette .or-p-close:hover{background-color:#f0f8ff1a}
+#orbitPalette .or-tones{display:flex;gap:7px;margin-top:16px;align-items:center}
+#orbitPalette .or-tones button{border-radius:100%;background:var(--tone);width:22px;height:22px;display:grid;place-items:center;padding:0;color:#173956;font-size:15px}
+#orbitPalette .or-tones button[aria-pressed=true]{outline:2px solid white;outline-offset:2px}
+#orbitPalette .or-tones button:hover{transform:scale(1.08)}
+#orbitPalette .or-p-close svg{fill:none;stroke:currentColor;stroke-width:1.7}
+#orbitPalette #orPNote{margin:9px 0 0;font-size:12px;line-height:1.5;color:#bedcf3}
+#tab-home #astroSvg .focus-dial{display:none}
+#tab-home #astroSvg:is([data-clock=paused],[data-clock=active]){opacity:1;color:#4cffe1}
+#tab-home #astroSvg[data-clock=paused]{color:#ffd185}
+#tab-home #astroSvg:is([data-clock=paused],[data-clock=active]) .v38-ring-spin{display:none}
+#tab-home #astroSvg:is([data-clock=paused],[data-clock=active]) .focus-dial{display:block}
+html body .app[data-land=points]:not(.immersive) #tab-home #stage #astroSvg:is([data-clock=paused],[data-clock=active]){
+ width:calc(var(--rig)*1.56);height:auto;aspect-ratio:1;left:50%;top:var(--rig-y);margin:0;transform:translate(-50%,-50%)
+}
+html[data-planet=off] #tab-home #astroSvg .v38-ring-spin {display:none}
+@media(max-width:1000px){#tab-home .orbit-hint{font-size:11.5px;gap:5px}}

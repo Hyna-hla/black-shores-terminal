@@ -8,6 +8,7 @@ import { paintSkyline } from './render/skyline';
 import { VfxManager } from './render/vfx';
 import { CURSOR_MAX_HEAT, FLOOR_HEIGHT, SHAFT_WIDTH } from './sim/constants';
 import { GameEngine } from './sim/engine';
+import { TRAILS } from './sim/trails';
 import { clearStorage, deserializeSave, loadFromStorage, saveToStorage } from './sim/save';
 import type { CameraMode, SimEvent } from './sim/types';
 import { ElevatorUI, floorName } from './ui/elevator';
@@ -206,6 +207,7 @@ function fire(x?:number) {
   if (suspended()) return;
   if(engine.trial && (!engine.trial.remaining || engine.trial.cooldown>0))return;
   engine.manualDrop(x);
+  pier?.progress('drop');
   audio.click(true);
   holdTimer=0.14;
   drop.classList.add('pressed');
@@ -282,7 +284,13 @@ function processEvents(events:SimEvent[],now:number) {
   for(const ev of events) {
     const line=engine.trial?null:formatEventTicker(ev);
     if(line) sidebar.pushTicker(line);
-    if(ev.type==='first_breach'){
+    if(ev.type==='skill_cast')pier?.progress('skill');
+    if(ev.type==='nudge_breach')pier?.progress('assist');
+    if(ev.type==='trail_unlocked'){
+      const t=TRAILS[ev.index];
+      sidebar.showToast('尾迹解锁 · '+t.name,t.goal+' '+t.need+'　到弹夹下方换装');
+      sidebar.pushTicker(t.name+' 尾迹已收录');
+    } else if(ev.type==='first_breach'){
       sidebar.showToast(`首次抵达 ${floorName(ev.floor)}`,`+${formatNumber(ev.credits)} 数据币${ev.keys>0?' · +'+ev.keys+' 密钥':''}`);
     } else if(ev.type==='boss_kill' && !engine.trial) {
       sidebar.showToast(floorName(ev.floor)+' 防火墙已击破',`+${ev.keys} 密钥${ev.unlockedChip?' · 已解锁新芯片':''}`,'boss');

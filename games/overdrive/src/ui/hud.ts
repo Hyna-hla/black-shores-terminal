@@ -1,0 +1,191 @@
+import {PerspectiveCamera,Vector3} from 'three'
+import {comboBonus,money,scanRangeAt,qualityGainAt,clockDurationAt,dashCooldownAt} from '../catalog'
+import {upgradeGoal,type Profile,type Options} from '../profile'
+import {aimPoint,type Target} from '../ballistics'
+import {type Vec} from '../space'
+import {$} from './lobby'
+
+type Blip=Target&{hp:number;body:Vec;color:number;quality:number}
+import {reticle} from './aim'
+export {reticle,reticles,tints} from './aim'
+const xy=new Vector3(),foot=new Vector3(),point=new Vector3()
+const scaleX=(ratio:number)=>`scaleX(${Math.max(0,Math.min(1,ratio))})`
+export class HUD {
+  private options?:Options
+  private killTimer=0
+  configure(o:Options){this.options=o;reticle($('cross'),o)}
+  spread(amount:number,fov:number){
+    const gap=this.options?.dynamic===false?0:Math.min(26,amount*innerHeight*.5/Math.tan(fov*Math.PI/360))
+    $('cross').style.setProperty('--gap',Math.round(gap)+'px')
+  }
+  private labels:HTMLElement[]=[]
+  private radar=$<HTMLCanvasElement>('radar')
+  private hitUntil=0
+  private hurtUntil=0
+  private arcs:{el:HTMLElement;world:number;until:number}[]=[]
+  constructor(name:string,count:number,private profile:Profile){
+    $('sector-name').textContent=name
+    $('hud').classList.remove('hidden','hurt')
+    $('cross').className='cross'
+    const arcLayer=$('damage-arcs')
+    arcLayer.replaceChildren()
+    this.miss()
+    $('scan-layer').replaceChildren()
+    this.radar.hidden=true
+    for(let i=0;i<count;i++){
+      const box=document.createElement('div')
+      box.className='scan-box';box.hidden=true
+      box.innerHTML='<span></span><i></i>'
+      $('scan-layer').append(box)
+      this.labels.push(box)
+    }
+  }
+  tally(streak:number,bank:number,combo=0){
+    const badge=$('run-kills'),hot=streak>=3
+    badge.classList.toggle('hot',hot)
+    badge.textContent=hot
+      ? streak+' 连杀 · +'+Math.round(comboBonus(streak,combo)*100)+'%'
+      : '连杀 '+streak
+    $('reward').textContent=money(bank)
+    const pin=upgradeGoal(this.profile)
+    if(pin)$('reward').dataset.goal=pin.name+' · '+(pin.gap?'差 '+money(pin.gap):'赏金已够')
+    else delete $('reward').dataset.goal
+  }
+  hit(t:number,head:boolean,damage:number,assisted:boolean){
+    this.hitUntil=t+.24
+    const impact=$('impact')
+    impact.hidden=false
+    impact.className=head?'head':'body'
+    impact.textContent=this.options?.numbers===false?'':(head?'头部 ':'命中 ')+Math.round(damage)+(assisted?' · 扩大':'')
+  }
+  kill(head:boolean){
+    const cross=$('cross')
+    cross.classList.remove('kill','headkill')
+    void cross.offsetWidth
+    cross.classList.add(head?'headkill':'kill')
+    clearTimeout(this.killTimer)
+    this.killTimer=window.setTimeout(()=>cross.classList.remove('kill','headkill'),320)
+  }
+  dispose(){clearTimeout(this.killTimer)}
+  /** Add an arc in world-space. Its screen bearing is refreshed every frame so
+   * turning the camera preserves the source direction during the fade. */
+  damageDirection(t:number,source:Vec,camera:PerspectiveCamera,yaw:number,juice:boolean){
+    const layer=$('damage-arcs')
+    const el=document.createElement('i')
+    el.className='damage-arc'+(juice?'':' quiet')
+    const world=Math.atan2(source.x-camera.position.x,-(source.z-camera.position.z))
+    const item={el,world,until:t+.65}
+    this.arcs.push(item)
+    if(this.arcs.length>6){const old=this.arcs.shift()!;old.el.remove()}
+    layer.append(el)
+    this.refreshArc(item,yaw)
+  }
+  private refreshArc(item:{el:HTMLElement;world:number;until:number},yaw:number){
+    // Three's positive camera yaw turns the forward vector toward -X, so the
+    // world heading and camera yaw add when converting to a screen bearing.
+    let a=item.world+yaw
+    a=(a+Math.PI)%(Math.PI*2)-Math.PI
+    item.el.style.setProperty('--angle',`${a*180/Math.PI}deg`)
+  }
+  miss(){
+    // A rapid follow-up miss must not inherit the previous shot's hit marker.
+    this.hitUntil=0
+    const impact=$('impact')
+    impact.hidden=true;impact.textContent=''
+  }
+  hurt(t:number){this.hurtUntil=t+.19}
+  update(t:number,hp:number,ammo:string,ads:boolean,juice:boolean,yaw=0){
+    $('cross').classList.toggle('ads',ads)
+    $('hud').classList.toggle('hurt',juice&&this.hurtUntil>t)
+    $('impact').hidden=this.hitUntil<=t
+    const health=$('hp')
+    health.textContent='HP '+Math.ceil(hp)+'/100';health.classList.toggle('danger',hp<=30)
+    $('hp-fill').style.transform=scaleX(hp/100)
+    if($('ammo').textContent!==ammo)$('ammo').textContent=ammo
+    for(let i=this.arcs.length-1;i>=0;i--){const arc=this.arcs[i];if(arc.until<=t){arc.el.remove();this.arcs.splice(i,1);continue}this.refreshArc(arc,yaw)}
+  }
+  tactical(t:number,dashLevel:number,clockLevel:number,dashReady:number,dashUntil:number,slowReady:number,slowUntil:number,juice:boolean){
+    const group=$('tactical'),dash=$('dash-capsule'),clock=$('clock-capsule')
+    group.hidden=dashLevel<=0&&clockLevel<=0
+    if(dashLevel>0){
+      dash.hidden=false
+      const remain=Math.max(0,dashReady-t),active=dashUntil>t
+      dash.classList.toggle('active',active);dash.classList.toggle('cooldown',!active&&remain>0)
+      $('dash-state').textContent=active?'推进中':remain>0?`${remain.toFixed(1)}s`:(dashLevel>=2?'就绪 · 二段跳':'就绪')
+      $('dash-fill').style.transform=scaleX(active?1:1-remain/dashCooldownAt(dashLevel))
+    }else dash.hidden=true
+    if(clockLevel>0){
+      clock.hidden=false
+      const remain=Math.max(0,slowReady-t),active=slowUntil>t
+      clock.classList.toggle('active',active);clock.classList.toggle('cooldown',!active&&remain>0)
+      $('clock-state').textContent=active?`超频中 ${(slowUntil-t).toFixed(1)}s`:remain?`${remain.toFixed(1)}s`:'就绪'
+      const baseSlow=clockDurationAt(clockLevel)
+      $('clock-fill').style.transform=scaleX(active?(slowUntil-t)/baseSlow:1-remain/22)
+    }else clock.hidden=true
+    $('overclock-vignette').classList.toggle('active',juice&&slowUntil>t)
+  }
+  scan(camera:PerspectiveCamera,enemies:Blip[],level:number,yaw:number,writer=0){
+    const radar=this.radar
+    const candidates:{tag:HTMLElement;left:number;top:number;width:number;score:number}[]=[]
+    const cx=innerWidth*.5,cy=innerHeight*.5
+    radar.hidden=level<5||this.options?.radar===false
+    const ctx=radar.hidden?null:radar.getContext('2d')
+    if(ctx){
+      ctx.clearRect(0,0,152,152)
+      ctx.strokeStyle='#b1d7e04d'
+      ctx.beginPath();ctx.arc(76,76,37,0,Math.PI*2);ctx.stroke()
+      ctx.fillStyle='#d4ff36'
+      ctx.beginPath();ctx.moveTo(76,69);ctx.lineTo(71,81);ctx.lineTo(81,81);ctx.fill()
+    }
+    for(const [i,e] of enemies.entries()){
+      const el=this.labels[i]
+      if(!e.alive||!level){el.hidden=true;continue}
+      const dist=camera.position.distanceTo(aimPoint(e,true,point))
+      if(ctx){
+        const dx=e.body.x-camera.position.x,dz=e.body.z-camera.position.z
+        const scale=Math.min(2.9,68/Math.max(.1,Math.hypot(dx,dz)))
+        const x=(dx*Math.cos(yaw)-dz*Math.sin(yaw))*scale
+        const y=(dx*Math.sin(yaw)+dz*Math.cos(yaw))*scale
+        ctx.fillStyle=e.quality?'#'+e.color.toString(16).padStart(6,'0'):'#ff654f'
+        ctx.beginPath();ctx.arc(76+x,76+y,3,0,Math.PI*2);ctx.fill()
+      }
+      if(dist>scanRangeAt(level)){el.hidden=true;continue}
+      xy.copy(point);xy.y+=.25;xy.project(camera)
+      if(xy.z>=1||xy.z<=-1||Math.abs(xy.x)>1.2){el.hidden=true;continue}
+      foot.set(e.body.x,e.body.y,e.body.z).project(camera)
+      const height=Math.min(innerHeight*2,Math.abs(xy.y-foot.y)*innerHeight*.5)
+      el.hidden=false
+      el.style.height=height+'px';el.style.width=height*.46+'px'
+      const left=((xy.x+foot.x)*.25+.5)*innerWidth,top=(.5-xy.y*.5)*innerHeight
+      el.style.left=left+'px';el.style.top=top+'px'
+      el.style.color='#'+e.color.toString(16).padStart(6,'0')
+      const tag=el.firstElementChild as HTMLElement
+      const info=[e.quality?'×'+qualityGainAt(e.quality).toFixed(1):'',level>=2?Math.round(dist)+' m':'',level>=4?Math.ceil(e.hp)+' HP':''].filter(Boolean).join(' · ')
+      if(tag.textContent!==info)tag.textContent=info
+      tag.hidden=true
+      if(info&&i+1!==writer&&left>=0&&left<=innerWidth&&top<innerHeight-65){
+        const width=(e.quality?34:0)+(level>=2?42:0)+(level>=4?61:0)+8
+        candidates.push({tag,left,top,width,score:Math.hypot(left-cx,top+height*.45-cy)+dist*.5})
+      }
+      el.lastElementChild!.toggleAttribute('hidden',level<3)
+    }
+    // Prefer the target under the reticle. Crowded sightlines keep their
+    // boxes and skeletons. Text only occupies a free lane, never the sights.
+    const used:{left:number;right:number;bottom:number}[]=[]
+    for(const n of candidates.sort((a,b)=>a.score-b.score)){
+      const mid=Math.max(n.width/2+4,Math.min(innerWidth-4-n.width/2,n.left))
+      const left=mid-n.width/2,right=mid+n.width/2
+      for(let lane=0;lane<3;lane++){
+        const lift=4+lane*22,bottom=n.top-lift
+        if(bottom<77||bottom<154&&Math.abs(mid-cx)<190)break
+        if(bottom<229&&right>innerWidth-201&&!radar.hidden)continue
+        if(Math.abs(mid-cx)<n.width/2+30&&bottom>cy-26&&bottom<cy+50)continue
+        if(used.some(r=>Math.abs(bottom-r.bottom)<21&&r.left<right+3&&left<r.right+3))continue
+        n.tag.style.bottom='calc(100% + '+lift+'px)'
+        n.tag.style.marginLeft=(mid-n.left)+'px'
+        n.tag.hidden=false;used.push({left,right,bottom})
+        break
+      }
+    }
+  }
+}

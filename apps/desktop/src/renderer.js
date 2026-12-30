@@ -53,7 +53,11 @@
     const py = typeof y === 'number' ? y : box.top + box.height * 0.18;
     const el = document.createElement('span');
     el.className = 'emote snack';
-    if (Number.isInteger(crop) && plantArt[crop]) {
+    if (Number.isInteger(crop?.dish) && crop.dish >= 0 && crop.dish <= 2 && pet.relay) {
+      el.innerHTML = pet.relay.plate(crop.dish);
+      el.firstElementChild.setAttribute('width','48');
+      el.firstElementChild.setAttribute('height','37');
+    } else if (Number.isInteger(crop) && plantArt[crop]) {
       el.innerHTML = '<svg width="36" height="36" viewBox="-44 -46 88 85">' + plantArt[crop] + '</svg>';
     } else el.innerHTML = window.reactionMark('snack');
     el.style.left = `${px}px`;
@@ -69,8 +73,10 @@
     if (wasActionable) updateZones();
   }
 
+  bubble.addEventListener('pointerdown',e=>{if(bubble.classList.contains('actionable'))e.stopPropagation()});
   function renderBubble(text, duration, action = null) {
     if (!text || currentState.peek) return;
+    const wasActionable = bubble.classList.contains('actionable');
     bubble.textContent = '';
     const txtSpan = document.createElement('span');
     txtSpan.textContent = text;
@@ -93,7 +99,7 @@
       bubble.classList.remove('actionable');
     }
     bubble.classList.add('visible');
-    if (action) requestAnimationFrame(updateZones);
+    if (action||wasActionable) requestAnimationFrame(updateZones);
     clearTimeout(toastTimer);
     const baseMs = typeof duration === 'number'
       ? duration
@@ -375,7 +381,7 @@
   // 4 Character Voice Archetypes + subtle +-3.5% organic pitch variation (user custom audio stays 1.0x)
   function resolveVoiceArchetype(charId = '') {
     const id = String(charId).toLowerCase();
-    if (/shorekeeper|jinhsi|robin|furina|columbina|carlotta|cartethyia/.test(id)) {
+    if (/shorekeeper|jinhsi|robin|furina|columbina|carlotta|cartethyia|phoebe/.test(id)) {
       return { rate: 1.10, shelfHz: 2600, shelfDb: 2.5 }; // Celestial Bell
     }
     if (/camellya|encore|klee|lily|mint|march|sparkle|amiya|vivian/.test(id)) {
@@ -502,7 +508,11 @@
     define: (id, pack) => window.BotAvatar.define(id, pack),
     release: id => window.BotAvatar.undefine(id),
     select: id => {
-      if (pet.getAttribute('rig') !== id) pet.setAttribute('rig', id);
+      const old = pet.getAttribute('rig');
+      if (old !== id) {
+        if(old && !currentState.peek && !currentState.lockedClickThrough) pet.relay?.before();
+        pet.setAttribute('rig', id);
+      }
     },
     failed: error => {
       console.error(error);
@@ -1042,6 +1052,7 @@
     pet.setBreathing(st.ambientIdle!==false && !st.peek,st.character);
     ambientEngine.setSuspended(Boolean(st.suspended));
     if (st.suspended) window.stopMusic?.();
+    if (st.suspended || st.peek || st.lockedClickThrough) pet.relay?.clear();
     const switched = previous.character !== st.character || previous.packVersion !== st.packVersion;
     if (st.suspended || st.lockedClickThrough) stopPress();
     if (switched || st.suspended || st.lockedClickThrough || (st.peek && !previous.peek)) {
@@ -1079,7 +1090,23 @@
     hud.classList.toggle('visible', parts.length > 0);
   });
 
+  function paperAvailable(){
+    return !currentState.peek&&!currentState.suspended&&!historyOpen&&!chatOpen&&!document.hidden&&
+      !pet.classList.contains('dragging')&&!stage.classList.contains('dial');
+  }
   window.petAPI.onPlayAction((clip, crop) => {
+    if(clip==='happy'&&crop?.companion){
+      if(pointerDownPos||dial.visible||chatOpen||currentState.lockedClickThrough)return;
+      pet.lookAt?.(crop.x,crop.y);
+      setTimeout(()=>{if(!currentState.followCursor)pet.lookAt?.(innerWidth/2,innerHeight/2)},1400);
+    }
+    if(clip==='paper')return window.petAPI.paperReady(crop,paperAvailable()?pet.getBoundingClientRect().width:0);
+    if(clip==='paper-contact'){
+      if(paperAvailable()&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+        motion.nudge(.1);motion.play('happy');
+      }
+      return;
+    }
     if (clip === 'cheek') { motion.cheek(1); playRilingCue('cheek'); return; }
     if (clip === 'wink') playRilingCue('double');
     if (clip === 'cuddle') return cuddle();
@@ -1104,6 +1131,42 @@
   window.petAPI.onActionToast?.((data) => {
     if (!data?.text) return;
     renderBubble(data.text, 6800, data.actionLabel && data.tab ? { label: data.actionLabel, tab: data.tab } : null);
+  });
+
+  window.petAPI.onHavenPrompt?.(notice => {
+    if (!paperAvailable() || currentState.isBuddy || currentState.lockedClickThrough ||
+        pointerDownPos || dial.visible || bubble.classList.contains('visible')) return;
+    const isNote=notice.kind==='note';
+    renderBubble(notice.text, isNote?24_000:20_000);
+    if(isNote)bubble.querySelector('span').classList.add('pet-note-text');
+    const row=document.createElement('div');
+    row.className='haven-buttons';
+    let busy=false;
+    const choices=isNote?[['dismiss','知道了'],['later','10 分钟后'],['done','完成']]
+      :[['done',notice.kind==='task'?'完成':'做到了'],['later','10 分钟后']];
+    for (const [id,label] of choices) {
+      const btn=document.createElement('button');
+      btn.className='bubble-act-btn';btn.type='button';btn.textContent=label;
+      if(isNote)btn.title=({dismiss:'这次先收起，之后照常提醒',later:'推迟 10 分钟再提醒',done:'完成这条便签，不再提醒'})[id];
+      btn.onpointerdown=e=>e.stopPropagation();
+      btn.onclick=async e=>{
+        e.stopPropagation();
+        if (busy || !row.isConnected) return;
+        busy=true;
+        if(id==='dismiss'){closeBubble();return}
+        const ok=await window.petAPI.answerHaven(notice.ticket,id).catch(()=>false);
+        if (!row.isConnected) return;
+        closeBubble();
+        showToast(!ok?'提醒已更新，去小站看看吧。':id==='later'?'好，稍后再提醒你。':isNote?'便签已完成，不再提醒啦。':'好，今天的小站里记下了。',2400);
+      };
+      row.append(btn);
+    }
+    bubble.append(row);
+    bubble.classList.add('actionable');
+    requestAnimationFrame(updateZones);
+    window.petAPI.answerHaven(notice.ticket,'shown').then(ok=>{
+      if (!ok && row.isConnected) closeBubble();
+    }).catch(()=>{if(row.isConnected) closeBubble()});
   });
 
   // Phase 15: 双共鸣者贴贴对视（主副宠互看 ±14°，2.6s 后自然恢复自由视线）

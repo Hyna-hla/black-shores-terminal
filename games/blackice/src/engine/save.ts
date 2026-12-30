@@ -1,7 +1,8 @@
 import { ACHIEVEMENTS, CYBER_UPGRADES, ASCENSION_UPGRADES, VENUES } from '../data/content';
 import type { DeckCard, GameState } from '../types';
 import { RELICS } from './trial';
-import { GATES, LEVELS, maxMastery } from './mastery';
+import { GATES, LEVELS, maxMastery, migrateMastery } from './mastery';
+import { BACKS, PAGES } from './album';
 
 function check(condition: unknown): asserts condition {
   if (!condition) throw new Error('存档结构不完整');
@@ -18,6 +19,7 @@ const OLD_HP = [2400,48000,1400000,55000000,3000000000,180000000000];
 export function hydrate(raw: unknown, defaults: GameState): GameState {
   const s = raw as GameState;
   check(s && [1,2].includes(s.version));
+  const previous=s.version===2 && s.album===undefined;
   const r = s.round, p = s.settings;
   check(Array.isArray(s.deck) && s.deck.length >= 12 && s.deck.length <= 72 && s.deck.every(card));
   check(new Set(s.deck.map(c => c.uid)).size === s.deck.length && count(s.nextCardUid));
@@ -47,6 +49,13 @@ export function hydrate(raw: unknown, defaults: GameState): GameState {
     s.stamps = s.boostHands = 0;
     r.raised = r.countered = false;
   }
+  if(s.album===undefined){
+    s.album=[];s.cardBack=0;s.lastManualLoss=false;
+    if(previous&&!s.trial&&count(s.mastery,maxMastery))s.mastery=migrateMastery(s.mastery);
+  }
+  check(Array.isArray(s.album)&&s.album.length<=PAGES.length&&s.album.every(a=>a&&PAGES.some(p=>p.id===a.id)&&str(a.cards)&&a.cards.length<=36&&count(a.venue,5)));
+  check(new Set(s.album.map(a=>a.id)).size===s.album.length&&typeof s.lastManualLoss==='boolean');
+  check(count(s.cardBack,BACKS.length-1)&&BACKS[s.cardBack].need<=s.album.length);
   if (s.mastery === undefined && s.technique === undefined) {
     // Do not send existing players back to re-clear a completed checkpoint.
     s.mastery=s.trial?0:s.venuesCleared[5]?maxMastery:s.venuesCleared[2]||s.highestUnlockedVenue>2
@@ -59,6 +68,12 @@ export function hydrate(raw: unknown, defaults: GameState): GameState {
   }
   check(s.feverLevel <= 5 && s.reactorPhase <= 2 && count(s.contractChoice,3) && typeof s.workshopOpen === 'boolean');
   check(Array.isArray(s.winsByVenue) && s.winsByVenue.length === 6 && s.winsByVenue.every(n=>count(n)));
+  if(previous&&!s.trial){
+    // Only move untouched venues. Keep the exact HP of an ongoing fight.
+    const old=[100,135,170,210,255,300];
+    s.bossRemaining=s.bossRemaining.map((hp,i)=>hp===Math.round(old[i]*(1+.35*s.winsByVenue[i]))
+      ?Math.round(VENUES[i].bossBankroll*(1+.35*s.winsByVenue[i])):hp);
+  }
   check(['cyberware','ghosts','deck','venues','ascension','archives'].includes(s.activeTab));
   for (const [map,defs] of [[s.upgrades,CYBER_UPGRADES],[s.ascensionUpgrades,ASCENSION_UPGRADES]] as const) {
     check(map && typeof map === 'object' && !Array.isArray(map));
@@ -84,6 +99,7 @@ export function hydrate(raw: unknown, defaults: GameState): GameState {
   check(Array.isArray(r.discarded) && r.discarded.every(str) && Array.isArray(r.revealedAiIndices) && r.revealedAiIndices.every(i=>count(i,2)));
   if (r.phase==='settled') {
     const o = r.outcome;
+    if(o?.discoveries!==undefined)check(Array.isArray(o.discoveries)&&o.discoveries.length<=PAGES.length&&o.discoveries.every(id=>s.album.some(a=>a.id===id)));
     check(o && Number.isFinite(o.netDelta) && str(o.headline) && str(o.playerEval.label) && str(o.aiEval.label) && (!o.bounty || str(o.bounty)));
     if(o.training!==undefined) check(o.training && count(o.training.xp,s.mastery) && typeof o.training.skill==='boolean' && typeof o.training.shortcut==='boolean');
     check([o.shardsEarned,o.grossPayout,o.bossDamage].every(amount) && Array.isArray(o.breakdown) && o.breakdown.every(b=>str(b.label)&&str(b.valueText)));

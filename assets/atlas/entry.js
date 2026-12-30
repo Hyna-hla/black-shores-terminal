@@ -28,6 +28,7 @@ import { installTides } from './tides.js';
 import { islands, islandOf } from './islands.js';
 import { installShelf } from './shelf.js';
 import { installGarden } from './garden.js';
+import { watchGarden } from './garden-watch.js';
 import { installStudio } from './studio.js';
 import { localGarden } from '../shore/link.js';
 import { installBook } from '../shore/book.js';
@@ -101,7 +102,7 @@ function mount(api) {
     },
     garden: api.garden || ((op, slot, crop) => {
       const result = localGarden(snap.current.character, op, slot, crop);
-      if (result.fed) api.runAction('snack', crop);
+      if (result.fed||result.served) api.runAction('snack', crop);
       return result;
     }),
   };
@@ -262,6 +263,7 @@ function mount(api) {
 
 window.OmniAtlas = {
   bindEffects,
+  watchGarden: getId => watchGarden(() => localGarden(getId(),'read')),
   ...(window.settingsAPI ? { islandFor: id => islands[islandOf(id)] } : {}),
   has: (tab) => tabs.includes(tab),
   get page() { return instance?.page || ''; },

@@ -443,9 +443,14 @@
         list.replaceChildren();
         const empty = el('div', 'vd-empty');
         empty.append(
-          el('b', '', '暂无下载记录'),
-          el('p', '', '在上方粘贴 B站（BV/b23.tv）或抖音视频链接 / 分享口令，解析后即可选画质下载。'),
+          el('span', 'vd-illustration', ''),
+          el('b', '', '还没有下载记录'),
+          el('p', '', '粘贴视频链接或分享口令，按 Enter 解析后选择画质。'),
         );
+        const start = el('button','vd-btn vd-plain','输入链接　↗');
+        start.type = 'button';
+        start.onclick = () => $('url').focus();
+        empty.append(start);
         list.append(empty);
       }
       return;

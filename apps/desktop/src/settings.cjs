@@ -8,6 +8,9 @@ function normalizeSettings(raw, characters) {
   const firstId = characters[0]?.id || 'shorekeeper';
   const secondId = characters[1]?.id || firstId;
   const defaults = {
+    onboardedVersion: '',
+    phoebeSit: true,
+    phoebeQuiet: false,
     character: firstId,
     size: 220,
     x: null,
@@ -21,6 +24,8 @@ function normalizeSettings(raw, characters) {
     yayaLoop: false,
     yayaFish: true,
     inputCounter: false,
+    catPins: {}, catCorner:'right', typingShow:false,
+    typingStyle:'mix', typingRate:'normal', typingPlace:'near', typingSource:'visible-v1',
     maxFps: 60,
     lockedClickThrough: false,
     ambientIdle: true,
@@ -28,6 +33,9 @@ function normalizeSettings(raw, characters) {
     bridgeEnabled: true,
     bridgePort: 18765,
     autoGhostInGame: false,
+    pauseFullscreen: true,
+    trackAppUsage: true,
+    autoUpdate: false,
     llmConfig: { enabled: false, provider: 'openai', baseUrl: presets.openai.baseUrl, model: presets.openai.model },
     edgeSnap: true,
     dock: null,
@@ -49,6 +57,7 @@ function normalizeSettings(raw, characters) {
     communityState: { version: 1, accounts: [], dedupLedger: {}, dailyNotes: [] },
   };
   const result = { ...defaults, ...raw };
+  if(typeof result.onboardedVersion!=='string')result.onboardedVersion='';
   result.buddy = { ...defaults.buddy, ...raw?.buddy };
   const checked = validateLlmConfig(raw?.llmConfig);
   result.llmConfig = checked.ok ? checked.value : defaults.llmConfig;
@@ -65,7 +74,15 @@ function normalizeSettings(raw, characters) {
   }
   if (typeof result.buddy.enabled !== 'boolean') result.buddy.enabled = false;
   if (![0, 30, 60, 120].includes(result.maxFps)) result.maxFps = defaults.maxFps;
-  if (!['black', 'orange', 'maodie', 'yaya', 'lucille'].includes(result.catCoat)) result.catCoat = defaults.catCoat;
+  if (!['black', 'orange', 'maodie', 'yaya', 'lucille', 'phoebe'].includes(result.catCoat)) result.catCoat = defaults.catCoat;
+  for(const [key,options] of Object.entries(require('./cursor-cat/modes.cjs').theatreOptions)){
+    if(!options.includes(result[key]))result[key]=defaults[key];
+  }
+  // A previous opt-in covered preset animation only, not desktop sampling.
+  if(raw?.typingSource!==defaults.typingSource)result.typingShow=false;
+  result.typingSource=defaults.typingSource;
+  if (!require('./cursor-cat/modes.cjs').validPins(result.catPins)) result.catPins={};
+  if (!['left','right'].includes(result.catCorner)) result.catCorner='right';
   if (![56, 78, 100].includes(result.catSize)) result.catSize = defaults.catSize;
   if (!Number.isInteger(result.bridgePort) || result.bridgePort < 1 || result.bridgePort > 65535) {
     result.bridgePort = defaults.bridgePort;

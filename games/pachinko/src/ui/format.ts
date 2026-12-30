@@ -29,6 +29,8 @@ export function formatDuration(sec: number): string {
 
 export function formatEventTicker(ev: SimEvent): string | null {
   switch (ev.type) {
+    case 'nudge_breach':
+      return '拍台穿洞 · 回响进度 +1';
     case 'trap':
       return `[F${ev.floor}] ${{key:'已点亮一侧开关，6 秒内点亮另一侧',unlocked:'双钥接通，底闸停机 3 秒',return:'弹珠回到钉阵',skip:'蓝环传送成功'}[ev.action]}`;
     case 'rim_miss':

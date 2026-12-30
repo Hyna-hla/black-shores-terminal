@@ -486,6 +486,20 @@
       color: #ffffff;
       transform: translateY(-1px);
     }
+    #bubble .haven-buttons { display:flex; gap:5px; align-items:center; flex-wrap:wrap; justify-content:center; }
+    #bubble .haven-buttons button { font:600 11px/1.6 "Microsoft YaHei UI",sans-serif; padding:3px 9px; }
+    #bubble .haven-buttons button:last-child { background:#c8edff16; color:#cbe6fc; border-color:#aedef949 }
+    #bubble.actionable > span { max-width:100%; overflow-wrap:anywhere }
+    #bubble.actionable > .pet-note-text {
+      max-height: min(45vh, 142px); overflow-y:auto; scrollbar-width:thin;
+      white-space:pre-wrap; text-align:left; line-height:1.55;
+    }
+    #bubble .pet-note-text::before {
+      content:"便签"; display:inline-block; margin-right:7px; padding:1px 5px;
+      border-radius:5px; font:600 11px/1.5 "Microsoft YaHei UI",sans-serif;
+      color:#ffdf98; background:#efbb5326;
+    }
+    @media(max-width:280px) {#bubble .haven-buttons button {padding:2px 6px}}
     #pet-crown {
       position: absolute;
       top: calc(50% - 118px);

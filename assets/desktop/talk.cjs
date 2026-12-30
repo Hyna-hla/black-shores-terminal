@@ -68,6 +68,6 @@ function localReply(v,name,input,seq=0){
     return say(next(found[1]),[8,9].includes(i)?'happy':i===3?'doze':'nod',([4,5].includes(i)?'focus':i===8?'now':i===10?'garden':i===14?'garden':''));
   }
   if(hit(/谢谢|多谢|再见|拜拜/))return say(mine[3],'wink');
-  return say(next(['我还没听懂这句。要不要问问我，今天有什么可以收获？','我在听。'+mine[0],'想让我帮你记时间，还是听我讲个小笑话？']),'curious');
+  return say(next(['刚刚海风有点大，再和我说一遍好吗？我在听。','我在听。'+mine[0],'想让我帮你记时间，还是听我讲个小笑话？']),'curious');
 }
 module.exports={localReply,personalLetter};

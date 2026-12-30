@@ -23,13 +23,20 @@
   plane.type='button';plane.id='shoreGlider';plane.hidden=true;
   plane.setAttribute('aria-label','纸飞机，点击翻飞，按住拖动后松手放飞');
   plane.title='点按翻飞 · 拖动放飞';
-  plane.innerHTML='<svg viewBox="-40 -37 80 74" aria-hidden="true"><defs>'+
-   '<linearGradient id="wingLight" x2="20%" y2="90%"><stop stop-color="#ffffff"/><stop offset="1" stop-color="#d0ecff"/></linearGradient>'+
-   '<linearGradient id="wingShadow" x2="60%" y2="100%"><stop stop-color="#effbff"/><stop offset="1" stop-color="#77a6d9"/></linearGradient></defs>'+
-   '<g stroke="#4c7499" stroke-width=".8" stroke-linejoin="round">'+
-   '<path fill="#345e8c"/><path fill="#80acdd"/><path fill="url(#wingShadow)"/><path fill="url(#wingLight)"/>'+
-   '<path fill="#ffd27d" stroke="#d2a25e" stroke-width=".38"/><path fill="#fff4bd" stroke="none"/></g></svg>';
-  const faces=[...plane.querySelectorAll('path')];
+  // Keep the 3D fold and depth order, without rewriting six SVG paths (and
+  // invalidating the document layout) for each bank of the paper plane.
+  const artwork=document.createElement('canvas');
+  artwork.setAttribute('aria-hidden','true');plane.append(artwork);
+  const pen=artwork.getContext('2d');
+  let fills, density=0;
+  function preparePaper(){
+    density=devicePixelRatio;
+    artwork.width=Math.ceil(80*density);artwork.height=Math.ceil(74*density);
+    pen.setTransform(artwork.width/80,0,0,artwork.height/74,artwork.width/2,artwork.height/2);
+    pen.lineJoin='round';
+    const tint=(a,b)=>{const g=pen.createLinearGradient(-8,-13,2,12);g.addColorStop(0,a);g.addColorStop(1,b);return g};
+    fills=['#345e8c','#80acdd',tint('#effbff','#77a6d9'),tint('#ffffff','#d0ecff'),'#ffd27d','#fff4bd'];
+  }
   const wake=document.createElement('div');wake.id='gliderWake';wake.setAttribute('aria-hidden','true');wake.hidden=true;
   const trail=Array.from({length:11},(_,i)=>{
     const dot=document.createElement('i');wake.append(dot);dot.style.opacity=String((1-i/11)*.86);return dot;
@@ -37,7 +44,7 @@
   document.body.append(wake,plane);
   let px=0,py=0,vx=0,vy=0,bearing=0,bank=0,climb=0,phase=-1.02,loop=1,prev=0,raf=0,drag=null,boot=false,reduce=false;
   let width=innerWidth,height=innerHeight,visible=false,hover=false,focused=false,lastTrail=0;
-  let pose=1,standby=false;
+  let standby=false;
   const line=[];
   function shape(){
     const roll=bank+rad*loop;
@@ -45,15 +52,20 @@
     function point(f,s,h=0){
       const side=s*cr-h*sr,up=h*cr+s*sr;
       const z=f*sn+side*cs,scale=235/(235-z);
-      return ((f*cs-side*sn)*scale).toFixed(2)+' '+((up+z*.41+climb*f)*scale).toFixed(2);
+      return [(f*cs-side*sn)*scale,(up+z*.41+climb*f)*scale];
     }
     const tip=point(30,0),keel=point(-21,0,11.5),l=point(-13,-3.5),r=point(-13,3.5),far=point(-21,-23,-3.8),near=point(-21,23,-3.8);
-    const set=(i,...pts)=>faces[i].setAttribute('d','M'+pts.join('L')+'Z');
-    set(0,tip,l,keel);set(1,tip,keel,r);set(2,tip,l,far);set(3,tip,r,near);
-    set(4,point(-17.3,14,-2.5),point(-18.4,16.8,-3.05),point(21,3.1,-.55));
-    set(5,point(-17,-14,-2.3),point(-18,-17,-3),point(17,-4,-.68));
-    const order=(cs*cr<0)?-1:1;
-    if(pose!==order){pose=order;const group=faces[0].parentNode;for(const i of pose>0?[0,1,2,5,3,4]:[1,0,3,4,2,5])group.append(faces[i])}
+    if(density!==devicePixelRatio)preparePaper();
+    pen.clearRect(-40,-37,80,74);
+    const faces=[[tip,l,keel],[tip,keel,r],[tip,l,far],[tip,r,near],
+      [point(-17.3,14,-2.5),point(-18.4,16.8,-3.05),point(21,3.1,-.55)],
+      [point(-17,-14,-2.3),point(-18,-17,-3),point(17,-4,-.68)]];
+    for(const i of cs*cr<0?[1,0,3,4,2,5]:[0,1,2,5,3,4]){
+      const [a,b,c]=faces[i];
+      pen.beginPath();pen.moveTo(...a);pen.lineTo(...b);pen.lineTo(...c);pen.closePath();
+      pen.fillStyle=fills[i];pen.fill();
+      if(i!==5){pen.lineWidth=i===4?.38:.8;pen.strokeStyle=i===4?'#d2a25e':'#4c7499';pen.stroke()}
+    }
   }
   function place(ts,force=false){
     const scale=(hover||focused?1.12:1)*(drag?1.18:boot?1:.9);
@@ -77,7 +89,7 @@
   }
   function animate(ts){
     raf=0;if(!visible||reduce)return;
-    if(!boot&&prev&&ts-prev<(drag||loop<1?10:standby?60:20)){raf=requestAnimationFrame(animate);return}
+    if(prev&&ts-prev<(drag||loop<1||boot?15.8:standby?62:32)){raf=requestAnimationFrame(animate);return}
     const dt=prev?Math.min(.10,(ts-prev)*.001):.016;
     prev=ts;
     const slow=!drag&&(hover||focused);
@@ -141,7 +153,7 @@
     standby=app.classList.contains('v37-standby');
     const normal=app.dataset.active==='home'&&!app.matches('.immersive')&&!root.matches('.atlas-visible,.v38-arcade-open,.journal-open')&&
       !$('#v37-sheet-wrap.open,dialog[open],#scenery:not([hidden]),#v38DrawerContracts:not([hidden]),#v37-palette.open');
-    const on=enabled&&!document.hidden&&!root.hasAttribute('data-window-hidden')&&(start?isBoot:normal);
+    const on=enabled&&!document.hidden&&!root.matches('[data-game-paused],[data-window-hidden]')&&(start?isBoot:normal);
     const simple=limited();
     if(visible===on&&simple===reduce&&isBoot===boot&&width===innerWidth&&height===innerHeight)return;
     const fresh=!visible||isBoot&&!boot;
@@ -158,7 +170,7 @@
   const state=new MutationObserver(sync);
   state.observe(document.body,{childList:true});
   for(const v of [root,app,$('#scenery'),$('#v38DrawerContracts'),$('#v37-sheet-wrap'),$('#v37-palette')]){
-    if(v)state.observe(v,{attributes:true,attributeFilter:['class','hidden','data-active','data-motion','data-window-hidden']});
+    if(v)state.observe(v,{attributes:true,attributeFilter:['class','hidden','data-active','data-motion','data-window-hidden','data-game-paused']});
   }
   for(const d of document.querySelectorAll('dialog'))state.observe(d,{attributes:true,attributeFilter:['open']});
   for(const evt of ['resize','v37-prefs','bootend'])window.addEventListener(evt,sync);

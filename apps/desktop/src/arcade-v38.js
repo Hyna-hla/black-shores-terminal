@@ -6,7 +6,8 @@
 
   const SAVE_KEY = 'black-shores.arcade.v38.1';
   const PIER_CHANNEL = 'black-shores.pier.v1';
-  const nightGame = key => key === 'blackice' || key === 'pachinko';
+  const progression=window.ArcadeProgress;
+  const slotGame = key => key === 'tavern' || key === 'blackice' || key === 'pachinko' || key === 'overdrive';
   let exitAfterSave = false;
 
   const HERO_PRESETS = {
@@ -66,6 +67,8 @@
   ].map((d) => new Path2D(d));
 
   const PIER = [
+    ['tavern','夜潮酒馆','雨泊港 · 盲杯对弈','#f0c078','<path fill="#f0c078" d="M16 10h32l-4 17q-2 10-12 10t-12-10Z"/><path fill="#d85b6a" d="M20 20q12-4 24 0l-2 7q-2 7-10 7t-10-7Z"/><path stroke="#ffe8b0" stroke-width="3.2" fill="none" d="M32 37v13M22 50h20"/>'],
+    ['overdrive','超频战场','7 种玩法 · 10 张地图','#d4ff36',''],
     ['blackice','黑冰金花','自由牌局 · 六门试炼','#f2c379','<path fill="#46c3ca" d="M5 16L25 7L38 39L17 48Z"/><path fill="#ffdfa1" d="M23 8L49 13L42 49L16 44Z"/><path fill="#4c2739" d="M32 17L39 29L29 37L23 25Z"/>'],
     ['pachinko','赛博深井弹珠机','深井闯关 · 八项限珠试炼','#74e8fc','<path fill="none" stroke="#af83ff" stroke-width="4" d="M6 8L22 27L10 43M49 8L36 28L48 44"/><circle fill="#69eafa" cx="29" cy="16" r="10"/><circle fill="#efffff" cx="26" cy="12" r="3"/><path fill="#ffa271" d="M28 32l6 7-6 7-6-7Z"/>'],
     ['tank',   '赛博鱼缸',   '生物造景与生态', '#56e1df', '<path d="M8 29Q21 9 40 24L52 16V42L40 34Q19 49 8 29Z" fill="#56e1df"/><path d="M23 18L33 11L37 22M23 37L34 44V36" fill="#ffbc78"/><circle cx="18" cy="27" r="2.8" fill="#0a2542"/><circle cx="10" cy="12" r="4" stroke="#b3fff0" fill="none" stroke-width="2.5"/>'],
@@ -510,6 +513,16 @@
       gap: 11px;
     }
     .v38a-dlg h4 { margin: 0; font-size: 20px; color: #ffebb6; }
+    .v38a-dlg{max-height:96%;overflow:auto;overscroll-behavior:contain}
+    .v38a-record{display:grid;gap:9px;padding:12px 14px;background:linear-gradient(105deg,#183443a3,#101e31);border:1px solid #528ca768;border-radius:11px;text-align:left;font:12px/1.35 "Microsoft YaHei UI",sans-serif;color:#cde4f5;font-variant-numeric:tabular-nums}
+    .v38a-record>div{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+    .v38a-record b{color:#90efe3;font-size:13px}.v38a-record.pb b{color:#ffde96}
+    .v38a-record i{height:4px;border-radius:4px;overflow:hidden;background:#334155}
+    .v38a-record i:before{content:"";display:block;height:100%;width:var(--pct);background:linear-gradient(90deg,#50caba,#ffe3a1);transform-origin:left}
+    .v38a-record.reveal i:before{animation:v38aCount .5s cubic-bezier(.2,.8,.2,1)}
+    @keyframes v38aCount{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+    #v38aHeadSub[data-goal]{color:#aedcd7;letter-spacing:.03em;font-variant-numeric:tabular-nums}
+    #v38aHeadSub[data-goal].paid{color:#ffdc91}
     .v38a-perks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
     .v38a-perk {
       padding: 11px 10px;
@@ -588,6 +601,8 @@
   let activePierLeaving = false;
   let activePierPaused = false;
   let activePierStartAt = 0;
+  const reportPlaying = active => window.settingsAPI?.reportPlaying?.('arcade', active);
+  let goalNoticeUntil=0,goalTimer=0,lastGoalSave=0;
   let pierLeaveTimer = 0;
 
   let trauma = 0;
@@ -610,8 +625,10 @@
     }
   }
 
-  const savedData = loadArcadeSave();
-  const bests = { ...savedData.bests };
+  let savedData = loadArcadeSave();
+  let bests = { ...savedData.bests };
+  savedData.career={...savedData.career};
+  savedData.goals={...savedData.goals};
 
   function saveArcadeData() {
     try {
@@ -642,7 +659,16 @@
 
   function readPierSaveRaw(key) {
     try {
-      return localStorage.getItem(pierStorageKey(key));
+      const current=localStorage.getItem(pierStorageKey(key));
+      if (current!==null || key!=='overdrive' || localStorage.getItem(window.ArcadeArchive.legacySkip)) return current;
+      // Earlier desktop builds stored the game profile directly in the file origin.
+      // Import only on first use, and leave the original keys untouched.
+      const slots={};
+      for (const name of ['overdrive.arena.profile.1','overdrive.arena.profile.1.bak']) {
+        const value=localStorage.getItem(name);
+        if(value)slots[name]=value;
+      }
+      return Object.keys(slots).length ? JSON.stringify({game:key,v:1,slots}) : null;
     } catch {
       return null;
     }
@@ -658,10 +684,36 @@
 
   function pierSaveSubtitle(key, fallback) {
     const r = readPierSaveObj(key);
-    if (nightGame(key)) {
+    if (slotGame(key)) {
       const slots = r.slots;
       if (!slots || r.game !== key) return fallback;
       try {
+        if (key === 'tavern') {
+          const names = ['长离','守岸人','爱弥斯','祀','达妮娅'];
+          const loadSlot = name => { try { return JSON.parse(slots[name] || 'null'); } catch { return null; } };
+          const prof = loadSlot('nightTide.harbor.3');
+          const seat = loadSlot('nightTide.harbor.3.seat');
+          const records = Array.isArray(prof?.records) ? prof.records.slice(0,names.length) : [];
+          const found = records.filter(x => x?.found).length;
+          const collection = '信物 ' + found + '/5';
+          if (seat && !seat.winner && names[seat.g]) {
+            return '暂存对局 · ' + names[seat.g] + ' · 第 ' + Number(seat.round || 1) + ' 巡' +
+              (found ? ' · ' + collection : '') + (seat.mode === 'tour' ? ' · 连宴第 ' + (1 + Number(seat.seat || 0)) + ' 席' : '');
+          }
+          const played = records.reduce((sum,x) => sum + (Number(x?.n) || 0), 0);
+          const wins = records.reduce((sum,x) => sum + (Number(x?.w) || 0), 0);
+          const solved = Object.values(prof?.riddles || {}).filter(n => n === 1 || n === 2).slice(0,10).length;
+          if (!played && !found && !prof?.tours && !prof?.chains && !solved) return fallback;
+          return collection + ' · 已胜 ' + wins + '/' + played + ' 席' +
+            (solved ? ' · 残局 ' + solved + '/10' : '') +
+            (prof.tours ? ' · 连宴通关 ' + Number(prof.tours) + ' 次' : '') +
+            (prof.chains > 1 ? ' · ' + Number(prof.chains) + ' 连胜' : '');
+        }
+        if (key === 'overdrive') {
+          const profile=JSON.parse(slots['overdrive.arena.profile.1']);
+          const kills=Object.values(profile.history).reduce((n,h)=>n+(Number(h.kills)||0),0);
+          return '地图 '+profile.unlocked.length+'/10 · 击杀 '+kills.toLocaleString('zh-CN')+' · $'+Number(profile.money).toLocaleString('zh-CN');
+        }
         if (key === 'blackice') {
           if (slots.cyber_zjh_mode_v2 === 'trial' && slots.cyber_zjh_trial_v2) {
             const t = JSON.parse(slots.cyber_zjh_trial_v2).trial;
@@ -1150,6 +1202,7 @@
     playTone(196, 0.26, 'sawtooth', 0.08, -40);
   }
 
+  const comboGrade=c=>c>=30?'SSS · 绝响':c>=20?'SS · 破妄':c>=12?'S · 流金':c>=6?'A · 锋鸣':'B · 起势';
   function setCombo(c) {
     if (!els.comboPill || !els.rankBadge) return;
     if (gs) gs.maxCombo = Math.max(gs.maxCombo || 0, c);
@@ -1158,8 +1211,7 @@
     setTimeout(() => {
       if (els.comboPill) els.comboPill.style.transform = 'scale(1)';
     }, 105);
-    const grade =
-      c >= 30 ? 'SSS · 绝响' : c >= 20 ? 'SS · 破妄' : c >= 12 ? 'S · 流金' : c >= 6 ? 'A · 锋鸣' : 'B · 起势';
+    const grade=comboGrade(c);
     els.rankBadge.textContent = grade;
     els.rankBadge.classList.toggle('sss', c >= 20);
   }
@@ -1243,7 +1295,7 @@
       </div>
 
       <div class="v38a-pier-room" id="v38aPierPane" hidden>
-        <iframe class="v38a-pier-frame" id="v38aPierFrame" sandbox="allow-scripts allow-pointer-lock" allow="accelerometer; gyroscope" title="海岸休闲工坊与 3D 空间馆" tabindex="0"></iframe>
+        <iframe class="v38a-pier-frame" id="v38aPierFrame" sandbox="allow-scripts allow-pointer-lock" allow="accelerometer; gyroscope" title="游乐场游戏" tabindex="0"></iframe>
       </div>
     `;
     document.body.appendChild(overlay);
@@ -1356,11 +1408,12 @@
     els.btnClose.onclick = () => closeOverlay();
     els.btnBack.onclick = () => {
       if (activePierKey) requestPierExit();
-      else stopArena();
+      else leaveRun();
     };
     els.btnPierPause.onclick = () => {
       if (!activePierKey || !activePierReady) return;
       activePierPaused = !activePierPaused;
+      reportPlaying(!activePierPaused && !activePierLeaving);
       els.pierFrame.contentWindow?.postMessage(
         { channel: PIER_CHANNEL, kind: activePierPaused ? 'pause' : 'resume' },
         '*'
@@ -1380,6 +1433,37 @@
     if (els.crysCount) els.crysCount.textContent = String(getCrystals());
   }
 
+  function showCabinetGoal(key){
+    const goal=progression.goals[key];
+    const node=els.headSub;
+    if(!goal||activePierKey!==key)return;
+    node.dataset.goal=key;
+    node.title=goal.hint+' 未完成的进度下次继续。';
+    if(performance.now()<goalNoticeUntil)return;
+    node.classList.remove('paid');
+    const at=Number.isSafeInteger(savedData.goals[key])?savedData.goals[key]%goal.target:0;
+    node.textContent=goal.title+' '+at+'/'+goal.target+'　·　集满 +18 辉晶';
+  }
+  function cabinetAction(key,action){
+    const step=progression.contribution(key,action,savedData.goals[key]);
+    if(!step||!activePierReady||activePierPaused||activePierLeaving||document.hidden)return;
+    savedData.goals[key]=step.progress;
+    const now=performance.now();
+    if(step.earned||key!=='pachinko'||now-lastGoalSave>1000){saveArcadeData();lastGoalSave=now}
+    if(step.earned){
+      const result=getRetention()?.recordArcadeResult?.({mode:'pier:'+key,score:0});
+      if(result?.ok){
+        syncCrystalCount();
+        goalNoticeUntil=now+2200;
+        els.headSub.textContent='目标达成　+'+(result.earnedCrystals+result.contractBonus+result.fullClearBonus)+' 辉晶';
+        els.headSub.classList.add('paid');
+        clearTimeout(goalTimer);
+        goalTimer=setTimeout(()=>showCabinetGoal(key),2240);
+      }
+    }
+    showCabinetGoal(key);
+  }
+
   const Gallery=window.ArcadeGallery;
   const $arc=id=>overlay.querySelector('#'+id);
   let browsingPier=false, curSection='action', selectedPier=WORKSHOP_PIER[0][0], selectedStudio3d=STUDIO3D_PIER[0][0], lastTab='crew', drawerFocus=null, prevFocus=null;
@@ -1389,7 +1473,7 @@
   const press=(b,on)=>b.setAttribute('aria-pressed',String(on));
 
   function syncSettings(){
-    if (nightGame(activePierKey) && activePierReady) {
+    if (slotGame(activePierKey) && activePierReady) {
       els.pierFrame.contentWindow?.postMessage({channel:PIER_CHANNEL,kind:'options',game:activePierKey,soundOn,juiceOn},'*');
       if (!activePierPaused) els.pierFrame.contentWindow?.focus();
     }
@@ -1455,6 +1539,8 @@
   }
   function bindGallery(){
     syncSettings();
+    $arc('arFiles').onclick=()=>window.ArcadeFiles.open();
+    window.ArcadeFiles.updateBadge();
     $arc('arSections').onclick=e=>{
       const b=e.target.closest('button');
       if(b?.id==='tsArcadeHall'){window.ShoreHall.open('all');return}
@@ -1480,7 +1566,7 @@
     $arc('arPetCats').onclick=()=>openPierGame('catomino','液体猫咪 3D · 互动版',true);
     els.btnGo.onclick=()=>browsingPier?openPierGame(curSection==='studio3d'?selectedStudio3d:selectedPier):launchMode(curMode);
     window.addEventListener('keydown',event=>{
-      if(overlay.hidden||event.metaKey||event.altKey||event.ctrlKey||els.lobbyPane.hidden)return;
+      if(document.getElementById('havenDialog')?.open||overlay.hidden||event.metaKey||event.altKey||event.ctrlKey||els.lobbyPane.hidden)return;
       if(event.key==='Escape')return;
       if(!$arc('arShade').hidden){
         if(event.key==='Tab'){
@@ -1529,6 +1615,7 @@
       rt.onclick=()=>{if(m.id!==curMode)launchMode(m.id)};
       els.runTabs.append(rt);
     });
+    els.pierStrip.style.setProperty('--pier-count', String(WORKSHOP_PIER.length));
     WORKSHOP_PIER.forEach(([id,n],i)=>tile(id,n,i,'workshop'));
     STUDIO3D_PIER.forEach(([id,n,desc],i)=>tile(id,n,i+7,'studio3d',desc));
   }
@@ -1572,6 +1659,7 @@
       b.title=h.name+' · '+h.role+(crown?' · 已获王冠':'');
       b.classList.toggle('on',i===heroA);b.classList.toggle('sub',dual&&i===heroB);
       if(crown&&!b.querySelector('.v38a-hcrown'))b.insertAdjacentHTML('beforeend','<span class="v38a-hcrown">★</span>');
+      if(!crown)b.querySelector('.v38a-hcrown')?.remove();
     });
     $arc('arPickHint').textContent=dual?'先选队员位置，再点头像。选择已出战的队员可交换顺序。':'这里的出战选择不会改变桌面主宠。';
     refreshHeroCaption();
@@ -1631,10 +1719,10 @@
     els.bRec.innerHTML=Gallery.icon(s3d?'cube':pier?'casual':'award')+'<span></span>';
     els.bRec.lastElementChild.textContent=pier?pierSaveSubtitle(key,p[2]):Number.isFinite(score)?'个人最佳  '+score.toLocaleString('zh-CN')+' 分':'暂无个人纪录';
     $arc('arPetCats').hidden=key!=='catomino';
-    els.btnGo.innerHTML=key==='catomino'?'挑战装箱'+Gallery.icon('next')
+    els.btnGo.innerHTML=key==='tavern'?'推门入席'+Gallery.icon('next'):key==='overdrive'?'进入战场'+Gallery.icon('next'):key==='catomino'?'挑战装箱'+Gallery.icon('next')
       : (s3d?(key==='cabin'?'进入家园':'进入 3D 空间'):pier?'进入游戏':'开始挑战')+Gallery.icon('next');
     if(hasGuide){
-      els.bFeats.textContent=guide;
+      els.bFeats.textContent=guide+(slotGame(key)?' '+progression.goals[key].hint:'');
       els.bCtrl.innerHTML=keys.map(([k,v])=>'<div><kbd>'+k+'</kbd><span>'+v+'</span></div>').join('');
     }
     if(els.talentPill)els.talentPill.hidden=pier;
@@ -1805,18 +1893,29 @@
 
   function requestPierExit() {
     if (!activePierKey) return;
-    if (activePierLeaving && nightGame(activePierKey)) return;
+    if (activePierLeaving && slotGame(activePierKey)) return;
     clearTimeout(pierLeaveTimer);
     if (!activePierReady || activePierLeaving) {
       finishPierExit();
       return;
     }
     activePierLeaving = true;
+    reportPlaying(false);
+    if (activePierKey==='overdrive') {
+      els.btnPierPause.disabled=true;
+      els.pierStatus.textContent='正在保存';
+    }
     els.pierFrame.contentWindow?.postMessage({ channel: PIER_CHANNEL, kind: 'leave' }, '*');
-    pierLeaveTimer = setTimeout(finishPierExit, activePierKey === 'dust' ? 9000 : 3000);
+    pierLeaveTimer = setTimeout(() => {
+      if (activePierKey!=='overdrive') return finishPierExit();
+      activePierLeaving = exitAfterSave = false;
+      els.pierStatus.textContent='保存未确认，点击大厅重试';
+      els.btnPierPause.disabled=true;
+    }, activePierKey === 'dust' ? 9000 : 3000);
   }
 
   function finishPierExit() {
+    reportPlaying(false);
     clearTimeout(pierLeaveTimer);
     const playedSec = activePierStartAt ? (Date.now() - activePierStartAt) / 1000 : 0;
     const finishedKey = activePierKey;
@@ -1826,7 +1925,9 @@
     activePierPaused = false;
     activePierStartAt = 0;
     if (els.pierFrame) els.pierFrame.src = 'about:blank';
-    if (finishedKey && playedSec >= 8) {
+    clearTimeout(goalTimer);goalNoticeUntil=0;
+    if(progression.goals[finishedKey])saveArcadeData();
+    if (finishedKey && !progression.goals[finishedKey] && playedSec >= 8) {
       getRetention()?.recordArcadeResult?.({
         characterId: HEROES[heroA]?.id || 'shorekeeper',
         score: Math.round(900 + playedSec * 25),
@@ -1835,6 +1936,8 @@
       });
     }
     stopArena();
+    if (directLibraryRun) exitAfterSave=true;
+    if (finishedKey && !exitAfterSave) els.btnGo.focus({preventScroll:true});
     if (exitAfterSave) {
       exitAfterSave = false;
       closeOverlay();
@@ -1846,10 +1949,35 @@
     const d = ev.data;
     if (!d || d.channel !== PIER_CHANNEL) return;
     const key = activePierKey;
-    if (nightGame(key)) {
+    if(d.kind==='progress'&&!slotGame(key)){
+      if(progression.goals[key]&&typeof d.action==='string')cabinetAction(key,d.action);
+      return;
+    }
+    if (slotGame(key)) {
       if (d.game !== key) return;
+      if(d.kind==='progress'){
+        if(typeof d.action==='string')cabinetAction(key,d.action);
+        return;
+      }
       if (d.kind === 'pierResume') {
         if (activePierPaused && !activePierLeaving) els.btnPierPause.click();
+        return;
+      }
+    }
+    if (key === 'tavern' && d.kind === 'expand' && !activePierLeaving) {
+      overlay.classList.toggle('road-wide', d.value === true);
+      els.pierFrame.contentWindow?.focus();
+      return;
+    }
+    if (key === 'overdrive') {
+      if (d.kind==='unavailable') { els.pierStatus.textContent='载入失败'; return; }
+      if (d.kind==='entered')return;
+      if (d.kind==='expand' && !activePierLeaving) {
+        overlay.classList.toggle('road-wide',d.value===true);
+        return;
+      }
+      if (d.kind==='pierPause') {
+        if (activePierReady && !activePierPaused && !activePierLeaving) els.btnPierPause.click();
         return;
       }
     }
@@ -1874,7 +2002,7 @@
         return;
       }
     }
-    if (key==='road' && d.kind==='roadResume') { activePierPaused=false;els.btnPierPause.textContent='暂停';return; }
+    if (key==='road' && d.kind==='roadResume') { activePierPaused=false;reportPlaying(!activePierLeaving);els.btnPierPause.textContent='暂停';return; }
     if (key==='road' && d.kind==='expand') { overlay.classList.toggle('road-wide');els.pierFrame.contentWindow?.focus();return; }
     if (d.kind === 'hello' && !activePierReady) {
       els.pierFrame.contentWindow?.postMessage(
@@ -1882,7 +2010,7 @@
           channel: PIER_CHANNEL,
           kind: 'init',
           data: readPierSaveRaw(key),
-          ...(key==='road'||nightGame(key)?{soundOn,juiceOn,game:key}:{}),
+          ...(key==='road'||slotGame(key)?{soundOn,juiceOn,game:key}:{}),
           awards: computePierAwards(),
           ...(key === 'cabin' ? {residents: cabinRoster(), gentle: !juiceOn} : {}),
         },
@@ -1892,6 +2020,8 @@
     }
     if (d.kind === 'ready' && !activePierReady) {
       activePierReady = true;
+      if(!activePierLeaving)window.GameLibrary?.played(key);
+      reportPlaying(!activePierLeaving && !activePierPaused);
       els.btnPierPause.disabled = false;
       els.pierStatus.textContent = readPierSaveRaw(key) ? '已读档' : '自动保存';
       els.pierFrame.contentWindow?.focus();
@@ -1900,13 +2030,7 @@
     if (d.kind === 'save' && typeof d.data === 'string') {
       let ok = false;
       try {
-        const maxLen = key === 'dust' ? 4150000 : key === 'wall60' ? 1400000 : 360000;
-        if (d.data.length > maxLen) throw new Error('save too big');
-        const parsed = JSON.parse(d.data);
-        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('bad data');
-        if (nightGame(key) && (parsed.game !== key || parsed.v !== 1 ||
-            !parsed.slots || typeof parsed.slots !== 'object' || Array.isArray(parsed.slots) ||
-            !Object.values(parsed.slots).every(v => typeof v === 'string'))) throw new Error('bad slots');
+        window.ArcadeArchive.validateEntry(key,d.data);
         localStorage.setItem(pierStorageKey(key), d.data);
         // Chromium may otherwise delay committing the last few seconds of DOM storage.
         if (activePierLeaving || activePierPaused || document.hidden) window.settingsAPI?.flushArcadeStorage?.();
@@ -1914,14 +2038,16 @@
         if (els.pierStatus) els.pierStatus.textContent = '已保存';
       } catch {
         if (els.pierStatus) els.pierStatus.textContent = '存档失败';
-        if (nightGame(key)) {
+        if (slotGame(key)) {
           clearTimeout(pierLeaveTimer);
           activePierLeaving = exitAfterSave = false;
           activePierPaused = true;
+          reportPlaying(false);
+          els.btnPierPause.disabled = false;
           els.btnPierPause.textContent = '继续';
         }
       }
-      els.pierFrame.contentWindow?.postMessage({ channel: PIER_CHANNEL, kind: 'saved', ok, ...(nightGame(key)?{seq:d.seq,game:key}:{}) }, '*');
+      els.pierFrame.contentWindow?.postMessage({ channel: PIER_CHANNEL, kind: 'saved', ok, ...(slotGame(key)?{seq:d.seq,game:key}:{}) }, '*');
       return;
     }
     if (d.kind === 'back') {
@@ -1954,6 +2080,7 @@
     activePierLeaving = false;
     activePierPaused = false;
     activePierStartAt = Date.now();
+    reportPlaying(false);
 
     els.modeDeck.hidden = true;
     els.lobbyPane.hidden = true;
@@ -1973,6 +2100,10 @@
     els.headSub.hidden = false;
     els.headSub.textContent = key==='cabin' ? '错层暖木宅' : s3d ? '3D SPACE STUDIO · THREE.JS WEBGL · LOCAL SYNC' : 'PIER WORKSHOP · LOCAL SAVE SYNC';
     const page=key==='catomino'&&petCats?'catomino-pet':key;
+    els.headSub.removeAttribute('data-goal');els.headSub.classList.remove('paid');els.headSub.removeAttribute('title');
+    if(progression.goals[key])showCabinetGoal(key);
+    els.pierFrame.title = gameTitle;
+    els.pierFrame.sandbox.toggle('allow-downloads', key==='overdrive');
     els.pierFrame.src = new URL('../vendor/pier/'+page+'.html',location.href).href;
   }
 
@@ -2207,6 +2338,8 @@
   }
 
   function stopArena() {
+    window.ArcadeFiles.checkpoint();
+    reportPlaying(false);
     overlay?.classList.remove('road-wide');
     endCombat();
     ++runRevision;
@@ -2224,7 +2357,10 @@
     activePierLeaving = false;
     activePierPaused = false;
     if (!overlay) return;
-    if (els.pierFrame) els.pierFrame.src = 'about:blank';
+    if (els.pierFrame) {
+      els.pierFrame.src = 'about:blank';
+      els.pierFrame.sandbox.remove('allow-downloads');
+    }
     els.arenaPane.hidden = true;
     els.pierPane.hidden = true;
     els.brawlOverlay.hidden = true;
@@ -2248,15 +2384,20 @@
   }
 
   function finishRun(won, title, score, summary, modeId) {
-    if (!gs) return;
+    if (!gs||gs.settled||gs.mode!==modeId) return;
+    gs.settled=true;
     gs.paused = true;
-    const cleanScore = Math.max(0, Math.round(score));
-    if (bests[modeId] == null || cleanScore > bests[modeId]) {
-      bests[modeId] = cleanScore;
-      saveArcadeData();
-    }
+    reportPlaying(false);
+    const cleanScore = Number.isFinite(score)?Math.max(0,Math.round(score)):0;
     const hero = HEROES[heroA] || { id: 'shorekeeper', name: '守岸人' };
     const maxCombo = gs.maxCombo || gs.combo || 0;
+    const record=progression.result(savedData.career[modeId],cleanScore,maxCombo,won,bests[modeId]);
+    const oldGrade=savedData.career[modeId]?.bestGrade;
+    if(record.newBest||(!oldGrade&&cleanScore===record.record))record.history.bestGrade=els.rankBadge?.textContent||'';
+    else if(oldGrade)record.history.bestGrade=oldGrade;
+    savedData.career[modeId]=record.history;
+    bests[modeId]=record.record;
+    saveArcadeData();
     const retRes = getRetention()?.recordArcadeResult?.({
       characterId: hero.id,
       score: cleanScore,
@@ -2271,7 +2412,7 @@
     const rank = els.rankBadge?.textContent || 'A · 锋鸣';
     const crownLine = retRes?.crownedNew
       ? `<div style="padding:5px 12px;border-radius:999px;background:rgba(236,198,114,0.22);border:1px solid #ecc672;color:#fff2bd;font:800 12px 'Microsoft YaHei UI',sans-serif;margin:0 auto">★ 首次夺得「${hero.name}」满星演武王冠！</div>`
-      : retRes?.crowned
+      : retRes?.crownImproved
       ? `<div style="color:#ffe6a8;font-size:11.5px">★ 「${hero.name}」演武王冠记录已刷新</div>`
       : '';
     playTone(won ? 783.99 : 220, 0.3, 'triangle', 0.11, won ? 260 : -70, won);
@@ -2287,7 +2428,19 @@
         <button type="button" class="v38a-go" style="height:37px;padding:0 20px;font-size:12.5px" id="v38aEndRetry">再来一局 ↻</button>
       </div>`;
     els.dlgOverlay.hidden = false;
-    els.dlgCard.querySelector('#v38aEndLobby').onclick = stopArena;
+    const panel=document.createElement('section');
+    panel.className='v38a-record'+(record.newBest?' pb':'')+(juiceOn&&!reduced()?' reveal':'');
+    panel.style.setProperty('--pct',record.pct.toFixed(2)+'%');
+    panel.innerHTML=`<div><b>${record.lead}</b><span>${record.detail}　·　第 ${record.history.plays} 局</span></div>
+      <i aria-hidden="true"></i><div><span>个人最佳　${record.record} 分</span><span>下一目标　${record.goal} 分</span></div>`;
+    const retry=els.dlgCard.querySelector('#v38aEndRetry');
+    const actions=retry?.parentElement;
+    if(actions&&actions!==els.dlgCard)actions.before(panel);
+    else els.dlgCard.appendChild(panel);
+    els.dlgCard.scrollTop=0;
+    const leave=els.dlgCard.querySelector('#v38aEndLobby');
+    if(directLibraryRun)leave.textContent='返回游戏库';
+    leave.onclick = leaveRun;
     if(modeId==='tactics')els.dlgCard.querySelector('#v38aEndLobby').focus({preventScroll:true});
     els.dlgCard.querySelector('#v38aEndRetry').onclick = () => launchMode(modeId);
   }
@@ -2371,6 +2524,8 @@
       }
       savedData.team=[HEROES[heroA].id,HEROES[heroB].id];saveArcadeData();
       gs={mode:curMode,paused:false};
+      window.GameLibrary?.played(curMode);
+      reportPlaying(true);
       els.headTitle.textContent='潮序对决';
       combat=window.TideCombat.create({parent:els.arenaPane,heroes:[HEROES[heroA],HEROES[heroB]],
         actors,portraits,skin:curSkin,hard:optIdx===1,blessHp,blessShield,blessCharge,blessBlade,chargeMultiplier,
@@ -2406,7 +2561,7 @@
         maxHp: 155 + blessHp,
         shield: (hInfo.cls === 'guard' ? 1 : 0) + blessShield,
         xp: 0,
-        xpNeed: 4,
+        xpNeed: 4,shardLevel:1,
         lv: 1,
         ultCharge: Math.min(100, 65 + blessCharge),
         ultChargeMul: chargeMultiplier,
@@ -2707,6 +2862,8 @@
     }
 
     setCombo(0);
+    window.GameLibrary?.played(curMode);
+    reportPlaying(true);
     let prev = performance.now();
     function loop(now) {
       if (!gs || overlay?.hidden) return;
@@ -2871,6 +3028,7 @@
 
   function openSurvPerks(title = '共鸣晋升 · 选择黑海岸刻印') {
     gs.paused = true;
+    reportPlaying(false);
     playTone(622.25, 0.18, 'triangle', 0.09, 310, true);
     const avail = RELIC_POOL.filter((p) => !(p[3] && gs.mobiusEvo));
     const pool = [avail[0], ...avail.slice(1).sort(() => Math.random() - 0.5).slice(0, 2)];
@@ -2887,6 +3045,7 @@
         renderRelicTray();
         els.dlgOverlay.hidden = true;
         gs.paused = false;
+        reportPlaying(true);
         fireJuice(0.48, 42, gs.x, gs.y - 24, '#ffe6a3', 22, 0.5);
       };
     });
@@ -3149,7 +3308,7 @@
   window.addEventListener(
     'keydown',
     (e) => {
-      if (!overlay || overlay.hidden) return;
+      if (!overlay || overlay.hidden || document.getElementById('havenDialog')?.open) return;
       if (e.key === 'Escape') {
         e.preventDefault();
         e.stopImmediatePropagation();
@@ -3742,13 +3901,17 @@
           g.y += (st.y - 18 - g.y) * dt * 10;
         }
         if (d < 22) {
+          const before=st.xp;
           st.xp += g.v;
+          if(before<st.xpNeed/2&&st.xp>=st.xpNeed/2&&st.xp<st.xpNeed){
+            addPopup('再收 '+(st.xpNeed-st.xp)+' 枚晋升',st.x,st.y-65,'#9afbec');
+          }
           st.score += 30 * g.v;
           playTone(1046.5, 0.05, 'sine', 0.04);
           st.shards.splice(i, 1);
           if (st.xp >= st.xpNeed) {
             st.xp -= st.xpNeed;
-            st.xpNeed = Math.round(st.xpNeed * 1.45);
+            st.xpNeed = progression.shardNeed(++st.shardLevel,st.xpNeed);
             st.lv++;
             openSurvPerks();
             ctx.restore();
@@ -3783,7 +3946,7 @@
       }
       els.m1V.textContent = `${Math.ceil(st.hp)} / ${st.maxHp}`;
       els.m1F.style.width = `${(st.hp / st.maxHp) * 100}%`;
-      els.m2V.textContent = `LV.${st.lv} · 星碑 ${Math.floor(py.prog)}%`;
+      els.m2V.textContent = `Lv.${st.lv}　${st.xp}/${st.xpNeed} · 星碑 ${Math.floor(py.prog)}%`;
       els.m2F.style.width = `${(st.xp / st.xpNeed) * 100}%`;
       els.clockTxt.textContent = st.limit > 500 ? `${st.t.toFixed(1)}s` : `${Math.max(0, st.limit - st.t).toFixed(1)}s`;
       els.scoreTxt.textContent = `${Math.round(st.score)} 分`;
@@ -4265,6 +4428,7 @@
             return;
           }
           st.paused = true;
+          reportPlaying(false);
           st.coins += 20;
           const offers = [...BAG_GEAR].sort(() => Math.random() - 0.5).slice(0, 3);
           els.dlgCard.innerHTML = `
@@ -4282,6 +4446,7 @@
               st.round++;
               st.phase = 'prep';
               st.paused = false;
+              reportPlaying(true);
               els.dlgOverlay.hidden = true;
               renderBackpackPrep();
             };
@@ -4712,16 +4877,27 @@
       return true;
     }
     if (gs && !els.arenaPane.hidden) {
-      stopArena();
+      leaveRun();
       return true;
     }
     closeOverlay();
     return true;
   }
 
+  let directLibraryRun = false;
+  function leaveRun(){
+    if(directLibraryRun) closeOverlay();
+    else stopArena();
+  }
   async function openOverlay(initialMode = 'survivor', opts = {}) {
     mountDom();
     const session=++openRevision;
+    directLibraryRun=!!opts.libraryRun;
+    els.btnBack.lastChild.textContent=directLibraryRun?'游戏库':'大厅';
+    const fromLibrary=document.querySelector('.app')?.dataset.active==='games';
+    els.btnClose.querySelector('span').textContent=fromLibrary?'游戏库':'终端';
+    els.btnClose.title=fromLibrary?'返回游戏库  Esc':'返回终端  Esc';
+    els.btnClose.setAttribute('aria-label',els.btnClose.title);
     prevFocus=document.activeElement;
     overlay.hidden=false;
     overlay.dataset.view='loading';
@@ -4763,7 +4939,7 @@
         if (isStudio3dKey(initialMode)) selectedStudio3d = initialMode; else selectedPier = initialMode;
         stopArena();
       } else {
-        await openPierGame(initialMode);
+        await openPierGame(initialMode,opts.petCats?'液体猫咪 3D · 互动版':undefined,!!opts.petCats);
       }
     } else {
       if (MODES.some((m) => m.id === initialMode)) curMode = initialMode;
@@ -4779,7 +4955,7 @@
 
   function closeOverlay() {
     if (!overlay || overlay.hidden) return false;
-    if (nightGame(activePierKey) && activePierReady) {
+    if (slotGame(activePierKey) && activePierReady) {
       exitAfterSave = true;
       requestPierExit();
       return true;
@@ -4790,47 +4966,54 @@
     held.clear();
     ++openRevision;
     overlay.hidden = true;
+    directLibraryRun=false;
+    window.GameLibrary?.returned();
     prevFocus?.focus?.({preventScroll:true});
     document.documentElement.classList.remove('v38-arcade-open');
     window.dispatchEvent(new CustomEvent('isle-play', { detail: false }));
     return true;
   }
 
-  function mountTopPillButton() {
-    const topR = document.getElementById('topTools') || document.querySelector('header.top .top-tools');
-    if (!topR) return;
-    const anchor = document.getElementById('btnQuickTone') || topR.firstChild;
-    if (!document.getElementById('btnTopArcadePill')) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.id = 'btnTopArcadePill';
-      btn.className = 'v38-pill gold';
-      btn.title = '打开星海游乐场（全 20 款演武、工坊与 3D 空间馆）';
-      btn.innerHTML = Gallery.icon('casual')+'<b>游乐场</b>';
-      btn.addEventListener('click', () => openOverlay('survivor'));
-      topR.insertBefore(btn, anchor);
-    }
-    if (!document.getElementById('btnTopStudio3dPill')) {
-      const btn3d = document.createElement('button');
-      btn3d.type = 'button';
-      btn3d.id = 'btnTopStudio3dPill';
-      btn3d.className = 'v38-pill studio3d';
-      btn3d.title = '直达 3D 空间馆（暖木家园 · 掘壁越狱 60m · 液体猫咪 3D）';
-      btn3d.innerHTML = Gallery.icon('cube')+'<b>3D空间</b>';
-      btn3d.addEventListener('click', () => openOverlay('studio3d'));
-      topR.insertBefore(btn3d, anchor);
-    }
-  }
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', mountTopPillButton);
-  } else {
-    mountTopPillButton();
-  }
-
   window.ShoreArcadeV38 = {
+    saveNames() {return Object.fromEntries(PIER.map(([id,name])=>[id,name]));},
+    savesIdle() {return !activePierKey && !gs && (!isOpen() || overlay.dataset.view==='lobby') && !document.getElementById('tsHall');},
+    rereadSaves() {
+      savedData=loadArcadeSave();
+      bests={...savedData.bests};
+      savedData.career={...savedData.career};
+      savedData.goals={...savedData.goals};
+      window.GameLibrary?.returned();
+      curSkin=SKINS.some(([id])=>id===savedData.curSkin)?savedData.curSkin:'character_accent';
+      window.IslandActors?.setWeaponSkin?.(curSkin);
+      if(!overlay)return;
+      [...els.weaponStrip.children].forEach((b,i)=>{
+        const on=SKINS[i]?.[0]===curSkin;
+        press(b,on);b.classList.toggle('on',on);
+      });
+      if(curMode==='tactics')restorePair();
+      if(HEROES.length && isOpen())refreshBrief();
+    },
+    catalog(){
+      return [
+        ...MODES.map(m=>({id:m.id,name:titleOf(m),kind:'action'})),
+        ...PIER.map(([id,name])=>({id,name,kind:isStudio3dKey(id)?'studio3d':'casual'})),
+      ].map(item=>({...item,genre:Gallery.info[item.id][0]}));
+    },
     exhibits(){
-      const card=(id,name,kind,i)=>({id,name,kind,genre:Gallery.info[id][0],text:Gallery.info[id][1],art:Gallery.cover(id,i,true),colors:Gallery.sky[id]});
+      function footprint(id,kind){
+        if(kind==='action'){
+          const score=bests[id],career=savedData.career[id];
+          if(!Number.isSafeInteger(score)||score<0)return {record:'',progress:''};
+          const grade=career?.bestGrade;
+          const rank=typeof grade==='string'&&grade?grade:
+            id!=='tactics'&&Number.isSafeInteger(career?.combo)&&career.combo>0?'连击 '+comboGrade(career.combo).split(' ')[0]:'';
+          return {record:'个人最佳 '+score.toLocaleString('zh-CN')+' 分'+(rank?' · '+rank:''),progress:''};
+        }
+        const goal=progression.goals[id],at=savedData.goals[id];
+        const progress=goal&&Number.isSafeInteger(at)&&at>=0?goal.title+' '+at%goal.target+'/'+goal.target:'';
+        return {record:pierSaveSubtitle(id,''),progress};
+      }
+      const card=(id,name,kind,i)=>({id,name,kind,...footprint(id,kind),genre:Gallery.info[id][0],text:Gallery.info[id][1],art:Gallery.cover(id,i,true),poster:id==='overdrive'?'../vendor/pier/overdrive-cover.png':id==='tavern'?'../vendor/pier/tavern-cover.jpg':undefined,colors:Gallery.sky[id]});
       return [
         ...MODES.map((m,i)=>card(m.id,titleOf(m),'action',i)),
         ...WORKSHOP_PIER.map(([id,name],i)=>card(id,name,'casual',i)),

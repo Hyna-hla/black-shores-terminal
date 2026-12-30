@@ -1,0 +1,51 @@
+#v38ArcadeOverlay:not([data-view=lobby]) #arFiles{display:none}
+#v38ArcadeOverlay #arFiles{position:relative;width:auto;color:#bfe4ef;border-radius:10px;padding:0 .8em}
+#v38ArcadeOverlay #arFiles.af-attention:after,#btnArcadeFiles.af-attention:after{content:"";display:block;width:7px;height:7px;border-radius:50%;background:#ffc376;box-shadow:0 0 8px #ffd39080}
+@media(max-width:1200px){
+  #v38ArcadeOverlay #arFiles{width:2.45em;border-radius:50%}
+  #v38ArcadeOverlay #arFiles span{display:none}
+}
+@media(max-width:960px){
+  #v38ArcadeOverlay[data-view=lobby] .ar-top-right .ar-coins{display:none!important}
+  #v38ArcadeOverlay[data-view=lobby] .ar-top-left :is(i,h2){display:none}
+}
+#arcadeFilesDialog {
+  --af-hair:#abcacc30;--af-warm:#ffdfaa;--af-aqua:#9de5d7;
+  width:min(564px,92vw);max-width:92vw;max-height:min(740px,90vh);
+  margin:auto;padding:0;overflow:hidden;box-sizing:border-box;
+  background:radial-gradient(ellipse at 96% -8%,#21566470,transparent 48%),linear-gradient(148deg,#142d42,#0b192c 75%);
+  border:1px solid #96bfce5c;border-radius:21px;box-shadow:0 30px 96px #0009;
+  color:#eff8ff;color-scheme:dark;font:14px/1.6 "Microsoft YaHei UI",sans-serif;
+  text-align:left;letter-spacing:0;user-select:none;-webkit-app-region:no-drag;
+}
+#arcadeFilesDialog[open]{display:flex;flex-direction:column}
+#arcadeFilesDialog::backdrop{background:#040c18ac;backdrop-filter:blur(7px)}
+#arcadeFilesDialog header,#arcadeFilesDialog .af-row,#arcadeFilesDialog .af-actions{display:flex;align-items:center;justify-content:space-between;gap:9px}
+#arcadeFilesDialog header{padding:22px 26px 17px;border-bottom:1px solid var(--af-hair)}
+#arcadeFilesDialog small{font:600 10px/1.6 "Segoe UI",sans-serif;letter-spacing:.19em;color:var(--af-aqua)}
+#arcadeFilesDialog h2{margin:2px 0 0;font:650 24px/1.4 "Microsoft YaHei UI",sans-serif;letter-spacing:.06em}
+#arcadeFilesDialog h3{margin:0;font:600 16px/1.5 "Microsoft YaHei UI",sans-serif;color:#f4faff}
+#arcadeFilesDialog .af-row b{font-size:12px;font-weight:550;color:var(--af-aqua)}
+#arcadeFilesDialog .af-content{padding-inline:26px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#54728a transparent}
+#arcadeFilesDialog section{padding:17px 0 19px;margin:0;border-bottom:1px solid var(--af-hair)}
+#arcadeFilesDialog section:last-of-type{border:0}
+#arcadeFilesDialog p{font:12.5px/1.75 "Microsoft YaHei UI",sans-serif;margin:7px 0 0;color:#b6c9db;overflow-wrap:anywhere}
+#arcadeFilesDialog #afGames{color:#d2e4ef;font-size:13px}
+#arcadeFilesDialog #afPath{color:var(--af-aqua);user-select:text}
+#arcadeFilesDialog .af-actions{justify-content:flex-start;flex-wrap:wrap;margin:13px 0 0}
+#arcadeFilesDialog .af-local .af-actions{margin-bottom:12px}
+#arcadeFilesDialog button{
+  display:inline-flex;align-items:center;justify-content:center;cursor:pointer;margin:0;min-height:35px;
+  padding:7px 15px;border-radius:10px;border:1px solid #a2cde447;background:#8fbdd812;
+  font:550 13px/1.45 "Microsoft YaHei UI",sans-serif;color:#dfedfc;box-shadow:none;
+}
+#arcadeFilesDialog button:hover{border-color:#96cbda9e;background:#91bdda26}
+#arcadeFilesDialog button:focus-visible{outline:2px solid #9de5d7;outline-offset:2px}
+#arcadeFilesDialog button.af-primary{background:linear-gradient(118deg,#fff0ce,#ffd695);border-color:#fff2c3;color:#142336;font-weight:700}
+#arcadeFilesDialog button.af-primary:hover{filter:brightness(1.09)}
+#arcadeFilesDialog button[data-op=close]{width:34px;height:34px;min-height:0;padding:0;border-radius:50%;font-size:20px}
+#arcadeFilesDialog button:disabled{opacity:.46;cursor:default}
+#arcadeFilesDialog[aria-busy] button{pointer-events:none}
+#arcadeFilesDialog #afReview h3,#arcadeFilesDialog footer.af-warn{color:var(--af-warm)}
+#arcadeFilesDialog #afReview button:not(:last-child){color:var(--af-warm);border-color:#f3cc825c}
+#arcadeFilesDialog footer{padding:12px 26px 14px;background:#030f1d6b;color:var(--af-aqua);font-size:12px;line-height:1.6;overflow-wrap:anywhere}

@@ -91,7 +91,7 @@
   const PLANETS = [
     {
       id: 0, shortName: '母星', name: '母星 (Home)', desc: '人类钻探舰队的起点，标准重力与常规燃料消耗。',
-      gridRadius: 24, cellSize: 12, gravity: 155, passiveDrain: 3.2,
+      gridRadius: 30, cellSize: 12, gravity: 155, passiveDrain: 3.2,
       layers: [
         { res: 'rock',     hp: 10,   contactDrain: 2.8, maxR: 1.00, color: '#6e7a8f', alt: '#7c889e' },
         { res: 'iron',     hp: 28,   contactDrain: 5.5, maxR: 0.68, color: '#c46843', alt: '#d67852' },
@@ -101,7 +101,7 @@
     },
     {
       id: 1, shortName: '母星卫星', name: '母星卫星 (Home\'s Moon)', desc: '低重力荒芜卫星，被动燃料消耗极低，富含轻质铝与高强度钛矿。',
-      gridRadius: 26, cellSize: 12, gravity: 105, passiveDrain: 1.5,
+      gridRadius: 32, cellSize: 12, gravity: 105, passiveDrain: 1.5,
       layers: [
         { res: 'regolith', hp: 55,   contactDrain: 7.5, maxR: 1.00, color: '#8d97a8', alt: '#9da8ba' },
         { res: 'aluminum', hp: 135,  contactDrain: 14,  maxR: 0.68, color: '#c2d3e8', alt: '#d5e4f7' },
@@ -111,7 +111,7 @@
     },
     {
       id: 2, shortName: '极寒冰星', name: '极寒冰星 (Glacies)', desc: '低温让引擎散热极佳（被动耗油极慢），但永冻冰壳异常坚硬。',
-      gridRadius: 28, cellSize: 12, gravity: 145, passiveDrain: 0.9,
+      gridRadius: 34, cellSize: 12, gravity: 145, passiveDrain: 0.9,
       layers: [
         { res: 'permafrost', hp: 260,  contactDrain: 19, maxR: 1.00, color: '#64d4e8', alt: '#7ce4f7' },
         { res: 'cobalt',     hp: 620,  contactDrain: 34, maxR: 0.68, color: '#2d4be0', alt: '#4160f5' },
@@ -121,7 +121,7 @@
     },
     {
       id: 3, shortName: '熔火行星', name: '熔火行星 (Pyros)', desc: '炙热地幔盛产赤金与红宝石，高温辐射会加速燃料蒸发。',
-      gridRadius: 29, cellSize: 12, gravity: 170, passiveDrain: 6.8,
+      gridRadius: 36, cellSize: 12, gravity: 170, passiveDrain: 6.8,
       layers: [
         { res: 'iron',     hp: 1100, contactDrain: 45,  maxR: 1.00, color: '#8f3924', alt: '#a8442c' },
         { res: 'gold',     hp: 2600, contactDrain: 78,  maxR: 0.68, color: '#e6b817', alt: '#ffd02e' },
@@ -131,7 +131,7 @@
     },
     {
       id: 4, shortName: '翠晶巨星', name: '翠晶巨星 (Verdant)', desc: '高密度铂金与帝王翠晶构成的富饶天体，适合无人机与锯片集群收割。',
-      gridRadius: 30, cellSize: 12, gravity: 175, passiveDrain: 9.5,
+      gridRadius: 38, cellSize: 12, gravity: 175, passiveDrain: 9.5,
       layers: [
         { res: 'titanium', hp: 4800,  contactDrain: 95,  maxR: 1.00, color: '#3a708f', alt: '#4884a6' },
         { res: 'platinum', hp: 11500, contactDrain: 165, maxR: 0.68, color: '#c8e9f5', alt: '#e1f6ff' },
@@ -141,7 +141,7 @@
     },
     {
       id: 5, shortName: '金刚碳星', name: '金刚碳星 (Carbo)', desc: '地核由超高压金刚钻结晶而成，需要轨道激光与破甲火力才能凿穿。',
-      gridRadius: 31, cellSize: 12, gravity: 185, passiveDrain: 14,
+      gridRadius: 40, cellSize: 12, gravity: 185, passiveDrain: 14,
       layers: [
         { res: 'platinum', hp: 22000,  contactDrain: 210, maxR: 1.00, color: '#454e5e', alt: '#566073' },
         { res: 'emerald',  hp: 52000,  contactDrain: 350, maxR: 0.68, color: '#199e7c', alt: '#23b892' },
@@ -151,7 +151,7 @@
     },
     {
       id: 6, shortName: '恒星日冕', name: '恒星日冕 (The Sun)', desc: '直面太阳核聚变火海，开采日冕神金，唯有满编自动化舰队可抵御反噬。',
-      gridRadius: 32, cellSize: 12, gravity: 215, passiveDrain: 28,
+      gridRadius: 42, cellSize: 12, gravity: 215, passiveDrain: 28,
       layers: [
         { res: 'gold',     hp: 95000,  contactDrain: 480,  maxR: 1.00, color: '#ff7b14', alt: '#ff9329' },
         { res: 'diamond',  hp: 240000, contactDrain: 820,  maxR: 0.68, color: '#ffb81f', alt: '#ffd042' },
@@ -161,7 +161,7 @@
     },
     {
       id: 7, shortName: '超新星奇点', name: '超新星奇点 (Supernova Core)', desc: '宇宙终极天体：视界边缘凝聚着奇点暗晶，击碎它的核心即达成星系制霸！',
-      gridRadius: 33, cellSize: 12, gravity: 245, passiveDrain: 45,
+      gridRadius: 44, cellSize: 12, gravity: 245, passiveDrain: 45,
       layers: [
         { res: 'diamond',     hp: 450000,  contactDrain: 1100, maxR: 1.00, color: '#392159', alt: '#4a2c73' },
         { res: 'solarite',    hp: 1150000, contactDrain: 1950, maxR: 0.68, color: '#7a28c7', alt: '#9238e6' },
@@ -171,18 +171,19 @@
     }
   ];
 
+  const openingPrice=lv=>[1,1.2,1.25,1.25,1.18,1.12,1.06][lv]??1;
   const SKILLS = [
     {
       id: 'fuel_cap', x: 640, y: 520, max: 60, parent: null, ico: '⛽',
       name: '高压燃料舱', quote: '提高飞船燃料上限（燃料同时也是你的船体生命值）。',
-      costFn: lv => ({ cash: Math.round((32 + 6 * Math.min(6,lv)) * Math.pow(1.235, lv)) }),
+      costFn: lv => ({ cash: Math.round((32 + 6 * Math.min(6,lv)) * Math.pow(1.235, lv)*openingPrice(lv)) }),
       valFn: lv => Math.round(100 * Math.pow(1.155, lv) + lv * 10),
       label: '最大燃料', unit: ''
     },
     {
       id: 'drill_dmg', x: 640, y: 410, max: 60, parent: 'fuel_cap', ico: '🔩',
       name: '硅钢钻头强化', quote: '大幅提升主钻头每次接触岩层与星核造成的伤害。',
-      costFn: lv => ({ cash: Math.round((39 + 7 * Math.min(6,lv)) * Math.pow(1.245, lv)) }),
+      costFn: lv => ({ cash: Math.round((39 + 7 * Math.min(6,lv)) * Math.pow(1.245, lv)*openingPrice(lv)) }),
       valFn: lv => Math.round(6 * Math.pow(1.188, lv) + lv * 1.7),
       label: '钻头伤害', unit: ''
     },
@@ -376,6 +377,7 @@
       crafted: {},
       equipActive: {},
       autoAim: true, veinBest: 0,
+      depthBests:{},
       totalBlocks: 0,
       totalCoresBroken: 0
     };
@@ -404,6 +406,12 @@
           state.crafted = p.crafted || {};
           state.equipActive = p.equipActive || {};
           state.planetPrestiges = p.planetPrestiges || {};
+          state.depthBests={};
+          for(const planet of PLANETS){
+            const value=Number(p.depthBests?.[planet.id]);
+            const old=p.lastTrip?.name===planet.shortName?Number(p.lastTrip.depth)||0:0;
+            state.depthBests[planet.id]=state.planetPrestiges[planet.id]?100:Math.min(99,Math.max(0,Number.isFinite(value)?Math.floor(value):0,Math.floor(old)));
+          }
         }
       }
     } catch (e) {}
@@ -557,8 +565,26 @@
     fCtx.imageSmoothingEnabled = false;
   }
 
+  function makePlanetLayers(planetCfg) {
+    const source = planetCfg.layers;
+    const radii = [1.00, 0.86, 0.70, 0.53, 0.36];
+    const picks = [0, 1, 1, 2, 2];
+    const hpScale = [0.68, 0.84, 1.00, 1.18, 1.48];
+    const drainScale = [0.78, 0.90, 1.00, 1.16, 1.36];
+    return radii.map((maxR, band) => {
+      const base = source[picks[band]];
+      return {
+        ...base,
+        maxR,
+        band: band + 1,
+        hp: Math.max(1, Math.round(base.hp * hpScale[band])),
+        contactDrain: Math.max(0.5, base.contactDrain * drainScale[band])
+      };
+    });
+  }
+
   function buildVoxelPlanet(planetCfg) {
-    activePlanet = planetCfg;
+    activePlanet = { ...planetCfg, layers: makePlanetLayers(planetCfg) };
     const pLv = state.planetPrestiges[planetCfg.id] || 0;
     prestigeScale = Math.pow(2.15, pLv);
 
@@ -597,13 +623,13 @@
 
         const normR = dist / R;
         let chosenLayer = 0;
-        for (let l = 0; l < planetCfg.layers.length; l++) {
-          if (normR <= planetCfg.layers[l].maxR) {
+        for (let l = 0; l < activePlanet.layers.length; l++) {
+          if (normR <= activePlanet.layers[l].maxR) {
             chosenLayer = l;
           }
         }
 
-        const lCfg = planetCfg.layers[chosenLayer];
+        const lCfg = activePlanet.layers[chosenLayer];
         const hp = lCfg.hp * prestigeScale;
         gridLayer[idx] = chosenLayer;
         gridHp[idx] = hp;
@@ -615,7 +641,7 @@
     }
 
     blocksRemaining = totalBlocksInit;
-    coreMaxHp = Math.round(planetCfg.coreHp * prestigeScale);
+    coreMaxHp = Math.round(activePlanet.coreHp * prestigeScale);
     coreHp = coreMaxHp;
   }
 
@@ -675,10 +701,23 @@
   const pulseButton = document.getElementById('pulse-drill');
   const veinLine = document.getElementById('vein-status');
   let veinCount=0, charge=0, pulseLock=0, pulseActive=false, pulseMessage=0, chainTime=0;
-  let maxDepth=0, flightTime=0;
+  let maxDepth=0, flightTime=0, lootHudClock=0;
+  const depths=[10,25,50,75,100];
+  let depthStep=0,flightBlocks=0;
+  function markDepth(depth){
+    while(depthStep<depths.length&&depth>=depths[depthStep]){
+      const mark=depths[depthStep++];
+      TideGame.progress('depth');
+      if(mark<100){
+        veinLine.textContent='抵达 '+mark+'%　·　勘探印记 +1';
+        pulseMessage=1.35;
+      }
+    }
+  }
   function plantSeams(){
     seams.clear(); echoes.length=0;
     veinCount=0;charge=1;pulseLock=chainTime=maxDepth=flightTime=0;pulseActive=false;
+    depthStep=flightBlocks=0; lootHudClock=0;
     const r=activePlanet.gridRadius;
     const side=Math.random()<.5?-1:1;
     for(let branch=-1;branch<=1;branch++) {
@@ -708,6 +747,7 @@
     if(gem){
       seams.delete(idx);
       veinCount++;
+      if(veinCount===3)TideGame.progress('seam');
       const refund=Math.round(ship.maxFuel*(gem.rich ? .145 : .068));
       const gain=Math.min(refund, Math.max(0,Math.ceil(ship.maxFuel-ship.fuel)));
       ship.fuel=Math.min(ship.maxFuel,ship.fuel+refund);
@@ -741,7 +781,10 @@
     chainTime=Math.max(0,chainTime-dt);
     pulseMessage=Math.max(0,pulseMessage-dt);
     flightTime+=dt;
+    lootHudClock-=dt;
+    if(lootHudClock<=0){ updateFlightLootHUD(); lootHudClock=.24; }
     maxDepth=Math.max(maxDepth,1-Math.hypot(ship.x,ship.y)/halfWorldPx);
+    markDepth(Math.min(99,Math.floor(maxDepth*100)));
     for(let k=echoes.length-1;k>=0;k--)if((echoes[k].t+=dt)>=.39)echoes.splice(k,1);
     if(!pulseMessage){
       const txt='蓝晶 '+veinCount+'　深度 '+Math.floor(maxDepth*100)+'%　'+(chainTime>0?'超频 '+chainTime.toFixed(1)+'s':charge>=12?'脉冲就绪':'击碎岩块蓄能');
@@ -779,7 +822,7 @@
     plantSeams();
 
     runLoot = {};
-    pCfg.layers.forEach(l => { runLoot[l.res] = 0; });
+    activePlanet.layers.forEach(l => { runLoot[l.res] = 0; });
 
     const spawnDist = halfWorldPx + 46;
     ship.x = 0;
@@ -830,7 +873,11 @@
 
   function endFlightRun(reasonMsg) {
     if (!inFlight) return;
-    state.lastTrip={name:activePlanet.shortName,veinCount,depth:coreHp<=0?100:Math.round(maxDepth*100),
+    const depth=coreHp<=0?100:Math.min(99,Math.floor(maxDepth*100));
+    const previous=state.depthBests[activePlanet.id]||0;
+    state.depthBests[activePlanet.id]=Math.max(previous,depth);
+    if(coreHp<=0)markDepth(100);
+    state.lastTrip={name:activePlanet.shortName,veinCount,depth,previous,blocks:flightBlocks,seconds:Math.round(flightTime),
       value:Math.round(Object.entries(runLoot).reduce((sum,[id,n])=>sum+n*getUnitSellPrice(id),0))};
     inFlight = false;
     releaseInputs();
@@ -868,6 +915,7 @@
       gridLayer[idx] = -1;
       blocksRemaining = Math.max(0, blocksRemaining - 1);
       state.totalBlocks += 1;
+      flightBlocks++;
       mineSeam(idx,wx,wy);
       drawCellOnOffscreen(gx, gy, -1, 0);
 
@@ -1488,7 +1536,10 @@
     if (!activePlanet) return;
     const box = document.getElementById('flight-loot-list');
     let html = '';
+    const seen = new Set();
     activePlanet.layers.forEach(l => {
+      if (seen.has(l.res)) return;
+      seen.add(l.res);
       const r = RES_MAP[l.res];
       const got = runLoot[l.res] || 0;
       const stock = state.inv[l.res] || 0;
@@ -1496,6 +1547,19 @@
               '</span><span>+' + fmtNum(got) + ' <span style="color:#8ea3c7;">(' + fmtNum(stock) + ')</span></span></div>';
     });
     box.innerHTML = html;
+    const status = document.getElementById('strata-status');
+    if (status) {
+      const radial = Math.max(0, 1 - maxDepth);
+      let band = activePlanet.layers.length - 1;
+      for (let i = 0; i < activePlanet.layers.length - 1; i++) {
+        if (radial > activePlanet.layers[i + 1].maxR) { band = i; break; }
+      }
+      const layer = activePlanet.layers[band];
+      const next = activePlanet.layers[band + 1];
+      const res = RES_MAP[layer.res];
+      const nextText = next ? ' · 下一层 ' + RES_MAP[next.res].name + ' @ ' + Math.round(next.maxR * 100) + '%' : ' · 星核区';
+      status.innerHTML = '<b>矿层 ' + (band + 1) + '/5</b>　' + res.name + '　<span>$' + fmtNum(getUnitSellPrice(res.id)) + '/块</span>' + nextText;
+    }
   }
 
   function renderFlight(nowSec) {
@@ -1738,6 +1802,9 @@
     if (!node.parent) return true;
     return skLv(node.parent) > 0;
   }
+  function inPreview(node){
+    return !isSkillVisible(node)&&isSkillVisible(SKILL_MAP[node.parent]);
+  }
 
   function canAffordCost(costObj) {
     if (costObj.cash !== undefined) return state.cash >= costObj.cash;
@@ -1776,7 +1843,7 @@
     world.innerHTML = '';
 
     SKILLS.forEach(node => {
-      if (!node.parent || !isSkillVisible(node)) return;
+      if (!node.parent || !(isSkillVisible(node)||inPreview(node))) return;
       const p = SKILL_MAP[node.parent];
       const dx = node.x - p.x;
       const dy = node.y - p.y;
@@ -1793,24 +1860,36 @@
 
     let anyAffordable = false;
     SKILLS.forEach(node => {
-      if (!isSkillVisible(node)) return;
+      const preview=inPreview(node);
+      if (!isSkillVisible(node)&&!preview) return;
       const lv = skLv(node.id);
       const maxed = lv >= node.max;
-      const aff = !maxed && canAffordCost(node.costFn(lv));
+      const aff = !preview && !maxed && canAffordCost(node.costFn(lv));
       if (aff) anyAffordable = true;
 
-      const el = document.createElement('div');
+      const el = document.createElement('button');
+      el.type='button';
+      el.title=node.name+(preview?' · 先解锁'+SKILL_MAP[node.parent].name:'');
+      el.setAttribute('aria-label',el.title);
       el.className = 'sk-node' +
+        (preview?' preview':'')+
         (maxed ? ' maxed' : (lv > 0 ? ' owned' : '')) +
         (aff ? ' affordable' : '') +
         (selectedSkillId === node.id ? ' selected' : '');
       el.style.left = node.x + 'px';
       el.style.top = node.y + 'px';
       el.innerHTML = '<div class="sk-node-ico">' + node.ico + '</div><div class="sk-node-lv">' + lv + '/' + node.max + '</div>';
+      if(preview)el.lastElementChild.textContent='待解锁';
 
       el.addEventListener('click', e => {
         e.stopPropagation();
         SFX.unlock();
+        if(preview){
+          const parent=SKILL_MAP[node.parent];
+          selectedSkillId=parent.id;
+          toast('先升级「'+parent.name+'」即可解锁「'+node.name+'」');
+          renderSkillGraph();renderSkillInspector();return;
+        }
         selectedSkillId = node.id;
         renderSkillGraph();
         renderSkillInspector();
@@ -1824,6 +1903,7 @@
 
   function renderSkillInspector() {
     const node = SKILL_MAP[selectedSkillId] || SKILLS[0];
+    renderTrip(node);
     const lv = skLv(node.id);
     const maxed = lv >= node.max;
 
@@ -1856,7 +1936,7 @@
 
   function buySelectedSkill(buyMax) {
     const node = SKILL_MAP[selectedSkillId];
-    if (!node) return;
+    if (!node||!isSkillVisible(node)) return;
     let bought = 0;
     while (skLv(node.id) < node.max) {
       const cObj = node.costFn(skLv(node.id));
@@ -1938,7 +2018,9 @@
   function getUnitSellPrice(resId) {
     const r = RES_MAP[resId];
     const mast = getMasteryInfo(resId);
-    let p = r.price * (skVal('trade_val') / 100) * mast.priceMult;
+    const planetIndex = Math.max(0, Math.min(PLANETS.length - 1, Number(state.selectedPlanet) || 0));
+    const openingThrottle = [0.62, 0.68, 0.74, 0.80, 0.84, 0.88, 0.92, 0.95][planetIndex] || 0.9;
+    let p = r.price * openingThrottle * (skVal('trade_val') / 100) * mast.priceMult;
     if (hasMilestone('m_planet4')) p *= 1.35;
     return p;
   }
@@ -1957,6 +2039,27 @@
     const grid = document.getElementById('resources-grid');
     grid.innerHTML = '';
     let hasStock = false;
+
+    const planet = PLANETS[state.selectedPlanet] || PLANETS[0];
+    const layers = makePlanetLayers(planet);
+    const current = layers[layers.length - 1];
+    const currentName = RES_MAP[current.res].name;
+    const currentPrice = getUnitSellPrice(current.res);
+    const tradeLv = skLv('trade_val');
+    const tradeNext = SKILL_MAP.trade_val.valFn(Math.min(SKILL_MAP.trade_val.max, tradeLv + 1));
+    const tradeNow = SKILL_MAP.trade_val.valFn(tradeLv);
+    const guide = document.createElement('div');
+    guide.className = 'mineral-guide data-card';
+    guide.innerHTML = '<b>矿物升级路线</b><span>当前星球最深层：' + currentName + '　$' + fmtNum(currentPrice) + '/块</span>' +
+      '<span>贸易议价 Lv.' + tradeLv + ' → ' + Math.min(SKILL_MAP.trade_val.max, tradeLv + 1) + '　售价 ' + tradeNow + '% → ' + tradeNext + '%</span>' +
+      '<button class="sm-btn gold" type="button">去天赋树升级矿物售价 ›</button>';
+    guide.querySelector('button').onclick = () => {
+      selectedSkillId = 'trade_val';
+      document.querySelector('[data-pane="skills"]').click();
+      renderSkillGraph();
+      renderSkillInspector();
+    };
+    grid.appendChild(guide);
 
     RESOURCES.forEach(r => {
       const total = state.totalMinedByRes[r.id] || 0;
@@ -2104,7 +2207,8 @@
       const unlocked = p.id <= state.unlockedPlanet;
       const pLv = state.planetPrestiges[p.id] || 0;
       const pScale = Math.pow(2.15, pLv);
-      const resNames = p.layers.map(l => '<span class="ore-dot" style="background:' + RES_MAP[l.res].color + ';"></span>' + RES_MAP[l.res].name).join('  ');
+      const strata = makePlanetLayers(p);
+      const resNames = [...new Set(strata.map(l => l.res))].map(id => '<span class="ore-dot" style="background:' + RES_MAP[id].color + ';"></span>' + RES_MAP[id].name).join('  ');
 
       const card = document.createElement('div');
       card.className = 'data-card' + (unlocked ? ' unlocked-planet' : '') + (state.selectedPlanet === p.id ? ' highlight' : '');
@@ -2115,7 +2219,7 @@
           '<div class="px-shadow" style="font-size:12px; color:#47ebff; white-space:nowrap;">+' + fmtNum(Math.round(p.coreReward * Math.pow(1.35, pLv))) + ' CORES</div>' +
         '</div>' +
         '<div style="font-size:12px; color:#9ab2d9; line-height:1.4;">' + (unlocked ? p.desc : '击碎上一颗天体的白色星核后解锁航线。') + '</div>' +
-        '<div style="font-size:12px;">矿层: ' + resNames + '</div>' +
+        '<div style="font-size:12px;">矿层 5 带: ' + resNames + '</div>' +
         '<div style="font-size:11px; color:#8ea3c7;">星核生命: ' + fmtNum(Math.round(p.coreHp * pScale)) +
           (pLv > 0 ? (' | 升阶产出 ×' + Math.pow(1.32, pLv).toFixed(2)) : '') + '</div>' +
         '<div style="display:flex; gap:8px; margin-top:4px;">' +
@@ -2185,9 +2289,40 @@
     toast('存档已重置为初始舰队状态');
   });
 
+  function renderTrip(node){
+    const planet=PLANETS[state.selectedPlanet]||PLANETS[0];
+    const trip=state.lastTrip?.name===planet.shortName?state.lastTrip:null;
+    const best=state.depthBests[planet.id]||0,next=depths.find(d=>d>best);
+    const plus=trip&&Number.isFinite(trip.previous)?trip.depth-trip.previous:0;
+    document.getElementById('trip-title').textContent=planet.shortName+' · '+(plus>0?'新纪录 +'+plus+'%':'勘探记录');
+    document.getElementById('trip-best').textContent='最深 '+best+'%';
+    document.querySelector('#depth-track i').style.width=best+'%';
+    document.getElementById('trip-target').textContent=next?(next===100?'下一目标　击碎星核':'下一目标　抵达 '+next+'% 深度'):'星核已击碎 · 本星勘探完成';
+    document.getElementById('trip-detail').textContent=trip?'上次 '+trip.depth+'%　蓝晶 '+trip.veinCount+'　矿值 $'+fmtNum(trip.value):'每次出舱独立计分，采到 3 颗蓝晶再得一枚印记。';
+    const strata = makePlanetLayers(planet).map((layer, index) => {
+      const res = RES_MAP[layer.res];
+      return 'L' + (index + 1) + ' ' + res.name + ' @' + Math.round(layer.maxR * 100) + '% · $' + fmtNum(getUnitSellPrice(res.id));
+    });
+    const strataEl = document.getElementById('strata-summary');
+    if (strataEl) strataEl.textContent = strata.join('　|　');
+    const advisor = document.getElementById('mineral-advisor');
+    if (advisor) {
+      const trade = SKILL_MAP.trade_val;
+      const tradeLv = skLv('trade_val');
+      const now = trade.valFn(tradeLv);
+      const nextVal = trade.valFn(Math.min(trade.max, tradeLv + 1));
+      advisor.textContent = '矿物升级重点　贸易议价 Lv.' + tradeLv + ' · 售价 ' + now + '% → ' + nextVal + '%　点击查看';
+      advisor.onclick = () => { selectedSkillId = 'trade_val'; renderSkillGraph(); renderSkillInspector(); };
+    }
+    const btn=document.getElementById('trip-resources');
+    const stock=RESOURCES.reduce((sum,r)=>sum+Math.round((state.inv[r.id]||0)*getUnitSellPrice(r.id)),0);
+    const missing=node.costFn(skLv(node.id)).cash-state.cash;
+    btn.textContent=missing>0&&skLv(node.id)<node.max?(stock>=missing?'库存足够 · 前往卖矿 ›':'库存 $'+fmtNum(stock)+' · 变卖后还差 $'+fmtNum(missing-stock)+' ›'):'查看资源仓　$'+fmtNum(stock)+' ›';
+  }
+  document.getElementById('trip-resources').onclick=()=>document.querySelector('[data-pane="resources"]').click();
   function refreshAllHubUI() {
     const trip=state.lastTrip;
-    document.getElementById('last-trip').textContent=trip?'上次钻探 · '+trip.depth+'%　蓝晶 '+trip.veinCount+'　矿值 $'+trip.value+' ›':'资源仓 ›';
+    document.getElementById('last-trip').textContent=trip?'上次出舱 · '+(trip.blocks===undefined?'深度 '+trip.depth+'%':trip.blocks+' 块岩层　'+trip.seconds+' 秒')+'　资源仓 ›':'资源仓 ›';
     document.getElementById('hub-cash-txt').textContent = '$' + fmtNum(state.cash);
     document.getElementById('hub-cores-txt').textContent = 'CORES: ' + fmtNum(state.cores);
     const curP = PLANETS[state.selectedPlanet] || PLANETS[0];

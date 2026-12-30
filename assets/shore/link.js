@@ -1,4 +1,5 @@
 import {engine,day,voice} from '../atlas/voyage.cjs';
+import {installRelay} from './relay.js';
 import weather from './weather.css';
 
 const ledger='omni_islands_v1',undoKey=ledger+'_previous';
@@ -29,7 +30,7 @@ window.shoreChanged=emit;
 window.addEventListener('storage',e=>{if(e.key===ledger)emit();});
 export function localGarden(id,op,slot,crop) {
   const result=transact(id,'garden',{op,slot,crop});
-  if(result.fed||result.receipt||result.effect==='harvest')emit();
+  if(result.changed||result.fed||result.receipt||result.effect==='harvest')emit();
   return result;
 }
 let pending;
@@ -86,6 +87,7 @@ export function connect({stage,pet,change,tick,say,showError,visible,done,frameR
   let current='',value,timer,reminder,refresh,viewRev=0,lastSky='',lastName='',lowPower=false,fps;
   let nextAt=Date.now(),lastInteraction=0;
   const small=!!window.petAPI||!!window.AndroidOverlay;
+  installRelay(pet,small);
   function wake(){
     clearTimeout(timer);
     if(!value||document.hidden)return;
@@ -132,6 +134,8 @@ export function connect({stage,pet,change,tick,say,showError,visible,done,frameR
         lowPower=economy;
       }
     }
+    pet.relay?.dress(next.id,next.keepsake);
+    if(op==='touch')pet.relay?.flourish();
     change?.(value,op,prior);
     wake();remind();
     if(value.completed)done?.(value.completed);
@@ -174,6 +178,7 @@ export function connect({stage,pet,change,tick,say,showError,visible,done,frameR
       if(!id)return;
       lastName=name||id;
       if(current===id)return;
+      pet.relay?.dress(id);
       current=id;value=null;clearTimeout(timer);clearTimeout(reminder);
       return act('visit');
     },

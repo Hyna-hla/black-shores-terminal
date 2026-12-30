@@ -657,13 +657,17 @@
     return Math.min(COIN_TIERS.length - 1, Math.max(1, maxT - 4));
   }
 
+  // Keep the first coin and the first merge. Phase the premium out in stage one.
+  function setupCost(n){
+    return state.stageId===1?1+.32*Math.min(1,n/4)*Math.min(1,Math.max(0,(24-n)/16)):1;
+  }
   function getCoinCost() {
     const st = getStageCfg();
     const n = state.coinBuyCount;
     const buyTier = getBasePurchaseTier();
     const tierAnchor = buyTier > 1 ? (COIN_TIERS[buyTier].base * 4.5) : 0;
     const base = Math.max(st.coinBase, tierAnchor);
-    return smartRoundCost(base * (1 + 0.20 * n) * Math.pow(1.038, Math.min(140, n)) * getDiscountMult());
+    return smartRoundCost(base * (1 + 0.20 * n) * Math.pow(1.038, Math.min(140, n)) * getDiscountMult()*setupCost(n));
   }
 
   function getMergeCost() {
@@ -672,7 +676,7 @@
     const buyTier = getBasePurchaseTier();
     const tierAnchor = buyTier > 1 ? (COIN_TIERS[buyTier].base * 6.5) : 0;
     const base = Math.max(st.mergeBase, tierAnchor);
-    return smartRoundCost(base * (1 + 0.22 * n) * Math.pow(1.040, Math.min(140, n)) * getDiscountMult());
+    return smartRoundCost(base * (1 + 0.22 * n) * Math.pow(1.040, Math.min(140, n)) * getDiscountMult()*setupCost(n));
   }
 
   function getPaddleCost() {
@@ -898,6 +902,7 @@
     state.cash -= cost;
     state.mergeBuyCount += 1;
     state.stats.mergesDone += 1;
+    if(!isAuto)TideGame.progress('merge');
 
     const c1 = pair.c1;
     const c2 = pair.c2;
@@ -2004,6 +2009,20 @@
     cardMerge.classList.toggle('affordable', mergeAff);
     document.getElementById('price-merge').textContent = '$' + formatBigNum(mCost);
     drawMergeCardIcon(pair ? pair.tier : 0, mergeAff);
+    const full=coins.length+conveyorCoins.length+conveyorQueue.length+mergeAnims.length*2>=38;
+    const target=pair?mCost:full?pCost:cCost;
+    const move=pair?'合成 Lv.'+(pair.tier+1):full?'添加弹板':'添加硬币';
+    const next=document.getElementById('mint-next');
+    const caption=target===null?'等待同级硬币入舱':move+'　'+(state.cash>=target?'现在可用':'还差 $'+formatBigNum(Math.ceil(target-state.cash)));
+    if(next.textContent!==caption)next.textContent=caption;
+    const fill=document.querySelector('#mint-order b');
+    const scale=target?Math.min(1,state.cash/target).toFixed(3):'0';
+    if(fill.dataset.scale!==scale){fill.dataset.scale=scale;fill.style.transform='scaleX('+scale+')'}
+    const medal=document.getElementById('mint-medal');
+    const best=Number(state.rushBest)||0,points=Number(state.rushRecord?.points)||0;
+    const guide=best>=8?'金章已点亮 · 最高 '+best+' 连击':'金章 '+best+'/8 连击';
+    const line=guide+(points?'　最佳 '+points+' 分':'　A / S / D 冲压');
+    if(medal.textContent!==line)medal.textContent=line;
 
     // Active Buff Chips
     const frenzyChip = document.getElementById('chip-frenzy');
@@ -2665,12 +2684,14 @@
     if (history.length > 12) history.shift();
     $press('mint-rate').textContent = '+$' + formatBigNum(Math.round(history.reduce((a,b)=>a+b,0)/history.length)) + ' / 秒';
     const top = Math.max(1,...history);
-    $press('mint-bars').innerHTML = Array.from({length:12},(_,i) => '<i style="height:'+Math.max(5,100*(history[i+history.length-12]||0)/top)+'%"></i>').join('');
+    const bars=$press('mint-bars');
+    if(!bars.childElementCount)bars.replaceChildren(...Array.from({length:12},()=>document.createElement('i')));
+    for(let i=0;i<12;i++)bars.children[i].style.height=Math.max(5,100*(history[i+history.length-12]||0)/top)+'%';
     $press('mint-stock').textContent = '在场 '+coins.length+' 枚　·　最高等级 '+Math.max(1,...coins.map(c=>c.tier));
   }
   function openRush(start = false) {
     if (rush?.active) return;
-    rush = {active:start,t:0,notes:[],streak:0,best:0,points:0,hit:0,flash:[0,0,0]};
+    rush = {active:start,t:0,notes:[],streak:0,best:0,points:0,hit:0,precision:0,error:0,flash:[0,0,0]};
     let last=-1;
     for (let time=1.65;time<29.7;time+=.88-.39*time/30) {
       const lane = last<0 ? 1 : (last+1+Math.floor(Math.random()*2))%3;
@@ -2680,6 +2701,9 @@
     $press('rush-go').hidden = start;
     $press('rush-exit').textContent = start ? '放弃本局' : '返回工厂';
     $press('rush-feedback').textContent = start ? '第一枚在中间' : '最佳连击 '+(state.rushBest||0)+'　·　8 连击赢金章';
+    $press('rush-meter').style.setProperty('--pos','50%');
+    $press('rush-meter').classList.remove('scored');
+    $press('rush-record').textContent='个人最佳 '+(Number(state.rushRecord?.points)||0)+' 分　·　每命中 8 枚得 1 枚印记';
     $press('rush-hint').textContent = '硬币中心进入黄线区域时，点对应列，或按 A / S / D。越靠近中线，得分越高。';
     paintRush();
   }
@@ -2693,10 +2717,16 @@
     }
     note.done=true;
     const precise=Math.abs(note.time-r.t)<.08;
+    const offset=Math.round((r.t-note.time)*1000);
+    if(precise)r.precision++;
+    r.error+=Math.abs(offset);
+    $press('rush-meter').style.setProperty('--pos',(50+offset/3.6).toFixed(2)+'%');
+    $press('rush-meter').classList.add('scored');
     r.points+=(precise?100:60)+Math.min(60,5*r.streak);
     r.hit++; r.streak++; r.best=Math.max(r.best,r.streak);
     r.flash[lane]=r.t+.135;
-    $press('rush-feedback').textContent=precise?'精准冲压！':'压中';
+    $press('rush-feedback').textContent=(precise?'精准！':'命中　')+(offset===0?'正中':(offset<0?'早 ':'晚 ')+Math.abs(offset)+' ms');
+    $press('rush-record').textContent='精准 '+r.precision+' 枚　·　已中 '+r.hit+' 枚　·　本局最高 '+r.best+' 连击';
     Sound.playBounce(1,precise);
   }
   function paintRush(){
@@ -2718,9 +2748,10 @@
       if(y<-32||note.done)continue;
       drawPixelCoinSprite(g,65+130*note.lane,y,31,1,1,0);
     }
-    $press('rush-time').textContent=(30-r.t).toFixed(1)+' s';
-    $press('rush-streak').textContent=r.streak+' 连击';
-    $press('rush-score').textContent=r.points+' 分';
+    const show=(id,text)=>{const el=$press(id);if(el.textContent!==text)el.textContent=text};
+    show('rush-time',(30-r.t).toFixed(1)+' s');
+    show('rush-streak',r.streak+' 连击');
+    show('rush-score',r.points+' 分');
   }
   function stepRush(dt){
     const r=rush;
@@ -2733,11 +2764,17 @@
     if(r.t<30)return;
     r.active=false;
     const bonus=Math.floor(getStageCfg().target*Math.min(.03,r.points/210000));
+    const old=Number(state.rushRecord?.points)||0;
+    const delta=r.points-old,earnedMarks=Math.floor(r.hit/8);
+    const avg=r.hit?Math.round(r.error/r.hit):0;
+    if(delta>0)state.rushRecord={points:r.points,hit:r.hit,precision:r.precision,avg};
+    for(let k=0;k<earnedMarks;k++)TideGame.progress('stamp');
     state.rushBest=Math.max(state.rushBest||0,r.best);
     if(bonus)awardCashAndProgress(bonus,210,460,false);
     saveState();
-    $press('rush-feedback').textContent='压中 '+r.hit+' 枚 · 奖励 $'+formatBigNum(bonus);
-    $press('rush-hint').textContent='本局最高 '+r.best+' 连击。'+(state.rushBest>=8?'鱼缸的纪念金章已点亮。':'连击 8 次可以点亮鱼缸纪念金章。');
+    $press('rush-feedback').textContent=delta>0?(old?'刷新纪录 +'+delta+' 分':'首局纪录 '+r.points+' 分'):delta<0?'距纪录还差 '+(-delta)+' 分':r.points?'追平纪录':'从中间一列开始';
+    $press('rush-record').textContent='命中 '+r.hit+'/'+r.notes.length+'　精准 '+r.precision+(r.hit?'　平均偏差 '+avg+' ms':'');
+    $press('rush-hint').textContent='最高 '+r.best+' 连击 · 奖金 $'+formatBigNum(bonus)+' · 印记 +'+earnedMarks+'。'+(state.rushBest>=8?'鱼缸金章已点亮。':'连击 8 次可点亮鱼缸金章。');
     $press('rush-go').hidden=false;
     $press('rush-go').textContent='再来一局';
     $press('rush-exit').textContent='返回工厂';

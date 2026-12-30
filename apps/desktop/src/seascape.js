@@ -140,13 +140,15 @@ window.SeaParticles = (() => {
   }
   function active() {
     return !failed && current?.naturalWidth && app.dataset.active === 'home' &&
-      !document.hidden && !root.hasAttribute('data-window-hidden') &&
+      !document.hidden && !root.matches('[data-game-paused],[data-window-hidden]') &&
       !root.matches('.v38-arcade-open,.atlas-visible,.journal-open') &&
       !app.classList.contains('v37-opening-hold') && root.dataset.planet !== 'off' && !gl?.isContextLost();
   }
+  let previousDraw=-Infinity;
   function render(now) {
     frame = 0;
     if (!active()) return;
+    if(start!=null&&now-previousDraw<15.8){frame=requestAnimationFrame(render);return}
     const ratio = Math.min(2,devicePixelRatio || 1);
     const w = Math.round(canvas.clientWidth*ratio), h = Math.round(canvas.clientHeight*ratio);
     if (!w || !h) return;
@@ -158,6 +160,7 @@ window.SeaParticles = (() => {
     if (key !== next || start != null) {
       if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
       draw(w,h,dense,night,settle);
+      previousDraw=now;
       key = next;
     }
     if (settle < 1) frame = requestAnimationFrame(render);
@@ -184,10 +187,21 @@ window.SeaParticles = (() => {
       app.dataset.coastFallback = 'true';
     }
   }
-  const watchTime = () => { watch.textContent = new Date().toTimeString().slice(0,5); };
-  watchTime();setInterval(watchTime,15000);
+  let minuteTimer;
+  function watchTime(){
+    clearTimeout(minuteTimer);
+    if(document.hidden||root.hasAttribute('data-window-hidden')||app.dataset.active!=='home')return;
+    const now=new Date(),label=now.toTimeString().slice(0,5);
+    if(watch.textContent!==label)watch.textContent=label;
+    minuteTimer=setTimeout(watchTime,60030-now.getSeconds()*1000-now.getMilliseconds());
+  }
+  watchTime();
+  const watchVisibility=new MutationObserver(watchTime);
+  watchVisibility.observe(app,{attributes:true,attributeFilter:['data-active']});
+  watchVisibility.observe(root,{attributes:true,attributeFilter:['data-window-hidden']});
+  document.addEventListener('visibilitychange',watchTime);
   const monitor = new MutationObserver(sync);
-  monitor.observe(root,{attributes:true,attributeFilter:['class','data-window-hidden','data-planet','data-motion','data-theme','data-tone']});
+  monitor.observe(root,{attributes:true,attributeFilter:['class','data-window-hidden','data-game-paused','data-planet','data-motion','data-theme','data-tone']});
   monitor.observe(app,{attributes:true,attributeFilter:['class','data-active']});
   document.addEventListener('visibilitychange',sync);
   new ResizeObserver(sync).observe(canvas);

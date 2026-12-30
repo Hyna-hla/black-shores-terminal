@@ -14,6 +14,7 @@
   class CompanionMotion {
     constructor(kind) {
       this.catgirl=kind==='lucille';
+      this.frontOnly=kind==='phoebe';
       this.yaw=this.head=this.rate=0;
       this.rest=1;
       this.stroke=null;
@@ -68,18 +69,20 @@
         pair=mix(old?.pair??+t.pair,+t.pair,blend);
         // Plant the leading hand just outside the torso. While dragging,
         // follow the moving grip without switching sides under a held mouse.
-        const reachX=side*(fast?28.5:30.5)*(1-pair);
-        const reachY=(fast?12:10)+pair*10;
+        const cord=this.frontOnly&&t.drag&&!t.paper&&!calm
+          ? smooth((age-105)/152)*(14+Math.min(12,speed*.022)) : 0;
+        const reachX=side*(fast?28.5:this.frontOnly?34+cord:30.5)*(1-pair);
+        const reachY=this.frontOnly?4.4+11.6*pair:(fast?12:10)+pair*10;
         const squish=calm?.38:1;
         const drive=contact*fade;
-        const mx=Math.min(actor.width/2, (fast?42:39)*s),my=Math.min(actor.height/2,55*s);
+        const mx=Math.min(actor.width/2, (fast?42:this.frontOnly?54:39)*s),my=Math.min(actor.height/2,(this.frontOnly?68:55)*s);
         const tx=clamp(t.x-reachX*s,mx,actor.width-mx);
         const ty=clamp(t.y-reachY*s,my,actor.height-my);
         const cap=t.drag?108:86;
         let ox=clamp((tx-actor.x)/s,-cap,cap)*drive;
         let oy=clamp((ty-actor.y)/s,-cap,cap)*drive;
         ox+=side*(1-pair)*(-2.5*load-1.7*rebound)*squish;
-        oy+=(-5.8*load+2.6*tap-2.4*rebound)*squish;
+        oy+=(this.frontOnly ? -3.4*load+.65*tap-1.6*rebound : -5.8*load+2.6*tap-2.4*rebound)*squish;
         if(t.drag&&this.pose){
           const f=1-Math.exp(-dt/.023);
           ox=mix(this.pose.dx,ox,f);oy=mix(this.pose.dy,oy,f);
@@ -93,7 +96,7 @@
       }
       if(speed>15&&free&&!t) {
         this.rest=0;
-        this.bearing=Math.atan2(vx,vy);
+        this.bearing=this.frontOnly ? .86*Math.tanh(1.65*vx/speed) : Math.atan2(vx,vy);
       }else this.rest+=dt;
       const walking=free&&!t&&this.rest<(calm?.10:.17)&&this.bearing!==undefined;
       const target=walking?this.bearing:0;
@@ -106,7 +109,7 @@
       this.head=mix(this.head,clamp(e*.28,-.25,.25),1-Math.exp(-dt/.055));
       if(!walking&&Math.abs(this.yaw)<.001)this.yaw=0;
       this.pose={yaw:this.yaw,lead:this.head,rate:this.rate,amount,load,tap,rebound,flash,
-        x:t?.x,y:t?.y,dx,dy,aimX,aimY,side,pair,drag:!!t?.drag,age};
+        x:t?.x,y:t?.y,dx,dy,aimX,aimY,side,pair,drag:!!t?.drag,paper:!!t?.paper,age};
       return this.pose;
     }
   }
@@ -157,7 +160,8 @@
 
     get coat() { return this._coat; }
     set coat(next) {
-      const changeRig = this._coat !== next && [this._coat,next].some(c => c === 'yaya' || c === 'lucille');
+      const changeRig = this._coat !== next && [this._coat,next].some(c => c === 'yaya' || c === 'lucille' || c === 'phoebe');
+      if(this._coat!==next){this.show=null;this.hissAt=-Infinity;}
       this._coat = next;
       if (!changeRig || !this.cat) return;
       this.down = this.ball = this.pose = null;
@@ -171,7 +175,11 @@
 
     createActor(x, y, now) {
       const props = { x, y, scale: this.scale };
-      this.cat = this.coat === 'lucille' ? new LucilleController(props, this.preview) : this.coat === 'yaya' ? new YayaController(props, this.preview) : CatController.create(props);
+      this.cat = this.coat === 'phoebe' ? new PhoebeController(props, this.preview) : this.coat === 'lucille' ? new LucilleController(props, this.preview) : this.coat === 'yaya' ? new YayaController(props, this.preview) : CatController.create(props);
+      if(this.coat==='phoebe'){
+        this.cat.workArea=this.workArea;
+        this.cat.quiet=!!this.phoebeQuiet;
+      }
       this.cat.setBounds(this.width, this.height);
       this.cat.pointerMove(x, y, now);
       this.x = x;
@@ -190,13 +198,122 @@
       this.cat?.setBounds(width, height);
     }
 
-    input({ x, y, action, delta }, now) {
+    // A pinned actor owns its spot even if the pointer switches monitors.
+    pinTo(mode,corner,now){
+      mode=mode||'';
+      const key=[this.coat,mode,corner,this.width,this.height,this.scale].join(':');
+      if(key===this.pinKey)return;
+      this.pinKey=key;
+      const was=this.fixed;
+      this.fixed=mode;
+      if(!mode&&!was)return;
+      this.cancelDrag(now);
+      this.ball=this.show=null;
+      this.lastTap=this.hissAt=-Infinity;
+      const a=this.workArea||{x:0,y:0,width:this.width,height:this.height};
+      const dir=corner==='left'?1:-1;
+      this.pinDir=dir;
+      const s=this.scale;
+      const x=this.preview?this.width*.5: a.x+(dir>0?92*s:a.width-92*s);
+      const y=this.preview?this.height*(this.coat==='phoebe'?.51:.58): a.y+a.height-(this.coat==='yaya'||this.coat==='lucille'||this.coat==='phoebe'?82:61)*s;
+      if(!mode){
+        const c=this.cat;
+        c.pinDir=0;
+        c.motion?.clear();
+        if(c.den)c.wake(now);
+        if(c.trip)c.comeBack(now);
+        c.cancel?.(now);
+        if(this.coat==='lucille')c.stop=c.shortEnd=now;
+        this.activity=now;
+        this.x=this.y=NaN;
+        if(this.preview)this.input({x:this.width/2,y:this.height/2},now);
+        return;
+      }
+      const old=this.cat;
+      this.createActor(x,y,now);
+      const c=this.cat;
+      this.pinAt=this.activity=now;
+      this.lastTime=null;
+      this.pose=null;
+      this.state='idle';
+      if(c.motion){
+        c.pinDir=dir;
+        c.workArea=a;
+        if(old?.motion && old.constructor===c.constructor && !this.preview){
+          c.x=old.x;c.y=old.y;
+        }
+        c.tx=x;c.ty=y;
+        if(this.coat==='phoebe')c.play(mode,now,true);
+        if(mode==='nap')c.nest(now,true);
+        if(mode==='fish'){
+          c.goFish(now,a,true);
+          c.trip.home=Infinity;c.trip.repeat=true;
+        }
+        if(mode==='tea')c.play('tea',now);
+        if(mode==='dance')this.coat==='yaya'?c.play('sway',now):c.press('dance',x,y,now);
+      }else{
+        c.trigger(mode==='nap'?'lieDown':'sit');
+      }
+    }
+
+    releasePaper(act,now) {
+      if(!act||act.freed||act.reduce)return;
+      if(this.cat.motion)this.cat.motion.release(now);
+      else if(act.lifting)this.cat.drop();
+      this.cat.pointerMove(this.x,this.y,now);
+      act.freed=true;
+    }
+    endShow(now) {
+      this.releasePaper(this.show,now);
+      this.show=null;
+    }
+    input({ x, y, action, delta, paper }, now) {
+      if(this.fixed)return;
       if (!this.cat) this.createActor(x, y, now);
-      this.activity = now;
       const actor = this.cat.motion;
-      const explicit = action && ['sway','cuddle','tea','dance','nap','laugh','hiss','jump','fish'].includes(action);
+      // The game owns movement while the companion stands still. It never
+      // captures system input and a missed click must not become a hand tap.
+      if(this.coat==='phoebe'&&this.cat.game&&!['bubble','peek','rainbow','sit','shoo','wish'].includes(action)){
+        if(action==='right'||action==='cancel'){
+          this.cat.cancel(now);
+          if(action==='right'&&!this.preview)this.cat.press('right',x,y,now);
+        }else if(!action||action==='left'||action==='both'){
+          this.x=x;this.y=y;
+          this.cat.gamePointer(x,y,now,!!action);
+        }
+        return;
+      }
+      if(action==='hello'){
+        if(this.coat==='phoebe'&&!this.phoebeQuiet&&!this.down&&!this.show&&!this.cat.special&&!actor.stroke&&!this.cat.dodgeUntil)
+          this.cat.press('left',x,y,now);
+        return;
+      }
+      if(action==='reveal-type'){if(this.show)this.show.revealed=true;return}
+      if(action==='cancel-type'){this.endShow(now);return}
+      if(action==='type'){
+        if(this.down||this.holding||this.ball||this.show||!this.pose||!window.ShorePaper||!paper?.origin)return;
+        const px=this.pose.x+this.dx,py=this.pose.y+this.dy;
+        const tx=actor ? px : this.pose.hotspot.x+this.dx;
+        const ty=actor ? py+19*this.scale : this.pose.hotspot.y+this.dy;
+        this.show=ShorePaper.create({x:tx,y:ty,start:now,scale:this.scale,area:this.workArea||
+          {x:0,y:0,width:this.width,height:this.height},style:paper?.style,origin:paper?.origin,
+          turn:paper?.turn??(this.turnCount||0),reduce:!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches||!!paper?.reduce});
+        if(!this.show)return;
+        this.show.side=this.show.sx<tx?-1:1;
+        this.turnCount=(this.turnCount||0)+1;
+        this.activity=now;
+        return;
+      }
+      if(this.show) {
+        // Ignore sub-pixel movement while the paw is holding the prop.
+        // Compare with the ORIGINAL real pointer so slow travel also wins.
+        if(!action&&Math.hypot(x-this.x,y-this.y)<=11)return;
+        this.endShow(now);
+      }
+      this.activity = now;
+      const explicit = action && ['sway','cuddle','tea','dance','nap','laugh','hiss','jump','fish','rainbow','sit','shoo','wish','bubble','peek'].includes(action);
       if (actor && explicit) {
-        if(this.coat==='lucille'?!['dance','nap','laugh','hiss','jump'].includes(action):!['sway','cuddle','tea','fish','jump'].includes(action))return;
+        if(this.coat==='phoebe'?!['rainbow','sit','shoo','wish','bubble','peek'].includes(action):this.coat==='lucille'?!['dance','nap','laugh','hiss','jump'].includes(action):!['sway','cuddle','tea','fish','jump'].includes(action))return;
         this.cancelDrag(now);
         this.lastTap = -Infinity;
         actor.clear();
@@ -206,7 +323,7 @@
         return;
       }
       if (x !== this.x || y !== this.y) {
-        this.cat.pointerMove(x, y, now);
+        this.cat.pointerMove(x, y, now, !!action||!!this.down);
         this.x = x;
         this.y = y;
       }
@@ -214,13 +331,18 @@
         this.cancelDrag(now);
         return;
       }
+      if(this.coat==='phoebe' && this.phoebeQuiet && ['left','both','wheel'].includes(action)){
+        this.cat.lastInput=now;
+        return;
+      }
       if (action === 'left') {
         this.down = { x, y };
         // A nearby double tap earns a two-paw catch, even on fast mice.
-        if (now - this.lastTap < 280 && Math.hypot(x - this.tapX, y - this.tapY) < 12) {
+        const phoebe=this.coat==='phoebe';
+        if (now - this.lastTap < (phoebe?360:280) && Math.hypot(x - this.tapX, y - this.tapY) < 12) {
           action = 'both';
         }
-        this.lastTap = now;
+        this.lastTap = phoebe&&action==='both'?-Infinity:now;
         this.tapX = x;
         this.tapY = y;
       }
@@ -229,6 +351,7 @@
           this.cat.press(action,x,y,now);
           actor.stroke.held=!!this.down;
         } else if (action === 'right' || action === 'wheel') {
+          if(this.coat==='phoebe'&&action==='wheel'&&this.down)return;
           this.cancelDrag(now);
           actor.clear();
           this.lastTap=-Infinity;
@@ -324,15 +447,61 @@
       // Split slow display frames for stable paw contacts and yarn inertia.
       const elapsed = this.lastTime === null ? 16 : clamp(now - this.lastTime, 1, this.state === 'sleep' ? 100 : 66);
       this.lastTime = now;
-      const yaya = this.coat === 'yaya' || this.coat === 'lucille';
+      const yaya = this.coat === 'yaya' || this.coat === 'lucille' || this.coat === 'phoebe';
       if (yaya) {
-        this.cat.loop = this.loop === true;
+        this.cat.loop = this.fixed?this.fixed==='dance':this.loop === true;
+        if(this.fixed==='tea' && now-this.cat.teaStart>5300)this.cat.play('tea',now);
         if (this.coat === 'lucille') {
-          this.cat.autoNap = this.autoFish !== false;
+          this.cat.autoNap = !this.fixed && this.autoFish !== false;
           this.cat.held = !!this.down;
         }
-        this.cat.autoFish = this.autoFish !== false && !this.down;
+        if(this.coat==='phoebe'){
+          this.cat.autoSit=this.phoebeSit!==false&&!this.fixed&&!this.down&&!this.show;
+          this.cat.quiet=!!this.phoebeQuiet;
+        }
+        this.cat.autoFish = !this.fixed && this.autoFish !== false && !this.down;
         this.cat.workArea = this.workArea;
+      }
+      const act=this.show;
+      if(act){
+        const ms=now-act.start;
+        if(ms>=act.end)this.endShow(now);
+        else if(!act.reduce){
+          if(ms>=act.release)this.releasePaper(act,now);
+          else {
+            const h=ShorePaper.hand(act,ms);
+            const take=act.catchAt-(yaya?165:191);
+            const lead=ShorePaper.hand(act,Math.min(ms+77,act.release));
+            if(yaya){
+              const c=this.cat;
+              if(!act.approach){
+                c.pointerMove(lead.x,lead.y,now,true);
+                act.approach=true;
+              }
+              // Walk the rig's own feet, cloth and tail to the letter. The
+              // simulated hand follows the cutout, not the system pointer.
+              if(ms>=take&&!act.caught){
+                c.press('left',act.sx,act.sy,now);
+                Object.assign(c.motion.stroke,{held:true,paper:true,side:act.side});
+                act.caught=true;
+              }
+              const pair=smooth((ms-act.catchAt-145)/355);
+              const reach=(1-pair)*act.side*(this.coat==='lucille'?28.5:30.5);
+              c.tx=clamp(lead.x-reach*this.scale*smooth(ms/245),46*this.scale,this.width-46*this.scale);
+              c.ty=clamp(lead.y-(11+10*pair)*this.scale,56*this.scale,this.height-56*this.scale);
+              if(act.caught&&c.motion.stroke){
+                c.motion.stroke.pair=pair;
+                c.motion.drag(h.x,h.y);
+              }
+            }else{
+              this.cat.pointerMove(lead.x,lead.y,now);
+              if(ms>=take&&!act.caught){
+                this.cat.press('both',act.sx,act.sy,now);act.caught=true;
+              }
+              if(ms>=act.catchAt-54&&!act.lifting)act.lifting=this.cat.grab({height:13,dy:0});
+            }
+          }
+        }
       }
       const n = Math.ceil(elapsed / (yaya ? 1000 / 120 : 18) - 1e-8);
       const dt = elapsed / n / 1000;
@@ -345,6 +514,32 @@
         this.pose = this.cat.update(dt, t);
         this.stepBall(this.pose, dt, t);
       }
+      if(!yaya && this.fixed && this.fixed!=='nap'){
+        const t=(now-this.pinAt)/1000;
+        const p=CatClips.clips.sit.pose(t,-.46*this.pinDir);
+        const a=t*5.3,soft=!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        p.root.yaw=.34*this.pinDir;
+        p.head.yaw=-.23*this.pinDir;
+        p.head.pitch=-.28+.028*Math.sin(t*2);
+        p.head.roll=-.085*this.pinDir+.034*Math.sin(t*1.7);
+        p.chest.y+=.64*Math.sin(t*2);
+        p.tail.curlSide+=.23*Math.sin(t*2.15);
+        p.eyes.open=1-.95*Math.pow(Math.max(0,Math.cos(t*1.34)),88);
+        if(this.fixed==='knead'){
+          const k=soft?.38:1;
+          p.chest.roll=.072*Math.sin(a)*k;
+          p.chest.x=1.74*Math.sin(a)*k;
+          p.head.y-=1.9*(1-Math.cos(2*a))*k;
+          p.eyes.open*=.53;
+          for(const side of [-1,1]){
+            const leg=side===1?p.legFL:p.legFR;
+            const up=Math.max(0,side*Math.sin(a))*k;
+            leg.y=7.4*up;leg.z+=4.5+3.6*Math.cos(a)*side;
+            leg.curl=up*.43;
+          }
+        }
+        this.pose.pose=p;this.pose.state=this.fixed;
+      }
       const { x, y, scale, state } = this.pose;
       if (yaya) {
         // Human feet, hair and hands already share display coordinates.
@@ -356,26 +551,30 @@
       this.dx = clamp(x, 82 * scale, this.width - 82 * scale) - x;
       this.dy = clamp(y, 105 * scale, this.height - 46 * scale) - y;
       if (this.coat === 'maodie') {
-        const look = Number(!this.holding && (state === 'idle' || state === 'sit'));
+        const look = Number(!this.holding && (state === 'idle' || state === 'sit' || state==='knead'));
         this.attention += (look - this.attention) * (1 - Math.exp(-elapsed / (look ? 135 : 67)));
         this.pose.pose = window.maodiePose(this.pose.pose, now - this.hissAt, this.attention,
-          now - this.hissRelease, this.hissYaw);
+          now - this.hissRelease, this.hissYaw, now*.001, state);
       }
       this.state = this.holding ? 'push' : this.pose.pose.active > .02 ? 'hiss' : state;
       return this.state;
     }
 
-    drawCat(ctx) {
+    drawCat(ctx,props=true) {
       const p = this.pose;
       if (this.cat.motion) {
-        if(this.coat==='lucille') window.drawLucille(ctx,p);
+        if(this.coat==='phoebe') window.drawPhoebe(ctx,p);
+        else if(this.coat==='lucille') window.drawLucille(ctx,p);
         else window.drawYaya(ctx,p);
-        mark(ctx,p,this.coat);
+        if(!this.show){
+          if(this.coat!=='phoebe')mark(ctx,p,this.coat);
+        }else if(props)ShorePaper.draw(ctx,this.show,this.lastTime-this.show.start);
         return;
       }
       CatRig.draw(ctx, p.pose, {
         x: p.x + this.dx, y: p.y + this.dy, scale: p.scale, coat: this.coat,
       });
+      if(this.show&&props)ShorePaper.draw(ctx,this.show,this.lastTime-this.show.start);
     }
 
     drawBall(ctx) {

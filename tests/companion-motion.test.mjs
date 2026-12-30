@@ -6,7 +6,7 @@ import {readFileSync} from 'node:fs';
 function scene(name, size=1, calm=false){
   const env=vm.createContext({matchMedia:()=>({matches:calm})});
   env.window=env;
-  for(const file of ['cat','yarn','maodie','yaya-cloth','yaya-tracks','yaya','lucille-clips','lucille','scene']){
+  for(const file of ['cat','yarn','maodie','yaya-cloth','yaya-tracks','yaya','lucille-clips','lucille','paper','scene']){
     const src=new URL('../apps/desktop/src/cursor-cat/'+file+'.js',import.meta.url);
     vm.runInContext(readFileSync(src,'utf8'),env,{filename:file+'.js'});
   }
@@ -104,3 +104,32 @@ test('Lucille maintains arc length, tip motion and a clean transition from sleep
 });
 
 
+
+test('Pinned actions persist through mouse activity, re-cast at the same spot and unpin',()=>{
+  for(const [coat,mode] of [['lucille','nap'],['yaya','fish'],['maodie','knead']]){
+    const {c,at,step,advance}=scene(coat,.78);
+    c.workArea={x:0,y:0,width:1440,height:848};
+    c.pinTo(mode,'right',0);
+    advance(4800,50);
+    const pos=c.pose.x;
+    const states=new Set();
+    for(let i=0;i<220;i++){
+      at(['left','wheel','right','both','up'][i%5],180+i,300);
+      step(50);states.add(c.state);
+      assert(!c.ball&&Math.abs(c.pose.x-pos)<3&&c.pose.y<848);
+    }
+    if(mode==='fish')for(const act of ['fish_cast','fish_wait','fish_catch'])assert(states.has(act));
+    else assert.deepEqual([...states],[mode==='nap'?'sleep':'knead']);
+    c.pinTo('','left',15800);at(null,150,210);advance(1800,40);assert(c.pose.x<400);
+  }
+});
+test('A typing scene releases its simulated hand when a real interaction starts',()=>{
+  for(const coat of ['yaya','lucille','maodie']){
+    const {c,at,advance}=scene(coat);
+    c.input({x:c.x,y:c.y,action:'type',paper:{origin:{x:480,y:470,w:12,h:12,pw:12,ph:12,bg:0xffffff,rgba:new Uint8Array(576)}}},0);
+    advance(c.show.catchAt+100);
+    assert(c.show?.caught);assert(!c.ball);
+    at('left',400,330);at('up',400,330);advance(810);
+    assert(!c.show&&!c.cat.motion?.stroke&&!c.ball);
+  }
+});

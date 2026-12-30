@@ -1,10 +1,56 @@
 import { describe, expect, it } from 'vitest';
 import { FIXED_DT } from '../src/sim/constants';
 import { GameEngine } from '../src/sim/engine';
-import { getGlobalCreditMultiplier } from '../src/sim/economy';
+import { getGlobalCreditMultiplier,getFloorBaseReward,getFloorHackCost,getUpgradeCost,getUpgradeMaxLevel } from '../src/sim/economy';
 import { createDefaultSaveData, serializeSave, tryParseImportSave } from '../src/sim/save';
 
 describe('credit progression and run boundaries', () => {
+  it('keeps early costs increasing and rejoins the original deep-floor curve',()=>{
+    for(const key of ['dropRate','creditMult','multiDrop','bumperSplit','exitFission'] as const){
+      for(let i=1;i<getUpgradeMaxLevel(key);i++)expect(getUpgradeCost(key,i)).toBeGreaterThan(getUpgradeCost(key,i-1));
+    }
+    expect(getFloorHackCost(1,0)).toBe(30);
+    expect(getFloorHackCost(6,0)).toBe(Math.round(24*2.02**5));
+    expect(getFloorBaseReward(6)).toBeCloseTo(1.32*2.02**5);
+    expect(getUpgradeCost('dropRate',6)).toBe(Math.round(22*1.75**6));
+  });
+  it('persists an earned trail without duplicate unlocks, free currency or trial carryover',()=>{
+    const g=new GameEngine();
+    expect(g.chooseTrail(1)).toBe(false);
+    let count=0;
+    for(let i=0;i<1800;i++){
+      if(i%12===0)g.manualDrop();
+      count+=g.stepFrame(FIXED_DT).filter(e=>e.type==='trail_unlocked'&&e.index===1).length;
+    }
+    expect(count).toBe(1);
+    const balance=g.run.credits;
+    expect(g.chooseTrail(1)).toBe(true);
+    expect(g.run.credits).toBe(balance);
+    const restored=tryParseImportSave(serializeSave(g.exportSaveData(Date.now(),false)))!;
+    expect(restored.telemetry.trail).toBe(1);
+    expect(restored.telemetry.comboRecord).toBe(g.bestCombo);
+    const old=JSON.parse(serializeSave(restored));
+    delete old.telemetry.comboRecord;
+    expect(tryParseImportSave(JSON.stringify(old))!.telemetry.trail).toBe(0);
+    const trial=GameEngine.forTrial(6);
+    expect(trial.chooseTrail(1)).toBe(false);
+    trial.triggerSkill(1);
+    expect(trial.telemetry.casts).toBe(0);
+  });
+  it('credits at most one assisted breach per nudge, and only for balls it affected',()=>{
+    const g=new GameEngine();
+    g.manualDrop();g.manualDrop();
+    expect(g.triggerNudge(1,1)).toBe(true);
+    for(const m of g.marbles){m.x=g.getTrueExitPosition(1).x;m.y=617;m.vx=0;m.vy=80}
+    g.stepFrame(FIXED_DT);
+    expect(g.telemetry.breaches).toBe(2);
+    expect(g.telemetry.nudgeShots).toBe(1);
+    const next=new GameEngine();
+    next.triggerNudge(1,1);next.manualDrop();
+    next.marbles[0].x=next.getTrueExitPosition(1).x;next.marbles[0].y=617;
+    next.stepFrame(FIXED_DT);
+    expect(next.telemetry.nudgeShots).toBe(0);
+  });
   it('requires a fresh descent for each overclock, including in an old high-floor save', () => {
     const g = new GameEngine();
     g.meta.deepestEverFloor = 80;

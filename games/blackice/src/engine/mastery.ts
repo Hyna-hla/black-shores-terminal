@@ -1,7 +1,17 @@
 import type { GameState, HandEval } from '../types';
 
 // Cumulative thresholds. There is no second currency to spend or lose on ascension.
-export const LEVELS = [0, 10, 26, 76, 105, 138, 224] as const;
+// Early mastery is intentionally a longer runway. The player still receives
+// feedback every hand, while the first three venue gates take a real session
+// of play instead of collapsing into a single lucky streak.
+export const LEVELS = [0, 12, 32, 86, 110, 142, 224] as const;
+const previousLevels = [0, 10, 26, 76, 105, 138, 224];
+export function migrateMastery(xp:number){
+  const i=previousLevels.findIndex(level=>level>xp);
+  if(i<1)return xp;
+  const f=(xp-previousLevels[i-1])/(previousLevels[i]-previousLevels[i-1]);
+  return Math.max(xp,LEVELS[i-1]+Math.floor(f*(LEVELS[i]-LEVELS[i-1])));
+}
 export const GATES = [
   { index: 2, slot: 0, level: 3, floor: 60, title: '铬金护甲', count: 2,
     goal: '看牌后，用对子或更高牌型比赢', tip: '按 1 看牌，有对子就比牌。解锁换牌后可以换掉一张散牌。' },

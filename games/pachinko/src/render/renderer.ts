@@ -12,6 +12,7 @@ import {
   SHAFT_WIDTH,
 } from '../sim/constants';
 import { getOrInitFloorHack } from '../sim/economy';
+import { TRAILS } from '../sim/trails';
 import { Cabinet, beam, drawReels } from './cabinet';
 import { formatNumber } from '../ui/format';
 import type { GameEngine } from '../sim/engine';
@@ -832,26 +833,32 @@ export class TowerRenderer {
   }
 
   private drawTrails(ctx: CanvasRenderingContext2D, engine: GameEngine, vfx: VfxManager, start:number, end:number): void {
+    const skin=engine.telemetry.trail,colors=TRAILS[skin]?.colors;
+    const hue=performance.now()*.25;
+    ctx.lineCap='round';
     for (const m of engine.marbles) {
       if (m.floor < start || m.floor > end) continue;
       const pts = vfx.trails.get(m.id);
       if (!pts || pts.length < 2) continue;
       const spec = MARBLE_SPECS[m.type];
-      ctx.lineCap = 'round';
+      const custom=skin>0&&!m.isChosen&&m.pierceStreak<3;
       for (let i = 1; i < pts.length; i++) {
         const alpha = (i / pts.length) * (m.pierceStreak >= 3 ? 0.85 : 0.45);
         ctx.strokeStyle = m.isChosen
           ? `rgba(255, 224, 102, ${alpha})`
           : m.pierceStreak >= 5
-            ? `hsla(${(i * 32 + performance.now() * 0.25) % 360}, 100%, 65%, ${alpha})`
+            ? `hsla(${(i * 32 + hue) % 360}, 100%, 65%, ${alpha})`
             : m.pierceStreak >= 3
               ? `rgba(255, 210, 80, ${alpha})`
-              : spec.color;
-        ctx.globalAlpha = alpha;
+              : custom?colors[Math.min(2,Math.floor(3*(i-1)/(pts.length-1)))]:spec.color;
+        ctx.globalAlpha = custom?Math.min(.85,alpha*1.9):alpha;
         ctx.lineWidth = Math.max(1.5, (i / pts.length) * m.r * 1.15);
         ctx.beginPath();
-        ctx.moveTo(pts[i - 1].x, pts[i - 1].y);
-        ctx.lineTo(pts[i].x, pts[i].y);
+        const a=pts[i-1],b=pts[i];
+        ctx.moveTo(a.x,a.y);
+        if(custom&&skin===3)ctx.lineTo((a.x+b.x)*.5+(i%2?2:-2),(a.y+b.y)*.5);
+        if(custom&&skin===4)ctx.lineTo(a.x+(b.x-a.x)*.45,a.y+(b.y-a.y)*.45);
+        else ctx.lineTo(b.x,b.y);
         ctx.stroke();
       }
       ctx.globalAlpha = 1;

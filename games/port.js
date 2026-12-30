@@ -3,7 +3,11 @@ function startPier(game,run){
   'use strict';
   const channel='black-shores.pier.v1';
   const post=(kind,rest={})=>parent.postMessage({channel,kind,game,...rest},'*');
-  const own=game==='blackice'?/^cyber_(?:zjh_(?:high|mode|trial)_v2|zhajinhua_save_v1)(?:_legacy)?$/:/^cyber_pachinko_(?:save_v2|trial_[0-9]+)$/;
+  const own={
+    blackice:/^cyber_(?:zjh_(?:high|mode|trial)_v2|zhajinhua_save_v1)(?:_legacy)?$/,
+    pachinko:/^cyber_pachinko_(?:save_v2|trial_[0-9]+)$/,
+    overdrive:/^overdrive\.arena\.profile\.1(?:\.bak)?$/
+  }[game];
   const slots=Object.create(null);
   const shade=document.getElementById('shore-hold');
   const title=shade.querySelector('h2');
@@ -22,11 +26,18 @@ function startPier(game,run){
   }
   const store={
     getItem(k){return slots[k]??null},
-    setItem(k,v){if(!own.test(k))throw Error('Unexpected save slot');slots[k]=String(v);queue()},
+    setItem(k,v){
+      if(!own.test(k))throw Error('Unexpected save slot');
+      slots[k]=String(v);queue();
+      if(game==='overdrive'&&k==='overdrive.arena.profile.1')flush();
+    },
     removeItem(k){if(Object.hasOwn(slots,k)){delete slots[k];queue()}}
   };
   const port=window.blackShoresPier={
     store,paused:false,soundOn:true,juiceOn:true,
+    progress:action=>{if(started&&!port.paused&&!leaving)post('progress',{action})},
+    entered:()=>post('entered'),pause:()=>post('pierPause'),back:()=>post('back'),
+    expand:value=>post('expand',{value}),
     connect(api){
       hooks=api;hooks.options();post('ready');
       if(!Object.keys(slots).length)hooks.save();
@@ -73,7 +84,15 @@ function startPier(game,run){
         }
       }
       options(d);
-      run();
+      try { run(); } catch (error) {
+        if(game!=='overdrive')throw error;
+        console.error(error);
+        title.textContent='战场未能启动';
+        description.textContent='请确认显卡支持 WebGL 2，再从游乐场重试。存档已保留。';
+        shade.querySelector('button').hidden=true;
+        shade.querySelector('[data-return]').textContent='返回游乐场';
+        shade.showModal();post('unavailable');
+      }
       return;
     }
     if(!hooks)return;

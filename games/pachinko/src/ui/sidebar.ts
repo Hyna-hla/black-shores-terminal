@@ -28,6 +28,7 @@ import { icon } from './icons';
 import { tryParseImportSave, serializeSave } from '../sim/save';
 import type { ChipId, DirectiveId, MarbleType, NeuralNodeId, RootProtocol, SkillBranch } from '../sim/types';
 import { formatDuration, formatNumber } from './format';
+import { canWear,TRAILS } from '../sim/trails';
 
 type TabId = 'army' | 'hack' | 'neural' | 'overclock' | 'archive';
 
@@ -73,6 +74,7 @@ export class SidebarUI {
   private tickerLines = ['巡航已启动，长按投珠可连续发射','按住井道启动引力，拖动引导弹珠'];
   private saveDraft = '';
   private armyKey = '';
+  private nextUpgrade?:{cost:number;name:string};
   private dirKey = '';
   private rerollSeedChecked = false;
   private lastTabHtml = '';
@@ -204,7 +206,7 @@ export class SidebarUI {
     }
     if(this.activeTab==='archive' && this.lastTabHtml) {
       const t=engine.telemetry;
-      const stats=[engine.run.maxUnlockedFloor,engine.meta.deepestEverFloor,t.totalMarblesDropped,engine.bestCombo,t.nearMisses,t.friendlyFires,t.decoySwallows,t.updraftBlows+t.gateSlams];
+      const stats=[engine.run.maxUnlockedFloor,engine.meta.deepestEverFloor,t.totalMarblesDropped,t.comboRecord,t.breaches,t.nudgeShots,t.nearMisses,t.friendlyFires,t.decoySwallows,t.updraftBlows+t.gateSlams];
       this.elTabContent.querySelectorAll('b[data-stat]').forEach((el,i)=>updateText(el,formatNumber(stats[i])));
       const reset=document.getElementById('btn-reset');
       if (reset?.classList.contains('confirming') && Date.now()>=this.hardResetArmedUntil) {
@@ -218,6 +220,31 @@ export class SidebarUI {
     this.renderActiveTab(engine, selectedFloor);
   }
 
+  private refreshGoals(engine:GameEngine){
+    const balance=engine.run.credits,t=engine.telemetry,next=this.nextUpgrade;
+    const hint=this.elTabContent.querySelector<HTMLElement>('[data-upgrade-hint]');
+    if(hint){
+      const label=next?next.name+' · '+(balance>=next.cost?'现在可买':'还差 '+formatNumber(Math.ceil(next.cost-balance))+' ₵'):'已全部升满';
+      if(hint.textContent!==label)hint.textContent=label;
+      hint.classList.toggle('affordable',!!next&&balance>=next.cost);
+      const value=next?Math.min(1,balance/next.cost).toFixed(3):'1';
+      if(hint.style.getPropertyValue('--paid')!==value)hint.style.setProperty('--paid',value);
+    }
+    const goal=TRAILS.find((_,i)=>!canWear(t,i));
+    const row=this.elTabContent.querySelector<HTMLElement>('[data-trail-goal]');
+    if(row){
+      const text=goal?goal.name+' · '+goal.goal+' '+t[goal.key]+'/'+goal.need:'全部集齐 · 最高连击 '+formatNumber(t.comboRecord);
+      if(row.textContent!==text)row.textContent=text;
+    }
+    this.elTabContent.querySelectorAll<HTMLButtonElement>('[data-action="trail"]').forEach((b,i)=>{
+      const item=TRAILS[i],open=canWear(t,i);
+      const title=item.name+' · '+(open?(i===t.trail?'已装备':'换上尾迹'):item.goal+' '+t[item.key]+'/'+item.need);
+      if(b.title!==title){b.title=title;b.setAttribute('aria-label',title)}
+      if(b.getAttribute('aria-disabled')!==String(!open))b.setAttribute('aria-disabled',String(!open));
+      if(b.getAttribute('aria-pressed')!==String(i===t.trail))b.setAttribute('aria-pressed',String(i===t.trail));
+    });
+  }
+
   private renderActiveTab(engine: GameEngine, selectedFloor: number): void {
     let html = '';
     if (this.activeTab === 'army') {
@@ -226,6 +253,7 @@ export class SidebarUI {
       const key=[run.magazine.join(','),run.unlockedMarbles.join(','),Object.values(run.upgrades).join('/'),
         run.maxUnlockedFloor,engine.meta.neuralNodes.join(','),engine.meta.overclockCount,run.activeDirective].join('|');
       if (this.lastTabHtml && this.armyKey===key) {
+        this.refreshGoals(engine);
         this.elTabContent.querySelectorAll<HTMLButtonElement>('.mag-slot').forEach((slot,i)=>{
           slot.classList.toggle('current',i===run.magazineCursor);
         });
@@ -252,6 +280,7 @@ export class SidebarUI {
       if (focusIndex>=0) this.elTabContent.querySelectorAll('button')[focusIndex]?.focus({preventScroll:true});
       if(this.activeTab==='archive') (document.getElementById('save-json-io') as HTMLTextAreaElement).value=this.saveDraft;
     }
+    if(this.activeTab==='army')this.refreshGoals(engine);
   }
 
   private buildArmyTab(engine: GameEngine): string {
@@ -282,6 +311,12 @@ export class SidebarUI {
           </button>
         </div>`;
     }).join('');
+
+    this.nextUpgrade=UPGRADE_META
+      .filter(u=>engine.run.upgrades[u.id]<getUpgradeMaxLevel(u.id)&&!((u.id==='exitFission'||u.id==='bumperSplit')&&engine.run.maxUnlockedFloor<2))
+      .map(u=>({name:u.name,cost:getUpgradeCost(u.id,engine.run.upgrades[u.id])}))
+      .sort((a,b)=>a.cost-b.cost)[0];
+    const trails=TRAILS.map((t,i)=>`<button data-action="trail" data-id="${i}" style="--trail:linear-gradient(110deg,${t.colors.join(',')})"><i></i>${t.name}</button>`).join('');
 
     const marbleCards = (Object.keys(MARBLE_SPECS) as MarbleType[])
       .filter((t) => t !== 'standard')
@@ -326,10 +361,12 @@ export class SidebarUI {
       <div class="panel-card">
         <div class="card-title"><span>循环弹夹</span><span>${engine.run.unlockedMarbles.length===1?'亮框为下一发':'点击槽位切换球种'}</span></div>
         <div class="mag-grid">${magSlotsHtml}</div>
+        <div class="trail-caption"><b>尾迹</b><span data-trail-goal></span></div>
+        <div class="trail-shelf">${trails}</div>
       </div>
       ${skillSwitchHtml}
       <div class="panel-card upgrades">
-        <div class="card-title"><span>全局升级</span><span>当前 → 下一级</span></div>
+        <div class="card-title"><span>全局升级</span><span data-upgrade-hint></span></div>
         ${upgHtml}
       </div>
       <div class="panel-card">
@@ -601,7 +638,7 @@ export class SidebarUI {
       <div class="panel-card">
         <div class="card-title">深井记录</div>
         <div class="stats-card">
-          ${['本轮深度','最深纪录','累计投珠','本局连击','擦边','内鬼','假洞','风 / 闸'].map(label=>`<span>${label}<b data-stat>0</b></span>`).join('')}
+          ${['本轮深度','最深纪录','累计投珠','最高连击','累计穿洞','拍台穿洞','擦边','内鬼','假洞','风 / 闸'].map(label=>`<span>${label}<b data-stat>0</b></span>`).join('')}
         </div>
         <div class="card-title"><span class="gold">天选之球</span></div>
         ${hof}
@@ -618,6 +655,16 @@ export class SidebarUI {
     if (!btn) return;
     const action = btn.dataset.action;
 
+    if(action==='trail'){
+      const i=Number(btn.dataset.id),t=TRAILS[i];
+      if(!t)return;
+      if(!canWear(engine.telemetry,i)){
+        this.showToast(t.name+' · 待解锁',t.goal+' '+engine.telemetry[t.key]+'/'+t.need+(t.key==='nudgeShots'?'，每次拍台最多计一次':''));
+      }else if(engine.chooseTrail(i)){
+        this.callbacks.onPurchase();this.refreshGoals(engine);this.pushTicker('已换上「'+t.name+'」尾迹');
+      }
+      return;
+    }
     if (action === 'cycle-mag') {
       const slot = Number(btn.dataset.slot);
       const cur = engine.run.magazine[slot];

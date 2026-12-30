@@ -1,6 +1,6 @@
 'use strict';
 
-// Golden tabby with folded ears. Markings live in skull coordinates so the
+// Round-headed tabby with an uninterrupted crown. Markings live in skull coordinates so the
 // far eye, cheeks and whiskers turn out of view instead of sliding over fur.
 (() => {
   const tau = Math.PI * 2;
@@ -35,7 +35,7 @@
     return result;
   }
 
-  window.maodiePose = (pose, elapsed, attention, released = -Infinity, startYaw = pose.root.yaw) => {
+  window.maodiePose = (pose, elapsed, attention, released = -Infinity, startYaw = pose.root.yaw, clock=0, state='idle') => {
     const easeOut = 1 - smooth(released / 125);
     const pulse = (start, rise, hold, fall) =>
       smooth((elapsed - start) / rise) * (1 - smooth((elapsed - hold) / fall)) * easeOut;
@@ -54,8 +54,27 @@
     const head = { ...pose.head };
     head.yaw -= attention * Math.max(-1.12, Math.min(1.12, wrap(head.yaw + root.yaw)));
     head.pitch = mix(head.pitch, -.32, attention);
-    head.roll = mix(head.roll, -.125, attention);
-    // Forepaws stay grounded. The chest braces first, jaw and ears trail
+    const rest=attention*(1-plant);
+    const sideLook=Math.sin(clock*1.42+.34)*Math.sin(clock*.66);
+    const blink=Math.pow(Math.max(0,Math.cos(clock*1.31-1.68)),110);
+    head.roll = mix(head.roll, -.065+.073*sideLook, attention);
+    head.yaw+=.17*sideLook*rest;
+    head.y+=.62*Math.sin(2.75*clock)*rest;
+    head.pitch+=.047*Math.sin(clock*2.22)*rest;
+    chest.y+=.48*Math.sin(clock*2.75+.35)*rest;
+    const tail={...pose.tail};
+    tail.curlSide+=rest*(.21*Math.sin(clock*2.12)+.08*Math.sin(clock*3.37));
+    tail.lift+=hiss*.11;
+    tail.wave+=hiss*.22*Math.sin(clock*16);
+    const eyes={...pose.eyes};
+    eyes.lookX+=rest*1.36*Math.sin(clock*1.42+.64)*Math.sin(clock*.66);
+    eyes.open*=1-rest*(.14+.85*blink);
+    if(state==='knead'){
+      // Settle into closed crescents, then peek up between kneading cycles.
+      const up=smooth((Math.cos(clock*1.6)-.46)/.49);
+      eyes.happy=1-up;eyes.open=.87;
+    }
+    // Forepaws stay grounded. The chest braces first, jaw and whiskers trail
     // the head, then the throat relaxes before the shoulders settle.
     if (plant) {
       const from = elapsed < 196 ? startYaw : root.yaw;
@@ -76,21 +95,15 @@
     head.z = mix(head.z, 14, plant) - 1.75*lift + 2*hiss;
     const seated = smooth((chest.y - pose.pelvis.y - 7) / 11) * smooth((head.y - 40) / 17);
     return {
-      ...pose, root, chest, head, hiss, active, glare, lift, breath, seated,
+      ...pose, root, chest, head, tail, eyes, hiss, active, glare, lift, breath, seated,
       fx: { ...pose.fx, zzz: pose.fx.zzz * (1 - smooth(active / .38)) },
-      earL: { ...pose.earL, flat: active },
-      earR: { ...pose.earR, flat: active * .9 },
     };
   };
 
-  function ears(sign, ear) {
-    // Pin the tips back against the crown, keeping only a small folded ridge.
-    const lift = 1.25 * Math.sin(ear.splay) - ear.flat * 2;
-    return [0,.4,.75,1].map(v => ({
-      x: sign * (18 + 4.2*v), y: 16.5 - 10*v + lift,
-      z: -8 - ear.pitch * 4, a: -.38, b: sign * .32,
-      hw: 2 + v * 4.5, hh: 2.3, th: 2 + v * 2.6,
-    }));
+  // CatRig requests a pair of attachment guides for every coat. Keep these
+  // strictly inside the skull so the silhouette is round from every angle.
+  function ears(sign) {
+    return [0,.5,1].map(v=>({x:sign*6,y:8-v*2,z:0,a:0,b:0,hw:1,hh:1,th:1}));
   }
 
   // The base silhouette joins all four paws in a sit. Re-establish the
@@ -181,10 +194,10 @@
       const top = project(tools.hp(rig,0,24,0));
       const chin = project(tools.hp(rig,0,-24,0));
       const fur = ctx.createLinearGradient(top.x,top.y,chin.x,chin.y);
-      fur.addColorStop(0, '#ae773d');
-      fur.addColorStop(.29, '#dfb177');
-      fur.addColorStop(.6, '#edc992');
-      fur.addColorStop(.82, '#fae9cb');
+      fur.addColorStop(0, '#b66d30');
+      fur.addColorStop(.29, '#eaa75e');
+      fur.addColorStop(.6, '#f5c783');
+      fur.addColorStop(.82, '#fff0cd');
       fur.addColorStop(1, '#d6b68e');
       ctx.fillStyle = fur;
       ctx.fill();
@@ -289,16 +302,17 @@
         ctx.save();
         ctx.globalAlpha *= 1 - glare;
         fill(ctx,'#ffe4b5',contour(8.2,6.77));
-        fill(ctx,'#896538',contour(6.9,5.35));
-        fill(ctx,'#daca91',contour(6.2,5.02));
+        fill(ctx,'#674027',contour(7.14,5.84));
+        fill(ctx,'#8d974f',contour(6.51,5.21));
+        fill(ctx,'#f0d781',contour(6.21,4.65));
         ctx.restore();
       }
       const x = ((eyes.lookX || 0)*1.1 - side*.58) * (1-glare);
-      fill(ctx,'#1d1914',contour(mix(5.04,6.73,glare), mix(5.23,6,glare), x));
+      fill(ctx,'#1d1914',contour(mix(4.27,6.46,glare), mix(4.85,5.62,glare), x));
       if (aperture > .51) {
         ctx.save();
         ctx.globalAlpha *= 1 - .89*glare;
-        fill(ctx, '#fff', oval(eye, x-1.64, 2-1.9*glare, 1.06,1.04));
+        fill(ctx, '#fff', oval(eye, x-1.64, 2-1.9*glare, 1.35,1.34));
         ctx.globalAlpha *= 1 - glare;
         fill(ctx, '#fff6da', oval(eye, x+1.75,1.55,.54,.5));
         ctx.restore();
@@ -308,9 +322,9 @@
       const u = i/7 - 1;
       const v = Math.sqrt(1-u*u);
       return eye(side*u*6.56*(1-.15*glare), u*6.56*mix(.035,.42+side*.045,glare)
-        + v*mix(5.85*blink-.65,5.4*(.54+u*.17),glare)-.35*glare);
+        + v*mix(5.85*blink-.65+2.25*eyes.happy,5.4*(.54+u*.17),glare)-.35*glare);
     });
-    stroke(ink,lid,1.14+.45*glare);
+    stroke(ink,lid,1.14+.45*glare+.38*eyes.happy);
     const brow = decal(rig,side*.69,.742-.22*lift);
     ctx.save();
     ctx.globalAlpha *= 1-glare;
@@ -330,9 +344,9 @@
     fill(ctx, '#faeacb9e', oval(decal(rig, 0, -.72), 0, -3, 30, 17));
     const bridge = decal(rig, 0, .125 + .06*lift);
     fill(ctx, '#ffe8c14d', [bridge(-5,-3),bridge(-3,2.1),bridge(0,7.5),bridge(3,2.1),bridge(5,-3)]);
-    if (lift) {
+    {
       ctx.save();
-      ctx.globalAlpha *= lift;
+      ctx.globalAlpha *= .48+.52*lift;
       for (const side of [-1,0,1]) {
         const mark = decal(rig, side*.36, .612);
         fill(ctx, '#97613099', [mark(-1.6,5),mark(-1.1,-.4),mark(-side*.9,-4.2),
@@ -347,6 +361,7 @@
       fill(ctx, '#b6844b80', [blaze(-side*3,-4),blaze(side*12,-1),blaze(side*7,-3.7)]);
       fill(ctx, '#ffebcdb3', oval(cheek, 0, -1.1, 15.5, 8.3));
       fill(ctx, cream, oval(cheek, 0, 0, 12.2, 7.2));
+      for(const [x,y] of [[3.6,1.6],[6.1,.05],[3.42,-1.05]])fill(ctx,'#b47750ba',oval(cheek,side*x,y,.55,.5));
       drawEye(ctx, rig, pose, decal, stroke, side);
       // Whiskers fan out from the near cheek. Fade with head depth.
       const start = cheek(3*side, 0);
@@ -383,8 +398,8 @@
   }
 
   CatRig.addAnimal('maodie', {
-    coats: { maodie: { ...CatRig.COATS.orange, label: '耄耋', fur: '#e6b574', rim: '#ad733e', stripe: '#c08c52' } },
-    dim: { skull: [31, 24.4, 24], tailR0: 5.3, tailR1: 2.6, outline: 2.35 },
+    coats: { maodie: { ...CatRig.COATS.orange, label: '耄耋', fur: '#efb46d', rim: '#aa5e36', stripe: '#b8773a' } },
+    dim: { skull: [31.4, 25.6, 24], tailR0: 5.6, tailR1: 3.55, outline: 2.15 },
     body: { pelvis: [17.8,21], mid: [17.5,21], chest: [17.4,19.6], neck: [14,15.8] },
     head: .96, headPull: .85, earMelt: 3.1,
     eyes: false, mouth: false, ears, paint, face,

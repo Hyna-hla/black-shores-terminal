@@ -6,16 +6,22 @@
 const BOOLEAN_SETTINGS = [
   'followCursor',
   'cursorCat',
+  'typingShow',
   'lucilleLoop',
   'lucilleNap',
   'yayaLoop',
   'yayaFish',
+  'phoebeSit',
+  'phoebeQuiet',
   'inputCounter',
   'ambientIdle',
   'edgeSnap',
   'showHudPill',
   'sfxMute',
   'autoGhostInGame',
+  'pauseFullscreen',
+  'trackAppUsage',
+  'autoUpdate',
   'bridgeEnabled',
   'perchOnActiveWindow',
   'buddyEnabled',
@@ -51,8 +57,20 @@ function sanitizeSettingsPatch(patch, characters, currentLlmConfig) {
         if (typeof value !== 'number' || !Number.isFinite(value)) return { ok: false, error: '尺寸必须是数字' };
         clean.size = Math.max(130, Math.min(420, Math.round(value)));
         break;
+      case 'typingStyle':
+      case 'typingRate':
+      case 'typingPlace':
+        if(!require('./cursor-cat/modes.cjs').theatreOptions[key].includes(value))
+          return {ok:false,error:'请选择有效的打字演出选项'};
+        clean[key]=value;break;
+      case 'catPins':
+        if (!require('./cursor-cat/modes.cjs').validPins(value)) return {ok:false,error:'伙伴不支持这项固定动作'};
+        clean.catPins={...value};break;
+      case 'catCorner':
+        if (!['left','right'].includes(value)) return {ok:false,error:'请选择左右角落'};
+        clean.catCorner=value;break;
       case 'catCoat':
-        if (!['black', 'orange', 'maodie', 'yaya', 'lucille'].includes(value)) return { ok: false, error: '不支持的指针伙伴' };
+        if (!['black', 'orange', 'maodie', 'yaya', 'lucille', 'phoebe'].includes(value)) return { ok: false, error: '不支持的指针伙伴' };
         clean.catCoat = value;
         break;
       case 'catSize':

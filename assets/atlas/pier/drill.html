@@ -42,6 +42,7 @@
     <div id="flight-hud-tr">
       <div id="flight-planet-title" class="px-shadow">母星 (Home)</div>
       <div id="flight-loot-list"></div>
+      <div id="strata-status" aria-live="polite">矿层 1/5　表层岩石　$1/块</div>
     </div>
   </div>
 
@@ -131,6 +132,14 @@
           </div>
         </div>
 
+        <section id="flight-record" aria-label="勘探记录">
+          <div><strong id="trip-title">勘探记录</strong><b id="trip-best"></b></div>
+          <div id="depth-track"><i></i><em></em><em></em><em></em><em></em></div>
+          <p id="trip-target"></p><p id="trip-detail"></p>
+          <p id="strata-summary"></p>
+          <button id="mineral-advisor" type="button">矿物升级重点　点击查看</button>
+          <button id="trip-resources" type="button">查看资源仓 ›</button>
+        </section>
         <div id="insp-btn-row">
           <button id="btn-buy-skill">购买 (BUY)</button>
           <button id="btn-buymax-skill">升满 (MAX)</button>

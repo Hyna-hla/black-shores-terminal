@@ -205,7 +205,7 @@
           checkinCount: Math.max(Number(state.checkinCount || 0), Number(clean.checkinCount || 0)),
           arcadeClears: Math.max(Number(state.arcadeClears || 0), Number(clean.arcadeClears || 0)),
           rhythmMaxCombo: Math.max(Number(state.rhythmMaxCombo || 0), Number(clean.rhythmMaxCombo || 0)),
-          activeDates: [...new Set([...(state.activeDates || []), ...(clean.activeDates || [])])].slice(-14),
+          activeDates: [...new Set([...(state.activeDates || []), ...(clean.activeDates || [])])].sort().slice(-400),
           unlockedHalos: [...new Set(['origin', ...state.unlockedHalos, ...clean.unlockedHalos])],
           unlockedBlessings: [...new Set([...state.unlockedBlessings, ...clean.unlockedBlessings])],
           unlockedMedals: [...new Set(['m_first', ...state.unlockedMedals, ...clean.unlockedMedals])],
@@ -255,7 +255,7 @@
         state.lastActiveDate = today;
         const dates = Array.isArray(state.activeDates) ? state.activeDates : [];
         if (!dates.includes(today)) dates.push(today);
-        state.activeDates = dates.slice(-14);
+        state.activeDates = dates.slice(-400);
         dirty = true;
       }
       if (state.contracts?.date !== today) {
@@ -380,17 +380,22 @@
     } = {}) {
       ensureToday();
       const cleanScore = Math.max(0, Math.round(Number(score) || 0));
-      const earnedCrystals = Math.max(22, Math.min(180, Math.round(cleanScore / 30) || 24));
+      const cabinet=typeof mode==='string'&&mode.startsWith('pier:');
+      if (!cabinet && !['survivor','rhythm','spire','tactics','brawl','harbor','patrol'].includes(mode)) return {ok:false};
+      const goal=['pier:tavern','pier:overdrive','pier:pachinko','pier:blackice','pier:drill','pier:mint'].includes(mode);
+      const earnedCrystals = goal?18:Math.max(22, Math.min(180, Math.round(cleanScore / 30) || 24));
       state.crystals += earnedCrystals;
       state.arcadeClears = Math.max(0, Number(state.arcadeClears || 0)) + 1;
-      state.rhythmMaxCombo = Math.max(Number(state.rhythmMaxCombo || 0), Number(maxCombo) || 0);
+      if(mode==='rhythm')state.rhythmMaxCombo = Math.max(Number(state.rhythmMaxCombo || 0), Number(maxCombo) || 0);
       unlockMedal('m_arcade1');
 
       let crownedNew = false;
-      if (characterId && cleanScore >= 800) {
+      let crownImproved=false;
+      if (!cabinet && characterId && cleanScore >= 800) {
         const prev = state.crowns[characterId];
         crownedNew = !prev;
-        state.crowns[characterId] = {
+        crownImproved=!!prev&&cleanScore>Number(prev.bestScore||0);
+        if(crownedNew||crownImproved)state.crowns[characterId] = {
           crownedAt: nowFn(),
           bestScore: Math.max(cleanScore, Number(prev?.bestScore || 0)),
           mode,
@@ -410,7 +415,7 @@
       saveState();
 
       emit('reward', {
-        title: crownedNew ? '★ 夺得角色满星演武王冠！' : '星海游乐场演武结算',
+        title: goal?'游乐场目标达成':crownedNew ? '★ 夺得角色满星演武王冠！' : '星海游乐场演武结算',
         desc: `获得 +${earnedCrystals + contractBonus + fullClearBonus} 星海辉晶`,
         crystals: earnedCrystals + contractBonus + fullClearBonus,
         characterId,
@@ -423,6 +428,7 @@
         fullClearBonus,
         crowned: Boolean(characterId && state.crowns[characterId]),
         crownedNew,
+        crownImproved,
       };
     }
 
@@ -1238,9 +1244,15 @@
       if (arc) {
         const circum = 936;
         const prog = (pomoRunning||pomoPaused)
-          ? Math.max(0.02, 1 - pomoRemainSec / Math.max(1, pomoTotalSec))
+          ? Math.max(0, 1 - pomoRemainSec / Math.max(1, pomoTotalSec))
           : 0;
         arc.style.strokeDashoffset = String((circum * (1 - prog)).toFixed(1));
+        const dial=document.getElementById('astroSvg');
+        const state=pomoPaused?'paused':pomoRunning?'active':'idle';
+        if(dial.dataset.clock!==state)dial.dataset.clock=state;
+        document.getElementById('focusHead').setAttribute('transform','rotate('+(prog*360-90)+')');
+        arc.style.stroke = pomoPaused ? '#ffcf7e' : '#45f5e1';
+        window.ShorePlanet?.setFocus?.(pomoRunning||pomoPaused ? prog : -1, pomoPaused);
       }
 
       // Sync Home #focusPet button & Minimalist Immersive Focus readout (M5: real remaining time + exit)
@@ -1259,7 +1271,7 @@
         homeFocusBtn.setAttribute('aria-expanded', String(activeDrawer === 'focus'));
       }
       if (homeFocusProg) {
-        const pRatio = (pomoRunning||pomoPaused) ? Math.max(0.02, 1 - pomoRemainSec / Math.max(1, pomoTotalSec)) : 0;
+        const pRatio = (pomoRunning||pomoPaused) ? Math.max(0, 1 - pomoRemainSec / Math.max(1, pomoTotalSec)) : 0;
         homeFocusProg.style.transform = `scaleX(${pRatio.toFixed(4)})`;
         const progress = document.getElementById('sessionProgress');
         if (progress) progress.style.transform = `scaleX(${pRatio.toFixed(4)})`;
@@ -1486,8 +1498,8 @@
         window.__BS_CONTROL__?.openPage?.('community');
       } else if (target === 'arcade') {
         closeDrawer();
-        if (window.ShoreArcadeV38?.openOverlay) {
-          window.ShoreArcadeV38.openOverlay('survivor');
+        if (window.GameLibrary) {
+          window.GameLibrary.open();
         } else {
           window.__BS_CONTROL__?.openPage?.('map');
         }

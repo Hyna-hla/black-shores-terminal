@@ -1,4 +1,5 @@
 import { storage } from '../../../pier';
+import { canWear, TRAILS } from './trails';
 import { generateFloorDef } from './floorGen';
 import { CHIP_DEFS, DIRECTIVE_DEFS, MARBLE_SPECS, NEURAL_NODES } from './constants';
 import {
@@ -48,6 +49,7 @@ function clampInt(v: unknown, min: number, max: number, fallback: number): numbe
 
 export function createDefaultTelemetry(): TelemetryState {
   return {
+    comboRecord:0,breaches:0,casts:0,nudgeShots:0,trail:0,
     nearMisses: 0,
     friendlyFires: 0,
     decoySwallows: 0,
@@ -254,6 +256,11 @@ export function deserializeSave(raw: string): SaveData {
     : [];
 
   const telemetry: TelemetryState = {
+    comboRecord:clampInt(rawTel.comboRecord,0,1e12,0),
+    breaches:clampInt(rawTel.breaches,0,1e12,0),
+    casts:clampInt(rawTel.casts,0,1e12,0),
+    nudgeShots:clampInt(rawTel.nudgeShots,0,1e12,0),
+    trail:clampInt(rawTel.trail,0,TRAILS.length-1,0),
     nearMisses: clampInt(rawTel.nearMisses, 0, 1e12, 0),
     friendlyFires: clampInt(rawTel.friendlyFires, 0, 1e12, 0),
     decoySwallows: clampInt(rawTel.decoySwallows, 0, 1e12, 0),
@@ -262,6 +269,7 @@ export function deserializeSave(raw: string): SaveData {
     totalMarblesDropped: clampInt(rawTel.totalMarblesDropped, 0, 1e12, 0),
     hallOfFame,
   };
+  if(!canWear(telemetry,telemetry.trail))telemetry.trail=0;
 
   const rawSet = (parsed.settings && typeof parsed.settings === 'object' ? parsed.settings : {}) as Record<string, unknown>;
   const settings: SettingsState = {

@@ -57,6 +57,11 @@ test('desktop stage-assets stages all 43 unified packs, roster.json, community-c
   assert.ok(fs.existsSync(path.join(vendorDir, 'tray-icon.png')), 'missing vendor/tray-icon.png');
   assert.ok(fs.existsSync(path.join(vendorDir, 'app-icon.png')), 'missing vendor/app-icon.png');
   assert.ok(fs.existsSync(path.join(vendorDir, 'app-icon.ico')), 'missing vendor/app-icon.ico');
+  const overdriveDir = path.join(vendorDir, 'pier');
+  assert.deepEqual(fs.readFileSync(path.join(overdriveDir,'overdrive.html')),
+    fs.readFileSync(path.join(REPO_ROOT,'assets/atlas/pier/overdrive.html')));
+  assert.deepEqual(fs.readFileSync(path.join(overdriveDir,'overdrive-cover.png')),
+    fs.readFileSync(path.join(REPO_ROOT,'games/overdrive/assets/key-art.png')));
 
   const brandDir = path.join(REPO_ROOT, 'assets', 'brand');
   for (const iconName of ['app-icon.png', 'tray-icon.png', 'app-icon.ico']) {

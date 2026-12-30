@@ -1,9 +1,26 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import {createHash} from 'node:crypto';
 import {fresh,actInRun,rivals} from '../assets/atlas/brawl.js';
 import * as play from '../assets/atlas/challenge.js';
 import gear from '../assets/atlas/tidepack.cjs';
 import {engine} from '../assets/atlas/voyage.cjs';
+
+test('Overdrive Arena is registered as an offline workshop cabinet', () => {
+ const arcade=fs.readFileSync(path.join('apps','desktop','src','arcade-v38.js'),'utf8');
+ const gallery=fs.readFileSync(path.join('apps','desktop','src','arcade-gallery.js'),'utf8');
+ const game=fs.readFileSync(path.join('assets','atlas','pier','overdrive.html'),'utf8');
+ assert.match(arcade, /\['overdrive','超频战场'/);
+ assert.match(arcade, /sandbox="allow-scripts allow-pointer-lock"/);
+ assert.match(gallery, /overdrive:\['第一人称射击'/);
+ assert.match(game,/startPier\("overdrive"/);
+ assert.doesNotMatch(game,/<script\b[^>]*src=|<link\b[^>]*stylesheet|url\(['"]?\.\//i);
+ const script=game.match(/<script>([\s\S]*?)<\/script>/)[1];
+ assert.ok(game.includes("script-src 'sha256-"+createHash('sha256').update(script).digest('base64')+"'"));
+ assert.match(game,/font-src data:/);
+});
 
 test('A brawl draft never enters an expedition and a restart discards the draft',()=>{
  let r=fresh(),first=structuredClone(r);

@@ -1,10 +1,12 @@
 import {islands, seq, clamp} from './islands.js';
 
-import { plotAction, bedsPerIsland } from './farm.cjs';
+import { plotAction, bedsPerIsland, rowMix } from './farm.cjs';
+import { nextGardenSite, gardenChanged } from './garden-watch.js';
 import { plantArt } from './produce.js';
+import { kitchen } from './supper.js';
 import { playEffect } from './foley.js';
 
-export function installGarden({root, desktop, settingsAPI, instruments}) {
+export function installGarden({root, desktop, settingsAPI, instruments, effectPlayer=playEffect}) {
   const $=id=>root.getElementById(id);
   const beds=$('beds'), seeds=$('seeds'), sites=$('gardenSites');
   let site=0,chosen=0,garden,timer,pending=false;
@@ -52,6 +54,82 @@ export function installGarden({root, desktop, settingsAPI, instruments}) {
   const batch=[...$('gardenBatch').children];
   const reduced=matchMedia('(prefers-reduced-motion:reduce)');
   const growth=new WeakMap();
+  const mix=document.createElement('button');
+  mix.type='button';mix.id='mixRow';
+  mix.innerHTML='<i aria-hidden="true"><i></i><i></i><i></i></i><span></span><b>浇水得 1 滴晨露</b>';
+  mix.onclick=()=>{ if(!mix.hidden&&!pending)act('plantMix',Number(mix.dataset.first)); };
+  function syncMix() {
+    const tools=$('dewBar') || $('gardenStatus').parentElement;
+    if (mix.parentElement!==tools) tools.insertBefore(mix,$('fieldNotice')||$('gardenStatus'));
+    const start=site*bedsPerIsland;
+    const picks=[start,start+3].map(first=>({first,plan:rowMix(garden.plots,first)}))
+      .filter(row=>row.plan).map(row=>({...row,count:row.plan.filter(c=>c!=null).length}))
+      .sort((a,b)=>a.count-b.count);
+    const row=picks[0];
+    mix.hidden=!row;
+    if(!row)return;
+    const empty=row.count===3;
+    mix.dataset.first=String(row.first);
+    const label=empty?'三色播种':'补齐三色';
+    setText(mix.querySelector('span'),label+' · '+(row.first===start?'01–03':'04–06'));
+    const tip=row.plan.flatMap((c,i)=>c==null?[]:[seq(row.first-start+i)+' 号地种'+garden.crops[c].name]).join('，');
+    mix.title=tip+'。同一排浇齐水可得 1 滴晨露';
+    mix.setAttribute('aria-label',label+'，'+mix.title);
+  }
+  const flights=new Set();
+  function clearFlights(){
+    for(const icon of flights){icon.getAnimations().forEach(a=>a.cancel());icon.remove()}
+    flights.clear();
+  }
+  // Use the previous bed contents and the committed stock deltas. The selected
+  // seed only affects planting and feeding. It is not the crop being harvested.
+  function collect(before,after,slot,all){
+    if(!before || !after || desktop.page!=='garden'||document.hidden || $('supper')?.open)return;
+    const base=site*bedsPerIsland;
+    const last=all?base+bedsPerIsland:slot+1;
+    const flight=[], totals=new Map();
+    for(let i=all?base:slot;i<last;i++){
+      const p=before.plots[i];
+      if(!p||after.plots[i]||i<base||i>=base+bedsPerIsland)continue;
+      const gain=after.stock[p.crop]-before.stock[p.crop];
+      if(gain<=0)continue;
+      const target=seeds.children[p.crop]?.querySelector('b');
+      const from=beds.children[i-base]?.getBoundingClientRect(),to=target?.getBoundingClientRect();
+      if(!from?.width||!to?.width)continue;
+      totals.set(p.crop,target);
+      flight.push({from,to,crop:p.crop});
+    }
+    if(!flight.length||reduced.matches||window.ShoreKinetics?.isReduced?.()||
+       ['off','reduced'].includes(document.documentElement.dataset.motion))return;
+    const host=document.body, delays=new Map();
+    for(const [i,{from,to,crop}] of flight.entries()){
+      const icon=document.createElement('span'),delay=i*36;
+      icon.dataset.harvest=String(crop);icon.setAttribute('aria-hidden','true');
+      const size=Math.min(56,Math.max(29,from.width*.31));
+      const x=from.left+(from.width-size)*.5,y=from.top+from.height*.38-size*.5;
+      const dx=to.left+(to.width-size)*.5-x,dy=to.top+(to.height-size)*.5-y;
+      const lift=Math.min(94,Math.max(0,Math.min(y,to.top)-9),Math.hypot(dx,dy)*.24);
+      icon.style.cssText='position:fixed;pointer-events:none;z-index:2147483100;display:block;filter:drop-shadow(0 3px 3px #2b1c174f);width:'+size+'px;height:'+size+'px;left:'+x+'px;top:'+y+'px;';
+      if(window.settingsAPI)icon.style.background='url("./landscapes/'+['radish','wheat','pumpkin'][crop]+'.png") center/contain no-repeat';
+      else icon.innerHTML='<svg viewBox="-44 -46 88 85" width="100%" height="100%">'+plantArt[crop]+'</svg>';
+      host.append(icon);flights.add(icon);
+      const frames=Array.from({length:19},(_,i)=>{
+        const t=i/18,hop=4*t*(1-t);
+        return {offset:t,opacity:Math.min(1,8*(1-t)),transform:'translate3d('+dx*t+'px,'+(dy*t-lift*hop)+'px,0) rotate('+((crop===1?-17:13)*hop)+'deg) scale('+(1+.17*hop-.6*t*t)+')'};
+      });
+      const effect=icon.animate(frames,{duration:444,delay,easing:'cubic-bezier(.25,.52,.54,1)',fill:'both'});
+      const done=()=>{flights.delete(icon);icon.remove()};
+      effect.finished.then(done,done);
+      delays.set(crop,delay);
+    }
+    for(const [i,el] of totals){
+      el.animate([{transform:'scale(1)'},{transform:'scale(1.24)',offset:.32},{transform:'scale(1)'}],
+        {duration:226,delay:delays.get(i)+312,easing:'cubic-bezier(.23,1,.32,1)'});
+    }
+  }
+  window.addEventListener('resize',clearFlights);
+  window.addEventListener('pet-page',clearFlights);
+  document.addEventListener('visibilitychange',clearFlights);
   function grow(btn,plot,cfg,progress,left){
     const fill=btn.querySelector('.growth');
     if(!fill)return;
@@ -70,6 +148,12 @@ export function installGarden({root, desktop, settingsAPI, instruments}) {
   const setText=(el,text)=>{ if(el.textContent!==String(text)) el.textContent=text; };
   let portraitKey,replyTimer,noticeTimer,notice='',queuedRead=false;
 
+  const supper=kitchen({root,act,selectBed(slot,crop){
+    chosen=crop;
+    visit(Math.floor(slot/bedsPerIsland));
+    window.dispatchEvent(new CustomEvent('garden-site',{detail:site}));
+  }});
+  const roleNow=()=>desktop.snapshot?.characters.find(c=>c.id===desktop.snapshot.current.character);
   function updatePet(){
     const snapshot=desktop.snapshot;
     const role=snapshot?.characters.find(c=>c.id===snapshot.current.character);
@@ -88,6 +172,7 @@ export function installGarden({root, desktop, settingsAPI, instruments}) {
         face.hidden=false;
       });
     }
+    supper(garden,role,site);
     const counts=garden.tastings?.[role.id];
     const tasted=Array.isArray(counts)?counts:[0,0,0];
     const types=tasted.filter(Boolean).length,total=tasted.reduce((sum,n)=>sum+n,0);
@@ -99,10 +184,10 @@ export function installGarden({root, desktop, settingsAPI, instruments}) {
       btn.setAttribute('aria-label',btn.title+' · '+time(cfg.ms)+' 后收成 '+cfg.yield+' 份');
     }
   }
-  function reply(crop){
+  function reply(crop,note){
     clearTimeout(replyTimer);
     $('tasteMark').hidden=false;
-    $('tasteReply').textContent=['好脆！还带一点甜。','麦香暖烘烘的。','甜得像一勺蜂蜜！'][crop];
+    $('tasteReply').textContent=note||['好脆！还带一点甜。','麦香暖烘烘的。','甜得像一勺蜂蜜！'][crop];
     replyTimer=setTimeout(()=>{
       $('tasteReply').textContent='';
       $('tasteMark').hidden=true;
@@ -111,6 +196,8 @@ export function installGarden({root, desktop, settingsAPI, instruments}) {
   function refresh(){
     clearTimeout(timer);
     if(!garden||desktop.page!=='garden'||document.hidden)return;
+    syncMix();
+    const perk=garden.kitchen?.[desktop.snapshot?.current.character]?.wear;
     const now=Date.now(),counts={plant:0,water:0,harvest:0,grow:0};
     let next=Infinity;
     for(const [i,btn] of [...beds.children].entries()){
@@ -142,7 +229,10 @@ export function installGarden({root, desktop, settingsAPI, instruments}) {
     }
     for(const [i,btn] of [...seeds.children].entries()){
       btn.setAttribute('aria-pressed',String(chosen===i));
+      const cfg=garden.crops[i];
       setText(btn.querySelector('b'),'×'+garden.stock[i]);
+      setText(btn.querySelector('small'),time(cfg.ms*(perk===2 ? .7 : 1))+' · 收成 '+(cfg.yield+Number(perk===1))+' 份');
+      btn.setAttribute('aria-label',cfg.name+'，库存 '+garden.stock[i]+' 份，'+btn.querySelector('small').textContent);
     }
     let wake=Infinity;
     for(const [i,btn] of [...sites.children].entries()){
@@ -180,7 +270,9 @@ export function installGarden({root, desktop, settingsAPI, instruments}) {
     if(message)noticeTimer=setTimeout(()=>{announce('');refresh();},2300);
   }
   function visit(i){
+    if(site!==i)clearFlights();
     site=i;
+    if(garden)supper(garden,roleNow(),site);
     announce('');
     $('terrace').style.setProperty('--view','url("'+desktop.scenes+islands[i].scene+'")');
     refresh();
@@ -210,49 +302,27 @@ export function installGarden({root, desktop, settingsAPI, instruments}) {
       beds.append(btn);
     }
     for(const button of batch)button.onclick=()=>act(button.dataset.batch+'All',site);
-    $('feedCrop').onclick=()=>act('feed');
+    $('feedCrop').onclick=()=>act('feed',roleNow()?.id);
   }
-  async function act(op,slot){
+  async function act(op,slot,item=chosen){
     if(pending){if(op==='read')queuedRead=true;return;}
     pending=true;
-    const crop=chosen,location=site;
+    const crop=item,location=site,who=roleNow()?.id;
     try{
       const result=await settingsAPI.garden(op,slot,crop);
-      if(result?.error){desktop.showToast(result.error,true);return;}
+      if(result?.error){desktop.showToast(result.error,true);return result;}
       if(!result)throw Error();
-      const init=!garden;
+      const init=!garden, previous=garden;
       garden=result;
+      gardenChanged(garden);
       if(init)setup();
       updatePet();
-      if(result.fed)reply(crop);
-      if(result.effect&&desktop.page==='garden')playEffect(result.effect);
-      if((op==='harvest'||op==='harvestAll')&&window.settingsAPI&&window.ShoreKinetics&&!window.ShoreKinetics.isReduced()){
-        const sourceBtn=op==='harvest'&&slot!=null?beds.children[slot%bedsPerIsland]:beds;
-        const targetEl=seeds.children[crop]?.querySelector('b');
-        if(sourceBtn&&targetEl){
-          const fr=sourceBtn.getBoundingClientRect(),tr=targetEl.getBoundingClientRect();
-          const fx=document.getElementById('v37-fx');
-          if(fx&&fr.width&&tr.width){
-            for(let k=0;k<8;k++){
-              const p=document.createElement('i');
-              p.style.cssText=`position:fixed;left:${fr.left+fr.width/2}px;top:${fr.top+fr.height/2}px;width:6px;height:6px;background:var(--acc);pointer-events:none;`;
-              fx.append(p);
-              const ang=k/8*Math.PI*2,rad=28+Math.random()*36;
-              const dx=tr.left-fr.left-fr.width/2,dy=tr.top-fr.top-fr.height/2;
-              const a=window.ShoreKinetics.A(p,[
-                {transform:'translate(0,0) scale(1)',opacity:1},
-                {transform:`translate(${(Math.cos(ang)*rad).toFixed(1)}px,${(Math.sin(ang)*rad).toFixed(1)}px) scale(1.3)`,opacity:1,offset:.35},
-                {transform:`translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px) scale(.4)`,opacity:0}
-              ],{duration:640+k*28,easing:window.ShoreKinetics.E.swift,fill:'forwards'});
-              const rm=()=>p.remove();
-              if(a)a.finished.then(rm,rm);else rm();
-            }
-            window.ShoreKinetics.A(targetEl,[{transform:'scale(1.4)',color:'var(--accT)'},{transform:'none'}],{duration:440,delay:480,easing:window.ShoreKinetics.E.bounce});
-          }
-        }
-      }
-      if(result.message&&location===site)announce(result.message);
+      if(result.fed&&roleNow()?.id===who)reply(crop,result.note);
+      if(result.effect&&desktop.page==='garden')effectPlayer(result.effect);
+      if(result.effect==='harvest'&&location===site)collect(previous,result,slot,op==='harvestAll');
+      if(result.message&&location===site&&who===roleNow()?.id)announce(result.message);
       refresh();
+      return result;
     }catch{desktop.showToast('无法读写菜圃存档，请检查数据目录',true);}
     finally{
       pending=false;
@@ -265,11 +335,13 @@ export function installGarden({root, desktop, settingsAPI, instruments}) {
   function sync(){
     clearTimeout(timer);
     if(desktop.page!=='garden'||document.hidden||!desktop.snapshot)return;
-    visit(Number($('tab-map').dataset.island||0));
+    const current=Number($('tab-map').dataset.island||0);
+    visit(nextGardenSite(current));
+    if(current!==site)window.dispatchEvent(new CustomEvent('garden-site',{detail:site}));
     syncInventory();
   }
   settingsAPI.onGardenChange?.(syncInventory);
-  window.addEventListener('pet-snapshot',()=>{if(garden&&desktop.page==='garden')updatePet();});
+  window.addEventListener('pet-snapshot',()=>{if(garden&&desktop.page==='garden'){updatePet();refresh()}});
   window.addEventListener('pet-page',sync);
   document.addEventListener('visibilitychange',sync);
   reduced.addEventListener('change',refresh);

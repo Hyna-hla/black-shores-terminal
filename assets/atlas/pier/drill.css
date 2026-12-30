@@ -169,6 +169,8 @@ html, body {
   gap: 3px;
   font-size: 11.5px;
 }
+#strata-status{margin-top:7px;padding-top:6px;border-top:1px solid rgba(126,184,228,.26);font-size:10.5px;line-height:1.35;color:#b9d8ee;white-space:normal}
+#strata-status b{color:#7ef4e2}
 .loot-row {
   display: flex;
   align-items: center;
@@ -574,6 +576,7 @@ html, body {
 
 /* Right / Bottom Skill Inspector */
 #skill-inspector {
+  overflow-y:auto;
   width: 304px;
   flex-shrink: 0;
   background: #101728;
@@ -997,6 +1000,28 @@ html, body {
 @media(max-height:455px){#vein-status{top:auto;bottom:97px;font-size:11px;padding:3px 6px}#flight-hud-bl{gap:5px;bottom:5px}.dpad-btn{height:34px}#controls-hint-txt{display:none}}
 
 #last-trip{position:absolute;z-index:4;left:12px;top:12px;background:#102341ed;color:#b5f3ff;border:1px solid #426185;padding:8px;font:bold 13px/1.4 sans-serif;cursor:pointer}
+.sk-node{padding:0;color:#e3eefe}
+.sk-node.preview{border-style:dashed;opacity:.63;filter:saturate(.68)}
+.sk-node.preview:hover,.sk-node.preview:focus-visible{opacity:1}
+#flight-record{padding:13px;border:1px solid #354d6d;border-radius:9px;background:linear-gradient(135deg,#162946,#101b30);color:#c8d8ef;font:13px/1.55 "Microsoft YaHei UI",sans-serif}
+#flight-record>div:first-child{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;color:#edf5ff}
+#trip-best{color:#85f5da}
+#flight-record p{margin:6px 0}
+#trip-detail{font-size:12px;color:#aac0dd}
+#strata-summary{font-size:10.5px;line-height:1.45;color:#9bc8df;max-height:47px;overflow:hidden}
+#mineral-advisor{display:block;width:100%;padding:7px 5px;border:1px solid #7e6a38;border-radius:6px;background:#3b3020;color:#ffe49a;font:12px/1.35 "Microsoft YaHei UI",sans-serif;cursor:pointer;text-align:left}
+#mineral-advisor:hover{border-color:#ffd76a;background:#4b3a21}
+.mineral-guide{grid-column:1/-1;display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-color:#7f6835;background:linear-gradient(135deg,#2e281d,#18233a)}
+.mineral-guide b{color:#ffd76a}
+.mineral-guide span{color:#bdd2e7;font-size:12px}
+.mineral-guide button{margin-left:auto}
+#depth-track{height:6px;position:relative;margin:12px 0 10px;background:#2b4261;border-radius:5px}
+#depth-track i{display:block;height:100%;background:linear-gradient(90deg,#459ee6,#7ef4e2);border-radius:inherit}
+#depth-track em{position:absolute;width:2px;height:10px;top:-2px;background:#acc3d6}
+#depth-track em:nth-child(2){left:10%}#depth-track em:nth-child(3){left:25%}#depth-track em:nth-child(4){left:50%}#depth-track em:nth-child(5){left:75%}
+#trip-resources{display:block;margin-top:10px;background:#203b5b;color:#bdeeff;border:1px solid #42698b;padding:7px 4px;width:100%;cursor:pointer;font:inherit;border-radius:6px}
+#trip-resources:hover{border-color:#99e6ff}
+@media(max-width:760px),(max-height:520px){#flight-record{display:none}}
 @media(max-width:650px){#last-trip{left:4px;top:4px;font-size:11px;padding:5px}}
 @media(min-width:961px) and (max-width:1160px){#vein-status{top:112px}}
 @media(max-height:455px) and (min-width:580px){

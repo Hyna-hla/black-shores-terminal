@@ -55,7 +55,7 @@ function embedWindowsIcon(exePath, icoPath) {
 function assemble() {
   fs.cpSync(electronDistDir, outDir, { recursive: true });
   // Keep Electron's own LICENSE intact.
-  for (const [file, name] of [['LICENSE', 'LICENSE-project.txt'], ['NOTICE.md', 'NOTICE.md'], ['V3.9.8.md', '使用与验证.md'], ['docs/home.md','暖木家园.md']]) {
+  for (const [file, name] of [['LICENSE', 'LICENSE-project.txt'], ['NOTICE.md', 'NOTICE.md'], ['V3.18.0.md', '使用与验证.md'], ['V3.17.0.md', '效率工具说明.md'], ['V3.16.0.md', '游戏库与桌宠便签.md'], ['V3.16.0-tavern.md', '夜潮酒馆更新说明.md'], ['V3.15.2.md', '菲比指针伙伴说明.md'], ['V3.15.0.md', '基础功能与3.15说明.md'], ['V3.12.0.md', '开场与旧版功能.md'], ['docs/home.md','暖木家园.md']]) {
     fs.copyFileSync(path.resolve(appRoot, '../..', file), path.join(outDir, name));
   }
 
@@ -79,7 +79,7 @@ function assemble() {
   fs.cpSync(path.join(appRoot, 'src'), path.join(resAppDir, 'src'), { recursive: true });
   fs.cpSync(path.join(appRoot, 'vendor'), path.join(resAppDir, 'vendor'), { recursive: true });
 
-  // Copy optional koffi win32_x64 native binary only (~400KB) for zero-flash DWM calls.
+  // Only the x64 native binding is needed for foreground monitoring and DWM.
   try {
     const koffiPkgPath = require.resolve('koffi/package.json');
     const koffiSrcDir = path.dirname(koffiPkgPath);
@@ -93,7 +93,7 @@ function assemble() {
       fs.copyFileSync(path.join(koffiSrcDir, binRel), path.join(koffiDestDir, binRel));
     }
   } catch {
-    // Optional dependency missing: runtime safely falls back to PowerShell DWM helper.
+    console.warn('[desktop] Missing koffi, foreground features unavailable. NSIS requires this binding.');
   }
 
   const srcExe = path.join(outDir, 'electron.exe');

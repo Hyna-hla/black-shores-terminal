@@ -98,9 +98,11 @@ export function createInitialRunState(
   };
 }
 
+export const openingWeight=(floor:number)=>Math.max(0,Math.min(1,(6-floor)/5));
 export function getFloorBaseReward(floorIndex: number): number {
   const k = Math.max(1, Math.min(600, Math.floor(floorIndex)));
-  const val = ECONOMY.floorBase * Math.pow(ECONOMY.floorRatio, k - 1);
+  const base=ECONOMY.floorBase+(ECONOMY.starterBase-ECONOMY.floorBase)*openingWeight(k);
+  const val = base * Math.pow(ECONOMY.floorRatio, k - 1);
   return Number.isFinite(val) ? val : 1e300;
 }
 
@@ -155,11 +157,12 @@ export function getUpgradeMaxLevel(id: RunUpgradeId): number {
 export function getUpgradeCost(id: RunUpgradeId, level: number): number {
   const lv = Math.max(0, level);
   switch (id) {
-    case 'dropRate': return Math.round(22 * Math.pow(1.75, lv));
-    case 'multiDrop': return Math.round(320 * Math.pow(7.5, lv));
-    case 'creditMult': return Math.round(45 * Math.pow(2.25, lv));
-    case 'exitFission': return Math.round(180 * Math.pow(3.1, lv));
-    case 'bumperSplit': return Math.round(210 * Math.pow(2.85, lv));
+    // Delay compounding upgrades, then rejoin the existing late-game curve.
+    case 'dropRate': return [20,56,98,166,258,392][lv] ?? Math.round(22 * Math.pow(1.75, lv));
+    case 'multiDrop': return [460,2900][lv] ?? Math.round(320 * Math.pow(7.5, lv));
+    case 'creditMult': return [60,135,290,620,1280][lv] ?? Math.round(45 * Math.pow(2.25, lv));
+    case 'exitFission': return [240,690][lv] ?? Math.round(180 * Math.pow(3.1, lv));
+    case 'bumperSplit': return [280,740][lv] ?? Math.round(210 * Math.pow(2.85, lv));
     case 'magSlots': return Math.round(650 * Math.pow(7.0, lv));
   }
 }
@@ -224,8 +227,8 @@ export function getFloorHackCost(floorIndex: number, currentLevel: number, meta?
     if (hasNode(meta, 'hack_discount_1')) discount *= 0.8;
     if (hasNode(meta, 'hack_discount_2')) discount *= 0.75;
   }
-  // Keep the first local hack at 24 credits, then track the new floor curve.
-  const val = getFloorBaseReward(floorIndex) * (24 / ECONOMY.floorBase) * Math.pow(2.55, currentLevel) * discount;
+  const k=Math.max(1,Math.min(600,Math.floor(floorIndex)));
+  const val = (24+6*openingWeight(k))*Math.pow(ECONOMY.floorRatio,k-1)*Math.pow(2.55,currentLevel)*discount;
   return Number.isFinite(val) ? Math.round(val) : 1e300;
 }
 

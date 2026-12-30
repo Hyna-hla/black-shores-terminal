@@ -224,10 +224,12 @@
   // uses the hand locator; the bobber is released only on the forward stroke.
   function fishingPose(trip,now) {
     const {dir,arrival}=trip;
-    const t=(now-arrival)*.001, sinceEnd=(now-trip.home)*.001;
+    const age=(now-arrival)*.001, sinceEnd=(now-trip.home)*.001;
+    // Leave her seated between catches. Wrap only when the rod is down.
+    const t=trip.repeat && age>=8.22 ? .24+(age-8.22)%7.98 : age;
     const show=1-smooth(sinceEnd/.16);
     const take=(a,b)=>smooth((t-a)/(b-a));
-    const sit=take(0,.48)*(1-take(8.02,8.64))*show;
+    const sit=(trip.repeat?smooth(age/.48):take(0,.48)*(1-take(8.02,8.64)))*show;
     const rig=dir>0?'_left':'';
     const cast=YayaAngling['fish_cast'+rig],wait=YayaAngling['fish_wait'+rig],reel=YayaAngling['fish_reel'+rig];
     const start=.8, strike=start+cast.duration+wait.duration;
@@ -252,7 +254,7 @@
     const draw=-jerk*(tug?.23:.69)+reelUp*.59+.16*recoil;
     const focus=take(2.13,3.36)*(1-take(4.04,4.82));
     return {dir,t,show,sit,draw,nibble,reelUp,focus,glance,recoil,
-      rock:take(-.2,.24)*(1-take(8.33,8.7))*show,
+      rock:trip.repeat?smooth((age+.2)/.44)*show:take(-.2,.24)*(1-take(8.33,8.7))*show,
       rod:take(.575,.795)*(1-take(7.72,8.0))*(1-smooth(sinceEnd/.09)),
       swing:(val('upper')-wait.upper[0][1])*.62,
       brace:(val('brace')-wait.brace[0][1])*.15,
@@ -581,7 +583,7 @@
       if (this.carry || (this.trip && this.trip.home>now)) return;
       const w=this.width,h=this.height,s=this.scale;
       const a=area||{x:0,y:0,width:w,height:h};
-      const dir=this.x<=a.x+a.width*.5?1:-1;
+      const dir=this.pinDir || (this.x<=a.x+a.width*.5?1:-1);
       const pad=this.preview?Math.max(61*s,(w-94*s)/2):68*s+12;
       const x=dir>0?a.x+pad:a.x+a.width-pad;
       const y=Math.min(h-74*s,a.y+a.height-76*s-(this.preview?0:9));
@@ -596,7 +598,7 @@
     comeBack(now) {
       const q=this.trip;
       if(!q || q.home<=now) return;
-      q.home=now;
+      q.home=now;q.repeat=false;
       q.x=this.x;q.y=this.y;
       q.duration=clamp(235+Math.hypot(this.x-this.tx,this.y-this.ty)*.56,280,1080);
       this.nextFish=now+22000;
@@ -695,7 +697,7 @@
       const weight = calm ? .22 : 1;
       const hit = this.motion.update(this,dt,now,!drink&&!hop&&!(fish?.sit>.01),calm);
       const strike=hit.amount, leadSide=hit.side*(1-hit.pair);
-      const steps = this.steps.pose(this.gait*(1-strike*.85)*(1-this.rest)*(1-cup*.8)*(1-jump)*(1-(fish?.sit||0))*weight);
+      const steps = this.steps.pose(this.gait*(1-strike*(hit.paper?.16:.85))*(1-this.rest)*(1-cup*.8)*(1-jump)*(1-(fish?.sit||0))*weight);
       const lean=Math.tanh(vx/300)-.32*this.steps.braking*steps.side;
       this.lean = follow(this.lean,lean*weight,.075);
       this.look = follow(this.look,mix(this.preview ? 0 : -.16*this.side,steps.side*(.9+.38*steps.run),this.gait),.058);

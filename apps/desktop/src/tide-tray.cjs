@@ -2,9 +2,10 @@
 const { BrowserWindow, screen, ipcMain, Menu }=require('electron');
 const path=require('node:path');
 
+const panelSize={width:374,height:558};
 // The native menu stays available for the original advanced actions and for recovery.
 function boundsNear(point,area){
-  const w=Math.min(374,area.width), h=Math.min(487,area.height);
+  const w=Math.min(panelSize.width,area.width), h=Math.min(panelSize.height,area.height);
   const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
   const x=clamp(Math.round(point.x-w/2),area.x,area.x+area.width-w);
   const y=clamp(Math.round(point.y>area.y+area.height/2?point.y-h-2:point.y+2),area.y,area.y+area.height-h);
@@ -26,7 +27,7 @@ function createPanel({tray,read,perform,portrait,nativeItems}){
     if(pending)return pending;
     if(panel&&!panel.isDestroyed())return Promise.resolve(panel);
     const target=panel=new BrowserWindow({
-      width:374,height:487,show:false,frame:false,transparent:true,backgroundColor:'#00000000',
+      ...panelSize,show:false,frame:false,transparent:true,backgroundColor:'#00000000',
       hasShadow:false,skipTaskbar:true,resizable:false,movable:false,maximizable:false,minimizable:false,
       fullscreenable:false,alwaysOnTop:true,autoHideMenuBar:true,title:'黑海岸 · 快捷面板',
       webPreferences:{contextIsolation:true,nodeIntegration:false,sandbox:true,preload:path.join(__dirname,'tide-tray-preload.cjs')}
@@ -69,7 +70,7 @@ function createPanel({tray,read,perform,portrait,nativeItems}){
     if(!panel||e.sender!==panel.webContents||!desired||typeof action!=='string')return;
     if(action==='dismiss'){hide();return}
     if(action==='advanced'){classic();return}
-    if(['home','map','community','appearance','garden','accounts','videos','roster','journal','journal-focus','chat','quit'].includes(action))hide();
+    if(['home','games','notes','map','community','appearance','garden','accounts','videos','roster','journal','journal-focus','haven','github','chat','quit'].includes(action))hide();
     try{
       const error=await perform(action);
       if(desired)refresh();

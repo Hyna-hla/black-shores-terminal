@@ -33,7 +33,7 @@ window.HallArt=(()=>{
   async function poster(item,back){
     const c=paper(388,416),p=c.getContext('2d',{alpha:false}),n=item.index,role=item.kind==='role';
     const [a,b,d]=palettes[(n*7+Math.floor(n/12)*3)%palettes.length];
-    const src=role?await TideViews.portrait(item.entry).catch(()=>''):'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(item.art.replace(/^<svg\b[^>]*>/i, tag => tag.replace(/\s+(?:xmlns|width|height)="[^"]*"/gi, '')).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="720" height="450" '));
+    const src=role?await TideViews.portrait(item.entry).catch(()=>''):item.poster||'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(item.art.replace(/^<svg\b[^>]*>/i, tag => tag.replace(/\s+(?:xmlns|width|height)="[^"]*"/gi, '')).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="720" height="450" '));
     const im=await load(src);
     fill(p,linear(p,0,0,220,395,a,b,d),0,0,388,416);
     p.globalAlpha=.55;cover(p,back[n%4],0,0,388,416,(n%5)*.25);p.globalAlpha=1;
@@ -50,7 +50,7 @@ window.HallArt=(()=>{
       if(im)p.drawImage(im,9,11,370,370);
       p.shadowBlur=0;p.shadowOffsetY=0;
     }else{
-      p.save();p.globalAlpha=.97;cover(p,im,0,-7,388,392,.49);p.restore();
+      p.save();p.globalAlpha=.97;cover(p,im,0,-7,388,392,item.poster?.85:.49);p.restore();
       p.save();p.globalCompositeOperation='overlay';fill(p,linear(p,0,0,300,200,b+'bc',a+'bd'),0,0,388,416);p.restore();
     }
     fill(p,linear(p,0,219,0,416,'#01040900',d+'64',d),0,220,388,196);

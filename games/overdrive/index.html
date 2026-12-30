@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>超频战场 // OVERDRIVE ARENA</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <canvas id="game" tabindex="-1" aria-label="第一人称战场"></canvas>
+  <main id="lobby">
+    <div class="hero">
+      <div class="hero-art"></div>
+      <div class="hero-copy">
+        <p class="kicker">OVERDRIVE　/　ARENA</p>
+        <h1>超频战场</h1>
+        <div class="brief-mode"><b id="mode-title"></b><span id="mode-rule"></span></div>
+        <div class="hero-actions">
+          <button id="start" class="primary"><b id="start-label">出击</b><span aria-hidden="true">↗</span></button>
+          <button id="open-armory" class="secondary">强化中心</button>
+          <button id="open-cases" class="secondary">涂装箱 <b id="case-count">0</b></button>
+          <button id="open-field" class="secondary">战术委托 <b id="task-count"></b></button>
+        </div>
+        <div class="hero-readout">
+          <div><span>当前战区</span><b id="current-map"></b><em id="current-map-meta"></em></div>
+          <div><span>作战装备</span><b id="current-gun"></b><em id="current-gun-meta"></em></div>
+          <div><span id="goal-title">下一强化</span><b id="next-upgrade"></b><em id="next-upgrade-cost"></em></div>
+        </div>
+        <p id="menu-stats" class="stats"></p>
+        <button id="finish-track" type="button" aria-label="在强化中心查看武器涂装"></button>
+      </div>
+      <div class="actions">
+        <div class="moneyline">赏金 <b id="balance">$0</b></div>
+        <button id="open-options" title="准星、鼠标与战斗反馈">作战设置</button>
+        <button id="open-profile">档案</button>
+      </div>
+    </div>
+    <section class="menu-panel">
+      <div id="mode-list" class="mode-list" role="group" aria-label="作战模式"></div>
+      <div id="map-head" class="section-heading">
+        <h2>选择战区 <span id="map-count"></span></h2>
+        <p class="muted" id="map-tip"></p>
+      </div>
+      <div id="map-list" class="map-list"></div>
+      <div id="range-brief" hidden></div>
+    </section>
+  </main>
+  <section id="hud" class="hidden">
+    <div class="hud-top"><div class="field-location"><b id="sector-name"></b><span id="mode-tag"></span></div><span id="run-kills"></span><span id="reward">$0</span><span id="status"></span></div>
+    <div id="match-clock"><b id="timer"></b><span id="match-state"></span></div>
+    <div id="defend-meter" hidden><span id="defend-label"></span><i id="defend-fill"></i></div>
+    <div id="boss-banner" hidden><div><b>破潮者</b><span></span></div><i></i></div>
+    <div id="boss-evade" hidden></div>
+    <div id="gadget-readout" hidden></div>
+    <div id="throw-guide" hidden></div>
+    <div id="draft" hidden></div>
+    <div id="chain-readout"></div><div id="feed"></div><div id="kill-rewards"></div>
+    <div id="site-pin" hidden></div><div id="breach-pin" hidden>写入中 ▼</div>
+    <div id="route-hint" hidden></div><div id="radio-line" hidden></div><div id="fps" hidden></div><div id="field-boost" hidden></div>
+    <div id="brief-message" hidden></div><div id="lives" hidden></div><div id="range-strip" hidden></div>
+    <div id="scan-layer"></div><canvas id="radar" width="152" height="152" hidden></canvas><div id="damage-arcs" aria-hidden="true"></div>
+    <div id="cross" class="cross"><i></i><i></i><i></i><i></i><i class="mark"></i></div>
+    <div id="overclock-vignette" aria-hidden="true"></div>
+    <div id="tactical" class="tactical" hidden>
+      <div id="dash-capsule" class="tactical-capsule"><b>SHIFT 推进</b><span id="dash-state">就绪</span><i id="dash-fill"></i></div>
+      <div id="clock-capsule" class="tactical-capsule"><b>E 超频</b><span id="clock-state">就绪</span><i id="clock-fill"></i></div>
+    </div>
+    <div id="impact" hidden></div>
+    <div id="finish-earned" role="status"></div>
+    <div class="hud-bottom"><div class="health"><span id="hp"></span><i id="hp-fill"></i></div><span id="hint"></span><div class="magazine"><span id="weapon-title"></span><span id="ammo">READY</span></div></div>
+    <div id="match-alert" hidden><b id="alert-title"></b><span id="alert-timer"></span></div>
+    <div id="field-ranking" hidden></div>
+  </section>
+  <section id="report" hidden aria-label="本局战报">
+    <article><div id="report-content"></div>
+      <div class="report-buttons"><button id="report-back" class="secondary">返回大厅　Esc</button><button id="report-shop" class="secondary">强化中心　B</button><button id="retry" class="primary">再来一局　空格 ↗</button></div>
+    </article>
+  </section>
+  <dialog id="settings" class="panel-dialog" aria-label="作战设置"></dialog>
+  <dialog id="commissions" class="panel-dialog" aria-label="战术委托"></dialog>
+  <dialog id="profile-panel" class="panel-dialog" aria-label="个人档案">
+    <div class="panel-head"><h2>作战档案</h2><button data-dismiss>关闭　×</button></div>
+    <div id="career-stats"></div>
+    <div class="profile-buttons"><button id="export" class="secondary">导出存档</button><button id="load-save" class="secondary">导入存档</button>
+        <input id="import" type="file" accept=".json,application/json" hidden></div>
+  </dialog>
+  <dialog id="cases" class="panel-dialog" aria-label="涂装补给"></dialog>
+  <section id="shop" class="hidden" aria-label="强化中心"></section>
+  <section id="capture" hidden><div><h2>战斗已暂停</h2><p>点击继续后，鼠标将控制视角。按 Esc 可返回整备大厅。</p><button id="recapture" class="primary">继续瞄准</button><button class="secondary" id="to-menu">返回整备大厅</button></div></section>
+  <div id="toast" role="status"></div>
+  <dialog id="shore-hold" aria-label="暂停"><h2>已暂停</h2><p>进度自动保存。可以继续游戏，或返回游乐场。</p>
+    <div><button class="primary">继续游戏</button><button class="secondary" data-return>保存并返回</button></div>
+  </dialog>
+  <dialog id="confirm" aria-labelledby="confirm-title">
+    <h2 id="confirm-title"></h2><p id="confirm-text"></p>
+    <div><button id="confirm-cancel" class="secondary">取消</button><button id="confirm-ok" class="primary">确认</button></div>
+  </dialog>
+  <script type="module" src="./bundle.js"></script>
+</body>
+</html>

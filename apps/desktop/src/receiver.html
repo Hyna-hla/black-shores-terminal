@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:,"><title>黑海岸终端 · 接力屏</title>
+<style>
+*{box-sizing:border-box}body{margin:0;display:grid;place-items:center;min-height:100vh;min-height:100dvh;background:radial-gradient(ellipse at 50% 36%,#27536d,#142d47 55%,#09162b);color:#effbff;font:16px "Microsoft Yahei",sans-serif;text-align:center}
+main{width:min(92vw,620px);padding:32px 0}small{letter-spacing:.25em;color:#97d6db}
+h1{font-size:clamp(24px,6vw,36px)}p{color:#bee3e8;line-height:1.8}input,button{border:1px solid #bbebee59;background:#19334b;color:white;border-radius:16px;padding:14px 22px;font:inherit}
+input{font-size:26px;letter-spacing:.36em;text-align:center;width:240px;margin-bottom:16px}
+button{cursor:pointer;background:#a0e6db;color:#153a49;font-weight:600}bot-avatar{display:block;margin:auto;width:min(77vw,51vh);height:min(77vw,51vh);cursor:pointer;touch-action:none}
+section button+button{margin-left:10px;background:transparent;color:#def6ff}section[hidden],form[hidden]{display:none}
+</style>
+<main><small>BLACK SHORES　/　接力屏</small><h1>接伙伴过来</h1>
+<form><input aria-label="配对码" inputmode="numeric" maxlength="6" required pattern="[0-9]{6}" autocomplete="off"><br><button>接力</button></form>
+<section hidden><bot-avatar data-direct-webgl id="actor" blink="auto"></bot-avatar>
+<button id="pet">摸摸头</button><button id="leave">送回电脑</button></section>
+<p>输入电脑「生活联动」里显示的六位配对码</p></main>
+<script src="/avatar.js"></script><script src="/receiver.js"></script></html>

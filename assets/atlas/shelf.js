@@ -30,6 +30,8 @@ export function installShelf({root, desktop, settingsAPI, instruments}) {
   }
   const books=new Map();
   const deck=tapeDeck({root,desktop,row,books,showToast: desktop.showToast});
+  const lib=window.ShoreLibrary;
+  const tools=lib?.mount({root,islands,islandOf,interrupt:()=>{interrupt();deck.stop()},onChange:show});
   function makeBook(c,i){
     const btn=document.createElement('button');
     btn.className='volume';
@@ -58,8 +60,14 @@ export function installShelf({root, desktop, settingsAPI, instruments}) {
       books.clear();track.replaceChildren();
       list.forEach(makeBook);
     }
+    tools?.options(list);
     const query=search.value.trim().toLowerCase();
-    choices=list.filter(c=>(filter.value==='all'||(filter.value==='custom'?!c.builtin:islandOf(c.id)===+filter.value))&&c.name.toLowerCase().includes(query));
+    choices=lib?list.filter(c=>lib.filter(c)&&lib.matches({...c,name:nameOf(c)})):list.filter(c=>(filter.value==='all'||(filter.value==='custom'?!c.builtin:islandOf(c.id)===+filter.value))&&c.name.toLowerCase().includes(query));
+    if(lib?.pending){
+      const id=lib.pending;
+      lib.pending='';
+      if(id!==desktop.selected&&choices.some(c=>c.id===id)){desktop.preview(id);return}
+    }
     index=choices.findIndex(c=>c.id===desktop.selected);
     if(index<0&&choices.length){desktop.preview(choices[0].id);return;}
     const n=choices.length;
@@ -94,6 +102,7 @@ export function installShelf({root, desktop, settingsAPI, instruments}) {
     $('bookBack').disabled=$('bookNext').disabled=n<2;
     $('readVolume').disabled=$('useVolume').disabled=!n;
     $('useVolume').replaceChildren(instruments.icon(isMain?'smile':'swap'),isMain?'打个招呼':'设为主宠');
+    tools?.focus(selected);
     const wrapped=[];
     for(const c of list){
       const book=books.get(c.id);
@@ -137,7 +146,7 @@ export function installShelf({root, desktop, settingsAPI, instruments}) {
   $('useVolume').onclick=()=>{if(choices[index])deck.apply(choices[index]);};
   $('bookBack').onclick=()=>cycle(-1);
   $('bookNext').onclick=()=>cycle(1);
-  $('gridMode').onclick=e=>{
+  if(!lib) $('gridMode').onclick=e=>{
     cancelGesture();
     stopScroll();
     grid=!grid;
@@ -149,7 +158,7 @@ export function installShelf({root, desktop, settingsAPI, instruments}) {
     btn.setAttribute('aria-label',btn.title);
     show();
   };
-  filter.onchange=search.oninput=show;
+  if(!lib)filter.onchange=search.oninput=show;
   // One moving reflection per selected object. No idle animation loop.
   let reflection;
   row.addEventListener('pointermove',e=>{
@@ -239,7 +248,7 @@ export function installShelf({root, desktop, settingsAPI, instruments}) {
   }
   window.addEventListener('blur',interrupt);
   window.addEventListener('keydown',e=>{
-    if(!active()||e.key!=='Escape')return;
+    if(!active()||e.key!=='Escape'||e.isComposing||e.composedPath()[0]===search&&search.value)return;
     if(deck.abort()||swipe){
       interrupt();e.preventDefault();e.stopImmediatePropagation();
     }
@@ -269,7 +278,7 @@ export function installShelf({root, desktop, settingsAPI, instruments}) {
     }
   });
   window.addEventListener('pet-page',()=>{
-    if(!active()){interrupt();deck.stop();stopScroll();search.value='';filter.value='all';}
+    if(!active()){interrupt();deck.stop();stopScroll();if(!lib){search.value='';filter.value='all'}}
     else show();
   });
   for(const name of ['pet-snapshot','pet-preview'])window.addEventListener(name,show);

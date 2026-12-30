@@ -73,3 +73,17 @@
 #tsHall .hdetail button.hgo{color:#362314;background:linear-gradient(116deg,#fff0c9,#e9b878);font-weight:700;border:0;padding:0 22px}
 #tsHall .hdetail button.hgo:hover{filter:brightness(1.1)}
 @media(prefers-reduced-motion:reduce){#tsHall .hall *{transition:none!important}}
+
+#tsHall .hbadge,#tsHall .hprogress{display:inline-block;max-width:100%;color:#a7eee1;font:500 11.5px/1.55 "Microsoft YaHei UI",sans-serif;letter-spacing:.01em;background:linear-gradient(110deg,#123c39f5,#153234ed);border:1px solid #93dfca50;border-radius:8px;padding:3px 8px;text-shadow:none}
+#tsHall .hbadge:before{content:"✦";margin-right:5px;color:#ffdb9e}
+#tsHall .hcard .hbadge{position:absolute;inset:10px auto auto 6px;max-width:calc(100% - 12px);border-radius:6px;white-space:normal;text-align:left;font-size:11px;padding:3px 6px;box-shadow:0 2px 9px #160f105c;overflow-wrap:anywhere}
+#tsHall .hcard:has(svg) .hbadge{top:33px}
+#tsHall .htip{height:auto;min-height:36px;max-width:calc(100% - 18px);flex-wrap:wrap;border-radius:14px;padding:6px 12px}
+#tsHall .hdetail p{margin-bottom:15px}
+#tsHall .hdetail .htrail{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:18px;white-space:normal;overflow-wrap:anywhere}
+#tsHall .htrail .hbadge,#tsHall .hprogress{font-size:12px;padding:5px 9px}
+#tsHall .hprogress{color:#ffdca0;border-color:#ffcd7d55;background:#ffcd7d10}
+#tsHall .hbrowse{display:flex;align-items:center;gap:9px;margin-top:17px;font:12px Consolas,monospace;color:#e9cfaa}
+#tsHall .hbrowse button{width:29px;height:29px;padding:0}
+#tsHall .hbrowse span{min-width:55px;text-align:center}
+#tsHall .hdetail small{display:block;padding-right:35px;letter-spacing:.09em}

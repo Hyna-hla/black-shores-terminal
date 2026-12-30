@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { stageLettering } from './stage-lettering.mjs';
 import { stagePet } from '../../../tools/lib/stage-pet.mjs';
 import { stageStudio } from '../../../tools/lib/stage-studio.mjs';
+import { stageCompanions } from './stage-companions.mjs';
 import { stageAtlas } from '../../../tools/lib/stage-atlas.mjs';
 import { writeCommunityCoreBundle } from '../../../tools/lib/bundle-community-core.mjs';
 
@@ -60,6 +61,11 @@ stageStudio(repoRoot,vendorDir,false);
 const desktopAssets=path.join(repoRoot,'assets/desktop');
 for(const file of fs.readdirSync(desktopAssets)){
   fs.copyFileSync(path.join(desktopAssets,file),path.join(vendorDir,file));
+}
+stageCompanions(repoRoot,vendorDir);
+if(process.platform==='win32'){
+  const {buildGlyph}=await import('./build-glyph.mjs');
+  buildGlyph(vendorDir);
 }
 const music=path.join(repoRoot,'assets/music');
 for(const file of fs.readdirSync(music).filter(n=>n.endsWith('.ogg'))){

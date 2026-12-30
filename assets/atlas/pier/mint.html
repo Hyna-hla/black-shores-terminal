@@ -13,8 +13,9 @@
 <section id="mint-ledger">
   <small>生产记录　/　近 12 秒</small><h2 id="mint-rate"></h2>
   <div id="mint-bars"></div><p id="mint-stock"></p>
+  <div id="mint-order"><span id="mint-next"></span><i><b></b></i></div>
   <button id="open-rush">冲压挑战　▶</button>
-  <p>连击 8 次，解锁鱼缸纪念金章</p>
+  <p id="mint-medal">连击 8 次，解锁鱼缸纪念金章</p>
 </section>
 <section id="rush-room" hidden>
   <div class="press"><canvas id="rush-board" width="390" height="492"></canvas>
@@ -24,6 +25,9 @@
     <div class="rush-heading">冲压挑战 <b id="rush-time">30.0</b></div>
     <div class="rush-score"><span id="rush-score"></span><span id="rush-streak"></span></div>
     <p id="rush-feedback"></p>
+    <div id="rush-meter" aria-hidden="true"><i></i></div>
+    <div id="rush-split"><span>偏早</span><span>精准</span><span>偏晚</span></div>
+    <div id="rush-record"></div>
     <p id="rush-hint"></p>
     <button id="rush-go">开始冲压</button><button id="rush-exit">返回工厂</button>
   </div>

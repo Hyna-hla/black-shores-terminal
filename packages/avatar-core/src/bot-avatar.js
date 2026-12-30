@@ -3237,6 +3237,21 @@
       ];
     }
 
+
+    // Repaint the current pose while its WebGL drawing buffer is valid.
+    // Preserve the old rig's bleed even after the element has a new rig.
+    captureFrame() {
+      const r = currentRenderer(this);
+      if (!r || !this.tex || !this.canvas.isConnected || !this.canvas.width) return null;
+      const sheet = document.createElement('canvas');
+      sheet.width = sheet.height = Math.min(this.canvas.width, 720);
+      const bleed = bleedOf(this.config) * 100;
+      sheet.style.cssText = 'position:absolute;left:-'+bleed+'%;top:-'+bleed+'%;width:'+(100+2*bleed)+'%;height:auto;pointer-events:none';
+      r.draw(this);
+      sheet.getContext('2d').drawImage(this.canvas, 0, 0, sheet.width, sheet.height);
+      return sheet;
+    }
+
     // Snapshot a single, open-eyed frame while the companion is behind its journal.
     // Use the existing device and textures, restoring the live pose before compositing.
     printPortrait() {

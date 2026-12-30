@@ -1,0 +1,253 @@
+/* Tide station. Daylight and dusk are two local panoramas, painted at the
+   same coordinates so the lighthouse beam always starts at the lantern. */
+:root .app aside.rail #mainNav .nav-item[data-has-due] .nav-ico::after {content:"";position:absolute;inset:-2px -2px auto auto;background:#e9814e;border:1px solid #fff;width:7px;height:7px;border-radius:50%}
+:root .app aside.rail #mainNav [data-tab=haven] .nav-ico {position:relative}
+@media(max-height:715px){
+ :root .app aside.rail #mainNav .nav-item {height:clamp(30px,5.23vh,36px)!important;min-height:30px!important}
+ :root .app aside.rail #mainNav .nav-item:is([data-tab=appearance],[data-tab=roster]){margin-top:3px}
+ :root .app aside.rail #findAnything {margin:6px 0 2px}
+}
+@media(max-height:640px){
+ :root .app aside.rail #mainNav {gap:2px!important}
+ :root .app aside.rail #mainNav .nav-item {height:31px!important;min-height:29px!important}
+ :root .app aside.rail #findAnything {margin:4px 0 1px}
+}
+#pages > section#tab-haven.tab:not(#tab-home) {
+ --hv-gap:clamp(12px,1.6vw,22px); --hv-pad:clamp(13px,1.65vw,24px);
+ padding:var(--hv-gap)!important; color:var(--c-ink);isolation:isolate;
+ background:linear-gradient(147deg,var(--c-soft),var(--c-water) 62%,var(--c-soft))!important;
+ backdrop-filter:none!important;scrollbar-gutter:auto;
+}
+#pages > section#tab-haven.tab.active:not(#tab-home){display:block!important}
+#tab-haven .hv-wrap{width:min(1280px,100%);margin-inline:auto;display:flex;flex-direction:column;gap:var(--hv-gap)}
+#tab-haven,#havenDialog {font:normal 14px/1.5 "Microsoft YaHei UI","Microsoft YaHei",sans-serif;letter-spacing:0}
+:is(#tab-haven,#havenDialog) :is(h2,h3,h4,p,span,div,section,article,header,b,button,svg){box-sizing:border-box}
+:is(#tab-haven,#havenDialog) :is(h2,h3,h4,p,button){margin:0;letter-spacing:0;text-transform:none}
+:is(#tab-haven,#havenDialog) button{
+ appearance:none;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;gap:6px;
+ color:inherit;background:none;border:0;box-shadow:none;margin:0;padding:0;line-height:1.4;font-size:13px;
+ border-radius:8px;font-family:inherit;white-space:nowrap;-webkit-app-region:no-drag;
+ transition:transform .15s ease-out,background-color .16s,border-color .16s,opacity .16s;
+}
+:is(#tab-haven,#havenDialog) :is(button,select,input):focus-visible {outline:2px solid #229bd3;outline-offset:3px}
+:is(#tab-haven,#havenDialog) button:active {transform:scale(.975)}
+:is(#tab-haven,#havenDialog) [hidden]{display:none!important}
+:is(#tab-haven,#havenDialog) .hv-ico{width:17px;height:17px;vertical-align:middle;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;fill:none;flex:none}
+#tab-haven .hv-cove{
+ position:relative;overflow:hidden;display:flex;align-items:center;isolation:isolate;border-radius:21px;
+ min-height:clamp(175px,29.7vh,294px);color:white;background:#163d64;
+ box-shadow:0 5px 17px -10px #0e365e78;
+}
+#tab-haven .hv-cove::after{content:"";inset:0;position:absolute;z-index:-1;background:linear-gradient(90deg,#071e40c9,#0d355e75 30%,transparent 59%)}
+#tab-haven .hv-cove.night::after{background:linear-gradient(90deg,#04153196,#0a2d603b 36%,transparent 58%)}
+#tab-haven .hv-art{position:absolute;z-index:-2;left:50%;top:50%;width:100%;aspect-ratio:2020/778;transform:translate(-50%,-42%);background:url(landscapes/haven-day.png) center / 100% 100%}
+#tab-haven .night .hv-art{background-image:url(landscapes/haven-night.png)}
+#tab-haven .night .hv-art i{position:absolute;left:72.45%;top:30.5%;width:10%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#fffbd9eb,#ffbe488a 15%,#ff943432 38%,transparent 65%);transform:translate(-50%,-50%)}
+#tab-haven .night .hv-beam{position:absolute;left:10%;top:21%;height:19%;width:62.5%;clip-path:polygon(100% 48%,100% 52%,0% 100%,0% 0);background:linear-gradient(90deg,transparent,#ffe7a11c 48%,#ffedaf65 92%,#fff8cfb0);transform-origin:100% 50%}
+html[data-motion=full]:not([data-window-hidden]) #tab-haven.active .night .hv-beam{animation:hv-light 11s ease-in-out infinite}
+@keyframes hv-light{0%,100%{transform:rotate(-8deg) scaleX(.7);opacity:.25}42%{transform:rotate(6deg) scaleX(.99);opacity:.96}63%{opacity:.06;transform:rotate(12deg) scaleX(.33)}79%{opacity:0;transform:rotate(-12deg) scaleX(.2)}}
+#tab-haven .hv-welcome{padding:clamp(16px,2.3vh,31px) clamp(21px,3vw,48px);max-width:52%;text-shadow:0 1px 4px #08234242}
+#tab-haven .hv-date{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:500;letter-spacing:1px;color:#eef7ff}
+#tab-haven .hv-date svg{width:16px;height:16px;color:#ffe6a3}
+#tab-haven .hv-welcome h2{font-size:clamp(25px,2.65vw,38px);font-weight:650;line-height:1.35;letter-spacing:.018em;margin:8px 0 4px}
+#tab-haven .hv-welcome p{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#eef8ff}
+#tab-haven .hv-hero-buttons{display:flex;gap:10px;margin-top:clamp(13px,2.4vh,25px)}
+#tab-haven .hv-hero-buttons button{height:34px;border-radius:18px;padding:0 16px;font-weight:600}
+#tab-haven .hv-hero-buttons .hv-break{background:#ffe3a6;color:#342915}
+#tab-haven .hv-hero-buttons .hv-break:hover{background:#fff1c9}
+#tab-haven .hv-hero-buttons .hv-set{color:white;background:#15305288;border:1px solid #ffffff62}
+#tab-haven .hv-hero-buttons .hv-set:hover{background:#204d79}
+#tab-haven .hv-panels{display:grid;gap:var(--hv-gap);grid-template-columns:minmax(0,1.27fr) minmax(0,1fr)}
+#tab-haven .hv-col{display:flex;flex-direction:column;gap:var(--hv-gap);min-width:0}
+#tab-haven .hv-card{
+ padding:var(--hv-pad);min-width:0;position:relative;background:var(--c-paper);
+ border-radius:18px;box-shadow:0 5px 17px -12px #092b5361;
+ border:1px solid color-mix(in srgb,var(--c-line) 62%,transparent);
+}
+#tab-haven .hv-card header,.hv-dialog-head{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:24px;position:relative}
+#tab-haven .hv-card h3{display:flex;align-items:center;gap:7px;font-size:16px;line-height:1.4;font-weight:650;color:inherit}
+:is(#tab-haven,#havenDialog) .hv-link{font-weight:500;color:var(--coast-blue);font-size:12.5px;min-height:24px;gap:4px;padding:2px 3px}
+:is(#tab-haven,#havenDialog) .hv-link .hv-ico{height:15px;width:15px}
+:is(#tab-haven,#havenDialog) .hv-link:hover{background:#389ddd17}
+#tab-haven .hv-habits{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+#tab-haven .hv-ritual{position:relative;justify-content:flex-start;min-width:0;text-align:left;gap:9px;min-height:clamp(62px,9.6vh,85px);background:#e2f1ff;color:#1e5a94;border-radius:13px;padding:9px 12px 9px 10px;border:1px solid #b5d3ee33}
+#tab-haven .hv-ritual[data-kind=stretch]{background:#e0f4ec;color:#146b59}
+#tab-haven .hv-ritual[data-kind=eyes]{background:#f1ecff;color:#60479e}
+#tab-haven .hv-ritual:hover{transform:translateY(-2px);box-shadow:0 4px 12px -9px currentColor;border-color:color-mix(in srgb,currentColor 34%,transparent)}
+#tab-haven .hv-ritual:active{transform:translateY(0) scale(.98)}
+#tab-haven .hv-ritual strong{display:block;font-size:11px;font-weight:500}
+#tab-haven .hv-ritual b{font:600 19px/1.2 "Segoe UI",sans-serif}
+#tab-haven .hv-ritual i{position:absolute;right:10px;top:9px;font:17px/1 "Segoe UI",sans-serif}
+#tab-haven .hv-sign{flex:none;display:grid;place-items:center;width:clamp(30px,3.3vw,44px);aspect-ratio:1;border-radius:50%;background:#ffffffb3}
+#tab-haven .hv-sign svg{width:21px;height:21px;stroke-width:1.65}
+#tab-haven .hv-ritual .hv-plus{position:absolute;right:10px;bottom:5px;font:bold 15px/1 "Segoe UI";pointer-events:none}
+#tab-haven .hv-footnote{margin-top:10px;display:flex;gap:8px;align-items:center;font-size:12px;color:var(--c-note);min-height:20px}
+#tab-haven .hv-footnote button{font-size:12px;color:var(--coast-blue);border-bottom:1px solid var(--c-line);border-radius:0}
+#tab-haven .hv-tasks,#tab-haven .hv-week{flex:1}
+#tab-haven .hv-tabs{display:flex;align-items:center;gap:14px}
+#tab-haven .hv-tabs button{font-size:14px;font-weight:500;color:var(--c-note);gap:5px}
+#tab-haven .hv-tabs button[aria-pressed=true]{font-size:16px;font-weight:650;color:var(--c-ink)}
+#tab-haven .hv-tabs b{font:600 11px/19px "Segoe UI",sans-serif;border-radius:8px;min-width:19px;padding:0 4px;background:var(--c-soft)}
+#hvList{margin-top:11px}
+#tab-haven .hv-empty{display:flex;justify-content:flex-start;gap:9px;width:100%;min-height:50px;padding:12px;color:var(--c-note);border:1px dashed #4776975c;border-radius:11px;font-size:13px}
+#tab-haven .hv-empty:hover{background:var(--c-soft);color:var(--c-ink)}
+#tab-haven .hv-blank{padding:10px 0;font-size:13px;color:var(--c-note)}
+#tab-haven .hv-task{display:flex;align-items:center;gap:11px;min-width:0;padding:10px 0;border-bottom:1px solid var(--c-line)}
+#tab-haven .hv-task:last-child{border-bottom:0;padding-bottom:0}
+#tab-haven .hv-tick{width:20px;height:20px;border:1.5px solid #7c9db8;border-radius:50%;background:none;flex:none}
+#tab-haven .hv-tick svg{opacity:0}
+#tab-haven .hv-tick:hover svg,#tab-haven .done .hv-tick svg{opacity:1}
+#tab-haven .done .hv-tick{color:white;background:#248677;border-color:#248677}
+#tab-haven .hv-task .hv-item{flex:1;gap:0;flex-direction:column;align-items:flex-start;min-width:0;text-align:left;font-size:14px}
+#tab-haven .hv-task .hv-item span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#tab-haven .hv-task small{color:var(--c-note);font-size:11.5px}
+#tab-haven .hv-task.due small{color:#b3572c}
+:is(#tab-haven,#havenDialog) .hv-mini{color:var(--c-note);padding:6px;min-height:29px}
+:is(#tab-haven,#havenDialog) .hv-mini:hover{background:var(--c-soft);color:var(--c-ink)}
+#tab-haven .hv-apps{color:#edf9ff;background:linear-gradient(120deg,#102f50,#1c5573);border-color:#174668}
+#tab-haven .hv-apps .hv-link{color:#cde6fb}
+#tab-haven .hv-apps .hv-link:hover{background:#ffffff1c}
+#tab-haven .hv-apps h3 svg{color:#ffdc8e}
+#hvAppTotal{margin:7px 0 10px;font-size:clamp(19px,2.05vw,27px);color:#ffe5ad;font-weight:600;font-variant-numeric:tabular-nums}
+#hvAppRows{display:grid;gap:6px;font-size:12px;color:#e1f2ff}
+#hvAppRows div{display:grid;grid-template-columns:minmax(0,1.55fr) 1fr 76px;align-items:center;gap:10px}
+#hvAppRows span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hvAppRows strong{font-weight:500;text-align:right;font-variant-numeric:tabular-nums}
+#hvAppRows i{border-radius:8px;height:5px;background:#ffffff21;overflow:hidden}
+#hvAppRows i b{display:block;height:100%;border-radius:8px;background:#94e1d6}
+#hvWeek{display:flex;justify-content:space-between;align-items:flex-end;margin:10px 2px 0}
+#hvWeek span{display:flex;flex-direction:column;align-items:center;gap:5px;flex:1;line-height:1.24;font-size:11px;color:var(--c-note)}
+#hvWeek span b{font:500 12px/1.3 "Segoe UI",sans-serif;color:var(--c-note)}
+#hvWeek span i{display:block;width:57%;max-width:29px;border-radius:4px;background:#84b7d7}
+#hvWeek span.now{color:var(--coast-blue);font-weight:700}
+#hvWeek span.now i{background:var(--coast-blue)}
+#hvWeekText{font-size:12px;color:var(--c-note);margin-top:12px!important;border-top:1px solid var(--c-line);padding-top:9px}
+.hv-alert,.hv-d-error{color:#a54421;font-size:13px}
+.hv-d-error:not(:empty){padding:0 20px 18px}
+#havenDialog{color:var(--c-ink);background:var(--c-paper);width:min(430px,94vw);max-height:90vh;overflow:auto;scrollbar-width:thin;border:1px solid var(--c-line);border-radius:22px;padding:0;margin:auto;box-shadow:0 22px 89px -15px #06192b80;-webkit-app-region:no-drag}
+#havenDialog::backdrop{background:#04193772;backdrop-filter:blur(5px)}
+#havenDialog .hv-dialog-head{padding:18px 20px 12px}
+#havenDialog .hv-dialog-head h2{font-size:18px;color:var(--c-ink);font-weight:650}
+#havenDialog .hv-dialog-body{padding:2px 21px 21px}
+#havenDialog form label{display:grid;gap:6px;color:var(--c-note);margin-bottom:14px;font-size:13px}
+#havenDialog :is(input,select){width:100%;font-family:inherit;font-size:14px;line-height:1.4;letter-spacing:0;border-radius:10px;padding:9px 11px;background:var(--c-soft);border:1px solid var(--c-line);color:var(--c-ink);user-select:text;appearance:auto}
+#havenDialog form .hv-schedule{display:flex;gap:10px;align-items:center;margin-bottom:12px}
+#havenDialog .hv-schedule select{width:165px;margin-left:auto}
+#havenDialog .hv-schedule .hv-ico{color:var(--c-blue);width:21px;height:21px}
+#havenDialog .hv-fine{font-size:12.5px;color:var(--c-note);line-height:1.8;margin:10px 0}
+#havenDialog footer{display:flex;justify-content:space-between;gap:10px;margin:20px 0 0;border:0;padding:0}
+#havenDialog footer button{font-size:14px;font-weight:600;border-radius:11px;min-height:36px;padding:0 16px}
+#havenDialog .hv-primary{background:#19588a;color:white}
+#havenDialog .hv-primary:hover{background:#246ca7}
+#havenDialog .hv-danger{color:#ad4324;background:#ffe7de}
+#havenDialog .hv-muted{background:var(--c-soft)}
+#havenDialog .hv-history>div{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--c-line);padding:9px 0}
+#havenDialog .hv-history span{flex:1;overflow-wrap:anywhere}
+#havenDialog .hv-history time{font:13px Consolas,monospace;color:var(--c-note)}
+#havenDialog[data-view=rest]{width:min(590px,94vw)}
+#havenDialog .hv-rest-art{color:#fff;border-radius:15px;position:relative;background:linear-gradient(90deg,#052044bd 1%,transparent 80%),url(landscapes/haven-night.png) center / cover;min-height:220px;overflow:hidden;padding:55px 22px 27px}
+#hvRemain{display:block;font-size:29px;margin-bottom:8px}
+#havenDialog .hv-rest-art span{position:absolute;left:0;bottom:0;width:100%;height:5px;background:#fff2}
+#hvRestMeter{display:block;background:#ffe6a3;width:100%;height:100%;transform-origin:left}
+@media(max-width:1010px){
+ #tab-haven .hv-panels{grid-template-columns:minmax(0,1.24fr) minmax(0,1fr)}
+ #tab-haven .hv-habits{gap:7px}
+ #tab-haven .hv-ritual{padding:8px 6px;gap:6px}
+ #tab-haven .hv-ritual i{top:8px;right:6px}
+ #tab-haven .hv-welcome{max-width:57%}
+ #tab-haven .hv-welcome h2{font-size:23px}
+}
+@media(max-height:700px){
+ #pages > section#tab-haven.tab:not(#tab-home){--hv-pad:14px;--hv-gap:13px}
+ #tab-haven .hv-cove {min-height:160px}
+ #tab-haven .hv-welcome{padding-block:15px}
+ #tab-haven .hv-welcome h2{margin:6px 0 2px;font-size:24px}
+ #tab-haven .hv-hero-buttons{margin-top:12px}
+ #tab-haven .hv-habits,#hvWeek{margin-top:8px}
+ #tab-haven .hv-ritual{min-height:59px}
+ #hvWeekText{margin-top:7px!important;padding-top:6px}
+}
+@media(prefers-reduced-motion:reduce){#tab-haven .hv-beam{animation:none!important}}
+html:not([data-motion=full]) :is(#tab-haven,#havenDialog) button{transition:none!important}
+
+#tab-haven .hv-quick{display:flex;align-items:center;gap:8px;margin-top:13px;padding:0 11px;border:1px solid var(--c-line);border-radius:11px;background:var(--c-soft);color:var(--c-note)}
+#tab-haven .hv-quick[hidden]{display:none}
+#tab-haven .hv-quick:focus-within{border-color:#52b9be;box-shadow:0 0 0 3px #54beb61a}
+#tab-haven #hvQuick{min-width:0;flex:1;border:0;outline:0;box-shadow:none;background:transparent;color:var(--c-ink);font:inherit;font-size:13px;padding:0;height:38px}
+#tab-haven #hvQuick::placeholder{color:var(--c-note)}
+#tab-haven .hv-quick kbd{font:16px/1 monospace}
+#tab-haven .hv-task .hv-focus{flex:none;gap:5px;font-size:12px;white-space:nowrap;padding:6px 9px;border:1px solid var(--c-line);border-radius:16px;color:var(--c-ink);background:var(--c-soft)}
+#tab-haven .hv-task .hv-focus:hover{border-color:#52b9be;background:#51bdb922}
+#tab-haven .hv-focus .hv-ico{width:15px;height:15px}
+#tab-haven .hv-task.due .hv-focus span{display:none}
+#tab-haven .hv-task.due{gap:5px}
+@media(max-width:980px){#tab-haven .hv-task{gap:6px}#tab-haven .hv-focus span{display:none}#tab-haven .hv-task .hv-focus{padding:7px}}
+
+/* The notebook opens above any route, without taking a permanent sidebar slot. */
+#tab-haven .hv-task-tools{display:flex;align-items:center;gap:9px}
+#tab-haven .hv-task-tools [data-hv=notes]{color:#885629;background:#fff0c9;padding-inline:8px}
+#tab-haven .hv-task-tools [data-hv=notes]:hover{background:#ffe6ab}
+#hvNoteCount:empty{display:none}
+#havenDialog[data-view=notes]{
+  width:min(492px,94vw);max-height:92vh;overscroll-behavior:contain;
+  background:var(--c-paper);border:1px solid var(--c-line);border-radius:20px;
+}
+#havenDialog[data-view=notes] .hv-dialog-head{padding:19px 22px 15px}
+#havenDialog[data-view=notes] .hv-dialog-head h2{display:flex;align-items:center;gap:10px;font-size:19px}
+#havenDialog[data-view=notes] .hv-dialog-body{padding:0 22px 19px}
+#havenDialog .hv-note-emblem{display:grid;place-items:center;width:33px;height:33px;border-radius:10px;background:#ffe3a4;color:#7d521f}
+#havenDialog .hv-note-emblem svg{width:20px;height:20px}
+#havenDialog .hv-note-paper{
+  position:relative;isolation:isolate;overflow:hidden;border-radius:13px;
+  background:linear-gradient(128deg,#fffbec,#fff4d0);border:1px solid #e6d7b1;
+}
+#havenDialog .hv-note-paper:focus-within{border-color:#be8a3b;box-shadow:0 0 0 3px #e9b65024}
+#havenDialog #hvNoteText{
+  box-sizing:border-box;display:block;outline:none;resize:none;width:100%;height:109px;min-height:0;
+  padding:12px 15px 24px;margin:0;border:0;box-shadow:none;background:transparent;color:#4c4028;
+  font:15px/24px "Microsoft YaHei UI","Microsoft YaHei",sans-serif;letter-spacing:0;
+  white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;scrollbar-width:thin;-webkit-app-region:no-drag;
+}
+#hvNoteText::placeholder{color:#8a795e}
+#hvNoteLength{position:absolute;right:12px;bottom:7px;font:12px/1.4 "Segoe UI",sans-serif;color:#796849;pointer-events:none}
+#havenDialog .hv-note-actions{display:flex;align-items:center;gap:12px;margin-top:13px}
+#havenDialog .hv-note-actions label{
+  display:flex;align-items:center;gap:6px;margin:0 auto 0 0;padding:0 10px;
+  border-radius:10px;border:1px solid var(--c-line);background:var(--c-soft);color:var(--c-deep)
+}
+#havenDialog #hvNoteInterval{
+  width:auto;max-width:175px;min-width:0;padding:0 1px;height:35px;cursor:pointer;
+  border:0;box-shadow:none;border-radius:6px;color:inherit;font-size:13px;
+}
+#havenDialog #hvNoteSave{min-width:82px;min-height:37px;border-radius:10px;font-size:14px;font-weight:600;padding:0 16px}
+#havenDialog #hvNoteSave:disabled{background:#dbe7ef;color:#567086;cursor:default}
+#havenDialog #hvNoteForm[aria-busy=true]{pointer-events:none;opacity:.7}
+#havenDialog .hv-note-quiet{display:flex;gap:7px;align-items:center;margin:12px 0 0;font-size:12px;color:var(--c-note)}
+#havenDialog .hv-note-quiet .hv-ico{width:15px;height:15px}
+#hvNoteList{margin:17px -5px 0;padding:0 5px;max-height:min(345px,calc(90vh - 335px));min-height:56px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#havenDialog #hvNoteActive,#hvNoteDone summary{font-weight:600;font-size:13px;letter-spacing:0;color:var(--c-note);margin:0;padding:3px 0 7px}
+#hvNoteActive:has(+ #hvNoteRows:empty){display:none}
+#hvNoteDone summary{cursor:pointer;padding-top:11px}
+#hvNoteDone summary:hover{color:var(--c-ink)}
+#havenDialog .hv-memo{display:flex;align-items:flex-start;gap:12px;padding:12px 2px;border-top:1px solid var(--c-line);min-width:0}
+#havenDialog .hv-memo .hv-memo-check{
+  flex:none;width:19px;height:19px;border:1.5px solid #7899ae;border-radius:50%;margin-top:2px;color:#246e69;
+}
+#havenDialog .hv-memo:not(.finished) .hv-memo-check:not(:hover) svg{opacity:0}
+#havenDialog .hv-memo.finished .hv-memo-check{color:white;background:#27796f;border-color:#27796f}
+#havenDialog .hv-memo .hv-memo-text{
+  flex:1;min-width:0;flex-direction:column;align-items:flex-start;gap:5px;text-align:left;
+  white-space:normal;color:var(--c-ink);font-size:14px;line-height:1.55;
+}
+#havenDialog .hv-memo-text span{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%}
+#havenDialog .hv-memo.finished .hv-memo-text span{text-decoration:line-through;color:var(--c-note)}
+#havenDialog .hv-memo .hv-memo-text small{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--c-note)}
+#havenDialog .hv-memo .hv-memo-text small svg{width:14px;height:14px}
+#havenDialog .hv-memo .hv-memo-text:hover span,#havenDialog .hv-memo.editing .hv-memo-text span{color:#176dad}
+#havenDialog .hv-memo .hv-mini{margin-top:-3px}
+#havenDialog .hv-memo .hv-mini:hover,#havenDialog .hv-memo .hv-mini[data-confirm]{color:#9f4225;background:#ffebdd}
+#havenDialog .hv-memo .hv-mini[data-confirm]{font-size:12px;padding-inline:8px}
+@media(max-width:940px){
+ #tab-haven .hv-task-tools,#tab-haven .hv-tabs{gap:7px}
+ #tab-haven .hv-task-tools [data-hv=notes]{padding-inline:5px}
+}

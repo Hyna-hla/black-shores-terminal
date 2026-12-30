@@ -107,7 +107,6 @@ export function openPier({pane,scenes,index,exit,offline,cartridge}){
       return;
     }
     if(id==='road'&&m.kind==='roadResume'&&paused)toggle(false);
-    if((id==='blackice'||id==='pachinko')&&m.kind==='pierResume'&&paused)toggle(false);
     if(id==='road'&&m.kind==='expand')pane.classList.toggle('cinema');
     if(m.kind==='failed'){fail(m.reason);return;}
     if(m.kind==='ready'&&!playing){
@@ -133,7 +132,7 @@ export function openPier({pane,scenes,index,exit,offline,cartridge}){
         board('存档失败','请检查本地空间。继续游戏可以重试保存。');
       }
     }
-    send('saved',{ok:!saveFailed,...(m.seq!==undefined?{seq:m.seq}:{})});
+    send('saved',{ok:!saveFailed});
   }
   function back(){if(!playing||paused)requestExit();else toggle(true);}
   function visibility(){if(document.hidden)toggle(true);}

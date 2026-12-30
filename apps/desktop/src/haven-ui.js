@@ -1,0 +1,467 @@
+'use strict';
+
+(() => {
+  const api=window.settingsAPI;
+  const root=document.getElementById('tab-haven'),rail=document.querySelector('[data-tab="haven"]');
+  const paths={
+    water:'M12 2C10 6 5 11 5 15a7 7 0 0 0 14 0c0-4-5-9-7-13ZM8.5 15q0 3 3.5 3.5',
+    stretch:'M14 4a2 2 0 1 1-4 0 2 2 0 0 1 4 0ZM4 4l5 5h6l5-5M10 9v5l-4 7m8-12v5l4 7m-8-7h4',
+    eyes:'M2 12q10-15 20 0-10 15-20 0ZM15.4 12a3.4 3.4 0 1 1-6.8 0 3.4 3.4 0 0 1 6.8 0Z',
+    add:'M5 12h14M12 5v14', back:'m14 6-6 6 6 6',next:'m10 6 6 6-6 6',close:'M5 5l14 14M5 19 19 5',
+    more:'M5 12h.2M11.9 12h.2M18.8 12h.2',check:'m4 12 5 5L20 6',
+    flag:'M5 21V4c4-5 10 4 15 0v11c-5 4-10-5-15 0',
+    sticky:'M5 3h14a2 2 0 0 1 2 2v9l-7 7H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm9 18v-5a2 2 0 0 1 2-2h5M8 8h8m-8 4h3',
+    bin:'M3 6h18m-13 0 1-3h6l1 3m-11 0 1 14q0 1 1 1h10q1 0 1-1l1-14m-9 4v7m4-7v7',
+    bell:'M4 17h16l-2-4V9a6 6 0 0 0-12 0v4l-2 4Zm6 3q2 3 4 0M12 1v2',
+    sun:'M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0ZM12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.6 1.6m12.8 12.8L20 20M4 20l1.6-1.6M18.4 5.6 20 4',
+    moon:'M20 15A9 9 0 0 1 9 3a9.4 9.4 0 1 0 11 12ZM18 3v6m-3-3h6',
+    chart:'M3 16l5-9 8 9 5-10M6 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0M14 16a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
+    star:'M12 2Q13 11 22 12Q13 13 12 22Q11 13 2 12Q11 11 12 2ZM19 2v5m-2.5-2.5h5',
+    image:'M4 4h16q1 0 1 1v14q0 1-1 1H4q-1 0-1-1V5q0-1 1-1ZM3 16l5-6 6 6 3-3 4 4M17 8a1.6 1.6 0 1 1-3.2 0 1.6 1.6 0 0 1 3.2 0',
+    clock:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM12 6v6l4 2',
+    edit:'M4 16L17 3l4 4L8 20l-5 1 1-5ZM14 6l4 4M12 21h9',book:'M12 6Q6 2 2 5v15q5-3 10 0 5-3 10 0V5q-5-3-10 1v14',
+    wind:'M3 8h10a3 3 0 1 0-3-3M2 12h17a2.5 2.5 0 1 0-2-4M4 16h9a3 3 0 1 1-3 3'
+  };
+  const icon=name=>`<svg class="hv-ico" aria-hidden="true" viewBox="0 0 24 24"><path d="${paths[name]}"/></svg>`;
+  const rituals={water:['喝水','杯','慢慢喝一口水。'],stretch:['起身','次','站起来，轻轻舒展一下。'],eyes:['远眺','次','把目光留给屏幕以外的风景。']};
+  const $=s=>document.getElementById(s),pad=n=>String(n).padStart(2,'0');
+  const time=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
+  const dateTime=(t,today)=>{if(!t)return '';const d=new Date(t);return (window.shoreLocalDay(d)===today?'今天 ':(d.getMonth()+1)+'月'+d.getDate()+'日 ')+time(t)};
+  const note=(msg,bad=false)=>window.__BS_CONTROL__?.showToast(msg,bad);
+  const hidden=()=>document.hidden||document.documentElement.hasAttribute('data-window-hidden');
+  const lowMotion=()=>document.documentElement.dataset.motion!=='full'||matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const idName=()=>{const s=window.__BS_CONTROL__.getSnapshot();return s?.characters.find(x=>x.id===s.current.character)?.name||'伙伴'};
+  const dayPart=hr=>hr<6?'夜深了':hr<11?'早上好':hr<14?'中午好':hr<18?'下午好':'晚上好';
+  let current,shown=false,built=false,wakeTimer,restTimer,rest,restStart=0,restElapsed=0,restKind='',taskMode='today',dialogType='',pendingRead=0;
+  const dialog=document.createElement('dialog');dialog.id='havenDialog';
+  dialog.setAttribute('aria-labelledby','havenTitle');document.body.append(dialog);
+  function mount(){
+    if(built)return;
+    built=true;
+    root.innerHTML=`<div class="hv-wrap">
+      <section class="hv-cove">
+        <button type="button" class="hv-report" data-open-report aria-haspopup="dialog">${icon('chart')}数字生活报告</button>
+        <div class="hv-art" aria-hidden="true"><span class="hv-beam"></span><i></i></div>
+        <div class="hv-welcome">
+          <div class="hv-date" id="hvDate"></div>
+          <h2 id="hvHello"></h2>
+          <p id="hvSub"></p>
+          <div class="hv-hero-buttons"><button class="hv-break" data-hv="rest">${icon('wind')}远眺 20 秒</button><button class="hv-set" data-hv="scene" title="把灯塔湾设为陪伴主页的昼夜场景">${icon('image')}设为主页场景</button></div>
+        </div>
+      </section>
+      <div class="hv-alert" id="hvWarning" role="alert" hidden></div>
+      <div class="hv-panels">
+        <div class="hv-col">
+          <section class="hv-card hv-care">
+            <header><h3>今日小憩</h3><button class="hv-link" id="hvPlan" data-hv="plan">${icon('bell')}设置提醒</button></header>
+            <div class="hv-habits">${Object.entries(rituals).map(([key,[title,unit]])=>`<button data-hv="log" data-kind="${key}" title="记录一次${title}" class="hv-ritual"><span class="hv-sign">${icon(key)}</span><span>${title}<strong><b id="hv-${key}">0</b> ${unit}</strong></span><i>+</i></button>`).join('')}</div>
+            <div class="hv-footnote"><span id="hvLast" role="status"></span><button id="hvUndo" data-hv="undo" hidden>撤销</button></div>
+          </section>
+          <section class="hv-card hv-tasks">
+            <header><div class="hv-tabs" id="hvTabs"><button data-hv="today" aria-pressed="true">待办 <b id="hvTaskCount">0</b></button><button data-hv="finished" aria-pressed="false">已完成</button></div>
+              <div class="hv-task-tools"><button class="hv-link" data-hv="notes" aria-haspopup="dialog" title="写便签，让桌宠隔一段时间提醒你">${icon('sticky')}便签<span id="hvNoteCount"></span></button><button class="hv-link" data-hv="add" title="添加待办并设置提醒时间">${icon('add')}添加待办</button></div>
+            </header>
+            <label class="hv-quick">${icon('add')}<input id="hvQuick" maxlength="40" autocomplete="off" placeholder="写下今天要做的小事，按回车记下…" aria-label="速记待办，按回车记下"><kbd>↵</kbd></label>
+            <div id="hvList"></div>
+          </section>
+        </div>
+        <div class="hv-col">
+          <section class="hv-card hv-apps">
+            <header><h3>${icon('clock')}今日应用时长</h3><button type="button" class="hv-link" data-open-report="apps" aria-haspopup="dialog">查看全部 ${icon('next')}</button></header>
+            <div id="hvAppTotal">读取中…</div><div id="hvAppRows"></div>
+          </section>
+          <section class="hv-card hv-week"><header><h3>近七天</h3><button class="hv-link" data-hv="history">今日记录 ${icon('next')}</button></header>
+            <div id="hvWeek"></div><p id="hvWeekText"></p>
+          </section>
+        </div>
+      </div></div>`;
+    root.addEventListener('click',e=>dispatch(e.target.closest('[data-hv]')));
+    const quick=$('hvQuick');
+    quick.addEventListener('keydown',async e=>{
+      if(e.key!=='Enter'||e.isComposing||e.keyCode===229)return;
+      e.preventDefault();e.stopPropagation();
+      const title=quick.value.trim();
+      if(!title||e.repeat||quick.readOnly)return;
+      quick.readOnly=true;
+      try{
+        if(await change('add',{title,at:0})){
+          quick.value='';
+          if(taskMode!=='today'){taskMode='today';paintTasks()}
+          note('已记下 · '+title);
+        }
+      }finally{quick.readOnly=false}
+    });
+  }
+  function paintGreeting(){
+    const d=new Date(),hr=d.getHours(),night=hr<6||hr>=18;
+    const cove=root.querySelector('.hv-cove');
+    cove.classList.toggle('night',night);
+    const date=pad(d.getMonth()+1)+' 月 '+pad(d.getDate())+' 日　星期'+'日一二三四五六'[d.getDay()];
+    if($('hvDate').textContent!==date)$('hvDate').innerHTML=icon(night?'moon':'sun')+'<span>'+date+'</span>';
+    $('hvHello').textContent=dayPart(hr)+'，'+(night?'灯塔还亮着。':'海风正好。');
+    $('hvSub').textContent=idName()+'陪你在岸边歇一会儿。';
+  }
+  function taskRow(t,done){
+    const row=document.createElement('div');row.className='hv-task'+(done?' done':'');
+    row.dataset.id=t.id;
+    row.innerHTML=`<button data-hv="${done?'undo':'finish'}" class="hv-tick" aria-label="${done?'恢复这条待办':'标记完成'}">${icon('check')}</button><button class="hv-item" data-hv="${done?'undo':'edit'}"><span></span><small></small></button><button class="hv-mini" data-hv="${done?'undo':'edit'}">${done?'恢复':icon('edit')}</button>`;
+    row.querySelector('span').textContent=t.title;
+    row.querySelector('.hv-item').title=t.title;
+    row.querySelector('.hv-tick').setAttribute('aria-label',(done?'恢复待办，':'标记完成，')+t.title);
+    row.querySelector('.hv-mini').setAttribute('aria-label',(done?'恢复，':'编辑，')+t.title);
+    if(!done){
+      const focus=document.createElement('button');
+      focus.className='hv-focus';focus.dataset.hv='focus';
+      focus.innerHTML=icon('clock')+'<span>专注 25m</span>';
+      focus.title='专注 25 分钟 · '+t.title;focus.setAttribute('aria-label',focus.title);
+      row.querySelector('.hv-mini').before(focus);
+    }
+    const overdue=!done&&t.at>0&&t.at<=Date.now();
+    row.classList.toggle('due',!!overdue);
+    const detail=row.querySelector('small');
+    detail.textContent=done?time(t.at)+' 完成':t.at?(overdue?'已到时间 · ':'')+dateTime(t.at,current.day):'';
+    if(overdue){
+      const later=document.createElement('button');later.className='hv-link';later.dataset.hv='later';later.textContent='推迟 10 分钟';row.append(later);
+    }
+    return row;
+  }
+  function paintTasks(){
+    const active=taskMode==='today',list=$('hvList');
+    const data=active?current.tasks.slice().sort((a,b)=>(a.at||Infinity)-(b.at||Infinity)):current.today.filter(t=>t.kind==='task');
+    $('hvQuick').parentElement.hidden=!active;
+    $('hvTaskCount').textContent=current.tasks.length;
+    for(const b of $('hvTabs').children)b.setAttribute('aria-pressed',String(b.dataset.hv===taskMode));
+    const focused=list.contains(document.activeElement)?[document.activeElement.closest('.hv-task')?.dataset.id,document.activeElement.dataset.hv]:null;
+    list.replaceChildren(...data.map(t=>taskRow(t,!active)));
+    if(!data.length){
+      list.innerHTML=active?`<button class="hv-empty" data-hv="add">${icon('add')}有件事想记下来…</button>`:'<p class="hv-blank">今天还没有完成的待办</p>';
+    }
+    if(focused){
+      const row=Array.from(list.children).find(a=>a.dataset.id===focused[0]);
+      (row?.querySelector('[data-hv="'+focused[1]+'"]')||list.querySelector('button')||$('hvTabs').firstElementChild).focus({preventScroll:true});
+    }
+  }
+  function paint(){
+    if(!shown||!built||!current)return;
+    paintGreeting();
+    $('hvWarning').hidden=!current.warning;$('hvWarning').textContent=current.warning;
+    for(const k of Object.keys(rituals))$('hv-'+k).textContent=current.counts[k];
+    const latest=current.today.find(e=>e.kind in rituals);
+    $('hvLast').textContent=latest?'上次 · '+time(latest.at)+' '+latest.title:'每次休息后，点一下就能记下来。';
+    $('hvUndo').hidden=!latest;$('hvUndo').dataset.id=latest?.id||'';
+    const next=Object.entries(current.plans).filter(([,p])=>p.minutes).sort((a,b)=>a[1].due-b[1].due)[0];
+    $('hvPlan').innerHTML=icon('bell')+(next?'提醒已开启':'设置提醒');
+    $('hvPlan').title=next?'管理提醒 · 自动提醒在 23:00 至 07:00 静音':'设置自动提醒';
+    $('hvNoteCount').textContent=current.notes.filter(n=>!n.done).length||'';
+    paintTasks();
+    const max=Math.max(3,...current.days.map(d=>d.count));
+    $('hvWeek').innerHTML=current.days.map((d,i)=>`<span class="${i===6?'now':''}" title="${d.date}　小憩 ${d.count} 次，专注 ${d.focus} 分钟"><b>${d.count}</b><i style="height:${Math.max(3,Math.round(d.count/max*32))}px"></i>${i===6?'今':'日一二三四五六'[new Date(d.date+'T12:00').getDay()]}</span>`).join('');
+    const n=current.days.reduce((s,d)=>s+d.count,0),minutes=current.days.reduce((s,d)=>s+d.focus,0);
+    $('hvWeekText').textContent='小憩 '+n+' 次　·　专注 '+minutes+' 分钟';
+  }
+  function apply(v,op){
+    current=v;
+    const overdue=v.tasks.filter(t=>t.at&&t.at<=Date.now()).length;
+    rail.toggleAttribute('data-has-due',!!overdue);
+    rail.title=overdue?'潮间小站 · '+overdue+' 件待办已到时间':'潮间小站 · 待办、休息和数字生活报告　8';
+    if(op==='focus'){
+      window.ShorePlanet?.react?.('complete');
+      if(root.classList.contains('active'))note('专注完成，今天的记录已更新');
+    }
+    if(dialog.open&&dialogType==='notes')paintNotes();
+    paint();schedule();
+  }
+  async function refresh(){
+    const rev=++pendingRead;
+    try {
+      const v=await api.haven('view');
+      if (rev===pendingRead && v&&!v.error)apply(v,'view');
+      return v;
+    } catch { if(shown)note('暂时无法读取小站记录',true); }
+  }
+  // Wake once at the nearest change. Static pages have no ticking UI loop.
+  function schedule(){
+    clearTimeout(wakeTimer);
+    if(!current || hidden())return;
+    const now=Date.now(),d=new Date(now);
+    const hr=d.getHours();d.setHours(hr<6?6:hr<11?11:hr<14?14:hr<18?18:24,0,0,0);
+    const next=Math.min(+d,...current.tasks.filter(t=>t.at>now).map(t=>t.at));
+    wakeTimer=setTimeout(refresh,Math.max(40,next-now+45));
+  }
+  async function change(op,a={}){
+    const v=await api.haven(op,a).catch(()=>({error:'操作暂时无法完成'}));
+    if(!v||v.error){note(v?.error||'小站暂时不可用',true);return null}
+    return v;
+  }
+  api.onHaven((v,op)=>{++pendingRead;apply(v,op)});
+  function enter(){mount();shown=true;if(current)paint();window.refreshHavenUsage?.();return refresh()}
+  function leave(){shown=false;if(dialog.open&&dialogType!=='notes')dialog.close()}
+  function show(type,title,html){
+    clearTimeout(restTimer);rest=type==='rest'?rest:0;
+    dialogType=type;
+    dialog.dataset.view=type;
+    dialog.innerHTML=`<div class="hv-dialog-head"><h2 id="havenTitle">${title}</h2><button class="hv-mini" data-hv="close" aria-label="关闭">${icon('close')}</button></div><div class="hv-dialog-body">${html}</div><div class="hv-d-error" role="alert"></div>`;
+    if(!dialog.open)dialog.showModal();
+    dialog.scrollTop=0;
+  }
+  const noteChoices=[[0,'只记录，不提醒'],[15,'每 15 分钟'],[30,'每 30 分钟'],[60,'每 1 小时'],[120,'每 2 小时'],[180,'每 3 小时'],[240,'每 4 小时']];
+  let editingNote=0;
+  function noteRow(n){
+    const row=document.createElement('div');
+    row.className='hv-memo'+(n.done?' finished':'');
+    row.dataset.id=n.id;
+    row.classList.toggle('editing',editingNote===n.id);
+    row.innerHTML=`<button class="hv-memo-check" data-hv="note-toggle">${icon('check')}</button>
+      <button class="hv-memo-text" data-hv="${n.done?'note-toggle':'note-edit'}"><span></span><small></small></button>
+      <button class="hv-mini" data-hv="note-remove" aria-label="删除便签" title="删除便签">${icon('bin')}</button>`;
+    const check=row.firstElementChild;
+    check.title=n.done?'恢复便签和原提醒':'完成并停止提醒';
+    check.setAttribute('aria-label',check.title+'，'+n.text);
+    const copy=row.querySelector('.hv-memo-text');
+    copy.title=n.done?'恢复这条便签':'编辑内容与提醒间隔';
+    copy.querySelector('span').textContent=n.text;
+    const detail=copy.querySelector('small');
+    if(n.done)detail.textContent='已完成 · 点击恢复';
+    else if(!n.minutes)detail.textContent='仅记录';
+    else {
+      const frequency=noteChoices.find(([v])=>v===n.minutes)?.[1];
+      const when=n.nextAt<=Date.now()?'等待桌宠空闲':'下次 '+dateTime(n.nextAt,current.day);
+      detail.innerHTML=icon('bell');detail.append(frequency+' · '+when);
+    }
+    return row;
+  }
+  function paintNotes(){
+    if(!current||!$('hvNoteList'))return;
+    const list=$('hvNoteList'),completed=$('hvNoteDone');
+    const open=current.notes.filter(n=>!n.done),done=current.notes.filter(n=>n.done);
+    const focused=list.contains(document.activeElement)?[document.activeElement.closest('[data-id]')?.dataset.id,document.activeElement.dataset.hv]:null;
+    $('hvNoteActive').textContent=open.length?'便签 · '+open.length:'便签';
+    $('hvNoteRows').replaceChildren(...open.map(noteRow));
+    completed.hidden=!done.length;
+    completed.querySelector('summary').textContent='已完成 · '+done.length;
+    completed.querySelector('div').replaceChildren(...done.map(noteRow));
+    list.hidden=!current.notes.length;
+    if(current.warning)dialog.querySelector('.hv-d-error').textContent=current.warning;
+    if(focused){
+      const row=Array.from(list.querySelectorAll('[data-id]')).find(r=>r.dataset.id===focused[0]);
+      (row?.querySelector('[data-hv="'+focused[1]+'"]')||$('hvNoteText')).focus({preventScroll:true});
+    }
+  }
+  function noteComposer(n){
+    editingNote=n?.id||0;
+    $('hvNoteText').value=n?.text||'';
+    $('hvNoteInterval').value=String(n?.minutes??60);
+    $('hvNoteSave').textContent=editingNote?'保存修改':'记下';
+    $('hvNoteCancel').hidden=!editingNote;
+    $('hvNoteText').oninput();
+    $('hvNoteText').focus({preventScroll:true});
+    dialog.querySelector('.hv-d-error').textContent='';
+    paintNotes();
+  }
+  async function saveNote(op,payload){
+    const form=$('hvNoteForm');
+    if(!form||form.ariaBusy==='true')return;
+    form.setAttribute('aria-busy','true');
+    const result=await api.haven(op,payload).catch(()=>({error:'暂时无法保存便签'}));
+    form.removeAttribute('aria-busy');
+    if(!form.isConnected||!dialog.open)return;
+    const error=dialog.querySelector('.hv-d-error');
+    error.textContent=result?.error||(!result?'暂时无法保存便签':'');
+    if(error.textContent)return;
+    apply(result,op);
+    if(op==='note-add'||op==='note-edit'||payload.id===editingNote){
+      noteComposer();
+      $('hvNoteList').scrollTop=0;
+    }
+  }
+  async function openNotes(){
+    if(dialog.open&&dialogType==='notes'){$('hvNoteText').focus();return}
+    if(!current)await refresh();
+    if(!current){note('暂时无法读取便签',true);return}
+    show('notes',`<span class="hv-note-emblem">${icon('sticky')}</span>桌宠便签`,`
+      <form id="hvNoteForm">
+        <div class="hv-note-paper">
+          <textarea id="hvNoteText" required rows="3" maxlength="96" aria-label="便签内容" placeholder="写下想让桌宠提醒你的事…" spellcheck="false"></textarea>
+          <span id="hvNoteLength" aria-hidden="true"></span>
+        </div>
+        <div class="hv-note-actions">
+          <label>${icon('bell')}<select id="hvNoteInterval" aria-label="便签提醒间隔">${noteChoices.map(([v,label])=>`<option value="${v}">${label}</option>`).join('')}</select></label>
+          <button type="button" class="hv-link" id="hvNoteCancel" data-hv="note-cancel" hidden>取消编辑</button>
+          <button id="hvNoteSave" class="hv-primary" type="submit">记下</button>
+        </div>
+      </form>
+      <p class="hv-note-quiet">${icon('moon')}桌宠在 7:00 至 23:00 提醒，专注或隐藏时顺延。</p>
+      <section id="hvNoteList" aria-label="已保存的便签">
+        <h3 id="hvNoteActive"></h3><div id="hvNoteRows"></div>
+        <details id="hvNoteDone"><summary></summary><div></div></details>
+      </section>`);
+    const input=$('hvNoteText'),form=$('hvNoteForm');
+    input.oninput=()=>{
+      $('hvNoteLength').textContent=input.value.length+' / 96';
+      $('hvNoteSave').disabled=!input.value.trim();
+    };
+    input.onkeydown=e=>{
+      if((e.ctrlKey||e.metaKey)&&e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){
+        e.preventDefault();if(!e.repeat&&!$('hvNoteSave').disabled)form.requestSubmit();
+      }
+    };
+    form.onsubmit=e=>{
+      e.preventDefault();
+      if(!input.value.trim())return;
+      saveNote(editingNote?'note-edit':'note-add',{id:editingNote,text:input.value,minutes:+$('hvNoteInterval').value});
+    };
+    noteComposer();
+    await refresh();
+  }
+  function setPlans(){
+    show('plans','小憩提醒',`<form id="hvPlans">${Object.entries(rituals).map(([k,[label]])=>`<label class="hv-schedule">${icon(k)}<b>${label}</b><select name="${k}">${[0,15,30,45,60,90,120].map(n=>`<option value="${n}" ${current.plans[k].minutes===n?'selected':''}>${n?'每 '+n+' 分钟':'关闭'}</option>`).join('')}</select></label>`).join('')}
+      <p class="hv-fine">提醒出现在桌面主宠上。专注、锁屏或隐藏桌宠时会顺延。小憩提醒在 23:00 至 07:00 保持安静，指定时间的待办照常提醒。</p>
+      <footer><button type="button" class="hv-muted" data-hv="clear">全部关闭</button><button class="hv-primary">保存提醒</button></footer></form>`);
+    $('hvPlans').onsubmit=async e=>{
+      e.preventDefault();
+      const fields=new FormData(e.target);
+      await submit('plan',Object.fromEntries([...fields].map(([k,n])=>[k,+n])),'提醒偏好已保存');
+    };
+  }
+  async function submit(op,data,msg){
+    const form=dialog.querySelector('form');
+    if(form?.ariaBusy==='true')return;
+    form?.setAttribute('aria-busy','true');
+    const result=await api.haven(op,data).catch(()=>({error:'操作暂时无法完成'}));
+    form?.removeAttribute('aria-busy');
+    if(!dialog.open||form&&!form.isConnected)return;
+    if(!result||result.error){dialog.querySelector('.hv-d-error').textContent=result?.error||'记录未保存';return}
+    dialog.close();if(msg)note(msg);
+  }
+  function taskEditor(task){
+    const at=task?.at>Date.now()?task.at:0;
+    show('task',task?'编辑待办':'添加待办',`<form id="hvEditor">
+      <label>要记得做什么<input id="hvTitle" maxlength="40" placeholder="例如，傍晚去取快递" required autocomplete="off"></label>
+      <label>提醒时间<select id="hvWhen"><option value="0">只记下来</option><option value="5">5 分钟后</option><option value="15">15 分钟后</option><option value="30">30 分钟后</option><option value="60">1 小时后</option><option value="custom">指定日期和时间</option></select></label>
+      <input id="hvAt" type="datetime-local" aria-label="指定日期和时间" hidden>
+      <p class="hv-fine">在终端运行时由桌宠提醒。关闭控制中心后仍生效。</p>
+      <footer>${task?'<button type="button" class="hv-danger" id="hvRemove">删除</button>':'<button type="button" class="hv-muted" data-hv="close">取消</button>'}<button class="hv-primary">${task?'保存':'添加待办'}</button></footer>
+    </form>`);
+    $('hvTitle').value=task?.title||'';
+    $('hvWhen').value=at?'custom':'0';
+    const d=at||Date.now()+30*60_000;$('hvAt').value=window.shoreLocalDay(d)+'T'+time(d);
+    $('hvWhen').onchange=()=>{$('hvAt').hidden=$('hvWhen').value!=='custom'};
+    $('hvWhen').onchange();$('hvTitle').focus();$('hvTitle').select();
+    $('hvEditor').onsubmit=async e=>{
+      e.preventDefault();
+      const m=$('hvWhen').value;
+      const due=m==='custom'?new Date($('hvAt').value).getTime():+m?Date.now()+Number(m)*60000:0;
+      taskMode='today';
+      await submit(task?'edit':'add',{id:task?.id,title:$('hvTitle').value,at:due},due?'到点时，桌宠会提醒你。':'已放进待办');
+    };
+    if(task)$('hvRemove').onclick=()=>{
+      const b=$('hvRemove');
+      if(!b.dataset.confirm){b.dataset.confirm='yes';b.textContent='确认删除';return}
+      submit('remove',{id:task.id},'已移除待办');
+    };
+  }
+  function history(){
+    show('history','今日记录',`<div class="hv-history"></div><p class="hv-fine">这里记录本版小憩、完成的待办和专注。七日统计按本机日期更新。</p>`);
+    const box=dialog.querySelector('.hv-history');
+    if(!current.today.length)box.textContent='今天还没有记录。';
+    for(const item of current.today){
+      const row=document.createElement('div');
+      row.innerHTML=`<time>${time(item.at)}</time>${icon(item.kind==='task'?'check':item.kind==='focus'?'clock':item.kind)}<span></span>${item.kind==='focus'?'':'<button class="hv-link" data-hv="undo">撤销</button>'}`;
+      row.dataset.id=item.id;row.querySelector('span').textContent=item.title;box.append(row);
+    }
+  }
+  function breakTick(){
+    clearTimeout(restTimer);
+    if(!dialog.open||!rest||hidden())return;
+    const elapsed=Date.now()-restStart+restElapsed;
+    const left=Math.max(0,Math.ceil((rest-elapsed)/1000));
+    $('hvRemain').textContent=left?'还剩 '+left+' 秒':'休息结束';
+    $('hvRestMeter').style.transform='scaleX('+Math.min(1,elapsed/rest)+')';
+    if(!left){
+      $('hvRestCopy').textContent='准备好就回来吧。';
+      $('hvSaveRest').hidden=false;$('hvRestCancel').textContent='不记录';rest=0;
+      return;
+    }
+    restTimer=setTimeout(breakTick,Math.max(30,(rest-elapsed)-(left-1)*1000+8));
+  }
+  function startRest(){
+    rest=20000;restKind='eyes';restElapsed=0;restStart=Date.now();
+    show('rest','远眺一会儿',`<div class="hv-rest-art"><div></div><strong id="hvRemain"></strong><p id="hvRestCopy">看看窗外，或闭上眼睛休息一下。</p><span><i id="hvRestMeter"></i></span></div><footer><button class="hv-muted" id="hvRestCancel" data-hv="close">提前结束</button><button id="hvSaveRest" class="hv-primary" data-hv="confirm-rest" hidden>记下这次远眺</button></footer>`);
+    breakTick();
+  }
+  function pulse(b){
+    if(lowMotion()||!b)return;
+    b.querySelector('.hv-sign')?.animate([{transform:'scale(.84)'},{transform:'scale(1.14) translateY(-2px)'},{transform:'none'}],{duration:360,easing:'cubic-bezier(.2,.8,.3,1)'});
+    const n=document.createElement('span');n.className='hv-plus';n.textContent='+1';b.append(n);
+    const a=n.animate([{opacity:0,transform:'translateY(3px)'},{opacity:1,offset:.25},{opacity:0,transform:'translateY(-24px)'}],{duration:700,easing:'ease-out'});a.onfinish=a.oncancel=()=>n.remove();
+  }
+  async function dispatch(b){
+    if(!b||b.disabled||!current)return;
+    const op=b.dataset.hv,id=Number(b.closest('[data-id]')?.dataset.id);
+    switch(op){
+      case 'today':case 'finished':taskMode=op;paintTasks();return;
+      case 'notes':return openNotes();
+      case 'note-edit':return noteComposer(current.notes.find(n=>n.id===id));
+      case 'note-cancel':return noteComposer();
+      case 'note-toggle':{
+        const n=current.notes.find(n=>n.id===id);
+        if(n)return saveNote(op,{id,done:!n.done});
+        return;
+      }
+      case 'note-remove':{
+        if(!b.dataset.confirm){
+          b.dataset.confirm='yes';b.textContent='确认删除';
+          b.onblur=()=>{delete b.dataset.confirm;b.innerHTML=icon('bin')};
+          return;
+        }
+        return saveNote(op,{id});
+      }
+      case 'scene':window.dispatchEvent(new Event('haven-scene'));return;
+      case 'plan':return setPlans();
+      case 'rest':return startRest();
+      case 'confirm-rest':if(await change('log',{kind:restKind})){dialog.close();pulse(root.querySelector('[data-kind="eyes"]'))}return;
+      case 'clear':dialog.querySelectorAll('select').forEach(s=>s.value='0');return;
+      case 'add':return taskEditor();
+      case 'focus':{
+        const task=current.tasks.find(t=>t.id===id);
+        if(!task)return;
+        b.disabled=true;
+        try{
+          const result=await api.journal('start',{minutes:25,title:task.title});
+          if(result?.error)note(result.error,true);
+          else if(result?.timer?.end)note('开始专注：'+task.title);
+          else note('暂时无法开始专注',true);
+        }catch{note('暂时无法开始专注',true)}
+        finally{b.disabled=false}
+        return;
+      }
+      case 'edit':return taskEditor(current.tasks.find(t=>t.id===id));
+      case 'finish':case 'later':if(await change(op,{id}))note(op==='later'?'已推迟 10 分钟':'已完成，可在「已完成」中恢复');return;
+      case 'undo':if(await change('undo',{id})){if(dialog.open&&dialogType==='history')history();else note('已撤销')}return;
+      case 'log':{
+        const k=b.dataset.kind;
+        if(await change('log',{kind:k})){pulse(b);if(!hidden())window.ShorePlanet?.react?.(k==='water'?'snack':'cuddle')}
+        return;
+      }
+      case 'history':return history();
+      case 'close':return dialog.close();
+    }
+  }
+  dialog.addEventListener('click',e=>{
+    if(e.target===dialog){
+      const b=dialog.getBoundingClientRect();
+      if(e.clientX<b.x||e.clientX>b.right||e.clientY<b.y||e.clientY>b.bottom)dialog.close();
+    }else dispatch(e.target.closest('[data-hv]'));
+  });
+  dialog.addEventListener('close',()=>{if(!dialog.open){clearTimeout(restTimer);rest=0;dialogType='';editingNote=0}});
+  function visibility(){
+    if(hidden()){clearTimeout(wakeTimer);clearTimeout(restTimer)}
+    else {refresh();if(shown)window.refreshHavenUsage?.();if(rest)breakTick()}
+  }
+  document.addEventListener('visibilitychange',visibility);
+  new MutationObserver(visibility).observe(document.documentElement,{attributes:true,attributeFilter:['data-window-hidden']});
+  window.addEventListener('pet-page',()=>{if(shown&&root.classList.contains('active'))paintGreeting()});
+  api.onChanged(()=>{if(shown&&built)paintGreeting()});
+  window.ShoreHaven={enter,leave,refresh,icon,lowMotion,openNotes,get current(){return current}};
+  window.ShoreHaven.ready=root.classList.contains('active')?enter():refresh();
+})();

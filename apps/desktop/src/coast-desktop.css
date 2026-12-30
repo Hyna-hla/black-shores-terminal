@@ -1,0 +1,147 @@
+/* The rail keeps its native window drag area, number shortcuts and moving marker. */
+:root .app aside.rail {
+  background:linear-gradient(160deg,var(--c-paper),var(--c-soft) 62%,var(--c-water)) !important;
+  border-color:var(--c-line) !important;box-shadow:none !important;
+}
+:root .app aside.rail #v38DockVernier{
+  border-radius:13px !important;
+  background:linear-gradient(112deg,var(--c-deep) 5%,#23659b 100%) !important;
+  box-shadow:0 6px 16px -7px #143a6766,inset 0 1px #ffffff2e !important;
+}
+:root[data-theme=paper] .app aside.rail #v38DockVernier{background:linear-gradient(110deg,#193f43,#286260) !important;box-shadow:0 8px 16px -10px #173d4470 !important}
+:root .app aside.rail #v38DockVernier::before{display:none !important}
+:root .app aside.rail #mainNav .nav-item{
+  display:flex !important;align-items:center;justify-content:flex-start;
+  gap:10px !important;padding:0 11px 0 14px !important;border-radius:13px !important;
+  color:var(--c-note) !important;
+}
+:root .app aside.rail #mainNav .nav-item .n{
+  order:3;font:11px/1 Consolas,monospace;opacity:.56;letter-spacing:0;
+  margin-left:auto;flex:0 0 auto;width:auto !important;
+}
+:root .app aside.rail #mainNav .nav-item .nav-ico,
+:root .app aside.rail #mainNav .nav-item .nav-ico svg{
+  width:17px !important;height:17px !important;color:inherit !important;
+}
+:root .app aside.rail #mainNav .nav-item .nav-copy b{color:inherit !important;font-weight:600}
+:root .app aside.rail #mainNav .nav-item.active{color:white !important;background:none !important;box-shadow:none !important}
+:root .app aside.rail #mainNav .nav-item.active .n{opacity:.82}
+:root .app aside.rail #mainNav .nav-item:hover:not(.active){color:var(--c-ink) !important;background:var(--c-glass) !important}
+@media(min-height:665px){
+  #mainNav .nav-item:is([data-tab=roster],[data-tab=appearance]){margin-top:clamp(7px,1.8vh,17px)}
+}
+#findAnything{
+  flex:none;display:flex;gap:7px;align-items:center;justify-content:center;
+  margin:14px 0 3px;padding:8px 3px;color:var(--c-note);font-size:12px;
+  border:1px solid var(--c-line);background:var(--c-glass);border-radius:11px;cursor:pointer;
+  -webkit-app-region:no-drag;
+}
+#findAnything svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round}
+#findAnything kbd{border:1px solid var(--c-line);box-shadow:0 1px var(--c-line);font:10px/1.5 Consolas,monospace;padding:0 3px;border-radius:5px}
+#findAnything:hover{color:var(--c-blue);border-color:currentColor}
+@media(max-height:614px){
+  #findAnything{margin:2px 0 0;padding:5px 2px}
+  .app aside.rail #mainNav .nav-item{height:32px !important;min-height:32px !important}
+}
+:root .app header.top{background:var(--c-paper) !important;box-shadow:none !important;border-bottom:1px solid var(--c-line) !important}
+:root .app header.top .crumb #crumbCode{color:var(--c-note) !important;letter-spacing:.08em;font-weight:500;opacity:.86}
+:root .app header.top #topTools :is(.sq,.v38-pill,#spot){box-shadow:none !important;border-color:transparent !important}
+:root .app header.top #topTools :is(.sq,.v38-pill,#spot):hover{border-color:var(--c-line) !important}
+:root .app:not(.immersive) #tab-home .hero-l{
+  border-radius:24px !important;gap:10px !important;
+  background:linear-gradient(155deg,#ffffffee 0%,#f4fbffe6 49%,#d9eefbdf 100%) !important;
+  box-shadow:0 22px 60px -24px #072a4b6b,inset 0 1px 0 #fff !important;
+  padding-top:16px !important;
+}
+:root[data-theme=paper] .app:not(.immersive) #tab-home .hero-l{background:linear-gradient(150deg,#fffefaed,#edf5efed) !important}
+:root[data-tone=low]:not([data-theme=paper]) .app:not(.immersive) #tab-home .hero-l{background:var(--coast-glass) !important;border-color:var(--c-line) !important}
+#tab-home .hero-l .eyebrow .coast-head{flex:1;gap:8px !important;display:flex !important;align-items:center !important}
+#tab-home .hero-l .eyebrow .coast-head i{flex:1}
+#tab-home .hero-l #castQuick{margin-block:-5px}
+:root .app #tab-home .hero-l #touchKeys button{
+  border-radius:15px !important;background:var(--c-glass) !important;box-shadow:var(--c-rest) !important;
+  color:var(--c-ink) !important;border:1px solid var(--c-glass) !important;
+}
+:root .app #tab-home .hero-l #touchKeys button svg{color:var(--c-blue) !important;width:20px !important;height:20px !important}
+:root .app #tab-home .hero-l #touchKeys button:first-child{
+  color:white !important;background:linear-gradient(125deg,#195589,#2274b1) !important;border-color:transparent !important;
+  box-shadow:0 6px 16px -7px #11467588 !important;
+}
+:root .app #tab-home .hero-l #touchKeys button:first-child :is(b,svg,span){color:white !important}
+:root .app #tab-home .hero-l #touchKeys button:hover{border-color:var(--c-blue) !important}
+:root .app #tab-home .hero-l :is(#showFile,#focusPet):not(.is-running){
+  background:transparent !important;border:1px solid var(--c-line) !important;box-shadow:none !important;color:var(--c-ink) !important;border-radius:13px !important;
+}
+:root .app #tab-home .hero-l :is(#showFile,#focusPet):not(.is-running):hover{background:var(--c-glass) !important}
+:root .app #tab-home #bank{background:linear-gradient(104deg,#102f4ae8,#0e2945eb) !important;border-radius:22px !important;border:1px solid #e2f7ff69 !important;box-shadow:0 12px 30px -13px #051d39ad !important}
+:root .app #tab-home #bank :is(#tsStudio,#btnQuickAllRoster,#toCast,.arrows .sq){box-shadow:none !important;border-color:#e3f6ff22 !important;color:#f1fbff !important}
+:root .app #tab-home #bank #radio{border-radius:15px !important;box-shadow:none !important}
+#tab-roster #rosterFilters{gap:clamp(8px,1.3vw,21px) !important;align-items:center;flex-wrap:wrap;row-gap:4px !important}
+#tab-roster #rosterFilters .filter-pill{gap:4px !important;color:var(--c-note) !important;white-space:nowrap;flex:none;font-size:13px !important}
+#tab-roster #rosterFilters .filter-pill.active{color:var(--c-blue) !important}
+@media(max-width:1199px){
+  #tab-roster #rosterFilters .filter-short{display:inline !important}
+  #tab-roster #rosterFilters .filter-long{display:none !important}
+  #tab-roster #rosterFilters{column-gap:clamp(6px,1.17vw,14px) !important}
+}
+@media(max-width:1030px){#tab-roster #rosterFilters .filter-pill{font-size:12px !important} #mainNav .nav-item .n{display:none !important}}
+#tab-appearance #settingsJumps{min-width:0;display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap}
+#tab-appearance #settingsJumps button{font-size:13px;line-height:1.5;font-weight:600;white-space:nowrap;color:var(--c-ink);background:var(--c-glass);border:1px solid var(--c-line);border-radius:12px;padding:8px 13px;cursor:pointer}
+#tab-appearance #settingsJumps button:hover,#tab-appearance #settingsJumps button:focus-visible{color:var(--c-blue);border-color:currentColor}
+@media(max-width:1010px){#tab-appearance #settingsJumps button{font-size:12px;padding:7px 8px}#tab-appearance #settingsJumps{gap:4px}}
+:root .app :is(#tab-roster,#tab-appearance,#tab-community) .phead h2.title{font-size:clamp(27px,2.85vw,38px) !important;letter-spacing:.065em !important;color:var(--c-ink) !important}
+:root .app :is(#tab-appearance,#tab-community) .section{border-radius:19px !important;box-shadow:var(--c-rest) !important;border:1px solid var(--c-glass) !important}
+:root .app #tab-appearance .section .shead.sticky{border-radius:10px !important;background:var(--c-soft) !important;color:var(--c-ink) !important}
+:root .app #tab-appearance .shead .num,:root .app #tab-community .shead .num{background:var(--c-deep) !important;color:#fff !important;border-radius:6px !important}
+:root .app #tab-appearance #openLife{background:linear-gradient(127deg,var(--c-water),var(--c-glass)) !important;border:1px solid var(--c-line) !important;border-radius:14px !important;color:var(--c-ink) !important}
+#tab-appearance :is(#pinOptions,#pointerTools){outline-offset:4px;border-radius:12px}
+#tab-community .section:has(#communityLog){padding:15px 17px !important;background:var(--c-glass) !important}
+#tab-community .section:has(#communityLog) .shead{font-size:15px !important;gap:9px !important}
+#tab-community .section:has(#communityLog) .shead .num{font:12px/19px Consolas,monospace;padding:0 5px}
+#tab-community .section #communityLog{border-radius:10px;min-height:44px !important;padding:14px !important}
+#tab-community #communityGrid .comm-card {background:var(--c-glass) !important; box-shadow:none !important;border-radius:14px !important;padding:12px 14px !important}
+#tab-community #communityGrid .comm-head{align-items:center;gap:6px}
+#tab-community #communityGrid .comm-idx{border-radius:7px;color:var(--c-note)}
+#tab-videos #vd-queue-list:has(.vd-empty){display:grid;place-content:center;background:radial-gradient(ellipse at center,var(--c-paper),var(--c-soft)) !important}
+#tab-videos .vd-empty{display:grid;justify-items:center;align-content:center;gap:9px;color:var(--c-note);padding:22px}
+#tab-videos .vd-empty b{font-size:17px;color:var(--c-ink);margin:0}
+#tab-videos .vd-empty p{margin:0 0 7px;line-height:1.7}
+#tab-videos .vd-illustration{display:block;width:124px;height:90px;position:relative;background:radial-gradient(ellipse 60px 43px at 50% 50%,#96c7ec49 97%,transparent 99%)}
+#tab-videos .vd-illustration::before{content:"";position:absolute;inset:17px 23px 20px 25px;border:3px solid var(--c-glass);background:linear-gradient(135deg,#4e96cc,#174475);border-radius:12px;box-shadow:5px -6px 0 #8bb8d8,0 11px 17px -9px #0c437680;transform:rotate(-7deg)}
+#tab-videos .vd-illustration::after{content:"";position:absolute;left:56px;top:32px;width:20px;height:22px;background:white;clip-path:polygon(0 0,100% 50%,0 100%);transform:rotate(-7deg)}
+@media(max-height:635px){#tab-videos .vd-illustration{display:none}}
+:root .app :is(#mainNav,#settingsJumps,#charGrid,#bank,#tab-appearance,#tab-community,#tab-videos) button:focus-visible,
+:root .app #findAnything:focus-visible{outline:2px solid var(--c-blue) !important;outline-offset:-2px !important}
+
+:root[data-tone=low] .app aside.rail,:root[data-tone=low] .app header.top{background:linear-gradient(130deg,#e1edf8,#c8deee) !important}
+:root[data-tone=low] #castShelf{--c-paper:#e5f0fa;--c-soft:#d4e6f5}
+:root .app #pointerTools .pointer-panels>div{background:var(--c-glass);border-radius:16px;box-shadow:none}
+#pointerTools .pointer-panels #catPlayground {
+  background:linear-gradient(180deg,#0b203659,transparent 50%,#09192933),url("./landscapes/deck.png") center 70%/cover;
+  border-radius:14px;border:1px solid #13385a3d;box-shadow:inset 0 1px 9px #091e3473;
+}
+#pointerTools #catPlayground:not([data-live=true]) #catHint,#pointerTools #catPlayground[data-fixed=true] #catHint{
+  padding:4px 8px;background:#0c233f9c;color:white;border-radius:9px;letter-spacing:.03em;
+}
+#pointerTools #catPlayground[data-live=true][data-fixed=false] #catHint{
+  color:white;background:#071b37a6;padding:6px 15px;text-align:center;line-height:1.7;
+}
+#pointerTools .cat-options button,#pointerTools .companion-actions button{min-height:31px;border-radius:9px;line-height:1.4}
+#pointerTools #pinOptions,#pointerTools #pinSpot{background:var(--c-soft);padding:5px 7px;border-radius:11px}
+#pointerTools #applyPin{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:space-between}
+#pointerTools #applyPin #pinSummary{font-size:12px;color:var(--c-note);line-height:1.55}
+#pointerTools #applyPin #pinCommit{min-height:34px;padding:0 13px;border-radius:11px;background:var(--c-deep);color:white;font-size:13px;font-weight:600}
+#pointerTools #applyPin #pinCommit:hover{background:#216397}
+#pointerTools #showPane{border:1px solid var(--c-line);border-radius:13px;background:var(--c-soft);padding:12px;gap:10px;margin-top:8px}
+#pointerTools #showPane p{color:var(--c-note)}
+#pointerTools #showPane #tryShow:not(:disabled){background:var(--c-deep);color:#fff;border-radius:10px;min-height:34px}
+#pointerTools .input-totals>.input-line{padding-block:8px}
+#pointerTools .input-totals .input-line b{font-size:21px}
+#pointerTools .input-totals>.input-line:nth-child(2){padding:12px 5px;background:var(--c-soft);border-radius:10px}
+#pointerTools .input-totals #clearInputCounts{margin-top:0}
+#pointerTools .input-totals #showPane{margin-top:clamp(6px,1.3vh,14px)}
+#pointerTools .input-totals{justify-content:flex-start;gap:8px}
+@media(max-width:1050px){
+  #pointerTools .pointer-panels{grid-template-columns:minmax(0,1.2fr) minmax(0,.9fr)}
+  #pointerTools .pointer-panels>div{padding:12px}
+}

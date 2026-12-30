@@ -8,7 +8,9 @@ window.ShoreCape=(()=>{
   const paper=window.ShorePlans, origin=paper?.lens;
   const plateRoot=new URL('./cape/',document.currentScript.src);
   // Preserve the water and atmosphere clock during the extra wide shot.
-  const linger=.8,duration=5.92+linger,prepare=0;
+  // The wordmark reaches full opacity before the docking glide, then rests for a clear beat.
+  const linger=.8, prepare=0, fullTitle=4.02, hold=2;
+  const extra=hold-(4.184-fullTitle), duration=5.92+linger+extra;
   const vertex='#version 300 es\nvoid main(){ gl_Position=vec4(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.,0.,1.); }';
   const fragment='#version 300 es\nprecision highp float;\nprecision highp int;\nuniform vec2 iResolution;\nuniform float iTime,night,wet,ice,exposure,dusk,portrait,linger;\nuniform vec4 cam;\nuniform sampler2D sky,coast,isle,mirror,reef,grains;\nout vec4 frag;\n'+window.ShoreOptics+'\nvoid main(){mainImage(frag,gl_FragCoord.xy);}';
   const parts=['sky','far','isle','flip','near'];
@@ -329,7 +331,8 @@ window.ShoreCape=(()=>{
       last=t;
       // Let the host lay out the home page behind the cover. Its particle loop
       // sleeps until the travelling mark is ready, and the modal lock stays on.
-      const outTime=t-linger;
+      const revealTime=t-linger;
+      const outTime=Math.min(revealTime,Math.max(fullTitle,revealTime-extra));
       setCovered(outTime<4.122);
       if(!renderer.ready){
         stage.style.opacity=overlay.style.opacity=logo.style.opacity=ice.style.opacity='0';
@@ -344,7 +347,7 @@ window.ShoreCape=(()=>{
       root.style.background=t<.414?'rgba(9,26,43,.997)':'';
       // Prevent Chromium from deferring the first home paint until the midpoint of the fade.
       stage.style.opacity=String((.002+.996*enter)*(1-exit));overlay.style.opacity=String(.002+.998*enter);
-      const mask=ramp(3.178,4.02,outTime);
+      const mask=ramp(3.178,fullTitle,revealTime);
       const travel=.63*ramp(4.184,5.834,outTime)+.37*ease(4.184,5.834,outTime),sweep=sin(PI*travel);
       const scale=mix(1+.036*(1-mask),box.width/markW,travel)-.025*sweep;
       const x=mix(innerWidth*.5,box.left+box.width*.5,travel)+innerWidth*.018*sweep;
@@ -352,7 +355,7 @@ window.ShoreCape=(()=>{
       const transform='translate('+(x-scale*markW*.5).toFixed(3)+'px,'+(y-scale*markH*.5).toFixed(3)+'px) scale('+scale.toFixed(6)+')';
       for(const m of marks)m.style.transform=transform;
       ice.style.opacity=String(ramp(3.224,3.842,outTime)*(1-ramp(4.902,5.41,outTime)));
-      logo.style.opacity=String(ramp(4.867,5.366,outTime));
+      logo.style.opacity=String(ramp(3.70,4.08,outTime));
       ice.style.maskImage=mask>=1?'none':'linear-gradient(103deg,#000 '+(mask*162-62)+'%,transparent '+(mask*162-1)+'%)';
       skip.style.opacity=String(1-ramp(4.59,4.98,outTime));
       progress.style.transform='scaleX('+clamp(t/duration)+')';

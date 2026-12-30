@@ -368,6 +368,8 @@ function createCommunityIpcController({
         'runAccount',
         'run-all',
         'runAll',
+        'resume-after-human-verify',
+        'resumeAfterHumanVerify',
         'openAuth',
         'open-auth',
         'confirm-login',
@@ -639,7 +641,14 @@ function createCommunityIpcController({
 
       case 'resumeAfterHumanVerify':
       case 'resume-after-human-verify': {
-        const result = await orchestrator.resumeAfterHumanVerify(input.accountId, input.options || {});
+        if (pendingAuth.has(input.accountId)) return { ok: false, error: '请等登录检查完成后再验证' };
+        checkingIn.add(input.accountId);
+        let result;
+        try {
+          result = await orchestrator.resumeAfterHumanVerify(input.accountId, input.options || {});
+        } finally {
+          checkingIn.delete(input.accountId);
+        }
         persistState();
         const acctInfo = store.getAccount(input.accountId);
         pushLog(`人工验证恢复「${acctInfo?.alias || String(input.accountId).slice(0, 8)}」→ ${result.status}`);
@@ -716,6 +725,7 @@ function createCommunityIpcController({
     getSnapshot,
     handle,
     dispatch: handle,
+    busy: () => runningAll || checkingIn.size > 0 || pendingAuth.size > 0,
     exportState: exportSanitizedState,
   };
 }

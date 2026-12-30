@@ -37,7 +37,18 @@
    }
    $('size').textContent=d.size+' px';
    $('music').classList.toggle('on',d.playing);
-   $('music').title=d.playing?'暂停配乐':'播放配乐';
+   const song=d.song||'海岸电台',task=d.nextTask;
+   $('song').textContent=(d.playing?'正在播放 · ':'')+song;
+   $('music').title=(d.playing?'暂停配乐':'播放配乐')+' · '+song;
+   $('finish').hidden=!task;
+   $('finish').dataset.op=task?'haven-finish/'+task.id:'';
+   $('finish').title=task?'完成待办 · '+task.title:'完成待办';
+   $('finish').setAttribute('aria-label',$('finish').title);
+   $('task').textContent=task?(task.overdue?'已到时间 · ':'')+task.title:'今日待办已清空 · 去记一件';
+   $('task').title=$('task').textContent+' · 打开潮间小站';
+   $('task').classList.toggle('due',!!task?.overdue);
+   $('cups').textContent=d.water+' 杯';
+   $('water').title='今天已喝 '+d.water+' 杯，点击记一杯';
    $('music').setAttribute('aria-label',$('music').title);
    $('music').setAttribute('aria-pressed',String(d.playing));
    $('visibleKey').textContent=d.hideKey;

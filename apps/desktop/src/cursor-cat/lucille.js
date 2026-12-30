@@ -179,7 +179,7 @@
     }
     nest(now,manual){
       const s=this.scale,area=this.workArea||{x:0,y:0,width:this.width,height:this.height};
-      this.denDir=this.x<area.x+area.width/2?1:-1;
+      this.denDir=this.pinDir || (this.x<area.x+area.width/2?1:-1);
       const margin=Math.min(area.width/2,60*s);
       const tx=area.x+(this.denDir>0?margin:area.width-margin);
       const ty=area.y+area.height-Math.min(area.height/2,57*s);
@@ -342,7 +342,7 @@
       const blinkDance=Math.max(.93*blink((ms-1105)/1000),.84*blink((ms-6040)/1000))*w*(1-q);
       const shut=Math.max(this.lids,blinkDance,blink((t+1.03)%3.83-.48)*(1-w)*(1-hiss),.94*land,doze,
         .48*windowed(.40,.56,.63,.80,sleepAge));
-      const step=gait.step*(1-strike*.87)*(1-.92*jump)*(1-fold),run=gait.run;
+      const step=gait.step*(1-strike*(hit.paper?.16:.87))*(1-.92*jump)*(1-fold),run=gait.run;
       this.turn=follow(this.turn,gait.dir*step*(.76+.24*run),.070);
       this.nod=follow(this.nod,sat(vy/550,-1,1),.088);
       const drift=this.turn,idle=(1-w)*(1-step)*(1-fold);

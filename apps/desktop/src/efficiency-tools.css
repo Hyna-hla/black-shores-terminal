@@ -1,0 +1,88 @@
+#pages>section#tab-tools.tab:not(#tab-home){
+  padding:0!important;overflow:hidden!important;color:var(--c-ink);background:linear-gradient(148deg,var(--c-paper),var(--c-soft) 59%,var(--c-water))!important;
+  --et-gap:clamp(16px,2.6vw,34px);--et-pad:clamp(20px,3.1vw,48px);
+}
+:root .app aside.rail #mainNav .nav-item{height:clamp(33px,5.65vh,47px)!important}
+:root .app aside.rail #mainNav .rail-break{margin-block:clamp(4px,.87vh,8px)}
+@media(max-height:690px){:root .app aside.rail #mainNav .nav-item{height:32px!important}}
+.et-page,.et-host,#etSurface{height:100%;min-height:0}
+.et-page{display:flex;flex-direction:column;max-width:1560px;margin:0 auto}
+#etSurface{flex:1;overflow:hidden}
+#tab-tools :is(input,textarea,code){user-select:text}
+#tab-tools button{cursor:pointer}
+#tab-tools :is(button,select):focus-visible{outline:2px solid var(--c-blue);outline-offset:-2px}
+#tab-tools :is(.et-overview,.et-quick,#etNav) button{font-family:var(--cn)}
+#etNav{display:flex;align-items:center;min-height:44px;gap:12px;padding:0 var(--et-pad);border-bottom:1px solid var(--c-line);background:var(--c-glass)}
+#etNav[hidden]{display:none!important}
+#etNav i{width:1px;height:16px;background:var(--c-line)}
+#etNav :is(button,select),.et-link{font-size:13px;line-height:1.6;cursor:pointer;background:none;border:none;color:var(--c-deep);padding:5px 0}
+#etNav select{color:var(--c-note);padding:4px;outline-offset:0}
+#etNav button:hover,.et-link:hover{color:var(--c-blue);text-decoration:underline}
+#tab-tools .et-overview,.et-quick{height:100%;overflow:auto;padding:clamp(20px,3.9vh,40px) var(--et-pad);font:14px/1.55 var(--cn)}
+.et-overview svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.et-overview button{background:none;border:none;display:flex;align-items:center;text-align:left;color:var(--c-ink);font:inherit}
+.et-searchbar,.et-list,.et-folders{border:1px solid var(--c-line);border-radius:17px;box-shadow:0 5px 20px -15px #0a335176;background:var(--c-glass);overflow:hidden}
+.et-searchbar,.et-launch,.et-config,.et-item,.et-hint,.et-head,.et-row{display:flex;align-items:center}
+.et-searchbar{background:linear-gradient(115deg,#0e416c,#1a669b 74%,#1f7098);color:white;padding-inline:8px}
+.et-searchbar button{color:white;gap:12px;min-height:44px;border-radius:12px}
+.et-searchbar button:hover{background:#ffffff13}
+.et-searchbar .et-launch{flex:1;margin:7px 0;padding:clamp(7px,1.3vh,14px) 18px;gap:18px}
+.et-launch svg{width:27px;height:27px}
+.et-launch span,.et-text{flex:1;min-width:0}
+.et-launch b,.et-text b,.et-launch small,.et-text small{display:block}
+.et-launch b{font-size:17px;letter-spacing:.02em}
+.et-launch small{color:#d5eaff;font-size:12px;margin-top:2px}
+#tab-tools .et-launch kbd{font-size:13px;color:#fff;white-space:nowrap;padding:4px 9px;background:#ffffff13;border-color:#ffffff55}
+.et-searchbar .et-config{font-size:13px;padding-inline:16px;gap:7px}
+.et-config svg{width:17px}
+.et-groups{display:grid;grid-template-columns:1fr 1fr;gap:var(--et-gap);margin-top:clamp(18px,3.8vh,38px)}
+.et-group h2{font-size:16px;letter-spacing:.03em;margin:0 0 12px 3px}
+.et-item{width:100%;position:relative;gap:clamp(11px,1.5vw,20px);padding:0 clamp(12px,1.75vw,25px);min-height:clamp(74px,11.65vh,102px)}
+.et-item+.et-item:before{content:"";position:absolute;top:0;left:17px;right:17px;height:1px;background:var(--c-line)}
+.et-item:hover{background:var(--c-paper)}
+.et-item>svg{width:15px;color:var(--c-note);opacity:.65}
+.et-item:hover>svg{color:var(--c-deep);opacity:1}
+.et-icon{width:clamp(36px,4vw,48px);aspect-ratio:1;display:grid;place-items:center;border-radius:13px;color:#1865a6;background:#e0eefb;flex:none}
+.computer .et-icon{color:#117273;background:#dcf3f0}
+.et-text b{font-size:15px;font-weight:650}
+.et-text small{margin-top:3px;color:var(--c-note);font-size:12px}
+.et-hint{gap:11px;margin:22px 12px;color:var(--c-note);font-size:12px}
+.et-head{justify-content:space-between;margin-bottom:20px;gap:12px}
+.et-head h2,#tab-tools :is(.clip-head,.stash-head,.sys-head) h2{font:700 clamp(21px,2.1vw,28px)/1.35 var(--cn);letter-spacing:.01em;margin:0 0 5px}
+.et-page :is(.clip-head small,.stash-kicker,.sys-head small,[data-sys-back]){display:none!important}
+.et-quick p,#tab-tools :is(.clip-head,.stash-head,.sys-head) p{color:var(--c-note);font-size:13px}
+.et-action{color:white;border:none;border-radius:10px;padding:9px 15px;font-size:13px;background:var(--c-deep,#155688)}
+.et-action:hover{filter:brightness(1.15)}
+.et-demo>.qs-box{height:clamp(230px,35vh,350px)}
+.et-folders{margin-top:18px;padding:16px 20px}
+.et-folders p{margin:8px 0}
+.et-row{gap:14px}
+.et-row h3,.et-row>span,.et-row b{flex:1;word-break:break-all}
+.et-row h3{font-size:15px}
+.et-folders-list .et-row{border-top:1px solid var(--c-line);font-size:13px;padding:5px 0}
+.et-folders-list .et-row>span{user-select:text}
+.et-folders-list button{flex:none}
+.et-wheel-grid{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:var(--et-gap)}
+.et-preview .qs-ring{width:min(100%,410px);margin:auto}
+.et-options{padding:20px;border:1px solid var(--c-line);background:var(--c-glass);border-radius:16px;min-width:0}
+.et-options p{margin:12px 0 18px}
+.et-options select{font:13px/1.5 var(--cn);border-radius:9px;background:var(--c-paper);border:1px solid var(--c-line);min-width:0;padding:8px;color:var(--c-deep);cursor:pointer}
+.et-slots{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:15px}
+.et-slots label{display:flex;align-items:center;gap:7px;min-width:0}
+.et-slots label span{font:12px Consolas;color:var(--c-note)}
+.et-slots select{flex:1;max-width:100%}
+#tab-tools .sys-tool{padding:clamp(19px,3vh,30px) var(--et-pad) 26px}
+#tab-tools .sys-body{min-width:0}
+#tab-tools .et-host{overflow:auto}
+#tab-tools :is(.stash-tool,.clip-tool,.sys-head){padding-inline:var(--et-pad)}
+#tab-tools :is(.stash-tool,.clip-tool,.sys-head){padding-top:clamp(17px,3vh,30px)}
+#tab-tools .clip-tool-host,#tab-tools .stash-tool{background:transparent}
+#tab-tools .sys-row>b{overflow-wrap:anywhere}
+@media(max-width:980px){
+ .et-searchbar .et-launch{padding-left:10px;gap:12px}
+ .et-item{gap:10px;padding-inline:13px}
+ .et-text small{font-size:11px}
+ .et-preview .qs-ring .qs-spoke{font-size:12px}
+ .et-options{padding:13px}
+ .et-slots{gap:10px 7px}
+}

@@ -8,8 +8,7 @@
   const pad = (n, l = 2) => String(n).padStart(l, '0');
 
   let snap = null;
-  let activeGameFilter = 'all';
-  let rosterSearchQuery = '';
+  const library = window.ShoreLibrary;
   let provider = 'openai';
   let dirtyLlm = false;
   let activeRoute = 'home';
@@ -17,17 +16,22 @@
   let lastLogText = '';
   let noteLiveTimer = 0;
 
-  const ROUTE_ORDER = ['home', 'map', 'shelf', 'garden', 'roster', 'community', 'appearance', 'accounts', 'videos'];
+  const ROUTE_ORDER = ["home","map","roster","garden","community","appearance","accounts","videos","haven","github"];
+  const railPages = [...document.querySelectorAll('#mainNav [data-tab]')].map(b=>b.dataset.tab);
   const ROUTE_META = {
-    accounts: ['07','ACCOUNTS','账号切换','管理独立登录和启动目录。'],
-    videos: ['08', 'VIDEOS', '视频下载', '解析并下载 B站 与 抖音 视频。'],
+    tools: ['T', 'TOOLS', '效率工具', '日常效率与电脑管理'],
+    games: ['G', 'ARCADE', '游戏库', '查找游戏、收藏与最近玩过的游戏。'],
+    github: ['09', 'GITHUB', 'GitHub 仓库', '前往开源仓库点亮 Star，或检查版本更新。'],
+    accounts: ['06','ACCOUNTS','账号切换','管理独立登录和启动目录。'],
+    videos: ['07', 'VIDEOS', '视频下载', '解析并下载 B站 与 抖音 视频。'],
+    haven: ['08', 'HAVEN', '潮间小站', '日常小憩、待办与数字生活报告。'],
     home:       ['00', 'COMPANION', '陪伴', ''],
     map:        ['01', 'TIDAL ATLAS', '潮汐群岛', '三维群岛海图与驻岛角色'],
-    shelf:      ['02', 'TAPE DECK', '角色卡带', '立体带架与磁带装载'],
+    shelf:      ['02', 'LIBRARY', '角色库', '立体带架与磁带装载'],
     garden:     ['03', 'SEED BANK', '岛上菜圃', '驻岛播种与作物投喂'],
-    roster:     ['04', 'ROSTER', '全角色库', '选择主宠和搭档，或将角色包拖到桌宠上导入。'],
-    community:  ['05', 'DAILY NOTES', '便笺签到', '查看体力恢复进度，管理各社区的账号和签到。'],
-    appearance: ['06', 'APPEARANCE', '外观与互动', '调整桌宠在屏幕上的大小、动作、主题和声音。'],
+    roster:     ['02', 'LIBRARY', '角色库', '选择主宠和搭档，或将角色包拖到桌宠上导入。'],
+    community:  ['04', 'DAILY NOTES', '社区签到', '查看体力恢复进度，管理各社区的账号和签到。'],
+    appearance: ['05', 'APPEARANCE', '外观与互动', '调整桌宠在屏幕上的大小、动作、主题和声音。'],
     model:      ['AR', 'RESONANCE ARCHIVE', '共鸣档案', '角色立体互动档案'],
     archive:    ['PL', 'CHARACTER PLATE', '角色图版', '角色构造图版'],
   };
@@ -231,10 +235,11 @@
     crumbName.textContent = cn;
     $('pageTitle').textContent = cn;
     $('pageDesc').textContent = desc;
-    if (ROUTE_ORDER.includes(tab)) {
+    if (tab === 'shelf') lastPrimaryRoute = tab;
+    if (ROUTE_ORDER.includes(tab) || tab === "games" || tab === "tools") {
       lastPrimaryRoute = tab;
     }
-    const navMatch = ROUTE_ORDER.includes(tab) ? tab : lastPrimaryRoute || 'home';
+    const navMatch = lastPrimaryRoute === 'shelf' ? 'roster' : lastPrimaryRoute || 'home';
     let activeNavBtn = null;
     document.querySelectorAll('.rail .nav-item').forEach((btn) => {
       const selected = btn.dataset.tab === navMatch;
@@ -247,6 +252,7 @@
       }
     });
     const vernier = $('v38DockVernier');
+    if (vernier) vernier.hidden = !activeNavBtn;
     if (vernier && activeNavBtn) {
       const syncVernier = () => {
         if (!activeNavBtn.offsetHeight) return;
@@ -321,7 +327,7 @@
     const games = snap.games || [];
     const cur = snap.current;
     const key = JSON.stringify([
-      activeGameFilter, rosterSearchQuery, cur.character, cur.buddyEnabled, cur.buddyCharacter,
+      library.group, library.query, CastShelf.count(chars), cur.character, cur.buddyEnabled, cur.buddyCharacter,
       chars.map((c) => [c.id, c.name, c.gameId, c.packVersion]),
     ]);
     if (rosterKey === key && !animateStagger) return;
@@ -339,6 +345,8 @@
 
     const pills = [
       { id: 'all', label: '全部', count: counts.all },
+      { id: ':star', label: '收藏', count: CastShelf.count(chars) },
+      ...library.islandGroup(chars),
       ...games.map((g) => ({ id: g.id, label: g.nameZh, count: counts[g.id] || 0 })),
     ];
     if (counts.custom) pills.push({ id: 'custom', label: '自定义', count: counts.custom });
@@ -346,9 +354,9 @@
     for (const pill of pills) {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'filter-pill' + (activeGameFilter === pill.id ? ' active' : '');
+      btn.className = 'filter-pill' + (library.group === pill.id ? ' active' : '');
       btn.dataset.r = '';
-      btn.dataset.code = 'FLT-' + pill.id.toUpperCase();
+      btn.dataset.code = pill.id === ':star' ? 'FLT-STAR' : 'FLT-' + pill.id.toUpperCase();
       const short = {hsr:'星穹铁道', endfield:'终末地', anime:'番剧联动'}[pill.id];
       if (short) {
         const name = document.createElement('span');
@@ -364,10 +372,10 @@
       const small = document.createElement('small');
       small.textContent = pad(pill.count);
       btn.append(small);
-      btn.setAttribute('aria-pressed', String(activeGameFilter === pill.id));
+      btn.setAttribute('aria-pressed', String(library.group === pill.id));
       btn.addEventListener('click', (event) => {
-        if (activeGameFilter === pill.id) return;
-        activeGameFilter = pill.id;
+        if (library.group === pill.id) return;
+        library.group = pill.id;
         rosterKey = '';
         renderRoster(true);
         if (!event.detail) filters.querySelector('.active')?.focus({ preventScroll: true });
@@ -381,14 +389,8 @@
 
     const grid = $('charGrid');
     grid.textContent = '';
-    const q = rosterSearchQuery.trim().toLowerCase();
-    const byGame = activeGameFilter === 'all' ? chars : chars.filter((c) => c.gameId === activeGameFilter);
-    const visible = q
-      ? byGame.filter((c) =>
-          [c.name, c.nameEn, c.gameName, GAME_LABELS[c.gameId], c.id]
-            .some((field) => String(field || '').toLowerCase().includes(q)),
-        )
-      : byGame;
+    const q = library.query.trim().toLowerCase();
+    const visible = chars.filter(c => library.filter(c) && library.matches(c));
 
     if (!visible.length) {
       const empty = document.createElement('div');
@@ -397,11 +399,11 @@
       empty.style.textAlign = 'center';
       empty.style.color = 'var(--ink-muted)';
       empty.style.fontSize = '13px';
-      empty.textContent = q ? `未找到匹配「${rosterSearchQuery}」的角色` : '该分组下暂无角色';
+      empty.textContent = q ? `未找到匹配「${library.query}」的角色` : library.group === ':star' ? '点角色卡右上角的星标，把常用角色放在这里。' : '该分组下暂无角色';
       empty.className='roster-empty';
       empty.setAttribute('role', 'status');
       const clear = document.createElement('button');
-      clear.textContent = '清除筛选';
+      clear.textContent = q ? '清除筛选' : '浏览全部角色';
       clear.type = 'button';
       clear.onclick = () => { resetRoster(); $('rosterSearch').focus(); };
       empty.append(clear);
@@ -477,9 +479,7 @@
       const b = document.createElement('b');
       b.textContent = c.name;
       b.title = c.name;
-      const prompt = document.createElement('span');
-      prompt.textContent = '预览 ↗';
-      nm.append(b, prompt);
+      nm.append(b);
 
       const actions = document.createElement('div');
       actions.className = 'char-card-actions';
@@ -527,7 +527,19 @@
       }
 
       preview.append(head, pic, nm);
-      card.append(preview, actions);
+      const pin = CastShelf.pin(c, () => {
+        if (library.group === ':star') {
+          renderRoster();
+          const pins = grid.querySelectorAll('.cast-pin');
+          (pins[Math.min(idx, pins.length-1)] || grid.querySelector('button'))?.focus({preventScroll:true});
+        } else {
+          rosterKey = '';
+          filters.querySelector('[data-code="FLT-STAR"] small').textContent = pad(CastShelf.count(chars));
+          moveRosterUnderline(true);
+        }
+      });
+      card.append(preview, pin, library.link(c), actions);
+      CastShelf.decorate(card,c);
       grid.append(card);
 
         if (animateStagger && K && !K.isReduced()) {
@@ -1135,7 +1147,7 @@
           alias: aliasVal,
           channel: chSel.value,
         }, `已添加到 ${adapter.nameZh}`);
-        if (res?.ok) aliasInput.value = '';
+        if (res?.ok) CommunityForm.added(adapter.id);
       };
       aliasInput.addEventListener('keydown', (ev) => {
         if (ev.key === 'Enter' && !ev.isComposing) {
@@ -1144,6 +1156,7 @@
         }
       });
       addRow.append(aliasInput, chSel, addBtn);
+      CommunityForm.attach(adapter,head,addRow,aliasInput,chSel);
       card.append(addRow);
       commGrid.append(card);
     });
@@ -1238,13 +1251,36 @@
       for (const b of document.querySelectorAll('#pointerTools [data-coat], #pointerTools [data-cat-size]')) {
         b.setAttribute('aria-pressed', String(b.dataset.coat === cur.catCoat || Number(b.dataset.catSize) === cur.catSize));
       }
-      $('lucilleOptions').hidden = cur.catCoat !== 'lucille';
+      const pin=cur.catPins?.[cur.catCoat]||'';
+      $('pinOptions').querySelector('span').textContent=cur.catCoat==='phoebe'?'固定':'固定动作';
+      const allowed=cur.catCoat==='phoebe'?['sit','wish','rainbow','shoo']:cur.catCoat==='lucille'?['nap','dance']:cur.catCoat==='yaya'?['fish','tea','dance']:['nap','knead','sit'];
+      for(const b of document.querySelectorAll('#pinOptions [data-pin]')){
+        if(b.dataset.pin==='sit')b.textContent=cur.catCoat==='phoebe'?'坐下':'坐看';
+        if(b.dataset.pin==='shoo')b.textContent='捂鼻';
+        b.hidden=!!b.dataset.pin&&!allowed.includes(b.dataset.pin);
+        b.setAttribute('aria-pressed',String(b.dataset.pin===pin));
+      }
+      $('pinSpot').hidden=!pin;
+      $('applyPin').hidden=!pin;
+      if(pin) {
+        const name=$('pinOptions').querySelector('[aria-pressed="true"]')?.textContent || '动作';
+        const corner=cur.catCorner==='left'?'左下角':'右下角';
+        $('pinSummary').textContent=(cur.cursorCat ? (cur.inputPaused?'已暂停':'已固定') : '预览') + ' · ' + name + ' · ' + corner;
+        $('pinCommit').textContent=cur.cursorCat ? '恢复跟随' : '启用并固定';
+      }
+      for(const b of document.querySelectorAll('#pinSpot [data-corner]')) b.setAttribute('aria-pressed',String(b.dataset.corner===cur.catCorner));
+      syncTheatre(cur);
+      $('phoebeSit').setAttribute('aria-pressed',String(cur.phoebeSit));
+      $('phoebeQuiet').setAttribute('aria-pressed',String(cur.phoebeQuiet));
+      $('phoebeOptions').hidden = !!pin || cur.catCoat !== 'phoebe';
+      for(const b of document.querySelectorAll('#phoebeOptions button[data-phoebe]')) b.disabled=!!(cur.cursorCat&&cur.inputPaused);
+      $('lucilleOptions').hidden = !!pin || cur.catCoat !== 'lucille';
       $('lucilleLoop').setAttribute('aria-pressed', String(cur.lucilleLoop));
       $('lucilleNap').setAttribute('aria-pressed', String(cur.lucilleNap));
       for (const id of ['lucilleDance','lucilleLaugh','lucilleHiss','lucilleJump','lucilleSleep']) {
         $(id).disabled = !!(cur.cursorCat && cur.inputPaused);
       }
-      $('yayaOptions').hidden = cur.catCoat !== 'yaya';
+      $('yayaOptions').hidden = !!pin || cur.catCoat !== 'yaya';
       $('yayaLoop').setAttribute('aria-pressed', String(cur.yayaLoop));
       $('yayaFish').setAttribute('aria-pressed', String(cur.yayaFish));
       $('yayaGoFish').textContent = cur.cursorCat ? '去钓鱼' : '试玩钓鱼';
@@ -1265,16 +1301,18 @@
     const boolMap = {
       cursorCat: cur.cursorCat,
       inputCounter: cur.inputCounter,
+      typingShow:cur.typingShow,
       followCursor: cur.followCursor,
       ambientIdle: cur.ambientIdle,
       edgeSnap: cur.edgeSnap,
       showHudPill: cur.showHudPill,
-      autoRunCommunityOnStart: cur.autoRunCommunityOnStart,
       lockedClickThrough: cur.lockedClickThrough,
       perchOnActiveWindow: cur.perchOnActiveWindow,
       buddyEnabled: cur.buddyEnabled,
       sfxMute: cur.sfxMute,
       autoGhostInGame: cur.autoGhostInGame,
+      pauseFullscreen: cur.pauseFullscreen,
+      trackAppUsage: cur.trackAppUsage,
       autostart: cur.autostart,
       bridgeEnabled: cur.bridgeEnabled,
     };
@@ -1317,12 +1355,20 @@
     }
     document.querySelectorAll('[data-preset]').forEach((b) => b.classList.toggle('active', b.dataset.preset === provider));
 
+    $('trackAppUsageRow').classList.toggle('hidden', !snap.capabilities.windows);
+    $('pauseFullscreenRow').classList.toggle('hidden', !snap.capabilities.windows);
     $('autoGhostRow').classList.toggle('hidden', !snap.capabilities.windows);
     $('autostartRow').classList.toggle('hidden', !snap.capabilities.autostart);
     if (document.activeElement !== $('bridgePort')) $('bridgePort').value = String(cur.bridgePort);
     $('btnPortable').disabled = Boolean(snap.isPortable);
     $('btnPortable').textContent = snap.isPortable ? '已启用便携模式' : '切换为便携模式';
     $('pomoStatus').textContent = home.book.link.value?.timer?.left ? 'PAUSED · 暂停中' : cur.pomodoro?.active ? `ACTIVE · ${cur.pomodoro.text}` : 'READY · 未开始';
+    $('ghVersion').textContent = '当前版本 v'+snap.version;
+    $('ghAuto').disabled = !cur.installed;
+    $('ghAuto').checked = cur.installed && cur.autoUpdate;
+    $('ghPolicy').textContent = !cur.installed ? '目录版请先安装 Windows 版，即可开启自动更新。'
+      : cur.autoUpdate ? '每 6 小时检查一次，校验通过后随正常退出安装。' : '关闭时仅手动检查和安装。';
+    if (!$('ghResult').dataset.state) $('ghStatus').textContent = $('ghAuto').checked ? '已开启后台检查' : '点击检查以读取最新发行版';
     $('aboutVersion').textContent = `v${snap.version}`;
     $('aboutStorage').textContent = snap.storagePath;
     $('versionText').textContent = `v${snap.version}`;
@@ -1334,6 +1380,7 @@
 
   function renderAll() {
     if (!snap) return;
+    CastShelf.remember(snap.current.character);
     window.OmniAtlas.refresh(snap);
     home.render(snap);
     if ($('tab-roster').classList.contains('active')) renderRoster();
@@ -1512,6 +1559,16 @@
 
   function openPage(tab) {
     if (!tab) return;
+    const toolPage=tab.startsWith('tool-')?tab.slice(5):'';
+    if(toolPage)tab='tools';
+    if (tab === 'notes') {
+      window.ShoreUX?.closeOverlays?.();
+      window.ShoreHaven?.openNotes();
+      return;
+    }
+    if (tab === 'games' && window.ShoreArcadeV38?.isOpen()) return;
+    if(activeRoute==='tools'&&tab!=='tools')window.EfficiencyTools.leave();
+    if (tab !== 'haven') window.ShoreHaven?.leave();
     if (tab !== 'accounts') window.ShoreAccounts?.dismiss();
     if (tab !== 'videos') window.ShoreVideos?.dismiss();
     if (tab.startsWith('journal')) {
@@ -1527,10 +1584,13 @@
 
     const prev = activeRoute;
     if (tab === prev && ((window.OmniAtlas.has(tab) && window.OmniAtlas.page === tab) || !window.OmniAtlas.has(tab))) {
+      if(tab==='tools')window.EfficiencyTools.enter(toolPage);
       return;
     }
 
-    const dir = ROUTE_ORDER.indexOf(tab) >= ROUTE_ORDER.indexOf(prev) ? 1 : -1;
+    const routeIndex = name => ROUTE_ORDER.indexOf(name === 'shelf' ? 'roster' : name);
+    const dir = routeIndex(tab) >= routeIndex(prev) ? 1 : -1;
+    if (prev === 'shelf' && tab === 'roster') library.returnId = library.selected;
     const prior = document.querySelector('.tab.active');
     if (prior && !window.OmniAtlas.has(prev)) lastScroll.set(prior.id, prior.scrollTop);
     window.ShoreInk?.clear?.();
@@ -1553,9 +1613,12 @@
     document.querySelectorAll('.tab').forEach(el => el.classList.toggle('active', el === next));
     syncShellChrome(tab);
     home.render(snap);
-    if (tab === 'roster' && snap) { renderRoster(); requestAnimationFrame(() => { moveRosterUnderline(true); syncToFilters(); }); }
+    if (tab === 'roster' && snap) { $('rosterSearch').value = library.query; renderRoster(); library.restore(); requestAnimationFrame(() => { moveRosterUnderline(true); syncToFilters(); }); }
+    if (tab === 'games') window.GameLibrary?.enter();
+    if (tab === 'tools') window.EfficiencyTools.enter(toolPage);
     if (tab === 'accounts') window.ShoreAccounts?.enter();
     if (tab === 'videos') window.ShoreVideos?.enter();
+    if (tab === 'haven') window.ShoreHaven?.enter();
     if (tab === 'community') startTideCanvasLoop();
     else stopTideCanvasLoop();
     next.scrollTop = lastScroll.get(next.id) || 0;
@@ -1574,7 +1637,15 @@
   });
 
   document.querySelectorAll('.rail .nav-item').forEach(item => {
-    item.addEventListener('click', () => openPage(item.dataset.tab));
+    item.addEventListener('click', () => {
+      const route = item.dataset.tab;
+      const page = $('tab-' + route);
+      if (route === activeRoute && page?.classList.contains('scroll')) {
+        page.scrollTo({top:0,behavior:K?.isReduced?.() || K?.isOff?.() ? 'instant' : 'smooth'});
+        return;
+      }
+      openPage(route);
+    });
   });
 
   // Wheel scrubbing on Top Horological Sliding-Vernier Dock
@@ -1585,11 +1656,13 @@
     if (now - dockWheelLock < 140) return;
     dockWheelLock = now;
     const delta = (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) > 0 ? 1 : -1;
-    const curIdx = Math.max(0, ROUTE_ORDER.indexOf(activeRoute));
-    const nextTab = ROUTE_ORDER[(curIdx + delta + ROUTE_ORDER.length) % ROUTE_ORDER.length];
+    const curIdx = Math.max(0, railPages.indexOf(activeRoute==='shelf'?'roster':activeRoute));
+    const nextTab = railPages[(curIdx + delta + railPages.length) % railPages.length];
     openPage(nextTab);
   }, { passive: false });
 
+  $('btnNotes').onclick = () => openPage('notes');
+  document.querySelectorAll('#shoreMorePanel [data-extra]').forEach(b => b.onclick = () => openPage(b.dataset.extra));
   const more = $('shoreMore');
   const tools = $('shoreTools');
   const panel = $('shoreMorePanel');
@@ -1681,12 +1754,12 @@
     const labels = [
       ['home', '陪伴'],
       ['map', '潮汐群岛'],
-      ['shelf', '角色卡带'],
+      ['roster', '角色库'],
       ['garden', '岛上菜圃'],
-      ['roster', '全角色库'],
-      ['community', '便笺签到'],
+      ['community', '社区签到'],
       ['appearance', '外观设置'],
-      ['accounts', '账号切换'],
+      ['notes', '桌宠便签'],
+      ['games','游戏库'],
     ];
     labels.forEach(([tabId, label], idx) => {
       const ang = -Math.PI / 2 + (idx / labels.length) * Math.PI * 2;
@@ -1716,7 +1789,7 @@
     e.stopImmediatePropagation();
     window.ShoreUX?.closeRadial?.();
     if (!compassEl || !compassRing) return;
-    const navMatch = ROUTE_ORDER.includes(activeRoute) ? activeRoute : lastPrimaryRoute || 'home';
+    const navMatch = lastPrimaryRoute==='shelf'?'roster':lastPrimaryRoute||'home';
     compassRing.querySelectorAll('.v38-compass-btn').forEach((btn) => {
       btn.classList.toggle('is-active', btn.dataset.compassTab === navMatch);
     });
@@ -1734,9 +1807,147 @@
   $('returnPet').onclick = () => openPage($('returnPet').dataset.backTo || lastPrimaryRoute || 'home');
   $('closeBtn').onclick = () => api.close();
 
+  const ghLastKey='black-shores.github.lastCheck';
+  const lastCheck=Number(localStorage.getItem(ghLastKey));
+  function showCheckTime(time){
+    $('ghLast').textContent='上次检查　'+new Date(time).toLocaleString('zh-CN',{hour12:false});
+  }
+  if(lastCheck>0)showCheckTime(lastCheck);
+  for(const button of document.querySelectorAll('#tab-github [data-gh]')){
+    button.onclick=async()=>{
+      const res=await api.github('open',button.dataset.gh).catch(()=>null);
+      if(!res?.ok)showToast('无法打开浏览器，请复制仓库链接。',true);
+    };
+  }
+  $('ghCopy').onclick=async()=>{
+    try{
+      await navigator.clipboard.writeText('https://github.com/Hyna-hla/black-shores-terminal');
+      showToast('已复制仓库链接');
+    }catch{showToast('复制失败，请检查剪贴板权限。',true)}
+  };
+  let transferState = {};
+  function showTransfer(value){
+    if(!value?.phase)return;
+    transferState=value;
+    const {phase,version,size,percent}=value;
+    const transferring=phase==='downloading';
+    const text={
+      available: 'Windows x64 · '+Math.ceil(size/1048576)+' MB',
+      downloading:'正在下载 v'+version+' · '+percent+'%',
+      checking:'正在核对最新安装包…', verifying:'正在校验安装包…',
+      ready:'v'+version+' 已通过 SHA-256 校验'+($('ghAuto').checked?'，退出后自动安装':''),
+      failed:'下载或校验失败，请检查网络后重试。',
+      unavailable:'暂无更新的 Windows x64 安装包。'
+    }[phase];
+    $('ghTransfer').hidden=!text;
+    $('ghProgressText').textContent=text||'';
+    $('ghProgress').hidden=!transferring;
+    $('ghProgress').value=percent||0;
+    $('ghDownload').hidden=!['available','failed'].includes(phase);
+    $('ghInstall').hidden=phase!=='ready';
+    $('ghCancel').hidden=!transferring;
+  }
+  $('ghAuto').onchange=async()=>{
+    await update({autoUpdate:$('ghAuto').checked});
+    showTransfer(transferState);
+  };
+  $('ghDownload').onclick=()=>api.github('download');
+  $('ghCancel').onclick=()=>api.github('cancel');
+  $('ghInstall').onclick=()=>api.github('install');
+  api.onUpdateProgress(showTransfer);
+  api.github('update-state').then(showTransfer).catch(()=>{});
+  $('ghCheck').onclick=async()=>{
+    const btn=$('ghCheck'),go=$('ghGo'),status=$('ghStatus'),info=$('ghInfo'),notes=$('ghNotes');
+    if(btn.disabled||!snap)return;
+    btn.disabled=true;btn.textContent='正在检查…';
+    $('ghResult').dataset.state='loading';
+    status.textContent='正在读取 GitHub 发行信息…';
+    info.textContent='';go.hidden=notes.hidden=true;
+    try{
+      const res=await api.github('check').catch(()=>null);
+      const time=Date.now();showCheckTime(time);
+      try{localStorage.setItem(ghLastKey,String(time))}catch{}
+      if(res?.stars!=null)$('ghStars').textContent='　'+res.stars.toLocaleString('zh-CN');
+      const fresh=res?.ok&&res.newer;
+      if(!['ready','downloading','verifying','checking'].includes(transferState.phase))showTransfer({phase:'idle'});
+      $('ghResult').dataset.state=!res?.ok?'offline':fresh?'update':'current';
+      go.hidden=false;go.dataset.gh='releases';go.textContent='在 Releases 核对 ↗';
+      if(!res?.ok){
+        status.textContent=res?.reason==='version'?'暂时无法识别远端版本':'暂时无法连接 GitHub 接口';
+        info.textContent=res?.reason==='version'?'请到发行页核对版本号。':'网络可能已断开，或接口请求次数已达上限。稍后可以再试。';
+        go.textContent='直接在浏览器打开 Releases 查看 ↗';
+      }else if(res.source==='empty'){
+        status.textContent='当前版本 v'+snap.version;
+        info.textContent='仓库暂未发布正式版本或标签，可到 Releases 核对。';
+      }else{
+        status.textContent=fresh?'发现新版本 v'+res.remoteVersion:res.remoteVersion===snap.version?'当前已是最新版本':'本机 v'+snap.version+' 高于仓库版本';
+        info.textContent=res.source==='tag'?'暂无正式 Release，按最新标签 v'+res.remoteVersion+' 比对。':
+          'GitHub 发行版 v'+res.remoteVersion+(res.publishedAt?'　·　发布于 '+new Date(res.publishedAt).toLocaleDateString('zh-CN'):'');
+        if(fresh){
+          if(snap.current.installed && res.installer && !['ready','downloading','verifying'].includes(transferState.phase))
+            showTransfer({phase:'available',version:res.remoteVersion,size:res.size});
+          if(!res.installer)info.textContent+=' · 尚无可校验的 Windows 安装包';
+          notes.textContent=res.notes||'暂无更新说明，请前往仓库查看详情。';notes.hidden=false;
+          go.dataset.gh=res.source==='tag'?'releases':'latest';go.textContent='前往下载最新版 ↗';
+        }
+      }
+    }finally{btn.disabled=false;btn.textContent='立即检查更新'}
+  };
+  $('findAnything').onclick = () => window.ShoreUX?.openCommandPalette?.();
+  for (const btn of $('settingsJumps').querySelectorAll('[data-jump]')) {
+    const el = $(btn.dataset.jump);
+    btn.onclick = () => {
+      if (el === $('openLife')) return el.click();
+      const dest = el.getClientRects().length ? el : $('pointerTools');
+      const tab = $('tab-appearance');
+      const y = dest.getBoundingClientRect().top - tab.getBoundingClientRect().top + tab.scrollTop;
+      const top = y - (dest.id === 'pinOptions' ? Math.min(165,tab.clientHeight * .3) : 44);
+      tab.scrollTo({top,behavior: K?.isReduced?.() || K?.isOff?.() ? 'instant' : 'smooth'});
+      dest.querySelector('button:not([hidden]),input')?.focus({preventScroll:true});
+      if (!K?.isReduced?.() && !K?.isOff?.()) dest.animate(
+        [{outline:'2px solid transparent'},{outline:'2px solid var(--datum)',offset:.36},{outline:'2px solid transparent'}],
+        {duration:1350});
+      if (btn.dataset.jump === 'sec-04') syncWeatherPreview();
+    };
+  }
+
   // Global keyboard shortcuts (P0 #6: 0-7 nav, Esc, Ctrl+K)
   window.addEventListener('keydown', (e) => {
-    if ($('ac-dialog')?.open || $('communityPicker')?.open) return;
+    if ($('havenDialog')?.open || $('usageDialog')?.open || $('reportDialog')?.open) return;
+    if ($('castShelf').open || $('lifeDialog')?.open || $('ac-dialog')?.open || $('communityPicker')?.open || $('omni-atlas')?.shadowRoot?.getElementById('supper')?.open) return;
+    if (!e.isComposing && !e.repeat && !e.altKey && (e.ctrlKey || e.metaKey) &&
+        !document.querySelector('dialog[open],#v37-cmd-wrap.open,.app.immersive') &&
+        !document.documentElement.matches('.v38-arcade-open,.journal-open')) {
+      const key=e.key.toLowerCase();
+      if (key==='g'||key==='n'||(key==='f'&&activeRoute==='games')) {
+        e.preventDefault();
+        if(key==='n') openPage('notes');
+        else { openPage('games'); window.GameLibrary?.focusSearch(); }
+        return;
+      }
+    }
+    if(e.key==='Escape'&&cancelRehearsal()){e.preventDefault();return}
+    if(activeRoute==='shelf'&&!e.isComposing&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='f'){
+      const atlas=$('omni-atlas')?.shadowRoot, search=atlas?.getElementById('findRole');
+      if(search&&!atlas.querySelector('dialog[open]')){
+        e.preventDefault();search.focus({preventScroll:true});search.select();return;
+      }
+    }
+    if (activeRoute === 'roster' && !e.isComposing && !document.querySelector('dialog[open],#v37-cmd-wrap.open')) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
+        e.preventDefault();
+        rosterTab.scrollTop = 0;
+        $('rosterSearch').focus({preventScroll:true});
+        $('rosterSearch').select();
+        return;
+      }
+      if (e.key === 'Escape' && e.target === $('rosterSearch') && library.query) {
+        e.preventDefault();
+        $('rosterSearch').value = '';
+        $('rosterSearch').dispatchEvent(new Event('input'));
+        return;
+      }
+    }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
       e.preventDefault();
       window.ShoreUX?.toggleCommandPalette?.();
@@ -1751,6 +1962,8 @@
       if (window.ShoreUX?.closeOverlays?.()) return;
       if (home.closeQuickSheet?.()) return;
       if (home.player.close()) return;
+      if (activeRoute === 'games' && window.GameLibrary?.back()) { e.preventDefault(); return; }
+      if (activeRoute === 'tools' && window.EfficiencyTools.back()) { e.preventDefault(); return; }
       if (activeRoute === 'archive') {
         openPage('model');
         return;
@@ -1759,6 +1972,7 @@
         openPage(lastPrimaryRoute);
         return;
       }
+      if (activeRoute === 'shelf' && library.back()) return;
       if (window.OmniAtlas.hide()) {
         syncShellChrome('home');
         document.querySelectorAll('.tab').forEach((s) => s.classList.toggle('active', s.id === 'tab-home'));
@@ -1773,10 +1987,10 @@
       return;
     }
     if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.isComposing) return;
-    if (e.target?.matches?.('input,textarea,select,[contenteditable="true"]')) return;
+    if (e.composedPath()[0]?.matches?.('input,textarea,select,[contenteditable="true"]')) return;
     if (document.documentElement.classList.contains('journal-open')) return;
     if (document.documentElement.classList.contains('v38-arcade-open')) return;
-    if (e.key >= '0' && e.key <= '8') {
+    if (/^[0-9]$/.test(e.key)) {
       const targetTab = ROUTE_ORDER[Number(e.key)];
       if (targetTab) {
         e.preventDefault();
@@ -1788,9 +2002,10 @@
 
   // Roster search & actions
   const rosterTab = $('tab-roster');
+  window.addEventListener('cast-shelf-change', () => { rosterKey = ''; });
   function resetRoster() {
-    rosterSearchQuery = $('rosterSearch').value = '';
-    activeGameFilter = 'all';
+    library.query = $('rosterSearch').value = '';
+    library.group = 'all';
     renderRoster(false);
     rosterTab.scrollTop = 0;
   }
@@ -1824,7 +2039,7 @@
     list[i].focus();
   });
   $('rosterSearch')?.addEventListener('input', (e) => {
-    rosterSearchQuery = String(e.target.value || '');
+    library.query = String(e.target.value || '');
     rosterKey = '';
     renderRoster(false);
   });
@@ -1855,6 +2070,7 @@
       item.onclick = () => {
         picker.close();
         const target = $('communityGrid').querySelector(`[data-community="${CSS.escape(adapter.id)}"] .comm-add-row input`);
+        if (target?.parentElement.hidden) target.closest('.comm-card').querySelector('.account-expand')?.click();
         target?.focus({ preventScroll:true });
         target?.closest('.comm-card')?.scrollIntoView({ block:'center', behavior:K?.isReduced?.() ? 'instant' : 'smooth' });
       };
@@ -1894,10 +2110,6 @@
       btn.disabled = !snap?.community?.accounts?.length;
     }
   };
-  $('autoRunCommunityOnStart').addEventListener('change', () => {
-    syncSwitchState($('autoRunCommunityOnStart'));
-    update({ autoRunCommunityOnStart: $('autoRunCommunityOnStart').checked });
-  });
   $('btnExportBackup').onclick = async () => {
     const res = await runAction('export-backup', null);
     if (res?.ok && !res.cancelled) showToast(`已导出脱敏备份：${res.filePath}`);
@@ -2114,7 +2326,11 @@
   // The lighthouse is already a full-window overlay. Keeping the current route also
   // keeps the scroll position, focus and any unsaved preferences when the user skips.
   function replayOpening(classic) {
-    window.ShoreOpening?.replay({ classic });
+    const play = () => window.ShoreOpening?.replay({ classic });
+    // The classic canvas is built synchronously. Start its construction inside
+    // a frame so the first animation timestamp excludes that work.
+    if (classic) requestAnimationFrame(play);
+    else play();
   }
   $('btnReplayOpening')?.addEventListener('click', () => replayOpening(false));
   $('btnClassicOpening')?.addEventListener('click', () => replayOpening(true));
@@ -2151,10 +2367,73 @@
   for (const b of document.querySelectorAll('#pointerTools [data-coat]')) {
     b.onclick = () => update({ catCoat: b.dataset.coat });
   }
+  for(const b of document.querySelectorAll('#pinOptions [data-pin]')) b.onclick=()=>update({catPins:{...snap.current.catPins,[snap.current.catCoat]:b.dataset.pin}});
+  for(const b of document.querySelectorAll('#pinSpot [data-corner]')) b.onclick=()=>update({catCorner:b.dataset.corner});
+  $('pinCommit').onclick=()=>{
+    const cur=snap.current;
+    if(!cur.catPins?.[cur.catCoat])return;
+    if(cur.cursorCat)update({catPins:{...cur.catPins,[cur.catCoat]:''}},'已恢复跟随');
+    else update({cursorCat:true},'指针伙伴已开启');
+  };
+  let rehearsal=null,checkingInk=false;
+  const inkNames={carry:'装信封',toss:'抛出去',plane:'折飞机'};
+  function syncTheatre(cur) {
+    const pinned=cur.catPins?.[cur.catCoat]&&cur.cursorCat;
+    const busy=cur.inputPaused?'桌宠已暂停':pinned?'固定动作优先':cur.pomodoro?.active||cur.pomodoro?.paused?'专注期间暂停':'';
+    const actor=cur.cursorCat?document.querySelector('[data-coat="'+cur.catCoat+'"]')?.textContent:'主宠';
+    for(const b of document.querySelectorAll('#showPane [data-ink]')){
+      b.setAttribute('aria-pressed',String(b.dataset.ink===cur.typingStyle));
+    }
+    $('typingRate').value=cur.typingRate;
+    $('typingPlace').value=cur.typingPlace;
+    if(busy&&rehearsal)cancelRehearsal();
+    if(rehearsal||checkingInk)return;
+    $('showState').textContent=busy||actor+(cur.typingShow?' · 自动演出':' · 仅试演');
+    $('tryShow').disabled=!!busy;
+    $('tryShow').textContent='试演一次';
+    $('tryShow').removeAttribute('data-running');
+  }
+  function cancelRehearsal(){
+    if(!rehearsal)return false;
+    clearInterval(rehearsal);rehearsal=null;syncTheatre(snap.current);return true;
+  }
+  for(const b of document.querySelectorAll('#showPane [data-ink]')){
+    b.onclick=()=>{cancelRehearsal();update({typingStyle:b.dataset.ink})};
+  }
+  for(const name of ['typingRate','typingPlace'])$(name).onchange=()=>{
+    cancelRehearsal();update({[name]:$(name).value});
+  };
+  $('typingShow').addEventListener('change',cancelRehearsal);
+  $('tryShow').onclick=()=>{
+    if(cancelRehearsal()||checkingInk)return;
+    const button=$('tryShow'),status=$('showState');
+    const target=performance.now()+3000;
+    button.dataset.running='yes';button.textContent='取消';
+    status.textContent='3 秒后取字';
+    rehearsal=setInterval(async()=>{
+      if(activeRoute!=='appearance'){cancelRehearsal();return}
+      const left=Math.ceil((target-performance.now())/1000);
+      if(left>0){status.textContent=left+' 秒后取字';return}
+      clearInterval(rehearsal);rehearsal=null;checkingInk=true;
+      status.textContent='正在找字…';button.disabled=true;button.textContent='取字中';
+      try{
+        const result=await api.action('cat-show');
+        if(result?.ok){
+          status.textContent='正在演出 · '+(inkNames[result.style]||'搬字');
+          await new Promise(resolve=>setTimeout(resolve,2900));
+        }else showToast(result?.error||'附近没有找到清晰的字',true);
+      }finally{checkingInk=false;syncTheatre(snap.current)}
+    },100);
+  };
   $('lucilleLoop').onclick = () => update({lucilleLoop: !snap.current.lucilleLoop});
+  $('phoebeSit').onclick = () => update({phoebeSit: !snap.current.phoebeSit});
+  $('phoebeQuiet').onclick = () => update({phoebeQuiet: !snap.current.phoebeQuiet});
   $('lucilleNap').onclick = () => update({lucilleNap: !snap.current.lucilleNap});
   for (const [key,action] of [['lucilleDance','dance'],['lucilleLaugh','laugh'],['lucilleHiss','hiss'],['lucilleJump','jump'],['lucilleSleep','nap']]) {
     $(key).onclick = () => snap.current.cursorCat ? runAction('lucille-'+action) : window.previewCompanion('lucille',action);
+  }
+  for(const b of document.querySelectorAll('#phoebeOptions button[data-phoebe]')) {
+    b.onclick=()=>snap.current.cursorCat?runAction('phoebe-'+b.dataset.phoebe):window.previewCompanion('phoebe',b.dataset.phoebe);
   }
   $('yayaLoop').onclick = () => update({ yayaLoop: !snap.current.yayaLoop });
   $('yayaFish').onclick = () => update({ yayaFish: !snap.current.yayaFish });
@@ -2173,14 +2452,14 @@
       runAction('clear-input-counts', null, '今日和累计计数已清空');
       return;
     }
-    $('clearInputCounts').textContent = '确认清空今日和累计？';
+    $('clearInputCounts').textContent = '清空每日和累计计数？';
     clearCountsTimer = setTimeout(() => {
       $('clearInputCounts').textContent = '清空计数';
       clearCountsTimer = null;
     }, 3500);
   };
   api.onInputCounts(renderCounts);
-  for (const id of ['cursorCat', 'inputCounter', 'followCursor', 'ambientIdle', 'edgeSnap', 'showHudPill', 'lockedClickThrough', 'perchOnActiveWindow', 'buddyEnabled', 'sfxMute', 'autoGhostInGame', 'bridgeEnabled']) {
+  for (const id of ['cursorCat', 'inputCounter', 'typingShow', 'followCursor', 'ambientIdle', 'edgeSnap', 'showHudPill', 'lockedClickThrough', 'perchOnActiveWindow', 'buddyEnabled', 'sfxMute', 'autoGhostInGame', 'pauseFullscreen', 'trackAppUsage', 'bridgeEnabled']) {
     $(id).addEventListener('change', () => {
       syncSwitchState($(id));
       update({ [id]: $(id).checked });
@@ -2324,6 +2603,7 @@
   api.getSnapshot().then((next) => {
     window.OmniAtlas.bindEffects($('uiSounds'), !next.current.sfxMute);
     applySnapshot(next);
+    window.ShoreLife.watchGarden(() => api.garden('read'));
     const tab = location.hash.slice(1);
     if (tab && tab !== 'home') {
       openPage(tab);

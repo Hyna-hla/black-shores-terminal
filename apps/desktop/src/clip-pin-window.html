@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self';style-src 'self';img-src data:">
+<link rel="stylesheet" href="clip-pin-window.css">
+<title>钉图</title>
+</head><body>
+<header><b id="zoom" title="拖动顶栏移动，滚轮缩放">100%</b><div>
+<button id="copy" title="复制原图">复制</button><button id="ocr" title="Windows 本地识别">提字</button>
+<button id="translate" title="识别后确认翻译">翻译</button>
+<button id="opacity" title="循环切换透明度">◐</button><button id="remove" title="移除钉图">×</button>
+</div></header>
+<main><div id="viewport"><img id="picture" alt="桌面钉图"></div><output id="hint" hidden></output>
+<section id="result" hidden><textarea id="text" aria-label="识别文字"></textarea><div>
+<button id="copyText">复制文字</button><button id="send">网页翻译</button><button id="back">返回</button>
+</div></section></main>
+<script src="clip-pin-window.js"></script></body></html>

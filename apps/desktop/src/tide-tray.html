@@ -8,15 +8,15 @@
  <div class="titleline"><i data-icon="star"></i>黑海岸终端</div>
  <button id="name" class="n" data-op="home" title="打开陪伴主页"></button>
  <span id="status"></span>
- <div class="orbit"></div><button id="portrait" data-op="roster" title="打开全角色库" aria-label="打开全角色库"><img id="face" alt=""></button>
+ <div class="orbit"></div><button id="portrait" data-op="roster" title="打开角色库" aria-label="打开角色库"><img id="face" alt=""></button>
  <button class="sq back" data-op="prev" title="上一位角色" aria-label="上一位角色" data-icon="left"></button>
  <button class="sq forward" data-op="next" title="下一位角色" aria-label="下一位角色" data-icon="right"></button>
 </header>
 <nav aria-label="常用功能">
- <button data-op="home" data-icon="home">陪伴主页</button>
+ <button data-op="games" data-icon="gamepad">游戏库</button>
  <button data-op="chat" data-icon="chat">轻聊</button>
- <button data-op="community" data-icon="notes">便笺签到</button>
- <button data-op="garden" data-icon="plant">菜圃</button>
+ <button data-op="notes" data-icon="memo">便签</button>
+ <button data-op="community" data-icon="notes">社区签到</button>
  <button data-menu="accounts" data-icon="accounts" title="管理账号或切换并打开">账号切换</button>
 </nav>
 <section class="focus">
@@ -25,14 +25,23 @@
  <button data-op="clock" id="clock">开始</button>
  <button id="end" data-menu="end" hidden title="结束本段专注">结束</button>
 </section>
+<section class="station" aria-label="潮间小站">
+ <button id="finish" title="完成待办" aria-label="完成待办" data-icon="check" hidden></button>
+ <button id="task" data-op="haven">今日待办已清空 · 去记一件</button>
+ <button id="water" data-op="haven-water">喝水 +1 <span id="cups"></span></button>
+</section>
 <section class="states">
  <button id="visibility" data-op="display"><i data-icon="eye"></i>显示桌宠<span class="tag" id="visibleKey">Ctrl Shift H</span><b class="knob"></b></button>
  <button id="ghost" data-op="ghost"><i data-icon="pointer"></i>鼠标穿透<span class="tag" id="ghostKey">Ctrl Shift M</span><b class="knob"></b></button>
  <button id="resize" data-menu="sizes"><i data-icon="scale"></i>桌宠尺寸<span id="size"></span><i data-icon="right"></i></button>
 </section>
+<section class="air" aria-label="海岸电台">
+ <button id="music" data-op="music" title="播放配乐" aria-label="播放配乐" data-icon="music"><span id="song"></span></button>
+ <button data-op="music-next" title="下一首" aria-label="下一首">下一首<i data-icon="right"></i></button>
+</section>
 <footer><button data-op="advanced" data-icon="more">完整菜单</button><div></div>
+ <button class="sq" data-op="haven" title="潮间小站 · 待办与休息" aria-label="潮间小站" data-icon="heart"></button>
  <button class="sq" data-op="videos" title="视频下载（B站 / 抖音）" aria-label="视频下载" data-icon="download"></button>
- <button id="music" class="sq" data-op="music" title="播放配乐" aria-label="播放配乐" data-icon="music"></button>
  <button class="sq" data-op="appearance" title="外观与互动" aria-label="外观与互动" data-icon="settings"></button>
  <button class="sq power" data-menu="quit" title="退出桌宠" aria-label="退出桌宠" data-icon="power"></button>
 </footer>

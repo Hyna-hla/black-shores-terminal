@@ -4,15 +4,34 @@
   const canvas = document.getElementById('catPreview');
   const ctx = canvas.getContext('2d');
   const section = canvas.closest('.scroll');
-  let scene, options, visible, frame, timer;
+  let scene, options, visible, frame, timer, deadline=0;
+  const stageHint=document.getElementById('catHint');
+  const caption={wish:'捧星 · 等它落回发夹',touch:'和你击掌',catch:'接住啦',drag:'松手，让星星飞回去',
+    sit:'轻扫帽檐，摸摸她',pat:'再摸摸嘛',rainbow:'吐彩虹',shoo:'捂鼻',
+    bubble:'移到泡泡上，碰破它',peek:'她一探头，就碰一碰她的脸',
+    pop:'啪，泡泡破啦！',found:'找到菲比啦！',escape:'泡泡飞走了',miss:'这次躲过啦'};
+  const gameStates=new Set(['bubble','peek','pop','found','escape','miss']);
+  let lastHint='';
+  const hidden=()=>document.hidden||document.documentElement.matches('[data-game-paused],[data-window-hidden]');
   function draw(time) {
     frame = 0;
-    if (!scene || !visible || document.hidden) return;
+    if (!scene || !visible || hidden()) return;
+    if (time + .6 < deadline) { frame = requestAnimationFrame(draw); return; }
+    const period = 1000 / options.fps;
+    deadline = time - deadline > period ? time + period : deadline + period;
     scene.step(time);
+    if(scene.coat==='phoebe'&&!scene.fixed&&!options.live){
+      const state=scene.state;
+      const hint=options.quiet&&state==='sit'?'坐一会':caption[state]||options.defaultHint;
+      if(hint!==lastHint){
+        stageHint.textContent=lastHint=hint;
+        canvas.parentElement.dataset.reaction=String(!!caption[state]);
+      }
+    }
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     scene.drawCat(ctx);
     if (scene.ball) scene.drawBall(ctx);
-    if (scene.state === 'sleep') timer = setTimeout(wake, 70);
+    if (scene.state === 'sleep'||scene.coat==='phoebe'&&scene.pose?.rest===1) timer = setTimeout(wake, 70);
     else frame = requestAnimationFrame(draw);
   }
   function wake() {
@@ -28,45 +47,77 @@
     const box = canvas.getBoundingClientRect();
     const clip = section.getBoundingClientRect();
     visible = box.bottom > clip.top && box.top < clip.bottom && w > 0 && h > 0;
-    if (!visible || live || !w || !h || document.hidden) {
+    if (!visible || (live&&!options.pin) || !w || !h || hidden() || options.paused) {
+      clearTimeout(timer); cancelAnimationFrame(frame); frame=deadline=0;
       scene = null;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       return;
     }
-    const scale = Math.min(size / 100, h / 153, coat==='lucille' ? w/135 : coat==='yaya' ? w/219 : 1);
-    if (!scene || scene.width !== w || scene.height !== h || canvas.width !== Math.round(w * devicePixelRatio)) {
+    const scale = Math.min(size / 100, h / 153, coat==='phoebe' ? w/225 : coat==='lucille' ? w/135 : coat==='yaya' ? w/219 : 1);
+    const redraw=!scene || scene.width!==w || scene.height!==h ||
+      canvas.width!==Math.round(w*devicePixelRatio) || canvas.height!==Math.round(h*devicePixelRatio);
+    if (redraw) {
       canvas.width = Math.round(w * devicePixelRatio);
       canvas.height = Math.round(h * devicePixelRatio);
       ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
-      scene = new CursorCatScene(w, h, coat, scale, true);
       const now = performance.now();
-      scene.input({ x: w * .5, y: h * .5 }, now);
+      if(scene?.coat==='phoebe'&&coat==='phoebe'&&!scene.fixed&&!options.pin){
+        // Changing window size or DPI should not restart a performance.
+        const actor=scene.cat;
+        scene.resize(w,h,scale);
+        if(!actor.interactivePreview&&!scene.down){
+          scene.x=actor.px=actor.tx=w*.5;scene.y=actor.py=actor.ty=h*.5;
+          if(actor.special?.seated){actor.anchorX=actor.px;actor.anchorY=actor.py}
+        }
+      }else{
+        scene = new CursorCatScene(w, h, coat, scale, true);
+        scene.input({ x: w * .5, y: h * .5 }, now);
+      }
     } else if (scene.coat !== coat || scene.scale !== scale) {
       const switched = scene.coat !== coat;
       scene.coat = coat;
       scene.resize(w, h, scale);
-      if (coat === 'lucille' || coat === 'yaya') {
+      if (coat === 'lucille' || coat === 'yaya' || coat === 'phoebe') {
         if (switched) scene.input({x: w / 2, y: h * .5}, performance.now());
       } else if (coat === 'maodie') scene.hiss(performance.now());
       else scene.cat.meow(.6);
     }
     scene.loop = options.loop;
     scene.autoFish = options.fish;
+    if(coat==='phoebe'){
+      if(!!scene.phoebeQuiet!==!!options.quiet&&!scene.fixed){
+        scene.cancelDrag(performance.now());scene.cat.cancel(performance.now());
+      }
+      scene.phoebeSit=options.sit;
+      scene.phoebeQuiet=scene.cat.quiet=options.quiet;
+    }
+    scene.pinTo(options.pin,options.corner,performance.now());
+    if(redraw&&coat==='phoebe'){
+      clearTimeout(timer);cancelAnimationFrame(frame);frame=deadline=0;
+      draw(performance.now());return;
+    }
     wake();
   }
   window.previewCompanion = (coat,action) => {
+    if(coat==='phoebe'&&!options?.live){
+      const box=canvas.getBoundingClientRect(),clip=section.getBoundingClientRect();
+      if(box.top<clip.top||box.bottom>clip.bottom)
+        canvas.scrollIntoView({block:'nearest',behavior:'instant'});
+    }
     sync();
     if (!scene || scene.coat !== coat) return;
     const now=performance.now();
-    scene.input({x:scene.width/2,y:scene.height/2},now);
+    if(coat==='phoebe')scene.cat.interactivePreview=false;
+    if(action!=='type')scene.input({x:scene.width/2,y:scene.height/2},now);
     scene.input({x:scene.x,y:scene.y,action},now);
     wake();
   };
   function pointer(event, action, delta) {
     if (!scene) return;
     const box = canvas.getBoundingClientRect();
-    const x=event.clientX-box.left,y=event.clientY-box.top;
-    scene.input({x:Math.max(0,Math.min(box.width,x)),y:Math.max(0,Math.min(box.height,y)),action,delta},performance.now());
+    const x=(event.clientX-box.left)*scene.width/box.width,y=(event.clientY-box.top)*scene.height/box.height;
+    if(scene.coat==='phoebe')scene.cat.interactivePreview=true;
+    scene.input({x:Math.max(0,Math.min(scene.width,x)),y:Math.max(0,Math.min(scene.height,y)),action,delta},performance.now());
     wake();
   }
   canvas.onpointermove = e => pointer(e);
@@ -77,11 +128,20 @@
     pointer(e, ['left', 'both', 'right'][e.button]);
   };
   canvas.onpointerup = e => pointer(e, 'up');
+  canvas.onpointerleave=()=>{
+    if(!scene||scene.coat!=='phoebe'||scene.down||scene.fixed||scene.cat.special?.seated)return;
+    scene.cat.interactivePreview=false;
+    // Crossing the canvas edge must not count as a hit at its centre.
+    if(gameStates.has(scene.state))return;
+    const x=scene.width/2,y=scene.height/2,now=performance.now();
+    scene.x=x;scene.y=y;scene.cat.pointerMove(x,y,now,true);wake();
+  };
   canvas.onpointercancel = canvas.onlostpointercapture = () => scene?.cancelDrag(performance.now());
   canvas.oncontextmenu = e => { if (scene) e.preventDefault(); };
   canvas.onwheel = e => {
     // Let the first tick play a roll without scrolling the playground away.
     // A sustained wheel scroll should still allow leaving the section.
+    if(scene?.coat==='phoebe'&&(scene.fixed||scene.phoebeQuiet||scene.cat.special?.action==='shoo'||gameStates.has(scene.state)))return;
     if (scene && scene.state !== 'roll' && scene.state !== 'jump') e.preventDefault();
     pointer(e, 'wheel', -e.deltaY);
   };
@@ -90,11 +150,21 @@
   viewport.observe(canvas);
   layout.observe(canvas);
   document.addEventListener('visibilitychange', sync);
+  new MutationObserver(sync).observe(document.documentElement,{attributes:true,attributeFilter:['data-window-hidden','data-game-paused']});
   window.updateCatPreview = cur => {
+    const phoebe = cur.catCoat === 'phoebe';
     const lucille = cur.catCoat === 'lucille';
-    options = { live: cur.cursorCat, coat: cur.catCoat, size: cur.catSize, loop: lucille ? cur.lucilleLoop : cur.yayaLoop, fish: lucille ? cur.lucilleNap : cur.yayaFish };
+    options = { paused:cur.cursorCat&&cur.inputPaused,pin: cur.catPins?.[cur.catCoat], corner:cur.catCorner, live: cur.cursorCat, coat: cur.catCoat, size: cur.catSize, loop: lucille ? cur.lucilleLoop : cur.yayaLoop, fish: lucille ? cur.lucilleNap : cur.yayaFish };
+    options.fps=Math.min(60,Math.max(15,Number(cur.maxFps)||60));
+    options.quiet=!!cur.phoebeQuiet;
+    options.sit=cur.phoebeSit!==false;
+    canvas.parentElement.dataset.phoebe=String(phoebe);
     const yaya = cur.catCoat === 'yaya';
-    document.getElementById('catMoves').textContent = lucille
+    document.getElementById('catMoves').textContent = phoebe
+      ? '用鼠标碰破泡泡，或趁菲比探头时碰她的脸。\n'+(options.quiet
+        ? '安静跟随中，仍可用上方按钮互动。'
+        : '轻点击掌 · 双击接星 · 拖动牵星 · 画圈捧星\n'+(cur.cursorCat?'右键让位 · 快晃吐彩虹 · 急滚捂鼻\n坐下后，轻扫帽檐摸摸她。':'坐下后轻扫帽檐 · 右键吐彩虹 · 滚轮捂鼻'))
+      : lucille
       ? '左键拍爪 · 双击合扑 · 拖动追指针 · 右键哈气 · 滚轮猫跳'
       : yaya
       ? '左键轻点 · 双击合接 · 拖动牵手 · 右键奶茶 · 滚轮跳跃'
@@ -102,9 +172,22 @@
       ? '右键哈气 · 双击双扑 · 拖动推球 · 滚轮翻身'
       : '左右键拍爪 · 中键双扑 · 拖动推球 · 滚轮翻身';
     canvas.parentElement.dataset.live = String(cur.cursorCat);
+    canvas.parentElement.dataset.fixed=String(!!options.pin);
     document.getElementById('catHint').textContent = cur.cursorCat
-      ? (cur.inputPaused ? '已随桌宠暂停' : lucille ? (cur.lucilleNap ? '停下鼠标 22 秒，露希尔会去角落睡觉' : '露希尔正在跟随指针，右键看她哈气') : yaya ? (cur.yayaFish ? '停下鼠标 22 秒，娅娅会去钓鱼' : '娅娅正在跟随指针，右键请她喝奶茶') : '猫咪已跟随系统指针，试试来回晃动')
-      : (lucille || yaya) ? '移入互动' : '移入试逗';
+      ? (cur.inputPaused ? '已随桌宠暂停' : phoebe ? (cur.phoebeSit ? '停下鼠标 18 秒，菲比会搬椅子陪你' : '菲比正在跟随指针，右键时会让开') : lucille ? (cur.lucilleNap ? '停下鼠标 22 秒，露希尔会去角落睡觉' : '露希尔正在跟随指针，右键看她哈气') : yaya ? (cur.yayaFish ? '停下鼠标 22 秒，娅娅会去钓鱼' : '娅娅正在跟随指针，右键请她喝奶茶') : '猫咪已跟随系统指针，试试来回晃动')
+      : (lucille || yaya || phoebe) ? '移入互动' : '移入试逗';
+    if (options.pin) {
+      document.getElementById('catHint').textContent=cur.inputPaused&&cur.cursorCat?'已随桌宠暂停':
+        cur.cursorCat?'已固定在'+(cur.catCorner==='left'?'左':'右')+'下角':'固定动作预览';
+      document.getElementById('catMoves').textContent='移动、点击和滚轮不会打断。选「跟随」恢复互动。';
+    } else if(phoebe&&!cur.inputPaused) {
+      document.getElementById('catHint').textContent=cur.cursorCat
+        ? (options.quiet?'菲比正在安静跟随':options.sit?'停下鼠标 18 秒，菲比会搬来椅子':'在桌面上画一圈，试试捧星')
+        : (options.quiet?'用上方按钮试演':'移入试玩 · 试试画一圈');
+    }
+    options.defaultHint=stageHint.textContent;
+    lastHint='';
+    delete canvas.parentElement.dataset.reaction;
     sync();
   };
 })();

@@ -140,6 +140,13 @@ async function dispatch(action:string, data:DOMStringMap={}, el?:HTMLElement){
       break;
     case 'jump':document.getElementById('group-'+id)?.scrollIntoView({block:'start'});return;
     case 'tab':return ui.open('menu',data.tab as GameState['activeTab']);
+    case 'card-back':
+      if(e.chooseCardBack(index)){
+        ui.render();
+        root.querySelector<HTMLButtonElement>(`[data-action="card-back"][data-index="${index}"]`)?.focus({preventScroll:true});
+        ui.toast('牌背已更换');
+      }
+      return;
     case 'training':case 'tactics':case 'settings':case 'result':case 'history':case 'rules':case 'reward':
     case 'relics':case 'auto':case 'modes':return ui.open(action);
     case 'close':return ui.close();

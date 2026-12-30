@@ -26,8 +26,15 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     ['garden.png', '海风花房'],
     ['deck.png', '暮色电台'],
     ['beacon.png', '莫比乌斯'],
+    ['haven-day.png', '灯塔湾 · 昼夜'],
   ];
-  const sceneFile = idx => (idx >= 4 && idx < 7 ? './landscapes/' : '../vendor/scenes/') + scenes[idx][0];
+  function sceneFile(idx) {
+    if (idx === 8) {
+      const hr = new Date().getHours();
+      return './landscapes/haven-' + (hr >= 6 && hr < 18 ? 'day' : 'night') + '.png';
+    }
+    return (idx >= 4 && idx < 7 ? './landscapes/' : '../vendor/scenes/') + scenes[idx][0];
+  }
   const sceneURL = idx => 'url("' + sceneFile(idx) + '")';
 
   const GAME_EN = {
@@ -143,6 +150,7 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
 
   function act(kind, fallbackLine) {
     if (!active) return;
+    window.ShorePlanet?.react?.(kind);
     if (kind === 'cheek') gesture.cheek(1);
     else if (kind === 'cuddle') gesture.cuddle();
     else if (kind === 'snack') gesture.snack();
@@ -386,6 +394,21 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     openPage('model');
   });
 
+  // The full rig shares the same file as its thumbnail. Keep every choice
+  // keyboard accessible, but only read selected, visible and adjacent packs.
+  const pendingPortraits = new WeakMap();
+  function loadFace(img) {
+    const character = pendingPortraits.get(img);
+    if (!character) return;
+    portraitWindow.unobserve(img);
+    pendingPortraits.delete(img);
+    getPortrait(character).then(src => {
+      if (src && img.isConnected) img.src = src;
+    });
+  }
+  const portraitWindow = new IntersectionObserver(entries => {
+    for (const item of entries) if (item.isIntersecting) loadFace(item.target);
+  }, { root: strip, rootMargin: '0px 145px' });
   // Render the full scrollable character strip, including imported packs.
   function gallery(selectedId = active?.id) {
     const chars = snapshot.characters || [];
@@ -398,6 +421,7 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     const focused = strip.contains(document.activeElement);
     if (rebuild) {
       listKey = key;
+      portraitWindow.disconnect();
       const fragment = document.createDocumentFragment();
       chars.forEach((c, i) => {
         const btn = document.createElement('button');
@@ -413,9 +437,9 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
           else choose(c.id, i < snapshot.characters.findIndex(n => n.id === curId) ? -1 : 1);
         };
         img.alt = c.name;
-        getPortrait(c).then(src => {
-          if (src && img.isConnected && !document.hidden) img.src = src;
-        });
+        img.decoding = 'async';
+        pendingPortraits.set(img,c);
+        portraitWindow.observe(img);
         face.className = 'face';
         face.append(img);
         btn.append(num,face);
@@ -426,6 +450,7 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     for (const [i,btn] of [...strip.children].entries()) {
       const c = chars[i];
       const on = c.id === selectedId;
+      if (on) loadFace(btn.querySelector('img'));
       btn.classList.toggle('is-pending', c.id === pendingId && pendingId !== active?.id);
       if (!rebuild && !on && c.id !== lastSelected) continue;
       btn.setAttribute('aria-pressed', String(on));
@@ -540,7 +565,7 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
       if (curChar) updateRailMainPet(curChar);
     }
     if (!isVisible || !current) {
-      if (document.hidden && strip.querySelector('img:not([src])')) listKey = null;
+      pet.relay?.clear();
       clearLoadState();
       ++turn;
       clearPress();
@@ -597,7 +622,7 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     // Phase 2 (Model Ready / Fallback): Commit Name, Metadata, Archive & Stage Rig in ONE atomic frame!
     commitCharacterStage(c, idx, firstMount);
 
-    const petHitEl = $('petbox');
+
     if (!model) {
       displayed = '';
       pet.style.opacity = '0';
@@ -616,26 +641,17 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
 
     if (fallbackCard) fallbackCard.hidden = true;
     pet.style.opacity = '1';
+    if (!firstMount && !isReduced()) pet.relay?.before(dir);
     window.BotAvatar.define('coast-live', model);
     if (!displayed) pet.setAttribute('rig', 'coast-live');
     displayed = key;
 
-    if (!firstMount && !isReduced() && petHitEl) {
-      petHitEl.getAnimations().forEach((a) => a.cancel());
-      K?.A?.(
-        petHitEl,
-        [
-          { opacity: 0.36, translate: `${dir * 12}px 0` },
-          { opacity: 1, translate: '0 0' },
-        ],
-        { duration: 210, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' },
-      );
-      gesture.nudge(0.04);
-    }
+
   }
 
   function clearPress(e) {
     if (e && press?.id !== e.pointerId) return;
+    pet.relay?.release();
     const previous = press;
     clearTimeout(holdTimer);
     press = null;
@@ -653,6 +669,7 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
       if (press.dir && sign !== press.dir) press.turns++;
       press.dir = sign;
       press.last = e.clientX;
+      if (press.turns) pet.relay?.release();
       if (press.turns >= 2) {
         press.long = true;
         clearTimeout(holdTimer);
@@ -664,6 +681,12 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     if (Math.hypot(press.x - e.clientX, press.y - e.clientY) > 10) {
       clearTimeout(holdTimer);
       press.moved = true;
+      const travel=e.clientX-press.x, chars=snapshot.characters;
+      if (!press.turns && chars.length>1) {
+        const i=chars.findIndex(c=>c.id===(pendingId||chosen||active?.id));
+        const j=(i+(travel<0?1:-1)+chars.length)%chars.length;
+        pet.relay?.pull(travel,e.clientY-press.y,Math.max(64,petHit.clientWidth*.22),chars[j],strip.children[j]?.querySelector('img')?.src);
+      }
       stage.classList.remove('holding');
     }
   };
@@ -691,7 +714,7 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     if (p.long) return;
     const dx = e.clientX - p.x, dy = e.clientY - p.y;
     if (p.moved || Math.hypot(dx, dy) > 10) {
-      if (Math.abs(dx) > Math.max(64, petHit.clientWidth * 0.22) && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      if (!p.turns && Math.abs(dx) > Math.max(64, petHit.clientWidth * 0.22) && Math.abs(dx) > Math.abs(dy) * 1.5) {
         step(dx < 0 ? 1 : -1);
       }
       return;
@@ -758,14 +781,19 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
   });
 
   // Idle 60s Standby Mode on Home (7.2)
+  let standbyDue = 0;
+  function scheduleStandby() {
+    const ms = standbyDue - performance.now();
+    if (ms > 1) { standbyTimer = setTimeout(scheduleStandby, ms); return; }
+    standbyTimer = 0;
+    if (isHome() && !shell.classList.contains('immersive') && !sheetWrap?.classList.contains('open')) {
+      shell.classList.add('v37-standby');
+    }
+  }
   function resetStandby() {
     if (shell.classList.contains('v37-standby')) shell.classList.remove('v37-standby');
-    clearTimeout(standbyTimer);
-    standbyTimer = setTimeout(() => {
-      if (isHome() && !shell.classList.contains('immersive') && !sheetWrap?.classList.contains('open')) {
-        shell.classList.add('v37-standby');
-      }
-    }, 60000);
+    standbyDue = performance.now() + 60000;
+    if (!standbyTimer) standbyTimer = setTimeout(scheduleStandby, 60000);
   }
   for (const ev of ['pointermove', 'pointerdown', 'keydown', 'wheel']) {
     window.addEventListener(ev, resetStandby, { passive: true });
@@ -912,8 +940,27 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
       K.A(places,[{opacity:0,scale:'.96',translate:'0 -5px'},{opacity:1,scale:'1',translate:'none'}],{duration:175,easing:K.E.out});
     }
   }
+  let boundaryTimer, liveScene, liveFile;
+  function syncCoastTime() {
+    clearTimeout(boundaryTimer);
+    if (liveScene !== 8 || document.hidden) return;
+    const now = new Date(), next = new Date(now);
+    next.setHours(now.getHours() < 6 ? 6 : now.getHours() < 18 ? 18 : 30, 0, 0, 0);
+    boundaryTimer = setTimeout(syncCoastTime, next - now + 100);
+    if (liveFile !== sceneFile(8)) {
+      liveFile = sceneFile(8);
+      vista.style.backgroundImage = sceneURL(8);
+      window.SeaParticles.scene(liveFile);
+      places.querySelectorAll(':scope > button')[8]?.style.setProperty('--photo', sceneURL(8));
+    }
+  }
+  document.addEventListener('visibilitychange',syncCoastTime);
   function scene(i, animate = true) {
     if (!scenes[i]) i = 4;
+    liveScene=i;
+    liveFile=sceneFile(i);
+    shell.classList.toggle('lighthouse-view', i === 8);
+    syncCoastTime();
     shell.dataset.land = i === 7 ? 'mobius' : 'points';
     window.SeaParticles.scene(i === 7 ? '' : sceneFile(i));
     window.ShorePlanet?.syncRunning?.();
@@ -958,6 +1005,7 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     close(focus=true){expand(false);if(focus)spot.focus({preventScroll:true})}
   });
   const castLabel = $('toCast')?.querySelector('span');
+  window.addEventListener('haven-scene', () => { openPage('home'); scene(8); });
   if (castLabel) castLabel.textContent = '角色唱片';
   const initialScene = localStorage.getItem('shore-scene');
   const firstCoast = !localStorage.getItem('shore-coast-v39');
@@ -1009,6 +1057,9 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     render();
   });
   new ResizeObserver(() => { syncCastEdges(); centerCast(); }).observe(strip);
+  api.onRenderPause(paused => {
+    document.documentElement.toggleAttribute('data-game-paused', paused);
+  });
   api.onVisibility(visible => {
     document.documentElement.toggleAttribute('data-window-hidden', !visible);
     render();

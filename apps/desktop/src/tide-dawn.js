@@ -115,7 +115,10 @@ window.ShoreDawn=(()=>{
     paint.geometry={groups,pins,anchors,strokes};
     return paint;
   }
-  const duration=5.92,prepare=3.98,depart=4.18,arrive=5.80;
+  // The fallback renderer finishes revealing at scene time 2.99 (clock 3.85).
+  const fullTitle=2.99+.86, extra=fullTitle+2-4.18;
+  const duration=5.92+extra,prepare=3.98+extra,depart=4.18+extra,arrive=5.80+extra;
+  const flightTime=t=>Math.min(t,Math.max(fullTitle,t-extra));
   function flight(args){
     const {logo,home,stage,skip,progress,renderer}=args;
     const cover=stage.parentElement;
@@ -143,7 +146,7 @@ window.ShoreDawn=(()=>{
     }
     function position(t){
       const u=ramp(depart,arrive,t),arch=Math.sin(pi*u);
-      const s=mix(1,box.width/w,u)-.031*arch+.012*ramp(3.96,4.16,t)*(1-ramp(4.16,4.55,t));
+      const s=mix(1,box.width/w,u)-.031*arch;
       visual.w=w*s;visual.h=h*s;
       visual.x=mix(cx,box.left+box.width*.5,u)+arch*cx*.114-visual.w*.5;
       visual.y=mix(cy,box.top+box.height*.5,u)-arch*cy*.153-visual.h*.5;
@@ -156,7 +159,7 @@ window.ShoreDawn=(()=>{
     }
     function render(t){
       const time=t<1.64?.66*t+.088*t*t:t<2.57?1.3183+(t-1.64)*.348:t<3.58?1.642+(t-2.57)*1.069:t-.86;
-      gpu.render(Math.min(3.68,time),t,position(t));
+      gpu.render(Math.min(3.68,time),flightTime(t),position(t));
     }
     function show(t,manual){
       if(fallback)return fallback.show(t,manual);
@@ -172,7 +175,7 @@ window.ShoreDawn=(()=>{
           return;
         }
         if(t!==last){
-          setCovered(t<4.45);
+          setCovered(t<4.45+extra);
           render(t);last=t;
         }
         if(!active||manual){
@@ -180,7 +183,7 @@ window.ShoreDawn=(()=>{
           cover.style.background=t<.34?gradient:'';
           active=t>=.34;
         }
-        if(t>=prepare||manual)skip.style.opacity=String(1-ramp(prepare,4.42,t));
+        if(t>=prepare||manual)skip.style.opacity=String(1-ramp(prepare,4.42+extra,t));
         progress.style.transform='scaleX('+t/duration+')';
         if(t>=prepare||manual)progress.style.opacity=String(1-clamp((t-prepare)/(duration-prepare)));
       }catch(error){
@@ -251,7 +254,7 @@ window.ShoreDawn=(()=>{
     const key=t=>clamp((t-prepare)/span);
     function frame(t){
       const u=ramp(depart,arrive,t),arch=Math.sin(pi*u);
-      const s=mix(1,box.width/w,u)-.031*arch+.012*ramp(3.96,4.16,t)*(1-ramp(4.16,4.55,t));
+      const s=mix(1,box.width/w,u)-.031*arch;
       // The path uses the centre of the lettering. Its final bounds are the sidebar's real image box.
       const x=mix(centerX,box.left+box.width/2,u)+arch*centerX*.114;
       const y=mix(centerY,box.top+box.height/2,u)-arch*centerY*.153;
@@ -277,8 +280,8 @@ window.ShoreDawn=(()=>{
       a.currentTime=key(t)*span*1000;timeline.push(a);
     }
     // Reveal the rail ink from the leading side. No grey crossfade over the light UI.
-    const wipe=t=>'inset(0 0 0 '+(ramp(5.23,5.59,t)*100).toFixed(2)+'%)';
-    const backdrop=t=>1-ramp(4.95,5.81,t);
+    const wipe=t=>'inset(0 0 0 '+(ramp(5.23,5.59,flightTime(t))*100).toFixed(2)+'%)';
+    const backdrop=t=>1-ramp(4.95,5.81,flightTime(t));
     function launch(t){
       const frames=Array.from({length:121},(_,i)=>prepare+span*i/120);
       for(const g of marks)tween(g,frames.map(x=>g===white?
@@ -317,7 +320,7 @@ window.ShoreDawn=(()=>{
         g.style.transform=frame(t);
       }
       stage.style.opacity=String(opening*backdrop(t));
-      skip.style.opacity=String(1-ramp(prepare,4.42,t));
+      skip.style.opacity=String(1-ramp(prepare,4.42+extra,t));
       progress.style.transform='scaleX('+t/duration+')';progress.style.opacity=String(1-key(t));
     }
     function next(t,dt){

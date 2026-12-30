@@ -1,0 +1,112 @@
+#tab-garden #kitchenOpen {
+  display:flex;align-items:center;text-align:left;grid-column:1/-1;
+  padding:6px 13px 6px 9px;gap:10px;min-height:52px;max-width:100%;margin-top:10px;
+  border-radius:14px;border:1px solid #96c7af;background:linear-gradient(105deg,#fbfff2,#def4df);
+  box-shadow:0 2px 3px #114a3211;flex:none;color:#124738;letter-spacing:0;
+}
+#kitchenOpen>span:first-child {width:37px;height:37px;flex:none;filter:drop-shadow(0 2px 1px #123b3220)}
+#kitchenOpen>span+span {min-width:0;display:grid;gap:2px}
+#kitchenOpen strong {font-size:14px;font-weight:800;line-height:1.4}
+#kitchenOpen small {font-size:12px;line-height:1.35;color:#366449}
+#kitchenOpen b {margin-left:auto;font:600 24px/1 Arial}
+#tab-garden #kitchenOpen:hover {border-color:#498568;background:#ecfada}
+#kitchenOpen:focus-visible,#supper button:focus-visible {outline:3px solid #267eaa;outline-offset:2px}
+:host([mobile]) #tab-garden #kitchenOpen{margin:0;min-height:45px;border-radius:12px;background:linear-gradient(110deg,#fffcec,#fff0cd);border-color:#e3c58a;color:#653a14}
+:host([mobile]) #kitchenOpen small {color:#744323}
+:host([mobile]) .app #tab-garden #gardenBatch button{white-space:nowrap;min-width:0;padding:0 6px!important;gap:3px}
+:host([mobile]) .app #tab-garden #gardenBatch button b{padding:0 0 0 4px}
+:host([mobile]) .app #tab-garden #tasteReply{white-space:normal;line-height:1.3}
+:host([mobile]) .app #tab-garden #tasteReply:not(:empty){display:block}
+:host([mobile]) .app #tab-garden .pet-copy:has(#tasteReply:not(:empty)) #tasteLog {display:none}
+@media (max-width:660px) {
+ :host([mobile]) #tab-garden #kitchenOpen {grid-row:2;padding:4px 11px 4px 7px;gap:6px}
+ :host([mobile]) #tab-garden #kitchenOpen>span+span {display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+ :host([mobile]) #tab-garden #kitchenOpen small {font-size:11px}
+ :host([mobile]) #tab-garden #kitchenOpen>span:first-child{width:31px;height:31px}
+}
+#supper {
+   position:fixed;inset:0;box-sizing:border-box;max-width:calc(100vw - 24px);width:470px;
+   max-height:calc(100% - 28px);overflow:auto;overscroll-behavior:contain;margin:auto;
+   background:radial-gradient(ellipse 62% 28% at 78% 0%,#fff1c480,transparent),#fffdf4;
+   border:1px solid #fff9c8;padding:23px 24px 21px;border-radius:25px;text-align:left;
+   box-shadow:0 24px 68px #12304444,0 0 0 4px #fffffd30;
+   color:#143e36;font:500 14px/1.4 "Microsoft YaHei UI","PingFang SC",sans-serif;
+   scrollbar-width:thin;letter-spacing:0;
+}
+#supper:not([open]){display:none}
+#supper[open]{display:block}
+#supper::backdrop {background:#0c223987;backdrop-filter:blur(5px)}
+#supper * {box-sizing:border-box;letter-spacing:normal;text-transform:none}
+#supper :is(form,p,h2,section) {margin:0}
+#supper button {font:inherit;cursor:pointer;color:inherit;border:0;box-shadow:none;letter-spacing:0;touch-action:manipulation}
+#supper .dismiss {position:absolute;right:19px;top:19px;width:35px;height:35px;display:grid;place-items:center;padding:0;border-radius:50%;color:#435c50;background:#e7efe4;font:400 24px/1 Arial}
+#supper header {display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px 14px;background:transparent}
+#supper header small {font:700 10px/1.2 "Segoe UI",sans-serif;letter-spacing:.17em;grid-column:1/-1;color:#69805f}
+#supper header h2 {font:800 26px/1.3 "Microsoft YaHei UI","PingFang SC",sans-serif;color:#163d34}
+#supper header b {font-size:12px;justify-self:start;border:1px solid #bfd7bf;background:#edf5dd;padding:3px 10px;border-radius:13px;color:#307353}
+#supper .note{display:flex;gap:13px;align-items:center;padding:11px 14px 11px 9px;background:linear-gradient(110deg,#e8f3d9,#f1f5e5);margin:15px 0;border:1px solid #dbe9cf;border-radius:18px;min-height:88px}
+#supper .note img{width:64px;height:64px;object-fit:contain;filter:drop-shadow(0 3px 4px #47513b32);flex:none}
+#supper .note img:not([src]){visibility:hidden}
+#supper .note strong{font-size:15px}
+#supper .note p{font-size:13px;color:#37563e;margin-top:3px;line-height:1.6}
+#cookbook {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+#supper #cookbook button {display:flex;flex-direction:column;justify-content:center;height:auto;align-items:center;min-width:0;border:1px solid #e7e0ce;border-radius:15px;background:#faf6e9;padding:10px 0 8px;gap:3px}
+#supper #cookbook button[aria-pressed=true] {border-color:#26765a;box-shadow:inset 0 0 0 1px #26765a;background:#e7f7e7}
+#supper #cookbook button:hover {border-color:#75a38a}
+#cookbook svg{width:68%;height:70px;filter:drop-shadow(0 3px 3px #72391d25)}
+#cookbook b{font-size:14px;white-space:nowrap}
+#cookbook small{font-size:11px;color:#85501d;font-weight:600}
+#recipeCosts:not([hidden]) {display:flex;align-items:center;gap:14px;margin:14px 0 0;flex-wrap:wrap}
+#recipeCosts span {display:flex;align-items:center;gap:3px;font-size:13px;white-space:nowrap}
+#recipeCosts svg{width:24px;height:24px}
+#recipeCosts b {color:#b64627;font-variant-numeric:tabular-nums}
+#recipeCosts .enough b {color:#117758}
+#supper #returnGift {display:flex;position:relative;align-items:center;padding:12px 12px 12px 16px;gap:15px;margin:16px 0 0;background:repeating-linear-gradient(0deg,#dfaf520e 0 1px,transparent 1px 18px),#fff2d1;border:1px solid #ebcb8c;border-radius:14px;color:#673b13}
+#returnGift i{display:block;width:62px;height:62px;flex:none;transform-origin:50% 75%;filter:drop-shadow(0 3px 3px #75462133)}
+#returnGift small {display:block;color:#925a21;font-size:11px}
+#returnGift strong {display:block;font-size:18px}
+#returnGift p {font-size:13px}
+#supper .supperTip {padding:12px 2px;text-align:center;font-size:13px;color:#526556;min-height:42px}
+#supper .supperActions{display:flex;gap:9px}
+#supper .supperActions button{background:#e6eee4;color:#2c604a;min-height:46px;border-radius:13px;padding:8px 18px;font-weight:700;white-space:nowrap}
+#supper .supperActions #makeMeal{background:#146948;color:white;flex:1}
+#supper .supperActions #makeMeal:disabled{background:#e2e8de;color:#4a6052;cursor:default;font-variant-numeric:tabular-nums}
+#supper button:enabled:hover {filter:brightness(.96)}
+#supper button:enabled:active {transform:translateY(1px)}
+@media(max-width:500px),(max-height:620px) {
+ #supper{padding:16px;border-radius:19px}
+ #supper .dismiss{top:13px;right:14px}
+ #supper .note {margin:12px 0;gap:9px;min-height:74px}
+ #supper .note img {height:52px;width:52px}
+ #supper .note p,#supper .supperTip,#recipeCosts span {font-size:12px}
+ #cookbook {gap:6px}
+ #cookbook svg{height:53px}
+ #cookbook b {font-size:clamp(11px,3.3vw,13px)}
+ #supper #returnGift {padding:10px 12px;gap:10px;margin-top:12px}
+ #returnGift i{width:50px;height:50px}
+ #supper #recipeCosts{gap:7px}
+ #recipeCosts svg{width:20px;height:20px}
+ #supper .supperActions button{font-size:13px;padding:7px 12px}
+}
+@media(prefers-reduced-motion:no-preference){
+ #supper[open]{animation:come-to-table .24s cubic-bezier(.2,.75,.3,1)}
+ @keyframes come-to-table{from{opacity:0;transform:translateY(9px)}}
+}
+
+
+#tab-garden #terrace #mixRow{
+  display:flex;align-items:center;justify-content:center;gap:8px;min-height:32px;white-space:nowrap;
+  font:600 12px/1.35 "Microsoft YaHei UI",sans-serif;letter-spacing:0;color:#194735;
+  background:linear-gradient(116deg,#fffef3,#ecffe5);border-radius:22px;
+  box-shadow:0 4px 12px #102a2726,inset 0 0 0 1px #ffffffcf;padding:5px 13px;
+}
+#tab-garden #terrace #mixRow[hidden],#dewBar #mixRow:not([hidden]) + #fieldNotice:not([data-feedback]){display:none!important}
+#mixRow b{font:500 11px/1.3 "Microsoft YaHei UI",sans-serif;padding-left:8px;border-left:1px solid #357b5b42;color:#2d6554}
+#mixRow>i{display:flex;gap:2px}
+#mixRow>i i{width:8px;height:10px;border-radius:90% 15% 80% 36%;background:#d94f4b;transform:rotate(-18deg)}
+#mixRow>i i:nth-child(2){background:#d69724}
+#mixRow>i i:nth-child(3){background:#48a06a}
+#mixRow:focus-visible{outline:2px solid #cdffff;outline-offset:2px}
+#tab-garden #terrace :not(#dewBar)>#mixRow{margin:0 auto 6px;min-height:34px;padding:4px 12px}
+@media(hover:hover) and (pointer:fine){#tab-garden #terrace #mixRow:hover{color:#07563a;box-shadow:0 3px 11px #16391a33,inset 0 0 0 1.5px #4b9979}}
+

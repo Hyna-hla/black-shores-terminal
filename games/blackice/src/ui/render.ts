@@ -6,13 +6,14 @@ import { RELICS, TACTICS, handLimit, has } from '../engine/trial';
 import type { DeckCard, Suit, GameState } from '../types';
 import { GATES, LEVELS, armorLimit, gateAt, masteryLevel, trainingAt } from '../engine/mastery';
 import { nearGate, trainingLine, trainingPanel } from './training';
+import { BACKS, PAGES } from '../engine/album';
 import { ASSETS, getBossPortraitUrl } from './portraits';
 import { HACK_ICONS, ICONS, renderEcgWaveformSvg, renderLuxuryCardFace, renderPotChipsHtml } from './visuals';
 
 const esc = (s:string) => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const tabList = [
   ['cyberware','义体',ICONS.bolt],['ghosts','分桌',ICONS.server],['deck','牌库',ICONS.cards],
-  ['venues','场馆',ICONS.crown],['ascension','飞升',ICONS.ascend],['archives','成就',ICONS.trophy],
+  ['venues','场馆',ICONS.crown],['ascension','飞升',ICONS.ascend],['archives','牌谱与成就',ICONS.trophy],
 ];
 const mottos = ['看牌容易，看人难。','你听见的心跳，是我放给你听的。','再加一次。我等得起。','你的每一步，都有记录。','第三轮，才算入席。','我见过你手里的每一种未来。'];
 const names = ['铁锈巷','霓虹夜市','义体黑市','黑冰金库','轨道贵宾厅','奇点终局'];
@@ -159,6 +160,7 @@ export class GameUI {
     this.root.classList.toggle('fever',s.feverTimeLeft>0);
     this.root.classList.toggle('trial',!!t);
     this.root.dataset.phase=r.phase;
+    if(this.root.dataset.skin!==String(s.cardBack))this.root.dataset.skin=String(s.cardBack);
 
     this.patch('mode',`<button data-action="modes" class="mode">${t?t.daily?'每日试炼':'六门试炼':'自由牌局'} <i>⌄</i></button>${t?'':'<button class="trial-link" data-action="modes">'+ICONS.crown+(this.hasTrial?'继续试炼':'六门试炼')+'</button>'}`);
     const creditRate=e.getTotalGhostCps();
@@ -198,6 +200,11 @@ export class GameUI {
       } else if(train?.skill && g) this.toast('技巧达成　'+s.technique[g.slot]+' / '+g.count);
       else if(floor && hp<=floor && r.outcome?.bossDamage) this.toast('触发护甲 · 点「护甲锁定」查看突破方法');
       else if(!t && r.manual && r.outcome?.winner!=='fold_player' && s.stamps>0 && s.stamps%5===0) this.toast('集齐五枚印记 · 可领取连庄赏金');
+      else if(r.outcome?.discoveries?.length){
+        const count=r.outcome.discoveries.length;
+        const skin=BACKS.find(b=>b.need>s.album.length-count&&b.need<=s.album.length);
+        this.toast(skin?'新牌背 · '+skin.name+'　可在「牌谱与成就」换装':'牌谱收录 · '+PAGES.filter(p=>r.outcome!.discoveries!.includes(p.id)).map(p=>p.name).join(' / '));
+      }
     }
     if(this.q('storage-error').textContent!==e.storageIssue)this.q('storage-error').textContent=e.storageIssue;
     this.renderModal();
@@ -207,6 +214,11 @@ export class GameUI {
     const s=this.engine.state,o=s.round.outcome!;
     if(o.bossCleared && !s.trial && s.winsByVenue[s.currentVenue]===1) return ['已开放牌库改造。','黑市的门开了。','量子锻造已解锁。','飞升产量提升 25%。','狂热充能提升 40%。','奇点王座，归你了。'][s.currentVenue];
     if(o.bossCleared) return '拿好你的战利品。下次再见。';
+    if(!s.trial&&s.credits<this.engine.getVenue().ante*5){
+      if(s.stamps>=5)return '有五枚印记，先领筹码补给。';
+      if(s.credits<this.engine.getVenue().ante)return '按空格超频，能补回底注。';
+      if(o.winner==='ai'&&s.round.playerPeeked)return '不看牌直接比，比牌费减半。';
+    }
     if(o.winner==='fold_player') return '知道什么时候停手，也是一门手艺。';
     if(o.winner==='fold_ai') return '这把算你的。';
     if(o.winner==='ai') return ['还来吗？我手正热。','你信了。','这手，在我的计算之内。','偏差已修正。','筹码不嫌多。','结局没有改变。'][s.currentVenue];
@@ -264,12 +276,14 @@ export class GameUI {
       const blocked=floor && s.bossRemaining[v.index]<=floor;
       const camp=trainingAt(s);
       const train=o.training;
+      const kept=!s.trial&&r.manual&&o.winner!=='fold_player'
+        ?[train?.xp?'熟练度 +'+train.xp:'','印记 +1',o.discoveries?.length?'牌谱 +'+o.discoveries.length:''].filter(Boolean).join(' · '):'';
       const finale=o.bossCleared && v.index===5 && !s.trial && s.winsByVenue[v.index]===1;
       const progress=finale?'奇点王座 · 查看战果':blocked||camp ? `${blocked?'护甲锁定':'加速练级'} · ${train?'熟练度 +'+train.xp:'手动对局可练级'}${train?.skill?' · 技巧 +1':''}`:'';
       this.patch('center',`<button class="verdict ${win?'victory':'defeat'}" data-action="result">
         <small>${finale?'六馆制霸':o.bossCleared?'击败 '+v.bossName:esc(o.headline)}</small>
         <strong>${delta(o.netDelta)} <em>CR</em></strong>
-        <span>${progress||(o.bossDamage?`耐力 −${o.bossDamage}${o.bounty?' · '+esc(o.bounty):''}${o.shardsEarned?'  /  +'+o.shardsEarned+' DS':''}`:'查看本手')}　›</span></button>`);
+        <span>${progress||(o.bossDamage?`耐力 −${o.bossDamage}${o.bounty?' · '+esc(o.bounty):''}${o.shardsEarned?'  /  +'+o.shardsEarned+' DS':''}`:kept||'查看本手')}　›</span></button>`);
     }else if(betting){
       this.patch('center',`<div class="pot"><small>第 ${r.roundNum} / 5 轮　·　底池</small>
         <div class="amount">${renderPotChipsHtml(r.pot,v.ante)}<strong>${n(r.pot)} <em>CR</em></strong></div>
@@ -312,6 +326,7 @@ export class GameUI {
     const btn=(action:string,label:string,price:string,key:string,disabled=false)=>`<button data-action="${action}" ${dis(disabled)}><span>${label} <kbd>${key}</kbd></span>${price?`<small>${price}</small>`:''}</button>`;
     const dealCost=e.getVenue().ante;
     const empty=s.credits<dealCost;
+    const short=!t&&!betting&&s.credits<dealCost*5;
     const done=t && t.status!=='playing';
     const main=this.q('primary') as HTMLButtonElement;
     const direct=r.roundNum!==1;
@@ -322,6 +337,8 @@ export class GameUI {
     const auto=s.settings.autoPlayMode!=='off'||s.settings.autoDeal;
     this.patch('left-btns',betting?
       btn('peek',r.playerPeeked?'已看':'看牌','','1',r.playerPeeked)+btn('raise2','加注',(e.getRaiseCost(2)<2*e.getCallCost()?'封顶 ':'×2 · ')+n(e.getRaiseCost(2)),'3',!e.canRaise(2)):
+      short&&s.stamps>=5?`<button class="supply" data-action="reward"><span>筹码补给</span><small>可选 +${n(e.getStampRewards().credits)} CR</small></button>`:
+      short?`<button class="supply" data-action="overclock" ${dis(s.reactorHeat>=85)}><span>超频补筹码</span><small>${s.reactorHeat>=85?'冷却中':empty?'还差 '+n(dealCost-s.credits)+' CR 开局':'指针对准金区'}</small></button>`:
       `<div class="run-info">${t?'本关余 '+(handLimit(s)-t.stageHands)+' 手':s.boostHands?'伤害翻倍 · 余 '+s.boostHands+' 手':s.debtRemainingWins?'还款余 '+s.debtRemainingWins+' 胜':s.streak?s.streak+' 连胜 · ×'+n(e.getStreakMultiplier()):'<span class="pc-only">按 Enter 连续打牌</span><span class="touch-only">点金色按钮</span>'}</div>`);
     this.patch('right-btns', betting?
       btn(direct?'call':'showdown',direct?'再跟':'比牌',paid(direct?e.getCallCost():e.getShowdownCost()),direct?'2':'5')+btn('fold','弃牌','','F'):
@@ -437,7 +454,7 @@ export class GameUI {
         const earned=document.getElementById('run-earned');
         if(earned) earned.textContent=n(s.stats.runCreditsEarned)+' CR';
       }
-      const sig=tab==='venues'?JSON.stringify([s.highestUnlockedVenue,s.currentVenue,s.winsByVenue,s.mastery,s.technique]):tab==='ascension'?JSON.stringify([this.engine.getPendingBlackIce(),s.blackIce,s.ascensionUpgrades]):JSON.stringify([tab,s.stats,s.achievements]);
+      const sig=tab==='venues'?JSON.stringify([s.highestUnlockedVenue,s.currentVenue,s.winsByVenue,s.mastery,s.technique]):tab==='ascension'?JSON.stringify([this.engine.getPendingBlackIce(),s.blackIce,s.ascensionUpgrades]):JSON.stringify([tab,s.stats,s.achievements,s.album.length,s.cardBack]);
       if(force || this.lastPanelSig!==sig || ['ghosts','cyberware','deck'].includes(tab)) {
         this.lastPanelSig=sig;
         switch(tab) {
@@ -493,6 +510,7 @@ export class GameUI {
           ${o?`<h3>${esc(o.headline)}　${delta(o.netDelta)} CR</h3>
           <p>你 · ${esc(o.playerEval.label)}　/　对手 · ${esc(o.aiEval.label)}</p>
           ${o.breakdown.map(b=>`<div class="ledger"><span>${esc(b.label)}</span><b>${esc(b.valueText)}</b></div>`).join('')}
+          ${o.discoveries?.length?action('tab','查看牌谱与牌背','data-tab="archives"'):''}
           <p>投入 ${n(r.playerInvested)}　到账 ${n(o.grossPayout)}　实际伤害 ${o.bossDamage}</p>
           ${nearGate(s)?action('training',armorLimit(s)?'查看破甲条件':'查看训练进度'):''}
           ${o.bossCleared&&!t?`<p class="gold">${e.getVenue().trophyName} · ${e.getVenue().trophyDesc}</p>`:''}`:''}`;
@@ -858,7 +876,16 @@ export class GameUI {
     const s = this.engine.state;
     this.lastTabKey = 'archives';
     const st = s.stats;
+    const next=BACKS.find(b=>b.need>s.album.length);
     this.elDockBody.innerHTML = `
+      <div class="section-label"><span>夜航牌谱　${s.album.length} / ${PAGES.length}</span><span>${next?'再收录 '+(next.need-s.album.length)+' 页解锁「'+next.name+'」':'已集齐牌背'}</span></div>
+      <div class="back-shelf">${BACKS.map((b,i)=>`<button data-action="card-back" data-index="${i}" aria-pressed="${s.cardBack===i}" ${dis(s.album.length<b.need)}>
+        <i class="sample skin-${i}"></i><b>${b.name}</b><small>${i===s.cardBack?'使用中':s.album.length>=b.need?'换上':'收集 '+b.need+' 页'}</small></button>`).join('')}</div>
+      <p class="album-note">手动打完一手，留下第一次达成目标时的牌面。输牌也能收录，弃牌与托管不计。</p>
+      <div class="page-grid">${PAGES.map((p,i)=>{
+        const a=s.album.find(a=>a.id===p.id);
+        return `<div class="page-tile ${a?'collected':''}"><b>0${i+1}　${p.name}</b><small>${p.goal}</small>${a?`<strong>${esc(a.cards)}</strong><em>${names[a.venue]}</em>`:''}</div>`;
+      }).join('')}</div>
       <div class="section-label"><span>生涯战绩</span><span>永久加成 ×${this.engine.getAchievementBonus().toFixed(2)}</span></div>
       <div class="odds-grid" style="grid-template-columns:1fr 1fr">
         <div class="odds-box"><span>总手数</span><strong>${formatInt(st.totalHands)}</strong></div>

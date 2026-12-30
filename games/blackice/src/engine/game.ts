@@ -1,4 +1,4 @@
-import { storage } from '../../../pier';
+import { pier,storage } from '../../../pier';
 import {
   ACHIEVEMENTS,
   ASCENSION_UPGRADES,
@@ -34,6 +34,7 @@ import { SeededRng } from './rng';
 
 import { finishTrialHand, has, impact, newTrial, TACTICS, TRIAL_HP } from './trial';
 import { hydrate } from './save';
+import { addPages, BACKS } from './album';
 import { armorLimit, damageAfterArmor, practice } from './mastery';
 
 export const SAVE_VERSION = 2;
@@ -85,6 +86,7 @@ export function createInitialState(seed?: number): GameState {
     lastSavedAt: Date.now(),
     credits: 240,
     mastery: 0, technique: [0,0],
+    album: [], cardBack: 0, lastManualLoss: false,
     trial: null, history: [], lockpick:null, stamps: 0, boostHands: 0, contractChoice: 0, workshopOpen: false, winsByVenue: VENUES.map(() => 0),
     bandwidth: 20,
     maxBandwidth: 60,
@@ -1023,11 +1025,24 @@ export class GameEngine {
     return true;
   }
 
+  chooseCardBack(index:number) {
+    const s=this.state;
+    if(s.trial||!Number.isInteger(index)||!BACKS[index]||BACKS[index].need>s.album.length||s.cardBack===index)return false;
+    s.cardBack=index;
+    this.saveToStorage();
+    return true;
+  }
+
   private recordHand() {
     const s = this.state, r = s.round, o = r.outcome!;
+    if(r.manual&&o.winner!=='fold_player'&&!this.sandbox)pier?.progress('hand');
     const cards = (hand: DeckCard[]) => hand.map(c => c.mod === 'quantum' ? 'Ω' : rankLabel(c.rank) + suitSymbol(c.suit)).join(' ');
     if (!s.trial) {
-      if (r.manual && o.winner !== 'fold_player') s.stamps++;
+      if (r.manual && o.winner !== 'fold_player') {
+        s.stamps++;
+        o.breakdown.push({label:'连庄印记',valueText:'+1',accent:'gold'});
+        addPages(s,cards(r.playerCards));
+      }
       if (s.boostHands > 0 && (o.bossDamage>0 || s.bossRemaining[s.currentVenue]>armorLimit(s))) s.boostHands--;
       if (o.training) {
         const {xp,skill,shortcut}=o.training;
@@ -1552,6 +1567,7 @@ export class GameEngine {
 
     const startupLvl = this.getAscensionLevel('asc_startup');
     this.state.stamps = this.state.boostHands = 0;
+    this.state.lastManualLoss=false;
     this.state.lockpick = null;
     this.state.winsByVenue = VENUES.map(() => 0);
     this.stopAuto();

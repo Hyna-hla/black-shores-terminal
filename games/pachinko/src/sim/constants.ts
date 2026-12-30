@@ -40,6 +40,7 @@ export const FEVER_EXTENDED_DURATION = 11.0;
 // Credit growth is independent of the shot budget, physics and permanent key drops.
 export const ECONOMY = {
   floorBase: 1.32,
+  starterBase: 1.18,
   floorRatio: 2.02,
   amplifier: 1.14,
   coreI: 1.5,
@@ -47,7 +48,9 @@ export const ECONOMY = {
   overclock: 0.20,
   breach: 1.6,
   firstClear: 2.25,
+  // A miss still pays enough to make another attempt feel worthwhile.
   gutter: 0.17,
+  starterGutter: 0.21,
   warpYield: 3.2,
 } as const;
 
@@ -98,7 +101,7 @@ export const MARBLE_SPECS: Record<MarbleType, MarbleSpec> = {
     color: '#ffb020',
     glow: '#ff7b00',
     unlockFloor: 2,
-    unlockCost: 180,
+    unlockCost: 220,
     pro: '2.4×质量抗逆风、硬顶前排、Boss 2×伤害',
     con: '笨重不吃磁导，难钻高速窄摆门',
   },
@@ -113,7 +116,7 @@ export const MARBLE_SPECS: Record<MarbleType, MarbleSpec> = {
     color: '#c855ff',
     glow: '#a82bff',
     unlockFloor: 3,
-    unlockCost: 680,
+    unlockCost: 820,
     pro: '撞击电弧麻痹机关0.25s、双倍充能锁芯、友军增收',
     con: '质量极轻(0.6×)，极易被护唇和逆风吹飞',
   },
@@ -128,7 +131,7 @@ export const MARBLE_SPECS: Record<MarbleType, MarbleSpec> = {
     color: '#29ffa3',
     glow: '#00e682',
     unlockFloor: 4,
-    unlockCost: 2600,
+    unlockCost: 3200,
     pro: '距开启真洞110px弧线强导引，专克窄缝/转环',
     con: '贪婪易骗：假洞吸力同样放大1.5×',
   },

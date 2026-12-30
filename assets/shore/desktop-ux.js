@@ -4,15 +4,7 @@
 // 3. Hold '?' Keyboard Shortcut Badge Overlay
 import { A, E, clamp, pad, isReduced, setPref, getPrefs, toast, uiTick } from './kinetics.js';
 
-const NAV_PAGES = [
-  { id: 'home', num: '00', name: '陪伴', en: 'COMPANION', keys: 'home 陪伴 主页 桌宠 companion' },
-  { id: 'map', num: '01', name: '潮汐群岛', en: 'TIDAL ATLAS', keys: 'map 潮汐 群岛 地图 游乐场 atlas island' },
-  { id: 'shelf', num: '02', name: '角色卡带', en: 'TAPE DECK', keys: 'shelf 卡带 书架 tape deck' },
-  { id: 'garden', num: '03', name: '岛上菜圃', en: 'SEED BANK', keys: 'garden 菜圃 种植 投喂 seed' },
-  { id: 'roster', num: '04', name: '全角色库', en: 'ROSTER', keys: 'roster 角色 角色库 导入 工坊' },
-  { id: 'community', num: '05', name: '便笺签到', en: 'DAILY NOTES', keys: 'community 便笺 签到 体力 米游社 库街区 森空岛 notes' },
-  { id: 'appearance', num: '06', name: '外观与互动', en: 'APPEARANCE', keys: 'appearance 外观 设置 互动 主题 字体 动效 settings' },
-];
+import { NAV_PAGES } from './library-pages.mjs';
 
 const CLI_MAP = {
   theme: { key: 'theme', vals: ['qinglan', 'paper'], labels: { qinglan: '晴岚', paper: '浅色纸面' } },

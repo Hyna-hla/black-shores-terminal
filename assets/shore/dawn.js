@@ -1,7 +1,7 @@
-// Daybreak over the observatory. Work in a 1000-high viewport, in seconds.
+// Daybreak over the observatory. Work in a 1000-high viewport, in seconds. The wordmark now rests before docking.
 // The pier, beacon and particle origins all share the original architecture's coordinates.
-export const DAWN_DURATION = 4.15;
-export const DOCK_START = 3.48;
+export const DAWN_DURATION = 4.55;
+export const DOCK_START = 3.95;
 
 const { sin, cos, exp, PI } = Math;
 const lerp = (a, b, f) => a + (b - a) * f;

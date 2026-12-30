@@ -192,7 +192,7 @@
   // Rendering a static frame keeps the same geometry at every motion level.
   function syncRunning() {
     const visible = doc.dataset.theme === 'qinglan' && app.dataset.active === 'home'
-      && !document.hidden && !doc.matches('[data-window-hidden], .atlas-visible, .journal-open')
+      && !document.hidden && !doc.matches('[data-window-hidden], [data-game-paused], .atlas-visible, .journal-open')
       && !app.matches('.v37-opening-hold, .immersive');
     const moving = visible && doc.dataset.motion === 'full';
     if (!moving) {
@@ -218,7 +218,7 @@
   document.querySelectorAll('[data-mol]').forEach(el => molecules.observe(el));
   const state = new MutationObserver(syncRunning);
   state.observe(app, { attributes: true, attributeFilter: ['data-active', 'class'] });
-  state.observe(doc, { attributes: true, attributeFilter: ['class', 'data-motion', 'data-theme', 'data-window-hidden'] });
+  state.observe(doc, { attributes: true, attributeFilter: ['class', 'data-motion', 'data-theme', 'data-window-hidden', 'data-game-paused'] });
   new ResizeObserver(syncRunning).observe($('#stage'));
   document.addEventListener('visibilitychange', syncRunning);
   window.addEventListener('resize', syncRunning);

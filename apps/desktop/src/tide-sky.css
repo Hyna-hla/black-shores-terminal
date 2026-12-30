@@ -11,8 +11,8 @@
 @media(max-width:1030px){#sec-04 .sky-switch button{padding:3px 8px;gap:4px}#sec-04 .sky-switch{gap:3px}}
 #shoreGlider,#gliderWake{position:fixed;left:0;top:0;z-index:22;pointer-events:none;user-select:none;-webkit-app-region:no-drag}
 #shoreGlider{display:block;width:64px;height:58px;border:none;background:none;margin:0;padding:0;outline-offset:2px;border-radius:50%;box-shadow:none;pointer-events:auto;touch-action:none;cursor:grab}
-#shoreGlider svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 2px 2px #1d335048);pointer-events:none}
-#shoreGlider:is(:focus-visible,:hover) svg{filter:drop-shadow(0 1px 3px #1d33504a) drop-shadow(0 0 7px #fff3c3)}
+#shoreGlider canvas{width:100%;height:100%;display:block;filter:drop-shadow(0 2px 2px #1d335048);pointer-events:none}
+#shoreGlider:is(:focus-visible,:hover) canvas{filter:drop-shadow(0 1px 3px #1d33504a) drop-shadow(0 0 7px #fff3c3)}
 #shoreGlider.air-held{cursor:grabbing}
 #shoreGlider:focus-visible{outline:1.5px dashed #fff4cd}
 #gliderWake{width:0;height:0;overflow:visible}

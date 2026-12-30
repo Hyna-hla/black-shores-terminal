@@ -342,6 +342,11 @@ export interface MetaState {
 }
 
 export interface TelemetryState {
+  comboRecord: number;
+  breaches: number;
+  casts: number;
+  nudgeShots: number;
+  trail: number;
   nearMisses: number;
   friendlyFires: number;
   decoySwallows: number;
@@ -374,6 +379,8 @@ export interface SaveData {
 }
 
 export type SimEvent =
+  | { type: 'trail_unlocked'; index:number }
+  | { type: 'nudge_breach' }
   | { type:'trap'; floor:number; x:number; y:number; action:'key'|'unlocked'|'skip'|'return' }
   | { type: 'peg_hit'; floor: number; x: number; y: number; credits: number; pierceStreak: number; electrified?: boolean }
   | { type: 'rim_miss'; floor: number; x: number; y: number; distPx: number; marbleType: MarbleType }
