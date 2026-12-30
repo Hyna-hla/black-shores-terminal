@@ -1,112 +1,265 @@
 #tab-garden #kitchenOpen {
-  display:flex;align-items:center;text-align:left;grid-column:1/-1;
-  padding:6px 13px 6px 9px;gap:10px;min-height:52px;max-width:100%;margin-top:10px;
-  border-radius:14px;border:1px solid #96c7af;background:linear-gradient(105deg,#fbfff2,#def4df);
-  box-shadow:0 2px 3px #114a3211;flex:none;color:#124738;letter-spacing:0;
+  position:relative;display:flex;align-items:center;text-align:left;grid-column:1/-1;flex:none;
+  gap:8px;min-height:54px;max-width:100%;margin-top:10px;padding:6px 11px 6px 8px;
+  border-radius:15px;border:1px solid #a6c9af;background:linear-gradient(108deg,#f7ffef,#e4f4df);
+  box-shadow:var(--card-shadow);color:#154938;letter-spacing:0;
 }
-#kitchenOpen>span:first-child {width:37px;height:37px;flex:none;filter:drop-shadow(0 2px 1px #123b3220)}
+#kitchenOpen>span:first-child {width:36px;height:36px;flex:none;filter:drop-shadow(0 2px 1px #123b3220)}
 #kitchenOpen>span+span {min-width:0;display:grid;gap:2px}
-#kitchenOpen strong {font-size:14px;font-weight:800;line-height:1.4}
+#kitchenOpen strong {font-size:14px;line-height:1.4}
 #kitchenOpen small {font-size:12px;line-height:1.35;color:#366449}
-#kitchenOpen b {margin-left:auto;font:600 24px/1 Arial}
-#tab-garden #kitchenOpen:hover {border-color:#498568;background:#ecfada}
+#kitchenOpen b {margin-left:auto;font:600 22px/1 Arial}
+#tab-garden #kitchenOpen[data-ready] {
+  color:#653915;border-color:#dfa855;
+  background:radial-gradient(ellipse 42% 100% at 12% 5%,#fffdf0,transparent),linear-gradient(110deg,#fff3d8,#ffe1a3);
+  box-shadow:inset 0 1px #fff9da,0 3px 9px #b6701424;
+}
+#kitchenOpen[data-ready] small {color:#80451f}
 #kitchenOpen:focus-visible,#supper button:focus-visible {outline:3px solid #267eaa;outline-offset:2px}
-:host([mobile]) #tab-garden #kitchenOpen{margin:0;min-height:45px;border-radius:12px;background:linear-gradient(110deg,#fffcec,#fff0cd);border-color:#e3c58a;color:#653a14}
-:host([mobile]) #kitchenOpen small {color:#744323}
-:host([mobile]) .app #tab-garden #gardenBatch button{white-space:nowrap;min-width:0;padding:0 6px!important;gap:3px}
-:host([mobile]) .app #tab-garden #gardenBatch button b{padding:0 0 0 4px}
-:host([mobile]) .app #tab-garden #tasteReply{white-space:normal;line-height:1.3}
-:host([mobile]) .app #tab-garden #tasteReply:not(:empty){display:block}
-:host([mobile]) .app #tab-garden .pet-copy:has(#tasteReply:not(:empty)) #tasteLog {display:none}
-@media (max-width:660px) {
- :host([mobile]) #tab-garden #kitchenOpen {grid-row:2;padding:4px 11px 4px 7px;gap:6px}
- :host([mobile]) #tab-garden #kitchenOpen>span+span {display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
- :host([mobile]) #tab-garden #kitchenOpen small {font-size:11px}
- :host([mobile]) #tab-garden #kitchenOpen>span:first-child{width:31px;height:31px}
+@media(max-width:1100px),(max-height:620px) {
+  #tab-garden #kitchenOpen {min-height:46px;margin-top:6px;padding:4px 8px 4px 6px;gap:6px}
+  #kitchenOpen>span:first-child {width:30px;height:30px}
+  #kitchenOpen small {font-size:11px}
 }
+@media(max-width:720px) {
+  :host([mobile]) #tab-garden #kitchenOpen {margin:0;min-height:45px;grid-row:2;padding:4px 11px 4px 7px;gap:6px}
+  :host([mobile]) #tab-garden #kitchenOpen>span+span {display:flex;align-items:baseline;gap:2px 6px;flex-wrap:wrap}
+  :host([mobile]) #tab-garden #kitchenOpen small {font-size:11px}
+  :host([mobile]) #tab-garden #kitchenOpen>span:first-child {width:31px;height:31px}
+}
+
+/* A warm ivory menu, with an engraved brass rule and a soft edge of lamplight. */
 #supper {
-   position:fixed;inset:0;box-sizing:border-box;max-width:calc(100vw - 24px);width:470px;
-   max-height:calc(100% - 28px);overflow:auto;overscroll-behavior:contain;margin:auto;
-   background:radial-gradient(ellipse 62% 28% at 78% 0%,#fff1c480,transparent),#fffdf4;
-   border:1px solid #fff9c8;padding:23px 24px 21px;border-radius:25px;text-align:left;
-   box-shadow:0 24px 68px #12304444,0 0 0 4px #fffffd30;
-   color:#143e36;font:500 14px/1.4 "Microsoft YaHei UI","PingFang SC",sans-serif;
-   scrollbar-width:thin;letter-spacing:0;
+  --ink-green:#174839;--green:#20674d;--copper:#925127;--out:cubic-bezier(.23,1,.32,1);
+  --hand:"Kaiti SC","STKaiti","KaiTi","FangSong","Noto Serif CJK SC","SimSun",serif;
+  position:fixed;inset:0;box-sizing:border-box;width:486px;max-width:calc(100vw - 22px);
+  max-height:calc(100% - 24px);overflow:auto;overscroll-behavior:contain;margin:auto;
+  color:var(--ink-green);font:500 14px/1.4 "Microsoft YaHei UI","PingFang SC",sans-serif;
+  background:radial-gradient(ellipse 75% 30% at 95% 0,#ffdfa284,transparent),
+    radial-gradient(ellipse 52% 25% at 6% 100%,#dfead88c,transparent),#fffcf1;
+  border:1px solid #fff8d9;padding:22px 24px;border-radius:26px;text-align:left;
+  box-shadow:0 22px 68px #0e242f52,0 0 0 4px #fffde52e,inset 0 0 0 5px #fffcf088,inset 0 0 0 6px #dcb46866;
+  scrollbar-width:thin;letter-spacing:0;
 }
-#supper:not([open]){display:none}
-#supper[open]{display:block}
-#supper::backdrop {background:#0c223987;backdrop-filter:blur(5px)}
+#supper:not([open]) {display:none}
+#supper[open] {display:block}
+#supper::backdrop {background:#0d253782;backdrop-filter:blur(5px)}
 #supper * {box-sizing:border-box;letter-spacing:normal;text-transform:none}
 #supper :is(form,p,h2,section) {margin:0}
 #supper button {font:inherit;cursor:pointer;color:inherit;border:0;box-shadow:none;letter-spacing:0;touch-action:manipulation}
-#supper .dismiss {position:absolute;right:19px;top:19px;width:35px;height:35px;display:grid;place-items:center;padding:0;border-radius:50%;color:#435c50;background:#e7efe4;font:400 24px/1 Arial}
-#supper header {display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px 14px;background:transparent}
-#supper header small {font:700 10px/1.2 "Segoe UI",sans-serif;letter-spacing:.17em;grid-column:1/-1;color:#69805f}
-#supper header h2 {font:800 26px/1.3 "Microsoft YaHei UI","PingFang SC",sans-serif;color:#163d34}
-#supper header b {font-size:12px;justify-self:start;border:1px solid #bfd7bf;background:#edf5dd;padding:3px 10px;border-radius:13px;color:#307353}
-#supper .note{display:flex;gap:13px;align-items:center;padding:11px 14px 11px 9px;background:linear-gradient(110deg,#e8f3d9,#f1f5e5);margin:15px 0;border:1px solid #dbe9cf;border-radius:18px;min-height:88px}
-#supper .note img{width:64px;height:64px;object-fit:contain;filter:drop-shadow(0 3px 4px #47513b32);flex:none}
-#supper .note img:not([src]){visibility:hidden}
-#supper .note strong{font-size:15px}
-#supper .note p{font-size:13px;color:#37563e;margin-top:3px;line-height:1.6}
+#supper .dismiss {
+  position:absolute;right:20px;top:20px;width:35px;height:35px;display:grid;place-items:center;padding:0;
+  border-radius:50%;color:#435c50;background:#fffaf1bd;border:1px solid #e2cdab;font:400 24px/1 Arial;
+}
+#supper header {display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px 13px;background:transparent;padding-right:34px}
+#supper header small {display:flex;align-items:center;gap:9px;font:700 10px/1.2 "Segoe UI",sans-serif;letter-spacing:.17em;grid-column:1/-1;color:#8c602e}
+#supper header small::after {content:"";height:1px;flex:1;background:linear-gradient(90deg,#b78c50aa,transparent)}
+#supper header h2 {font:800 26px/1.3 var(--serif);letter-spacing:.08em;color:#163d34}
+#supper header b {font-size:12px;justify-self:start;border:1px solid #bdd5be;background:#edf5df;padding:3px 10px;border-radius:15px;color:#256446;white-space:nowrap}
+#supper .note {
+  position:relative;display:flex;gap:13px;align-items:center;padding:11px 14px 11px 10px;
+  background:linear-gradient(115deg,#deefdc,#f1f6e6);margin:14px 0;border:1px solid #d0e3c9;border-radius:18px;min-height:86px;
+}
+#supper .note img {width:62px;height:62px;object-fit:contain;filter:drop-shadow(0 3px 4px #47513b32);flex:none}
+#supper .note img:not([src]) {visibility:hidden}
+#supper .note div {min-width:0;overflow-wrap:anywhere}
+#supper .note strong {display:block;font-size:15px}
+#supper .note p {font-size:13px;color:#37563e;margin-top:3px;line-height:1.6}
+#supper .postmark {display:none}
+#supper[data-owned] .note {min-height:132px}
+#supper .postcard {
+  gap:16px;padding:18px 17px 14px 20px;border-radius:6px 12px 8px 6px;border-color:#d8bc86;
+  background:
+    linear-gradient(102deg,transparent 63%,#a2773221 64%,#fffef274 64.5%,transparent 69%),
+    repeating-linear-gradient(15deg,#926f2510 0 1px,transparent 1px 5px),
+    repeating-linear-gradient(-8deg,#fff9ed61 0 1px,transparent 1px 4px),
+    radial-gradient(ellipse at 64% 53%,#fffdf1,#fff3d5 72%,#f4deaf);
+  box-shadow:inset 0 0 0 3px #fff7e1,inset 0 0 0 4px #b8975b50,0 3px 7px #68440d13;
+}
+#supper .postcard::before {
+  content:"";position:absolute;left:4px;top:5px;bottom:5px;width:5px;border-radius:4px;
+  background:repeating-linear-gradient(-38deg,#bb6950 0 6px,transparent 6px 10px,#4b887e 10px 16px,transparent 16px 20px);
+}
+#supper .postcard img {
+  width:66px;height:76px;transform:rotate(-5deg);padding:5px;background:#e2eee2;
+  border:3px solid #fffdf2;outline:1px dashed #af9167;outline-offset:2px;box-shadow:0 2px 4px #92602e36;
+}
+#supper .postcard strong {color:#815134;font:700 17px/1.5 var(--hand);padding-right:76px;letter-spacing:.055em}
+#supper .postcard p {
+  margin-top:9px;font:500 16px/1.6 var(--hand);letter-spacing:.03em;color:#4e3c2d;
+  background:repeating-linear-gradient(transparent 0 calc(1.6em - 1px),#a3753e36 calc(1.6em - 1px) 1.6em);
+}
+#supper .postcard .postmark {display:block;position:absolute;right:12px;top:7px;width:75px;transform:rotate(-7deg);color:#28736a;opacity:.84;pointer-events:none}
+
+/* Recipes and ingredients */
 #cookbook {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
-#supper #cookbook button {display:flex;flex-direction:column;justify-content:center;height:auto;align-items:center;min-width:0;border:1px solid #e7e0ce;border-radius:15px;background:#faf6e9;padding:10px 0 8px;gap:3px}
-#supper #cookbook button[aria-pressed=true] {border-color:#26765a;box-shadow:inset 0 0 0 1px #26765a;background:#e7f7e7}
-#supper #cookbook button:hover {border-color:#75a38a}
-#cookbook svg{width:68%;height:70px;filter:drop-shadow(0 3px 3px #72391d25)}
-#cookbook b{font-size:14px;white-space:nowrap}
-#cookbook small{font-size:11px;color:#85501d;font-weight:600}
-#recipeCosts:not([hidden]) {display:flex;align-items:center;gap:14px;margin:14px 0 0;flex-wrap:wrap}
-#recipeCosts span {display:flex;align-items:center;gap:3px;font-size:13px;white-space:nowrap}
-#recipeCosts svg{width:24px;height:24px}
-#recipeCosts b {color:#b64627;font-variant-numeric:tabular-nums}
-#recipeCosts .enough b {color:#117758}
-#supper #returnGift {display:flex;position:relative;align-items:center;padding:12px 12px 12px 16px;gap:15px;margin:16px 0 0;background:repeating-linear-gradient(0deg,#dfaf520e 0 1px,transparent 1px 18px),#fff2d1;border:1px solid #ebcb8c;border-radius:14px;color:#673b13}
-#returnGift i{display:block;width:62px;height:62px;flex:none;transform-origin:50% 75%;filter:drop-shadow(0 3px 3px #75462133)}
-#returnGift small {display:block;color:#925a21;font-size:11px}
-#returnGift strong {display:block;font-size:18px}
+#supper #cookbook button {
+  position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;min-width:0;
+  border:1px solid #e1d8be;border-radius:17px;background:linear-gradient(155deg,#fffcf3,#f1ecd9);
+  box-shadow:inset 0 1px #fff,0 2px 3px #6036160a;padding:9px 0 10px;gap:4px;
+}
+#supper #cookbook button[data-ready] {
+  border-color:#deb56a;background:radial-gradient(ellipse 84% 68% at 50% 28%,#ffdc8c77,transparent),linear-gradient(150deg,#fffdf0,#ffefd0);
+  box-shadow:inset 0 0 0 2px #fff9e3,0 3px 9px #b9701521;
+}
+#supper #cookbook button[aria-pressed=true] {
+  border-color:#24644e;box-shadow:inset 0 0 0 1px #24644e,inset 0 0 0 4px #fffdf1,inset 0 0 0 5px #7cad91,0 4px 9px #23493222;
+  background:radial-gradient(ellipse 83% 75% at 45% 22%,#fff8d0,transparent),linear-gradient(150deg,#d4ebd3,#e6f4de);
+}
+#supper #cookbook button[aria-pressed=true][data-ready] {background:radial-gradient(ellipse 80% 74% at 48% 15%,#f8cf80,transparent),#fff2cc}
+#cookbook .platter {position:relative;display:grid;place-items:end center;width:100%;height:76px;pointer-events:none}
+#cookbook .platter>svg:first-child {width:74%;height:88%;filter:drop-shadow(0 4px 2px #73391a38) drop-shadow(0 1px 0 #fffae6)}
+#cookbook .aroma {position:absolute;top:0;width:76%;height:86%;overflow:visible;filter:drop-shadow(0 1px 1px #9854134a)}
+#cookbook .aroma g {opacity:0;transform-origin:50% 50%}
+#cookbook b {font-size:14px;white-space:nowrap}
+#cookbook small {display:flex;align-items:center;justify-content:center;gap:3px;font-size:11px;line-height:1.5;color:#706347;font-weight:600}
+#cookbook small span {padding:1px 6px;background:#eae4d4;border-radius:14px;white-space:nowrap}
+#cookbook small span:empty {display:none}
+#cookbook small span:first-child {background:#f9d9c4;color:#8e3e21}
+#cookbook [data-state=worn] small span:last-child {background:#216950;color:#fffbe7}
+#cookbook [data-state=received] small span:last-child {background:#d7eae4;color:#245b5c}
+#recipeCosts:not([hidden]) {display:flex;align-items:center;gap:8px;margin:13px 0 0;flex-wrap:wrap}
+#recipeCosts span {
+  display:flex;align-items:center;gap:4px;font-size:12px;white-space:nowrap;line-height:1.35;
+  padding:4px 10px 4px 6px;background:#fff1e2;border:1px solid #e9c6a3;color:#72401d;border-radius:22px;
+}
+#recipeCosts svg {width:22px;height:22px;flex:none}
+#recipeCosts b {color:#a6381e;font-variant-numeric:tabular-nums;margin-left:3px}
+#recipeCosts .enough {color:#245844;background:#eaf4df;border-color:#c4ddba}
+#recipeCosts .enough b {color:#126348}
+
+/* The keepsake sits on a small enamel medallion. */
+#supper #returnGift {
+  display:flex;position:relative;align-items:center;isolation:isolate;overflow:hidden;
+  padding:12px 14px 12px 17px;gap:17px;margin:15px 0 0;border:1px solid #e7c88e;border-radius:17px;color:#663b16;
+  background:linear-gradient(116deg,#fff6dd,#fff0c9);
+}
+#supper #returnGift[data-worn] {
+  border-color:#d3a453;
+  background:radial-gradient(ellipse 35% 120% at 8% 22%,#fffbe7,transparent),linear-gradient(105deg,#ffe2a6,#fff1c5 76%,#ffe2a6);
+  box-shadow:inset 0 0 0 3px #fff6d9,inset 0 0 0 4px #efcc80;
+}
+#returnGift i {
+  display:grid;place-items:center;width:62px;height:62px;flex:none;transform-origin:50% 74%;border-radius:50%;
+  background:#fff9e8;border:1px solid #dfb46e;box-shadow:0 2px 3px #7e521624,inset 0 0 0 3px #fff2d3;
+}
+#returnGift i svg {width:85%;height:85%;filter:drop-shadow(0 2px 2px #7546213b)}
+#returnGift .gift-coast {position:absolute;right:0;bottom:0;width:31%;z-index:-2;color:#bc803b;opacity:.62;pointer-events:none}
+#returnGift small {display:block;color:#8e501f;font-size:11px}
+#returnGift strong {display:block;font-size:18px;margin:1px 0}
 #returnGift p {font-size:13px}
+#returnGift[data-worn] small {display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:15px;background:#91541f;color:#fffae6;font-weight:600}
+#returnGift[data-worn] small::before {content:"";width:6px;height:6px;transform:rotate(45deg);background:#ffdb79;box-shadow:0 0 4px #ffd575}
 #supper .supperTip {padding:12px 2px;text-align:center;font-size:13px;color:#526556;min-height:42px}
-#supper .supperActions{display:flex;gap:9px}
-#supper .supperActions button{background:#e6eee4;color:#2c604a;min-height:46px;border-radius:13px;padding:8px 18px;font-weight:700;white-space:nowrap}
-#supper .supperActions #makeMeal{background:#146948;color:white;flex:1}
-#supper .supperActions #makeMeal:disabled{background:#e2e8de;color:#4a6052;cursor:default;font-variant-numeric:tabular-nums}
-#supper button:enabled:hover {filter:brightness(.96)}
-#supper button:enabled:active {transform:translateY(1px)}
-@media(max-width:500px),(max-height:620px) {
- #supper{padding:16px;border-radius:19px}
- #supper .dismiss{top:13px;right:14px}
- #supper .note {margin:12px 0;gap:9px;min-height:74px}
- #supper .note img {height:52px;width:52px}
- #supper .note p,#supper .supperTip,#recipeCosts span {font-size:12px}
- #cookbook {gap:6px}
- #cookbook svg{height:53px}
- #cookbook b {font-size:clamp(11px,3.3vw,13px)}
- #supper #returnGift {padding:10px 12px;gap:10px;margin-top:12px}
- #returnGift i{width:50px;height:50px}
- #supper #recipeCosts{gap:7px}
- #recipeCosts svg{width:20px;height:20px}
- #supper .supperActions button{font-size:13px;padding:7px 12px}
+#supper .supperActions {display:flex;gap:9px}
+#supper .supperActions button {background:#e6eee4;color:#2c604a;min-height:46px;border-radius:16px;padding:8px 18px;font-weight:700;white-space:nowrap}
+#supper .supperActions #makeMeal {background:linear-gradient(115deg,#1c7854,#145b47);color:white;flex:1;box-shadow:inset 0 1px #fff3,0 2px 4px #19563821}
+#supper .supperActions #makeMeal[data-ready] {background:linear-gradient(120deg,#a95121,#913f18);box-shadow:inset 0 1px #ffe09b,0 3px 6px #953e1526}
+#supper .supperActions #makeMeal:disabled {background:#e2e8de;color:#4a6052;cursor:default;box-shadow:none;font-variant-numeric:tabular-nums}
+@media(max-width:500px),(max-height:650px) {
+  #supper {padding:16px;border-radius:20px}
+  #supper .dismiss {top:13px;right:14px}
+  #supper .note {margin:11px 0;gap:9px;padding:9px 10px;min-height:74px}
+  #supper .note img {height:52px;width:52px}
+  #supper .note p,#supper .supperTip,#recipeCosts span {font-size:12px}
+  #supper[data-owned] .note {min-height:117px}
+  #supper .postcard {gap:12px;padding:14px 12px 12px 17px}
+  #supper .postcard img {height:60px;width:49px}
+  #supper .postcard p {font-size:15px;margin-top:7px}
+  #supper .postcard strong {font-size:16px;padding-right:57px}
+  #supper .postcard .postmark {width:60px;right:8px;top:6px}
+  #cookbook {gap:6px}
+  #cookbook .platter {height:58px}
+  #cookbook b {font-size:clamp(11px,3.3vw,13px)}
+  #cookbook small {gap:2px}
+  #cookbook small span {padding:1px 4px}
+  #supper #returnGift {padding:10px 12px;gap:10px;margin-top:12px}
+  #returnGift i {width:50px;height:50px}
+  #returnGift .gift-coast {width:24%}
+  #returnGift strong {font-size:16px}
+  #supper #recipeCosts {gap:6px;margin-top:10px}
+  #recipeCosts svg {width:20px;height:20px}
+  #supper .supperActions button {font-size:13px;padding:7px 12px}
 }
-@media(prefers-reduced-motion:no-preference){
- #supper[open]{animation:come-to-table .24s cubic-bezier(.2,.75,.3,1)}
- @keyframes come-to-table{from{opacity:0;transform:translateY(9px)}}
+@media(max-width:360px) {
+  #supper {padding:14px}
+  #supper header h2 {font-size:22px}
+  #cookbook small {font-size:10px}
+  #cookbook small span {padding:1px 3px}
+  #recipeCosts span {font-size:11px;padding:4px 6px;gap:2px}
+  #recipeCosts b {margin-left:1px}
+  #returnGift p {font-size:12px}
+  #returnGift .gift-coast {width:17%}
+}
+/* Landscape phones and low-height desktop windows keep both actions in sight. */
+@media(max-height:550px) and (min-width:640px) {
+  #supper[open] {
+    display:grid;width:720px;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);
+    grid-template-rows:auto 1fr auto auto;align-items:center;gap:10px 16px;
+  }
+  #supper form {position:absolute;inset:0 0 auto auto}
+  #supper header {grid-column:1/-1;display:flex;gap:10px}
+  #supper header small {order:2;flex:1}
+  #supper header h2 {font-size:21px}
+  #supper .note {margin:0;align-self:stretch;grid-area:2/1}
+  #supper #cookbook {grid-area:2/2}
+  #supper #recipeCosts {grid-area:3/2;margin:0;justify-content:center}
+  #supper #returnGift {grid-area:3/1;margin:0;padding:7px 11px}
+  #supper .supperTip {grid-area:4/1;min-height:0;padding:0}
+  #supper .supperActions {grid-area:4/2}
+  #supper[data-owned] .supperTip {grid-area:3/2;align-self:end;padding:4px 0}
+  #supper[data-owned] #returnGift {grid-area:3/1/5;align-self:stretch}
+  #supper[data-owned] .supperActions {align-self:end}
+  #supper .supperActions button {min-height:39px}
+  #supper .postcard {padding:12px 10px 10px 16px}
+  #supper .postcard p {font-size:14px}
+  #supper .postcard strong {font-size:15px}
+  #supper .postcard .postmark {width:56px}
 }
 
-
-#tab-garden #terrace #mixRow{
-  display:flex;align-items:center;justify-content:center;gap:8px;min-height:32px;white-space:nowrap;
-  font:600 12px/1.35 "Microsoft YaHei UI",sans-serif;letter-spacing:0;color:#194735;
-  background:linear-gradient(116deg,#fffef3,#ecffe5);border-radius:22px;
-  box-shadow:0 4px 12px #102a2726,inset 0 0 0 1px #ffffffcf;padding:5px 13px;
+/* The serving cue ends with the glint on the gift, independently of input. */
+@media(prefers-reduced-motion:no-preference) {
+  #supper[open]:not([data-still]) {animation:come-to-table .24s var(--out)}
+  #supper:not([data-still]) button {transition:transform .18s var(--out),scale .16s var(--out)}
+  #supper:not([data-still]) button:enabled:active {scale:.97;transition-duration:.09s}
+  #supper:not([data-still]) #cookbook [data-ready] .steam {animation:soft-steam 3.6s ease-in-out infinite}
+  #supper:not([data-still]) #cookbook [data-meal="1"][data-ready] .steam {animation-delay:-1.1s}
+  #supper:not([data-still]) #cookbook [data-meal="2"][data-ready] .steam {animation-delay:-2.3s}
+  #supper[data-serving] #cookbook [aria-pressed=true] .steam {animation:stove-steam .81s ease-out both}
+  #supper[data-serving] #cookbook [aria-pressed=true] .spice {animation:seasoning .7s .05s ease-out both}
+  #supper[data-serving] #cookbook [aria-pressed=true] .platter>svg:first-child {animation:lift-plate .42s var(--out)}
+  #supper[data-serving] #returnGift::after {
+    content:"";position:absolute;z-index:-1;inset:-25% auto -25% 0;width:33%;pointer-events:none;
+    background:linear-gradient(90deg,transparent,#fffbe7b5 45%,#fffce6 52%,transparent);
+    animation:gift-glaze .84s var(--out) both;
+  }
+  #supper[data-serving] #returnGift i {animation:gift-arrives .59s .1s both}
+  #supper[data-serving] .postcard .postmark {animation:ink-stamp .28s .23s var(--out) both}
 }
-#tab-garden #terrace #mixRow[hidden],#dewBar #mixRow:not([hidden]) + #fieldNotice:not([data-feedback]){display:none!important}
-#mixRow b{font:500 11px/1.3 "Microsoft YaHei UI",sans-serif;padding-left:8px;border-left:1px solid #357b5b42;color:#2d6554}
-#mixRow>i{display:flex;gap:2px}
-#mixRow>i i{width:8px;height:10px;border-radius:90% 15% 80% 36%;background:#d94f4b;transform:rotate(-18deg)}
-#mixRow>i i:nth-child(2){background:#d69724}
-#mixRow>i i:nth-child(3){background:#48a06a}
-#mixRow:focus-visible{outline:2px solid #cdffff;outline-offset:2px}
-#tab-garden #terrace :not(#dewBar)>#mixRow{margin:0 auto 6px;min-height:34px;padding:4px 12px}
-@media(hover:hover) and (pointer:fine){#tab-garden #terrace #mixRow:hover{color:#07563a;box-shadow:0 3px 11px #16391a33,inset 0 0 0 1.5px #4b9979}}
-
+@media(hover:hover) and (pointer:fine) {
+  #tab-garden #kitchenOpen:hover {border-color:#4c8c70}
+  #supper:not([data-still]) #cookbook button:hover {transform:translateY(-3px);border-color:#508968}
+  #supper .supperActions button:enabled:hover,#supper .dismiss:hover {filter:brightness(1.06)}
+}
+#supper[data-still] *,#supper[data-still] *::after {animation:none!important;transition:none!important}
+@keyframes come-to-table {from{opacity:0;transform:translateY(9px) scale(.985)}}
+@keyframes soft-steam {
+  0%,78%,100%{opacity:0;transform:translateY(5px) scale(.94)} 28%{opacity:.87} 66%{opacity:0;transform:translate(3px,-8px)}
+}
+@keyframes stove-steam {
+  0%{opacity:0;transform:translateY(12px) scale(.84)} 24%{opacity:1} 60%{opacity:.93;transform:translate(-3px,-3px)}
+  100%{opacity:0;transform:translate(4px,-19px) scale(1.15)}
+}
+@keyframes seasoning {
+  0%{opacity:0;transform:translateY(14px) scale(.62) rotate(-9deg)} 32%,55%{opacity:1}
+  100%{opacity:0;transform:translateY(-14px) scale(1.18) rotate(9deg)}
+}
+@keyframes lift-plate {0%,100%{transform:none} 42%{transform:translateY(-4px) rotate(-2deg)}}
+@keyframes gift-glaze {
+  0%,17%{transform:translateX(-160%) skewX(-22deg);opacity:0} 43%{opacity:1} 100%{transform:translateX(410%) skewX(-22deg);opacity:0}
+}
+@keyframes gift-arrives {
+  0%{transform:rotate(-14deg) scale(.9);opacity:.55} 44%{transform:rotate(9deg) scale(1.13)}
+  68%{transform:rotate(-4deg) scale(.98)} 100%{transform:none;opacity:1}
+}
+@keyframes ink-stamp {from{opacity:0;transform:rotate(-15deg) scale(1.22)}}

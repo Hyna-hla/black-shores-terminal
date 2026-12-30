@@ -18,7 +18,6 @@ import shell from './shell.css';
 import archiveCSS from './archive.css';
 import shelfCSS from './shelf.css';
 import studioCSS from './studio.css';
-import gardenCSS from './garden.css';
 import tidesCSS from './tides.css';
 import responsive from './responsive.css';
 import transitions from './transitions.css';
@@ -61,7 +60,7 @@ function mount(api) {
   const style = document.createElement('style');
   style.textContent = [
     instrumentsCSS.replace(':root', ':host').replace('body {', ':host {'),
-    shell, archiveCSS, tidesCSS, studioCSS, gardenCSS, shelfCSS, responsive,
+    shell, archiveCSS, tidesCSS, studioCSS, shelfCSS, responsive,
     shoreCSS, jewelsCSS, tapeCSS, machineCSS, workshopCSS, forgeCSS, arcadeCSS, harborCSS, patrolCSS,
     atlasV37CSS,
   ].join('\n');

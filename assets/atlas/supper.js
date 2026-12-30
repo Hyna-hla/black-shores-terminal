@@ -8,6 +8,28 @@ import css from './supper.css';
 const pad=n=>String(n).padStart(2,'0');
 const text=(node,s)=>{if(node.textContent!==s)node.textContent=s};
 
+const postmark=`<svg class="postmark" viewBox="0 0 92 52" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+  <g transform="translate(64 26) rotate(-12)">
+    <circle r="23" stroke-width="1.6"/><circle r="20" stroke-dasharray="1 2.2"/>
+    <path stroke-width="1.5" d="M-4 6Q-17-2-10-7Q-8-13-4-10Q0-16 4-10Q9-12 10-7Q17-2 4 6Z M0-11V5M-8-7-3 5M8-7 3 5M-11 10q3-2 6 0t6 0t6 0t5 0"/>
+  </g>
+  <path d="M2 23q6-5 13 0t14 0t14 0M2 28q6-5 13 0t14 0t14 0M2 33q6-5 13 0t14 0t14 0" stroke-width="1.4"/>
+</svg>`;
+const aroma=`<svg class="aroma" viewBox="0 0 100 78" aria-hidden="true" fill="none" stroke-linecap="round">
+  <g class="steam" stroke="#fffef0" stroke-width="3.2">
+    <path d="M37 35C45 26 27 22 37 12M51 31C62 18 40 16 52 3M65 34C72 25 59 22 66 15"/>
+  </g>
+  <g class="spice" fill="#ffd764" stroke="#c67825" stroke-width=".65">
+    <path d="M16 22Q17 31 23 31Q17 32 16 40Q15 32 9 31Q15 31 16 22ZM82 8Q83 16 89 17Q83 18 82 25Q81 18 75 17Q81 16 82 8Z"/>
+    <circle cx="25" cy="12" r="2"/><circle cx="89" cy="38" r="2.4"/><circle cx="72" cy="6" r="1.7"/>
+  </g>
+</svg>`;
+const coast=`<svg class="gift-coast" viewBox="0 0 144 82" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round">
+  <circle cx="91" cy="36" r="16" fill="#ffe09a" stroke="none"/>
+  <path d="M74 36a17 17 0 1 1 34 0M91 10v4m13-1-2 4m12 4-4 3M78 13l2 4m-13 4 4 3M62 36h58M80 40h21m-16 4h13M27 24q6-1 9 4 1-6 7-7M48 13q4 0 6 3 2-4 5-4"/>
+  <path d="M3 60Q31 33 70 52T145 38M1 66Q29 40 70 57T145 45M19 60q20-8 43 0t32 7m0-9q23 1 51-25M42 78Q60 61 90 71t55-15M85 77q35 13 60-12"/>
+</svg>`;
+
 // Decide a single next step. Use mature ingredients first, plant missing types
 // in parallel and never replace a planted bed or silently spend food.
 function nextStep(g,i,site,now){
@@ -31,7 +53,7 @@ function nextStep(g,i,site,now){
   return tasks.sort((a,b)=>weight[a.op]-weight[b.op]||(a.op==='grow'?a.due-b.due:0))[0];
 }
 
-export function kitchen({root,act,selectBed}){
+export function kitchen({root,act,selectBed,syncMotion,motionAllowed}){
   const $=id=>root.getElementById(id);
   const style=document.createElement('style');style.textContent=css;root.append(style);
   const open=document.createElement('button');open.id='kitchenOpen';open.type='button';
@@ -42,9 +64,9 @@ export function kitchen({root,act,selectBed}){
   dlg.setAttribute('aria-labelledby','supperTitle');
   dlg.innerHTML='<form method="dialog"><button class="dismiss" aria-label="关闭厨房">×</button></form>'+
     '<header><small>BLACK SHORES &nbsp; / &nbsp; KITCHEN</small><h2 id="supperTitle">伙伴厨房</h2><b id="collectionCount"></b></header>'+
-    '<section class="note"><img alt=""><div><strong></strong><p></p></div></section>'+
-    '<div id="cookbook" role="group" aria-label="选择料理">'+dishes.map((d,i)=>'<button type="button" data-meal="'+i+'">'+plate(i)+'<b>'+d.name+'</b><small></small></button>').join('')+'</div>'+
-    '<div id="recipeCosts"></div><section id="returnGift"><i></i><span><small></small><strong></strong><p></p></span></section>'+
+    '<section class="note"><img alt=""><div><strong></strong><p></p></div>'+postmark+'</section>'+
+    '<div id="cookbook" role="group" aria-label="选择料理">'+dishes.map((d,i)=>'<button type="button" data-meal="'+i+'"><span class="platter">'+plate(i)+aroma+'</span><b>'+d.name+'</b><small><span>偏爱</span><span></span></small></button>').join('')+'</div>'+
+    '<div id="recipeCosts"></div><section id="returnGift"><i></i><span><small></small><strong></strong><p></p></span>'+coast+'</section>'+
     '<div class="supperTip" role="status"></div><div class="supperActions"><button type="button" id="seeBeds">看菜地</button><button type="button" id="makeMeal"></button></div>';
   root.append(dlg);
   const note=dlg.querySelector('.note'),cards=[...$('cookbook').children],gift=$('returnGift');
@@ -52,7 +74,7 @@ export function kitchen({root,act,selectBed}){
   let owner='',index=0,last='',next,role,current,site=0,busy=false,chosen=false,timer;
   function paint(){
     clearTimeout(timer);
-    if(!role||!current)return;
+    if(!role||!current||document.hidden)return;
     const name=role.name.split(' (')[0],g=current;
     const [fav,letter]=favorite(owner);
     const {wear=-1,made=0}=g.kitchen?.[owner]||{};
@@ -71,22 +93,30 @@ export function kitchen({root,act,selectBed}){
     }
     text(open.querySelector('small'),suffix);
     text(open.querySelector('strong'),wear>=0?'伙伴厨房 · '+dishes[wear].gift:'伙伴厨房');
+    open.toggleAttribute('data-ready',mealReady);
     if(!dlg.open)return;
     const key=[owner,wear,made,index,...g.stock].join('.');
     if(key!==last){
       last=key;
       if($('gardenFace').src&&!$('gardenFace').hidden)note.querySelector('img').src=$('gardenFace').src;
       text($('collectionCount'),'回礼 '+count+' / 3');
+      dlg.toggleAttribute('data-owned',owned);
+      note.classList.toggle('postcard',owned&&index===fav);
       text(note.querySelector('strong'),name+(owned&&index===fav?'的回信':''));
       text(note.querySelector('p'),owned?(fav===index?letter:d.line):
         index===fav?'今天想吃'+d.name+'。做好了，我们一起尝尝吧。':'我们一起尝尝这道'+d.name+'吧。');
       for(const [j,card] of cards.entries()){
         card.setAttribute('aria-pressed',String(index===j));
-        text(card.querySelector('small'),[fav===j?'偏爱':'',wear===j?'佩戴中':earned(j)?'已收到':''].filter(Boolean).join(' · ')||'待品尝');
+        card.toggleAttribute('data-ready',!earned(j)&&dishes[j].need.every((n,k)=>g.stock[k]>=n));
+        card.dataset.state=wear===j?'worn':earned(j)?'received':'new';
+        const [preference,status]=card.querySelector('small').children;
+        preference.hidden=fav!==j;
+        text(status,wear===j?'佩戴中':earned(j)?'已收到':fav===j?'':'待品尝');
       }
       $('recipeCosts').hidden=owned;
       $('recipeCosts').innerHTML=owned?'':d.need.map((n,j)=>n?
-        '<span class="'+(g.stock[j]>=n?'enough':'')+'"><svg viewBox="-46 -47 92 87">'+plantArt[j]+'</svg>'+g.crops[j].name+' <b>'+g.stock[j]+' / '+n+'</b></span>':'').join('');
+        '<span class="'+(g.stock[j]>=n?'enough':'')+'"><svg aria-hidden="true" viewBox="-46 -47 92 87">'+plantArt[j]+'</svg>'+g.crops[j].name+' <b>'+g.stock[j]+' / '+n+'</b></span>':'').join('');
+      gift.toggleAttribute('data-worn',active);
       gift.querySelector('i').innerHTML=charmSVG(index);
       text(gift.querySelector('small'),active?'正在佩戴':owned?'已收到的回礼':'首次分享的回礼');
       text(gift.querySelector('strong'),d.gift);
@@ -122,23 +152,31 @@ export function kitchen({root,act,selectBed}){
       }
     }
     action.disabled=!next||busy;
+    action.toggleAttribute('data-ready',mealReady);
     text(action,caption);
     text(btn,task?'看菜地':'回菜圃');
     text(tip,message);
   }
-  cards.forEach((card,i)=>card.onclick=()=>{if(!busy){chosen=true;index=i;paint()}});
+  const endServing=()=>dlg.removeAttribute('data-serving');
+  gift.addEventListener('animationend',e=>{if(e.animationName==='gift-glaze')endServing()});
+  cards.forEach((card,i)=>card.onclick=()=>{
+    if(busy)return;
+    if(index!==i)endServing();
+    chosen=true;index=i;paint();
+  });
   open.onclick=()=>{
     if(!owner||dlg.open)return;
     const p=current.kitchen?.[owner];
     if(!chosen)index=p?.wear>=0?p.wear:favorite(owner)[0];
-    dlg.showModal();last='';paint();
+    dlg.showModal();syncMotion();last='';paint();
   };
   dlg.onclick=e=>{
     if(e.target!==dlg)return;
     const r=dlg.getBoundingClientRect();
     if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dlg.close();
   };
-  dlg.addEventListener('close',()=>{clearTimeout(timer);paint()});
+  dlg.addEventListener('close',()=>{endServing();syncMotion();paint()});
+  document.addEventListener('visibilitychange',paint);
   dlg.onkeydown=e=>{e.stopPropagation();if(e.key==='Escape'){e.preventDefault();dlg.close()}};
   open.onkeydown=e=>{if(e.key==='Enter')e.stopPropagation()};
   $('seeBeds').onclick=()=>{
@@ -155,11 +193,8 @@ export function kitchen({root,act,selectBed}){
       if(typeof slot==='number')selectBed(slot,crop);
       const result=await act(op,slot,crop);
       if(owner!==id)return;
-      if(result?.served&&dlg.open&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
-        gift.animate([{transform:'scale(.94)'},{transform:'scale(1.025)',offset:.55},{transform:'none'}],{duration:450});
-        gift.querySelector('i').animate([{transform:'rotate(-18deg)'},{transform:'rotate(16deg)'},{transform:'none'}],{duration:480});
-      }
-      if(result?.served)await new Promise(resolve=>setTimeout(resolve,450));
+      // The receipt is already painted. Release the controls immediately.
+      if(result?.served&&dlg.open&&index===crop&&motionAllowed())dlg.setAttribute('data-serving','');
       if(!result)problem='暂时没能保存，请稍后再试。';
       else if(result.error)problem=result.error;
     }finally{

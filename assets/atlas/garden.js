@@ -5,10 +5,45 @@ import { nextGardenSite, gardenChanged } from './garden-watch.js';
 import { plantArt } from './produce.js';
 import { kitchen } from './supper.js';
 import { playEffect } from './foley.js';
+import css from './garden.css';
+
+// A separate SVG above the soil works with both the enamel trays and the
+// desktop greenhouse, where the planter and ripe fruit are painted images.
+const glint='<path d="M0-14Q1-2 10 0Q1 1 0 14Q-1 1-10 0Q-1-2 0-14Z"/>';
+const drop='<path fill="#7be1f6" stroke="#dffffc" stroke-width="1.6" d="M0-12Q12 4 0 6Q-12 4 0-12Z"/><path d="M-3 0q0 3 3 3" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round"/>';
+const flourishes={
+  sow:`<g transform="translate(100 80)">
+    <g class="kernel"><path fill="#ffdf88" stroke="#a45f2c" stroke-width="1.8" d="M-8 2Q-12-12 11-8Q10 8-4 6Z"/><path d="M-5-2Q-2-6 5-5" fill="none" stroke="#fff7c9" stroke-width="3"/></g>
+    <g fill="#ffce8c" class="loam"><circle cx="-22" cy="1" r="4"/><circle cx="-34" cy="-8" r="2"/><circle cx="-11" cy="-7" r="2.5"/><circle fill="#c27946" cx="-30" cy="4" r="3"/></g>
+    <g fill="#ffe3a1" class="loam far"><circle cx="18" cy="-4" r="3.5"/><circle cx="35" cy="0" r="2.5"/><circle cx="28" cy="-12" r="2"/></g>
+  </g>`,
+  soak:`<g transform="translate(100 81)">
+    <g class="wet-soil"><ellipse rx="77" ry="24" fill="#4acbde" opacity=".36"/><path d="M-80 4C-66 36 64 39 82 5M-60-12Q-49-18-32-19" fill="none" stroke="#b6fbff" stroke-width="3" stroke-linecap="round"/></g>
+    <g class="rain">${drop}</g><g class="rain second">${drop}</g><g class="rain third">${drop}</g>
+    <g fill="none" stroke="#d1ffff" stroke-width="2.3"><ellipse class="ripple" rx="62" ry="18"/><ellipse class="ripple echo" rx="43" ry="13"/></g>
+  </g>`,
+  dew:`<g transform="translate(101 54)">
+    <g class="aurora" fill="#ffedad">${glint}<g transform="translate(-23 9) scale(.55)" fill="#c3fffb">${glint}</g></g>
+    <g class="pearl">${drop}<circle cx="23" cy="-11" r="3" fill="#ffe685"/><circle cx="-19" cy="14" r="2.5" fill="#beffff"/></g>
+  </g>`,
+  happy:`<g transform="translate(31 72)" fill="#ffc659" class="joy">${glint}<g transform="translate(137 -21) scale(.72)">${glint}</g>
+    <circle cx="16" cy="22" r="6" fill="#ffe7ae" stroke="#fff"/><circle cx="124" cy="-45" r="7" fill="#ffaf9d" stroke="#fff"/></g>`,
+  ripe:`<g transform="translate(146 39)" fill="#fff3b0">${glint}<g transform="translate(16 12) scale(.5)" fill="#fff">${glint}</g></g>`,
+};
+const islandMarks=[
+  'M2 12q4-4 9 0t11 0M2 17q4-4 9 0t11 0M6 8a6 6 0 0 1 12 0',
+  'M12 2v14H3ZM15 6l6 10h-6ZM2 19q10 5 20 0',
+  'M10 3Q9 11 2 12q7 1 8 9 1-8 8-9-7-1-8-9ZM19 2v6m-3-3h6',
+];
 
 export function installGarden({root, desktop, settingsAPI, instruments, effectPlayer=playEffect}) {
+  // Windows binds this installer into a pinned shell without rebuilding entry.js.
+  const style=document.createElement('style');
+  style.textContent=css;
+  root.append(style);
   const $=id=>root.getElementById(id);
   const beds=$('beds'), seeds=$('seeds'), sites=$('gardenSites');
+  const tab=$('tab-garden'),terrace=$('terrace');
   let site=0,chosen=0,garden,timer,pending=false;
   const sprout=`<path class="v37-stem" d="M0 9V-12" stroke="#417437" stroke-width="4" stroke-linecap="round"/>
     <path class="v37-stem" fill="#6fb52f" d="M0 -6Q-27 -3 -26 -26Q-3 -28 0 -6"/>
@@ -45,7 +80,7 @@ export function installGarden({root, desktop, settingsAPI, instruments, effectPl
       <ellipse cx="100" cy="81" rx="80" ry="26" fill="#55423a" stroke="#bd824b" stroke-width="1.8"/>
       <ellipse cx="100" cy="84" rx="79" ry="24" fill="url(#${id}Soil)"/>
       <path d="M42 80Q68 67 90 69M110 96Q134 96 154 87M63 90q8 3 14 3" fill="none" stroke-linecap="round" stroke="#e8af7e" stroke-opacity=".6" stroke-width="3" stroke-dasharray="3 8 6 5"/>
-      ${leaves}${plant}</svg>`;
+      ${leaves}${stage===3?'<g class="ripe-crop">'+plant+'</g>':plant}</svg>`;
   }
   function time(ms){
     const n=Math.ceil(ms/1000);
@@ -53,6 +88,9 @@ export function installGarden({root, desktop, settingsAPI, instruments, effectPl
   }
   const batch=[...$('gardenBatch').children];
   const reduced=matchMedia('(prefers-reduced-motion:reduce)');
+  const motionAllowed=()=>desktop.page==='garden'&&!document.hidden&&!reduced.matches&&
+    !window.ShoreKinetics?.isReduced?.()&&!['off','reduced'].includes(document.documentElement.dataset.motion);
+  const moving=()=>motionAllowed()&&!$('supper').open;
   const growth=new WeakMap();
   const mix=document.createElement('button');
   mix.type='button';mix.id='mixRow';
@@ -84,7 +122,7 @@ export function installGarden({root, desktop, settingsAPI, instruments, effectPl
   // Use the previous bed contents and the committed stock deltas. The selected
   // seed only affects planting and feeding. It is not the crop being harvested.
   function collect(before,after,slot,all){
-    if(!before || !after || desktop.page!=='garden'||document.hidden || $('supper')?.open)return;
+    if(!before || !after || !moving())return;
     const base=site*bedsPerIsland;
     const last=all?base+bedsPerIsland:slot+1;
     const flight=[], totals=new Map();
@@ -99,8 +137,7 @@ export function installGarden({root, desktop, settingsAPI, instruments, effectPl
       totals.set(p.crop,target);
       flight.push({from,to,crop:p.crop});
     }
-    if(!flight.length||reduced.matches||window.ShoreKinetics?.isReduced?.()||
-       ['off','reduced'].includes(document.documentElement.dataset.motion))return;
+    if(!flight.length)return;
     const host=document.body, delays=new Map();
     for(const [i,{from,to,crop}] of flight.entries()){
       const icon=document.createElement('span'),delay=i*36;
@@ -128,18 +165,67 @@ export function installGarden({root, desktop, settingsAPI, instruments, effectPl
     }
   }
   window.addEventListener('resize',clearFlights);
-  window.addEventListener('pet-page',clearFlights);
-  document.addEventListener('visibilitychange',clearFlights);
+  function syncMotion(){
+    const dlg=$('supper'),still=!motionAllowed();
+    dlg.toggleAttribute('data-still',still);
+    if(still)dlg.removeAttribute('data-serving');
+    const paused=still||dlg.open;
+    if(tab.hasAttribute('data-still')===paused)return;
+    tab.toggleAttribute('data-still',paused);
+    if(paused){
+      clearFlights();
+      tab.querySelectorAll('.garden-fx').forEach(el=>el.remove());
+      tab.getAnimations({subtree:true}).forEach(a=>a.cancel());
+    }
+    refresh();
+  }
+  function flourish(target,kind,delay=0){
+    const layer=document.createElement('i');
+    layer.className='garden-fx '+kind;
+    layer.setAttribute('aria-hidden','true');
+    layer.style.setProperty('--lag',delay+'ms');
+    layer.innerHTML='<svg viewBox="0 0 200 146">'+flourishes[kind]+'</svg>';
+    layer.onanimationend=e=>{if(e.target===layer)layer.remove()};
+    target.append(layer);
+  }
+  function tend(before,after){
+    if(!before||!moving()||!['plant','water'].includes(after.effect))return;
+    const start=site*bedsPerIsland;
+    const dew=(after.studio?.dew??0)>(before.studio?.dew??0);
+    let order=0;
+    for(let row=start;row<start+bedsPerIsland;row+=3){
+      const plots=after.plots.slice(row,row+3);
+      let watered=false;
+      for(const [j,p] of plots.entries()){
+        const prev=before.plots[row+j],bed=beds.children[row+j-start];
+        if(!p||prev?.watered!=null)continue;
+        if(prev&&p.watered==null)continue;
+        const delay=order++*38;
+        if(!prev)flourish(bed,'sow',delay);
+        // The windmill can plant and water in the same save operation.
+        if(p.watered!=null){
+          watered=true;
+          flourish(bed,'soak',delay+(prev?0:210));
+        }
+      }
+      if(dew&&watered&&plots.every(p=>p?.watered!=null)&&new Set(plots.map(p=>p.crop)).size===3){
+        for(let j=0;j<3;j++)flourish(beds.children[row+j-start],'dew',360+j*85);
+      }
+    }
+    if(dew)($('hasten')||$('gardenStatus')).animate([
+      {transform:'scale(1)'},{transform:'scale(1.055)',opacity:.72,offset:.36},{transform:'scale(1)'}
+    ],{duration:510,delay:340,easing:'ease-out'});
+  }
   function grow(btn,plot,cfg,progress,left){
     const fill=btn.querySelector('.growth');
     if(!fill)return;
     const old=growth.get(fill);
-    if(old?.start===plot.watered && !reduced.matches &&
+    if(old?.start===plot.watered && old.effect.playState!=='idle' && moving() &&
        Math.abs((old.effect.currentTime||0)-(cfg.ms-left))<120)return;
     old?.effect.cancel();
     growth.delete(fill);
     fill.style.transform='scaleX('+progress+')';
-    if(reduced.matches||!fill.animate)return;
+    if(!moving()||!fill.animate)return;
     const effect=fill.animate([{transform:'scaleX(0)'},{transform:'scaleX(1)'}],
       {duration:cfg.ms,easing:'linear',fill:'forwards'});
     effect.currentTime=Math.max(0,cfg.ms-left);
@@ -148,7 +234,7 @@ export function installGarden({root, desktop, settingsAPI, instruments, effectPl
   const setText=(el,text)=>{ if(el.textContent!==String(text)) el.textContent=text; };
   let portraitKey,replyTimer,noticeTimer,notice='',queuedRead=false;
 
-  const supper=kitchen({root,act,selectBed(slot,crop){
+  const supper=kitchen({root,act,syncMotion,motionAllowed,selectBed(slot,crop){
     chosen=crop;
     visit(Math.floor(slot/bedsPerIsland));
     window.dispatchEvent(new CustomEvent('garden-site',{detail:site}));
@@ -188,6 +274,13 @@ export function installGarden({root, desktop, settingsAPI, instruments, effectPl
     clearTimeout(replyTimer);
     $('tasteMark').hidden=false;
     $('tasteReply').textContent=note||['好脆！还带一点甜。','麦香暖烘烘的。','甜得像一勺蜂蜜！'][crop];
+    if(moving()){
+      const portrait=$('gardenFace').parentElement;
+      portrait.querySelector('.happy')?.remove();
+      flourish(portrait,'happy');
+      $('gardenFace').animate([{transform:'none'},{transform:'translateY(-5px) rotate(-6deg) scale(1.07)',offset:.36},
+        {transform:'translateY(1px) rotate(2deg)',offset:.7},{transform:'none'}],{duration:420,easing:'ease-out'});
+    }
     replyTimer=setTimeout(()=>{
       $('tasteReply').textContent='';
       $('tasteMark').hidden=true;
@@ -218,7 +311,8 @@ export function installGarden({root, desktop, settingsAPI, instruments, effectPl
         btn.innerHTML=drawBed(p,stage,i)+'<span><b>'+seq(i)+'</b><em></em></span>';
         if(action==='grow')btn.lastChild.insertAdjacentHTML('afterbegin','<i class="growth" aria-hidden="true"></i>');
         if(action==='water')btn.lastChild.insertBefore(instruments.icon('water'),btn.lastChild.lastChild);
-        if(changed&&!reduced.matches)btn.firstChild.animate([
+        if(stage===3)btn.insertAdjacentHTML('beforeend','<i class="ripe-light" aria-hidden="true"><svg viewBox="0 0 200 146">'+flourishes.ripe+'</svg></i>');
+        if(changed&&moving())btn.firstChild.animate([
           {transform:'translateY(4px) scale(.96)',opacity:.7},{transform:'translateY(-2px) scale(1.015)',offset:.65},
           {transform:'none',opacity:1}],{duration:230,delay:i*14,easing:'ease-out'});
       }
@@ -270,11 +364,32 @@ export function installGarden({root, desktop, settingsAPI, instruments, effectPl
     if(message)noticeTimer=setTimeout(()=>{announce('');refresh();},2300);
   }
   function visit(i){
-    if(site!==i)clearFlights();
+    const switched=site!==i;
+    if(switched){
+      clearFlights();
+      beds.querySelectorAll('.garden-fx').forEach(el=>el.remove());
+    }
     site=i;
     if(garden)supper(garden,roleNow(),site);
     announce('');
-    $('terrace').style.setProperty('--view','url("'+desktop.scenes+islands[i].scene+'")');
+    if(switched||!terrace.hasAttribute('data-site')){
+      const view='url("'+desktop.scenes+islands[i].scene+'")';
+      terrace.style.setProperty('--view',view);
+      terrace.dataset.site=String(i);
+      const scenery=document.createElement('div');
+      scenery.className='island-scene';
+      scenery.setAttribute('aria-hidden','true');
+      scenery.style.setProperty('--view',view);
+      scenery.dataset.site=String(i);
+      const old=terrace.querySelector('.island-scene');
+      terrace.prepend(scenery);
+      if(old&&moving()){
+        const fade=old.animate([{opacity:1},{opacity:0}],{duration:280,easing:'ease-out'});
+        fade.onfinish=fade.oncancel=()=>old.remove();
+        sites.children[i]?.querySelector('.island-name').animate([
+          {transform:'translateY(4px)',opacity:.5},{transform:'none',opacity:1}],{duration:210,easing:'ease-out'});
+      }else old?.remove();
+    }
     refresh();
   }
   function setup(){
@@ -288,12 +403,13 @@ export function installGarden({root, desktop, settingsAPI, instruments, effectPl
     });
     islands.forEach((s,i)=>{
       const btn=document.createElement('button');
-      btn.append(s.name,document.createElement('b'));
+      btn.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" class="symbol"><path d="'+islandMarks[i]+'"/></svg><span class="island-name">'+s.name+'</span><b></b>';
       btn.onclick=()=>{visit(i);window.dispatchEvent(new CustomEvent('garden-site',{detail:i}));};
       sites.append(btn);
     });
     for(let i=0;i<bedsPerIsland;i++){
       const btn=document.createElement('button');
+      btn.style.setProperty('--phase',-(i*1.73%4.9)+'s');
       btn.onclick=()=>{
         const action=btn.dataset.action;
         if(action==='grow'){announce(btn.title+' 后成熟');refresh();return;}
@@ -322,6 +438,7 @@ export function installGarden({root, desktop, settingsAPI, instruments, effectPl
       if(result.effect==='harvest'&&location===site)collect(previous,result,slot,op==='harvestAll');
       if(result.message&&location===site&&who===roleNow()?.id)announce(result.message);
       refresh();
+      if(location===site)tend(previous,result);
       return result;
     }catch{desktop.showToast('无法读写菜圃存档，请检查数据目录',true);}
     finally{
@@ -334,6 +451,7 @@ export function installGarden({root, desktop, settingsAPI, instruments, effectPl
   }
   function sync(){
     clearTimeout(timer);
+    syncMotion();
     if(desktop.page!=='garden'||document.hidden||!desktop.snapshot)return;
     const current=Number($('tab-map').dataset.island||0);
     visit(nextGardenSite(current));
@@ -344,6 +462,8 @@ export function installGarden({root, desktop, settingsAPI, instruments, effectPl
   window.addEventListener('pet-snapshot',()=>{if(garden&&desktop.page==='garden'){updatePet();refresh()}});
   window.addEventListener('pet-page',sync);
   document.addEventListener('visibilitychange',sync);
-  reduced.addEventListener('change',refresh);
+  reduced.addEventListener('change',syncMotion);
+  window.addEventListener('v37-prefs',syncMotion);
+  new MutationObserver(syncMotion).observe(document.documentElement,{attributes:true,attributeFilter:['data-motion']});
   sync();
 }
