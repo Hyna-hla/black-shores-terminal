@@ -1,1 +1,53 @@
-*{box-sizing:border-box;margin:0;user-select:none}body{font:13px/1.5 "Microsoft YaHei UI",sans-serif;color:#143858;overflow:hidden}button{cursor:pointer;font:inherit;border:0;background:none;color:inherit}button:focus-visible{outline:2px solid #50a8df;outline-offset:-3px}button[hidden],main[hidden]{display:none!important}#tab{display:flex;align-items:center;gap:5px;flex-direction:column;justify-content:center;width:100vw;height:100vh;padding:0;color:white;background:linear-gradient(160deg,#28698bfa,#133f65ed);border-radius:14px 0 0 14px;font-weight:600;font-size:17px;border:1px solid #addef868}#tab span{writing-mode:vertical-rl;letter-spacing:.15em;font-size:13px}main{display:flex;flex-direction:column;gap:10px;background:#f3faff;border-radius:18px 0 0 18px;width:100vw;height:100vh;padding:13px 16px;box-shadow:inset 0 0 0 1px #a7cade}header,footer{display:flex;align-items:center;justify-content:space-between}header b{font-size:15px}#fold{font:20px/1.3 sans-serif}#drop{flex:1;min-height:0;display:grid;align-content:center;justify-items:center;border-radius:12px;background:#e2f1ff;border:1px dashed #76a8ce;gap:4px}#drop span{max-width:232px;max-height:37px;overflow:hidden;overflow-wrap:anywhere;color:#496a81;font-size:12px}body.hot #drop{background:#cbecf8;border-color:#1174a1}footer button{font-size:13px;color:#195c86;background:#dceefa;padding:6px 12px;border-radius:9px}#open{background:#17547d;color:#fff}
+:root{
+  --edge-ink:#143858;
+  --edge-deep:#133f65;
+  --edge-accent:#2b8db8;
+  --edge-paper:#f4fbff;
+  --edge-glass:#ffffffc2;
+  --edge-line:#a7cade;
+  --edge-soft:#e3f2fb;
+  --edge-shadow:0 16px 32px -24px #092947b8;
+}
+*{box-sizing:border-box;margin:0;user-select:none}
+body{font:13px/1.5 "Microsoft YaHei UI","Microsoft YaHei",sans-serif;color:var(--edge-ink);overflow:hidden;background:transparent}
+button{cursor:pointer;font:inherit;border:0;background:none;color:inherit}
+button:focus-visible{outline:2px solid #50a8df;outline-offset:-3px}
+button[hidden],main[hidden]{display:none!important}
+#tab{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  flex-direction:column;
+  justify-content:center;
+  width:100vw;
+  height:100vh;
+  padding:0;
+  color:#fff;
+  background:linear-gradient(160deg,#28698bf5,#133f65f0);
+  border-radius:16px 0 0 16px;
+  font-weight:700;
+  font-size:18px;
+  border:1px solid #addef877;
+  box-shadow:inset 0 1px 0 #ffffff44,0 12px 28px -22px #082f4e;
+}
+#tab span{writing-mode:vertical-rl;letter-spacing:.15em;font-size:13px;color:#e5f6ff}
+main{
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  background:linear-gradient(155deg,var(--edge-paper),#e8f5fc);
+  border-radius:18px 0 0 18px;
+  width:100vw;
+  height:100vh;
+  padding:13px 16px;
+  box-shadow:inset 0 0 0 1px var(--edge-line),var(--edge-shadow);
+}
+header,footer{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+header b{font-size:15px;letter-spacing:.02em}#fold{font:20px/1.3 sans-serif;color:var(--edge-deep);padding:2px 5px;border-radius:7px}
+#drop{flex:1;min-height:0;display:grid;align-content:center;justify-items:center;border-radius:14px;background:color-mix(in srgb,var(--edge-soft) 86%,var(--edge-paper));border:1px dashed #76a8ce;gap:5px;box-shadow:inset 0 1px 0 #ffffff99}
+#drop b{font-size:14px;color:var(--edge-deep)}#drop span{max-width:232px;max-height:37px;overflow:hidden;overflow-wrap:anywhere;color:#496a81;font-size:12px;text-align:center}
+body.hot #drop{background:color-mix(in srgb,#9eddf0 60%,var(--edge-paper));border-color:#1174a1;box-shadow:0 0 0 3px #4c9ce522,inset 0 1px 0 #ffffffaa}
+footer button{min-width:0;font-size:13px;color:#195c86;background:#dceefa;padding:7px 12px;border-radius:9px;transition:background-color .15s ease,color .15s ease,transform .15s ease}
+#paste{flex:none}#open{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#17547d;color:#fff}
+@media(hover:hover) and (pointer:fine){footer button:hover{background:#c9e8f7;transform:translateY(-1px)}#open:hover{background:#0f456e}}
+@media(prefers-reduced-motion:reduce){footer button{transition:none!important}footer button:hover{transform:none}}
