@@ -781,6 +781,7 @@ function syncInput() {
   try {
     cursorCat.configure(win, active && state.cursorCat, count,
       { suspended: gamePaused(), coat: state.catCoat, phoebeSit: state.phoebeSit, quiet: quietFor(state),
+        rightPlay: state.catRightPlay?.[state.catCoat] === true,
         pin: state.catPins?.[state.catCoat] || '', corner:state.catCorner, typing:active && !gamePaused() && state.typingShow, style:state.typingStyle,
         rate:state.typingRate,place:state.typingPlace, size: state.catSize, fps: state.maxFps, loop: state.catCoat === 'lucille' ? state.lucilleLoop : state.yayaLoop, fish: state.catCoat === 'lucille' ? state.lucilleNap : state.yayaFish });
     inputCounts.enable(count);
@@ -1760,6 +1761,7 @@ function buildSettingsSnapshot() {
       typingStyle:state.typingStyle, typingRate:state.typingRate, typingPlace:state.typingPlace,
       catSize: state.catSize,
       catQuiet: state.catQuiet,
+      catRightPlay: state.catRightPlay,
       quiet: quietFor(state),
       lucilleLoop: state.lucilleLoop,
       lucilleNap: state.lucilleNap,
@@ -1934,7 +1936,7 @@ function applySettingsUpdate(patch) {
   };
   if (assign('maxFps')) needState = true;
   if (assign('followCursor')) needState = true;
-  for (const key of ['cursorCat', 'catCoat', 'catPins', 'catQuiet', 'catCorner', 'typingShow', 'typingStyle', 'typingRate', 'typingPlace', 'catSize', 'lucilleLoop', 'lucilleNap', 'yayaLoop', 'yayaFish', 'phoebeSit', 'phoebeQuiet', 'inputCounter']) {
+  for (const key of ['cursorCat', 'catCoat', 'catPins', 'catQuiet', 'catRightPlay', 'catCorner', 'typingShow', 'typingStyle', 'typingRate', 'typingPlace', 'catSize', 'lucilleLoop', 'lucilleNap', 'yayaLoop', 'yayaFish', 'phoebeSit', 'phoebeQuiet', 'inputCounter']) {
     if (assign(key)) needState = true;
   }
   if (assign('ambientIdle')) needState = true;

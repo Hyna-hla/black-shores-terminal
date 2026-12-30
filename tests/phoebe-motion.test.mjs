@@ -260,6 +260,15 @@ test('Typing choreography takes precedence over cursor sparks and interrupted pr
   assert.equal(c.show,null);assert.ok(!c.cat.motion.stroke&&!c.pose.pose.hit.fly);
 });
 
+test('Phoebe can perform on a desktop right press without overriding quiet mode or the held star',()=>{
+  const {c,input,advance,now}=session();
+  c.nativeMenu=c.rightPlay=true;
+  input('right');assert.equal(advance(130).state,'rainbow');
+  input('left');input(null,552,385);input('right');assert.equal(advance(160).state,'drag');
+  input('up');c.setQuiet(true,now());input('right');
+  assert.equal(advance(190).state,'dodge');
+});
+
 test('A non-interactive preview can be pinned, released and played without desktop inputs',()=>{
   const a=session({preview:true,auto:false});a.advance(480);
   a.input('right');assert.equal(a.advance(85).state,'rainbow');

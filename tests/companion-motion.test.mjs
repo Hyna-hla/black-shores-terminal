@@ -3,13 +3,19 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 
-function scene(name, size=1, calm=false, nativeMenu=false){
-  const env=vm.createContext({matchMedia:()=>({matches:calm})});
+function loadActors(calm,extras=[]){
+  const env=vm.createContext({matchMedia:()=>({matches:calm}),URL,Image:class{},
+    document:{currentScript:{src:import.meta.url},createElement:()=>({}),head:{append(){}}}});
   env.window=env;
-  for(const file of ['cat','yarn','maodie','yaya-cloth','yaya-tracks','yaya','lucille-clips','lucille','paper','pals-rig','pals','scene']){
+  for(const file of ['cat','yarn','maodie','yaya-cloth','yaya-tracks','yaya','lucille-clips','lucille','paper','pals-rig','pals','scene',...extras]){
     const src=new URL('../apps/desktop/src/cursor-cat/'+file+'.js',import.meta.url);
     vm.runInContext(readFileSync(src,'utf8'),env,{filename:file+'.js'});
   }
+  return env;
+}
+
+function scene(name, size=1, calm=false, nativeMenu=false){
+  const env=loadActors(calm);
   const c=new env.CursorCatScene(1440,900,name,size,false,nativeMenu);
   let now=0;
   c.loop=false;
@@ -27,12 +33,28 @@ function scene(name, size=1, calm=false, nativeMenu=false){
 const shortest=x=>Math.atan2(Math.sin(x),Math.cos(x));
 
 const companions=['maodie','black','orange','yaya','lucille','pig','aemeath'];
+test('Playground lessons earn the actual gesture in narrow and wide windows and always release the pointer',()=>{
+  const {CursorLesson}=loadActors(false,['phoebe-light','phoebe-games','phoebe','lesson']);
+  for(const [coat,action] of Object.entries({aemeath:'pet',pig:'pet',phoebe:'wish',yaya:'guide',
+    lucille:'guide',maodie:'push',black:'push',orange:'push'})){
+    for(const [w,h,size,hz] of [[248,216,56,30],[310,232,78,45],[420,270,100,60]]){
+      const demo=new CursorLesson(coat,w,h,size),s=demo.scene;
+      const states=new Set();
+      for(let i=0;demo.advance(i*1000/hz);i++){
+        assert.ok(i<300&&demo.x>=0&&demo.x<w&&demo.y>=0&&demo.y<h);
+        states.add(s.state);
+      }
+      assert.ok(states.has(action),coat+' '+size+' '+[...states]);
+      assert.ok(!s.down&&!s.ball&&!s.cat.motion?.stroke,coat+' released');
+    }
+  }
+});
 test('Wheel packets preserve the held grip, and quiet mode releases it without re-arming',()=>{
   for(const coat of companions){
     const {c,at,advance}=scene(coat,.78);
     advance(500);
     at('left');at(null,480,515);advance(180);
-    at('wheel');advance(80);
+    at('wheel');at('right');at('both');advance(80);
     assert.ok(c.down&&(c.holding||c.cat.motion?.stroke.held),coat);
     c.setQuiet(true,c.lastTime);
     for(const a of ['up','left','both','wheel','right'])at(a);
@@ -81,7 +103,64 @@ test('A desktop right click opens room for the native menu without starting a pe
   }
 });
 
+test('A repeated menu click takes off from the visible position and breaks a double tap',()=>{
+  const {c,at,advance}=scene('pig',1,false,true);
+  advance(600);at('left');at('up');advance(35);at('right');advance(84);
+  const x=c.pose.x+c.dx,y=c.pose.y+c.dy,alpha=c.menuOpacity;
+  at('right',585,563);c.step(c.lastTime);
+  assert.ok(Math.hypot(c.pose.x+c.dx-x,c.pose.y+c.dy-y)<.1);
+  assert.ok(Math.abs(c.menuOpacity-alpha)<.01);
+  at('left',420,490);advance(125);
+  assert.equal(c.state,'touch');
+});
+
+test('Desktop right-click performances are optional and quiet following takes priority',()=>{
+  for(const [coat,action] of Object.entries({black:'pawRight',orange:'pawRight',maodie:'hiss',
+    lucille:'hiss',yaya:'tea',pig:'flop',aemeath:'console'})){
+    const {c,at,advance}=scene(coat,.78,false,true);
+    c.rightPlay=true;
+    advance(420);at('right');
+    const states=new Set();
+    for(let i=0;i<39;i++){advance(16);states.add(c.state)}
+    assert.ok(states.has(action),coat+' '+[...states]);
+    assert.ok(!c.menu);
+    advance(4500,50);
+    c.setQuiet(true,c.lastTime);at('right');advance(180);
+    assert.ok(c.menu&&c.menuOpacity<.65,coat);
+    assert.notEqual(c.state,action);
+  }
+});
+
 for(const name of ['lucille','yaya']){
+  test(name+' steers around the pointer, keeps the taskbar clear and yields immediately to a drag',()=>{
+    for(const [size,calm] of [[.56,false],[1,false],[.78,true]]){
+      const {c,at,advance}=scene(name,size,calm,true);
+      c.workArea={x:52,y:36,width:1312,height:777};
+      advance(100);
+      const edge=1364-(name==='lucille'?123:125)*size;
+      for(const y of [381,813-111*size]){
+        at(null,edge-110*size,y);advance(600,32);
+        at(null,edge-5*size,y);advance(650,32);
+        assert.equal(c.cat.side,1);
+        at(null,edge+2*size,y);
+        for(let i=0;i<18;i++){
+          at(null,edge+(i%2?-1:2)*size,y);
+          advance(15);
+          assert.equal(c.cat.side,-1);
+          if(calm)assert.ok(!c.cat.motion.turn);
+          else assert.ok(Math.hypot(c.pose.x-c.x,c.pose.y-c.y)>42*size);
+          assert.ok(c.pose.y<=813-66*size&&c.pose.x<=1364-56*size);
+        }
+      }
+      at(null,edge-91*size,400);advance(700,32);at(null,edge-5*size,400);advance(470,32);
+      at(null,edge+1,400);advance(80);
+      at('left');at(null,0,0);advance(200);
+      assert.ok(!c.cat.motion.turn&&c.cat.motion.stroke.drag);
+      assert.ok(c.pose.x>=52+55*size&&c.pose.y>=36+66*size);
+      at('up');advance(450);
+      assert.ok(!c.down&&!c.cat.motion.stroke);
+    }
+  });
   test(name+' follows the rear seam, diagonals and a full circle without a spin',()=>{
     for(const hz of [30,60,144]){
       const {step,at,c,advance}=scene(name,.78);

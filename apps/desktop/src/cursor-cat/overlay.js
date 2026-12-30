@@ -39,7 +39,7 @@
   function tick(time) {
     raf = 0;
     if (suspended || !scene?.cat || document.hidden) return;
-    if ((scene.fixed || scene.coat !== 'lucille' && scene.coat !== 'yaya') && time + 2 < due) { raf = requestAnimationFrame(tick); return; }
+    if (time + .6 < due) { raf = requestAnimationFrame(tick); return; }
     const now = performance.now();
     const state = scene.step(now);
     const p = scene.pose;
@@ -57,14 +57,19 @@
       paint(ball, center.x + scene.dx, center.y + scene.dy, ctx => scene.drawBall(ctx));
     }
     const parked=scene.menu&&scene.menu.exit==null&&now-scene.menu.start>150;
-    if(p.rest===1&&!scene.show&&(!scene.menu||parked)){
-      // Wake just ahead of the next sample. Pointer IPC interrupts this wait.
-      timer=setTimeout(wake, 1000/12-8);
+    const settled=(scene.coat==='lucille'||scene.coat==='yaya')&&state==='idle'&&
+      !scene.fixed&&!scene.down&&now-scene.activity>1600;
+    if((p.rest===1||settled)&&!scene.show&&(!scene.menu||parked)){
+      // Keep idle breathing alive without repainting the mesh at monitor rate.
+      // Pointer IPC interrupts this wait instead of waiting for a slow frame.
+      timer=setTimeout(wake, 1000/(settled?24:12)-8);
     } else if (state=== 'sleep' && !scene.ball && !scene.show && now - scene.activity > 1000) {
       timer = setTimeout(wake, 65);
     } else {
-      const interval = 1000 / (scene.fixed?Math.min(60,fps):fps);
-      due = !scene.fixed && (scene.coat === 'yaya' || scene.coat === 'lucille') ? 0 : Math.max(time - interval * .5, due) + interval;
+      // Auto follows requestAnimationFrame. Explicit limits apply to every rig.
+      const limit=scene.fixed?Math.min(60,fps||60):fps;
+      const interval=limit?1000/limit:0;
+      due=interval ? (time-due>interval?time:due)+interval : 0;
       raf = requestAnimationFrame(tick);
     }
   }
@@ -97,8 +102,9 @@
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) wake();
   });
-  window.catInput.listen(({ coat, size, fps: limit, reset, loop, fish, phoebeSit, quiet, workArea, pin:lock, corner:edge }) => {
-    fps = limit || 120;
+  window.catInput.listen(({ coat, size, fps: limit, reset, loop, fish, phoebeSit, quiet, rightPlay, workArea, pin:lock, corner:edge }) => {
+    if (fps!==limit) due=0;
+    fps = limit;
     pin=lock;corner=edge;
     if (!scene || reset) {
       props.clear();delete cat.dataset.scene;showing=false;
@@ -113,6 +119,7 @@
     scene.endShow(performance.now());hideProps();
     scene.loop = loop;
     scene.phoebeSit=phoebeSit;
+    scene.rightPlay=!!rightPlay;
     scene.setQuiet(quiet,performance.now());
     scene.autoFish = fish !== false;
     if (workArea) scene.workArea = workArea;

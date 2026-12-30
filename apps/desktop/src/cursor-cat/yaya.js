@@ -522,23 +522,15 @@
       if (this.x === undefined) { this.x = this.tx; this.y = this.ty; }
     }
     setScale(s) { this.scale = s; this.aim(); }
-    aim() {
-      const s = this.scale, w = this.width, h = this.height;
-      // Hysteresis keeps the companion on its current side after leaving an edge.
-      if (this.px > w - 121*s) this.side = -1;
-      else if (this.px < Math.max(121*s,w - 208*s)) this.side = 1;
-      const mx = Math.min(w/2, 61*s), my = Math.min(h/2, 74*s);
-      this.tx = clamp(this.px + (this.preview ? 0 : 64*s*this.side), mx, w-mx);
-      this.ty = clamp(this.py + (this.preview ? 0 : 33*s), my, h-my);
-    }
-    pointerMove(x, y, now) {
+    aim(now,passive) { this.motion.aimBeside(this,now,passive); }
+    pointerMove(x, y, now, passive=false) {
       const trip=this.trip;
       if (trip && Math.hypot(x-trip.px,y-trip.py)>10) this.comeBack(now);
       if (this.action && Math.hypot(x-this.ax,y-this.ay) > 38*this.scale) this.cancel(now);
       this.px = x;
       this.py = y;
       this.touched = now;
-      this.aim();
+      this.aim(now,passive);
     }
     play(action, now) {
       this.motion.clear();
@@ -641,16 +633,7 @@
       const trip=this.excursion(now), fish=trip?.fish;
       const tx=trip?.x??this.tx,ty=trip?.y??this.ty;
       const follow = (value, goal, time) => mix(value, goal, 1 - Math.exp(-dt/time));
-      // Analytic critically damped chasing, with a leash for fast pointer warps.
-      const k = calm ? 39 : 20, decay = Math.exp(-k*dt);
-      let dx = this.x - tx, dy = this.y - ty;
-      const leash = trip?1:Math.max(1, Math.hypot(dx,dy) / (225*s));
-      dx /= leash; dy /= leash;
-      const ax = this.vx + k*dx, ay = this.vy + k*dy;
-      this.x = clamp(tx + (dx + ax*dt)*decay, Math.min(this.width/2, 59*s), Math.max(this.width/2,this.width-59*s));
-      this.y = clamp(ty + (dy + ay*dt)*decay, Math.min(this.height/2, 73*s), Math.max(this.height/2,this.height-73*s));
-      this.vx = (this.vx - k*ax*dt)*decay;
-      this.vy = (this.vy - k*ay*dt)*decay;
+      this.motion.chase(this,dt,now,tx,ty,calm,!!trip);
       const {vx,vy}=this.motion.velocity(this,now);
       const speed = Math.hypot(vx,vy);
       this.gait = this.steps.update(vx,vy,dt);

@@ -66,6 +66,9 @@ function sanitizeSettingsPatch(patch, characters, currentLlmConfig) {
       case 'catPins':
         if (!require('./cursor-cat/modes.cjs').validPins(value)) return {ok:false,error:'伙伴不支持这项固定动作'};
         clean.catPins={...value};break;
+      case 'catRightPlay':
+        if (!require('./cursor-cat/modes.cjs').validCoatFlags(value)) return {ok:false,error:'右键动作设置无效'};
+        clean.catRightPlay={...value};break;
       case 'catQuiet':
         if (!require('./cursor-cat/modes.cjs').validQuiet(value)) return {ok:false,error:'安静跟随设置无效'};
         clean.catQuiet={...value};break;

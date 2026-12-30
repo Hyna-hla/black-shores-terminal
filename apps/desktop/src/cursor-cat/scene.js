@@ -21,6 +21,56 @@
       this.stroke=null;
       this.lastSide=-1;
     }
+    // Lucille and Yaya share a ground plane. Steer the root before sampling
+    // the gait, so feet, hair and cloth all see the velocity of the detour.
+    aimBeside(actor,now,passive) {
+      const s=actor.scale, cat=this.catgirl;
+      const a=this.area=limits(actor,cat?60:61,cat?72:74,cat?72:74);
+      const side=actor.side, px=actor.px, py=actor.py;
+      const offset=(cat?63:64)*s;
+      if(px>a.r-offset)actor.side=-1;
+      else if(px<a.r-offset-88*s)actor.side=1;
+      actor.tx=clamp(px+(actor.preview?0:actor.side*offset),a.l,a.r);
+      actor.ty=clamp(py+(actor.preview?0:33*s),a.t,a.b);
+      if(now==null||passive||actor.preview||actor.pinDir||actor.den||actor.trip||this.stroke){
+        this.turn=null;
+        return;
+      }
+      if(this.turn&&Math.hypot(px-this.turn.px,py-this.turn.py)>96*s)this.turn=null;
+      if(side===actor.side)return;
+      const {x,y}=actor;
+      this.turn=null;
+      // A screen jump may have already taken the pointer past the actor.
+      if((x-px)*side<12*s||Math.hypot(x-px,y-py)>150*s)return;
+      const via=clamp(py+(py+80*s<=a.b?80:-70)*s,a.t,a.b);
+      this.turn={start:now,x,y,px,py,bend:via-(y+actor.ty)/2};
+    }
+    chase(actor,dt,now,tx,ty,calm,excursion=false) {
+      const {x,y,scale:s}=actor, cat=this.catgirl;
+      if(calm||this.stroke||actor.pinDir||excursion)this.turn=null;
+      const turn=this.turn;
+      if(turn){
+        const u=smooth((now-turn.start)/240);
+        const a=this.area;
+        actor.x=mix(turn.x,tx,u);
+        actor.y=clamp(mix(turn.y,ty,u)+turn.bend*Math.sin(Math.PI*u),a.t,a.b);
+        actor.vx=(actor.x-x)/dt;
+        actor.vy=(actor.y-y)/dt;
+        if(u===1)this.turn=null;
+        return;
+      }
+      // Critically damped pursuit. Keep each rig's original spring and leash.
+      const k=cat?(calm?38:21):(calm?39:20), decay=Math.exp(-k*dt);
+      const leash=actor.trip?1:Math.max(1,Math.hypot(x-tx,y-ty)/((cat?214:225)*s));
+      const dx=(x-tx)/leash,dy=(y-ty)/leash;
+      const ax=actor.vx+k*dx,ay=actor.vy+k*dy;
+      const h=cat?(actor.den?56:67-11*actor.fold):73;
+      const a=limits(actor,cat?57:59,h,h);
+      actor.x=clamp(tx+(dx+dt*ax)*decay,a.l,a.r);
+      actor.y=clamp(ty+(dy+dt*ay)*decay,a.t,a.b);
+      actor.vx=(actor.vx-dt*k*ax)*decay;
+      actor.vy=(actor.vy-dt*k*ay)*decay;
+    }
     press(actor,button,x,y,now) {
       const pair=button==='both',s=actor.scale;
       const dx=x-actor.x;
@@ -78,9 +128,10 @@
           this.frontOnly?4.4+11.6*pair:(fast?12:10)+pair*10;
         const squish=calm?.38:1;
         const drive=contact*fade;
-        const mx=Math.min(actor.width/2, (fast?42:this.frontOnly?54:39)*s),my=Math.min(actor.height/2,(this.frontOnly?68:55)*s);
-        const tx=clamp(t.x-reachX*s,mx,actor.width-mx);
-        const ty=clamp(t.y-reachY*s,my,actor.height-my);
+        const margin=this.frontOnly?68:55;
+        const a=this.area||limits(actor,this.frontOnly?54:39,margin,margin);
+        const tx=clamp(t.x-reachX*s,a.l,a.r);
+        const ty=clamp(t.y-reachY*s,a.t,a.b);
         const cap=t.drag?108:86;
         let ox=clamp((tx-actor.x)/s,-cap,cap)*drive;
         let oy=clamp((ty-actor.y)/s,-cap,cap)*drive;
@@ -91,8 +142,8 @@
           ox=mix(this.pose.dx,ox,f);oy=mix(this.pose.dy,oy,f);
         }
         dx=mix(old?.dx??ox,ox,blend);dy=mix(old?.dy??oy,oy,blend);
-        dx=clamp(actor.x+dx*s,mx,actor.width-mx)-actor.x;
-        dy=clamp(actor.y+dy*s,my,actor.height-my)-actor.y;
+        dx=clamp(actor.x+dx*s,a.l,a.r)-actor.x;
+        dy=clamp(actor.y+dy*s,a.t,a.b)-actor.y;
         dx/=s;dy/=s;
         aimX=(t.x-actor.x)/s-dx;aimY=(t.y-actor.y)/s-dy;
         if(age>end+245)this.stroke=null;
@@ -323,7 +374,12 @@
       const tx=clamp(x+sx*(roomX?97:-97)*s,a.l,a.r);
       const ty=clamp(y+sy*(roomY?81:-81)*s,a.t,a.b);
       const calm=!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-      this.menu={x,y,start:now,tx,ty,calm,opacity:(roomX||roomY)&&!calm ? .58 : .16};
+      // A second click can arrive during either leg of the previous dodge.
+      // Depart from the visible position, never from the hidden follow target.
+      const p=this.pose;
+      const fromX=p?p.x+this.dx:x,fromY=p?p.y+this.dy:y;
+      this.menu={x,y,start:now,tx,ty,fromX,fromY,alpha:this.menuOpacity,calm,
+        opacity:(roomX||roomY)&&!calm ? .58 : .16};
     }
     closeMenu(now) {
       const m=this.menu;
@@ -343,15 +399,15 @@
       this.menuOpacity=1;
       if(!m)return;
       const enter=smooth(((m.exit??now)-m.start)/136);
-      const weight=enter*(m.exit==null?1:1-smooth((now-m.exit)/155));
-      if(m.exit!=null&&weight===0){this.menu=null;return}
+      const weight=m.exit==null?1:1-smooth((now-m.exit)/155);
+      if(!weight){this.menu=null;return}
       if(!m.calm){
-        this.dx=mix(this.dx,m.tx-p.x,weight);
-        this.dy=mix(this.dy,m.ty-p.y,weight);
+        this.dx=mix(this.dx,mix(m.fromX,m.tx,enter)-p.x,weight);
+        this.dy=mix(this.dy,mix(m.fromY,m.ty,enter)-p.y,weight);
       }
       const gap=Math.hypot(this.x-m.tx,this.y-m.ty)/this.scale;
       const opacity=mix(.16,m.opacity,smooth((gap-54)/42));
-      this.menuOpacity=mix(1,opacity,weight);
+      this.menuOpacity=mix(1,mix(m.alpha,opacity,enter),weight);
     }
     input({ x, y, action, delta, paper }, now) {
       if(this.fixed)return;
@@ -364,8 +420,10 @@
           if(actor){this.x=x;this.y=y;return}
         }else this.closeMenu(now);
       }
-      // Wheel packets can arrive between mouse-down and the first drag sample.
-      if(action==='wheel'&&(this.down||!Number.isFinite(delta)||!delta))return;
+      // Wheel packets and chorded buttons can arrive before the first drag
+      // sample. Only the physical left release should let go of a held hand.
+      if(this.down&&(action==='wheel'||action==='both'||action==='right'))return;
+      if(action==='wheel'&&(!Number.isFinite(delta)||!delta))return;
       // The game owns movement while the companion stands still. It never
       // captures system input and a missed click must not become a hand tap.
       if(this.coat==='phoebe'&&this.cat.game&&!['bubble','peek','rainbow','sit','shoo','wish'].includes(action)){
@@ -434,10 +492,16 @@
         this.cancelDrag(now);
         return;
       }
-      if(action==='right'&&this.nativeMenu&&this.coat!=='phoebe'&&!this.down){
-        this.activity=now;
-        this.openMenu(x,y,now);
-        return;
+      if(action==='right'&&this.nativeMenu){
+        this.lastTap=-Infinity;
+        if(this.rightPlay&&!this.quiet){
+          if(this.coat==='phoebe'){this.cat.play('rainbow',now);return}
+          // Other companions already map a right press to their own action.
+        }else if(this.coat!=='phoebe'){
+          // A resting companion already out of the way should stay put.
+          if(!this.cat.den&&!this.cat.trip)this.openMenu(x,y,now);
+          return;
+        }
       }
       if(this.quiet && (action==='left'||action==='both'||action==='wheel'||
          (action==='right'&&(this.coat!=='phoebe'||this.preview)))){

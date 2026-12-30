@@ -1278,6 +1278,15 @@
       syncTheatre(cur);
       $('phoebeSit').setAttribute('aria-pressed',String(cur.phoebeSit));
       $('catQuiet').hidden=!!pin;
+      $('catRight').hidden=!!pin||cur.quiet;
+      const play=!!cur.catRightPlay?.[cur.catCoat];
+      const rightName={black:'拍右爪',orange:'拍右爪',maodie:'哈气',lucille:'哈气',
+        yaya:'喝奶茶',phoebe:'吐彩虹',pig:'飘魂',aemeath:'玩手柄'}[cur.catCoat];
+      for(const b of $('catRight').querySelectorAll('[data-right]')){
+        const action=b.dataset.right==='play';
+        if(action)b.textContent=rightName;
+        b.setAttribute('aria-pressed',String(action===play));
+      }
       $('catQuiet').setAttribute('aria-pressed',String(cur.quiet));
       $('phoebeOptions').hidden = !!pin || cur.catCoat !== 'phoebe';
       for(const b of document.querySelectorAll('#phoebeOptions button[data-phoebe]')) b.disabled=!!(cur.cursorCat&&cur.inputPaused);
@@ -2434,6 +2443,11 @@
   };
   $('lucilleLoop').onclick = () => update({lucilleLoop: !snap.current.lucilleLoop});
   $('phoebeSit').onclick = () => update({phoebeSit: !snap.current.phoebeSit});
+  for(const b of $('catRight').querySelectorAll('[data-right]')) b.onclick=()=>{
+    const cur=snap.current, play=b.dataset.right==='play';
+    if(!!cur.catRightPlay?.[cur.catCoat]!==play)
+      update({catRightPlay:{...cur.catRightPlay,[cur.catCoat]:play}});
+  };
   $('catQuiet').onclick = () => {
     const cur=snap.current;
     update(cur.catCoat==='phoebe' ? {phoebeQuiet:!cur.quiet}

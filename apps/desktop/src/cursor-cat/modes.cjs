@@ -29,16 +29,17 @@ function createDirector(send,rate='normal'){
   };
 }
 const validCoat = key => typeof key==='string' && Object.hasOwn(choices,key);
-// Phoebe's existing preference stays at its original key in old and new profiles.
-function validQuiet(v) {
+function validCoatFlags(v) {
   return !!v && typeof v==='object' && !Array.isArray(v) &&
-    Object.entries(v).every(([key,val])=>validCoat(key)&&key!=='phoebe'&&typeof val==='boolean');
+    Object.entries(v).every(([key,val])=>validCoat(key)&&typeof val==='boolean');
 }
+// Phoebe's existing preference stays at its original key in old and new profiles.
+const validQuiet = v => validCoatFlags(v) && !Object.hasOwn(v,'phoebe');
 function quietFor(state) {
   return state.catCoat==='phoebe' ? !!state.phoebeQuiet : state.catQuiet?.[state.catCoat]===true;
 }
 const actions=Object.fromEntries(Object.entries(clips).map(([key,table])=>[key,Object.keys(table)]));
 const none=[];
 const palActions = coat => Object.hasOwn(actions,coat) ? actions[coat] : none;
-module.exports={validCoat,validPins,validQuiet,quietFor,palActions,createDirector,theatreOptions};
+module.exports={validCoat,validPins,validCoatFlags,validQuiet,quietFor,palActions,createDirector,theatreOptions};
 

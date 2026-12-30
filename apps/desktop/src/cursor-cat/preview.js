@@ -4,7 +4,10 @@
   const canvas = document.getElementById('catPreview');
   const ctx = canvas.getContext('2d');
   const section = canvas.closest('.scroll');
-  let scene, options, visible, frame, timer, deadline=0;
+  let scene, options, visible, frame, timer, deadline=0, lesson;
+  const stage=canvas.parentElement;
+  const demo=document.getElementById('catDemo'),label=demo.querySelector('span');
+  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
   const stageHint=document.getElementById('catHint');
   const isPal=coat=>Object.hasOwn(PalRig.clips,coat);
   const caption={wish:'捧星 · 等它落回发夹',touch:'和你击掌',catch:'接住啦',drag:'松手，让星星飞回去',
@@ -26,8 +29,11 @@
     if (time + .6 < deadline) { frame = requestAnimationFrame(draw); return; }
     const period = 1000 / options.fps;
     deadline = time - deadline > period ? time + period : deadline + period;
-    scene.step(time);
-    if((scene.coat==='phoebe'||isPal(scene.coat))&&!scene.fixed&&!options.live){
+    if(lesson){
+      if(!lesson.advance(time)){stopLesson();sync();return}
+      if(lastHint!==lesson.hint)stageHint.textContent=lastHint=lesson.hint;
+    }else scene.step(time);
+    if(!lesson&&(scene.coat==='phoebe'||isPal(scene.coat))&&!scene.fixed&&!options.live){
       const state=scene.state;
       const reaction=(palCaptions[scene.coat]||caption)[state];
       const hint=options.quiet&&state==='sit'?'坐一会':reaction||options.defaultHint;
@@ -39,13 +45,44 @@
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     scene.drawCat(ctx);
     if (scene.ball) scene.drawBall(ctx);
-    if (scene.state === 'sleep'||scene.pose?.rest===1) timer = setTimeout(wake, 70);
+    if(lesson)lesson.draw(ctx);
+    if (!lesson&&(scene.state === 'sleep'||scene.pose?.rest===1)) timer = setTimeout(wake, 70);
     else frame = requestAnimationFrame(draw);
   }
   function wake() {
     clearTimeout(timer);
     if (!frame) frame = requestAnimationFrame(draw);
   }
+  function stopLesson(release=false){
+    if(!lesson)return;
+    if(isPal(lesson.scene.coat)&&(release||options.live))window.PalRenderer.release();
+    lesson=scene=null;
+    delete stage.dataset.lesson;
+    demo.setAttribute('aria-pressed','false');
+    label.textContent='演示'+CursorLesson.label(options.coat);
+    stageHint.textContent=options.defaultHint;
+    lastHint='';
+  }
+  demo.onclick=()=>{
+    if(lesson)stopLesson();
+    else{
+      stage.dataset.lesson='true';
+      demo.setAttribute('aria-pressed','true');
+      label.textContent='结束演示';
+      lesson=new CursorLesson(options.coat,canvas.clientWidth,canvas.clientHeight,options.size);
+      scene=null;
+    }
+    sync();
+  };
+  stage.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&lesson){e.stopPropagation();stopLesson();sync()}
+  });
+  reduced.addEventListener('change',()=>{
+    if(!options)return;
+    if(reduced.matches)stopLesson();
+    demo.hidden=!!(options.pin||options.quiet||options.paused||reduced.matches);
+    sync();
+  });
   function sync() {
     if (!options) return;
     const { live, coat, size } = options;
@@ -55,7 +92,8 @@
     const box = canvas.getBoundingClientRect();
     const clip = section.getBoundingClientRect();
     visible = box.bottom > clip.top && box.top < clip.bottom && w > 0 && h > 0;
-    if (!visible || (live&&!options.pin) || !w || !h || hidden() || options.paused) {
+    if (!visible || (live&&!options.pin&&!lesson) || !w || !h || hidden() || options.paused) {
+      stopLesson(true);
       clearTimeout(timer); cancelAnimationFrame(frame); frame=deadline=0;
       if(scene&&isPal(scene.coat))window.PalRenderer.release();
       scene = null;
@@ -69,6 +107,11 @@
       canvas.width = Math.round(w * devicePixelRatio);
       canvas.height = Math.round(h * devicePixelRatio);
       ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+      if(lesson){
+        if(lesson.scene.width!==w||lesson.scene.height!==h)lesson=new CursorLesson(coat,w,h,size);
+        scene=lesson.scene;
+        wake();return;
+      }
       const now = performance.now();
       if(scene?.coat===coat&&(coat==='phoebe'||isPal(coat))&&!scene.fixed&&!options.pin){
         // Changing window size or DPI should not restart a performance.
@@ -83,6 +126,8 @@
         scene = new CursorCatScene(w, h, coat, scale, true);
         scene.input({ x: w * .5, y: h * .5 }, now);
       }
+    } else if(lesson){
+      wake();return;
     } else if (scene.coat !== coat || scene.scale !== scale) {
       const switched = scene.coat !== coat;
       scene.coat = coat;
@@ -106,6 +151,7 @@
     wake();
   }
   window.previewCompanion = (coat,action) => {
+    stopLesson();
     if((coat==='phoebe'||isPal(coat))&&!options?.live){
       const box=canvas.getBoundingClientRect(),clip=section.getBoundingClientRect();
       if(box.top<clip.top||box.bottom>clip.bottom)
@@ -120,7 +166,7 @@
     wake();
   };
   function pointer(event, action, delta) {
-    if (!scene) return;
+    if (!scene||lesson||(event.pointerType==='touch'&&!event.isPrimary)) return;
     const box = canvas.getBoundingClientRect();
     const x=(event.clientX-box.left)*scene.width/box.width,y=(event.clientY-box.top)*scene.height/box.height;
     if(scene.coat==='phoebe'||isPal(scene.coat))scene.cat.interactivePreview=true;
@@ -129,26 +175,29 @@
   }
   canvas.onpointermove = e => pointer(e);
   canvas.onpointerdown = e => {
-    if (!scene) return;
+    if(lesson){stopLesson();sync()}
+    if (!e.isPrimary||!scene||e.button>2) return;
     e.preventDefault();
     canvas.setPointerCapture(e.pointerId);
     pointer(e, ['left', 'both', 'right'][e.button]);
   };
-  canvas.onpointerup = e => pointer(e, 'up');
+  canvas.onpointerup = e => {if(e.isPrimary)pointer(e,'up')};
   canvas.onpointerleave=()=>{
-    if(!scene||(!isPal(scene.coat)&&scene.coat!=='phoebe')||scene.down||scene.fixed||scene.cat.special?.seated)return;
+    if(lesson||!scene||(!isPal(scene.coat)&&scene.coat!=='phoebe')||scene.down||scene.fixed||scene.cat.special?.seated)return;
     scene.cat.interactivePreview=false;
     // Crossing the canvas edge must not count as a hit at its centre.
     if(gameStates.has(scene.state))return;
     const x=scene.width/2,y=scene.height/2,now=performance.now();
     scene.x=x;scene.y=y;scene.cat.pointerMove(x,y,now,true);wake();
   };
-  canvas.onpointercancel = canvas.onlostpointercapture = () => scene?.cancelDrag(performance.now());
+  canvas.onpointercancel = canvas.onlostpointercapture = e => {
+    if(e.isPrimary&&!lesson)scene?.cancelDrag(performance.now());
+  };
   canvas.oncontextmenu = e => { if (scene) e.preventDefault(); };
   canvas.onwheel = e => {
     // Let the first tick play a roll without scrolling the playground away.
     // A sustained wheel scroll should still allow leaving the section.
-    if(!scene||scene.fixed||scene.quiet||scene.down||scene.cat.special?.action==='shoo'||gameStates.has(scene.state))return;
+    if(!scene||lesson||scene.fixed||scene.quiet||scene.down||scene.cat.special?.action==='shoo'||gameStates.has(scene.state))return;
     if (!['roll','jump','flip','leap'].includes(scene.state)) e.preventDefault();
     pointer(e, 'wheel', -e.deltaY);
   };
@@ -159,18 +208,25 @@
   document.addEventListener('visibilitychange', sync);
   new MutationObserver(sync).observe(document.documentElement,{attributes:true,attributeFilter:['data-window-hidden','data-game-paused']});
   window.updateCatPreview = cur => {
+    if(lesson&&(cur.catCoat!==options.coat||cur.catSize!==options.size||!!cur.quiet||
+       cur.catPins?.[cur.catCoat]||cur.cursorCat!==options.live||cur.inputPaused)){
+      stopLesson(cur.catCoat!==options.coat||!!cur.cursorCat);
+    }
     const phoebe = cur.catCoat === 'phoebe';
     const lucille = cur.catCoat === 'lucille';
     options = { paused:cur.cursorCat&&cur.inputPaused,pin: cur.catPins?.[cur.catCoat], corner:cur.catCorner, live: cur.cursorCat, coat: cur.catCoat, size: cur.catSize, loop: lucille ? cur.lucilleLoop : cur.yayaLoop, fish: lucille ? cur.lucilleNap : cur.yayaFish };
     options.fps=Math.min(60,Math.max(15,Number(cur.maxFps)||60));
     options.quiet=!!cur.quiet;
     options.sit=cur.phoebeSit!==false;
+    demo.hidden=!!(options.pin||options.quiet||options.paused||reduced.matches);
+    if(!lesson)label.textContent='演示'+CursorLesson.label(options.coat);
     canvas.parentElement.dataset.phoebe=String(phoebe);
     canvas.parentElement.dataset.pal=String(isPal(cur.catCoat));
     canvas.parentElement.dataset.live=String(options.live);
     canvas.parentElement.dataset.fixed=String(!!options.pin);
     const moves=document.getElementById('catMoves');
     const pal=isPal(options.coat);
+    const avoid=options.live&&!cur.catRightPlay?.[options.coat];
     let hint;
     if(options.pin){
       hint=options.live?'已固定在'+(options.corner==='left'?'左':'右')+'下角':'固定动作预览';
@@ -182,31 +238,32 @@
     }else if(phoebe){
       hint=options.live?(options.sit?'停下鼠标 18 秒，菲比会搬来椅子':'在桌面上画一圈，试试捧星'):'移入试玩 · 试试画一圈';
       moves.textContent='用鼠标碰破泡泡，或趁菲比探头时碰她的脸。\n轻点击掌 · 双击接星 · 拖动牵星 · 画圈捧星\n'+
-        (options.live?'右键让位 · 快晃吐彩虹 · 急滚捂鼻\n坐下后，轻扫帽檐摸摸她。':'坐下后轻扫帽檐 · 右键吐彩虹 · 滚轮捂鼻');
+        (options.live?(avoid?'右键让位 · 快晃吐彩虹':'右键或快晃吐彩虹')+' · 急滚捂鼻\n坐下后，轻扫帽檐摸摸她。':'坐下后轻扫帽檐 · 右键吐彩虹 · 滚轮捂鼻');
     }else{
       const pig=options.coat==='pig',yaya=options.coat==='yaya';
       if(pal){
-        hint=window.matchMedia('(prefers-reduced-motion: reduce)').matches
-          ? (pig?'滚动鼠标，看看翻肚皮':'右键陪她玩一局'):'停稳后，在头顶左右轻扫';
+        hint=reduced.matches
+          ? (pig?'滚动鼠标，看看翻肚皮':'点「玩手柄」陪她玩一局'):'停稳后，在头顶左右轻扫';
       }else if(!options.live)hint=lucille||yaya?'移入互动':'移入试逗';
-      else if(lucille)hint=cur.lucilleNap?'停下鼠标 22 秒，露希尔会去角落睡觉':options.live?'露希尔正在跟随指针，右键时让位':'露希尔正在跟随指针，右键看她哈气';
-      else if(yaya)hint=cur.yayaFish?'停下鼠标 22 秒，娅娅会去钓鱼':options.live?'娅娅正在跟随指针，右键时让位':'娅娅正在跟随指针，右键请她喝奶茶';
+      else if(lucille)hint=cur.lucilleNap?'停下鼠标 22 秒，露希尔会去角落睡觉':'露希尔正在跟随指针';
+      else if(yaya)hint=cur.yayaFish?'停下鼠标 22 秒，娅娅会去钓鱼':'娅娅正在跟随指针';
       else hint='猫咪已跟随系统指针，试试来回晃动';
-      const desktopRight=options.live?'右键让位':null;
+      const desktopRight=avoid?'右键让位':null;
       const guide=pig?['左键按 +1','双击伸双蹄','拖动牵引',desktopRight||'右键飘魂','滚轮翻肚']:
         pal?['左键拍爪','双击抱住','拖动牵爪',desktopRight||'右键玩手柄','滚轮蹦跳']:
         lucille?['左键拍爪','双击合扑','拖动追指针',desktopRight||'右键哈气','滚轮猫跳']:
         yaya?['左键轻点','双击合接','拖动牵手',desktopRight||'右键奶茶','滚轮跳跃']:
         options.coat==='maodie'?[desktopRight||'右键哈气','双击双扑','拖动推球','滚轮翻身']:
-        [options.live?'左键拍爪':'左右键拍爪','中键双扑','拖动推球',desktopRight||'左右键拍爪','滚轮翻身'];
+        avoid?['左键拍爪','中键双扑','拖动推球','右键让位','滚轮翻身']:
+        ['左右键拍爪','中键双扑','拖动推球','滚轮翻身'];
       moves.replaceChildren(...guide.map(label=>{
         const span=document.createElement('span');
         span.className='gesture';span.textContent=label+' ';
         return span;
       }));
     }
-    stageHint.textContent=options.paused?'已随桌宠暂停':hint;
-    options.defaultHint=stageHint.textContent;
+    options.defaultHint=options.paused?'已随桌宠暂停':hint;
+    if(!lesson)stageHint.textContent=options.defaultHint;
     lastHint='';
     delete canvas.parentElement.dataset.reaction;
     sync();
