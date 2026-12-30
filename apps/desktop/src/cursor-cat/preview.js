@@ -12,6 +12,12 @@
     bubble:'移到泡泡上，碰破它',peek:'她一探头，就碰一碰她的脸',
     pop:'啪，泡泡破啦！',found:'找到菲比啦！',escape:'泡泡飞走了',miss:'这次躲过啦'};
   const gameStates=new Set(['bubble','peek','pop','found','escape','miss']);
+  const palCaptions={
+    pig:{touch:'按一下，+1',catch:'双蹄接住啦',drag:'跟着你走',pet:'呼噜呼噜…',
+      boop:'按 +1',flip:'翻个肚皮',flop:'小幽灵飘走啦',hungry:'饿扁了',poke:'挠到痒痒肉了'},
+    aemeath:{touch:'拍爪',catch:'抱住啦',drag:'牵着爪爪走',pet:'再摸摸嘛',
+      console:'陪她玩一局',cool:'和小海豹吹吹风',leap:'蹦起来啦',stretch:'伸个懒腰'}
+  };
   let lastHint='';
   const hidden=()=>document.hidden||document.documentElement.matches('[data-game-paused],[data-window-hidden]');
   function draw(time) {
@@ -21,12 +27,13 @@
     const period = 1000 / options.fps;
     deadline = time - deadline > period ? time + period : deadline + period;
     scene.step(time);
-    if(scene.coat==='phoebe'&&!scene.fixed&&!options.live){
+    if((scene.coat==='phoebe'||isPal(scene.coat))&&!scene.fixed&&!options.live){
       const state=scene.state;
-      const hint=options.quiet&&state==='sit'?'坐一会':caption[state]||options.defaultHint;
+      const reaction=(palCaptions[scene.coat]||caption)[state];
+      const hint=options.quiet&&state==='sit'?'坐一会':reaction||options.defaultHint;
       if(hint!==lastHint){
         stageHint.textContent=lastHint=hint;
-        canvas.parentElement.dataset.reaction=String(!!caption[state]);
+        canvas.parentElement.dataset.reaction=String(!!reaction);
       }
     }
     ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -63,12 +70,13 @@
       canvas.height = Math.round(h * devicePixelRatio);
       ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
       const now = performance.now();
-      if(scene?.coat==='phoebe'&&coat==='phoebe'&&!scene.fixed&&!options.pin){
+      if(scene?.coat===coat&&(coat==='phoebe'||isPal(coat))&&!scene.fixed&&!options.pin){
         // Changing window size or DPI should not restart a performance.
         const actor=scene.cat;
         scene.resize(w,h,scale);
         if(!actor.interactivePreview&&!scene.down){
-          scene.x=actor.px=actor.tx=w*.5;scene.y=actor.py=actor.ty=h*.5;
+          scene.x=actor.px=w*.5;scene.y=actor.py=h*.5;
+          actor.aim();
           if(actor.special?.seated){actor.anchorX=actor.px;actor.anchorY=actor.py}
         }
       }else{
@@ -81,18 +89,15 @@
       scene.resize(w, h, scale);
       if (coat === 'lucille' || coat === 'yaya' || coat === 'phoebe' || isPal(coat)) {
         if (switched) scene.input({x: w / 2, y: h * .5}, performance.now());
-      } else if (coat === 'maodie') scene.hiss(performance.now());
-      else scene.cat.meow(.6);
+      } else if (!options.quiet&&switched) {
+        if(coat==='maodie')scene.hiss(performance.now());
+        else scene.cat.meow(.6);
+      }
     }
     scene.loop = options.loop;
     scene.autoFish = options.fish;
-    if(coat==='phoebe'){
-      if(!!scene.phoebeQuiet!==!!options.quiet&&!scene.fixed){
-        scene.cancelDrag(performance.now());scene.cat.cancel(performance.now());
-      }
-      scene.phoebeSit=options.sit;
-      scene.phoebeQuiet=scene.cat.quiet=options.quiet;
-    }
+    scene.phoebeSit=options.sit;
+    scene.setQuiet(options.quiet,performance.now());
     scene.pinTo(options.pin,options.corner,performance.now());
     if(redraw&&coat==='phoebe'){
       clearTimeout(timer);cancelAnimationFrame(frame);frame=deadline=0;
@@ -143,8 +148,8 @@
   canvas.onwheel = e => {
     // Let the first tick play a roll without scrolling the playground away.
     // A sustained wheel scroll should still allow leaving the section.
-    if(scene?.coat==='phoebe'&&(scene.fixed||scene.phoebeQuiet||scene.cat.special?.action==='shoo'||gameStates.has(scene.state)))return;
-    if (scene && !['roll','jump','flip','leap'].includes(scene.state)) e.preventDefault();
+    if(!scene||scene.fixed||scene.quiet||scene.down||scene.cat.special?.action==='shoo'||gameStates.has(scene.state))return;
+    if (!['roll','jump','flip','leap'].includes(scene.state)) e.preventDefault();
     pointer(e, 'wheel', -e.deltaY);
   };
   const viewport = new IntersectionObserver(sync, {root: section});
@@ -158,44 +163,49 @@
     const lucille = cur.catCoat === 'lucille';
     options = { paused:cur.cursorCat&&cur.inputPaused,pin: cur.catPins?.[cur.catCoat], corner:cur.catCorner, live: cur.cursorCat, coat: cur.catCoat, size: cur.catSize, loop: lucille ? cur.lucilleLoop : cur.yayaLoop, fish: lucille ? cur.lucilleNap : cur.yayaFish };
     options.fps=Math.min(60,Math.max(15,Number(cur.maxFps)||60));
-    options.quiet=!!cur.phoebeQuiet;
+    options.quiet=!!cur.quiet;
     options.sit=cur.phoebeSit!==false;
     canvas.parentElement.dataset.phoebe=String(phoebe);
-    const yaya = cur.catCoat === 'yaya';
-    document.getElementById('catMoves').textContent = phoebe
-      ? '用鼠标碰破泡泡，或趁菲比探头时碰她的脸。\n'+(options.quiet
-        ? '安静跟随中，仍可用上方按钮互动。'
-        : '轻点击掌 · 双击接星 · 拖动牵星 · 画圈捧星\n'+(cur.cursorCat?'右键让位 · 快晃吐彩虹 · 急滚捂鼻\n坐下后，轻扫帽檐摸摸她。':'坐下后轻扫帽檐 · 右键吐彩虹 · 滚轮捂鼻'))
-      : lucille
-      ? '左键拍爪 · 双击合扑 · 拖动追指针 · 右键哈气 · 滚轮猫跳'
-      : yaya
-      ? '左键轻点 · 双击合接 · 拖动牵手 · 右键奶茶 · 滚轮跳跃'
-      : cur.catCoat === 'maodie'
-      ? '右键哈气 · 双击双扑 · 拖动推球 · 滚轮翻身'
-      : '左右键拍爪 · 中键双扑 · 拖动推球 · 滚轮翻身';
-    canvas.parentElement.dataset.live = String(cur.cursorCat);
+    canvas.parentElement.dataset.pal=String(isPal(cur.catCoat));
+    canvas.parentElement.dataset.live=String(options.live);
     canvas.parentElement.dataset.fixed=String(!!options.pin);
-    document.getElementById('catHint').textContent = cur.cursorCat
-      ? (cur.inputPaused ? '已随桌宠暂停' : phoebe ? (cur.phoebeSit ? '停下鼠标 18 秒，菲比会搬椅子陪你' : '菲比正在跟随指针，右键时会让开') : lucille ? (cur.lucilleNap ? '停下鼠标 22 秒，露希尔会去角落睡觉' : '露希尔正在跟随指针，右键看她哈气') : yaya ? (cur.yayaFish ? '停下鼠标 22 秒，娅娅会去钓鱼' : '娅娅正在跟随指针，右键请她喝奶茶') : '猫咪已跟随系统指针，试试来回晃动')
-      : (lucille || yaya || phoebe) ? '移入互动' : '移入试逗';
-    if(isPal(cur.catCoat)){
-      const pig=cur.catCoat==='pig';
-      document.getElementById('catMoves').textContent=pig
-        ? '左键按 +1 · 双击伸双蹄 · 拖动追指针 · 右键趴倒飘魂 · 滚轮翻肚'
-        : '左键拍爪 · 双击抱住 · 拖动牵爪 · 右键玩手柄 · 滚轮蹦跳';
-      stageHint.textContent=cur.cursorCat?(cur.inputPaused?'已随桌宠暂停':
-        pig?'猪群友正在跟随，试试滚轮翻肚':'猫咪爱弥斯正在跟随，右键陪她玩一局')
-        :pig?'移入互动 · 滚轮翻肚':'移入互动 · 右键玩手柄';
+    const moves=document.getElementById('catMoves');
+    const pal=isPal(options.coat);
+    let hint;
+    if(options.pin){
+      hint=options.live?'已固定在'+(options.corner==='left'?'左':'右')+'下角':'固定动作预览';
+      moves.textContent='移动、点击和滚轮不会打断。选「跟随」恢复互动。';
+    }else if(options.quiet){
+      hint=options.live?'安静跟随中 · 右键时让位':'安静跟随预览';
+      moves.textContent='已暂停鼠标互动，仍可选择'+
+        (pal||phoebe||lucille||options.coat==='yaya'?'上方动作。':'固定动作。');
+    }else if(phoebe){
+      hint=options.live?(options.sit?'停下鼠标 18 秒，菲比会搬来椅子':'在桌面上画一圈，试试捧星'):'移入试玩 · 试试画一圈';
+      moves.textContent='用鼠标碰破泡泡，或趁菲比探头时碰她的脸。\n轻点击掌 · 双击接星 · 拖动牵星 · 画圈捧星\n'+
+        (options.live?'右键让位 · 快晃吐彩虹 · 急滚捂鼻\n坐下后，轻扫帽檐摸摸她。':'坐下后轻扫帽檐 · 右键吐彩虹 · 滚轮捂鼻');
+    }else{
+      const pig=options.coat==='pig',yaya=options.coat==='yaya';
+      if(pal){
+        hint=window.matchMedia('(prefers-reduced-motion: reduce)').matches
+          ? (pig?'滚动鼠标，看看翻肚皮':'右键陪她玩一局'):'停稳后，在头顶左右轻扫';
+      }else if(!options.live)hint=lucille||yaya?'移入互动':'移入试逗';
+      else if(lucille)hint=cur.lucilleNap?'停下鼠标 22 秒，露希尔会去角落睡觉':options.live?'露希尔正在跟随指针，右键时让位':'露希尔正在跟随指针，右键看她哈气';
+      else if(yaya)hint=cur.yayaFish?'停下鼠标 22 秒，娅娅会去钓鱼':options.live?'娅娅正在跟随指针，右键时让位':'娅娅正在跟随指针，右键请她喝奶茶';
+      else hint='猫咪已跟随系统指针，试试来回晃动';
+      const desktopRight=options.live?'右键让位':null;
+      const guide=pig?['左键按 +1','双击伸双蹄','拖动牵引',desktopRight||'右键飘魂','滚轮翻肚']:
+        pal?['左键拍爪','双击抱住','拖动牵爪',desktopRight||'右键玩手柄','滚轮蹦跳']:
+        lucille?['左键拍爪','双击合扑','拖动追指针',desktopRight||'右键哈气','滚轮猫跳']:
+        yaya?['左键轻点','双击合接','拖动牵手',desktopRight||'右键奶茶','滚轮跳跃']:
+        options.coat==='maodie'?[desktopRight||'右键哈气','双击双扑','拖动推球','滚轮翻身']:
+        [options.live?'左键拍爪':'左右键拍爪','中键双扑','拖动推球',desktopRight||'左右键拍爪','滚轮翻身'];
+      moves.replaceChildren(...guide.map(label=>{
+        const span=document.createElement('span');
+        span.className='gesture';span.textContent=label+' ';
+        return span;
+      }));
     }
-    if (options.pin) {
-      document.getElementById('catHint').textContent=cur.inputPaused&&cur.cursorCat?'已随桌宠暂停':
-        cur.cursorCat?'已固定在'+(cur.catCorner==='left'?'左':'右')+'下角':'固定动作预览';
-      document.getElementById('catMoves').textContent='移动、点击和滚轮不会打断。选「跟随」恢复互动。';
-    } else if(phoebe&&!cur.inputPaused) {
-      document.getElementById('catHint').textContent=cur.cursorCat
-        ? (options.quiet?'菲比正在安静跟随':options.sit?'停下鼠标 18 秒，菲比会搬来椅子':'在桌面上画一圈，试试捧星')
-        : (options.quiet?'用上方按钮试演':'移入试玩 · 试试画一圈');
-    }
+    stageHint.textContent=options.paused?'已随桌宠暂停':hint;
     options.defaultHint=stageHint.textContent;
     lastHint='';
     delete canvas.parentElement.dataset.reaction;

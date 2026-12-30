@@ -33,10 +33,23 @@
 #pointerTools .cat-options div:first-child button { padding-inline: 0; white-space: nowrap; text-align: center; display: flex; align-items: center; justify-content: center; }
 #pointerTools .cat-options div:first-child button::before { flex-shrink: 0; margin-right: 4px; }
 #pointerTools .paws { container-type: inline-size; }
-#pointerTools .cat-options div:last-child button { flex: 1; }
+#pointerTools .cat-options div:last-child button { flex:1;display:flex;align-items:center;justify-content:center; }
+#pointerTools .cat-options #catQuiet {
+  display:flex; align-items:center; justify-content:center; gap:5px;
+  flex:0 0 auto; margin-left:5px; padding-inline:10px; white-space:nowrap;
+}
+#pointerTools #catQuiet svg {
+  width:15px; height:15px; fill:none; stroke:currentColor;
+  stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round;
+}
+#pointerTools #catQuiet[aria-pressed=true] svg {color:#ffe294;fill:#ffe294}
 @container (min-width: 540px) {
   #pointerTools .cat-options { grid-template-columns: minmax(0,1fr) auto; }
   #pointerTools .cat-options div:last-child { align-self:center; }
+}
+@container (max-width: 265px) {
+  #pointerTools .cat-options #catQuiet {margin-left:0;padding-inline:4px}
+  #pointerTools .cat-options #catQuiet svg {display:none}
 }
 #pointerTools .cat-options button { font-size: 12px; padding: 5px 7px; }
 .cat-options div { display: flex; border: 1px solid var(--line-hair); border-radius: 8px; padding: 2px; }
@@ -68,6 +81,12 @@
 #catHint { position: absolute; top: 10px; left: 12px; color: #deedf9; font-size: 12px; pointer-events: none; }
 #catPlayground[data-live="true"] #catHint { inset: 0; display: grid; place-items: center; }
 #catPlayground:not([data-live="true"]):hover #catHint { opacity: 0; }
+#pointerTools #catPlayground[data-pal=true][data-reaction=true][data-live=false] #catHint {
+  opacity:1; color:#fff2cf; background:#0c233fd9;
+}
+#pointerTools #catMoves {margin:0;line-height:1.65;text-wrap:balance}
+#pointerTools #catMoves .gesture {display:inline-block;white-space:nowrap;margin-right:10px}
+#pointerTools #catMoves .gesture:last-child {margin-right:0}
 .input-line { display: grid; grid-template-columns: 22% 39% 39%; text-align: right; align-items: baseline; }
 .input-line span { color: var(--ink-muted); font-size: 12px; }
 .input-line span:first-child { text-align: left; }

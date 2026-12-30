@@ -8,11 +8,11 @@ const require=createRequire(import.meta.url);
 const root=new URL('../apps/desktop/src/cursor-cat/',import.meta.url);
 const {normalizeSettings}=require('../apps/desktop/src/settings.cjs');
 const {sanitizeSettingsPatch}=require('../apps/desktop/src/control.cjs');
-const {palActions}=require('../apps/desktop/src/cursor-cat/modes.cjs');
+const {palActions,quietFor}=require('../apps/desktop/src/cursor-cat/modes.cjs');
 const {rig,clips,pins}=require('../apps/desktop/src/cursor-cat/pals-rig.js');
 
-function fixture(id,scale,preview=false){
-  const ctx=vm.createContext({matchMedia:()=>({matches:false})});
+function fixture(id,scale,preview=false,calm=false){
+  const ctx=vm.createContext({matchMedia:()=>({matches:calm})});
   ctx.window=ctx;
   for(const file of ['cat','yarn','paper','pals-rig','pals','scene']){
     vm.runInContext(readFileSync(new URL(file+'.js',root),'utf8'),ctx,{filename:file+'.js'});
@@ -33,7 +33,8 @@ function fixture(id,scale,preview=false){
     return scene.state;
   };
   input();step(1950);
-  return {scene,input,step,pin:(mode,corner)=>scene.pinTo(mode,corner,now)};
+  return {scene,input,step,pin:(mode,corner)=>scene.pinTo(mode,corner,now),
+    quiet:value=>scene.setQuiet(value,now)};
 }
 
 test('Cursor companions persist independently and reject cross-actor or malformed selections',()=>{
@@ -44,7 +45,69 @@ test('Cursor companions persist independently and reject cross-actor or malforme
     assert.equal(sanitizeSettingsPatch(bad,[]).ok,false);
 });
 
+test('Quiet mode is per companion, including profiles with only the old Phoebe preference',()=>{
+  const settings={catQuiet:{pig:true,aemeath:false},phoebeQuiet:true};
+  const saved=sanitizeSettingsPatch(settings,[]).clean;
+  for(const coat of ['pig','aemeath','lucille','phoebe']){
+    const profile=normalizeSettings({...saved,catCoat:coat},[]);
+    assert.equal(quietFor(profile),coat==='pig'||coat==='phoebe');
+  }
+  assert.equal(quietFor(normalizeSettings({catCoat:'phoebe',phoebeQuiet:true},[])),true);
+  for(const value of [true,[],null,{pig:1},{constructor:true},{phoebe:true},{absent:true}]){
+    assert.equal(sanitizeSettingsPatch({catQuiet:value},[]).ok,false);
+    assert.deepEqual(normalizeSettings({catQuiet:value},[]).catQuiet,{});
+  }
+});
+
 for(const id of ['pig','aemeath']){
+  test(id+' accepts a deliberate rub from rest, rejects noise and releases on click, travel and timeout',()=>{
+    for(const scale of [.56,.78,1]){
+      const {scene,input,step,quiet}=fixture(id,scale);
+      const x=scene.pose.x-(id==='pig'?13:0)*scale,y=scene.pose.y-32*scale;
+      const sweep=dx=>{input(null,x+dx*scale,y);return step(75)};
+      for(const dx of [-19,-9,4,12,21,19,22,18])assert.notEqual(sweep(dx),'pet');
+      assert.equal(sweep(-13),'pet');
+      step(235);assert.ok(scene.pose.pose.rub>.85);
+      assert.ok(Math.abs(scene.pose.x-x)<14*scale);
+      input('left',x,y);assert.equal(step(100),'touch');input('up',x,y);step(57);
+      input('left',x,y);input('up',x,y);assert.equal(step(130),'catch');
+      input('left',x,y);input('up',x,y);assert.equal(step(130),'touch');
+      step(1700);input(null,515,344);step(1700);
+      for(const dx of [-19,21,-19])sweep(dx);
+      assert.equal(scene.state,'pet');
+      input(null,342,215);assert.equal(step(80),'walk');
+      assert.equal(scene.cat.pet,null);
+      assert.equal(step(600),'idle');
+      assert.ok(Math.abs(scene.pose.x-342-(id==='pig'?76:63)*scale)<1);
+      input(null,515,344);step(1600);
+      for(const dx of [-19,21,-19])sweep(dx);
+      assert.equal(scene.state,'pet');
+      step(1870);assert.equal(scene.cat.pet,null);
+      quiet(true);input(null,515,344);step(1600);
+      for(const dx of [-19,21,-19])assert.notEqual(sweep(dx),'pet');
+      input('right');assert.ok(!scene.cat.special);
+      input(id==='pig'?'hungry':'cool');assert.equal(step(220),id==='pig'?'hungry':'cool');
+    }
+  });
+  test(id+' changes sides around the cursor, keeps a stable edge and respects reduced motion',()=>{
+    for(const calm of [false,true]){
+      const {scene,input,step}=fixture(id,1,false,calm);
+      const edge=scene.cat.bounds().r-78;
+      input(null,edge-6,340);step(720);input(null,edge+2,340);
+      for(let i=0;i<17;i++){
+        input(null,edge+(i%2?3:-3),340);step(16);
+        assert.equal(scene.cat.side,-1);
+        if(calm)assert.ok(!scene.cat.cross);
+        else assert.ok(Math.hypot(scene.pose.x-edge,scene.pose.y-340)>52);
+      }
+      step(1500);
+      const {x,y}=scene.pose;
+      for(const dx of [-16,18,-16]){input(null,x+dx,y-31);step(90)}
+      assert.equal(scene.state==='pet',!calm);
+      input('left');input(null,740,224);step(190);
+      assert.equal(scene.state,'drag');assert.ok(!scene.cat.cross&&!scene.cat.pet);
+    }
+  });
   test(id+' responds to clicks, drag, wheel and right click, then releases control at every size',()=>{
     for(const scale of [.56,.78,1]){
       const {scene,input,step}=fixture(id,scale);

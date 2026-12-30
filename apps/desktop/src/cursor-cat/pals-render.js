@@ -259,7 +259,9 @@
     const {action,hit,clock,phase,walk,time}=pose;
     const key=action|| (hit.amount>.15?(hit.pair>.5?'catch':'touch'):walk>.3?'walk':'idle');
     const [first,n,d]=frames(id)[key];
-    const u=action?time/d:key==='walk'?phase/(2*Math.PI):key==='idle'?(clock%d)/d:Math.min(.96,hit.age* .001/d);
+    // A long drag must keep the raised paw, even after the one-shot tap ends.
+    const u=action?time/d:key==='walk'?phase/(2*Math.PI):key==='idle'?(clock%d)/d:
+      hit.age<150?hit.amount*.5:1-hit.amount*.5;
     const frame=Math.min(n-1,Math.floor(Math.max(0,u)*n)),i=first+frame;
     const mirror=!action&&f.yaw>.08;
     // Use the baked camera and sampled wrist positions for the controller

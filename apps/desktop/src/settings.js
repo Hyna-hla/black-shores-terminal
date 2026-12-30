@@ -1277,7 +1277,8 @@
       for(const b of document.querySelectorAll('#pinSpot [data-corner]')) b.setAttribute('aria-pressed',String(b.dataset.corner===cur.catCorner));
       syncTheatre(cur);
       $('phoebeSit').setAttribute('aria-pressed',String(cur.phoebeSit));
-      $('phoebeQuiet').setAttribute('aria-pressed',String(cur.phoebeQuiet));
+      $('catQuiet').hidden=!!pin;
+      $('catQuiet').setAttribute('aria-pressed',String(cur.quiet));
       $('phoebeOptions').hidden = !!pin || cur.catCoat !== 'phoebe';
       for(const b of document.querySelectorAll('#phoebeOptions button[data-phoebe]')) b.disabled=!!(cur.cursorCat&&cur.inputPaused);
       $('lucilleOptions').hidden = !!pin || cur.catCoat !== 'lucille';
@@ -2433,7 +2434,11 @@
   };
   $('lucilleLoop').onclick = () => update({lucilleLoop: !snap.current.lucilleLoop});
   $('phoebeSit').onclick = () => update({phoebeSit: !snap.current.phoebeSit});
-  $('phoebeQuiet').onclick = () => update({phoebeQuiet: !snap.current.phoebeQuiet});
+  $('catQuiet').onclick = () => {
+    const cur=snap.current;
+    update(cur.catCoat==='phoebe' ? {phoebeQuiet:!cur.quiet}
+      : {catQuiet:{...cur.catQuiet,[cur.catCoat]:!cur.quiet}});
+  };
   $('lucilleNap').onclick = () => update({lucilleNap: !snap.current.lucilleNap});
   for (const [key,action] of [['lucilleDance','dance'],['lucilleLaugh','laugh'],['lucilleHiss','hiss'],['lucilleJump','jump'],['lucilleSleep','nap']]) {
     $(key).onclick = () => snap.current.cursorCat ? runAction('lucille-'+action) : window.previewCompanion('lucille',action);

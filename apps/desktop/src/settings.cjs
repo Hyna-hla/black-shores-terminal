@@ -19,6 +19,7 @@ function normalizeSettings(raw, characters) {
     cursorCat: false,
     catCoat: 'maodie',
     catSize: 78,
+    catQuiet: {},
     lucilleLoop: false,
     lucilleNap: true,
     yayaLoop: false,
@@ -82,6 +83,7 @@ function normalizeSettings(raw, characters) {
   if(raw?.typingSource!==defaults.typingSource)result.typingShow=false;
   result.typingSource=defaults.typingSource;
   if (!require('./cursor-cat/modes.cjs').validPins(result.catPins)) result.catPins={};
+  if (!require('./cursor-cat/modes.cjs').validQuiet(result.catQuiet)) result.catQuiet={};
   if (!['left','right'].includes(result.catCorner)) result.catCorner='right';
   if (![56, 78, 100].includes(result.catSize)) result.catSize = defaults.catSize;
   if (!Number.isInteger(result.bridgePort) || result.bridgePort < 1 || result.bridgePort > 65535) {

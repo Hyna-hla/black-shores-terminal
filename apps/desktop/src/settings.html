@@ -710,10 +710,13 @@
                       <button type="button" data-coat="pig">猪群友</button>
                       <button type="button" data-coat="aemeath">猫咪爱弥斯</button>
                     </div>
-                    <div role="group" aria-label="指针伙伴大小">
+                    <div role="group" aria-label="指针伙伴大小与跟随方式">
                       <button type="button" data-cat-size="56">小</button>
                       <button type="button" data-cat-size="78">中</button>
                       <button type="button" data-cat-size="100">大</button>
+                      <button type="button" id="catQuiet" aria-pressed="false" title="只对当前伙伴生效。关闭鼠标动作反馈，保留右键让位、闲时设置和手动表演。">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 14A9.3 9.3 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z"/><path d="M17 3v5m-2.5-2.5h5"/></svg>安静跟随
+                      </button>
                     </div>
                   </div>
                   <div class="companion-actions" id="pinOptions" role="group" aria-label="固定动作">
@@ -761,7 +764,6 @@
                   <div id="phoebeOptions" hidden>
                     <div class="companion-actions" role="group" aria-label="菲比日常">
                       <button type="button" id="phoebeSit" aria-pressed="true" title="静置 18 秒后坐下。轻扫帽檐摸摸她，移远就会起身。">闲时坐下 · 18 秒</button>
-                      <button type="button" id="phoebeQuiet" aria-pressed="false" title="保留跟随、右键让位和手动表演，暂停点击反馈与自动手势。">安静跟随</button>
                     </div>
                     <div class="companion-actions phoebe-acts" role="group" aria-label="菲比动作，播放一次">
                       <span>单次</span>

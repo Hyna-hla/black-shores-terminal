@@ -3,14 +3,14 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 
-function scene(name, size=1, calm=false){
+function scene(name, size=1, calm=false, nativeMenu=false){
   const env=vm.createContext({matchMedia:()=>({matches:calm})});
   env.window=env;
-  for(const file of ['cat','yarn','maodie','yaya-cloth','yaya-tracks','yaya','lucille-clips','lucille','paper','scene']){
+  for(const file of ['cat','yarn','maodie','yaya-cloth','yaya-tracks','yaya','lucille-clips','lucille','paper','pals-rig','pals','scene']){
     const src=new URL('../apps/desktop/src/cursor-cat/'+file+'.js',import.meta.url);
     vm.runInContext(readFileSync(src,'utf8'),env,{filename:file+'.js'});
   }
-  const c=new env.CursorCatScene(1440,900,name,size);
+  const c=new env.CursorCatScene(1440,900,name,size,false,nativeMenu);
   let now=0;
   c.loop=false;
   const at=(action,x=c.x,y=c.y)=>c.input({x,y,action,delta:120},now);
@@ -25,6 +25,61 @@ function scene(name, size=1, calm=false){
   return {c,at,step,advance};
 }
 const shortest=x=>Math.atan2(Math.sin(x),Math.cos(x));
+
+const companions=['maodie','black','orange','yaya','lucille','pig','aemeath'];
+test('Wheel packets preserve the held grip, and quiet mode releases it without re-arming',()=>{
+  for(const coat of companions){
+    const {c,at,advance}=scene(coat,.78);
+    advance(500);
+    at('left');at(null,480,515);advance(180);
+    at('wheel');advance(80);
+    assert.ok(c.down&&(c.holding||c.cat.motion?.stroke.held),coat);
+    c.setQuiet(true,c.lastTime);
+    for(const a of ['up','left','both','wheel','right'])at(a);
+    advance(200);
+    assert.ok(!c.down&&!c.holding&&!c.ball&&!c.cat.motion?.stroke&&!c.cat.special,coat);
+    assert.ok(!['hiss','roll','tea','jump','pawBoth'].includes(c.state),coat);
+    at('up');at('left',1040,520);at('up');advance(820);
+    assert.ok(!c.ball&&!c.down&&c.pose.x+c.dx>900,coat);
+    c.setQuiet(false,c.lastTime);
+    at('left');advance(80);
+    assert.ok(c.down&&(!c.cat.motion||!c.cat.motion.stroke.pair),coat);
+  }
+});
+
+test('The desktop menu holds its own position, then follows the latest sampled pointer',()=>{
+  for(const coat of companions){
+    const {c,at,advance}=scene(coat,1,false,true);
+    c.workArea={x:54,y:30,width:1350,height:800};
+    advance(620);at('right');advance(330);
+    const x=c.pose.x+c.dx,y=c.pose.y+c.dy;
+    assert.ok(x<360&&y<430&&c.menuOpacity<.7,coat);
+    at(null,630,610);advance(320);
+    assert.ok(Math.hypot(c.pose.x+c.dx-x,c.pose.y+c.dy-y)<1,coat);
+    advance(2650,33);
+    assert.equal(c.menu,null,coat);
+    assert.ok(c.pose.x+c.dx>500&&c.menuOpacity===1,coat);
+    at('right',0,0);advance(280);
+    assert.ok(c.pose.x+c.dx>=54&&c.pose.y+c.dy>=30&&c.menuOpacity<.3,coat);
+    at('left',400,330);at('up');advance(206);
+    assert.equal(c.menu,null,coat);
+  }
+});
+
+test('A desktop right click opens room for the native menu without starting a pet action',()=>{
+  for(const coat of ['maodie','black','orange','yaya','lucille','pig','aemeath']){
+    const {c,at,advance}=scene(coat,1,false,true);
+    advance(600);
+    at('right');
+    assert.ok(c.menu,coat);
+    assert.equal(c.cat.special?.action,undefined,coat);
+    advance(340);
+    assert.ok(!['hiss','tea','flop','console'].includes(c.state),coat);
+    at(null,980,720);
+    advance(220);
+    assert.equal(c.menu,null,coat);
+  }
+});
 
 for(const name of ['lucille','yaya']){
   test(name+' follows the rear seam, diagonals and a full circle without a spin',()=>{

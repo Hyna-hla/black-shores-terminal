@@ -149,11 +149,22 @@
   // Some standalone players load only their own actor scripts.
   const isPal = coat => !!window.PalRig && Object.hasOwn(PalRig.clips,coat);
   const articulated = coat => coat==='yaya'||coat==='lucille'||coat==='phoebe'||isPal(coat);
+
+  // Display-local coordinates include the taskbar on any of the four sides.
+  function limits(scene,margin,top,bottom) {
+    const a=scene.workArea||{x:0,y:0,width:scene.width,height:scene.height};
+    const w=Math.min(a.width,scene.width-a.x),h=Math.min(a.height,scene.height-a.y);
+    const mx=Math.min(w/2,margin*scene.scale);
+    return {l:a.x+mx,r:a.x+w-mx,t:a.y+Math.min(h/2,top*scene.scale),
+      b:a.y+h-Math.min(h/2,bottom*scene.scale)};
+  }
+
   class CursorCatScene {
-    constructor(width, height, coat, scale, preview = false) {
+    constructor(width, height, coat, scale, preview = false, nativeMenu = false) {
       this.width = width;
       this.height = height;
       this.preview = preview;
+      this.nativeMenu = !!nativeMenu;
       this._coat = coat;
       this.scale = scale;
       this.lastTap = -Infinity;
@@ -162,15 +173,33 @@
       this.attention = 1;
       this.lastTime = null;
       this.activity = 0;
+      this.menuOpacity=1;
+    }
+
+    get quiet() { return this.coat==='phoebe' ? !!this.phoebeQuiet : !!this.catQuiet; }
+    setQuiet(value,now) {
+      const changed=this.quiet!==!!value;
+      if(this.coat==='phoebe')this.phoebeQuiet=!!value;
+      else this.catQuiet=!!value;
+      if(!this.cat)return;
+      this.cat.quiet=this.quiet;
+      if(!changed||this.fixed||this.show)return;
+      this.cancelDrag(now);
+      this.ball=null;
+      this.lastTap=-Infinity;
+      this.cat.motion?.clear();
+      if(this.coat==='phoebe')this.cat.cancel(now);
+      if(isPal(this.coat))this.cat.endPet(now);
     }
 
     get coat() { return this._coat; }
     set coat(next) {
-      const changeRig = this._coat !== next && [this._coat,next].some(articulated);
-      if(changeRig&&isPal(this._coat)&&!isPal(next))window.PalRenderer?.release();
-      if(this._coat!==next){this.show=null;this.hissAt=-Infinity;}
+      if(this._coat===next)return;
+      if(isPal(this._coat)&&!isPal(next))window.PalRenderer?.release();
+      this.show=this.menu=null;
+      this.menuOpacity=1;
       this._coat = next;
-      if (!changeRig || !this.cat) return;
+      if (!this.cat) return;
       this.down = this.ball = this.pose = null;
       this.holding = this.grabbed = false;
       this.lastTap = this.hissAt = -Infinity;
@@ -184,10 +213,9 @@
       const props = { x, y, scale: this.scale };
       this.cat = isPal(this.coat) ? new PalController(props,this.preview,this.coat)
         : this.coat === 'phoebe' ? new PhoebeController(props, this.preview) : this.coat === 'lucille' ? new LucilleController(props, this.preview) : this.coat === 'yaya' ? new YayaController(props, this.preview) : CatController.create(props);
-      if(isPal(this.coat))this.cat.workArea=this.workArea;
-      if(this.coat==='phoebe'){
+      if(this.cat.motion){
         this.cat.workArea=this.workArea;
-        this.cat.quiet=!!this.phoebeQuiet;
+        this.cat.quiet=this.quiet;
       }
       this.cat.setBounds(this.width, this.height);
       this.cat.pointerMove(x, y, now);
@@ -196,6 +224,11 @@
     }
 
     resize(width, height, scale) {
+      if(width===this.width&&height===this.height&&scale===this.scale)return;
+      if(this.menu){
+        this.closeMenu(this.lastTime??0);
+        this.menu=null;
+      }
       this.width = width;
       this.height = height;
       if (scale !== this.scale) {
@@ -216,6 +249,8 @@
       const was=this.fixed;
       this.fixed=mode;
       if(!mode&&!was)return;
+      this.menu=null;
+      this.menuOpacity=1;
       this.cancelDrag(now);
       this.ball=this.show=null;
       this.lastTap=this.hissAt=-Infinity;
@@ -276,10 +311,61 @@
       this.releasePaper(this.show,now);
       this.show=null;
     }
+
+    // Keep the rig's real pointer coordinates for gestures and letter pickup.
+    // Only the displayed companion steps aside while the user browses a menu.
+    openMenu(x,y,now) {
+      const s=this.scale,a=limits(this,82,105,72);
+      // Menus usually open down and right and reverse near a screen edge.
+      // When neither side is free, fade further instead of crossing the menu.
+      const sx=a.r+82*s-x<255?1:-1,sy=a.b+72*s-y<310?1:-1;
+      const roomX=(sx>0?a.r-x:x-a.l)>=75*s,roomY=(sy>0?a.b-y:y-a.t)>=70*s;
+      const tx=clamp(x+sx*(roomX?97:-97)*s,a.l,a.r);
+      const ty=clamp(y+sy*(roomY?81:-81)*s,a.t,a.b);
+      const calm=!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      this.menu={x,y,start:now,tx,ty,calm,opacity:(roomX||roomY)&&!calm ? .58 : .16};
+    }
+    closeMenu(now) {
+      const m=this.menu;
+      if(!m||m.exit!=null)return;
+      m.exit=now;
+      if(this.cat.motion&&(this.x!==m.x||this.y!==m.y))this.cat.pointerMove(this.x,this.y,now,true);
+    }
+    place(now) {
+      const p=this.pose;
+      this.dx=this.dy=0;
+      if(!this.cat.motion){
+        const a=limits(this,82,105,46);
+        this.dx=clamp(p.x,a.l,a.r)-p.x;
+        this.dy=clamp(p.y,a.t,a.b)-p.y;
+      }
+      const m=this.menu;
+      this.menuOpacity=1;
+      if(!m)return;
+      const enter=smooth(((m.exit??now)-m.start)/136);
+      const weight=enter*(m.exit==null?1:1-smooth((now-m.exit)/155));
+      if(m.exit!=null&&weight===0){this.menu=null;return}
+      if(!m.calm){
+        this.dx=mix(this.dx,m.tx-p.x,weight);
+        this.dy=mix(this.dy,m.ty-p.y,weight);
+      }
+      const gap=Math.hypot(this.x-m.tx,this.y-m.ty)/this.scale;
+      const opacity=mix(.16,m.opacity,smooth((gap-54)/42));
+      this.menuOpacity=mix(1,opacity,weight);
+    }
     input({ x, y, action, delta, paper }, now) {
       if(this.fixed)return;
       if (!this.cat) this.createActor(x, y, now);
       const actor = this.cat.motion;
+      if(this.menu&&this.menu.exit==null){
+        if((!action||action==='up')&&now-this.menu.start<2500&&
+           Math.hypot(x-this.menu.x,y-this.menu.y)<460){
+          // Cats still need the real movement to release a hiss or a paw.
+          if(actor){this.x=x;this.y=y;return}
+        }else this.closeMenu(now);
+      }
+      // Wheel packets can arrive between mouse-down and the first drag sample.
+      if(action==='wheel'&&(this.down||!Number.isFinite(delta)||!delta))return;
       // The game owns movement while the companion stands still. It never
       // captures system input and a missed click must not become a hand tap.
       if(this.coat==='phoebe'&&this.cat.game&&!['bubble','peek','rainbow','sit','shoo','wish'].includes(action)){
@@ -301,6 +387,7 @@
       if(action==='cancel-type'){this.endShow(now);return}
       if(action==='type'){
         if(this.down||this.holding||this.ball||this.show||!this.pose||!window.ShorePaper||!paper?.origin)return;
+        if(this.menu){this.menu=null;this.place(now)}
         const px=this.pose.x+this.dx,py=this.pose.y+this.dy;
         const tx=actor ? px : this.pose.hotspot.x+this.dx;
         const ty=actor ? py+19*this.scale : this.pose.hotspot.y+this.dy;
@@ -347,10 +434,17 @@
         this.cancelDrag(now);
         return;
       }
-      if(this.coat==='phoebe' && this.phoebeQuiet && ['left','both','wheel'].includes(action)){
+      if(action==='right'&&this.nativeMenu&&this.coat!=='phoebe'&&!this.down){
+        this.activity=now;
+        this.openMenu(x,y,now);
+        return;
+      }
+      if(this.quiet && (action==='left'||action==='both'||action==='wheel'||
+         (action==='right'&&(this.coat!=='phoebe'||this.preview)))){
         this.cat.lastInput=now;
         return;
       }
+      if(action==='both'||action==='right'||action==='wheel')this.lastTap=-Infinity;
       if (action === 'left') {
         this.down = { x, y };
         // A nearby double tap earns a two-paw catch, even on fast mice.
@@ -358,7 +452,7 @@
         if (now - this.lastTap < (phoebe?360:280) && Math.hypot(x - this.tapX, y - this.tapY) < 12) {
           action = 'both';
         }
-        this.lastTap = phoebe&&action==='both'?-Infinity:now;
+        this.lastTap = action==='both'?-Infinity:now;
         this.tapX = x;
         this.tapY = y;
       }
@@ -367,10 +461,8 @@
           this.cat.press(action,x,y,now);
           actor.stroke.held=!!this.down;
         } else if (action === 'right' || action === 'wheel') {
-          if(this.coat==='phoebe'&&action==='wheel'&&this.down)return;
           this.cancelDrag(now);
           actor.clear();
-          this.lastTap=-Infinity;
           if(action==='wheel') this.cat.scroll(0,delta,now);
           else this.cat.press('right',x,y,now);
         } else if (this.down && (actor.stroke?.drag || Math.hypot(x-this.down.x,y-this.down.y)>=5)) {
@@ -409,6 +501,7 @@
 
     beginDrag() {
       if(this.cat.motion) return;
+      this.lastTap=-Infinity;
       const yarn = this.ball = createYarn();
       const b = yarn.b;
       yarn.bounds(0, this.width, 0, this.height, this.scale, true);
@@ -460,6 +553,7 @@
 
     step(now) {
       if (!this.cat) return;
+      if(this.menu&&now-this.menu.start>=2500)this.closeMenu(now);
       // Split slow display frames for stable paw contacts and yarn inertia.
       const elapsed = this.lastTime === null ? 16 : clamp(now - this.lastTime, 1, this.state === 'sleep' ? 100 : 66);
       this.lastTime = now;
@@ -556,16 +650,12 @@
         }
         this.pose.pose=p;this.pose.state=this.fixed;
       }
-      const { x, y, scale, state } = this.pose;
+      this.place(now);
+      const { state } = this.pose;
       if (yaya) {
-        // Skinned feet, hair and paws already share display coordinates.
-        this.dx = this.dy = 0;
         this.state = this.holding ? 'push' : state;
         return this.state;
       }
-      // Keep ears and tail inside the display even on negative-origin monitors.
-      this.dx = clamp(x, 82 * scale, this.width - 82 * scale) - x;
-      this.dy = clamp(y, 105 * scale, this.height - 46 * scale) - y;
       if (this.coat === 'maodie') {
         const look = Number(!this.holding && (state === 'idle' || state === 'sit' || state==='knead'));
         this.attention += (look - this.attention) * (1 - Math.exp(-elapsed / (look ? 135 : 67)));
@@ -579,10 +669,12 @@
     drawCat(ctx,props=true) {
       const p = this.pose;
       if (this.cat.motion) {
+        if(this.menu){ctx.save();ctx.translate(this.dx,this.dy)}
         if(isPal(this.coat)) window.drawPal(ctx,p);
         else if(this.coat==='phoebe') window.drawPhoebe(ctx,p);
         else if(this.coat==='lucille') window.drawLucille(ctx,p);
         else window.drawYaya(ctx,p);
+        if(this.menu)ctx.restore();
         if(!this.show){
           if(this.coat!=='phoebe'&&this.coat!=='pig')mark(ctx,p,this.coat);
         }else if(props)ShorePaper.draw(ctx,this.show,this.lastTime-this.show.start);
