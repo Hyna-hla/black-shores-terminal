@@ -41,5 +41,8 @@ function quietFor(state) {
 const actions=Object.fromEntries(Object.entries(clips).map(([key,table])=>[key,Object.keys(table)]));
 const none=[];
 const palActions = coat => Object.hasOwn(actions,coat) ? actions[coat] : none;
-module.exports={validCoat,validPins,validCoatFlags,validQuiet,quietFor,palActions,createDirector,theatreOptions};
+const catClips=['stretch','pawBoth','roll','purr360'];
+const manual={black:catClips,orange:catClips,maodie:[...catClips,'hiss']};
+const manualActions=coat=>Object.hasOwn(manual,coat)?manual[coat]:palActions(coat);
+module.exports={validCoat,validPins,validCoatFlags,validQuiet,quietFor,palActions,manualActions,createDirector,theatreOptions};
 

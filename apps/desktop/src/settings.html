@@ -684,7 +684,7 @@
             </button>
             <div id="pointerTools" hidden>
               <div class="tgs">
-                <label class="switch tg" data-r data-code="SW-11" data-setting="指针伙伴 指针猫咪 鼠标跟随 固定动作 睡觉 钓鱼 踩奶 黑猫 橘猫 耄耋 花色 露希尔 Lucille 欢笑 摇摆 睡觉 哈气 猫跳 娅娅 Yaya 奶茶 跳舞 睡衣 钓鱼 菲比 Phoebe 吐彩虹 我坐好了 捂鼻嫌弃 挥手 画圈 捧星 接星 摸头 帽檐 安静跟随 吹泡泡 躲猫猫 猪群友 小猪 翻肚 飘魂 好饿 挨戳 猫咪爱弥斯 爱弥斯 手柄 风扇 吹风 蹦跳 伸懒腰">
+                <label class="switch tg" data-r data-code="SW-11" data-setting="指针伙伴 指针猫咪 鼠标跟随 手势演示 桌面右键 让位 固定动作 睡觉 钓鱼 踩奶 黑猫 橘猫 耄耋 花色 露希尔 Lucille 欢笑 摇摆 睡觉 哈气 猫跳 娅娅 Yaya 奶茶 跳舞 睡衣 钓鱼 菲比 Phoebe 吐彩虹 我坐好了 捂鼻嫌弃 挥手 画圈 捧星 接星 摸头 帽檐 安静跟随 吹泡泡 躲猫猫 猪群友 小猪 翻肚 飘魂 好饿 挨戳 猫咪爱弥斯 爱弥斯 手柄 风扇 吹风 蹦跳 伸懒腰">
                   <input type="checkbox" id="cursorCat" />
                   <span class="track"><i class="sweep"></i><em class="on">ON</em><em class="off">OFF</em><i class="knob"></i></span>
                   <span class="lab"><b>指针伙伴</b><small>CURSOR PET</small></span>
@@ -699,8 +699,18 @@
               </div>
               <div class="pointer-panels">
                 <div class="paws">
+                  <div id="catPlayground">
+                    <div class="pet-caption"><b id="catName"></b><span id="catMode"></span></div>
+                    <canvas id="catPreview" aria-label="在这里移动鼠标、点按或拖动，与指针伙伴互动"></canvas>
+                    <span id="catHint"></span>
+                    <i id="catProgress" aria-hidden="true"></i>
+                    <button type="button" id="catDemo" hidden aria-pressed="false" title="在预览区演示鼠标操作">
+                      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.3 14 8 4 13.7Z"/><rect x="3" y="3" width="10" height="10" rx="1.5"/></svg>
+                      <span>手势演示</span>
+                    </button>
+                  </div>
                   <div class="cat-options">
-                    <div role="group" aria-label="选择指针伙伴">
+                    <div role="group" id="catRoster" aria-label="选择指针伙伴">
                       <button type="button" data-coat="black">黑猫</button>
                       <button type="button" data-coat="orange">橘猫</button>
                       <button type="button" data-coat="maodie">耄耋</button>
@@ -711,6 +721,7 @@
                       <button type="button" data-coat="aemeath">猫咪爱弥斯</button>
                     </div>
                     <div role="group" aria-label="指针伙伴大小与跟随方式">
+                      <span>大小</span>
                       <button type="button" data-cat-size="56">小</button>
                       <button type="button" data-cat-size="78">中</button>
                       <button type="button" data-cat-size="100">大</button>
@@ -789,6 +800,14 @@
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10q5-2 10 1 5-3 10-1v10q-5-2-10 1-5-3-10-1ZM12 11v10M5 9a7 7 0 0 1 14 0M9.5 6.5v1M14.5 6.5v1"/></svg>躲猫猫</button>
                     </div>
                   </div>
+                  <div class="companion-actions" id="catActs" role="group" aria-label="猫咪动作，播放一次" hidden>
+                    <span>单次</span>
+                    <button type="button" data-act="stretch">伸懒腰</button>
+                    <button type="button" data-act="pawBoth">双扑</button>
+                    <button type="button" data-act="roll">打滚</button>
+                    <button type="button" data-act="purr360">转圈</button>
+                    <button type="button" data-act="hiss">哈气</button>
+                  </div>
                   <div id="palOptions" hidden>
                     <div class="companion-actions" role="group" data-pal="pig" aria-label="猪群友动作，播放一次">
                       <span>单次</span>
@@ -805,14 +824,6 @@
                       <button type="button" data-act="leap" title="屈膝蓄力，甩起马尾">蹦跳</button>
                       <button type="button" data-act="stretch" title="抬起双爪，伸个懒腰">伸懒腰</button>
                     </div>
-                  </div>
-                  <div id="catPlayground">
-                    <canvas id="catPreview" aria-label="在这里移动鼠标、点按或拖动，与指针伙伴互动"></canvas>
-                    <span id="catHint"></span>
-                    <button type="button" id="catDemo" hidden aria-pressed="false" title="在预览区演示鼠标操作">
-                      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.3 14 8 4 13.7Z"/><rect x="3" y="3" width="10" height="10" rx="1.5"/></svg>
-                      <span>手势演示</span>
-                    </button>
                   </div>
                   <div id="applyPin" hidden>
                     <span id="pinSummary" role="status"></span>
@@ -1366,6 +1377,7 @@
   <script src="./account-view.js"></script>
   <script src="./video-view.js"></script>
   <script src="./cursor-cat/pals-rig.js"></script>
+  <script src="./cursor-cat/postures.js"></script>
   <script src="./cursor-cat/preview-loader.js"></script>
   <script src="./coastline.js"></script>
   <script src="./cast-library.js"></script>

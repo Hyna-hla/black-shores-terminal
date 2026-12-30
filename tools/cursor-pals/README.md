@@ -9,6 +9,10 @@
 
 原 GLB 是单体静态网格。减面保留 UV 边界和法线，蒙皮权重按焊接后的邻接关系平滑。猫咪原网格的手臂和脚掌与身体连成一体，`paws.cjs` 将原有凸起收回，补入可独立旋转的前臂、腕部和脚掌。两套 GLB 都包含骨骼、逆绑定矩阵以及待机、行走、单次表演的动画轨道。实时面部表情、跟随、转向、风扇等道具由应用绘制。
 
+## 八位伙伴的头像与待机图
+
+在仓库根目录执行 `node apps/desktop/scripts/stage-assets.mjs`，再运行 `apps/desktop/node_modules/electron/dist/electron.exe tools/cursor-pals/roster.cjs`。脚本用桌面端的渲染器取样，在 `proof/cursor-roster` 输出两张透明 WebP 图集。加 `--write` 可直接更新指针组件里的两张图。图集重新生成时会禁用旧的待机图，避免把加载占位画面当作成品。
+
 ## 重建
 
 保留用户提供的两份 GLB，在仓库根目录执行。准备工作区依赖与 `games/overdrive` 的锁定依赖。离线制作另需 Node 可解析的 `sharp`（本次使用 0.35.6），可以从单独的工具目录通过 NODE_PATH 提供。原始 GLB 不进入仓库。若只调整蒙皮或曲线，并且 `proof/*.mesh` 仍在，可跳过减面。

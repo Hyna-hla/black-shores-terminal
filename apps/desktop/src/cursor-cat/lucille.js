@@ -175,7 +175,7 @@
       this.denDir=this.pinDir || (this.x<area.x+area.width/2?1:-1);
       const margin=Math.min(area.width/2,60*s);
       const tx=area.x+(this.denDir>0?margin:area.width-margin);
-      const ty=area.y+area.height-Math.min(area.height/2,57*s);
+      const ty=area.y+area.height-Math.min(area.height/2,57*s+(this.preview?14:0));
       const dur=this.preview?670:sat(Math.hypot(tx-this.x,ty-this.y)/(.50*s),480,2740);
       this.wakePose=null;this.den={manual,mx:this.px,my:this.py,tx,ty,x:this.x,y:this.y,born:now,dur};
       this.stop=this.shortEnd=now;this.hopAt=this.hissTime=-1e6;

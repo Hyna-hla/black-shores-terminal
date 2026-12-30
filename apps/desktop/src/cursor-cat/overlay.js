@@ -53,8 +53,8 @@
     }else hideProps();
     ball.hidden = !scene.ball;
     if (scene.ball) {
-      const center = scene.ball.center();
-      paint(ball, center.x + scene.dx, center.y + scene.dy, ctx => scene.drawBall(ctx));
+      const center = scene.ballCenter();
+      paint(ball, center.x, center.y, ctx => scene.drawBall(ctx));
     }
     const parked=scene.menu&&scene.menu.exit==null&&now-scene.menu.start>150;
     const settled=(scene.coat==='lucille'||scene.coat==='yaya')&&state==='idle'&&

@@ -376,7 +376,10 @@
   function backup(ctx,p,unit) {
     const {clip,time,weight,phase,hit}=p.pose;
     const image=hit.game?(gameAtlas??=sheet('phoebe-games.webp')):atlas;
-    if(!image?.naturalWidth)return;
+    if(!image?.naturalWidth){
+      window.CursorPostures?.draw(ctx,'phoebe',p.x,p.y,p.scale);
+      return;
+    }
     const walk=clip==='Idle'&&weight>.28;
     const [start,count,duration]=gameFrames[clip]||{Idle:[0,12,4.8],Walk:[12,10,.8],Rainbow:[22,41,3.4],Sit:[63,56,5.6],Shoo:[119,39,3.2],Wish:[158,36,3]}[walk?'Walk':clip];
     let frame=start+clamp(Math.floor((walk?phase:time)*count/duration),0,count-1);

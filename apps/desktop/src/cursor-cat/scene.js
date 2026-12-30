@@ -4,6 +4,7 @@
 // Resources/desktop.js (MIT, see LICENSE). All time values passed in are ms.
 (() => {
   const sin = Math.sin(CatRig.ELEVATION), cos = Math.cos(CatRig.ELEVATION);
+  const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)');
   const clamp = (x, a, b) => Math.max(a, Math.min(x, b));
   // Skinned actors face +Z, screen down.
   // Turn the completed pose (including hair, tail and feet) around the vertical
@@ -212,6 +213,7 @@
 
   class CursorCatScene {
     constructor(width, height, coat, scale, preview = false, nativeMenu = false) {
+      window.CursorPostures?.prepare();
       this.width = width;
       this.height = height;
       this.preview = preview;
@@ -289,6 +291,7 @@
         this.cat?.setScale(scale);
       }
       this.cat?.setBounds(width, height);
+      if(this.ball)this.ballBounds(false);
     }
 
     // A pinned actor owns its spot even if the pointer switches monitors.
@@ -465,6 +468,18 @@
         this.endShow(now);
       }
       this.activity = now;
+      // Explicit performances are allowed during quiet following. They never
+      // synthesize a physical press or prime the next double tap.
+      if(!actor&&(['stretch','pawBoth','roll','purr360'].includes(action)||(action==='hiss'&&this.coat==='maodie'))){
+        this.cancelDrag(now);
+        this.lastTap=-Infinity;
+        if(action==='hiss')this.hiss(now);
+        else{
+          this.hissAt=-Infinity;
+          this.cat.trigger(action);
+        }
+        return;
+      }
       if (isPal(this.coat) && action && Object.hasOwn(PalRig.clips[this.coat],action)) {
         this.cancelDrag(now);
         this.lastTap=-Infinity;
@@ -563,12 +578,19 @@
       this.cat.trigger('sit');
     }
 
+    ballBounds(reset) {
+      const a=this.workArea||{x:0,y:0,width:this.width,height:this.height};
+      // Yarn takes a horizontal span and a vertical end coordinate.
+      this.ball.bounds(a.x,Math.min(a.width,this.width-a.x),a.y,
+        Math.min(a.y+a.height,this.height),this.scale,reset);
+    }
+
     beginDrag() {
       if(this.cat.motion) return;
       this.lastTap=-Infinity;
       const yarn = this.ball = createYarn();
       const b = yarn.b;
-      yarn.bounds(0, this.width, 0, this.height, this.scale, true);
+      this.ballBounds(true);
       b.x = this.x;
       b.z = (this.y + b.r * cos) / sin;
       b.tail.forEach((knot, i) => {
@@ -588,6 +610,11 @@
       this.cat.drop();
       this.released = now;
       const b = this.ball.b;
+      // The held prop shares the paw's inset at screen edges. Bake it into
+      // the released ball and all knots once, before the cat walks away.
+      const dx=this.dx||0,dz=(this.dy||0)/sin;
+      b.x+=dx;b.z+=dz;
+      for(const knot of b.tail){knot.x+=dx;knot.z+=dz}
       const speed = Math.hypot(b.vx, b.vz);
       const factor = speed < 60 ? 0 : Math.min(1, 1100 / speed);
       b.vx *= factor;
@@ -636,6 +663,7 @@
         this.cat.autoFish = !this.fixed && this.autoFish !== false && !this.down;
         this.cat.workArea = this.workArea;
       }
+      if(!yaya)this.cat.setReducedMotion(!!reduced?.matches);
       const act=this.show;
       if(act){
         const ms=now-act.start;
@@ -750,10 +778,16 @@
       if(this.show&&props)ShorePaper.draw(ctx,this.show,this.lastTime-this.show.start);
     }
 
+    ballCenter() {
+      const center=this.ball.center();
+      if(this.holding){center.x+=this.dx;center.y+=this.dy}
+      return center;
+    }
+
     drawBall(ctx) {
       ctx.save();
       ctx.globalAlpha = this.alpha;
-      ctx.translate(this.dx, this.dy);
+      if(this.holding)ctx.translate(this.dx, this.dy);
       this.ball.draw(ctx);
       ctx.restore();
     }

@@ -34,17 +34,6 @@
 #pointerTools .phoebe-acts button:not(:disabled):hover {
   border-color:currentColor;box-shadow:0 1px 4px #20426b17;
 }
-#pointerTools #catPlayground[data-phoebe=true][data-live=false] {
-  min-height:216px;
-  background:linear-gradient(180deg,#091d3d60,transparent 56%,#10183533),url("../landscapes/deck.png") center 70%/cover;
-}
-#pointerTools #catPlayground[data-phoebe=true]::after {display:none}
-#pointerTools #catPlayground[data-phoebe=true][data-live=false] #catHint {
-  font-size:11.5px;line-height:1.55;font-weight:500;max-width:calc(100% - 24px);
-}
-#pointerTools #catPlayground[data-phoebe=true][data-reaction=true][data-live=false] #catHint {
-  opacity:1;background:#0b1d3fd1;color:#fff2c9;
-}
 #pointerTools #catPlayground[data-phoebe=true] ~ #catMoves {
   white-space:pre-line;margin:0;line-height:1.65;letter-spacing:.01em;
 }
