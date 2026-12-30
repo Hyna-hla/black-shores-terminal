@@ -719,6 +719,11 @@
                       </button>
                     </div>
                   </div>
+                  <div id="catRight" role="group" aria-label="桌面右键动作" hidden>
+                    <span>桌面右键</span>
+                    <button type="button" data-right="avoid" aria-pressed="true" title="伙伴会移开，给右键菜单留出空间">让位</button>
+                    <button type="button" data-right="play" aria-pressed="false" title="在指针旁表演，系统仍会收到右键">拍爪</button>
+                  </div>
                   <div class="companion-actions" id="pinOptions" role="group" aria-label="固定动作">
                     <span>固定动作</span><button type="button" data-pin="">跟随</button>
                     <button type="button" data-pin="nap">睡觉</button><button type="button" data-pin="knead">踩奶</button>
@@ -804,6 +809,10 @@
                   <div id="catPlayground">
                     <canvas id="catPreview" aria-label="在这里移动鼠标、点按或拖动，与指针伙伴互动"></canvas>
                     <span id="catHint"></span>
+                    <button type="button" id="catDemo" hidden aria-pressed="false" title="在预览区演示鼠标操作">
+                      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.3 14 8 4 13.7Z"/><rect x="3" y="3" width="10" height="10" rx="1.5"/></svg>
+                      <span>手势演示</span>
+                    </button>
                   </div>
                   <div id="applyPin" hidden>
                     <span id="pinSummary" role="status"></span>

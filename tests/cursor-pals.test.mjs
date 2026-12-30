@@ -46,16 +46,21 @@ test('Cursor companions persist independently and reject cross-actor or malforme
 });
 
 test('Quiet mode is per companion, including profiles with only the old Phoebe preference',()=>{
-  const settings={catQuiet:{pig:true,aemeath:false},phoebeQuiet:true};
+  const settings={catQuiet:{pig:true,aemeath:false},phoebeQuiet:true,catRightPlay:{aemeath:true,phoebe:true}};
   const saved=sanitizeSettingsPatch(settings,[]).clean;
   for(const coat of ['pig','aemeath','lucille','phoebe']){
     const profile=normalizeSettings({...saved,catCoat:coat},[]);
     assert.equal(quietFor(profile),coat==='pig'||coat==='phoebe');
+    assert.equal(!!profile.catRightPlay[coat],coat==='aemeath'||coat==='phoebe');
   }
   assert.equal(quietFor(normalizeSettings({catCoat:'phoebe',phoebeQuiet:true},[])),true);
   for(const value of [true,[],null,{pig:1},{constructor:true},{phoebe:true},{absent:true}]){
     assert.equal(sanitizeSettingsPatch({catQuiet:value},[]).ok,false);
     assert.deepEqual(normalizeSettings({catQuiet:value},[]).catQuiet,{});
+    if(!value?.phoebe){
+      assert.equal(sanitizeSettingsPatch({catRightPlay:value},[]).ok,false);
+      assert.deepEqual(normalizeSettings({catRightPlay:value},[]).catRightPlay,{});
+    }
   }
 });
 

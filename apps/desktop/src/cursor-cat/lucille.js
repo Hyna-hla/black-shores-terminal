@@ -156,14 +156,7 @@
       }
     }
     setScale(s){this.scale=s;this.aim()}
-    aim(){
-      const s=this.scale,w=this.width,h=this.height;
-      if(this.px>w-122*s)this.side=-1;
-      else if(this.px<Math.max(122*s,w-216*s))this.side=1;
-      const mx=Math.min(w/2,60*s),my=Math.min(h/2,72*s);
-      this.tx=sat(this.px+(this.preview?0:this.side*63*s),mx,w-mx);
-      this.ty=sat(this.py+(this.preview?0:33*s),my,h-my);
-    }
+    aim(now,passive){this.motion.aimBeside(this,now,passive)}
     wake(now){
       if(this.den||this.hissTime>now-2520){
         this.returnAt=now;this.returnDelay=130*this.fold+119*this.doze;this.fromSpot=[this.x,this.y];
@@ -172,10 +165,10 @@
       }
       this.den=null;this.hissTime=-1e6;this.lastTouch=now;
     }
-    pointerMove(x,y,now){
+    pointerMove(x,y,now,passive=false){
       if(this.den&&Math.hypot(x-this.den.mx,y-this.den.my)>3)this.wake(now);
       if(this.hissTime>now-2450&&Math.hypot(x-this.px,y-this.py)>6)this.wake(now);
-      this.px=x;this.py=y;this.lastTouch=now;this.aim();
+      this.px=x;this.py=y;this.lastTouch=now;this.aim(now,passive);
     }
     nest(now,manual){
       const s=this.scale,area=this.workArea||{x:0,y:0,width:this.width,height:this.height};
@@ -279,14 +272,7 @@
       }
       const fold=this.fold,doze=this.doze;
       const hiss=windowed(.413,.544,.862,1.13,hissAge)+.78*windowed(1.16,1.29,1.52,1.79,hissAge);
-      const rate=calm?38:21,e=Math.exp(-rate*dt);
-      const leash=Math.max(1,Math.hypot(this.x-tx,this.y-ty)/(214*s));
-      const dx=(this.x-tx)/leash,dy=(this.y-ty)/leash;
-      const ax=this.vx+rate*dx,ay=this.vy+rate*dy;
-      this.x=tx+(dx+dt*ax)*e;this.y=ty+(dy+dt*ay)*e;
-      this.vx=(this.vx-dt*rate*ax)*e;this.vy=(this.vy-dt*rate*ay)*e;
-      const mx=Math.min(this.width/2,57*s),my=Math.min(this.height/2,(nest?56:67-11*fold)*s);
-      this.x=sat(this.x,mx,this.width-mx);this.y=sat(this.y,my,this.height-my);
+      this.motion.chase(this,dt,now,tx,ty,calm,!!nest||!!this.wakePose||hissing);
       const {vx,vy}=this.motion.velocity(this,now);
       const gait=this.steps.advance(vx,vy,dt);
       this.clock+=dt;

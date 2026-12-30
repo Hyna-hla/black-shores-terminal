@@ -224,7 +224,7 @@ function createCursorCat({ BrowserWindow, screen, onCounts, allowed, onFailure, 
     if(showChanged && typing) pulse=createDirector(autoShow,next.rate);
     const changed = changePlace || showChanged || !config || next.coat !== config.coat || next.size !== config.size || next.fps !== config.fps
       || next.loop !== config.loop || next.fish !== config.fish || next.phoebeSit !== config.phoebeSit
-      || next.quiet !== config.quiet;
+      || next.quiet !== config.quiet || next.rightPlay !== config.rightPlay;
     config = next;
     if (!show) closeOverlay();
     else if (next.suspended) {

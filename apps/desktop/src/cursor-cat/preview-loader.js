@@ -9,7 +9,7 @@
   const scripts = [
     'cat', 'maodie', 'yarn', 'yaya-tracks', 'yaya-cloth', '../../vendor/yaya-data',
     'yaya-model', 'yaya-art', 'yaya', 'lucille-clips', 'lucille', 'lucille-model',
-    'paper', 'phoebe-light', 'phoebe-games', 'phoebe', 'pals-render', 'pals-props', 'pals', 'scene', 'preview'
+    'paper', 'phoebe-light', 'phoebe-games', 'phoebe', 'pals-render', 'pals-props', 'pals', 'scene', 'lesson', 'preview'
   ];
   let latest, loading, index = 0;
   function script(file) {

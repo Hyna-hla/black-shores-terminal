@@ -38,6 +38,18 @@
   display:flex; align-items:center; justify-content:center; gap:5px;
   flex:0 0 auto; margin-left:5px; padding-inline:10px; white-space:nowrap;
 }
+#pointerTools #catRight {
+  display:grid; grid-template-columns:auto 1fr 1fr; align-items:center; gap:5px;
+  font-size:12px; line-height:1.4;
+}
+#catRight span {color:var(--ink-muted);padding:0 6px 0 2px}
+#pointerTools #catRight button {
+  display:flex; align-items:center; justify-content:center; padding:5px;
+  border:1px solid var(--line-hair); border-radius:9px; min-height:31px;
+}
+#pointerTools #catRight button[aria-pressed=true] {
+  border-color:var(--c-deep); background:var(--c-deep); color:white;
+}
 #pointerTools #catQuiet svg {
   width:15px; height:15px; fill:none; stroke:currentColor;
   stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round;
@@ -83,6 +95,29 @@
 #catPlayground:not([data-live="true"]):hover #catHint { opacity: 0; }
 #pointerTools #catPlayground[data-pal=true][data-reaction=true][data-live=false] #catHint {
   opacity:1; color:#fff2cf; background:#0c233fd9;
+}
+#pointerTools #catPlayground #catDemo {
+  position:absolute; z-index:2; right:10px; bottom:10px; display:flex; align-items:center;
+  gap:5px; background:#0a2245dc; color:#f5fbff; border:1px solid #c5e4ff69;
+  border-radius:15px; padding:5px 10px; font-size:12px; line-height:1.4;
+}
+#catDemo svg {width:13px;height:13px;fill:#ffdf9c}
+#catDemo[aria-pressed=false] rect,#catDemo[aria-pressed=true] path {display:none}
+#pointerTools #catPlayground #catDemo:is(:hover,:focus-visible) {background:#1b527e;border-color:#dbf1ff}
+#pointerTools #catPlayground[data-live=true]:has(#catDemo:not([hidden])) {
+  min-height:122px;
+}
+#pointerTools #catPlayground[data-live=true]:not([data-lesson]):has(#catDemo:not([hidden])) #catHint {
+  padding-bottom:48px;
+}
+#pointerTools #catPlayground[data-live=true]:not([data-lesson]) #catDemo {
+  bottom:calc(50% - 34px);right:50%;transform:translateX(50%);white-space:nowrap;
+}
+#pointerTools #catPlayground[data-lesson][data-live] { min-height:216px; }
+#pointerTools #catPlayground[data-lesson][data-live] #catHint {
+  display:block;position:absolute;inset:10px auto auto 10px;z-index:2;
+  padding:4px 8px;background:#0b223fd9;color:#ffeabb;border-radius:8px;opacity:1;
+  line-height:1.45;font-size:12px;max-width:calc(100% - 22px);
 }
 #pointerTools #catMoves {margin:0;line-height:1.65;text-wrap:balance}
 #pointerTools #catMoves .gesture {display:inline-block;white-space:nowrap;margin-right:10px}
