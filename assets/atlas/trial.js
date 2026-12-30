@@ -15,13 +15,29 @@ const name=i=>sets[i.s][0]+' · '+gear[i.t][0];
 const fmt=(n,k)=>n+(k>=3?'%':'');
 const quantity=i=>gear[i.t][2]+' +'+magnitude(i)+([2,4,6].includes(i.t)?'%':'');
 const shape=i=>cells(i.t,i.r);
+// Only show a link when at least one of the touching relics benefits (see G.build).
+const pairs=[[0,2],[0,6],[1,3],[2,4],[3,5],[4,6]];
+const linked=(a,b)=>a===7||b===7||pairs.some(([x,y])=>(x===a&&y===b)||(x===b&&y===a));
 const box=i=>[0,1].map(k=>1+Math.max(...shape(i).map(p=>p[k])));
 const act=(op,text,cl='',v='',disabled=false)=>`<button type="button" class="${cl}" data-do="${op}" data-v="${v}" ${disabled?'disabled':''}>${text}</button>`;
 const style=i=>`--gem:${hue(i)};--rarity:${grade(i)}`;
 const myId=d=>d.snapshot?.current.character;
 const frame=wheel();
 const motion=matchMedia('(prefers-reduced-motion:reduce)');
-const percent=v=>Math.max(0,Math.min(1,v))*100+'%';
+// Fixed etching behind the controls. No animation loop or random draws for the sky.
+const sky=`<svg class="trySky" viewBox="0 0 1440 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true" fill="none" stroke="currentColor">
+ <g transform="translate(720 398)" opacity=".46">
+  <circle r="516"/><circle r="524" stroke-dasharray="1 8" stroke-width="5"/>
+  <circle r="399" stroke-dasharray="192 8 4 8"/><circle r="385" stroke-dasharray="1 24" stroke-width="8"/>
+  <ellipse rx="874" ry="310" transform="rotate(-24)"/><ellipse rx="930" ry="220" transform="rotate(18)"/>
+ </g>
+ <path d="M0 253 127 214 206 94 363 126 421 79 545 121M940 755 1083 645 1208 669 1376 542 1440 575M1114 47 1248 109 1309 86 1440 203M0 634 160 702 314 661 408 733" opacity=".65"/>
+ <g fill="#ffe3a8" stroke="none">${[[127,214],[206,94],[363,126],[421,79],[545,121],[1083,645],[1208,669],[1376,542],[1248,109],[1309,86],[160,702],[314,661],[408,733]].map(([x,y])=>`<path transform="translate(${x} ${y})" d="M0 -7 1 -1 5 0 1 1 0 7 -1 1 -5 0 -1 -1Z"/>`).join('')}</g>
+</svg>`;
+const compass=`<svg class="tryCompass" viewBox="-28 -28 56 56" fill="none" stroke="currentColor" aria-hidden="true">
+ <circle r="20"/><circle r="23" stroke-dasharray="1 3"/><path d="M-15 -15 15 15M-15 15 15 -15"/>
+ <path d="M0 -27 5 -5 24 0 5 5 0 27 -5 5 -24 0 -5 -5Z" fill="#142a40"/><path d="M0 -19 3 0 0 19 -3 0Z" fill="currentColor"/>
+</svg>`;
 function tile(i,selected=false,store=false){
  const [w,h]=box(i),form=shape(i);
  const angled=i.t===0&&h===3;
@@ -58,8 +74,10 @@ export function installTrial({root,desktop:d,settingsAPI:api}){
  const current=()=>p.items.find(i=>i.id===sel);
  const notify=(s,err=false)=>d.showToast(s,err);
  const restore=()=>{if(ending)ending();};
+ motion.addEventListener?.('change',()=>{if(motion.matches)restore();});
  const shell=`<div class="tryWrap">
-   <header class="tryHead"><h2 id="tryTitle"></h2><div id="tryModes"></div><button data-arcade>游乐场　↗</button><div class="dust"><i></i> 晶砂 <strong id="tryDust"></strong></div></header>
+   ${sky}
+   <header class="tryHead"><div class="tryHeading">${compass}<h2 id="tryTitle"></h2></div><div id="tryModes"></div><button data-arcade>游乐场　↗</button><div class="dust"><i></i> 晶砂 <strong id="tryDust"></strong></div></header>
    <div class="tryBench">
     <aside class="summon">
      <div class="heroDisc">${frame}<img id="tryFace" alt=""/></div>
@@ -82,7 +100,8 @@ export function installTrial({root,desktop:d,settingsAPI:api}){
  const model=trialActor(el.querySelector('.heroDisc'),d.scenes);
  window.addEventListener('isle-play',e=>model.pause(e.detail));
  const board=$('kitGrid'),supply=$('kitStorage'),arena=$('combat');
- const note=()=>matchMedia('(pointer:coarse)').matches?'按住拖动　·　点选调配':'按住拖动　·　R 旋转';
+ const touch=matchMedia('(pointer:coarse)');
+ const note=()=>touch.matches?'按住拖动　·　点选调配':'按住拖动　·　R 旋转';
  $('gridNote').textContent=note();
  const forge=createForge({arena,model:()=>p,target:current,commit});
  const markers=Array.from({length:W*H},(_,n)=>`<button class="square" aria-label="第 ${1+n%W} 列，第 ${1+Math.floor(n/W)} 行" data-space="${n}"></button>`).join('');
@@ -92,8 +111,8 @@ export function installTrial({root,desktop:d,settingsAPI:api}){
     const diff=show.a[i]-b.a[i];
     return `<div><span>${label}</span><strong>${fmt(show.a[i],i)}</strong>${diff?`<i class="${diff<0?'minus':''}">${diff>0?'+':''}${diff}</i>`:''}</div>`;
    }).join('');
-   $('trySets').innerHTML=sets.map(([s,t,u],n)=>`<div title="2 件 ${t} · 4 件 ${u}" class="${show.set[n]>=2?'lit':''}" style="--gem:${hue({s:n})}"><i></i>${s} ${show.set[n]}<span>${show.set[n]>=4?t+' / '+u:show.set[n]>=2?t:'2 件 '+t}</span></div>`).join('');
-   $('tryKind').textContent=G.kinds[b.k]+'　/　回复 '+show.heal+'　·　反伤 '+show.thorn;
+   $('trySets').innerHTML=sets.map(([s,t,u],n)=>`<div title="2 件 ${t} · 4 件 ${u}" class="${show.set[n]>=2?'lit':''}" style="--gem:${hue({s:n})}"><i></i><b>${s} ${show.set[n]}</b><span>${show.set[n]>=4?t+' / '+u:show.set[n]>=2?t:'2 件 '+t}</span></div>`).join('');
+   $('tryKind').innerHTML=G.kinds[b.k]+'<span>回复 '+show.heal+'　·　反伤 '+show.thorn+'</span>';
  }
  function grid(){
    const slots=brawl?null:G.outfit(p);
@@ -104,15 +123,17 @@ export function installTrial({root,desktop:d,settingsAPI:api}){
    board.setAttribute('aria-label',brawl?'背包，五列四行':'远征装备栏');
    board.innerHTML=brawl?markers+placedItems.map(i=>tile(i,i.id===sel)).join(''):gear.map(([label],t)=>{
      const i=placedItems.find(k=>k.t===t);
-     return '<div class="armSlot">'+(i?tile({...i,r:0},i.id===sel,true):'<span>空</span>')+'<b>'+label+'</b></div>';
+     return '<div class="armSlot">'+(i?tile({...i,r:0},i.id===sel,true):'<span class="vacant">'+compass+'空</span>')+'<b>'+label+'</b></div>';
    }).join('');
    supply.innerHTML=stored.map(i=>tile(i,i.id===sel,true)).join('')||'<small>暂无备用装备</small>';
    supply.scrollLeft=old;
    for(const b of el.querySelectorAll('.sparePage button'))b.hidden=supply.scrollWidth<=supply.clientWidth;
    $('tryCount').textContent=stored.length+' 件';
-   if(brawl&&current()){
-     for(const n of G.neighbors(p,current()))board.querySelector('[data-item="'+n.id+'"]').classList.add('adjacent');
-   }
+   if(brawl)highlightLinks(current());
+ }
+ function highlightLinks(item){
+   const activeIds=new Set(item?G.neighbors(p,item).filter(j=>linked(item.t,j.t)).map(j=>j.id):[]);
+   for(const btn of board.querySelectorAll('[data-item]'))btn.classList.toggle('adjacent',activeIds.has(+btn.dataset.item));
  }
  function reason(i){
    const list=G.neighbors(p,i);
@@ -137,7 +158,7 @@ export function installTrial({root,desktop:d,settingsAPI:api}){
     <div class="itemFace" style="${style(i)}"><div>${relic(i,i.t===0?-42:0)}</div><section><h3>${name(i)}</h3><b>${brawl?shape(i).length+" 格":"+"+i.plus+"　远征装备"}</b></section></div>
     <div class="props"><b>${quantity(i)}</b><b>${stats[i.m]} +${fmt(affix(i),i.m)}</b></div>
     <p>${brawl?gear[i.t][3]:G.effects[i.t]+(mode===3&&[0,4,7].includes(i.t)?'，冷却结束后由攻击命中触发':'')}。${brawl&&equipped?`<strong>${reason(i)}</strong>`:''}</p>
-    <div class="setDetail"><b style="color:${hue(i)}">${detail[0]}套装　${num} 件</b>
+    <div class="setDetail" style="--gem:${hue(i)}"><b>${detail[0]}套装　${num} 件</b>
     <p class="${num>=2?'live':''}">Ⅱ　${detail[1]}</p><p class="${num>=4?'live':''}">Ⅳ　${detail[2]}${mode===3?'，'+Harbor.setExtras[i.s]:''}</p></div>
     <div class="tryActions">${brawl?act('rotate','旋转 ↻')+act(equipped?'store':'equip',equipped?'卸下':'自动放入','glint'):act(equipped?'remove':'wear',equipped?'卸下':G.outfit(p)[i.t]?'替换同类装备':'穿戴','glint')}</div>
     ${brawl?'':act('up','装备强化　·　成功率 '+G.chance*100+'%','full')}
@@ -161,7 +182,8 @@ export function installTrial({root,desktop:d,settingsAPI:api}){
       `<div class="encounter"><b>20 秒输出　·　最佳 ${p.record}</b><span>固定暴击序列，标靶防御 12</span></div>`;
    $('tryBar').innerHTML=body+`<span class="barNote">${['再掉落 '+(10-p.pity)+' 件内必出史诗','每突破一波再奖 4 晶砂','无消耗　·　不掉落装备'][mode]}</span>`+act('fight',['开始试炼','迎战潮汐','开始试刀'][mode],'launch');
  }
- function paint(){
+ function paint(landed){
+    const focus=root.activeElement;
     const creature=hero();
     $('tryName').textContent=creature.name.split(' (')[0];
     pageTitle(brawl);el.classList.toggle('isBrawl',brawl);
@@ -171,8 +193,18 @@ export function installTrial({root,desktop:d,settingsAPI:api}){
     $('gridNote').textContent=brawl?note():'装备和强化永久保留';
     el.querySelector('.dust').hidden=brawl;el.querySelector('.petLinks').hidden=brawl;
     $('tryModes').innerHTML=brawl?'<span>每局从零开始，退出即清空</span>'+act('fresh','重开')+act('exitBrawl','返回远征'):modes.map((m,n)=>act('mode',m,n===mode?'checked':'',n)).join('');
+    for(const btn of $('tryModes').querySelectorAll('[data-do=mode]'))btn.setAttribute('aria-pressed',String(+btn.dataset.v===mode));
     $('tryDust').textContent=p.dust??'';
     statsFor();grid();inspect();bar();
+    if(landed!=null)el.querySelector('[data-item="'+landed+'"]')?.classList.add('seated');
+    // Rebuilding the board must not strand keyboard users at the top of the page.
+    if(focus && !focus.isConnected && arena.hidden){
+      const {item,space,do:op,v}=focus.dataset;
+      const next=item||space!=null||['rotate','equip','store','wear','remove'].includes(op)
+        ?el.querySelector('[data-item="'+(item||sel)+'"]')
+        :op&&el.querySelector('[data-do="'+op+'"][data-v="'+v+'"]');
+      next?.focus({preventScroll:true});
+    }
  }
  function cancel(){
    port?.dispose();port=null;
@@ -239,7 +271,8 @@ export function installTrial({root,desktop:d,settingsAPI:api}){
        if(!result)return;
        p=result.p;
        if(result.drop){cancel();sel=result.drop.id;action='';supply.scrollLeft=0;}
-       paint();
+       paint(op==='place'||op==='spin'?index:null);
+       if(result.drop)supply.querySelector('.chosen')?.focus({preventScroll:true});
        if(result.receipt)play(result.receipt);else mechanical('lock');
        return;
      }
@@ -255,7 +288,8 @@ export function installTrial({root,desktop:d,settingsAPI:api}){
      if(!current())sel=p.items[0]?.id;
      if(data.drop){cancel();sel=data.drop.id;supply.scrollLeft=0;action='';}
      if(data.receipt&&data.receipt.won&&!mode)floor=Math.min(G.waves.length,floor+1);
-     paint();
+     paint(op==='wear'?index:null);
+     if(data.drop)supply.querySelector('.chosen')?.focus({preventScroll:true});
      if(op==='harbor'){
         const {score,dust,tick,depth,first}=data.receipt;
         cancel();
@@ -279,8 +313,8 @@ export function installTrial({root,desktop:d,settingsAPI:api}){
     for(const btn of el.querySelectorAll('[data-item]')){
       btn.classList.toggle('chosen',+btn.dataset.item===n);
       btn.setAttribute('aria-pressed',String(+btn.dataset.item===n));
-      btn.classList.toggle('adjacent',brawl&&G.neighbors(p,current()).some(j=>j.id===+btn.dataset.item));
     }
+    if(brawl)highlightLinks(current());
     inspect();
     if(!brawl&&current()&&!equippedItem(current())){
      const outfit=G.outfit(p).slice();outfit[current().t]=sel;statsFor({...p,outfit});
@@ -298,15 +332,16 @@ export function installTrial({root,desktop:d,settingsAPI:api}){
    const [w,h]=box({...i,r:rotation});
    const test={...i,r:rotation,x:Math.min(i.x,W-w),y:Math.min(i.y,H-h)};
    if(G.fits(p,test))commit('place',sel,test);
-   else notify('旋转会碰到其他装备，拖动时按 R 试试',true);
+   else notify(touch.matches?'旋转会碰到其他装备，请先移到空位':'旋转会碰到其他装备，拖动时按 R 试试',true);
  }
  function endDrag(){
    if(!drag)return;
    drag.ghost?.remove();drag.target.classList.remove('moving');drag=null;
    board.querySelectorAll('.hint').forEach(n=>n.classList.remove('hint','bad'));
    supply.classList.remove('ready');
+   delete $('gridNote').dataset.fit;
    $('gridNote').textContent=note();
-   if(active()&&p)statsFor();
+   if(active()&&p){statsFor();if(brawl)highlightLinks(current());}
  }
  const inside=(b,x,y)=>x>=b.left&&x<b.right&&y>=b.top&&y<b.bottom;
  function moveDrag(x,y){
@@ -315,7 +350,7 @@ export function installTrial({root,desktop:d,settingsAPI:api}){
    if(!g.ghost&&Math.hypot(x-g.x,y-g.y)<5)return;
    g.x=x;g.y=y;
    if(!g.ghost){
-     g.ghost=document.createElement('div');g.ghost.className='tryGhost';el.append(g.ghost);
+     g.ghost=document.createElement('div');g.ghost.className='tryGhost';g.ghost.setAttribute('aria-hidden','true');el.append(g.ghost);
      g.target.classList.add('moving');mechanical('release');
    }
    const b=board.getBoundingClientRect(),u=b.width/W;
@@ -330,19 +365,22 @@ export function installTrial({root,desktop:d,settingsAPI:api}){
      g.ghost.innerHTML=tile({...item,x:0,y:0});
      g.ghost.firstElementChild.style.cssText=style(item)+';left:0;top:0;width:100%;height:100%;';
      g.ghost.firstElementChild.tabIndex=-1;g.lastR=item.r;
+     g.ghost.style.width=w*u+'px';g.ghost.style.height=h*u+'px';
    }
-   g.ghost.style.cssText=`left:${x-(g.ox+.5)*u}px;top:${y-(g.oy+.5)*u}px;width:${w*u}px;height:${h*u}px`;
+   g.ghost.style.transform=`translate3d(${x-(g.ox+.5)*u}px,${y-(g.oy+.5)*u}px,0)`;
    const squares=board.querySelectorAll('.square');
    const key=[item.x,item.y,item.r,g.store,g.valid].join(':');
    if(key===g.lastKey)return;
    g.lastKey=key;
+   highlightLinks(g.valid?item:null);
+   $('gridNote').dataset.fit=g.valid||g.store?'ok':'bad';
    squares.forEach(n=>n.classList.remove('hint','bad'));
    for(const [a,b] of coords(item)){
      if(a<0||a>=W||b<0||b>=H)continue;
      squares[a+b*W].classList.add('hint');
      squares[a+b*W].classList.toggle('bad',!g.valid);
    }
-   $('gridNote').textContent=g.valid?'松手放置':g.store?'松手卸下':'移入空位　·　R 旋转';
+   $('gridNote').textContent=g.valid?'松手放置':g.store?'松手卸下':touch.matches?'请移入空位':'移入空位　·　R 旋转';
    statsFor(g.valid||g.store?{...p,items:p.items.map(t=>t.id!==sel?t:g.store?{...t,x:-1,y:-1}:item)}:null);
  }
  el.addEventListener('pointerdown',e=>{
@@ -368,7 +406,7 @@ export function installTrial({root,desktop:d,settingsAPI:api}){
  window.addEventListener('resize',()=>{endDrag();if(active()&&p)grid();});
  window.addEventListener('keydown',e=>{
    if(port||el.closest('.app').inert||!active()||e.altKey||e.ctrlKey||e.metaKey||busy||!p)return;
-   if(e.key==='Escape'&&forge.visible){e.preventDefault();e.stopImmediatePropagation();cancel();return;}
+   if(e.key==='Escape'&&forge.visible){e.preventDefault();e.stopImmediatePropagation();leaveForge();return;}
    if(e.key==='Escape'&&(drag||ending)){
      e.preventDefault();e.stopImmediatePropagation();if(drag)endDrag();else restore();return;
    }
@@ -410,7 +448,7 @@ export function installTrial({root,desktop:d,settingsAPI:api}){
     case 'store':case 'supply':commit(op);break;
     case 'up':case 'moreForge':$('toast').classList.remove('visible');model.pause(true);forge.open();break;
     case 'ignite':case 'fill':case 'fuel':forge.click(op,+v);break;
-    case 'leaveForge':cancel();$('tryInfo').querySelector('[data-do=up]')?.focus({preventScroll:true});break;
+    case 'leaveForge':leaveForge();break;
     case 'harbor':enterPort();break;
     case 'fight':action='';commit('fight',sel,{mode,floor});break;
     case 'left':case 'right':supply.scrollBy({left:(op==='left'?-1:1)*supply.clientWidth*.8,behavior:motion.matches?'instant':'smooth'});break;
@@ -419,17 +457,21 @@ export function installTrial({root,desktop:d,settingsAPI:api}){
     case 'dismiss':cancel();$('tryBar').querySelector('.launch').focus({preventScroll:true});break;
    }
  });
+ function leaveForge(){
+   cancel();
+   ($('tryInfo').querySelector('[data-do=up]')||$('tryBar').querySelector('.launch'))?.focus({preventScroll:true});
+ }
  function choose(summary='',title='选择战利品'){
     model.pause(true);
     arena.hidden=false;el.firstElementChild.inert=true;
     const choices=p.offers.map((base,n)=>{
       const i={plus:0,...base,r:0};
       return '<button class="prize" data-do="take" data-v="'+n+'" style="'+style(i)+'">'+
-        '<span>'+grades[i.q]+(brawl?'　'+shape(i).length+' 格':'')+'</span>'+relic(i,i.t===0?-42:0)+
+        '<span>'+grades[i.q]+(brawl?'　'+shape(i).length+' 格':'')+'</span><div class="prizeArt">'+frame+relic(i,i.t===0?-42:0)+'</div>'+
         '<b>'+name(i)+(brawl?'':' +'+i.plus)+'</b><span>'+quantity(i)+'</span><span>'+stats[i.m]+' +'+fmt(affix(i),i.m)+'</span>'+
         '<strong>'+(brawl?'本局选取':'收入仓库')+'</strong></button>';
     }).join('');
-    arena.innerHTML='<div class="settle loot"><small>单机试炼　/　LOOT</small><h2>'+title+'</h2>'+summary+
+    arena.innerHTML='<div class="settle loot"><small>'+(brawl?'背包乱斗':'深潮远征')+'　/　LOOT</small><h2>'+title+'</h2>'+summary+
       '<div class="prizes">'+choices+'</div><small>'+(brawl?'仅本局有效。选取后放入格子，迎接下一轮。':'选一件入库。左侧跟随历史最高强化，中间跟随出战前选中的装备。')+'</small></div>';
     arena.querySelector('button').focus({preventScroll:true});
  }
@@ -437,14 +479,15 @@ export function installTrial({root,desktop:d,settingsAPI:api}){
    cancel();stopped=false;$('toast').classList.remove('visible');
    arena.hidden=false;el.firstElementChild.inert=true;
    const slots=p.items.filter(equippedItem).map(i=>'<div class="trigger" data-kind="'+i.t+'" title="'+name(i)+'" style="'+style(i)+'">'+
-      relic(i,i.t===0?-42:0)+'<i></i><small>'+gear[i.t][0]+'</small></div>').join('');
+      relic(i,i.t===0?-42:0)+'<i></i><span class="triggerLight"></span><small>'+gear[i.t][0]+'</small></div>').join('');
    const dummy=r.mode===2,round=brawl?'背包乱斗　第 '+(p.round+1)+' 轮':r.mode===0?'第 '+code(r.floor)+' 层':modes[r.mode];
    arena.innerHTML=`<div class="fightStage">
     <div class="fightTop"><span>${round}</span><strong id="fightTime"></strong>${act('skip','跳过演出　›')}</div>
-    <div class="life"><div><b id="heroName"></b><strong id="health"></strong><i><s id="hp"></s></i></div>
-      <em>VS</em><div><b id="foeName"></b><strong id="remaining"></strong><i><s id="life"></s></i></div></div>
-    <div class="duel"><div class="battler" id="fighter">${frame}<img alt=""/></div>
-      <div class="battler" id="foe">${frame}<div></div></div></div>
+    <div class="life"><div><b id="heroName"></b><strong id="health"></strong><i aria-hidden="true"><s class="damageTrail"></s><s id="hp"></s></i></div>
+      <em>VS</em><div><b id="foeName"></b><strong id="remaining"></strong><i aria-hidden="true"><s class="damageTrail"></s><s id="life"></s></i></div></div>
+    <div class="duel"><div class="duelOrbit" aria-hidden="true">${frame}</div>
+      <div class="battler" id="fighter">${frame}<img alt=""/><span class="hitFlash"></span></div>
+      <div class="battler" id="foe">${frame}<div></div><span class="hitFlash"></span></div></div>
     <div class="triggers">${slots}</div>
     <div class="damage"><small>总伤害</small> <b id="dealt">0</b>　<span id="combo">0 HIT</span></div></div>`;
    $('heroName').textContent=$('tryName').textContent;
@@ -459,12 +502,32 @@ export function installTrial({root,desktop:d,settingsAPI:api}){
    let at=0,max=0,hits=0,last=-1,previous=0;
    const triggers=[...arena.querySelectorAll('.trigger')];
    const effects=[26,0,0,30,18,0,0,36];
+   const duel=arena.querySelector('.duel'),self=$('fighter'),foe=$('foe');
+   function gauge(bar){
+     let previous=-1;
+     return (fraction,reset)=>{
+       if(!reset&&previous===fraction)return;
+       previous=fraction;
+       bar.parentNode.classList.toggle('refill',reset);
+       bar.style.transform=bar.previousElementSibling.style.transform='scaleX('+Math.max(0,Math.min(1,fraction))+')';
+     };
+   }
+   const healthGauge=gauge($('hp')),foeGauge=gauge($('life'));
+   // One impulse per surface, even for overlapping hits in a compressed replay.
+   const impulses=new WeakMap();
+   function kick(node,frames,duration){
+     impulses.get(node)?.cancel();
+     impulses.set(node,node.animate(frames,{duration,easing:'cubic-bezier(.2,.63,.35,1)'}));
+   }
    function pulse(e){
       const kind=e.restore?3:e.taken?1:({'斩击':0,'连弩':4,'反伤':5,'落雷':7})[e.kind];
       for(const slot of triggers){
         const t=+slot.dataset.kind;
         if(t!==kind&&!(e.critical&&(t===2||t===6)))continue;
-        slot.animate([{scale:1.2,filter:'brightness(2.1)'},{scale:1,filter:'brightness(1)'}],{duration:360});
+        kick(slot,[{transform:'none'},{transform:'translateY(-7px) scale(1.13)',offset:.26},
+         {transform:'translateY(1px) scale(.98)',offset:.7},{transform:'none'}],335);
+        kick(slot.querySelector('.triggerLight'),[{opacity:1,transform:'scale(.9)'},
+          {opacity:.75,transform:'scale(1.12)',offset:.26},{opacity:0,transform:'scale(1.28)'}],385);
       }
    }
    function fly(elm,label,cls,dir){
@@ -472,8 +535,12 @@ export function installTrial({root,desktop:d,settingsAPI:api}){
      n.textContent=label;n.className='damagePop '+cls;
      elm.append(n);
      n.style.left=32+(at%4)*10+'%';
-     const fx=n.animate([{opacity:0,translate:'-50% 15px',scale:.56},{opacity:1,scale:1.18,offset:.18},
-      {opacity:1,scale:1,offset:.46},{opacity:0,translate:dir*29-50+'% -77px',scale:.88}],{duration:655,easing:'ease-out'});
+     const crit=cls==='critical';
+     const fx=n.animate([{opacity:0,transform:'translate(-50%,14px) scale(.48)'},
+       {opacity:1,transform:'translate(-50%,-6px) scale('+(crit?1.34:1.1)+')',offset:.19},
+       {opacity:1,transform:'translate(-50%,-13px) scale(.96)',offset:.36},
+       {opacity:1,transform:'translate(-50%,-25px) scale(1)',offset:.56},
+       {opacity:0,transform:'translate('+(dir*13-50)+'%,-75px) scale(.88)'}],{duration:crit?790:640,easing:'ease-out'});
      fx.onfinish=()=>n.remove();
    }
    function event(e){
@@ -484,34 +551,46 @@ export function installTrial({root,desktop:d,settingsAPI:api}){
      }
      $('health').textContent=e.hp+' / '+r.max;
      $('remaining').textContent=dummy?'∞':e.life+' / '+max;
-     $('hp').style.width=percent(e.hp/r.max);$('life').style.width=percent(e.life/max);
+     healthGauge(e.hp/r.max,!!e.restore);foeGauge(e.life/max,!!e.name);
      if(e.name)return;
-     const self=$('fighter'),foe=$('foe'),player=!!e.dealt,dir=player?1:-1;
+     const player=!!e.dealt,dir=player?1:-1;
      const target=player?foe:self,from=player?self:foe;
      if(player){$('dealt').textContent=e.total;$('combo').textContent=++hits+' HIT';}
      fly(target,e.restore?'+'+e.restore:(e.critical?'暴击 ':e.kind||'')+(e.taken||e.dealt),e.restore?'heal':e.critical?'critical':e.taken?'hurt':'',dir);
      pulse(e);
      if(e.restore)return;
      if(e.time-previous>1)mechanical(player?'guide':'release');previous=e.time;
-     const dist=dir*Math.min(60,el.clientWidth*.055);
-     from.animate([{translate:'0'},{translate:dist+'px -5px',rotate:(dir*6)+'deg',offset:.34},{translate:'0'}],{duration:255});
-     target.animate([{filter:'brightness(3.7)',translate:dist*.36+'px'},{filter:'brightness(1)',translate:'0'}],{duration:212});
+     const strong=e.critical||e.heavy,dist=dir*(strong?22:15);
+     kick(from,[{transform:'none'},{transform:`translate(${dist}%,-2%) rotate(${dir*5}deg)`,offset:.29},
+       {transform:`translateX(${-dir*1.8}%)`,offset:.74},{transform:'none'}],275);
+     kick(target,[{transform:'none'},{transform:`translate(${dist*.41}%,-1%) rotate(${dir*4}deg)`,offset:.24},
+       {transform:`translateX(${-dir*1.5}%)`,offset:.63},{transform:'none'}],245);
+     kick(target.querySelector('.hitFlash'),[{opacity:strong ? .94 : .6,transform:'scale(.68)'},{opacity:0,transform:'scale(1.12)'}],205);
+     const bump=dir*(strong?4:1.75);
+     kick(duel,[{transform:`translate(${bump}px,-1px)`},{transform:`translate(${-bump*.7}px,1px)`},
+       {transform:`translateX(${bump*.35}px)`},{transform:'none'}],strong?170:110);
+     if(e.critical){
+       const wave=document.createElement('i');wave.className='criticalWave';target.append(wave);
+       wave.animate([{transform:'scale(.28)',opacity:1},{transform:'scale(.92)',opacity:.88,offset:.35},
+         {transform:'scale(1.38)',opacity:0}],{duration:425,easing:'ease-out'}).onfinish=()=>wave.remove();
+     }
      if(e.critical||e.kind==='落雷'||e.kind==='斩击'){
        const color=e.kind==='落雷'?'#97eaff':'#ffdc8d';
        for(let n=0;n<9;n++){
          const theta=(n*2.4+.19*at),length=46+53*Math.sin(n+1)**2;
          const spark=document.createElement('i');spark.className='impactSpark';
-         spark.style.cssText='rotate:'+theta+'rad;background:'+color+';color:'+color;
+         spark.style.color=color;
          target.append(spark);
          const dx=(length*Math.cos(theta)).toFixed(1),dy=(length*Math.sin(theta)).toFixed(1);
-         spark.animate([{opacity:0,scale:'.2 1',translate:'0 0'},{opacity:1,scale:'1 1',offset:.22},
-           {opacity:0,scale:'.3 .5',translate:dx+'px '+dy+'px'}],{duration:305+n*17,easing:'ease-out'}).onfinish=()=>spark.remove();
+         spark.animate([{opacity:0,transform:`rotate(${theta}rad) scaleX(.2)`},{opacity:1,offset:.22},
+           {opacity:0,transform:`translate(${dx}px,${dy}px) rotate(${theta}rad) scale(.3,.5)`}],{duration:305+n*17,easing:'ease-out'}).onfinish=()=>spark.remove();
        }
      }
      const slash=document.createElement('i');slash.className='slash';
      target.append(slash);
-     slash.style.rotate=(dir*(at%2?-31:27))+'deg';
-     slash.animate([{scale:'.05 1',opacity:1},{scale:'1 1.4',opacity:1,offset:.41},{scale:'1.13 .05',opacity:0}],{duration:244}).onfinish=()=>slash.remove();
+     const cut='rotate('+(dir*(at%2?-31:27))+'deg) ';
+     slash.animate([{transform:cut+'scale(.05,1)',opacity:1},{transform:cut+'scale(1,1.25)',opacity:1,offset:.41},
+       {transform:cut+'scale(1.13,.04)',opacity:0}],{duration:244}).onfinish=()=>slash.remove();
    }
    ending=()=>{
      cancelAnimationFrame(anim);ending=null;
@@ -520,7 +599,7 @@ export function installTrial({root,desktop:d,settingsAPI:api}){
      const detail=brawl?(p.ended?'共通过 '+(p.round+(r.won?1:0))+' 轮　·　本局装备将在重开时清空':'下一轮可重新布置背包'):dummy?'每秒伤害 '+(r.total/20).toFixed(1)+'　·　原纪录 '+r.last:
         mode===1?'最佳 '+p.best+' 波　·　晶砂 +'+r.dust:r.won?'第 '+r.floor+' 层　·　晶砂 +'+r.dust:'尝试补充防御、凑齐套装或强化装备';
      const summary=`
-       <div class="tally"><div>伤害<b>${r.total}</b></div><div>承伤<b>${r.damageIn}</b></div>
+       <div class="tally battleTally"><div>伤害<b>${r.total}</b></div><div>承伤<b>${r.damageIn}</b></div>
         <div>治疗<b>${r.healing}</b></div><div>连击<b>${r.hits}</b></div></div>
        <p>${detail}</p>`;
      if(p.offers)choose(summary,title);
