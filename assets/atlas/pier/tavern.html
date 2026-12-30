@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-eGaVUFhXATKPKvz6eo0nXE1gJJckuuFkdQVdCcjX0S8='; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-KkMqNMB0WbAlfPs0RBbDDothNIdQkKfg4KMF8yJPmAU='; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#120e19">
@@ -881,6 +881,80 @@ h1,h2,h3,h4,p{margin:0;font-weight:400}i{font-style:normal}strong,b{font-weight:
 #stage[data-shot=story] #duel>:not(#pause),#stage[data-shot=story] #duel:before,#stage[data-shot=story] #shelf{visibility:hidden;transition:none!important;opacity:0!important}
 #stage[data-shot=story] #duel #pause{transition:none}
 
+/* 恋爱剧情 · 留出左侧的窗与烛台，右页始终由玩家翻动。 */
+#menu .titlewrap{top:13.7%}#menu .menuActions{margin-top:4cqh;gap:1.1cqh}
+#menu #letterDoor{width:24.3cqw;height:8.35cqh;letter-spacing:.13em;font-size:3.06cqh}
+#letterDoor small{font:1.74cqh/1.2 var(--display);letter-spacing:.03em;color:#ffe3b8}
+#menu #start{width:19cqw;height:7.1cqh;font-size:2.69cqh;letter-spacing:.13em}
+[data-view=letters] #letters,[data-view=novel] #novel{display:block}
+[data-view=letters] .cast{left:71%;width:min(57.6cqh,39cqw);bottom:40.2%}
+[data-view=letters] .shade{background:linear-gradient(90deg,#0c0716ef 0%,#180d1bef 26%,#160817a8 43%,transparent 64%),linear-gradient(0deg,#12091af2,#16091b22 39%,transparent 70%)}
+#letters .backBtn,#novel .backBtn{z-index:3}
+.letterList{position:absolute;left:6.8%;width:35.6%;top:9.2%;text-align:center}
+.letterList h2{font:600 4.5cqh/1.2 var(--display);color:#ffebc7;letter-spacing:.1em;margin:1.35cqh 0 3cqh;text-shadow:0 .4cqh .8cqh #120711}
+.letterList p,.inviteNote small,#novelHint,#novelPos{font:1.86cqh/1.5 var(--body);letter-spacing:.055em;color:#dec8b7}
+.letterList p{margin-top:2.4cqh}.letterList p b{color:#ffe0a1}
+#letterCast{display:grid;gap:1.32cqh}
+#letterCast button{display:grid;grid-template-columns:9.7cqh 1fr auto;gap:.6cqw;height:11.14cqh;align-items:center;text-align:left;padding:0 1.08cqw 0 .42cqw;border-block:1px solid #e1b17b4a;background:linear-gradient(92deg,#221322a3,#38202cbb,#44263456);isolation:isolate}
+#letterCast button[aria-pressed=true]{border-color:#ebbc75;background:linear-gradient(94deg,#6d273fee,#73243ad9,#511d2ecc);box-shadow:inset .23cqw 0 #ffc57d,0 .8cqh 2cqh #09051170}
+#letterCast button[aria-pressed=true]:after{position:absolute;content:"";background:#ffdc9b;right:-.4cqh;top:46%;width:.92cqh;height:.92cqh;transform:rotate(45deg);box-shadow:0 0 .6cqh #daa058}
+#letterCast button:hover,#novelActions button:hover{filter:brightness(1.24)}
+.letterFace{position:relative;display:block;height:9.15cqh;aspect-ratio:1;border-radius:50%;overflow:hidden;background:radial-gradient(#7f556a,#241425 78%);border:1px solid #bf956c}
+.letterFace .portrait{inset:-11% -10% -12%;width:120%;height:123%;background-position:0 0}
+#letterCast b{display:block;font:600 2.75cqh/1.32 var(--display);color:var(--tint);letter-spacing:.08em}
+#letterCast small{display:block;font:1.66cqh/1.55 var(--body);color:#f2dcc8;margin-top:.36cqh}
+#letterCast em{font:1.8cqh/1.4 var(--display);color:#f0d3a3;white-space:nowrap}
+.inviteNote{position:absolute;top:60.8%;left:46%;width:50%;text-align:center;display:flex;flex-direction:column;align-items:center;text-shadow:0 .18cqh .4cqh #090610}
+.inviteNote p{display:flex;align-items:center;min-height:8.6cqh;max-width:90%;font:2.68cqh/1.56 var(--story);letter-spacing:.05em;text-wrap:balance}
+.inviteNote small{font-size:1.72cqh;color:#e0c5b4}
+#letterBegin{margin:2.3cqh 0 1.25cqh;width:22cqw;height:7.65cqh;font-size:2.67cqh}
+#letterShelf,#storyLog{font-size:2.09cqh;min-height:4.7cqh}
+[data-view=novel] .cast{left:25.8%;width:min(59.8cqh,41cqw);bottom:40.7%}
+[data-view=novel] .shade{background:linear-gradient(90deg,#180f1d10 0 28%,#12091835 43%,#160d1c8a 100%),linear-gradient(0deg,#12091ae3 0%,#12091a26 35%,transparent 73%)}
+#chapterSeal{position:absolute;left:5%;width:41%;top:65%;text-align:center;text-shadow:0 .32cqh 1cqh #09030b}
+#chapterSeal h2{font:600 4.56cqh/1.36 var(--display);color:#ffe4b8;letter-spacing:.105em;margin:1.12cqh 0 1.8cqh}
+#chapterSeal .overline{font-size:2.05cqh;letter-spacing:.2em}
+#nightDots{display:flex;align-items:center;justify-content:center;gap:1cqw;margin:0 0 2.4cqh}
+#nightDots i{width:1.16cqh;height:1.16cqh;transform:rotate(45deg);border:1px solid #d7ab83;background:#241626}
+#nightDots .lit{background:#e6b778}#nightDots .now{background:#ffedbd;box-shadow:0 0 1.1cqh #f3c478;border:2px solid #812635;outline:1px solid #ffc37d}
+#novelPaper{position:absolute;left:46.4%;width:49.4%;top:13.8%;height:74.7%;isolation:isolate;display:flex;flex-direction:column;align-items:stretch;text-align:center;padding:6.05cqh 4.25cqw 3.5cqh;background:radial-gradient(ellipse at 50% -15%,#60334375,transparent 53%),linear-gradient(160deg,#271522f7,#180f20fa 66%,#251525f7);box-shadow:0 1.4cqh 5cqh #0e0618a3,inset 0 0 3cqh #160a1b;border:1px solid #d8ae76;clip-path:polygon(0 4%,3.4% 0,96.6% 0,100% 4%,100% 96%,96.6% 100%,3.4% 100%,0 96%)}
+#novelPaper:before,#novelPaper:after{position:absolute;content:"";inset:.92cqh;border:1px solid #dcb67e57;pointer-events:none;z-index:-1}
+#novelPaper:after{inset:1.36cqh;border-color:#b67d6147;background:radial-gradient(circle at 50% 0,#f9d888 0 .45cqh,transparent .5cqh),radial-gradient(circle at 50% 100%,#f9d888 0 .45cqh,transparent .5cqh)}
+#novelWho{color:var(--tint);letter-spacing:.2em;font:600 3.45cqh/1.35 var(--display)}
+#novelLine{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;color:#fff3df;font:3.1cqh/1.93 var(--story);letter-spacing:.055em;line-break:strict;text-wrap:pretty}
+#novelText{text-align:justify;white-space:pre-line;text-align-last:left}
+#novelPaper[data-voice=scene] #novelLine{color:#ebd5bd;font-size:2.83cqh;line-height:2}
+#novelPaper[data-voice=scene] #novelWho{color:#e3bd86;font-size:2.68cqh}
+#novelPaper[data-voice=player] #novelWho{color:#a8d6dd}
+#novelPaper #novelHint{color:#dabfa7;font-size:1.83cqh;min-height:2.7cqh;letter-spacing:.02em}
+#novelActions{display:grid;gap:1.12cqh;margin:1.48cqh 0 0}
+#novelActions:empty{margin:0}
+#novelActions button{padding:1.2cqh 1.3cqw;min-height:6.7cqh;font:600 2.48cqh/1.32 var(--display);color:#ffedc8;background:linear-gradient(90deg,#491d2e65,#72253bd4,#491d2e65);border-block:1px solid #dfad7396}
+#novelActions button:before{content:"✧";margin-right:.62em;color:#edbe7d}
+#novelActions button[data-read="1"]{color:#a9dadb;background:#22434782}
+#novelActions button[data-read="1"]:before{content:"✓"}
+#novelActions button[data-pick="2"]{background:linear-gradient(90deg,#263c4665,#17505b,#263c4665);color:#c8f3ed}
+.novelFoot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #c29b7047;margin-top:2.55cqh;padding-top:1.85cqh;min-height:6.7cqh}
+.novelFoot button{min-width:7.9cqw;min-height:4.75cqh;font-size:2.32cqh}
+.novelFoot button:disabled{opacity:.32}
+#novelNext{color:#ffda94}#novelNext:not(:disabled):after{content:"❯";font-size:1.6cqh}
+#novelPos{font:1.85cqh var(--body);color:#d7b991}
+#stage[data-story] #wish{background:linear-gradient(90deg,#19101fea 0 70%,transparent);padding:.6cqh 2.6cqw .6cqh .4cqw}
+#stage[data-story] #wish b{font-size:2.16cqh}#stage[data-story] #wish small{font-size:1.87cqh}
+#pages .storyIndex{display:flex;gap:.6em;flex-wrap:wrap;margin:.7em 0}
+#pages .storyIndex button{padding:.42em .75em;border:1px solid #7341396b;background:#b3725219;font:inherit;color:inherit}
+#pages .storyIndex button:hover{background:#b77b4b47}
+#pages .storyIndex button:disabled{opacity:.52}
+#pages .memo{padding:.65em 0;border-bottom:1px solid #af844750;margin:0}#pages .memo b{display:block;margin-bottom:.25em}
+@container (aspect-ratio < 1.64){
+ .letterList{left:5%;width:38.6%}#letterCast small{font-size:1.53cqh}#letterCast em{font-size:1.65cqh}
+ #novelPaper{padding-inline:3.65cqw}#novelLine{font-size:2.86cqh}#novelPaper[data-voice=scene] #novelLine{font-size:2.65cqh}
+ #letterDoor small{font-size:1.59cqh}#menu #letterDoor{width:27cqw}
+}
+
+#novelPaper[data-dense] #novelLine{font-size:2.62cqh;line-height:1.76}
+#novelText{text-wrap:balance;text-align:center;text-align-last:center}
+#novelPaper[data-dense] #novelText{text-wrap:pretty;text-align:justify;text-align-last:left}
 </style>
 </head>
 <body>
@@ -950,7 +1024,8 @@ h1,h2,h3,h4,p{margin:0;font-weight:400}i{font-style:normal}strong,b{font-weight:
       <h1><img class="mark" alt="夜潮酒馆" data-asset="wordmark"></h1>
       <div class="tagline">临海听潮　·　盲杯对弈</div>
       <div class="menuActions">
-        <button class="ribbon ruby big" id="start"><span>推门入席</span></button>
+        <button class="ribbon ruby" id="letterDoor" data-ico="moon">恋爱剧情<small id="letterStatus"></small></button>
+        <button class="ribbon secondary big" id="start"><span>推门入席</span></button>
         <div class="menuPair"><button class="ribbon secondary" id="resume" hidden>继续上局</button>
           <button class="ribbon mist" id="riddleDoor" data-ico="compass">灯下残局<small id="riddleCount"></small></button></div>
         <div class="sidelinks"><button class="textButton" id="guide" data-ico="book">玩法手册</button><i></i><button class="textButton" id="screenTest" data-ico="moon" title="放映五位来客的专属短篇，不影响战绩">杯中幻夜</button><i></i><button class="textButton" id="viewScenes" data-ico="view">窗边剧场</button></div>
@@ -961,6 +1036,39 @@ h1,h2,h3,h4,p{margin:0;font-weight:400}i{font-style:normal}strong,b{font-weight:
     <button class="journal" id="journal" data-ico="log">酒馆手记</button>
     <div class="location"><span data-ico="moon"></span> 雨 泊 港　·　入 夜</div>
   </main>
+  <section id="letters" class="view" aria-label="恋爱剧情">
+    <button id="letterBack" class="backBtn" data-ico="back">回到酒馆</button>
+    <div class="letterList">
+      <div class="overline"><i></i> NIGHT TIDE <i></i></div>
+      <h2>今晚，去见谁？</h2>
+      <div id="letterCast"></div>
+      <p>每人六夜，分别存档　·　已读结局 <b id="letterCount"></b></p>
+    </div>
+    <div class="inviteNote">
+      <p id="letterQuote"></p>
+      <small id="quoteFrom"></small>
+      <button id="letterBegin" class="ribbon ruby"></button>
+      <button class="textButton" id="letterShelf" data-ico="log">回看与选夜</button>
+    </div>
+  </section>
+  <section id="novel" class="view" aria-label="酒馆故事">
+    <button id="novelBack" class="backBtn" data-ico="back">暂别</button>
+    <div id="chapterSeal">
+      <div id="chapterNo" class="overline"></div><h2 id="chapterName"></h2>
+      <div id="nightDots"></div><button class="textButton" data-ico="log" id="storyLog">回看与选夜</button>
+    </div>
+    <div id="novelPaper">
+      <div class="orn"><i></i><span id="novelWho"></span><i></i></div>
+      <button id="novelLine" aria-live="polite"><span id="novelText"></span></button>
+      <p id="novelHint"></p>
+      <div id="novelActions"></div>
+      <div class="novelFoot">
+        <button id="novelPrev" class="textButton" data-ico="back">上一句</button>
+        <span id="novelPos"></span>
+        <button id="novelNext" class="textButton"></button>
+      </div>
+    </div>
+  </section>
   <section id="cinema" class="view" aria-label="杯中幻夜">
     <button class="backBtn textButton" id="filmBack" data-ico="back">返回</button>
     <div id="programme">
@@ -1118,7 +1226,7 @@ for(const im of document.querySelectorAll('img[data-asset]'))im.src=toBlobUrl(im
   const people=[
     {id:'changli',name:'长离',title:'今州令尹参事',mark:'焰',color:'#ffc3a4',talent:'火线',rule:'首次自饮有酒的杯子，额外增加 1 点醉意，获得 1 枚潮币。',ai:'擅长抢先手，临近胜负时会冒险。',line:'难得闲暇。以盏代子，手谈一局，如何？'},
     {id:'shorekeeper',name:'守岸人',title:'黑海岸代行者',mark:'潮',color:'#9deaff',talent:'回潮',rule:'每次自饮清露，除保留先手外，再获得 1 枚潮币。',ai:'偏爱清露，会优先保住行动权。',line:'欢迎回到这片海岸。你的位子，在我身边。'},
-    {id:'aemeath',name:'爱弥斯',title:'不可见星辉',mark:'星',color:'#ffc0cc',talent:'返场',rule:'你在本巡第一手自饮清露，可再免费查验一杯。',ai:'总想先抓住清露，再把烈酒送过来。',line:'飞行雪绒，今晚只唱给你听~ 点首歌吧？'},
+    {id:'aemeath',name:'爱弥斯',title:'不可见星辉',mark:'星',color:'#ffc0cc',talent:'返场',rule:'你在本巡第一手自饮清露，可再免费查验一杯。',ai:'总想先抓住清露，再把烈酒送过来。',line:'同桌，这边。……嗯，今天你先看见我了。'},
     {id:'si',name:'祀',title:'青角的异乡客',mark:'印',color:'#c9ebbc',talent:'刻印',rule:'有眼印的杯位逢酒额外加 1 点醉意。洗杯能消印。',ai:'偏爱把刻印杯推给你，试试暗换杯中酒。',line:'哟，还记得来找我呀？坐这儿，旁边那张凳子是画的。'},
     {id:'denia',name:'达妮娅',title:'造梦的泡影',mark:'梦',color:'#dfc6ff',talent:'梦泡',rule:'她喝的第一杯酒少加 1 点醉意。递清露或洗杯能先戳破梦泡。',ai:'梦泡还在时，她敢尝试有风险的杯子。',line:'做笔小交易？你陪我坐坐，我就少骗你一次。'}
   ];
@@ -1128,7 +1236,7 @@ for(const im of document.querySelectorAll('img[data-asset]'))im.src=toBlobUrl(im
   const tales=[
     {title:'扇底飞红',item:'纸鹤',goal:'触发火线后，递给长离一杯烈酒或灼心。',tip:'先自饮薄酿，再把烈酒递给她。也可以在同一次碰杯中完成。',line:'纸鹤落在哪一页，便从那一着续起吧。'},
     {title:'潮声栖蝶',item:'蓝蝶',goal:'这一席里，自己选中并喝下两杯清露。',tip:'可以分两巡完成。她递来的清露不计入约定。',line:'蓝蝶振翅的声音……这一次，你也听见了。'},
-    {title:'折纸航线',item:'纸飞机',goal:'第一手自饮清露，随后在同一巡查验另一杯。',tip:'开巡先试着查出清露。返场会给你一次新的查验机会。',line:'那年是你折给我。接好啦，这回换我~'},
+    {title:'折纸航线',item:'纸飞机',goal:'第一手自饮清露，随后在同一巡查验另一杯。',tip:'开巡先试着查出清露。返场会给你一次新的查验机会。',line:'左边歪了一点。是照着你那一架折的。'},
     {title:'青林响铃',item:'金铃',goal:'用逆流换过眼印杯，再把印位上的酒递给祀。',tip:'先用潮眼看清杯底，再把有酒的那杯换到眼印上。别洗掉印记。',line:'别盯着我的角啦！把铃解下来，送你了。'},
     {title:'月亮睡着了',item:'梦泡',goal:'发起碰杯。自己喝清露，给达妮娅选一杯酒。',tip:'用潮眼查明杯底，按 C，先选清露，再点一杯有酒的。',line:'嘘……梦泡里的月亮睡着了。你再陪我一会儿？'}
   ];
@@ -1143,6 +1251,7 @@ for(const im of document.querySelectorAll('img[data-asset]'))im.src=toBlobUrl(im
     }
   }
   function collect(s){
+    if(s.mode==='story')return;
     if(s.charm)return;
     if(s.mode==='puzzle'){s.charm=true;return}
     s.charm=true;s.extraPeek=true;
@@ -1321,8 +1430,9 @@ for(const im of document.querySelectorAll('img[data-asset]'))im.src=toBlobUrl(im
     const err=reason(s,id,i);
     if(err)return false;
     const alive=active(s);
-    if(id==='pass'){s.actor='her';s.passed=true;note(s,'你把选择权交给了她。');return true}
+    if(id==='pass'){noticeStory(s,'pass');s.actor='her';s.passed=true;note(s,'你把选择权交给了她。');return true}
     if(id==='peek'){
+      noticeStory(s,'peek');
       const bonus=!!s.seen;
       if(bonus)s.extraPeek=false;
       s.seen=true;s.known[i]=true;
@@ -1333,6 +1443,7 @@ for(const im of document.querySelectorAll('img[data-asset]'))im.src=toBlobUrl(im
     if(id==='shift'&&(!alive.includes(i)||!alive.includes(j)||i===j))return false;
     const c=cost(s,id);s.coins-=c;s.spent+=c;
     if(id==='shuffle'){
+      noticeStory(s,'wash');
       // Move the cups out of sight. Private and public information is lost together.
       const vals=mix(s,alive.map(i=>s.cups[i]));
       alive.forEach((i,k)=>{s.cups[i]=vals[k];s.known[i]=false});
@@ -1341,7 +1452,7 @@ for(const im of document.querySelectorAll('img[data-asset]'))im.src=toBlobUrl(im
       s.used[id]=true;
       if(id==='calm'){s.me--;note(s,'静水，你的醉意减去 1 点。')}
       if(id==='tide'){alive.forEach(i=>s.known[i]=true);note(s,'潮眼，你看清了所有余杯。')}
-      if(id==='shift'){s.movedMark=!!s.read&&[i,j].includes(s.read.i);swap(s.cups,i,j);swap(s.known,i,j);note(s,'逆流，暗换了第 '+(i+1)+' 杯和第 '+(j+1)+' 杯。')}
+      if(id==='shift'){s.movedMark=!!s.read&&[i,j].includes(s.read.i);noticeStory(s,'swap');if(s.movedMark)noticeStory(s,'seal');swap(s.cups,i,j);swap(s.known,i,j);note(s,'逆流，暗换了第 '+(i+1)+' 杯和第 '+(j+1)+' 杯。')}
     }
     return true;
   }
@@ -1386,6 +1497,7 @@ for(const im of document.querySelectorAll('img[data-asset]'))im.src=toBlobUrl(im
     if(s.g===2&&actor==='me'&&target==='me'&&!v&&!s.moves){s.seen=false;s.replay=true;effect='返场 · 可再查验'}
     s.cups[i]=null;s.known[i]=false;
     if(s.read?.i===i)s.read=null;
+    storyPour(s,{actor,target,v},!s.moves);
     s[target]+=value;s.moves++;s.drinks++;
     let talent='';
     if(actor==='me'&&target==='me'){
@@ -1408,7 +1520,7 @@ for(const im of document.querySelectorAll('img[data-asset]'))im.src=toBlobUrl(im
   function settle(s){
     // For a simultaneous toast the host takes the risk of a tie.
     s.winner=s.me>=s.max?'her':s.her>=s.max?'me':null;
-    if(s.winner==='me'&&s.mode!=='puzzle'){s.coins+=2;s.earned+=2}
+    if(s.winner==='me'&&s.mode!=='puzzle'&&s.mode!=='story'){s.coins+=2;s.earned+=2}
     return {winner:s.winner,empty:!active(s).length};
   }
   function drink(s,i,target){
@@ -1422,13 +1534,402 @@ for(const im of document.querySelectorAll('img[data-asset]'))im.src=toBlobUrl(im
     if(reason(s,'clink')||i===j||!ids.includes(i)||!ids.includes(j))return null;
     s.paired=true;
     const me=pour(s,i,'me',true),her=pour(s,j,'her',true);
+    noticeStory(s,'pair');if(!me.v&&her.v)noticeStory(s,'dry');
     if(s.g===4&&me.v===0&&her.v>0)collect(s);
     s.actor='her';
     const result=settle(s),tie=s.me>=s.max&&s.her>=s.max;
     note(s,'碰杯 · 你 +'+me.delta+'，'+people[s.g].name+' +'+her.delta+'。'+(tie?'双方同时满杯，发起者落败。':result.winner?'本席结束。':'下一手由她选。'));
     return {me,her,tie,...result};
   }
-  return {people,cards,tales,clue,forecast,forecastClink,quote,liquor,create,deal,action,drink,clink,decide,reason,active,menu,publicCups,cost,sum,strength,visible,infer,outlook,puzzles,puzzleSeat,puzzleOutcome,puzzleProgress};
+  // 恋爱剧情。引句取自各自的语音，雨泊港内的故事与分歧均为同人续写。
+  // * 是场记，> 是玩家，其余为她的台词。数组 [夜次, 顺意后, 追问后] 读取已经落笔的回答。
+  // 同一夜的两个答复交替排在上下两行。下标 0 是顺着她，1 是追问，2 是听过两次私语后的主动回应。
+  const stories=[
+    {
+      quote:'与你棋逢对手，实乃大幸。', hero:'漂泊者', theme:'她把白子藏进了扇底。',
+      source:'https://nod.wiki/zh-cn/wuthering-waves/wiki/characters/1205',
+      nights:[
+        {title:'还差一子',sky:'rain',
+          lines:['*长离收拢折扇。扇骨间，轻轻一声响。','>方才清点过。黑子一百八十一，白子……','少了一枚？那可有些麻烦。此局未终，你明晚可还来得？','>若我说，明晚另有棋约呢？','*啪。扇子合了。她仍旧含着笑，指尖却按在了你将要落子的地方。','那人执黑，还是执白？'],
+          answers:[['明晚也只同你下。','呵呵，那我就不问了。原想知道，你同旁人手谈时，也肯这般耐心地等么？'],['先把扇子借我一看。','倒是警觉。只是捉住了我，你的明晚，便当真肯分给旁人了么？']],
+          goals:['pair','peek'], cue:'以盏代子。方才那一着，容我悔一回。',
+          win:'是我输了。嗯？说好只论杯中胜负，棋可还没下完。', loss:'承让。依你方才的棋力，倒像是有意输给我的。', aside:'方才你说另有棋约，我竟将今州善弈之人，挨个想了一遍。',
+          tail:['*扇骨一松，白子滚进你手心。小小一枚，竟烫得你换了只手。','且替我收好。明日，就用这枚。']},
+        {title:'请帖',sky:'rain',
+          lines:[[1,'你既应了我，我也该郑重相邀。','今日不藏了。扇子搁在这里，任君查验。'],'*一只纸鹤停在棋盘上。拆开来，正中孤零零写了个「请」字。','>长离，没写日子。','不妨展开些，再仔细瞧瞧。'],
+          objects:[['鹤翼','*沿折痕细细排开的，是接下来整月的日子。每日旁边，都有一小方留白。'],['纸背','*纸背隐约透出几行淡墨。挪近烛火，才看清每一行都是同一个时辰，改了又改。']],
+          answers:[['每一格都画上圈。','慢些……这纸薄，笔尖都快透过去了。呵呵，我还道这回，定要教你为难了。'],['若只圈一天呢？','便先约那一日。至于余下的日子，你既肯赴约，总会有机会，再请你提笔。']],
+          tail:['>这些时辰为何涂改了许多遍？','我算过你从各处回今州所需的脚程。若是一路无事，最快……也得等到这个时辰。']},
+        {title:'心火羽',sky:'storm',
+          lines:[[2,'整月的棋约都在，我竟还嫌今夜来得太迟。','只圈了一日。今夜倒是我沾了雨的光，得你顺路一访。'],'*你收起伞。长离面前斟着两盏茶，水汽才刚腾起来。','>我在岔路上站了一炷香。你怎么算得分毫不差？','你可还记得，我将那对心火羽赠与你时，说过些什么？','若你愿意，我便能借它知晓你身在何处。……今夜，我想讨你一句准话。'],
+          answers:[['下回寻我，不必再问。','这话，我可要记下了。往后即便只隔着一条街，我若想见你，也会去寻。'],['先告诉我，今夜怎么猜的。','檐下的伞挪了三回，才露出你的衣角。你在岔路上站了多久，我便在窗前站了多久。']],
+          goals:['warm','swap'],cue:'留心离火。你这一手，我怕是让不得了。',
+          win:'计差一着。方才望着你袖间露出来的那点红，一时分神了。',loss:'你袖口沾了雨。手给我，待我替你烘干。',
+          aside:'此羽世间仅有一对。旁人向我讨，纵是拿千金来换，也断无相赠的道理。',
+          tail:['*茶盏下面垫着一张湿透的纸。上面列着你或许会走的几条路。最后一行墨迹晕开了。','>倘若我今晚不来？','我另备了一把伞。']},
+        {title:'旁观者',sky:'storm',
+          lines:[[3,'我依约去寻你了。却见你在廊下，教人解我的棋。','今日我也在廊下。你同人说棋时，倒不曾留意身后。'],'>有人问起我最难解的一局。我便摆了你我的初局。','哦？你连我落子时说了些什么，也一并讲给他听了？','*她翻开《乘霄乌鹭集》。新装订的几页里，夹着两份几乎相同的棋谱。'],
+          objects:[['誊本','*棋路清清楚楚，题头写着「借阅」。黑白两方的姓名，却都省去了。'],['底稿','*「至此，停一盏茶。问余手可还冷。」那天你只随口一问，她竟连哪一手都记着。']],
+          answers:[['这一份，只许我们看。','好。此谱便托你保管。至于你一人说给我听的话……我自会记得。'],['你那天一直没答我。','是啊。若我答了不冷，你那只手，怕是早早便收回去了。']],
+          tail:['*她将誊本递来，指尖扣住底稿的一角。','你的棋，天下识得的人愈多愈好。至于弈到中盘，你会替人拢袖、试茶，还要问一声手冷不冷……呵呵，依我看，知己一人，足矣。']},
+        {title:'让先',sky:'rain',
+          lines:[[1,'那日你许我一个明晚。如今看来，倒是我曲解了你的意思。每过一日，便又有一个明晚，不是么？','还记得我藏在扇底的那枚白子么？前几日，你还我时，似乎很是不舍。'],[4,'那句只许我们看的话，你可别又随口说与旁人。','手冷不冷……今夜，你怎么不问了？'],'*这一回，白子端端正正搁在棋盘上。只消落下，纠缠了许久的劫便能解开。','>你早能赢我。','嗯。赢你一次不易，叫你惦记我一局，却容易得多。','可若无棋可续，你还肯来么？'],
+          answers:[['把白子放回她扇底。','明知是局，还肯亲手替我布下。你这般纵着我，往后可如何是好？'],['我来收官。你另想个理由。','好。只怕我说得直白，你反倒要躲了。']],
+          goals:['pass','strong'], cue:'慎勿轻速呀。此后，便没有悔棋的余地了。',
+          win:'此番输得心服。只是今夜，且容我多留你片刻。',loss:'赢了你，竟也没有我想的那般欢喜。',aside:'那日听你提及旁人，我一时竟想，若世上只得我一人解得你的棋，该有多好。',
+          tail:['*她收起扇子。柜上早备好一只食盒，里面是两份刚取来的消暑糕点。','不下棋的日子，我也想见你。这理由，可还说得过去？']},
+        {title:'空着的明日',sky:'dawn',
+          lines:['*晨光照进来。长离低头拈着最后一枚棋子，许久没有往匣里放。',[2,'满纸都画了圈。倒教我舍不得把今日勾去。','你圈的那一日，早就过了。以后每一日，都是我另讨来的。'],[3,'你许我随时去寻你。可我有时也想，若我按兵不动，你要到何时才会想我？','我知道你从哪条路来，却一直没算准，你是从几时起便想来见我的。'],[5,'昨日那枚白子还在我扇底。你若乐意，我还能再藏它三年。','昨日你落子收官。我回去后，竟还将那一局重摆了七回。'],'若明日我不递请帖呢？']}
+      ],
+      ends:[
+        ['把往后每一天都留给她。','日日有约',['*她将纸鹤拆开，翻至背面。原来那里还写着下一个月。','你可想好了？我这个人，一旦得了先机，便不大肯相让。','>想好了。','*扇沿轻轻抵住你的唇。','那就劳你将方才的话，再说与我一人听。……往后，谁来相邀，我都替你回了。']],
+        ['明日不下棋。我来接你。','棋散以后',['*你替她收好那枚白子。她却没有立刻松开你的手。','>陪我在今州走走？','自是乐意。只是这回，你须得走在我身侧。','若有人来问你师承何人，尽管同他细说。若问你身边的人……','*她少见地顿了顿。','便只说长离二字。我想听你如何唤我。']],
+        ['换我给你下帖。','换我邀你',['*你摊开这些天藏在袖里的纸。日子、时辰、她得闲的片刻，无一处与她算的相差。','……原来还有一位，早已算到今日。','>我怕有人先来邀你。','*长离怔了怔。折扇遮住半张脸，耳尖的红却越来越深。','你也会如此想么？那我这一番见不得人的心思，倒是……终于棋逢对手了。']]
+      ]
+    },
+    {
+      quote:'你可以当我的第一个听众吗？', hero:'漂泊者', theme:'她在「第一个」上画了一道线。',
+      source:'https://nod.wiki/zh-cn/wuthering-waves/wiki/characters/1505',
+      nights:[
+        {title:'第一个听众',sky:'rain',
+          lines:['*唱针滑到尽头。守岸人没有抬起它。细小的沙沙声中，有人很轻地叫了一声她的名字。','>是我？','嗯。你靠近我，问我手指疼不疼。那时候，我忘记了停止录音。','>所以这一段也收进唱片了？','……给大家的那一张，到琴声结束就停下了。','你愿意再听一遍吗？只剩我们两个人的这一段。'],
+          answers:[['把耳机的另一边递给她。','靠近一些吧。这样，我能分清哪一声呼吸，属于现在的你。'],['那一段，你听过多少遍了？','每次你离开，我都会听。……刚才，我没有回答你的问题，对吗？']],
+          goals:['pair','water'],cue:'杯沿也能发出很清楚的声音。可以试试看。',win:'这一次，是我慢了一拍。因为我在等你叫我。',loss:'你靠过来时，和录音里的距离一样近。',aside:'有几次，你明明就在黑海岸。我还是回到那里，听完了它。',
+          tail:['*她把唱片装回纸套。上面写着「给我的第一个听众」。','>这里怎么划掉了？','我还没想好……该怎么告诉你。']},
+        {title:'空白的一小节',sky:'rain',
+          lines:[[1,'今天我把线换长了一些。……试过以后，又换回来了。','昨天你问了我一个问题。今天我把答案带来了。'],'*守岸人打开琴谱。空着的最后一小节旁，有许多细短的铅笔线。','每多听一遍，我就在这里，做一个记号。'],
+          objects:[['琴谱边角','*你用指腹抚过纸面。那块地方很薄。写满、擦去，又写满，铅笔尖已戳破了纸。'],['唱片纸套','*「第一个」底下还有一层字迹。你转向灯光，辨出两个字。「唯一」。']],
+          answers:[['用墨水替她描上那两个字。','唯一。……原来把它念出来，比我想象中容易。只要握住我的手的人，是你。'],['你怕我还会弹给别人听？','我很喜欢看你教别人弹琴。可每当有人坐上你身边那张凳子，我就会想起……那里曾经很窄。']],
+          tail:['>那时我们两个挨着坐，一转身就碰到你的手。','嗯。后来他们想换一张更长的。我没有同意。']},
+        {title:'两下，三下',sky:'rain',
+          lines:[[2,'墨水已经干了。我把它带在身边，有时，会拿出来确认。','今天有一位成员来学琴。我搬了另一张凳子给他。'],'*她用指尖轻轻叩了两下杯沿。你回了三下。一只蓝蝶停在杯口。','我想和你约好。以后，不论有多少人在场，只要我这样做，你就看向我。','>有事找我的时候？','没有事的时候……也可以吗？'],
+          answers:[['无论我正看着谁。','……你知道我在想什么。那我，可以现在就试一次吗？'],['要是我没听见呢？','我会再试一次。然后，再试一次。直到你终于肯回头，告诉我，你听见了。']],
+          goals:['giveWater','peek'],cue:'听。回到你这里的，会是第几声？',win:'真奇怪。失去先手的时候，我反而很安心。',loss:'你没有跟上最后一拍。……我扶着你。',aside:'我计算过两次敲击之间，最短需要隔开多久。后来发现，我想知道的，其实是怎样才能让你……一直看着我。',
+          tail:['*结账时，有人在门外和你打了招呼。才说到第二句话，背后便响了两声。','……原来真的可以。']},
+        {title:'回去的路',sky:'storm',
+          lines:[[3,'昨晚你立刻就回头了。那一刻，我甚至希望，你们的谈话能再久一些。','如果我不停地敲，你会觉得困扰。我知道。……昨天，还是试了。'],'*窗外下着暴雨。她递来一杯没有苦味的茶。','我又梦见和你一起散步了。这次醒来以后，我把它画了下来。'],
+          objects:[['去时','*海岸线旁，两列足迹靠得很近。每逢路口，较小的那一列都会停下来，等另一列先迈步。'],['回时','*足迹折了回来。往外的每一条岔路都有淡淡的擦痕，最后只留下一条，通往你们并坐的琴凳。']],
+          answers:[['今晚就走这条路。','好。走到尽头以后，可以……再从头走一遍吗？'],['把擦掉的路画回来。','嗯。我也想去看看。只是，那里会遇见许多人。遇见他们以后，你还会记得牵着我吗？']],
+          tail:['*你把手伸了过去。她没有看那张纸。','在梦里，我每一次想回去，都会醒过来。所以后来，我就不再画终点了。']},
+        {title:'停针',sky:'storm',
+          lines:[[1,'我把耳机收起来了。今夜，我想听你亲口说。','你问过我听了多少遍。今天，我终于可以给你一个准确的答案。一次。'],[4,'那条路，我们昨夜走了三遍。最后一次，是我故意走错的。','昨夜我们遇见了许多人。直到回到这里，你都没有松开。'],'*唱片又转到最后一圈。你的声音很远。守岸人伸出手，在那一声呼唤出口前抬起唱针。','有时我会觉得，过去的我很幸运。那时你有那么多事情，只能交给她。','>守岸人，那也是你。','我明白。可现在，能请你只看着眼前的我吗？'],
+          answers:[['只叫此刻在我面前的你。','嗯。再一次。请你不要照着那张唱片里的语气。'],['先把你想要的告诉我。','我想成为你想停下来的理由。它可以很小，小到……只是一句你还没来得及对我说的话。']],
+          goals:['water','pass'],cue:'这一次，我会先开口。',win:'我记住了。你赢的时候，会先看一眼我有没有笑。',loss:'需要休息吗？这次，换我陪你。',aside:'明明是自己的声音……可听到你那样温柔地和她说话，我还是会羡慕。',
+          tail:['*你叫了她一声。她的手碰到录音键，停了很久，慢慢移开。','我怕有一天，我会只靠它，就能忍受你不在的日子。']},
+        {title:'再弹一次',sky:'dawn',
+          lines:['*琴凳很窄。守岸人坐到你身边，膝盖轻轻碰着你的。',[2,'那两个字是你亲手写的。我想问，它们还作数吗？','我已经为来学琴的人准备了足够多的椅子。唯独这里，还是只有这么一点地方。'],[3,'我还没有敲响杯子，你就已经看向我了。这里的振动……又变快了。','我想，即使有一天你听不见，我也可以自己走到你身边。'],[5,'你叫我的那一声，我没有录下来。可我已经开始想念它了。','我说过，想让你为我停下来。你真的停下的时候，我又希望……时间也能一起停下。'],'上一次，是我问你愿不愿意做我的听众。这一次……我想听你的回答。']}
+      ],
+      ends:[
+        ['最后一小节，只弹给我听。','唯一的听众',['*她把琴谱最后一页撕下来，对折，放进你贴身的口袋。','以后，少了你，我就无法完整地弹奏这首曲子。','>你记得每一个音。','嗯。……我想，我学会了一件很自私的事。','从前，你离开时，我总会替你把要带的东西清点一遍。今天……我很想从里面，悄悄拿走一件。这样，还没走远，你就会回来找我。']],
+        ['下一次出发，和我一起走。','同行',['*她低下头，手指仍在膝上走完最后一小节。','从这里，到你要去的地方，需要多久？','>很久。','那么，我可以一路都坐在你身边。你睡着的时候，醒来的时候……','*蓝蝶绕过窗沿，落在你的肩头。','这一次，我不想把任何一段路，让给别人。']],
+        ['先敲两下杯沿。','你也在等',['*第三声迟迟没有响起。她望着你，像是第一次听懂了这句暗语。','>守岸人，你和别人说话的时候，我也想过这样做。','所以，那些时候，你会走过来问我……要不要一起去散步。','*三声轻响。她将你的手指拢进掌心，又替你敲了两下。','现在，请再叫我一次吧。只要是你，我想，我永远都不会觉得困扰。']]
+      ]
+    },
+    {
+      quote:'一个人从孤独中来，难道也要在孤独中走吗？',hero:'漂泊者',theme:'你当着她的面，说了「我一个人」。',
+      source:'https://nod.wiki/zh-cn/wuthering-waves/wiki/characters/1210',
+      nights:[
+        {title:'我一个人',sky:'rain',
+          lines:['*通讯快结束时，守岸人问你，身边还有没有别人。','*桌子对面，爱弥斯竖起食指，抵在唇边。','>嗯。我一个人。','*她用指甲轻轻弹了两下杯沿。你听完守岸人最后那句话，也低声回了一句。','*通讯挂断了。','……漂泊者同学，刚才那句话，麻烦你再说一遍。','>我一个人？','诶，我还以为你会挑最后那句呢。','*你把终端推到她面前。','>要不要打回去？这回你自己跟她说，你也在。','不要。我好不容易才知道，你单独跟她说话的时候是什么样子。','*她学着你的样子，拿手背抵住嘴唇。','是这样笑的。刚才差一点就想拍下来，给她看看了。','>怎么没拍？','因为她一定会问，你说你一个人，那这张照片……是谁帮你拍的呀？'],
+          answers:[['那就不告诉她。','嗯，保密。……等一下，我想拍了。手放回去嘛，就刚才那样。'],['我会告诉她，我在和爱弥斯约会。','诶？等一下，先别拨回去！……那个，刚才最后两个字，我想先自己听一会儿。']],
+          goals:['pair','return'],cue:'对，就这只手。杯子拿高一点，让我看看。',
+          win:'哇，赢了我这么开心啊？……好啦，拍到了。这张才像你。',loss:'咦，输了怎么也笑得这么开心。……好，先别动。',
+          aside:'刚才有那么一会儿，我都忘了手上还拿着终端。还好啊。再晚一点，我就把照片发给她了。',
+          tail:['*你起身去结账。再回来时，爱弥斯坐在你刚才的位置上。','>在看什么？','过来一点，往这边看。','*她举起终端。照片里，你笑着望向镜头。窗玻璃映出一张空椅子。','明明花了那么多心思，想让别人也能看见我。今天怎么反倒有点庆幸了呀。','*她把照片发了出去。你的终端响了一声。','这张就只给你啦。']},
+        {title:'没交的那份',sky:'rain',
+          lines:[[1,'昨天有个小秘密，只给你看了。今天的这一个嘛，得用听的。','昨天那两个字，我后来悄悄念了好几遍。挺奇怪的，轮到自己念，就没有那么让人高兴了。'],
+            '*终端亮了一下。爱弥斯发来两段录音，标题都是你的名字。','星炬学院有个社团，想让我给他们的节目做一期特别来宾。主题嘛，是给一个没法到场的人，留三分钟的语音。','飞行雪绒要上节目，大家还为我会唱哪首歌开了个投票呢。','>哪首赢了？','一首也没唱。三分钟诶，光是跟你告状都不够用。','*第一段正好三分钟。第二段还要短一点。'],
+          objects:[['交上去的那份','*「今天和大家去试了食堂的新菜。你知道吗？原来有的东西，只要煮得足够久，连诺娃都吃不出来它是什么……」背后有人笑得直拍桌子。'],['没交的那份','*「你今天回来吗？」隔了一会儿，又是同一句。窗外从喧闹到安静，风声忽近忽远。每问一次，她都给你留了一点时间。']],
+          answers:[['等她问完，答一声「回来」。','早啦。再往后一点儿。……对。以前你总要想这么久，我就知道，今天又得晚点吃饭了。'],['这三分钟，你录了多久？','我就知道瞒不过你。那你猜猜，哪两句之间隔得最久？']],
+          tail:['*她拖动进度条。前一句里有人隔着门催她去上课。后一句，爱弥斯说到一半，停下来，自己笑出了声。','就在这儿。录前一句的时候我还在愁，好不容易问出口，要是你说不回来怎么办。','再录的时候，我都已经是电子幽灵了。突然发现，万一你真的回来了，我该怎么让你看见我呀？','*进度条快到头的时候，你听见两声清脆的杯响。','>这是昨天……','*爱弥斯按下了暂停。','后面那句，等我想想，要不要给你听。']},
+        {title:'别挂',sky:'rain',
+          lines:[[2,'你昨天补上去的那一声，我来来回回听了好多次。听到后来，居然真的开始想，那天晚上我们吃的是什么呀？','昨天你问我录了多久。唔，认真算的话，最后那几秒钟，比前面的加起来都要久。'],
+            '*你放在桌上的终端响了。来电人是爱弥斯。她就坐在你对面。','>喂？','喂，听得到吗？……啊，你把眼睛闭上。对着你这张脸，有点说不出口。','*你闭上眼睛。','去见隧者的前一晚，你睡着了。我在楼上录了一段话。录到一半，又偷偷下来看了你好几次。','我就坐在那儿想，好像从小到大，我都只跟你说过，放心吧，我可以的。','>你也有过不想去的时候？','有啊。最不想去的那一回，我还偷偷想好了，要怎么耍赖。','只要你先说一句，爱弥斯，我今天哪儿也不想去。那我就可以说，好巧啊，我也是！','*她停下来。听筒里只剩下你自己的呼吸。','……同桌，那天晚上，你真的睡着了吗？'],
+          answers:[['爱弥斯，我今天哪儿也不想去。','好巧啊，我也……'],['没有。我在等你叫醒我。','啊……真是的。早知道就不把那句话删掉了。']],
+          goals:['giveWater','peek'],cue:'睁眼吧。……通讯先别断，让我听着你这边。',
+          win:'咦，赢了怎么不说话？……哦。原来刚才那个声音，是你松了口气啊。',loss:'喂？嗯，听得见。你小声埋怨我的那句也听得一清二楚。',
+          aside:'那天真要是留下来了，我大概会很没出息地想，明天呢？到了明天，你还愿不愿意为了我，再耽误一天？',
+          tail:['*你的手指挪到挂断键上。','别挂。','>我就在你对面。','我知道。你跟她通完话，都是等她先挂的。','*过了一会儿，你听见她在听筒里笑了一声。','好啦。原来是这种感觉。']},
+        {title:'后视镜',sky:'rain',
+          lines:[[3,'昨天那句「好巧啊」，我在心里说得可流利了。真轮到我说，居然连一句都没说完。','我想了一晚上。那天要是真叫醒你就好了。早知道你在装睡，我有的是办法让你装不下去。'],
+            '*终端上多了一本画册。翻过几页雪景，你认出了陆医生改装过的那辆摩托。','还记得那趟公路旅行吧？当时我想，等到了地方，一定把一路上发生的事全都画下来。','不过，这一张得请当事人帮帮忙。','>哪里画错了？','你看镜子。把亮度调高一点。'],
+          objects:[['后视镜','*车灯照见积雪，护栏一截一截地退远。小小的后视镜里映出你的一只眼睛，和身后空荡荡的雪原。'],['被擦掉的那层','*她把自己画进了镜子里，就坐在你身后。你放大画面。反复擦改过的地方，只有你看她的那只眼睛。']],
+          answers:[['把她画的那一层叠回去。','啊，还是这张。其实这一张最不像你。那时候你明明在笑，我却把你画得……好像下一秒就要哭了。'],['你想让我用什么眼神看你？','路上我一直在想，到了地方，万一回来的时候只剩你一个人……你会不会，稍微舍不得我一点？']],
+          tail:['*画面切到下一张。雪已经积得很深。摩托停在路肩，车灯照着一行来回的脚印。','你猜，我画到第几张，你才肯骑车离开？','*你一直翻到最后。每张画上，车灯都还亮着。','本来还有一张，你已经到家了。外套搭在椅背上，手里端着一碗热腾腾的汤。','>那张呢？','藏起来啦。','*她把画册翻回雪地里。','你一个人在家里过得特别好。我看着看着，就有点讨厌那张画了。']},
+        {title:'最后三秒',sky:'rain',
+          lines:[[4,'昨晚你走了以后，我把自己也画进了那张吃饭的画里。……这次，画到洗碗才停笔哦。','你昨天问我，想让你怎么看我。……要是光看一眼就够了，倒也好办。'],
+            '*你把终端搁在两人中间。屏幕上，还是她发来的那两段录音。','那次，你跟我讲了好多一路上遇到的人。后来，知道了你的身世，我总会想起他们。','幸好啊，我不在的时候，有这么多人陪着你。这里面，我应该最感谢守岸人才对。','>爱弥斯。','嗯？','>你按了三次播放了。声音还没开。','*她低头看了一眼，把音量推到最右边。接着，又从你的通话记录里调出了那晚的通讯。',[1,'你说，那张照片可以不告诉她。那这件事呢？','你说，要告诉她我们在约会。要是听完了，你还想告诉她的话……这次我不拦你了。']],
+          objects:[['那晚的通讯','*两声杯响。守岸人的声音很轻。「漂泊者，我很想念你。」你说，「嗯。我也想你。」'],['爱弥斯留下的那份','*「你今天回来吗？」两声杯响。爱弥斯笑着又添了一句。「没什么，就是有点想你。」这次，你没让她等。「嗯。我也想你。」']],
+          answers:[['把通讯放下。看着她说「我也想你」。','……嗯。'],['你听了多少遍？','昨天晚上，我刚说完想你，你就答我了。那时候我根本没开录音。']],
+          goals:['return','swap'],cue:'杯子先给我吧。这只杯子……今天碰得已经够多了。',
+          win:'赢啦。……你看，你又这么笑了。那天，她跟你说想你的时候，你就是这么笑的。',loss:'这回算我赢哦。可惜，这次你没有像那天一样，拿手挡着笑了。',
+          aside:'有一回，她好不容易把你哄笑了。我在旁边想，能不能还剩下一点点难过啊。……哪怕只有一点，留给我。',
+          tail:['>那两声杯响，怎么没剪掉？','剪过一次。','*她用指甲在杯沿上轻轻一弹。隔了半拍，又一下。','剪掉以后，就跟真的一样了。','*你伸手去拿终端。她下意识地把它抱在了怀里。','……再让我留一晚，好不好？']},
+        {title:'回电',sky:'dawn',
+          lines:['*天快亮了。桌上放着你的终端。守岸人问你，昨晚休息得好吗。','*爱弥斯瞥了一眼，照旧竖起食指。你握住了她的手。','>这次，等我回完。','*你给守岸人回了消息。爱弥斯一直看着窗外，直到听见你拨号。','*她的名字出现在你的屏幕上。',[3,'*她看了你一眼。像在冰原那晚一样，你闭上了眼睛。','*她伏在桌上，装作睡得很熟。才响了两声，就忍不住笑了。'],'*她接通了。',[2,'喂？……差一点就又要问你，今天回不回来啦。','喂？……以前我总在想，要给你留几秒钟。原来换我来接，根本就等不了那么久。'],
+            '*她望着你。你听见她吸了一口气。',[5,'昨天你跟我说的那一句，我没录下来。……我怕自己又把它接到什么地方去。','昨天你问我听了多少遍。我也想过，要是接下来这句话，只听一遍就够了，该多好啊。'],
+            '漂泊者，今天怎么想起来，给我打电话啦？']}
+      ],
+      ends:[
+        ['「我想你了。今天想早点回家。」','第一句',['*你听见椅脚在地板上擦了一下。爱弥斯已经站了起来。','等一下，你刚才说的是……','>我想你了。','*她重新坐下，手里还拿着终端。','真奇怪。我练了那么多次，一直觉得，得是我先开口说想你，你才会……','>才会说，我也想你？','嗯。','*她把刚录下的那句「我想你了」拖到旧录音的末尾。屏幕上弹出一行字。「替换原来的片段？」','*她点了取消。','这回得单独存。要是放在一起，过几年，连我自己都要记混啦。','那我多吃亏呀。好不容易有一次，是你先想我的。']],
+        ['「想问问你，愿不愿意和我约会？」','两个人',['……我愿意。','*她抢在你说完前答了。隔了几秒，又规规矩矩地等你问完，重新答了一遍。','*她挂掉通讯，挪到你身边。','刚才，守岸人问你什么呀？','>问我睡得好不好。我说，睡得很好。','诶，就这些？','*你把终端递给她。那行字下面，还有一句。','*「现在正和爱弥斯一起，等天亮。」','*一行小字亮了起来。对方正在输入。','我明明想好了，只要她知道我也在，就够了。','*那行小字消失了。爱弥斯的手指还贴着屏幕。片刻后，「对方正在输入」又亮了起来。','……你说，她会不会问，我们两个，是什么关系？']],
+        ['轻轻敲两下杯沿。','未接来电',['*当。隔了半拍，又一声。','*她慌忙去按终端。你先一步挂了通讯。','诶？我还没……','>爱弥斯，冰原上那张画，你画错了。','*你把画册翻到最后一页。摩托停在路肩。雪地上只有一行脚印，走出去，又走回来。','>我停了那么多回，你真以为是车出了毛病？','……不是吗？我都跟陆医生抱怨过了。','>镜子里看不见你。路上你一安静下来，我就想停下来，回头看看。','*她低下头，用笔尖沿着那行脚印走了一遍。','所以，每一次，都是回来找我的啊。','*你又拨了一次。她把终端翻扣在桌上，挨着你坐下。铃声一直响到自己停了。','>这次不接了？','不接啦。你看。','*屏幕上，你的名字旁边多了一个小小的红色数字。','以前我也给自己做过一个。什么都能做得一模一样，就有一点不太好。','>哪一点？','我不接的话，就不会有第二通了。','*你又拨了一次。手指还没离开拨号键，她就接了。','喂，我在。','>爱弥斯，我想你了。','*这次，她没有再碰杯子。','我也想你。']]
+      ]
+    },
+    {
+      quote:'多看几遍，才不会忘记……笑什么？我在说你呢！',hero:'漂泊者',theme:'掌心的印还没干。她让你把手藏好。',
+      source:'https://www.fz.wiki/wiki/干员/祀',
+      nights:[
+        {title:'坐错了？',sky:'rain',
+          lines:['*你才拉开凳子，一只墨魉就扑过来，衔住了你的袖口。','欸！谁让你坐那儿的？那位置我给管理员留了……','*祀看清你的脸。那句赶人的话没了下文。她把墨魉拎回去，顺手摘了桌上的留座牌。','>那我换一桌。','站住。漂泊者，我有说让你走吗？','……凳子都捂热了。你换了，我还得坐过去陪你。'],
+          answers:[['你坐近点，我就不换。','你倒挺会给自己找便宜的。……往里挪挪啊！就这么点地方，你打算让我坐哪儿？'],['管理员来了，你怎么说？','我开的客栈，我爱招待谁就招待谁。倒是你，嘴里怎么老惦记着别人？']],
+          goals:['pair','seal'],cue:'先说好，谁输了谁帮我收拾桌子。别想溜。',win:'得意什么！我一个人收拾，你就在边上看着。',loss:'愿赌服输。喏，这只杯子归你，明天还放这儿。',aside:'那块牌子我翻过来了。你再晚来一会儿，我都快把你的名字写上去了。',
+          tail:['*快打烊时，墨魉叼了张字条回来。管理员今晚来不了。','>你怎么现在才拆？','我忙着呢。……你笑什么？再笑明天不许坐这儿了。']},
+        {title:'落款',sky:'rain',
+          lines:[[1,'昨天挤成那样，你今天还挑这张凳子？……给你挪过了，坐吧。','放心，今天我跟管理员约的时辰还早得很。你就这么急着把我让出去？'],'*桌上晾着两张画像。你伸手去揭，祀的尾巴先一步按住了纸角。','只许看一眼！看完就把手伸出来，听到没有？'],
+          objects:[['压在下面的画','*戴面罩的人身旁有一行朱批。「管理员进画时，别再拦了。」纸角磨得很软，显然常被她带在身上。'],['墨迹未干的画','*你侧脸的轮廓旁挤着好几个墨点。每一点都是一个很小的「祀」字。有一个正挨着你的嘴角。']],
+          answers:[['把落款也盖到我手上。','手摊开。……好了。藏好啊，尤其别让管理员看见。我才懒得解释。'],['你给管理员也这样画？','那幅是给器伥认人的！这幅……我拿回自己屋里看，关器伥什么事？']],
+          tail:['*她的尾巴尖扫过掌心，留下一枚小小的墨印。你合拢手指，偏偏夹住了她还没来得及收回去的尾巴。','漂泊者，松、松开！……门还开着呢！']},
+        {title:'隔着一扇门',sky:'storm',
+          lines:[[2,'叫你藏好，你倒好，一见我就把手摊开。想添个新的？','昨天那幅画我收好了。你管我挂哪儿，反正躺下就看得见。'],'*墨魉从门缝底下挤进来。纸条上只有一句话。「祀，老地方见？」','>你不是等了很久吗？','是啊。等了十年的人，你说久不久？','*她拿起笔，蘸饱了墨。一滴墨落在纸上。','……你倒是留我一句啊。'],
+          answers:[['祀，别去。今晚陪我。','早这么说不就完了。……墨魉，去，就说我今晚有约了。看什么看？照实说！'],['要是我留你，你就不去？','你还要我说几遍？笔都快被我捏断了。……墨魉，告诉管理员，今天换个时辰。']],
+          goals:['seal','wash'],cue:'手别往桌底下藏。这里又没别人。',win:'行，你赢了。要我再留多久？你说个数。',loss:'输啦？那我可要收账了。手拿来，另一只也要。',aside:'我刚刚写了句「等我」，又涂掉了。万一你也肯等我呢？那我还走什么。',
+          tail:['*门外的脚步声渐渐远了。你正想抽回手，祀反倒扣得更紧。','我认得清人。漂泊者，刚才让我留下的那句话，你再说一遍。']},
+        {title:'给谁留的门',sky:'storm',
+          lines:[[3,'你让我别去，我就没去。今天你要是敢说昨晚是玩笑，试试看。','后来我去见过管理员了。都在说正事，我却老看窗外。你猜我在等谁？'],'*纸上的客栈多出一条走廊。祀用笔杆把你指向前门的手拨开。','以后来找我走这边。少去柜台晃，省得谁看见了都要问。'],
+          objects:[['正门','*门后贴着管理员留给她的便条。「等我忙完，一起去看灯。说好了，就咱们俩。」底下有个眼熟的尾巴印。'],['侧门','*门后直通她的画案。你往窗外看，雨泊港的酒桌就在窗下。你在等她时，她也一直看得见你。']],
+          answers:[['关上侧门。这里只有我们。','这可是你自己关的。……再坐过来一点。你靠那么远，我怎么给你补落款？'],['我偏要走正门。','行啊。有人问，我就说你是来找我的。要是管理员问……我也这么说。']],
+          tail:['>我不在的时候，这扇门给谁用？','你敢把路指给别人试试！我连墨魉都没告诉。','*窗格后面，一群墨魉齐刷刷捂住了眼睛。']},
+        {title:'清账',sky:'rain',
+          lines:[[1,'那天是你先叫我坐近点的。现在怎么连看都不敢看我？','那天你问我要怎么跟管理员说。喏，轮到我问你了。'],[4,'昨晚你关门的时候，我袖子被夹住了。害我白高兴一场，还以为是你拉着我。','昨天你当真从正门进来。我一直在柜台后面……哼，谁说我躲着你了？'],'*管理员的留座牌重新摆上了桌面。背面写着你的名字。两面的字迹都出自她的手。','>祀，你想让哪一面朝上？','……你是不是觉得，我只要翻一下就好了？','那你呢，漂泊者？你出了这扇门，坐在你对面的，又是谁？'],
+          answers:[['以后我对面的位置只给你。','伸手。这句得记下来。往后你要是反悔，我就把你说这话的样子画满整间客栈！'],['先回答我。你怕谁看见？','我怕你看见！怕你看我还留着这块牌子，转头就去找别人。……够清楚了吧！']],
+          goals:['warm','swap'],cue:'输赢都不许赖账。我盯着呢。',win:'你赢了，我认。可有一笔，得单独算。',loss:'这回可别想装忘了。去年、昨天、刚刚……我记性好得很。',aside:'以前怕那个人把我忘了。现在你才走到门口，我就已经在想，该怎么把你骗回来了。',
+          tail:['*她把留座牌平放在桌上，迟迟没有翻面。另一只手却伸过来，用小指勾住了你。','十年前的事，我费了多大劲儿才让那个人想起来。现在倒好……轮到我有事瞒着人家了。']},
+        {title:'今天我在等你',sky:'dawn',
+          lines:['*客栈还没开门。你听见祀在里面教墨魉传话。','要是管理员来，就说我在等……谁让你们往外跑了！',[2,'你手上的印还在啊。给我看看。……这回我可没让你藏。','你问过我给管理员的画。那一幅我收着呢。你的这幅，我昨晚又添了一笔。'],[3,'上次是你开口留我。这次换我。','上次你非得听我亲口说。好啊，这次不躲了。'],'漂泊者，我想见你。今天，明天……你少打岔，我还没数完呢！',[5,'还有，你答应过，坐你对面的人只能是我。敢拿这句话哄别人试试！','昨天我都说到那个份上了，你还不明白？我是怕你也学我，心里明明有一个，还舍不得放走另一个。']]}
+      ],
+      ends:[
+        ['把我的名字翻到正面。','留座',['*你翻过木牌。祀取下门后那张相约看灯的字条，折了两折，收进袖子里。','墨魉，跟管理员说，今晚的灯我跟漂泊者去看。……回来！这么要紧的话，还是我自己说。','>那我在这里等你？','*她走出两步，忽然折回来，牵起你的手。','漂泊者，你也去！你别松手。等会儿我要是嘴硬，说什么碰巧顺路……你就当着那个人的面，亲我一下。听、听清楚没有？']],
+        ['陪她把两面的字都念出来。','正门进来',['*念到管理员时，她很轻地点了点头。念到你时，她扯住你的衣领，把你拉低了一点。','还有几个字没念呢。你凑近点。','*你的名字下面，小小地添了四个字。「祀在等你」。','以前的约，我自己去说清楚。你也给我听好了。','以后走正门，当着所有人的面叫我的名字。我就不信了，谁还能装作没看见！']],
+        ['把我的名字写到她掌心。','你的落款',['*你也在她手上留了个印。她盯了很久，忽然用那只手捧住了你的脸。','蹭花了。……那你就再写一次啊。','>这次也要藏起来？','藏什么？等会儿管理员来，我还要当着那个人的面，叫你替我补一笔。','*祀的尾巴缠上你的手腕。她弯起眼睛。','漂泊者，你既然敢跟我讨这个位置，往后就得天天来坐。一天都不许空着。']]
+      ]
+    },
+    {
+      quote:'样子美丽的伪物不好吗？',hero:'漂泊者',theme:'一只蛋糕。她摆了三把叉子。',
+      source:'https://nod.wiki/zh-cn/wuthering-waves/wiki/characters/1211?section=cv',
+      nights:[
+        {title:'多出来的叉子',sky:'rain',
+          lines:['*你提着蛋糕推门时，达妮娅正对着一颗梦泡说话。','晚安，明天也要第一个来找我哦。……哎呀，你怎么提前到了？','>要不要等那一位一起吃？','那可不行。新鲜的水果，厚厚的奶油，还有蜡烛……我还是第一次吃这样的生日蛋糕呢。','*她把多出来的那把叉子推到桌下。泡泡里，有张和你一模一样的脸。','你会介意吗？在你来以前，我偷偷练习了一下。'],
+          answers:[['以后陪你练习的也得是我。','这么小气呀？那我每天都要练习。你最好想清楚了再答应哦。'],['练习切蛋糕，也需要我？','需要呀。要练习你来晚了，我怎么笑着说，没关系，其实我也才刚到。']],
+          goals:['dry','giveWater'],cue:'替我选一杯吧。看看你们两个，喜欢的是不是同一种。',win:'唔，这一局和我想的不太一样。倒是比想的有趣。',loss:'刚才那一位也输给我了。奇怪，轮到你，我反而有点舍不得。',aside:'泡泡里的你每次都准时。可只要你推开门，我就觉得他好碍眼啊。',
+          tail:['*她挑走蛋糕上那颗最大的水果，咬了一半，把剩下的一半递给你。','骗你的。只练过一次。……又信啦？']},
+        {title:'排练',sky:'rain',
+          lines:[[1,'早知道你这么守约，我就说一天要练习好多次了。','昨天回去，我试着不笑。结果发现，还是笑着骗你比较容易。'],'*两颗梦泡挤在杯口。达妮娅两手托腮，任你凑近了看。','猜猜哪一个，才是我最喜欢的你？'],
+          objects:[['准时的你','*门一开，你就径直走向她，说着昨晚她最想听的话。她背对着门，比你更早做出了相同的口型。'],['迟到的你','*奶油化了。你气喘吁吁跑进来，袖口缺了颗扣子。她低头替你缝好，始终不肯咬断最后那根线。']],
+          answers:[['把袖口交给她。','想让我把你缝在这里？好啊。不许动，我的针脚可是很差的。'],['你明明更喜欢没猜中的那个。','讨厌，连我都瞒不过你了。那你猜猜，我为什么一直留着另一个呢？']],
+          tail:['*两颗泡泡相继破了。她伸手接住一小片光。','每次你来晚了，我都要想好多种可能。至少这里面的你，无论哪一个，都还活着。']},
+        {title:'闭上眼睛',sky:'storm',
+          lines:[[2,'手借我。昨天有根线留在你袖口上了。……我故意的。','答案揭晓。准时的那个，负责在我等你的时候，告诉我你很平安。'],'*窗外的雨往天上落。你低下头，杯子里的月亮也在往上浮。','>达妮娅，我什么时候睡着的？','怎么这么快就发现了？早知道就不省事，老老实实让它下雨了。','要是我说，你不在的晚上，我都在这里和你见面呢？'],
+          answers:[['那就再陪你待一会儿。','好呀。梦里的一会儿，可以比你想的长好多。你没有问，算不算默认交给我决定了？'],['让我看看你在这里做什么。','看书，吃甜的东西，听你唠叨。很无聊吧？……我过了好多遍，还是觉得不太够。']],
+          goals:['water','wash'],cue:'哪一杯能叫醒你呢？我也有点好奇。',win:'好啦，你赢了。门一直在你身后，一回头就能出去。',loss:'你看，输给我也没有那么糟糕。还可以借我的肩膀靠一会儿。',aside:'有一次我想，出口只要再小一点，小到你找不到就好了。猜猜我最后改小了没有？',
+          tail:['*醒来时，她伏在桌上。你刚挪动手臂，袖子就被她攥紧了。','……等一下。让我先看看，醒来的是哪一个。']},
+        {title:'她的台词',sky:'storm',
+          lines:[[3,'昨天那一会儿，我已经很努力地让它慢一点了。','后来我想了想，还是漏了一件事没告诉你。今晚给你看好了。'],'*两张揉皱的糖纸被摊平了，背面写着你和她的对白。','来呀，抽查一下。要是你和我写的一模一样，我可就分不清了哦。'],
+          objects:[['你的那一张','*「最喜欢达妮娅了。」下面是同一句话，改了七八种说法。最后那句字迹很重，几乎刻穿糖纸。'],['她的那一张','*空白。你翻到正面，金色的糖纸上映着她的眼睛。从你拿起第一张起，她就一直在看你的嘴唇。']],
+          answers:[['凑过去，照着第一句念。','……真坏啊。明明知道我最受不了你用自己的声音，来骗我。'],['把糖纸折好，问她想怎么答。','要看是谁对我说了。是泡泡里的你，我就说，谢谢。是你的话……我会让你再说一遍。']],
+          tail:['>既然能听那么多遍，为什么还等着我说？','因为你还会对别人说呀。光是想到这一点，我就已经很想把那张纸吃掉了。']},
+        {title:'两份愿望',sky:'rain',
+          lines:[[1,'答应陪我练习的那个人，今天也来了。真让人发愁，要是以后习惯了怎么办呀。','现在我已经很会装作不在意了。你要不要再晚来一点，试试看？'],[4,'昨天你念的那一句，我一不小心听了一整夜。','你没照着念。我改了那么多遍，居然一句都没猜中。'],'*达妮娅把剩下的一截蜡烛点亮。梦泡里的你坐在对面，正一动不动地等她许愿。','第一个愿望，希望你每天都能好好睡觉，做个美梦。','>第二个呢？','希望你每一次做梦，里面都只有我。……是不是有点讨人厌？'],
+          answers:[['那你梦里也只许有我。','成交。对了，你没规定……梦里面可以有几个你吧？'],['如果梦到别人，你会怎么办？','那我就去敲门呀。敲到你肯出来见我为止。你总不会舍得让我一直敲吧？']],
+          goals:['dry','giveWater'],cue:'这次你来戳破它。你总得亲手选我一次吧。',win:'哎呀，被你捉到了。我确实偷偷给你留了一点破绽。',loss:'你闭眼的时候，我数到三，就又舍不得换了。',aside:'明明是我自己做的。可你一直盯着那张脸的时候，我又觉得……就算是伪物，也有点碍眼了。',
+          tail:['*她吹灭蜡烛。那张与你相同的脸在她指尖碎开。','我发现我有点贪心。现在，我连你不做梦的那段时间也想要了。']},
+        {title:'故乡的道别',sky:'dawn',
+          lines:['达斯维达尼亚。你还记得是什么意思吗？','>直到下次再见。',[2,'你袖口的线，我已经替你拆了。嗯……手还可以借我握一下吗？','那个会替你报平安的家伙，我也戳破了。以后只好麻烦你亲自来了。'],[3,'今天不问你借一会儿了。万一你又不问有多久，我可能真的会舍不得放你走。','我把梦里的门开得很大。你看，站在这里，就能看见外面的天了。'],[5,'昨晚的梦里真的只有你哦。怎么，不问问我，最后放你走了没有？','你说，万一敲到天亮，门还是没开……我会不会干脆把那间屋子，也装进泡泡里呢？'],'那，要是我现在就想你了呢？']}
+      ],
+      ends:[
+        ['闭上眼。今晚的梦也给你。','再睡一会儿',['*你又一次推开酒馆的门。新鲜的水果，厚厚的奶油，烛火还在跳。','晚安。明天也要第一个来找我哦。','>这一次，是第几次了？','*她笑着竖起一根手指。门外传来你自己的脚步声。','第一次呀。……嘘，别去开门。这一次，我想把真的你留下来。']],
+        ['走出门，再折回来。','迟到一秒',['*你把门关上，数了一秒，又推开。她还保持着刚才的笑，眼泪倒先滑了下来。','……好过分。你知不知道，我连最坏的那一种可能，都已经想完了？','>所以我回来了。','*她抹了抹脸，伸手挽住你。','好吧。下次，你可以晚两秒。至于第三秒……呵呵，你猜，我会安安分分地在这里等着吗？']],
+        ['在她开口以前说「我想你了」。','第三把叉子',['*达妮娅张了张嘴。你第一次看见她没能接上自己的台词。','>你在这里等我。我在回来的路上，练了好几遍。','……你也会做这种事啊。那你有没有在梦里，偷偷做一个我？','*你摇头。第三把叉子被她收进了抽屉。','很好。要是有，我一定会想办法把她骗走的。毕竟骗你这件事……我可不想让给谁。']]
+      ]
+    }
+  ];
+  // 对饮的胜负、已经听到的私语，在下一夜分别得到回应。
+  const mornings=[
+    [
+      ['昨日输你一席。我回去复盘，算来算去，竟还要再输一回。','昨日赢你的彩头，我已想好了。劳你替我拆一封信。','再说一遍要同旁人下棋，我怕要将今州的名帖都翻出来了。'],
+      ['昨夜那局，你赢得干净。另一局，倒是我白白在窗边失了先手。','昨夜承你相让。今儿有桩事，我也当让你知晓。','你把心火羽收得这样妥帖。呵呵，真叫我放心。'],
+      ['昨夜我已输了一局。今日若还要我先开口，岂不太吃亏了？','昨夜我赢了，依理该讨个彩头。可有一句话，我想听你自己说。','世间善弈之人甚多。好在你落子前，总肯先看我一眼。']
+    ],[
+      ['昨天你赢了。可我听了几次，最后一声，总是我的杯子先响。你会再陪我听一次吗？','昨晚你输掉以后，轻轻笑了一声。这里，原本该是我弹的那个音。','这一次，我在你身边听。'],
+      ['你赢的那一刻，我忘了应你第三声。现在，补给你。','昨晚你输了。离开时，脚步却很轻。我跟在你后面，也试着走了几步。','昨夜我又算了一遍。只要我一直握着你的手，就不必敲得那么急。'],
+      ['昨天你赢了，又一次先看了看我。嗯……我有笑。','昨夜，你闭着眼听我弹完了整首曲子。我很久都没敢松开踏板。','我不想再羡慕那张唱片里的我了。']
+    ],[
+      ['昨天你赢了那一局，我一共拍了十七张照片。哎呀，我有说过只拍一张吗？','昨天你输得那么惨，照片里倒是挺高兴的。嗯，我拍照的技术确实不错。','有一点我没告诉你。发给你以前，收件人的名字我换过一次。'],
+      ['昨天赢我的时候，你好像松了口气。是知道自己赢定了，还是发现我一直没挂呀？','昨天你小声说我赖皮。哎，我都听见了。你再轻一点说，我也听得见。','多耽误你一天的事，我仔细考虑过了。想先从多耽误你十分钟开始。'],
+      ['昨晚明明是你赢，最后却轮到我提要求。……喏，终端还你。','昨晚我赢了，还多讨了一晚上的时间。喏，终端还你。','还有，昨天那句话，我想改一改。你要是能一点都不难过，当然最好。要是还有……我就在这儿。']
+    ],[
+      ['昨天那桌我收拾的。你落在那儿的东西，自己来认。……手伸出来！','你昨天擦的桌子还留着一圈水印。正好，画张画教教你怎么收尾。','牌子我还没写。落款倒是想好了。'],
+      ['昨晚我输了。行啊，今天我带你去个地方，算我认的账。','昨晚你输了。欠我的先别急着还，省得还清了，你又不来了。','那句「等我」，墨都蹭掉了。结果你这人，今天来得比我还早。'],
+      ['昨天是我输了。我说过有一笔得另外算，你可别装傻。','你输了还好意思叫我先开口？……行，就这一次。','我想了一晚上，没想出怎么把你骗回来。你倒好，自己来了。']
+    ],[
+      ['昨天你赢了。我试着让另一个你也赢我一次，学得不怎么像。','昨天输了也不生气呀？那我再骗你一次，应该也没关系吧。','我把第三把叉子洗干净了。你介意的话，它就一直放在抽屉里。'],
+      ['昨晚你赢了，明明可以马上离开的。那多出来的一小会儿，我就当是你送给我的了。','你靠着我睡着的时候，我忽然想，有些话，趁你听不见说正好。','门还是原来那么大。我量了好几遍，够我们一起出去。'],
+      ['昨天你赢了。要不要猜猜，我最后让给你的是哪一杯？','你昨天闭眼的时候，我真的数到了三。今天换你来数，怎么样？','那颗泡泡破掉以后，原来镜子里只剩我们两个，我反而有点害怕了。']
+    ]
+  ];
+  function opening(g,p){
+    const n=current(g,p),lines=recall(n.lines,p.h);
+    const k=p.h.length,prior=p.h.at(-1);
+    if(prior&&k%2===1){
+      const m=mornings[g][(k-1)/2];
+      // Keep the phone call or the gesture that sets the scene before her reply.
+      const index=g===2&&k===5?0:lines.findIndex(l=>!l.startsWith('*')&&!l.startsWith('>'));
+      lines.splice(index,0,m[prior.win?0:1],...(prior.secret?[m[2]]:[]));
+    }
+    return lines;
+  }
+  // 私语只根据玩家已经做完的动作触发。夜次、回答、结算均放在各自的角色档里。
+  const requests={
+    pair:['和她碰一次杯','按 C 选两杯，第一杯归你，再按 C 确认。'],
+    peek:['亲自查验一杯','选一杯尚未查明的酒，按 E。潮眼不算。'],
+    water:['自选一杯清露喝下','用潮眼看清杯底。清露的基础醉意是 0。'],
+    giveWater:['递给她一杯清露','用潮眼找出清露，选中后按 R。碰杯也算。'],
+    warm:['自选一杯有酒的喝下','薄酿也算。留意席规，满 6 点仍会落败。'],
+    strong:['递给她烈酒或灼心','用潮眼找出基础醉意在 2 点以上的酒。碰杯也算。'],
+    swap:['用逆流换两杯酒','花 1 枚潮币打出逆流，再选两个不同的杯位。'],
+    seal:['用逆流换过眼印杯','选逆流后，选带眼印的杯子和另一杯。'],
+    pass:['让她先选一次','点右下角的让先。本巡尚有余杯即可。'],
+    wash:['洗一次杯','有至少两杯时，花 1 枚潮币洗杯。'],
+    return:['开巡第一手自饮清露','开巡用潮眼看清杯底，先喝清露。查验和打牌不算饮酒。'],
+    dry:['碰杯时你喝清露，她喝酒','用潮眼找出清露和酒。按 C，先选清露，再给她选酒并确认。']
+  };
+  function storyGoal(s){
+    return stories[s.g].nights[s.night].goals[s.answer];
+  }
+  function noticeStory(s,event){
+    if(s.mode!=='story'||s.secret||event!==storyGoal(s))return;
+    s.secret=true;
+    note(s,'听见私语 · '+stories[s.g].nights[s.night].aside);
+  }
+  function storyPour(s,e,first){
+    if(s.mode!=='story'||e.actor!=='me')return;
+    if(e.target==='me'){
+      noticeStory(s,e.v===0?'water':'warm');
+      if(first&&!e.v)noticeStory(s,'return');
+    }else if(!e.v)noticeStory(s,'giveWater');
+    else if(e.v>=2)noticeStory(s,'strong');
+  }
+  function emptyStory(){
+    return {h:[],page:0,read:0,pick:null,seat:null,result:null,album:[]};
+  }
+  const whisperCount=p=>p.h.filter(x=>x.secret).length;
+  function branches(p){
+    const lead=p.h.slice(0,5).filter(x=>x.pick===0).length>=3?0:1;
+    return whisperCount(p)>=2?[lead,2]:[lead];
+  }
+  function current(g,p){return stories[g].nights[p.h.length]}
+  function storyPhase(g,p){
+    const n=current(g,p);
+    if(!n)return 'end';
+    if(p.pick===null)return 'before';
+    return n.goals&&!p.result?'table':'after';
+  }
+  function recall(lines,h){
+    return lines.map(l=>typeof l==='string'?l:l[1+h[l[0]-1].pick]);
+  }
+  function pagesOf(g,p){
+    const r=stories[g],n=current(g,p);
+    switch(storyPhase(g,p)){
+      case 'before':return opening(g,p);
+      case 'table':return [n.answers[p.pick][1],n.cue];
+      case 'after':{
+        if(!n.answers)return r.ends[p.pick][2];
+        if(!n.goals)return [n.answers[p.pick][1],...n.tail];
+        const q=p.result;
+        return [q.win?n.win:n.loss,...(q.secret?[n.aside]:[]),...n.tail];
+      }
+      default:return r.ends[p.h.at(-1).pick][2];
+    }
+  }
+  function choicesOf(g,p){
+    const n=current(g,p);
+    if(!n||p.pick!==null||p.page!==opening(g,p).length-1||(n.objects&&p.read!==3))return [];
+    if(!n.answers)return branches(p);
+    return (p.h.length+g)%2?[1,0]:[0,1];
+  }
+  function answerStory(g,p,i){
+    if(!choicesOf(g,p).includes(i))return false;
+    p.pick=i;p.page=0;
+    return true;
+  }
+  function storySeat(g,p,seed){
+    if(storyPhase(g,p)!=='table'||p.seat)return null;
+    const night=p.h.length,n=current(g,p),gift=p.h.at(-1)?.pick;
+    const s=create(g,{seed,mode:'story',coins:gift===1?2:1});
+    s.night=night;s.answer=p.pick;s.secret=false;s.me=s.her=night;
+    // The previous interlude grants a visible left cup or one more coin.
+    if(gift===0)s.known[0]=true;
+    note(s,'第 '+(night+1)+' 夜 · '+n.title+'　'+requests[storyGoal(s)][0]);
+    return s;
+  }
+  function settleStory(g,p,s){
+    if(!s||s.mode!=='story'||s.g!==g||s.night!==p.h.length||s.answer!==p.pick||
+       !['me','her'].includes(s.winner)||storyPhase(g,p)!=='table')return false;
+    p.result={win:s.winner==='me',secret:!!s.secret,tie:s.me>=s.max&&s.her>=s.max};
+    p.page=0;p.seat=null;
+    return true;
+  }
+  function finishNight(g,p){
+    if(storyPhase(g,p)!=='after'||p.page!==pagesOf(g,p).length-1)return false;
+    p.h.push({pick:p.pick,...p.result});
+    if(!current(g,p)&&!p.album.includes(p.pick))p.album.push(p.pick);
+    p.page=p.read=0;p.pick=p.result=p.seat=null;
+    return true;
+  }
+  function restoreStory(g,v){
+    const p=emptyStory(),r=stories[g];
+    if(!v||!Array.isArray(v.h))return p;
+    if(Array.isArray(v.album))p.album=[0,1,2].filter(i=>v.album.includes(i));
+    const result=x=>typeof x?.win==='boolean'&&typeof x?.secret==='boolean'
+      ?{win:x.win,secret:x.secret,tie:!x.win&&x.tie===true}:null;
+    for(const x of v.h){
+      const n=current(g,p);
+      if(!n||!(n.answers?[0,1]:branches(p)).includes(x?.pick)||n.goals&&!result(x))return p;
+      p.h.push({pick:x.pick,...(n.goals?result(x):{})});
+    }
+    const n=current(g,p);
+    if(!n){
+      if(!p.album.includes(p.h.at(-1).pick))p.album.push(p.h.at(-1).pick);
+      return p;
+    }
+    if(n.objects&&[1,2,3].includes(v.read))p.read=v.read;
+    if((n.answers?[0,1]:branches(p)).includes(v.pick)&&(!n.objects||p.read===3)){
+      p.pick=v.pick;
+      if(n.goals){
+        p.result=result(v.result);
+        const s=v.seat;
+        if(!p.result&&s?.version===4&&s.g===g&&s.mode==='story'&&s.night===p.h.length&&s.answer===p.pick&&
+          !s.winner&&s.max===6&&s.me<6&&s.her<6&&s.round>0&&['me','her'].includes(s.actor)&&
+          [s.me,s.her,s.round,s.coins,s.moves,s.seed,s.drinks].every(k=>Number.isSafeInteger(k)&&k>=0)&&
+          Array.isArray(s.cups)&&s.cups.length===3&&s.cups.every(x=>x===null||[0,1,2,3].includes(x))&&
+          Array.isArray(s.known)&&s.known.length===3&&s.known.every(x=>typeof x==='boolean')&&
+          s.used&&typeof s.used==='object'&&Array.isArray(s.log)&&s.log.every(l=>typeof l?.t==='string')&&
+          (!s.read||([0,1,2].includes(s.read.i)&&[0,1,2,3].includes(s.read.v))))p.seat=s;
+      }
+    }
+    if(Number.isInteger(v.page))p.page=Math.max(0,Math.min(v.page,pagesOf(g,p).length-1));
+    if(p.seat)p.page=1;
+    return p;
+  }
+  function rewindStory(g,p,night){
+    if(current(g,p)||!Number.isInteger(night)||night<0||night>=p.h.length)return false;
+    p.h.length=night;
+    p.pick=p.result=p.seat=null;p.page=p.read=0;
+    return true;
+  }
+  const story={stories,requests,emptyStory,storyGoal,whisperCount,branches,current,storyPhase,opening,pagesOf,
+    choicesOf,answerStory,storySeat,settleStory,finishNight,restoreStory,rewindStory};
+  return {story,people,cards,tales,clue,forecast,forecastClink,quote,liquor,create,deal,action,drink,clink,decide,reason,active,menu,publicCups,cost,sum,strength,visible,infer,outlook,puzzles,puzzleSeat,puzzleOutcome,puzzleProgress};
 });
 
 
@@ -1848,12 +2349,15 @@ for(const im of document.querySelectorAll('img[data-asset]'))im.src=toBlobUrl(im
       tone(now, f, e, l, v * q, p, wave, foley, a);
       if (q > .28) tone(now+.008, f*2.03, e*1.41, l*.42, v*q*.12, -p, 'sine', foley, .001);
     };
-    const clink = (f, len, amount = 1) => {
-      tone(now, f, f*1.003, len, v*.4*amount, p, 'sine');
-      tone(now+.004, f*1.58, f*1.33, len*.7, v*.18*amount, -p, 'triangle');
-      tone(now+.011, f*2.64, f*2.06, len*.43, v*.13*amount, p*.7, 'sine');
+    const clink = (f, len, amount = 1, t = now) => {
+      tone(t, f, f*1.003, len, v*.4*amount, p, 'sine');
+      tone(t+.004, f*1.58, f*1.33, len*.7, v*.18*amount, -p, 'triangle');
+      tone(t+.011, f*2.64, f*2.06, len*.43, v*.13*amount, p*.7, 'sine');
     };
     switch (name) {
+      case 'twice':
+        if(since < .46)return;
+        clink(1464,.48,.71);clink(1464,.64,.54,now+.32);break;
       case 'irisClose':
         air(now,.24,2800,170,v*.17,p,2,foley,.014);
         tone(now+.03,237,79,.27,v*.18,-p,'triangle',foley,.006);
@@ -5001,12 +5505,12 @@ const texts=[
     ["你听。最后一小节，有声音了。","我只是又叫了你一声。","嗯。以后，每一次想听到完整的曲子，我都得来找你了。……是我故意的。"]
   ],
   [
-    ["快快快，手借我一下！三、二、一……","雷怎么还没打，你就开始倒数了？","电子幽灵偶尔也会预知未来嘛。哎呀，不许偷看我的播放列表！"],
-    ["猜猜看，飞行雪绒的像素小海豹，是哪位画家的得意之作？","星炬学院，拉贝尔学部，某位隧者适格者？","答对啦！再送你一首歌。歌姬本人就在这儿，别忙着翻播放列表呀~"],
-    ["《太空战士卡佳Ⅵ》，地图右边，密码九〇七二。快，趁现在溜进去！","又去隐藏房间玩拉海洛方块？不救世界了？","嘘，等一小会儿嘛。任务清完就要放片尾曲了……我还想跟你多玩一会儿。"],
-    ["一到学院顶楼折纸飞机，我就想起那锅汤。奇怪吧？","是小屋里那一锅？","嗯！窗外下着雪，炉火噼啪响。你递来第一只纸飞机……我一抬头，就看见你在笑。"],
-    ["和隧者共鸣那一刻，明明痛得要命，我却特别、特别高兴。","因为终于能做一直想做的事了？","嗯。你肩上那么重，我总算接住了一点。现在嘛……电子幽灵也能陪你加个班哦~"],
-    ["你给我的纸飞机，我一架都没扔哦。","怎么每一架的机头都朝着我？","嘿嘿，改了返航点。这样就算你又说要一个人走……也得带上我这名乘客呀。"]
+    ["同桌，刚才你进门，是不是朝窗边看了一眼？","你每次都坐那儿。","嗯。以前我换过好多次座位。那时候，坐在哪儿，你看过去都一样。"],
+    ["昨晚我翻到一条歌友留言。说他听了好多年，还是没学会给那首歌换气。","你唱的时候，在哪里换气？","坏就坏在这里。那一段我根本不用换气。……后来我特意补了一声，不想让他们担心。"],
+    ["在冰原上待久了，我就给隧者讲学院里的事。哪家新开的店又倒闭啦，哪门课差点儿没过啦……","它听得懂吗？","不知道诶。不过，要是它听得懂，现在应该已经认得你了。每件事我都能讲到你身上。"],
+    ["以前你叠的纸飞机，左边那道折痕总要歪一点。","那样会绕回来。","啊？我还以为你折不好。……亏我对着它，学了好久怎么才能恰好歪那么一点。"],
+    ["有件事，说出来你可能要生气。和隧者共鸣的时候，我特别高兴。","很疼吧？","……嗯。你看，我就知道。一说到这儿，你就顾不上生我的气了。"],
+    ["我有时候会想，要是那时你说的是别的就好了。","你想听我说什么？","比如，爱弥斯，今天早点回来。这样第二天，我就可以再问你一遍，今天呢？"]
   ],
   [
     ["喂！你盯着那团墨看了半天，倒是叫叫看，我是谁？","祀。没叫错吧？","……哼，算你有点良心。刚刚那声太轻了，我没听清。再叫一遍。"],
@@ -5026,10 +5530,10 @@ const texts=[
   ]
 ];
 const openings={
- me:['慎勿轻速呀。你捏着杯盏的手，已比我的还热了。','你呼吸的频率变了。先把杯子给我，好吗？','暂停暂停！这回换我牵着你。谁说只有打雷的时候才可以？','还逞强？手都抖成这样了，杯子给我！','做笔交易吧。你歇一会儿，我替你瞒着，谁都不知道你快醉了。'],
- her:['有些难办呐……此刻看你，竟像有两位棋友。','潮声渐远了。你的声音……可以再近一些吗？','电子幽灵可不会醉……大概吧~ 咦，怎么连和声都出来了？','谁在晃桌子？……不许笑！我坐一会儿就好。','有点晕。你说，闭眼以后一片漆黑，和睁眼以后只剩我一个……哪种更可怕？'],
+ me:['慎勿轻速呀。你捏着杯盏的手，已比我的还热了。','你呼吸的频率变了。先把杯子给我，好吗？','你又要说没事了，对不对？我现在可没以前那么好哄啦。','还逞强？手都抖成这样了，杯子给我！','做笔交易吧。你歇一会儿，我替你瞒着，谁都不知道你快醉了。'],
+ her:['有些难办呐……此刻看你，竟像有两位棋友。','潮声渐远了。你的声音……可以再近一些吗？','我好像有点儿晕。挺新鲜的，已经好久没体验过这种感觉了。','谁在晃桌子？……不许笑！我坐一会儿就好。','有点晕。你说，闭眼以后一片漆黑，和睁眼以后只剩我一个……哪种更可怕？'],
  charm:['纸鹤的翅尖还暖着？呵呵，方才在我掌心里，停得久了些。','蓝蝶停在你指间了。我还记得，破茧时第一次振翅的感觉。','纸飞机先别放出去呀。让我在翅膀上画只雪绒海豹，给你作伴~','铃给你了。你要是又忘了它是谁送的……哼。','梦泡这么薄，你却一直护着它。要不……连做梦的人也一起？'],
- storm:['风雨如此，正好留客。第二席，容我慢慢布局。','第二席了。风暴里，我依然能分辨出你指尖敲杯的频率。','又打雷了……第二席的故事，换我讲给你听吧。手借我一下？','第二席了，坐那么远干嘛？怕我把你画进画里呀？','风暴都追到第二席了。麻烦的事，先躲一躲吧？这里还坐得下两个人。'],
+ storm:['风雨如此，正好留客。第二席，容我慢慢布局。','第二席了。风暴里，我依然能分辨出你指尖敲杯的频率。','第二席了。我还以为，你第一席结束就要走呢。','第二席了，坐那么远干嘛？怕我把你画进画里呀？','风暴都追到第二席了。麻烦的事，先躲一躲吧？这里还坐得下两个人。'],
  dawn:['最后一席，天竟已明了。且看窗外，雨洗过的草木，可爱得很。','最后一席了。星图正在淡去……我想和你看完这一次日出。','天亮啦，最后一席！抬头看看？我知道，那颗星总能找到我。','天这么快就亮了？……早知道，昨晚就该少画一扇窗。','天亮了呀。最后一席，可别急着说再见。我还没跟你约好下一次呢。']
 };
 const tips=[
@@ -5070,12 +5574,12 @@ const replies=[
   ['别出声。……现在，叫我吧。','只有在你身边，这首曲子才有结尾。我不想把它写完了。']
  ],
  [
-  ['三、二、一！这回是碰杯声啦！','刚才明明没打雷，你也把手伸过来了。嘿嘿，被我发现啦。'],
-  ['雪绒海豹，闭眼！这是双人合唱。','把我设成特别关注吧！这样，我一开口，你就先听见我啦。'],
-  ['叮！二号玩家加入成功！','隐藏房间里可没打雷哦。……那，刚刚是谁先抓住我的手呀？'],
-  ['纸飞机降落前，干杯！','那天我折了好多架。你每接住一架，就会再冲我笑一次。'],
-  ['这边交给我，你歇一拍！','以后遇到危险，记得喊我！隔着那么远，我也能一下听出你的声音。'],
-  ['返航点确认！不许临时改签哦。','我偷偷试飞过一次。你走到哪儿，纸飞机就跟到哪儿……厉害吧？']
+  ["这次你找得好准。","你进门先看窗边的习惯，可不可以一直留着？"],
+  ["这里，听见了吗？","你听得出来，哪一声是后来补的。嗯……我就知道。"],
+  ["有件事没讲给它听。","我偶尔也会嫉妒它。你抬头望过去的时候，谁都知道你在看它。"],
+  ["左边，偏一点点。","我折的那一架，后来也绕回来了。停在我手里，我才知道你那天为什么笑。"],
+  ["这回，可以跟我生气。","骂我两句嘛。你一声不响的时候，我才真的有点害怕。"],
+  ["今天也要早点回来。","现在换我问你。明天几点回来？……别说尽量，给我一个能等的时间嘛。"]
  ],
  [
   ['哼，碰杯倒是挺响。叫我呢？','墨魉学你叫了我一晚上。我一听就知道不是你……还是开了门。'],
@@ -5098,7 +5602,7 @@ const replies=[
 const partings=[
  ['明日的信，替我收好。','下一页，留给你落子。','冰点化了。你还在。','袖子暖了么？','留一线春风吧。','还有一道折痕，明日再拆。'],
  ['这里，留给你叫我的名字。','今天，我把时计拨慢了一秒。','第三声，你听见了吗？','散场后，再合奏一次吧。','汤还温着。','最后一小节，等你来续。'],
- ['哎呀，雷声又按早了！','小海豹先睡啦。','别关机，我还在隐藏房间哦。','这次换我折给你。','今天的班，我陪你加完啦。','返航点可不许改哦。'],
+ ['还是靠窗的位子呀。','记得在这里换气。','今天也讲到你啦。','左边要歪一点。','别一个人不出声。','明天呢？'],
  ['喂，再叫一声。','药碗留下，墨魉也留下！','镯子收好了，手给我。','柜台后头，只许找我。','笔拿来了，人呢？','树下的路，我替你补上了。'],
  ['门口等你的那个……是我。','下课了？让我再靠一小会儿。','出口一直开着。你没走。','祂安静了。别停，再说一句。','下一次，记得带蜡烛。','别背台词。我等你自己说。']
 ];
@@ -5240,14 +5744,14 @@ const endings=[
   },
   {
     loss:[
-      {"badge":"BAD END","title":"待机重启","quote":"先别退出呀，按下继续就能再见啦~","lines":["叮咚——检测到玩家醉意过载，主系统进入强制休眠啦~","暖毯给你披好咯。放心睡吧，电子幽灵最擅长守夜啦！"]},
-      {"badge":"SWEET END","title":"九〇七二号隐藏房","quote":"就算是拯救世界，也是需要休息的嘛！","lines":["密码九〇七二，欢迎溜进不用急着推任务的隐藏房间~","小时候打雷都是你牵着我讲故事哄我睡……今晚换我哼着歌守着你，扯平啦！"]},
-      {"badge":"TRUE END","title":"返航点","quote":"这一次，换我去接你啦。","lines":["纸飞机收到了吗？每次你出门，我都折一架，放到小屋的窗台上。","有一次，窗台放不下了。我就把自己的床也让给了它们。","所以呀，下次再说「马上回来」……我可要跟着你一起去啦！"]}
+      {"badge":"BAD END","title":"空椅子","quote":"这次，我坐得离你近一点。","lines":["睡着了啊。刚才还有好几句话，想趁你清醒的时候问呢。","……你把椅子往这边挪了。什么时候发现我在这里的？"]},
+      {"badge":"SWEET END","title":"说梦话","quote":"我也有名字呀。","lines":["听见啦。你睡着以后，叫过好几个人的名字。","没关系，我可以等的。……咦，怎么醒了？还没有轮到我呢。"]},
+      {"badge":"TRUE END","title":"无事发生","quote":"今天没什么事。我只是想见你。","lines":["我想过好多次，再见面的时候，该怎么让你一眼就认出我。","真见到了才发现，只要我喊一声，你就会回头。","我后来常常喊你。没什么事也喊。……会不会有一天，被你发现呀？"]}
     ],
     win:[
-      {"badge":"SWEET END","title":"幽灵过载","quote":"隧者兵装：主系统待重启~","lines":["隧者兵装自检……呜，瞄准框怎么全变成旋转的雪绒海豹了……","电子幽灵居然也会醉倒……这可不算败北，只是中场休息哦……"]},
-      {"badge":"SWEET END","title":"拉钩存档","quote":"我还想和你一起，玩得更久更久呢。","lines":["任务还没清完，片尾曲不许这么早响起来……","小指勾住了就是存档成功……你可不许趁我睡着偷偷溜走呀……"]},
-      {"badge":"TRUE END","title":"多存一秒","quote":"说好了，两个人一起读档哦。","lines":["嘘……小指勾好，别动。我想把这一秒存下来。","你睡着的时候，我偷偷读了好多次档。每一次，你都先牵住了我。","嘿嘿……最后一次。真的。你再叫一声我的名字嘛。"]}
+      {"badge":"SWEET END","title":"收声以后","quote":"你刚才，没有鼓掌。","lines":["平时一首歌唱完，总有人鼓掌。第一次碰到有个听众，安安静静的。","原来你还在等我说话啊。差一点，我就要像平时那样，唱完就走了。"]},
+      {"badge":"SWEET END","title":"空座","quote":"你又回头了。","lines":["刚才你以为我走了吧？","我只是想看看，找不到我的时候，你会往哪里看。","对不起啊。你那么着急，我却有一点儿……高兴。"]},
+      {"badge":"TRUE END","title":"失物招领","quote":"我也来找过你。","lines":["有段时间，我每天都回小屋看看。要是你回来过，总会留下点儿什么。","后来我学聪明了。出门以前，特意把那把椅子往外拉一点。","只要它被推进去过一次，我就知道……你也来找过我。"]}
     ]
   },
   {
@@ -5278,7 +5782,7 @@ const endings=[
 const tieOpeners=[
   '同归于尽这步棋，按规矩可要算先举杯的你落败呀。',
   '两道回响同时满溢……是你先举的杯，我记得。',
-  '同步率百分之百！按挑战规则，这局要算你输进我的隐藏房咯~',
+  '咱们两个一起醉，先举杯的算输。……好像还是第一次见你这么不服气。',
   '明明是你先举的杯！……好啦，别逞强，手给我。',
   '两个人都醉满了，偏偏算你输……要我替你瞒着大家吗？'
 ];
@@ -5581,11 +6085,244 @@ let previewCup=-1,noticeText='',lastEnding=null;
 let firstHint=true,slots=[],speechIdx=0;
 const stage=$('stage'),modal=$('modal');
 const skies=['rain','storm','dawn'];
-const uniqueWeather=()=>mode==='tour'?skies[S.seat]:['rain','storm','dawn','rain','storm'][guest];
+// 恋爱剧情与自由酒局分开续存。回看时只重建已读文本。
+const B=T.story,cast=T.people,nightName=n=>'第'+'一二三四五六'[n]+'夜';
+const letters=profile.letters=Object.fromEntries(cast.map((g,i)=>[g.id,B.restoreStory(i,old.letters?.[g.id])]));
+let reader=cast.findIndex(g=>g.id===old.lastLetter);
+if(reader<0)reader=profile.guest;
+let inspecting=-1,review=-1,returnNight=-1,albumPage=-1;
+const book=(i=reader)=>letters[cast[i].id],route=()=>B.stories[reader],now=()=>B.current(reader,book());
+const isStory=()=>S?.mode==='story';
+const phase=()=>B.storyPhase(reader,book());
+const secretTotal=()=>B.whisperCount(book())+Number(!!book().result?.secret);
+const endingTotal=()=>Object.values(letters).reduce((a,p)=>a+p.album.length,0);
+const blocked=()=>busy||changing||modal.open||pier?.paused;
+function remember(){
+  profile.lastLetter=cast[reader].id;
+  saveOK=write(guideKey,profile);
+  if(!saveOK)toast('剧情未能写入存档，请保持窗口开启');
+}
+function storyBadge(){
+  const started=profile.lastLetter&&cast.findIndex(g=>g.id===profile.lastLetter);
+  $('letterStatus').textContent=Number.isInteger(started)&&started>=0?cast[started].name+' · '+(book(started).h.length===6?'已读':nightName(book(started).h.length)):'五人 · 三十夜';
+}
+function paintCast(i){
+  reader=i;guest=i;D.setGuest(i);D.setPose(['wink','settle','joy','point','secret'][i]);
+  const r=route(),p=book();
+  all('#letterCast button').forEach((el,j)=>el.setAttribute('aria-pressed',String(i===j)));
+  $('letterQuote').textContent=T.quote(r.quote);
+  $('quoteFrom').textContent='—— '+cast[i].name+' · 原作语音摘句';
+  $('letterBegin').textContent=!now()?'重读结局':p.seat?'续上酒局 · '+nightName(p.h.length):
+    (p.h.length||p.page||p.pick!==null?'继续 · ':'赴约 · ')+nightName(p.h.length);
+  $('letterCount').textContent=endingTotal()+' / 15';
+}
+function drawLetters(){
+  S=null;mode=profile.mode;
+  $('letterCast').innerHTML=cast.map((g,i)=>{
+    const p=book(i),r=B.stories[i],n=B.current(i,p);
+    return '<button data-route="'+i+'" style="--tint:'+g.color+'"><span class="letterFace"><i class="portrait" style="background-image:url(&quot;'+D.art(g.id)+'&quot;)"></i></span><span><b>'+g.name+'</b><small>'+
+    (n&&(p.page||p.h.length||p.pick!==null)?n.title+(p.seat?' · 对饮中':''):n?r.theme:r.ends[p.h[5].pick][1])+
+    '</small></span><em>'+(n?nightName(p.h.length):'已读')+' ›</em></button>';
+  }).join('');
+  all('#letterCast button').forEach((b,i)=>b.onclick=()=>{if(!blocked()){paintCast(i);sound('select')}});
+  paintCast(reader);scene('menu');
+}
+function showLetters(){
+  if(blocked())return;
+  D.clear();sound('page');
+  change('letters',drawLetters).catch(handleError);
+}
+function speaker(line){return line[0]==='*'?'scene':line[0]==='>'?'player':'her'}
+function spoken(line){return speaker(line)==='her'?T.quote(line):line.slice(1)}
+function narrativePose(line,p){
+  if(reader===2){
+    // Her 'secret' cel is a triumphant double thumbs-up. Hold a listening pose for the recordings.
+    if(line.includes('装作睡得很熟'))return 'sleep';
+    if(/想拍了|杯子拿高|先别动|拍到了|拍照的技术|十七张照片/.test(line))return 'point';
+    if(/挂断键|别挂|说不出口|收到|别拨回去|答得|诶？|怎么没剪掉|伸手去拿终端|抱在了怀里|最后那句|要是听完了|没录下来/.test(line))return 'shock';
+    if(/第一个到|根本没开录音|两声杯响|轻轻一弹|剪过一次|剪掉以后|再让我留|剩下一点点|删掉|有点讨厌|空椅子|接到什么地方|那两声|藏起来啦|没人|我也……/.test(line))return 'sniff';
+    if(/好巧啊|就只给你|我愿意|我也想你。$|你先想我|好不容易有一次|早知道|什么关系|也想你」|回来找我的/.test(line))return 'tipsy';
+    if(/飞行雪绒|早啦|漂泊者同学|都听见了|十分钟开始|哪首|接一次点歌|没答应/.test(line))return 'wink';
+    if(p.h.length===4)return phase()==='after'?'sniff':'shock';
+    if(p.h.length===2&&phase()!=='table')return /我也是！|好啦/.test(line)?'idle':'shock';
+    return 'idle';
+  }
+  if(speaker(line)==='player')return 'idle';
+  if(speaker(line)==='scene')return reader===3&&line.includes('墨魉')?'point':'idle';
+  if(/[!！]/.test(line))return reader===3?'point':'ready';
+  if(phase()==='after'&&!now()?.answers)return ['wink','secret','joy','wink','secret'][reader];
+  if(p.page%3===1||line.includes('……'))return 'secret';
+  return line.includes('？')?'wink':'idle';
+}
+function novelPrompt(prompt,action,attr){
+  const b=document.createElement('button');
+  b.textContent=prompt;Object.assign(b.dataset,attr);
+  b.onclick=()=>{if(!blocked()&&b.isConnected)action()};
+  $('novelActions').append(b);
+}
+function drawNovel(){
+  const p=book(),r=route(),n=now(),modeNow=phase(),pages=B.pagesOf(reader,p);
+  const linesEnd=p.page===pages.length-1,asking=modeNow==='before'&&linesEnd;
+  const inspect=asking&&n.objects&&(p.read!==3||inspecting>=0);
+  const recordings=reader===2&&[1,4].includes(p.h.length);
+  const atEnd=modeNow==='after'&&!n.answers;
+  const line=inspect&&inspecting>=0?n.objects[inspecting][1]:pages[p.page];
+  const who=speaker(line),g=cast[reader];
+  const stageSky=n.sky;
+  if(stage.dataset.weather!==stageSky){stage.dataset.weather=stageSky;D.prepareSky(stageSky);D.sky(stageSky)}
+  const paper=$('novelPaper');
+  paper.dataset.voice=who;paper.style.setProperty('--tint',g.color);
+  $('chapterNo').innerHTML='<i></i>'+g.name+'　·　'+nightName(p.h.length)+'<i></i>';
+  $('chapterName').textContent=atEnd?r.ends[p.pick][1]:n.title;
+  $('nightDots').innerHTML=r.nights.map((_,i)=>'<i class="'+(i<p.h.length?'lit':i===p.h.length?'now':'')+'"></i>').join('');
+  $('novelWho').textContent=who==='scene'?(inspect&&inspecting>=0?n.objects[inspecting][0]:'雨泊港'):who==='player'?r.hero:g.name;
+  $('novelText').textContent=spoken(line);
+  if(reader===2&&who==='scene'&&/弹了两下杯沿|两声清脆的杯响|两声杯响|隔了半拍，又一/.test(line))sound('twice',-.12);
+  paper.toggleAttribute('data-dense',line.length>51);
+  $('novelPos').textContent=inspect?(recordings?'录音文字':'察看旧物'):(modeNow==='before'?'赴约':modeNow==='table'?'入席':atEnd?'结局':'夜话')+'　'+(p.page+1)+' / '+pages.length;
+  $('novelPrev').disabled=p.page===0&&inspecting<0;
+  const noAdvance=asking&&(!inspect||p.read!==3);
+  $('novelLine').disabled=$('novelNext').disabled=noAdvance;
+  $('novelNext').textContent=inspect?'回到对话':asking?'请选择':!linesEnd?'下一句':modeNow==='table'?'开始对饮':atEnd?'收录结局':'下一夜';
+  if(reader===2&&modeNow==='before'&&!asking){
+    const actions={'*你放在桌上的终端响了。来电人是爱弥斯。她就坐在你对面。':'接听','*她停下来。听筒里只剩下你自己的呼吸。':'等她开口','*你把终端搁在两人中间。屏幕上，还是她发来的那两段录音。':'靠近一点','*终端亮了一下。爱弥斯发来两段录音，标题都是你的名字。':'打开录音'};
+    if(actions[line])$('novelNext').textContent=actions[line];
+  }
+  const actions=$('novelActions');actions.replaceChildren();
+  let hint='';
+  if(inspect){
+    hint=recordings?(p.read===3?'两段都读过了，回到对话后再答复她。':'对照两段录音，再回答她。'):
+      (p.read===3?'两件都看过了，回到对话后再答复她。':'两处都看一看，再回答她。');
+    n.objects.forEach(([name],i)=>novelPrompt(name,()=>{
+      p.read|=1<<i;inspecting=i;remember();drawNovel();sound('page');
+    },{inspect:i,read:Number(!!(p.read&(1<<i)))}));
+  }else if(asking){
+    hint=n.goals?'你的回答会改变这次对饮的约定。':n.objects?'这一句，她会记得。':
+      secretTotal()>=2?'她说过的私语，你还记得。':'此前的回答决定了这次赴约。听见两次私语，还能换一种答法。';
+    B.choicesOf(reader,p).forEach(i=>{
+      const a=n.answers?n.answers[i]:r.ends[i];
+      novelPrompt(a[0],()=>{
+        if(!B.answerStory(reader,p,i))return;
+        sound('select');remember();drawNovel();$('novelNext').focus({preventScroll:true});
+      },{pick:i});
+    });
+  }else if(modeNow==='table'&&linesEnd){
+    hint='私语 · '+B.requests[n.goals[p.pick]][0]+'　｜　'+
+      (p.h.length?(p.h.at(-1).pick===0?'首杯已明':'多带一枚潮币')+' · 双方醉意 '+p.h.length:'输赢都可继续');
+  }else if(modeNow==='after'&&p.result){
+    hint=(p.result.tie?'同满 · 你落败':p.result.win?'你赢了这一席':'她赢了这一席')+
+      (p.result.secret?'　·　私语 '+secretTotal()+' / 3':'　·　今夜未听见私语');
+  }else if(modeNow==='after'&&n.objects&&linesEnd){
+    hint='下次对饮，'+(p.pick===0?'第一只杯子会提前揭开。':'可多带一枚潮币。');
+  }else if(atEnd&&linesEnd)hint='读完后可回到任一夜，已读结局会保留。';
+  $('novelHint').textContent=hint;
+  D.setPose(narrativePose(line,p));
+  if(!effReduced())$('novelText').animate([{opacity:.16,transform:'translateY(.48cqh)'},{opacity:1,transform:'none'}],{duration:185,easing:'ease-out'});
+}
+async function enterNovel(){
+  inspecting=-1;
+  await change('novel',()=>{
+    S=null;mode=profile.mode;guest=reader;D.setGuest(guest);
+    scene('menu');drawNovel();
+  });
+}
+function visitStory(){
+  if(blocked())return;
+  const p=book();
+  if(!now()){albumPage=p.h.at(-1).pick;open('album','letters');return}
+  remember();sound('page');
+  if(p.seat){run(()=>begin(false,false,-1,true));return}
+  enterNovel().catch(handleError);
+}
+function priorLine(){
+  if(blocked()||view!=='novel')return;
+  const p=book();
+  if(inspecting>=0){inspecting=-1;if(p.read!==3)p.page--}
+  else if(p.page>0)p.page--;
+  else return;
+  remember();drawNovel();sound('page');
+}
+function followingLine(){
+  if(blocked()||view!=='novel'||$('novelNext').disabled)return;
+  const p=book();
+  sound('page');
+  if(inspecting>=0)inspecting=-1;
+  else if(p.page+1<B.pagesOf(reader,p).length)p.page++;
+  else if(phase()==='table'){run(()=>begin(false,false,-1,true));return}
+  else if(B.finishNight(reader,p)){
+    remember();pier?.flush?.();
+    if(!now()){sound('reward');change('letters',drawLetters).then(()=>{if(view==='letters')open('letters')}).catch(handleError);return}
+    enterNovel().catch(handleError);return;
+  }else return;
+  remember();drawNovel();
+}
+function rememberSeat(){
+  const p=book(S.g);
+  if(p.result||S.night!==p.h.length)return;
+  p.seat=JSON.parse(JSON.stringify(S));p.seat.selection=selected;remember();
+}
+async function finishStory(){
+  const p=book();
+  if(!B.settleStory(reader,p,S))return;
+  remember();pier?.flush?.();
+  refresh();scene(p.result.win?'win':'loss',.75);
+  await D.end(p.result.win);await enterNovel();
+}
+function storyNotes(){
+  const p=book(),r=route(),last=p.h.length;
+  const detail=last===6?'<p>点已读结局可重看。想换一种回答，可从下方选夜重来。回到第六夜可重选已获得的分歧。</p>':
+    '<p>第一、三、五夜有盲杯对饮，输赢都能继续。完成左上角的约定，散席后会多听一句私语。听到两次，就能在最后一夜主动回应她。</p>';
+  return '<p><b>'+cast[reader].name+'</b>　已读 '+last+' / 6 夜　·　私语 '+secretTotal()+' / 3　·　结局 '+p.album.length+' / 3</p>'+
+    '<div class="storyIndex">'+r.ends.map((e,i)=>'<button data-album="'+i+'" '+(p.album.includes(i)?'':'disabled')+'>'+(p.album.includes(i)?e[1]:['顺着她','问到底','两次私语'][i])+'</button>').join('')+'</div>'+detail+
+    (last===6?'<div class="storyIndex">'+r.nights.map((n,i)=>'<button data-rewind="'+i+'">重选 · '+nightName(i)+'</button>').join('')+'</div>':'')+
+    (last?'<hr><h3>你们说过的话</h3>':'')+
+    p.h.map((x,i)=>{
+      const n=r.nights[i],a=n.answers?n.answers[x.pick]:r.ends[x.pick];
+      return '<p class="memo"><b>'+nightName(i)+'　'+n.title+(n.goals?'　·　'+(x.win?'你赢':'她赢'):'')+'</b>'+
+        '<button class="textButton" data-review="'+i+'">回看 ›</button>　'+a[0]+(x.secret?'<br>私语　'+T.quote(n.aside):'')+'</p>';
+    }).reverse().join('')+'<p class="faint">选人页引句摘自角色语音。雨泊港的恋爱故事为同人续写，五条线各自存档，与单席、连宴的战绩分开。</p>';
+}
+function reviewLines(i){
+  const p=book(),n=route().nights[i],x=p.h[i];
+  const lines=B.opening(reader,{h:p.h.slice(0,i)});
+  if(n.objects)lines.push(...n.objects.map(o=>o[1]));
+  lines.push('>'+(n.answers?n.answers[x.pick]:route().ends[x.pick])[0]);
+  if(n.goals)lines.push(n.answers[x.pick][1],n.cue);
+  return lines.concat(B.pagesOf(reader,{h:p.h.slice(0,i),pick:x.pick,result:n.goals?x:null}));
+}
+function transcript(lines){
+  return lines.map(l=>'<p class="memo"><b>'+(speaker(l)==='scene'?'雨泊港':speaker(l)==='her'?cast[reader].name:route().hero)+'</b>'+spoken(l)+'</p>').join('');
+}
+function letterEvents(){
+  all('[data-review]').forEach(b=>b.onclick=()=>{review=Number(b.dataset.review);open('review','letters')});
+  all('[data-album]:not(:disabled)').forEach(b=>b.onclick=()=>{albumPage=Number(b.dataset.album);open('album','letters')});
+  all('[data-rewind]').forEach(b=>b.onclick=()=>{returnNight=Number(b.dataset.rewind);open('rewind','letters')});
+  if($('doRewind'))$('doRewind').onclick=()=>{
+    if(!B.rewindStory(reader,book(),returnNight))return;
+    close();remember();visitStory();
+  };
+}
+function novelInput(e,k){
+  if(blocked())return;
+  if(k==='escape'){
+    e.preventDefault();if(view==='novel')showLetters();else showMenu().catch(handleError);
+  }else if(view==='letters'&&['arrowdown','arrowup','arrowright','arrowleft'].includes(k)){
+    e.preventDefault();paintCast((reader+(['arrowup','arrowleft'].includes(k)?4:1))%cast.length);
+    $('letterBegin').focus({preventScroll:true});sound('select');
+  }else if(view==='novel'){
+    if(k==='arrowleft'){e.preventDefault();priorLine()}
+    else if(k==='arrowright'||((k===' '||k==='enter')&&!document.activeElement?.closest('button:not(:disabled)'))){e.preventDefault();followingLine()}
+    else if(k==='1'||k==='2'){e.preventDefault();$('novelActions').children[Number(k)-1]?.click()}
+  }
+}
+$('letterDoor').onclick=showLetters;$('letterBack').onclick=()=>{if(!blocked())showMenu().catch(handleError)};
+$('letterBegin').onclick=visitStory;$('letterShelf').onclick=$('storyLog').onclick=()=>open('letters');
+$('novelBack').onclick=showLetters;$('novelLine').onclick=$('novelNext').onclick=followingLine;$('novelPrev').onclick=priorLine;
+const uniqueWeather=()=>isStory()?now().sky:mode==='tour'?skies[S.seat]:['rain','storm','dawn','rain','storm'][guest];
 const sayLines=[
   ['计定于内，势成于外。请。','弃子争先……你舍得哪一盏？','呵呵，你瞧着杯子，余光却落在我这里。','不妨再想想。我也贪这一刻清闲。','一切因果，皆在棋中。杯中呢？','迟迟不落子……莫非是有意留客？'],
   ['潮声停了一瞬。你听见了吗？','两只杯子，回响的频率很接近。','你在想什么？我想听你亲口说。','我记得，你思考时会有这样的停顿。','不用催促琴声。休止，也在曲子里。','海岸的星图，今夜多了一点光。'],
-  ['飞行雪绒的点歌时间到啦~','嘘，听到隐藏房间的音效没？','这要是拉海洛方块，我可就拿满分啦！','要轻松快乐地活着~ 你也一样哦。','双线程运行中！一边选杯，一边偷偷看你。','想听哪首？哼一小节，我就能接上。'],
+  ['这盏灯照着你，倒有点像小屋里的炉火。','小声一点。我想听窗外那艘船靠岸。','想什么呢？我跟你说话，听到没有？','你说要过得轻松一点。自己做到了吗？','你认真起来，还是习惯用左手托着脸。','想听哪首？哼一小节，我就能接上。'],
   ['你仔细听，杯底藏着什么？','老盯着我的角做什么！','喂，别跟墨魉打听，它又没尝过。','这回可别又把我忘了。','手镯先搁这儿。谁说我要走了？','雨一时半会儿停不了。……我画的，怎么啦？'],
   ['偶尔也试着信任我一下吧？','漂亮的伪物，不也挺好的吗？','嗯哼？你刚才想信我，对吧？','麻烦的事，逃避一下就好啦。','我笑得这么真诚，你居然更犹豫了。','换个条件吧。比如，再陪我一巡？']
 ];
@@ -5593,25 +6330,25 @@ const sayLines=[
 const resultLines=[
   ['是我一着恶手。棋谱借我，得把你这手记下来。','胜负已分，何必急着复盘？且陪我看一看雨。','呵呵，同归于尽这步棋，偏偏要算先手负。'],
   ['最后一声，是你的杯子落在我身旁。让我再听一会儿。','闭上眼吧。等你醒来，我还在这片海岸。','两声回响，分毫不差。是你先举的杯……我记得。'],
-  ['败北音效就免啦。给你唱首通关曲，好不好？','先别退出呀！按下继续，我就又能和你一起玩了~','同步率满分！可惜，发起挑战的人要输掉这一局啦。'],
+  ['赢了还在看我。等我夸你呀？','累了就歇一会儿吧。今天我有空。','一起醉了。这么算来，还是我赢了。'],
   ['再来！我才不信你每次都能赢。','行了行了，往我这边靠，别摔了。','是你先举的杯，当然算你输！……手给我。'],
   ['输啦。那就罚我下次还来见你，好不好？','达斯维达尼亚。别皱眉，是说……直到下次再见。','两个人都醉了，偏要算你输。要我替你保密吗？']
 ];
 const outcome=[
   ['清露。此处，倒宜留白。','酒意甚浅，恰好润一润喉。','嗯……这一着，倒颇有后劲。','有些难办呐。竟比我的离火还烫。'],
   ['很清。能听见杯底最后一滴。','一点暖意，像那碗汤的第一口。','潮声渐近了。你说话时，再靠近些。','星图在旋转……能让我握住你的手吗？'],
-  ['清露！给下一首歌润润嗓~','有点甜，像我特调的嘻嘻果冻。','隧者兵装自检……咦，我把副歌唱了两遍？','哇，过载！电子幽灵也会冒烟吗？'],
+  ['清露。像刚化开的雪。','有点甜，像我特调的嘻嘻果冻。','脸有点儿烫。你可不许笑。','唔……你刚刚叫了我一声吗？'],
   ['就知道是清露。','才这么一点酒呀？','这铃铛怎么停不下来了……','谁脸红了？那是灯照的！'],
   ['清露呀。这次倒没骗我。','甜的。用来哄我说真话？','好烈……刚才那句，可不算供词哦。','嘶……拿本最难懂的参考书来，救救我的睡意。']
 ];
 const toasts=[
-  '这一盏，敬你我未完的棋局。','听，两只杯子……又一次合奏。','敬今天终于肯陪我偷闲的救世主~','碰就碰，谁怕谁呀！','敬下次再见。嗯，这句是真心的。'
+  '这一盏，敬你我未完的棋局。','听，两只杯子……又一次合奏。','敬今天。今天你哪儿都不用去。','碰就碰，谁怕谁呀！','敬下次再见。嗯，这句是真心的。'
 ];
 const keepsakeReply=[
-  '扇底这一点红，权作你落子的记号。','它栖在你手上了。原来，我也想停在这里。','嘿嘿，飞得刚刚好。你一伸手就能接住。','给你的铃，不许转送别人。听见没有？','别急着戳破。月亮好不容易，才睡得这么安稳。'
+  '扇底这一点红，权作你落子的记号。','它栖在你手上了。原来，我也想停在这里。','接住啦。还以为要绕好远才能回到你手里呢。','给你的铃，不许转送别人。听见没有？','别急着戳破。月亮好不容易，才睡得这么安稳。'
 ];
 function saveProfile(){write(guideKey,profile)}
-function snapshot(){if(!S||S.winner||isPuzzle())return;slotSave=JSON.parse(JSON.stringify(S));slotSave.selection=selected;saveOK=write(saveKey,slotSave)}
+function snapshot(){if(!S||S.winner||isPuzzle())return;if(isStory()){rememberSeat();return}slotSave=JSON.parse(JSON.stringify(S));slotSave.selection=selected;saveOK=write(saveKey,slotSave)}
 function resetSave(){slotSave=null;write(saveKey,null)}
 function effMuted(){return profile.muted||!!(pier&&!pier.soundOn)||!!(pier&&pier.paused)}
 function effReduced(){return profile.reduced||!!(pier&&!pier.juiceOn)}
@@ -5619,6 +6356,7 @@ function sync(){
   D.configure({...profile,reduced:effReduced()});A?.set({...profile,muted:effMuted()});
   $('sound').innerHTML=icon(effMuted()?'mute':'speaker');
   $('sound').setAttribute('aria-label',effMuted()?'取消静音':'静音');$('sound').title=(effMuted()?'取消静音':'静音')+'  M';
+  storyBadge();
   $('resume').hidden=!slotSave;
   $('riddleCount').textContent=cleared()+' / '+T.puzzles.length;
   $('start').querySelector('span').textContent=slotSave?'新开一席':'推门入席';
@@ -5673,6 +6411,7 @@ async function change(v,before){
     await D.change(()=>{
       view=v;stage.dataset.view=v;
       stage.toggleAttribute('data-puzzle',(v==='duel'||v==='result')&&isPuzzle());
+      stage.toggleAttribute('data-story',v==='duel'&&isStory());
       if(v!=='duel'){choice=null;pairCup=previewCup=-1;stage.classList.remove('pairing')}
       stage.dataset.weather=(v==='duel'||v==='result')&&S?uniqueWeather():'rain';
       D.sky(stage.dataset.weather);
@@ -5895,9 +6634,14 @@ function startConfirm(){
   selectGuests();
 }
 function selectGuests(){if(busy||changing)return;D.clear();sound('page');change('select',()=>{buildGuests();scene('menu')}).catch(handleError)}
-async function begin(resume=false,next=false,puzzleIndex=-1){
+async function begin(resume=false,next=false,puzzleIndex=-1,dating=false){
   const before=S;const token=epoch;
-  if(puzzleIndex>=0){
+  if(dating){
+    guest=reader;mode='story';const p=book();
+    resume=!!p.seat;
+    S=resume?JSON.parse(JSON.stringify(p.seat)):B.storySeat(guest,p);
+    if(!S)throw Error('Missing story seat');
+  }else if(puzzleIndex>=0){
     S=T.puzzleSeat(puzzleIndex);guest=S.g;mode='puzzle';
   }else if(resume&&slotSave){
     S=JSON.parse(JSON.stringify(slotSave));guest=S.g;mode=S.mode;
@@ -5918,15 +6662,16 @@ async function begin(resume=false,next=false,puzzleIndex=-1){
     $('guestName').textContent=T.people[guest].name;
     $('herIcon').innerHTML=icon(['flame','drop','star','compass','moon'][guest]);
     scene('duel',Math.max(S.me,S.her)/6);
-    say(resume?['棋未收，等的便是你。','这段旋律，我们从这里接下去。','读档成功！双人模式继续~','还知道回来呀？你的杯子，我可没让别人碰。','你真的回来啦。那我就……再信一次。'][guest]:T.people[guest].line);
+    say(resume?['棋未收，等的便是你。','这段旋律，我们从这里接下去。','刚好，我也有一句话还没说完。','还知道回来呀？你的杯子，我可没让别人碰。','你真的回来啦。那我就……再信一次。'][guest]:T.people[guest].line);
     if(isPuzzle())say(T.puzzles[S.puzzle].goal,false);
+    if(isStory())say(now().cue);
     message(resume?'从上次的杯局继续':'第 '+S.round+' 巡　·　请入席');
-    refresh();if(!resume&&!isPuzzle()){slots.forEach(el=>el.querySelector('.vessel').style.opacity=0);D.setIntro(uniqueWeather())}
+    refresh();if(!resume&&!isPuzzle()){slots.forEach(el=>el.querySelector('.vessel').style.opacity=0);D.setIntro(uniqueWeather());if(isStory()){$('timeOfNight').textContent=nightName(S.night)+'　·　'+now().title;$('arrivalTitle').textContent=B.requests[B.storyGoal(S)][0]}}
   });
   if(!resume&&!isPuzzle()){
     await D.enter();await D.deal();
   }
-  await advance(isPuzzle()?T.puzzles[S.puzzle].task:resume?'已续上酒局　·　'+(selected>=0?'已选第 '+(selected+1)+' 杯':'轮到你了'):'');
+  await advance(isStory()?(S.secret?'私语已记下 · 继续对饮':'私语 · '+B.requests[B.storyGoal(S)][0]):isPuzzle()?T.puzzles[S.puzzle].task:resume?'已续上酒局　·　'+(selected>=0?'已选第 '+(selected+1)+' 杯':'轮到你了'):'');
 }
 function previewPair(i){
   if(choice!=='clink'||selected<0||pairCup>=0||busy||changing||modal.open||view!=='duel')return;
@@ -6023,7 +6768,7 @@ function actionText(i,target){
 function paintHud(){
   D.setMood(S.me,S.her);
   stage.dataset.danger=S.me>=5&&!S.winner?'1':'0';
-  $('round').textContent=isPuzzle()?'残局 · 第 '+(S.puzzle+1)+' 题':(S.mode==='tour'?'第'+(S.seat+1)+'席 · ':'')+'第 '+S.round+' 巡';
+  $('round').textContent=isStory()?nightName(S.night)+' · 第 '+S.round+' 巡':isPuzzle()?'残局 · 第 '+(S.puzzle+1)+' 题':(S.mode==='tour'?'第'+(S.seat+1)+'席 · ':'')+'第 '+S.round+' 巡';
   const menu=T.menu(S);
   $('total').innerHTML='余杯基础醉意 <b>'+T.sum(menu)+'</b>';
   $('stock').innerHTML=menu.length?menu.map(v=>'<span class="stockItem" data-v="'+v+'"><b>'+(v?'+'+v:'0')+'</b>'+T.liquor[v]+'</span>').join(''):'<span class="stockItem">已饮尽</span>';
@@ -6031,8 +6776,13 @@ function paintHud(){
   if(guest===3&&S.read)$('stockHelp').innerHTML=icon('eye')+' 印位逢酒 +1';
   if(guest===4&&S.bubble)$('stockHelp').innerHTML=icon('moon')+' 梦泡抵消 1 点';
   const wish=$('wish'),story=T.tales[guest];
-  Tales.keyArt(wish.firstElementChild,guest);wish.classList.toggle('done',!isPuzzle()&&!!S.charm);
-  if(isPuzzle()){
+  Tales.keyArt(wish.firstElementChild,guest);wish.classList.toggle('done',isStory()?S.secret:!isPuzzle()&&!!S.charm);
+  if(isStory()){
+    const [goal,tip]=B.requests[B.storyGoal(S)];
+    wish.querySelector('b').textContent=S.secret?'私语已留 · 散席后听':'私语 · '+now().title;
+    wish.querySelector('small').textContent=S.secret?'已达成　✓':goal;
+    wish.title=goal+'　'+tip;wish.setAttribute('aria-label','私语约定，'+wish.title);
+  }else if(isPuzzle()){
     const q=T.puzzles[S.puzzle];
     wish.querySelector('b').textContent='残局 · '+q.title;
     wish.querySelector('small').textContent=T.puzzleProgress(S);
@@ -6099,7 +6849,7 @@ function refresh(){
   $('shuffle').title=T.reason(S,'shuffle')||'重洗余杯，双方失去位置线索';
   $('pass').title=T.reason(S,'pass')||'把这次选择交给她';
   $('guestTouch').disabled=$('conversation').disabled=locked||!!choice;$('hideHud').disabled=locked;$('ledger').disabled=$('wish').disabled=locked;
-  const talkLabel=isPuzzle()?'查看本题提示与席规':'与客人交谈';
+  const talkLabel=isStory()?'查看她的约定与席规':isPuzzle()?'查看本题提示与席规':'与客人交谈';
   for(const id of ['guestTouch','conversation']){$(id).title=talkLabel;$(id).setAttribute('aria-label',talkLabel)}
   all('.card').forEach((el,i)=>{
     const c=T.cards[i],problem=T.reason(S,c.id,selected),price=T.cost(S,c.id);
@@ -6163,7 +6913,7 @@ function propose(){
   if(choice==='clink'){cancelChoice();return}
   if(choice||T.reason(S,'clink'))return;
   choice='clink';pairCup=previewCup=-1;hideTip();sound('chime',.08);
-  say(['同满则先手负。慎勿轻速呀。','若两声同时落下，先举杯的你就输了。','同满算发起人输哦。还要挑战吗~','同满，邀者负。可听清了？','一起醉，算你输。这样的交易也肯做？'][guest]);
+  say(['同满则先手负。慎勿轻速呀。','若两声同时落下，先举杯的你就输了。','同满的话，先举杯的你会输哦。','同满，邀者负。可听清了？','一起醉，算你输。这样的交易也肯做？'][guest]);
   updatePair();
 }
 async function together(i,j){
@@ -6211,7 +6961,7 @@ function useCard(id){
       message('潮眼　·　照见杯底');
       await D.card(id,()=>sound('chime',-.2));
       await D.inspect(T.active(S),()=>{T.action(S,id);refresh()});
-      say(['观全局而后落子，甚好。','原来你眼里的潮汐，是这样的。','全图点亮！隐藏道具也找到了吗？','尽数看清了？','全拆穿啦？倒省得我编了。'][guest]);
+      say(['观全局而后落子，甚好。','原来你眼里的潮汐，是这样的。','全看清了？让我猜猜你会选哪杯。','尽数看清了？','全拆穿啦？倒省得我编了。'][guest]);
       message('潮眼已揭晓所有余杯');
     }
   });
@@ -6220,19 +6970,19 @@ function useCard(id){
 // The single turn loop also handles a self-drawn clear cup at the very end of a round.
 function lastLine(e){
   const me=e.target==='me';
-  if(e.effect==='返场 · 可再查验')return '安可安可！再送你一次查验~';
+  if(e.effect==='返场 · 可再查验')return '是清露。趁现在，再看一杯吧。';
   if(e.effect==='梦泡破裂')return '清露换掉我的梦泡？你可真会做生意。';
   if(e.effect==='梦泡 −1')return ['','酒意藏进泡泡了。漂亮的伪物，也有用吧？','泡泡替我挡了一点。剩下的……还挺烈。','嘶，隔着梦泡都这么烫。真会挑呀。'][e.v];
   if(e.effect==='刻印 +1')return me?'印在。多算一点。':'……印位竟让你算准了。';
   if(e.actor==='me'&&me){
     if(e.talent==='火线')return '离火添了酒意。这枚潮币，权当回礼。';
     if(e.talent==='回潮')return '听，潮水送回一枚潮币。还由你选。';
-    return e.v===0?['一盏清露，先手仍在你。','潮声未歇，请继续。','连击成功！下一杯也归你选~','清露。仍是你。','又轮到你了。那我申请偷会儿懒。'][guest]:
-      ['酒急了些，且缓一着。','你的呼吸有些急。靠着我吧。','暂停键在这儿，别一个人硬撑呀。','慢些。腕子给我。','逞强的样子，一眼就看穿了哦。'][guest];
+    return e.v===0?['一盏清露，先手仍在你。','潮声未歇，请继续。','这杯不算。你接着选吧。','清露。仍是你。','又轮到你了。那我申请偷会儿懒。'][guest]:
+      ['酒急了些，且缓一着。','你的呼吸有些急。靠着我吧。','你先缓一缓。我又没说要走。','慢些。腕子给我。','逞强的样子，一眼就看穿了哦。'][guest];
   }
   if(!me)return outcome[guest][e.v];
-  return e.v===0?['这一着，就当投石问路吧。','清露。这样，我就放心了。','啊哦，送了你一瓶回复药~','清露。无妨。','真是清露。怎么样，偶尔也能信我吧？'][guest]:
-    ['这盏回礼，倒让你费心了。','有酒意。下一口，慢一点。','命中！咦……没事吧？','酒烈否？莫硬撑。','这么干脆就喝了？你呀，可真好骗。'][guest];
+  return e.v===0?['这一着，就当投石问路吧。','清露。这样，我就放心了。','猜对了。你刚才想喝的就是这个吧？','清露。无妨。','真是清露。怎么样，偶尔也能信我吧？'][guest]:
+    ['这盏回礼，倒让你费心了。','有酒意。下一口，慢一点。','喝慢一点，又没有人催你。','酒烈否？莫硬撑。','这么干脆就喝了？你呀，可真好骗。'][guest];
 }
 async function takeCup(i,target){
   const ai=S.actor==='her',who=T.people[guest].name;
@@ -6272,7 +7022,7 @@ async function advance(line=''){
       placeGlasses();refresh();
       const first=S.actor==='me'?'你先选':T.people[guest].name+'先选';
       message('第 '+S.round+' 巡　·　'+first,S.actor==='her');
-      say(['棋势又变。这一巡，可要换个下法？','新一阵潮声。慢慢听。','下一关！要不要换首背景音乐？','印已落。','新一巡，刚才的谎话也能一笔勾销吧？'][guest]);
+      say(['棋势又变。这一巡，可要换个下法？','新一阵潮声。慢慢听。','再来一巡。你还有什么想问我的？','印已落。','新一巡，刚才的谎话也能一笔勾销吧？'][guest]);
       await D.deal();snapshot();
       line='第 '+S.round+' 巡　·　新酒上桌，'+first;
     }
@@ -6282,7 +7032,7 @@ async function advance(line=''){
     const d=T.decide(S);
     if(!d)throw new Error('Opponent has no move');
     const marked=S.read?.i===d.i;
-    say(marked?['此处有伏笔，容我一试。','这一杯，我听见过它的回响。','读取记忆……就选这一格！','取印位。','这杯的底细嘛……我恰好知道一点。'][guest]:
+    say(marked?['此处有伏笔，容我一试。','这一杯，我听见过它的回响。','这杯我记得，你等着瞧吧。','取印位。','这杯的底细嘛……我恰好知道一点。'][guest]:
       sayLines[guest][(speechIdx++)%sayLines[guest].length]);
     message(who+'正在选杯',true);
     D.setPose(marked?'secret':guest===4?'ready':'idle');sound('turn',.4);
@@ -6292,6 +7042,7 @@ async function advance(line=''){
     const e=await takeCup(d.i,d.target);
     line=e?.actor==='her'&&e.target==='me'?'轮到你了　·　请选择一杯':'';
   }
+  if(isStory())return finishStory();
   if(isPuzzle())return finishPuzzle(T.puzzleOutcome(S));
   await finish();
 }
@@ -6351,7 +7102,7 @@ function shuffle(){
   run(async()=>{
     selected=-1;choice=null;refresh();message('洗杯　·　重新打乱杯序');
     await D.exchange(-1,-1,true,()=>{T.action(S,'shuffle');refresh()});
-    say(['好，弃了旧势，另起一局。','回响散了。让潮水重新选择吧。','重洗成功！这回咱俩都没攻略啦~','印消了。重来。','线索没了。现在肯听我的猜想了？'][guest]);message('杯序已打乱　·　位置线索已清除');
+    say(['好，弃了旧势，另起一局。','回响散了。让潮水重新选择吧。','咦，刚刚想留给你的那杯去哪儿了？','印消了。重来。','线索没了。现在肯听我的猜想了？'][guest]);message('杯序已打乱　·　位置线索已清除');
   });
 }
 function examine(){
@@ -6361,7 +7112,7 @@ function examine(){
     message('查验　·　第 '+(i+1)+' 杯');
     await D.inspect([i],()=>{T.action(S,'peek',i);refresh()});
     const v=T.publicCups(S)[i].value;
-    say(['看破一着，后手如何？','你俯下身时，杯里也有星光。','解锁一格！猜中没？','验过了。请。','怎么，怕我偷偷调包呀？'][guest]);
+    say(['看破一着，后手如何？','你俯下身时，杯里也有星光。','怎么不说话？跟你想的不一样？','验过了。请。','怎么，怕我偷偷调包呀？'][guest]);
     message('第 '+(i+1)+' 杯　·　'+(v?T.liquor[v]+' +'+v:'清露 0')+'　·　可以改选其他杯');
     await fulfilled(collected);
   });
@@ -6403,13 +7154,32 @@ function open(kind,parent=''){
   if(!modal.open){D.pause(true);sound('page')}
   const title=$('modalTitle'),pages=$('pages'),btns=$('pageBtns');
   let html='',buttons='',en='NIGHT TIDE';
-  if(kind==='help'){
+  if(kind==='letters'){
+    title.textContent=cast[reader].name+' · 回看与选夜';en='NIGHT TIDE';html=storyNotes();
+    buttons=btn('pageClose','合上手记',true);
+  }else if(kind==='review'||kind==='album'){
+    en='NIGHT TIDE';
+    title.textContent=kind==='review'?nightName(review)+' · '+route().nights[review].title:route().ends[albumPage][1];
+    html=transcript(kind==='review'?reviewLines(review):route().ends[albumPage][2]);
+    buttons=btn('pageClose','返回手记',true);
+  }else if(kind==='rewind'){
+    title.textContent='从'+nightName(returnNight)+'重新赴约？';
+    html='<p>将改写'+cast[reader].name+'从这一夜起的回答、私语和对饮结果。已读结局仍能回看，其他人的故事和自由酒局不变。</p>';
+    buttons=btn('pageClose','保留原来的故事',true)+btn('doRewind','从这一夜开始');
+  }else if(kind==='wish'&&isStory()){
+    en='NIGHT TIDE';title.textContent=nightName(S.night)+' · '+now().title;
+    const [goal,tip]=B.requests[B.storyGoal(S)],g=cast[guest];
+    html='<p>你说过　'+now().answers[S.answer][0]+'</p><p class="pauseRule"><b>'+(S.secret?'已达成 · ':'今夜的约定 · ')+goal+'</b></p><p>'+tip+'</p>'+
+      '<p><b>'+g.talent+'</b>　'+g.rule+'</p><p class="faint">私语在散席后揭晓。输赢都能继续，听到两次私语会在第六夜多一个选择。本席不计入自由酒局的战绩。</p>';
+    buttons=btn('pageClose','回到桌边',true);
+  }else if(kind==='help'){
     en='HOUSE RULES';title.textContent='盲杯手册';
     html='<p><b>先满 6 点醉意的一方落败。</b>每巡三杯，酒单列出余杯的种类和基础醉意之和，另计客人的席规效果，顺序保密。清露、薄酿、烈酒、灼心分别是 0、1、2、3 点。</p>'+
     '<h3>选杯与让先</h3><p>点一杯，可免费查验再决定，也能直接自饮或递给她。通常每巡只能查验一次，查过的值会保留。<b>自饮清露可以继续选杯</b>，其余情况交换行动权。双方遵守同一条规则，最后一杯的行动结果决定下一巡谁先选。</p>'+
     '<p>让先每巡一次，不耗杯。洗杯每巡一次，花费 1 枚潮币打乱余杯，双方都失去位置线索。</p>'+
     '<h3>碰杯 · 每席一次</h3><p>按 C 或点击「碰杯」。先选自己的杯，再为她选一杯。已经选中的杯子归你。可点第三杯改选、按 X 对调，或按 Esc 取消。<b>点击「确认碰杯」或再按 C 才会喝下。</b>碰杯免费，席规照算，清露不保留先手，下一手由她选。双方同满时，发起碰杯的你落败。</p>'+
     '<h3>读懂酒单</h3><p>杯底的「推」表示根据酒单和已查明的杯子推得，不消耗查验。「满杯 1 / 2」表示还没对上杯位的两杯中，有一杯会让醉意满格。这个比例只按公开杯数计算。席规会改变实际增加的醉意。</p>'+
+    '<h3>恋爱剧情</h3><p>选一位来客，逐夜赴约。用左右方向键翻页，数字 1、2 选答。在第二、四夜查看两件旧物，回答会决定下一席是提前揭开左杯，还是多带一枚潮币。第一、三、五夜分别从双方醉意 0、2、4 点开始。按左上角的约定对饮，散席时能听见私语。第六夜的回答取决于之前的选择。读完可回到任意一夜改写故事，已读结局保留。</p>'+
     '<h3>灯下残局</h3><p>从首页直接选题。每题只有一巡，双方中有人满杯或三杯耗尽时交卷。左上角可看目标与提示。解题得月印，本次不看提示解题得星印，手记保留最佳印记。重试会恢复同一题面，不影响原酒局、连胜与游乐场奖励。</p>'+
     '<h3>她知道哪一杯？</h3><p>每巡她会预先看一杯。带眼睛记号的杯位是她记下的位置。她看不到你的查验结果。使用「逆流」暗换两杯，可以让她记错。</p>'+
     '<h3>酒诡牌</h3><p>每张每席可用一次，消耗 1 枚潮币。使用后仍由你选杯。</p>'+
@@ -6461,16 +7231,17 @@ function open(kind,parent=''){
   }else if(kind==='pause'){
     en='INTERLUDE';title.textContent='小憩片刻';
     const g=T.people[guest];
-    html='<p class="pauseNote">'+(isPuzzle()?'残局 · '+T.puzzles[S.puzzle].title:S.mode==='tour'?'三席连宴 · 第 '+(S.seat+1)+' 席':'单席小酌')+'　/　第 '+S.round+' 巡　/　'+g.name+'</p>'+
+    html='<p class="pauseNote">'+(isStory()?'恋爱剧情 · '+nightName(S.night):isPuzzle()?'残局 · '+T.puzzles[S.puzzle].title:S.mode==='tour'?'三席连宴 · 第 '+(S.seat+1)+' 席':'单席小酌')+'　/　第 '+S.round+' 巡　/　'+g.name+'</p>'+
       '<div class="pauseRule"><b>'+g.talent+'</b>　'+g.rule+'</div>'+
       '<p class="faint">'+(isPuzzle()?'退出本题会重置杯位，已得印记与正式酒局都会保留。':!saveOK?'浏览器没有保存权限。当前进度只保留到关闭窗口前。':busy?'演出已暂停。选择离席时，将保留上一次完整动作后的进度。':'已保存当前杯位和线索，离席后可从首页继续。')+'</p>'+
       '<div class="pauseTools">'+btn('viewRules',icon('book')+'玩法')+btn('viewLog',icon('log')+'酒单')+btn('viewPrefs',icon('settings')+'设置')+'</div>';
-    buttons=btn('stay','继续对局',true)+(isPuzzle()?btn('retryNow','重新摆杯')+btn('leave','返回题册'):btn('leave','暂存离席'));
+    buttons=btn('stay','继续对局',true)+(isPuzzle()?btn('retryNow','重新摆杯')+btn('leave','返回题册'):btn('leave',isStory()?'暂存并返回选人':'暂存离席'));
   }
   $('chapter').textContent=en;pages.innerHTML=html;btns.innerHTML=buttons;
   if(!modal.open)modal.showModal();
   pages.scrollTop=0;
   const on=(id,fn)=>{if($(id))$(id).onclick=fn};
+  if(['letters','rewind'].includes(kind))letterEvents();
   if($('peekHint')){
     const details=$('peekHint'),seat=S;
     details.addEventListener('toggle',()=>{if(details.open)seat.hintRead=true});
@@ -6496,7 +7267,7 @@ function open(kind,parent=''){
   on('newNow',()=>{close();selectGuests()});
   on('leave',()=>{
     if(!busy)snapshot();++epoch;D.clear();busy=false;stage.dataset.busy='0';D.fast(false);close();
-    if(isPuzzle())openBook();else showMenu().catch(handleError);
+    if(isPuzzle())openBook();else if(isStory())showLetters();else showMenu().catch(handleError);
   });
   for(const key of ['music','fx'])if($(key+'Range')){
     $(key+'Range').oninput=e=>{profile[key]=+e.target.value;saveProfile();sync()};
@@ -6530,7 +7301,7 @@ $('riddleDoor').onclick=openBook;
 const nocturnes=[
   ["扇底藏春","一只纸鹤，衔着一封写给明日的信。","“与你棋逢对手，实乃大幸。”","“方才你问，何时才能收官。”","“呵呵……那一子，在我扇底藏了三年。”","“今夜，你还舍得教我落下么？”"],
   ["微光停泊","唱片的标签上，「第一位」被轻轻划去了。","“你可以当我的第一个听众吗？”","“你问我，为什么把「第一个」划掉了。”","“……我反复听了很多遍。还是想把它，改成「唯一」。”","“这一次，是我有了私心。”"],
-  ["雷声再来一次","飞行雪绒把一声雷，放进了单曲循环。","“你的手很温暖，牵着它时，我就不再害怕雷声。”","“好啦，坦白！刚刚那声雷，是我偷偷放的。”","“诶？你早就听出来了……那，怎么还不松手呀？”","“嘘。再循环一次。”"],
+  ["窗边的位置","一张空椅子，每晚都有人来坐。","“一个人从孤独中来，难道也要在孤独中走吗？”","“以前你推门进来，我总要站起来，跟你打个招呼。”","“有一天，我坐着没动。反正，你也看不见我。”","“偏偏那天，你替我拉开了椅子。”"],
   ["画外有门","推开画里的门，桌上那盏茶还没凉。","“要走就趁早吧。”","“……你怎么又绕回来了？谁把门画到我这儿的？”","“看、看我做什么！我就画错了这么一笔。”","“好吧。每一扇都是我画的。”"],
   ["月亮留灯","梦泡里也有一间酒馆。有人刚刚推门进来。","“样子美丽的伪物不好吗？”","“梦里的你呀，每晚都会准时回来。”","“刚才你转身的时候，我差点……就把你们换过来了。”","“骗你的。……你信了哪一句？”"]
 ];
@@ -6614,7 +7385,7 @@ $('shuffle').onclick=shuffle;$('pass').onclick=pass;
 $('clink').onclick=propose;
 $('resetPair').onclick=()=>{if(choice==='clink'&&!busy){selected=pairCup=previewCup=-1;sound('cancel');updatePair()}};
 $('reversePair').onclick=flipPair;$('confirmPair').onclick=confirmPair;
-$('guestTouch').onclick=$('conversation').onclick=()=>{if(!busy&&!choice){hideTip();if(isPuzzle()){open('wish');return}if(Salon.open(S,snapshot)){profile.records[guest].chats=(profile.records[guest].chats||0)+1;saveProfile();snapshot()}}};
+$('guestTouch').onclick=$('conversation').onclick=()=>{if(!busy&&!choice){hideTip();if(isPuzzle()||isStory()){open('wish');return}if(Salon.open(S,snapshot)){profile.records[guest].chats=(profile.records[guest].chats||0)+1;saveProfile();snapshot()}}};
 $('again').onclick=()=>{
   if(!isPuzzle())return run(()=>S.mode==='tour'&&S.winner==='me'&&S.seat<2?begin(true):begin(false));
   const next=S.puzzle+(T.puzzleOutcome(S).won?1:0);
@@ -6646,6 +7417,7 @@ document.addEventListener('keydown',e=>{
   if(k==='h'&&view==='duel'){viewScenery(true);return}
   if(stage.dataset.intro==='1'&&(k===' '||k==='enter')){e.preventDefault();D.skipIntro();return}
   if(k==='m'){toggleSound();return}
+  if(view==='novel'||view==='letters'){novelInput(e,k);return}
   if(view==='reel'){reelInput(e,k);return}
   if(stage.dataset.shot==='story'&&(k===' '||k==='enter')){e.preventDefault();Tales.omit();return}
   if(stage.dataset.shot==='ending'){
