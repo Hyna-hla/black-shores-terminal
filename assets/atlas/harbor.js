@@ -3,7 +3,7 @@ import G from './tidepack.cjs';
 import {players} from './players.js';
 import {relic} from './relics.js';
 import {mechanical} from './foley.js';
-import {harborRenderer} from './harbor-paint.js';
+import {harborRenderer,prepareHarborArt} from './harbor-paint.js';
 
 const bindings = {
   KeyW:4, ArrowUp:4, KeyS:8, ArrowDown:8, KeyA:1, ArrowLeft:1, KeyD:2, ArrowRight:2,
@@ -24,7 +24,22 @@ const controls=names.map((n,i)=>'<button data-hold="'+(16<<i)+'" type="button">'
   '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="'+icons[i]+'"/></svg><b>'+n+'</b><small>'+hot[i]+'</small></button>').join('');
 const reduce=matchMedia('(prefers-reduced-motion:reduce)');
 function set(el,text){if(el.textContent!==text)el.textContent=text;}
-function charge(el,amount){el.style.transform='scaleX('+Math.max(0,Math.min(1,amount))+')';}
+function charge(el,amount){
+  const value='scaleX('+Math.max(0,Math.min(1,amount))+')';
+  if(el.style.transform!==value)el.style.transform=value;
+}
+// Keep the white edge still for the impact, then ease it into the live bar.
+function lifeBar(holder){
+  const live=holder.querySelector('i i'),trail=holder.querySelector('.portTrail');
+  let from=1,to=1,at=0;
+  return (amount,now,reduced)=>{
+    const progress=Math.min(1,Math.max(0,(now-at-8)/25));
+    const edge=to+(from-to)*(1-progress)**3;
+    if(amount!==to){from=edge;to=amount;at=now;}
+    if(reduced||amount>=edge)from=to;
+    charge(live,amount);charge(trail,from===to?to:edge);
+  };
+}
 const startDepth=p=>Math.min(H.maxDepth,1+(p.harbor||0));
 export function openHarbor({arena,id,name,pack,focus,scenes,getPortrait,exit,submit}) {
   const abort=new AbortController();
@@ -35,7 +50,9 @@ export function openHarbor({arena,id,name,pack,focus,scenes,getPortrait,exit,sub
   let depth=highest,actor,portrait,art,draw,s,ui,raf=0,t0=0,bank=0,mode='loading',ending=0,stageTick=0;
   let slot=0,tape=[],mask=0,held=0,tapped=0,finger,stick=0,fx=[],muted=reduce.matches;
   const touches=new Map();
+  const airborne=new Set();
   arena.classList.add('portOpen');
+  arena.classList.toggle('portReduced',muted);
   arena.setAttribute('role','dialog');
   arena.setAttribute('aria-label','沉钟遗港');
   arena.innerHTML='<div class="portMsg">正在装载战场… '+btn('exit','返回远征')+'</div>';
@@ -45,18 +62,18 @@ export function openHarbor({arena,id,name,pack,focus,scenes,getPortrait,exit,sub
   }
   function dispose(){
     mode='closed';cancelAnimationFrame(raf);abort.abort();reset();actor?.release();
-    arena.classList.remove('portOpen');arena.removeAttribute('role');arena.removeAttribute('aria-label');
+    arena.classList.remove('portOpen','portReduced');arena.removeAttribute('role');arena.removeAttribute('aria-label');
   }
   function briefing(){
-    cancelAnimationFrame(raf);reset();mode='brief';ui=null;
+    cancelAnimationFrame(raf);reset();mode='brief';ui=draw=null;
     const triggers=build.set.flatMap((n,i)=>n>=2?[G.sets[i][0]+' '+n+' 件 · '+(n>=4?sets[i]:G.sets[i][1])]:[]);
     const focusRow=G.gear.map(([v],i)=>btn('loot'+i,relic({t:i,s:i%3},i===0?-42:0)+'<span>'+v+'</span>')).join('');
     arena.innerHTML=`<section class="portBrief">
       <div class="portStory">
-        <div class="portSup">深 潮 远 征　 /　 手 动 副 本</div>
+        <div class="portSup">深潮远征　 /　 手动副本</div>
         <h2>沉钟遗港</h2>
-        <div class="portCast"><canvas></canvas><span></span></div>
-        <div class="portStats">${actor?'全身出战':'浮灵出战'}　·　攻击 ${build.a[0]}　防御 ${build.a[1]}　生命 ${build.a[2]}</div>
+        <div class="portCast"><canvas></canvas><span></span><small>${actor?'全身出战':'浮灵出战'}</small></div>
+        <div class="portStats">${['攻击','防御','生命'].map((label,i)=>'<span>'+label+'<b>'+build.a[i]+'</b></span>').join('')}</div>
         <div class="portTraits">${triggers.join('　/　')||'同套装备穿戴 2 件、4 件时激活特效'}</div>
       </div>
       <div class="portPlan">
@@ -64,19 +81,19 @@ export function openHarbor({arena,id,name,pack,focus,scenes,getPortrait,exit,sub
         <div class="portAim"><b>定向掉落</b><small>三选一，首件锁定部位 +${G.peak(pack)}</small></div>
         <div class="portItems">${focusRow}</div>
         <p class="portGuide">100 秒攻破三道防线。先解决远程哨兵，再打碎守港人的护甲，趁虚弱放终式。</p>
-        <div class="portKeys"><b>WASD / 摇杆</b> 走位　<b>J</b> 按住连斩　<b>K</b> 战技　<b>L</b> 终式<br><b>空格</b> 闪避。红区变金时闪避，可重置战技并短时增伤。</div>
+        <div class="portKeys"><div><span><b>WASD / 摇杆</b> 走位</span><span><b>J</b> 按住连斩</span><span><b>K</b> 战技</span><span><b>L</b> 终式</span></div><b>空格</b> 闪避。红区变金时闪避，可重置战技并短时增伤。</div>
         <div class="portActions">${btn('exit','返回配装')}${btn('begin','进入遗港','launch')}</div>
       </div></section>`;
     $('.portCast span').textContent=name;
     const preview=H.create(build,1);
-    preview.room=2;preview.hero.x=260;
+    preview.room=2;preview.hero.x=260;preview.hero.inv=0;
     preview.actors=[{...preview.actors[0],kind:2,x:732,y:114,max:1000,hp:1000}];
     const paint=harborRenderer($('.portCast canvas'),art,actor,portrait);
     let last=-100;
     function idle(now) {
       if(mode!=='brief')return;
-      if(now-last>39){last=now;preview.tick=preview.elapsed=reduce.matches?0:now*.06;paint(preview,[],true);}
-      if(!reduce.matches)raf=requestAnimationFrame(idle);
+      if(now-last>39){last=now;preview.tick=preview.elapsed=muted?0:now*.06;paint(preview,[],muted);}
+      if(!muted)raf=requestAnimationFrame(idle);
     }
     refresh();raf=requestAnimationFrame(idle);$('[data-port=begin]').focus({preventScroll:true});
   }
@@ -89,16 +106,18 @@ export function openHarbor({arena,id,name,pack,focus,scenes,getPortrait,exit,sub
   }
   function start(){
     cancelAnimationFrame(raf);reset();mode='play';s=H.create(build,depth);
-    bank=ending=mask=stageTick=0;tape=[];fx=[];
+    // Unlock audio on the launch gesture, before the combat clock starts.
+    mechanical('lock');
+    bank=ending=mask=stageTick=slot=0;tape=[];fx=[];airborne.clear();
     arena.innerHTML=`<section class="portGame">
       <div class="portHead">
-        <div class="portVitals"><div><b></b><strong></strong></div><i><i></i></i><i><i></i></i></div>
+        <div class="portVitals"><div><b></b><strong></strong></div><i><em class="portTrail"></em><i></i></i><i><i></i></i></div>
         <div class="portClock"><b></b><span></span></div>
         ${btn('pause','Ⅱ　暂停')}
       </div>
       <div class="portLand">
         <canvas></canvas>
-        <div class="portBoss" hidden><span></span><i><i></i></i><i><i></i></i></div>
+        <div class="portBoss" hidden><span></span><i><em class="portTrail"></em><i></i></i><i><i></i></i></div>
         <div class="portHits"></div>
         <div class="portSignal"></div>
       </div>
@@ -109,27 +128,38 @@ export function openHarbor({arena,id,name,pack,focus,scenes,getPortrait,exit,sub
       </div>
       <div class="portCurtain" hidden></div>
     </section>`;
-    ui={stick:$('.portStick i'),health:$('.portVitals strong'),bars:arena.querySelectorAll('.portVitals i i'),
+    ui={stick:$('.portStick i'),health:$('.portVitals strong'),life:lifeBar($('.portVitals')),energy:$('.portVitals>i:last-child i'),
       room:$('.portClock b'),clock:$('.portClock span'),boss:$('.portBoss'),title:$('.portBoss span'),
-      bossBars:arena.querySelectorAll('.portBoss i i'),hits:$('.portHits'),note:$('.portSignal'),hint:$('.portHelp'),
+      bossLife:lifeBar($('.portBoss')),armor:$('.portBoss>i:last-child i'),hits:$('.portHits'),combo:0,note:$('.portSignal'),hint:$('.portHelp'),
       buttons:arena.querySelectorAll('[data-hold]'),curtain:$('.portCurtain')};
     $('.portVitals b').textContent=name;
     draw=harborRenderer($('.portLand canvas'),art,actor,portrait);
     resume();
   }
   function display(){
-    const h=s.hero;
+    const h=s.hero,now=s.tick+ending+bank;
     set(ui.room,format(s.room+1)+'　'+H.rooms[s.room]);
     set(ui.clock,Math.ceil((H.limit-s.tick)/60)+' s');
     set(ui.health,h.hp+' / '+h.max);
-    charge(ui.bars[0],h.hp/h.max);charge(ui.bars[1],h.energy/100);
+    ui.life(h.hp/h.max,now,muted);charge(ui.energy,h.energy/100);
     const boss=s.actors.find(a=>a.kind===2);
     if(boss){
       ui.boss.hidden=false;
-      set(ui.title,(boss.broken?'破甲 · 伤害 +65%':(s.depth>=21||boss.hp<=boss.max*.5)?'守港人 · 狂暴':'沉钟守港人')+'　'+boss.hp+' / '+boss.max);
-      charge(ui.bossBars[0],boss.hp/boss.max);charge(ui.bossBars[1],boss.broken?boss.broken/170:boss.guard/boss.armor);
+      set(ui.title,(!boss.hp?'守港人 · 击破':boss.broken?'破甲 · 伤害 +65%':(s.depth>=21||boss.hp<=boss.max*.5)?'守港人 · 狂暴':'沉钟守港人')+'　'+boss.hp+' / '+boss.max);
+      ui.bossLife(boss.hp/boss.max,now,muted);
+      ui.boss.classList.toggle('portBroken',!!(boss.hp&&boss.broken));
+      charge(ui.armor,!boss.hp?0:boss.broken?boss.broken/170:boss.guard/boss.armor);
     }
-    set(ui.hits,s.combo>=2?s.combo+' 连击':'');
+    if(s.combo!==ui.combo){
+      ui.combo=s.combo;
+      set(ui.hits,s.combo>=2?s.combo+' 连击':'');
+      ui.hits.dataset.rank=s.combo>=50?3:s.combo>=25?2:s.combo>=10?1:0;
+      if(s.combo>=2&&!muted){
+        ui.pop?.cancel();
+        ui.pop=ui.hits.animate([{transform:'scale(1.2) rotate(-3deg)'},{transform:'scale(.96)',offset:.64},{transform:'none'}],
+          {duration:200,easing:'ease-out'});
+      }
+    }
     const note=s.wait?'战区肃清':s.rush?'极限闪避　伤害 +40%':h.shield?'月湾护盾':
       s.tick-stageTick<115&&s.room===1?'优先攻击两侧哨兵':s.room===0&&s.tick<220?'靠近目标，按住连斩':h.energy>=100?'终式就绪':'';
     set(ui.note,note);
@@ -139,10 +169,11 @@ export function openHarbor({arena,id,name,pack,focus,scenes,getPortrait,exit,sub
       const text=cooldown?(cooldown/60).toFixed(1)+'s':i===3&&h.energy<100?h.energy+'%':hot[i];
       if(el.lastChild.textContent!==text)el.lastChild.textContent=text;
       el.classList.toggle('portCooling',!!cooldown);
+      if(cooldown)el.style.setProperty('--cooling',cooldown/(i===1?228:64));
       el.classList.toggle('portReady',i===3&&h.energy>=100);
       el.classList.toggle('portHeld',!!(mask&(16<<i)));
     });
-    draw(s,ending>=38?[]:fx,muted,ending);
+    draw(s,fx,muted,ending,bank);
   }
   function tick(){
     let next=held|stick|tapped;tapped=0;
@@ -150,20 +181,31 @@ export function openHarbor({arena,id,name,pack,focus,scenes,getPortrait,exit,sub
     if(next!==mask){tape.push(s.tick,next);mask=next;}
     const old=s.room;
     H.step(s,mask);
-    if(s.room!==old){stageTick=s.tick;fx=[];mechanical('guide');}
+    if(s.room!==old){stageTick=s.tick;fx=[];airborne.clear();mechanical('guide');}
+    // Sample every simulation step so skipped display frames never miss a landing
+    // or extrapolate a dash through the edge of the quay.
+    if(!muted){
+      for(const a of s.actors){
+        if(a.air)airborne.add(a);
+        else if(airborne.delete(a)&&a.hp)fx.push({type:'落地',x:a.x,y:a.y,tick:s.tick});
+      }
+      const h=s.hero;
+      if(h.dash&&h.dash%3===0&&!s.freeze)fx.push({type:'残影',x:h.x,y:h.y,face:h.face,dx:h.dx,dy:h.dy,tick:s.tick});
+    }
     let sound='';
     for(const e of s.events){
-      fx.push({...e,slot:slot++});
+      fx.push({...e,slot:slot++,direction:Math.sign(e.x-s.hero.x)||s.hero.face});
       if(e.type==='破甲'||e.type==='终式')sound='crash';
-      else if(e.type==='极限闪避'||e.type==='闪身')sound='evade';
+      else if(e.type==='极限闪避')sound='spark';
+      else if(e.type==='闪身')sound='evade';
       else if(e.type==='受击')sound='feed';
       else if(e.type==='预警')sound='warn';
       else if(e.tier&&!sound)sound=e.tier>1?'cleave':'cut';
     }
     if(sound)mechanical(sound);
-    fx=fx.filter(e=>s.tick-e.tick<38);
+    while(fx.length&&s.tick-fx[0].tick>=42)fx.shift();
     if(s.phase!=='play'){
-      mode='finish';reset();fx=fx.filter(e=>e.type==='击破');
+      mode='finish';reset();
       mechanical(s.phase==='won'?'rise':'shatter');
     }
   }
@@ -208,6 +250,17 @@ export function openHarbor({arena,id,name,pack,focus,scenes,getPortrait,exit,sub
     else if(mode!=='saving'&&mode!=='finish')exit();
     return true;
   }
+  function motion(reduced){
+    muted=reduced;arena.classList.toggle('portReduced',muted);
+    airborne.clear();
+    ui?.pop?.cancel();
+    if(mode==='brief')briefing();
+    if(mode==='pause'){
+      set($('[data-port=motion]'),muted?'开启震动特效':'减少动态效果');
+      display();
+    }
+  }
+  on(reduce,'change',e=>motion(e.matches));
   on(arena,'click',e=>{
     const op=e.target.closest('[data-port]')?.dataset.port;if(!op)return;
     if(op==='exit')exit();
@@ -215,7 +268,7 @@ export function openHarbor({arena,id,name,pack,focus,scenes,getPortrait,exit,sub
     else if(op==='plan')briefing();
     else if(op==='pause')pause();
     else if(op==='resume')resume();
-    else if(op==='motion'){muted=!muted;e.target.textContent=muted?'开启震动特效':'减少动态效果';}
+    else if(op==='motion')motion(!muted);
     else if(op==='retry')end();
     else if(mode==='brief'){
       if(op.startsWith('loot'))focus=Number(op.slice(4));
@@ -261,12 +314,12 @@ export function openHarbor({arena,id,name,pack,focus,scenes,getPortrait,exit,sub
   on(document,'visibilitychange',()=>{if(document.hidden)pause();});
   on(window,'resize',()=>{
     if(mode==='pause')display();
-    if(mode==='brief'&&reduce.matches)briefing();
+    if(mode==='brief'&&muted)briefing();
   });
   async function load(){
     const api=await players(scenes);
     if(mode==='closed')return;
-    art=await api.harborArt();
+    const harbor=await api.harborArt();
     if(abort.signal.aborted)return;
     if(api.roster.some(a=>a.id===id)){
       const art=await api.load(id);
@@ -276,7 +329,9 @@ export function openHarbor({arena,id,name,pack,focus,scenes,getPortrait,exit,sub
       const src=await getPortrait(id);
       if(src){portrait=new Image();portrait.src=src;await portrait.decode();}
     }
-    if(!abort.signal.aborted)briefing();
+    if(abort.signal.aborted)return;
+    art=prepareHarborArt(harbor,actor,portrait);
+    briefing();
   }
   load().catch(e=>{
     if(abort.signal.aborted)return;
