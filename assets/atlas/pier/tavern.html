@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-KkMqNMB0WbAlfPs0RBbDDothNIdQkKfg4KMF8yJPmAU='; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gyQEAul8hT/9JxcPWiaXC2BN8iOeKL/D7idnMtJrmMs='; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#120e19">
@@ -955,6 +955,81 @@ h1,h2,h3,h4,p{margin:0;font-weight:400}i{font-style:normal}strong,b{font-weight:
 #novelPaper[data-dense] #novelLine{font-size:2.62cqh;line-height:1.76}
 #novelText{text-wrap:balance;text-align:center;text-align-last:center}
 #novelPaper[data-dense] #novelText{text-wrap:pretty;text-align:justify;text-align-last:left}
+/* 第七夜：右页上的操作与台词共用一处，不把选择盖在来客脸上。 */
+#letterCast button[data-later] em{color:#ffd698}
+#letterCast button[data-later] small{color:#ffe6ca}
+#letterCast button[data-later=done] em{color:#bee0df}
+#novelPaper[data-desk]{padding-top:4.55cqh}
+#novelPaper[data-desk] #novelWho{font-size:3.18cqh;letter-spacing:.13em;color:#f7d89d}
+#novelPaper[data-desk] #novelLine{font:2.5cqh/1.65 var(--story);color:#f6e2d5}
+#novelPaper[data-desk] #novelText{text-align:center;text-align-last:center;text-wrap:balance}
+#novelPaper[data-desk] #novelNext{color:#ffe2aa;font-size:2.6cqh}
+#novelPaper[data-desk] .novelFoot{margin-top:1.1cqh;padding-top:1.27cqh}
+#novelPaper[data-desk] #novelHint{margin-top:1.1cqh;color:#d5bfae}
+#visitDesk{--metal:#d9a878;--glow:#ffdda1;--slate:#281b28;display:flex;flex-direction:column;gap:1.5cqh}
+.markTray{display:flex;align-items:center;justify-content:center;gap:1.25cqw;height:19.2cqh;margin-top:.8cqh}
+.markTray button{flex:1;max-width:12cqw;height:16.9cqh;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:1.4cqh;background:linear-gradient(145deg,#492b3c,#251625);border:1px solid #af7c66;box-shadow:inset 0 0 0 .43cqh #1a111e,inset 0 0 0 .54cqh #d4a37250,0 1cqh 1.8cqh #0e06123d}
+.markTray button b{font:600 2.48cqh/1.4 var(--display);white-space:nowrap;color:#f3d9b7;letter-spacing:.035em}
+[data-kind=record] .markTray button:not(:disabled):hover,[data-kind=lantern] .markTray button:not(:disabled):hover,[data-kind=knock] .markTray button:not(:disabled):hover{filter:brightness(1.17);transform:translateY(-.43cqh)}
+.markTray button[aria-pressed=true]{background:linear-gradient(160deg,#7b3445,#522536);border-color:var(--glow)}
+[data-kind=lantern] .markTray button:disabled,[data-kind=record] .markTray button:disabled{opacity:.64}
+[data-kind=calendar] .markTray button:disabled,[data-kind=candles] .markTray button:disabled{opacity:1;filter:brightness(1.12)}
+.markTray em{position:absolute;right:-.74cqh;top:-.86cqh;font:600 1.9cqh/3.5cqh Georgia,serif;color:#562134;background:#ffe2a9;border-radius:4cqh;width:3.5cqh;height:3.5cqh;box-shadow:0 .32cqh .76cqh #0006}
+.markResult{display:flex;gap:.65cqw;align-items:center;justify-content:space-between;min-height:6.45cqh;border-block:1px solid #e3be8b4a;background:#100b17a6;padding:0 .85cqw 0 1.1cqw}
+#markPreview{color:#ffe4c5;font:2.12cqh/1.6 var(--story);letter-spacing:.07em}
+#undoMark{font:1.89cqh/1.4 var(--body);letter-spacing:.04em;gap:.24em;flex-shrink:0}
+#undoMark:disabled{opacity:.38}
+.tapeBars{display:flex;height:4.65cqh;align-items:center;gap:.34cqh}
+.tapeBars i{display:block;width:.33cqh;background:#e5a6ad;border-radius:.4cqh}
+[data-kind=record] [aria-pressed=true] .tapeBars i{background:#ffdfac}
+[data-kind=record] .markTray button{height:15.5cqh;border-radius:.7cqh}
+[data-kind=record] .markTray button b{font-size:2.22cqh}
+[data-kind=record] .markResult{border-color:#e1a4ac69}
+[data-kind=knock] .markTray button{background:radial-gradient(ellipse at 50% 0,#b6e8ff60,transparent 42%),linear-gradient(115deg,#213043,#374b64 46%,#213449 48%,#182036);box-shadow:inset 0 0 0 .46cqh #231725, inset 0 0 0 .6cqh #e0c7a6aa,0 1.1cqh 1.8cqh #0b091354;max-width:18.5cqw;border-radius:11cqh 11cqh .64cqh .64cqh;height:18.8cqh;gap:.38cqh}
+[data-kind=knock] .markTray button b{color:#fff4e0}
+.pane{font-size:4.6cqh;color:#c6e8f2;filter:drop-shadow(0 0 1.2cqh #86d7ff)}
+.echoDots{display:inline-flex;align-items:center;gap:1.35cqh;margin-right:2cqh}
+.echoDots i{display:block;width:1.56cqh;height:1.56cqh;border-radius:50%;border:1px solid #a1c7e7}
+.echoDots i.on{background:#b8f3ff;box-shadow:0 0 1cqh #8ee6ff}
+[data-kind=calendar] .markTray button,[data-kind=lantern] .markTray button{max-width:9.4cqw;color:#5a2332;background:linear-gradient(110deg,#bf8054,#f0cf9c 16% 76%,#c28458);border:1px solid #422031;box-shadow:inset 0 0 0 .5cqh #e6bd8c,inset 0 0 0 .63cqh #864c39,0 .6cqh .9cqh #09041355}
+[data-kind=lantern] .markTray{gap:2cqw}
+[data-kind=lantern] .markTray button{max-width:7.6cqw;height:17cqh;border-radius:2.4cqh 2.4cqh .56cqh .56cqh;gap:.5cqh}
+[data-kind=lantern] .markTray button b,[data-kind=calendar] .markTray button b{color:#552233;font-size:2.62cqh}
+[data-kind=lantern] .markTray button b{writing-mode:vertical-rl;letter-spacing:.12em;min-height:9cqh}
+[data-kind=lantern] .markTray button[aria-pressed=true]{box-shadow:inset 0 0 0 .41cqh #f3cb99,inset 0 0 0 .7cqh #942733,0 0 2cqh #fa93554f;background:linear-gradient(110deg,#efb472,#ffe4b2 50%,#f3bc7f)}
+.silkTie{display:block;width:1.38cqh;height:1.38cqh;border-radius:50%;background:#3a1827;box-shadow:0 0 0 .26cqh #a45f42;margin-top:1.2cqh}
+.silkTie:before{content:"";position:absolute;top:-1cqh;left:calc(50% - .31cqh);height:4.9cqh;width:.62cqh;background:linear-gradient(90deg,#681630,#ce5555,#84112d);transform:rotate(4deg)}
+.timeSeal{border:.2cqh solid #974538;border-radius:50%;font:600 2.47cqh/4.6cqh var(--display);width:5cqh;color:#893d31}
+[data-kind=calendar] .markTray button[aria-pressed=true]{filter:saturate(.52) brightness(.77)}
+[data-kind=calendar] [aria-pressed=true]:after{content:"";position:absolute;width:.7cqh;height:92%;border-radius:50%;background:#8a1727;transform:rotate(27deg)}
+[data-kind=candles] .markTray button:not(:disabled):hover{transform:translateY(-.4cqh)}
+[data-kind=candles] .markTray button{background:none;border:none;box-shadow:none;height:19cqh;gap:1cqh;justify-content:flex-end;padding-bottom:1cqh}
+.wax{position:relative;display:block;width:3.4cqh;height:7.45cqh;border:1px solid #3c1424;background:repeating-linear-gradient(22deg,transparent 0 1.6cqh,#be556a 1.6cqh 2.6cqh),linear-gradient(90deg,#c38265,#ffe7bf,#dcab8d);border-radius:.3cqh .3cqh .8cqh .8cqh}
+.wax .icon{position:absolute;bottom:103%;color:#ffba6e;left:50%;transform:translateX(-50%);fill:#ffda86;stroke-width:1;font-size:3.45cqh;filter:drop-shadow(0 0 1.5cqh #f98058)}
+[data-kind=candles] [aria-pressed=true] .wax .icon{display:none}
+[data-kind=candles] [aria-pressed=true] .wax:after{content:"";display:block;width:.23cqh;height:1.25cqh;background:#99716c;margin:-1.25cqh auto}
+[data-kind=candles] [aria-pressed=true]{filter:saturate(.15) brightness(.56)}
+#skipVisit{position:absolute;top:5.25%;left:50%;transform:translateX(-50%);color:#f5d69d;font-size:2.14cqh;letter-spacing:.085em}#skipVisit:hover{color:#fff8d2;transform:translateX(-50%)}
+#pages .afterList h3{margin-top:.8em}
+#pages .afterEntry{margin:.36em 0 .7em;padding:.45em .85em .6em;border-left:.22em solid #c38f6c;background:linear-gradient(90deg,#83403239,#50182a20)}
+#pages .afterGo{width:100%;text-align:left;display:grid;grid-template-columns:1fr auto;align-items:center;gap:.1em .7em}
+#pages .afterGo b{font:600 1.12em var(--display)}#pages .afterGo span{color:#ffd29c;grid-row:1/3;grid-column:2;font-weight:600}
+#pages .afterGo small{color:#d6bcae;font-size:.83em}
+#pages .afterEntry summary{cursor:pointer;color:#dec7ad;font-size:.88em;margin-top:.32em}
+#pages .seenVisit{text-align:left;width:100%;border-top:1px solid #8f625043;font:inherit;font-size:.91em;color:#f0d8be;padding:.55em 0}
+#pages .afterGo:hover b,#pages .seenVisit:hover{color:#fff4d6}
+#novelActions button[data-goal]{padding-block:.74cqh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4cqh}
+#novelActions button[data-goal]:before{display:none}
+#novelActions button[data-goal] small{color:#e2c1ad;font:1.7cqh/1.32 var(--body);letter-spacing:.05em}
+#novelActions button[data-goal]:hover small{color:#ffe3ae}
+@container (aspect-ratio < 1.64){
+  #letterBegin{width:26cqw}
+  #novelActions button[data-goal]{font-size:2.27cqh}
+  #markPreview{font-size:2.04cqh}
+  [data-kind=record] .markTray button b{font-size:2.15cqh}
+}
+#stage:not([data-puzzle]) #wish[data-promise] .ask{display:block;font:1.76cqh/1.42 var(--body);color:#a2e3e2;margin-top:.35cqh}
+#stage #wish[data-promise]{padding-right:2.8cqw;padding-block:.64cqh}
 </style>
 </head>
 <body>
@@ -1042,7 +1117,7 @@ h1,h2,h3,h4,p{margin:0;font-weight:400}i{font-style:normal}strong,b{font-weight:
       <div class="overline"><i></i> NIGHT TIDE <i></i></div>
       <h2>今晚，去见谁？</h2>
       <div id="letterCast"></div>
-      <p>每人六夜，分别存档　·　已读结局 <b id="letterCount"></b></p>
+      <p>结局后有第七夜　·　已读结局 <b id="letterCount"></b></p>
     </div>
     <div class="inviteNote">
       <p id="letterQuote"></p>
@@ -1053,6 +1128,7 @@ h1,h2,h3,h4,p{margin:0;font-weight:400}i{font-style:normal}strong,b{font-weight:
   </section>
   <section id="novel" class="view" aria-label="酒馆故事">
     <button id="novelBack" class="backBtn" data-ico="back">暂别</button>
+    <button id="skipVisit" hidden class="textButton">略过已读 ›</button>
     <div id="chapterSeal">
       <div id="chapterNo" class="overline"></div><h2 id="chapterName"></h2>
       <div id="nightDots"></div><button class="textButton" data-ico="log" id="storyLog">回看与选夜</button>
@@ -1060,6 +1136,7 @@ h1,h2,h3,h4,p{margin:0;font-weight:400}i{font-style:normal}strong,b{font-weight:
     <div id="novelPaper">
       <div class="orn"><i></i><span id="novelWho"></span><i></i></div>
       <button id="novelLine" aria-live="polite"><span id="novelText"></span></button>
+      <div id="visitDesk" hidden></div>
       <p id="novelHint"></p>
       <div id="novelActions"></div>
       <div class="novelFoot">
@@ -1807,20 +1884,335 @@ for(const im of document.querySelectorAll('img[data-asset]'))im.src=toBlobUrl(im
     return stories[s.g].nights[s.night].goals[s.answer];
   }
   function noticeStory(s,event){
+    const promise=promiseFor(s);
+    if(promise&&!s.promise.kept&&promise[0]===event){
+      s.promise.kept=true;note(s,'第七夜 · 记得那晚的约定，散席后还有一句话。');
+    }
     if(s.mode!=='story'||s.secret||event!==storyGoal(s))return;
     s.secret=true;
-    note(s,'听见私语 · '+stories[s.g].nights[s.night].aside);
+    note(s,'已赴约 · 散席时听她说完');
   }
   function storyPour(s,e,first){
-    if(s.mode!=='story'||e.actor!=='me')return;
+    if(e.actor!=='me'||(s.mode!=='story'&&!s.promise))return;
     if(e.target==='me'){
       noticeStory(s,e.v===0?'water':'warm');
       if(first&&!e.v)noticeStory(s,'return');
     }else if(!e.v)noticeStory(s,'giveWater');
     else if(e.v>=2)noticeStory(s,'strong');
   }
+  // 每一篇接在一个已收录的结局之后。原篇的回答、私语和自由酒局不参与改写。
+  const visits=[
+    {
+      kind:'calendar',tool:'明日的行程',labels:['卯时','午时','戌时'],confirm:'折好还她',unit:'时辰',
+      hint:'划去两个时辰。留白的那一处，归她。',
+      visits:[
+        {title:'那一天',invite:'下月初七，我替你空了出来。',
+          start:['*纸鹤翅尖沾了点茶渍。你拆开来，下月初七，独独空了一整日。','>这天，先生倒不曾替我作主。','哦？我还以为，你瞧见这一日，便会记起来。','*她将杯子挪了半寸。杯底正好盖住那个小小的「七」字。','去年此日，你我原有一局未完的棋。后来有人来请，你说，去去便回。','>那天我回来得很晚。','是么？我只记得，第二日天亮时，那一子还捏在手里。','*长离将笔转向你。','这回不敢多讨了。留一两个时辰给我，可好？'],
+          turn:['*她将纸鹤收进袖中。桌角却还压着一张，翼尖上也有一圈浅浅的茶渍。','>这一张是……','去年的。','*她展平折痕。上面满满当当，都是你的名字。','起初，我每隔一刻便写一回。后来写得愈发勤了。'],
+          replies:[
+            ['把去年的纸鹤也交给我。','作何用？','>还你一刻。','*你在纸上写下「长离」。她看你写起第二遍，起身落了窗闩。','那可要写上好一阵子。……外头若有人来请，且由我去回。'],
+            ['先生当时，怎不遣人来催？','我若遣人去，你自然会回来。','*她支着颐，隔着扇面瞧你。','可我偏想知道，不曾有人催促的时候，你要到第几刻，才会想起我。']
+          ]},
+        {title:'避讳',invite:'昨日街上那一声，我听见了。再唤一回？',
+          start:['*今州街市上，你唤了一声长离。她回过头，与你相视一笑。回到酒馆，却取出一封尚未封口的信。','劳你看看，有何不妥。','*信首是「长离先生」。你的笔迹。','>先生二字也要去掉？','在信上留着无妨。','*她将那两字折了进去。','偏偏有人听你那样唤我，也跟着唤了一声。嗯……委实不大中听。','*信尾约了明日相见。她将三个时辰圈出来，等你落笔。'],
+          turn:['你瞧。信上写得如此周全，教人挑不出半分逾矩之处。','>那你还皱眉？','若我将此信夹进一摞往来公函里，旁人如何辨得出，哪封是我的？'],
+          replies:[
+            ['在落款旁，添一枚唇印。','*折扇啪地合上了。','你呀……倒是会给人出难题。','*她从那一摞公函里取出你的信，贴身收好。','明日，烦你亲来一趟。此等回礼，不便托人代送。'],
+            ['当着她的面，把信念完。','*你只念到「长离」，她便轻轻应了一声。','>还没念完。','我知道。','*她将信往你手里一推。','余下的，已读过许多次了。只这一声，想再多听几回。']
+          ]},
+        {title:'两份日程',invite:'今夜不弈棋。来同我对一对日子吧。',
+          start:['*两张纸并排摊开。你替她算的空闲，她替你算的空闲，一一吻合。唯独明日，三处全对不上。','失算了么？','>你改过了。','彼此彼此。','*她捉住你的手。食指上，刚擦去的墨还没干。','我把明日的事全挪开了，想着无论你挑何时，我都得闲。谁料有人也做了同样的打算。','*长离把两张纸叠到一处。','不妨只留一处。其余的，我倒想瞧瞧，你打算拿去做什么。'],
+          turn:['*两张纸透着灯光。划去的地方，恰好拼出一个「闲」字。','>余下的时辰，先生有何高见？','若说尚有旁人相约，未免欺你。若说全无安排……','*折扇一横，拦住了你要抽走的那张纸。','那两处，我也想要。'],
+          replies:[
+            ['你我各留一处，余下一处碰巧遇见。','好一个碰巧。','*她笑着将两张纸一并点燃。','如此，明日城中各处，便都劳你多走几趟了。','>若是错过呢？','不会。我自今夜起，便不与你分开。'],
+            ['你方才，说了个「也」字。','……倒叫你听出来了。','*她取出另一张纸。明日之后，林林总总，已排到了来年。','我本想着，倘若今日赢你一局，便厚颜多邀一回。','>若输了呢？','请你指点，来日再弈。']
+          ]}
+      ],
+      moves:[
+        ['12','*只余一个「卯」字。','晨露未晞，城门初启。甚好。连茶肆都还没开张，自然少有人来寻你。'],
+        ['02','*午时。长离看了一眼窗外。','这个时辰，街上行人最多。','>怕人瞧见？','我正有此意。'],
+        ['01','*你把入夜那一行留给了她。','戌时赴约，倒是合宜。只不知，约上可曾写明，须在几更以前散去？']
+      ],
+      greet:[["今年赴约，不知你要叫我等上几刻？","我试过了。你若不来，还是会去催的。"],["回信我已备好。劳你离得近些。","信首那两个字，能否再念与我听？"],["好巧。原来今夜我们都来此处。","又见面了。这回，你打算赢我，还是输我？"]]
+    },
+    {
+      kind:'knock',tool:'隔着一扇窗',labels:['叩一下'],confirm:'收回手',unit:'叩窗',
+      hint:'轻叩一至三下，等她回应。两下唤她，三下应她。',
+      visits:[
+        {title:'少带了一件',invite:'漂泊者，你少带了一件东西。我没有追上去。',
+          start:['*你走出很远，才发现衣袋里空了。那页琴谱还在，平日夹在里面的蓝蝶却不见了。','*你折回酒馆。守岸人还坐在原处，双手合拢。蓝色的微光从指缝里透出来。','*她本来在笑。见你真的折回来，笑意慢慢淡了。','*你们之间隔着一扇窗。她没有出声，只把手贴在玻璃上。'],
+          turn:['*窗子开了。一只蓝蝶从她掌中飞出，落在你衣领上。','你找了它多久？','>从路口到这里。','那么短吗？','*她想了想，轻轻摇头。','对不起。我原本以为，你回来的时候，我就会满足了。'],
+          replies:[
+            ['走出门，再回来一回。','*第二次，她没有合拢手掌。蓝蝶一直停在你肩上。','>这次，我少带了什么？','*她迟疑片刻，将手放进你摊开的掌心。','……我。'],
+            ['告诉她，我在路口就看见它了。','*蓝蝶静静伏在你的指节上。','>我想知道，你还会等我多久。','原来，刚才那段时间，你也一直在看着我。','*她垂下眼睛。','我有些高兴。这样说，会不会很奇怪？']
+          ]},
+        {title:'靠窗的位置',invite:'这一次，我坐在了你的位置上。',
+          start:['*沿途的景色，她比你记得更清楚。再经过那扇窗时，守岸人忽然想与你换个位置。','>从里面，能看见什么？','能看见你走过来。','*她站在玻璃的另一侧，朝你伸出手。','以前，你每走到这里，就会慢一点。有时是在等我，有时……是在等另一位同行的人。','*她在雾气上写下你的名字，又用掌心遮住。','今天，可以让我先知道吗？'],
+          turn:['*她在你身边坐下。两人的倒影落进同一格窗里。','很久以前，我曾经试着从倒影里，把你身边的人换成我。','>那时，你也想跟我一起走吗？','嗯。后来，我发现了一件让我困扰的事。','现在坐在这里，还是会想，能不能早一点……再早一点。'],
+          replies:[
+            ['把明天出发的时间提前。','*天还没有亮，你便听见窗外的轻响。','>比说好的还早。','嗯。','*她为你理好衣领，手指在领口停留了片刻。','我想把你刚醒来的这段时间，也一并带走。'],
+            ['今天先陪我坐到天黑吧。','*第一盏灯亮起来时，玻璃里的两个人渐渐清晰。','刚才，我一直在等。','>等什么？','等外面暗下来。','*她的肩膀靠近了些。','这样，就不会有人从我们中间经过了。']
+          ]},
+        {title:'第一声',invite:'那晚的第一声，是你，还是我？',
+          start:['*窗上起了层薄雾。守岸人在玻璃的另一边，点出两排细小的指印。','两下，是希望你看向我。三下，是你已经听见了。','>那么，第一下呢？','*守岸人把食指抵在玻璃上。','第一下……还来得及停住。','*她看了你一会儿。','有很多次，我都停在了那里。'],
+          turn:['*她将指尖贴上你刚刚敲过的地方。','那时我常想，倘若你正在和很重要的人说话，打扰你，并不是我应当做的事。','>今天呢？','刚才，明明只有我们两个人。','我却希望，下一次……有人在场。'],
+          replies:[
+            ['隔着玻璃，带她再敲一遍。','*第二声落下时，你已经回过头。','还没有第三声。','>你说过，第三声是我的。','*你的嘴唇贴上玻璃。她愣了一会儿，才在另一边，轻轻回应了你。'],
+            ['下一次，我来打扰你。','*几天后，你从门边经过。她正在与人交谈。','*你只敲了一下。她便朝你走来。','>听错了。这次只有一声。','不会错的。','*她将你的手指拢住。','我已经听了那么多次，你决定不打扰我的声音。']
+          ]}
+      ],
+      moves:[
+        ['0','*你只叩了一下。','*她等了很久。直到你收手，才把剩下的那一下轻轻补完。','这一次，换我请你留下。'],
+        ['00','*你叩了两下。回应几乎同时抵达。','>你没有等我敲完。','嗯。我一直看着你。在你抬手之前，就想答应你了。'],
+        ['000','*三声。她的手指还悬在半空。','……你听见了吗？我以为我还没有出声。','>你看向我的时候，我就听见了。']
+      ],
+      greet:[["出门前，我等着你来牵我的手。","这次，我先看见你了。"],["天还没有亮。约好的这一段时间，归我了。","窗外的灯亮了。坐到我身边来吧。"],["第三声……还要像那时一样吗？","我听到了。只有一声，我也知道是你。"]]
+    },
+    {
+      tool:'给爱弥斯留言', kind:'record', labels:['爱弥斯。','我想你了。','两声杯响'], confirm:'发送留言',
+      hint:'选两段，按点选的顺序拼在一起。', unit:'录音片段',
+      visits:[
+        {title:'等一声「嗯」', invite:'同桌，想找你借一句话。这回你先说。',
+          start:['*你收到一条时长九秒的语音。','*「漂泊者。」两秒后，爱弥斯接着说，「没事啦。刚才想和你说什么来着……」','>就这句？','嗯。你再听一遍。这次呢，一听见我叫你，就像平时那样，答应我一声。','*你照做了。你那一声「嗯」刚好落在空白里。','看吧，分毫不差。以前我一个人待着的时候，就这么跟你聊天。','>你存了多少条？','本来想数的。数到有一天，我问了你七次要不要回家吃饭，就没再往下数了。','*她把一边耳机递过来。','换你留一句给我吧。中间也给我空点地方，好不好？'],
+          turn:['*她把你的留言听了两遍。没过多久，你又收到了她那条九秒钟的语音。','你能不能……先别回我？','>怎么了？','以前呀，发完消息就可以去做别的事了。反正知道你不会回。','我想试试，明知道你会回，坐在这儿等，是个什么滋味。'],
+          replies:[
+            ['把终端扣在桌上，陪她等。','*一分多钟过去了。爱弥斯的视线第三次飘向你的手。','好啦，我知道了。','>什么滋味？','我开始有点讨厌坐在我旁边的这个人了。','*她挽住你的胳膊，低头在屏幕上飞快地打字。','*「同桌，你跟谁在一起呢？都顾不上理我了。」'],
+            ['现在就回她。','*你回了一个「嗯」。','……好短。','>嫌短？','哪有。我刚刚才发现，原来你回得快一点，我就会有点得寸进尺，想让你再多说两句。','*她把那九秒钟的留言重新放了一遍。','从今天开始，这里得空久一点啦。']
+          ]},
+        {title:'她回了什么', invite:'那天她回你的消息，你是不是还没看？',
+          start:['*你要找的那条消息很短。','*守岸人说，「那么，能请爱弥斯替我留一张照片吗？我也很想看一看，你眼里的漂泊者。」','>你给她发了哪张？','没发。','*爱弥斯把那晚拍的照片挨个翻给你看。你捂嘴笑的那张，已经被她挑了出来。','我连窗玻璃里那把空椅子，都仔仔细细擦掉啦。','>那为什么……','那天我还在想，要不要告诉她我们在约会。结果呢，她连问都没问。','*她指尖贴着照片里你的眼睛。','漂泊者同学，我问你哦。我把这张照片发过去，以后你再这样对我笑，我会不会……先想起她？','*她退回你的通讯录，选中了自己的名字。','先给我留点别的吧。这回收件人只有我一个。'],
+          turn:['*她把留言标上星号，重新切回守岸人的对话框。','你看，她想看你的时候，连我都能拜托。换成是我，肯定做不到。','>你打算怎么回？','……你说，我也问她要一张，好不好？我想看看，你平时是怎么看她的。','就看一眼。我保证。'],
+          replies:[
+            ['把终端递给她。让她自己问。','*过了一会儿，守岸人发来一张照片。你在窗边睡着了。','*爱弥斯把照片放大。玻璃上，有一小片蓝色的倒影。','哎呀。我还以为，至少睡着的时候，大家看见的你总该是一样的。','>哪里不一样？','你往她那边，挪了一点儿。','*她收起终端，拉了拉你的袖口。','我也要。'],
+            ['坐到她身边，重新拍一张。','*你把终端支在空杯后面。倒计时还剩一秒，你转过头去。','等、等一下，怎么这个时候亲……','*照片里，你吻着一小片空白。','>这张还发吗？','发呀。','*她把你捂着嘴笑的那张放在前面，又把刚拍的那张添在了后面。发送。','这样，她就知道第一张里，你在对谁笑啦。']
+          ]},
+        {title:'占线', invite:'同桌，昨晚那通电话，能不能让我再不接一次呀？',
+          start:['*你拨过去。占线。','*爱弥斯就在桌子对面。你每重拨一次，她就屈起一根手指。','*数到第六次，她换了只手。','>好看吗？','嗯。原来，从第三次开始，你就会皱眉头呀。','*她挪到你身边，分给你一边耳机。','*「喂？……喂，听得见吗？」','>我的声音？','还记得我给自己做的那个来电吗？接起来，就能听见你说这句话哦。','*「喂？……喂，听得见吗？」','>后面呢？','后面呀，是「守岸人，你那边是不是信号不好？」','*耳机里又响起了第一声「喂」。','每次听到这里，就得赶紧往回拖。偶尔也会有来不及的时候。','*她把耳机往你耳朵里按了按。','漂泊者同学，帮我把后面那一句换掉吧。'],
+          turn:['*爱弥斯把新收到的留言接在了那声「喂」后面。','好啦。再打一次试试？','*第七通，她接了。','>喂？……喂，听得见吗？','*没有回音。','>爱弥斯？','嗯。','*她就挨着你，捂着话筒笑。','……果然。只要我不出声，你就会叫我的名字。'],
+          replies:[
+            ['把刚才那段录音再往后放一点。','*「守岸人，你那边是不是信号不好？」','*「我听得见。只是……还想听你再叫我一声。」','*爱弥斯的手指停在了进度条上。','>这次也没来得及？','……嗯。','*她把脸埋进你的肩窝。','第一次听到这里，我还在想，她怎么这么坏呀。','>第二次呢？','第二次……就顾着学了。'],
+            ['明天换你打给我。','*第二天，铃声只响了半声。','>爱弥斯？','诶，怎么知道是我？','>你猜。','*她挂掉了。没过几秒，又一通。','>爱弥斯。','*第三次，第四次。你刚叫完她的名字，她便挂断了。','*第七次，你说完那三个字，听筒里和门外同时响起一声「我在」。','*你打开门。爱弥斯举着终端，弯下腰，气还没喘匀。','同桌，你从第三次开始……就在门口等我了，对不对？']
+          ]}
+      ],
+      moves:[
+        ['01','*「爱弥斯。」你停了一会儿。「我想你了。」','*耳机里，在你说完自己的那句话以前，她已经轻轻答了一声「我也是」。','……糟糕。明明想装作第一次听的。'],
+        ['10','*「我想你了。」隔了半拍，你补上她的名字。','*她把最后三个字单独拖出来，听了两遍。','上一次，少了这三个字，我就能把你跟别人说的话偷过来。这回，谁都偷不走啦。'],
+        ['02','*「爱弥斯。」两声杯响。','*她把那段留言贴到耳边，隔着玻璃回敲了两下。','有一下我没敲齐。你再叫我一声，这回一定能对上。'],
+        ['20','*两声杯响。你叫了她的名字。','……我刚才居然以为，接下来会听见她的声音。','*她把进度条往回拖了一小截。','再让我听一次。就从我猜错的地方开始。'],
+        ['12','*「我想你了。」两声杯响。','从前听到这两声，我就知道，后面那一句是说给别人的。','*她闭上眼睛，一直等到回放自己停下来。','嗯。后面没有别人了。'],
+        ['21','*两声杯响。「我想你了。」','*爱弥斯拿指甲抵住杯沿，试了两次，终于忍住没敲。','刚刚好想把这一句也接到那天后面去。','你看，这次我先告诉你了哦。']
+      ],
+      greet:[["同桌，今天可以把终端扣在桌上吗？嗯，还是会吃醋。","这次我给你空了好久。多回我几句嘛。"],["今天坐近一点。嗯，往我这边。","要拍照吗？……这次我知道你会在哪一秒回头啦。"],["这次我没捂话筒哦。……你怎么还是叫了我两遍呀？","跑得好累呀。今天换你来找我，好不好？"]]
+    },
+    {
+      kind:'lantern', tool:'灯下题名', labels:['祀','漂泊者','管理员'], confirm:'把灯挂出去', unit:'灯签',
+      hint:'选两枚名签，一左一右系在灯下。',
+      visits:[
+        {title:'顺路',invite:'说好让你亲一下，没让你挑时候！',
+          start:['*灯市还没开。管理员已经在约好的地方等了。','*祀走得很快。快到跟前时，她反倒松开了你的手。','和你说的那事，我没忘。可是……','*她从袖里摸出一小把碎纸。那张约人看灯的字条，折了又折，已在她手里揉烂了。','*管理员问她，今年还和从前一样吗？','我？我跟漂泊者就是碰巧顺……','*你低下头，吻在她嘴角。','*祀整个人僵了一下，尾巴尖却把你的手腕缠得更紧。','……顺什么路。是我特意跑回去接的人！','*三枚名签摆在灯下。灯穗只有两根。祀把系绳塞给了你。','喏。刚才那句话我说完了，这回你来。'],
+          turn:['*管理员看了一眼灯下的名字，将手里那只旧灯递还给她。','*祀没接。你这才看清，旧灯背面画着两个人，已经褪了色。','>要我替你拿着吗？','……我还没那么混账，叫你帮我提这个。','*她抬眼望着你。','刚才亲我的时候，你心里想的什么？'],
+          replies:[
+            ['你说顺路，我就照约定做了。','就为这个？','*祀一把拽住你的衣襟。你以为她又要发脾气，嘴角却忽然一热。','听好了，刚才这一回，没人嘱咐我。','*她松开你，朝管理员那边望了一眼。','……也不是亲给谁看的。'],
+            ['再等一会儿，你就要跟那个人走了。','*她捏着你的袖口，闷了半晌。','……我还当就我一个这么没出息。','*祀把旧灯接过来，亲手吹熄。','走，漂泊者。去挑点颜料。','>画什么？','刚才你亲我那一下。只顾着闭眼了，我得好好想想。']
+          ]},
+        {title:'谁在门口',invite:'走正门。就算门口有人，也不许绕。',
+          start:['*你从正门进来，先看见了管理员。祀在柜台后面，听见脚步声，头也没抬。','住店还是吃饭？','>来找祀。','*她笔下一个「等」字，被最后一钩划了个对穿。','……听到了吧？我早说了，只要门开着，漂泊者就会来。','*管理员把一张灯会的请帖搁在柜上。祀随手推给你。','你念念。','>「请携一位相好，同来赏灯。」','*祀瞟了管理员一眼，把灯提到三个人中间。','请帖上那个字，我可没念错吧？漂泊者，你来挂。'],
+          turn:['*门槛外，墨魉还叼着半截被撕掉的帖子。你把两张纸拼了回去。','*原来的字是「相好的朋友」。','>祀。','干吗！少俩字，灯就点不着了？','*她往门外看了一眼，声音忽然低下去。','……我知道。真问起来，你们谁都能把后面那两个字补回去。'],
+          replies:[
+            ['当着管理员的面再念一次，只念到「相好」。','*墨魉被祀一把捂住了嘴。','谁让你念得这么响了？外头整条街……','>没听清？','……听清了。','*她推开半掩的门。','外头那几个没听清。你再念一遍。'],
+            ['把那两个字还给她。','*祀不吭声了。你拿起她的笔，在残纸前面添上「从前是」。','*她攥着那张纸，忽然笑了。','行啊，漂泊者。跟我玩起这套来了？','*第二天，你从客栈正门进来。柜台上贴了一整排你的字。','不够。后头那半句，你今天给我当面补上。']
+          ]},
+        {title:'补一笔',invite:'漂泊者，手上的字花了。还管不管啦？',
+          start:['*你进门时，管理员正替祀挽起沾了墨的袖子。她抬着手，眼睛却越过那个人，直往你这里瞧。','还愣着干吗？不是说好了，花了就给我补吗？','*你接过她的手。手背上的字好好的，连最后一道细得几乎看不见的笔锋都还在。','>哪儿花了？','*她伸出拇指，当着你们两个的面狠狠一抹。','这儿。','*管理员松开了她的袖口。祀把笔递给你，另一只手挑起柜边那盏新灯。','只在我手上写，蹭两下就没了。挑两枚签，系到灯上去。'],
+          turn:['*灯挂好，祀却迟迟没放下衣袖。','>不怕蹭花了？','怕啊。衣服脏了能洗。那个人以前替我挽袖子，挽惯了，自己都没留意。','*她把手递给你。袖口滑下来，遮住了那行墨迹。','漂泊者。你要等我每回都提醒你吗？'],
+          replies:[
+            ['替她把袖口挽回去。','*你往上折了两折。祀伸手，又把它拆了。','往里折一道就够。免得勒着。','>记住了。','*第二天，她换了件窄袖的衣服。见你来，懊恼地在原地站了半天。','……你等我一会儿！我去换身衣服。'],
+            ['把自己的手也递过去。','*她给你挽好袖口，忽然将你们两人的手腕并到一处。','刚好。','*一点墨在两边各洇开半朵。她对着灯照了又照。','以后有人问你缺的那一半在哪儿……','>就带来找你？','笨。你来找我就行。带别人来做什么！']
+          ]}
+      ],
+      moves:[
+        ['01','*你先系好祀的名签。另一头还空着，她便伸手把你的那枚摁了进去。','磨磨蹭蹭的。怎么，还想叫我替你系红绳？','*她说着，已经替你打了个死结。'],
+        ['10','*你把自己的名字系在左边，又往旁边添了一个「祀」字。','*祀盯着看了一会儿，把两根灯穗拧到一处。','这么大的风，万一把咱俩吹开了呢。'],
+        ['02','*祀和管理员的名字一左一右，挂回了原来的地方。','*祀抬手把自己的名签摘下来。','你肯把我往外让，也不问问我肯不肯？','*她把名签塞进你的领口。','烫着你了？活该。'],
+        ['20','*管理员的名签刚挂稳，祀的名字也落到了旁边。','照着去年的样子挂的？记性倒好。','*祀一剪子绞断自己的绳结。','去年你没来。今年你人都在这儿了，还要我跟谁走？'],
+        ['12','*灯下并排挂着你和管理员的名字。','*祀看看灯，又看看你们。','行。好得很。你俩逛去吧！','*她气冲冲往外走了两步。缠着你的尾巴，硬是把你一并拖走了。'],
+        ['21','*管理员的名字旁边，是你。祀抱着胳膊，等了好一会儿。','我呢？','>拿灯的人，总得有一个吧。','*她夺过灯柄，一把扣住了你的手。','那我挑谁陪我走，也归我说了算。']
+      ],
+      greet:[["刚才一路都没人看。你怎么不亲了？","漂泊者，别动！嘴角这儿，我还差一笔。"],["认得路了？来，再当着他们的面喊一声。","从前是……后半句呢？等着你写呢。"],["我今天这身袖子，够宽了吧？","手伸出来。你那半朵还在不在？"]]
+    },
+    {
+      kind:'candles',tool:'许个愿吧',labels:['昨天','今天','明天'],confirm:'睁开眼睛',unit:'生日蜡烛',
+      hint:'吹熄两支。留下的那一天，她会陪你再过一次。',
+      visits:[
+        {title:'门外的你',invite:'嘘。今天轮到你来猜，谁在外面。',
+          start:['*门外的人敲了三下。指节碰在木头上的声音，跟你的一模一样。','*「达妮娅，我来接你啦。」','>我每次都这么说？','嗯。连最后那个「啦」，都被我学得很像了吧？','*门把手慢慢转动。达妮娅两手空空，正替你挡着烛火。','*「别信她。我才是第一回推开这扇门的人。」','……哎呀。这句我可没教过。','*她把蛋糕推过来，三支蜡烛上各刻了一行小字。','趁我还舍不得把你们两个弄混，快挑一天吧。'],
+          turn:['*门外那个你忽然不敲了。隔着门，传来一声很轻的「生日快乐」。','*达妮娅站起来，又坐下。','你会不会觉得，我特别贪心呀？','明明已经选好你了。可是刚才，我有一点舍不得门外的你就这么走掉。'],
+          replies:[
+            ['打开门，请对方也来吃一块。','*门外什么人也没有。台阶上放着一小块蛋糕，奶油被叉子刮得干干净净。','*你回头。达妮娅嘴角沾着一小点白。','……你给我带来的第一块蛋糕，其实我已经吃过啦。','*她牵住你的手，小声补了一句。','外面那个你，也以为自己是第一次来。'],
+            ['从里面把门锁上。','咔哒。','*门外也响了一声。','*达妮娅惊讶地贴到门上，听了一会儿，笑得肩膀都在抖。','>你笑什么？','那边的我，居然也舍不得你呀。']
+          ]},
+        {title:'数到二',invite:'我好像，没能等到第三秒呢。',
+          start:['*你和达妮娅约好，关上门，过两秒再回来。','*第一秒，门缝里伸出一只手。','*第二秒，你还没来得及推门，她就已经站到了你身边。','我答应过会乖乖等你的。可是，你也没规定，要在哪边等嘛。','>那屋里是谁？','*透过门上的小窗，你看见另一个达妮娅正趴在桌边，闭着眼睛，认认真真地数。','嘘。要是让她知道我先出来了，她一定会哭的。','*三点烛光映在窗上。达妮娅踮起脚，凑到你耳边。','借我一天。等她数到二，我就回去。'],
+          turn:['*屋里的她还闭着眼。嘴唇微微张开，那个「二」字就要出口。','>算好了吗？','嗯。刚刚好。','*达妮娅抵住门，眼睛弯了起来。','这回，轮到你决定，要不要放我回去了。'],
+          replies:[
+            ['替她把「二」数完。','*门开了。你抱了个满怀。','好久不见。','>有多久？','*她在你肩上埋了好一阵子。','整整一天。……两秒钟。','*两个声音慢慢重合。','下次别让我等那么久了，好不好？'],
+            ['再从一开始数。','*你说「一」。达妮娅看看你，又看看门里那个自己。','哎呀，怎么有人比我还会骗人。','*数到第五次「一」的时候，门里的人忍无可忍，自己推门走了出来。','*她把你们两个都拉了进去。']
+          ]},
+        {title:'没许完的愿',invite:'那把叉子，怎么又多了一把？',
+          start:['*第三把叉子回到了桌上。达妮娅先举起双手给你看。','这回真不是我。你要不要查查，昨天最后一个离开的人是谁？','>是我。','*你从口袋里取出一张折了好几次的纸。上面是你自己的字。','*「别忘了也给昨天的她留一块。昨天，她忙着哄我醒过来，一口都没吃。」','*达妮娅读到第二遍，忽然把纸折了起来。','我现在倒有点好奇啦。那个我，有什么地方比我好呀？','*她在蛋糕上插好三支蜡烛。','不急着回答。先许个愿吧。'],
+          turn:['*她将蛋糕切成三份。留在正中间的那块，草莓最多。','我决定原谅她啦。','>为什么？','因为她哄你醒来之前，一定也跟我一样，偷偷多留了你一小会儿。','*她握着第三把叉子，迟迟不肯松手。','……你说，那一小会儿，你有没有很喜欢她？'],
+          replies:[
+            ['有。到今天还喜欢。','*她用叉子戳破一颗草莓。','讨厌。你倒是再犹豫一下呀。','*红色的果汁顺着奶油淌下来。她把那一口喂给你。','那么，明天有人问起今天的我，你也不许犹豫哦。'],
+            ['把那张纸翻给她看。','*背面还有一行。','*「今天的她会吃醋。记得多买一颗草莓。」','*达妮娅垂下头，半晌，从你口袋里摸走了最后那颗草莓。','真是的。昨天的你，怎么这么讨人喜欢。','>又要多摆一把叉子？','才不要。这一口，我替你留到明天。']
+          ]}
+      ],
+      moves:[
+        ['12','*你留下了昨天。蜡油顺着烛身往上爬。','*昨天的达妮娅转过头来，第一句话是，「你明天还会来吗？」','*她今天终于听见了你的回答。'],
+        ['02','*只有今天的火还亮着。钟摆走得很慢。','*你们各自偷吃了一口奶油。钟摆走完了一格。','嘘，别提醒它。刚才这一口，我们可以吃得再慢一点。'],
+        ['01','*明天的火苗摇晃了一下。你衣袖上沾着一点已经干了的奶油。','*有张字条从袖口掉出来。「明天见。」落款是两个人的名字。','你瞧，明天的我们已经见过面啦。']
+      ],
+      greet:[["今天要不要多切一块蛋糕呢？","听，门闩又响了。是哪边的我先动的手呀？"],["一……嗯，这次回来得正好。","今天也要从一，数到一吗？"],["喜欢昨天的我吗？回答得慢了，我会吃醋的。","把草莓藏在哪儿啦？要我自己找吗？"]]
+    }
+  ];
+  // 第七夜按结局分别存档。一组 marks 只记操作次序，不存任何从外部读入的台词。
+  function emptyVisit(){return {page:0,marks:'',sent:false,reply:null,done:false,read:[],echoes:[]}}
+  function turnMark(g,marks,i){
+    const v=visits[g];
+    if(!Number.isInteger(i)||!v.labels[i])return marks;
+    if(v.kind==='knock')return marks.length<3?marks+'0':marks;
+    if(marks.includes(String(i)))return marks.replace(String(i),'');
+    if(marks.length>=2)return marks;
+    return marks+i;
+  }
+  function markIndex(g,marks){
+    const v=visits[g];
+    const key=['calendar','candles'].includes(v.kind)?marks.split('').sort().join(''):marks;
+    return v.moves.findIndex(m=>m[0]===key);
+  }
+  function visitPages(g,k,state){
+    const r=visits[g],v=r.visits[k];
+    if(!state.sent)return v.start;
+    if(state.reply===null)return [...r.moves[markIndex(g,state.marks)].slice(1),...v.turn];
+    return v.replies[state.reply].slice(1);
+  }
+  function visitRecord(g,k,code){
+    const r=visits[g],v=r.visits[k],m=r.moves[Math.floor(code/2)],a=v.replies[code%2];
+    return [...v.start,...m.slice(1),...v.turn,'>'+a[0],...a.slice(1)];
+  }
+  function stepVisit(g,k,s,op,i){
+    if(!s||s.done)return false;
+    const end=s.page===visitPages(g,k,s).length-1;
+    if(op==='back'){
+      if(s.page>0){s.page--;return true}
+      if(s.reply!==null)s.reply=null;
+      else if(s.sent)s.sent=false;
+      else return false;
+      s.page=visitPages(g,k,s).length-1;return true;
+    }
+    if(!end){
+      if(op!=='next')return false;
+      s.page++;return true;
+    }
+    if(!s.sent){
+      if(op==='mark'||op==='undo'){
+        const marks=op==='undo'?s.marks.slice(0,-1):turnMark(g,s.marks,i);
+        if(marks===s.marks)return false;
+        s.marks=marks;return true;
+      }
+      if(op!=='send'||markIndex(g,s.marks)<0)return false;
+      s.sent=true;s.page=0;return true;
+    }
+    if(s.reply===null){
+      if(op!=='reply'||(i!==0&&i!==1))return false;
+      s.reply=i;s.page=0;return true;
+    }
+    if(op!=='next')return false;
+    const code=2*markIndex(g,s.marks)+s.reply;
+    s.read=s.read.filter(x=>x!==code).concat(code);
+    s.done=true;return true;
+  }
+  function restoreVisit(g,k,v){
+    const s=emptyVisit(),r=visits[g];
+    if(!v||typeof v!=='object')return s;
+    if(Array.isArray(v.read))s.read=[...new Set(v.read.filter(x=>Number.isInteger(x)&&x>=0&&x<2*r.moves.length))];
+    if(Array.isArray(v.echoes))s.echoes=s.read.filter(x=>v.echoes.includes(x));
+    if(typeof v.marks==='string'&&/^[0-2]{0,3}$/.test(v.marks)){
+      const marks=[...v.marks].reduce((a,c)=>turnMark(g,a,+c),'');
+      if(marks===v.marks)s.marks=marks;
+    }
+    const idx=markIndex(g,s.marks);
+    s.sent=idx!==-1&&v.sent===true;
+    if(s.sent&&(v.reply===0||v.reply===1))s.reply=v.reply;
+    const limit=visitPages(g,k,s).length-1;
+    if(Number.isInteger(v.page))s.page=Math.max(0,Math.min(v.page,limit));
+    if(v.done===true&&s.reply!==null&&s.read.includes(idx*2+s.reply)){s.done=true;s.page=limit}
+    return s;
+  }
+  function activeVisit(p){
+    return p.album.includes(p.lastVisit)?p.lastVisit:p.h.length===6?p.h[5].pick:null;
+  }
+  function beginVisit(p,k){
+    if(!p.album.includes(k))return null;
+    const old=p.later[k];
+    if(!old||old.done)p.later[k]={...emptyVisit(),read:old?.read||[],echoes:old?.echoes||[]};
+    p.lastVisit=k;
+    return p.later[k];
+  }
+  function continueVisit(g,p,op,i){
+    const k=p.lastVisit;
+    if(!p.album.includes(k)||!stepVisit(g,k,p.later[k],op,i))return false;
+    if(p.later[k].done)p.met=k;
+    return true;
+  }
+  function visitGreeting(g,p){
+    if(!p.album.includes(p.met))return '';
+    const code=p.later[p.met]?.read.at(-1);
+    if(!Number.isInteger(code))return '';
+    return visits[g].greet[p.met][code%2];
+  }
+  // 单席按入座时的第七夜记录取约定。中途重选、切换来客均不会改变暂存的那一席。
+  const promises=[
+    [['water','晨起那一盏清露，原来比我平日饮的茶，更教人醒神。'],
+     ['pair','你我这一碰盏，倒叫满座的人都朝这边瞧了。正合我意。'],
+     ['pass','入夜方来，又将先手让与我。看来，今夜你也不急着走。']],
+    [['pass','只有一下。你又停住了。……这一次，我先过来。'],
+     ['pair','两下。嗯，我正看着你。'],
+     ['peek','第三声，我听清了。你已经回应过我了。可我还想再唤你一次。']],
+    [['pass','那段留言里，叫完我的名字以后，你也等了我这么一会儿。'],
+     ['return','这一杯好清。我又想起最后那三个字了。原来听见自己的名字，也会醉呀。'],
+     ['pair','这回两声都碰齐了。……快，叫我的名字，我好答应你。'],
+     ['swap','对调过来，就该先听见我的名字了吧？怎么连在这里，你也要考我一次呀？'],
+     ['dry','你喝的是清露，都敢说想我。我还特意给自己挑了杯有酒的……'],
+     ['giveWater','你递过来之前，我都准备好要借着酒劲，再说一遍想你了。']],
+    [['pair','当心点，杯子也想系到一块儿去？……真要系，我这儿还有红绳。'],
+     ['seal','那晚你先写的是自己的名字。往后我在你旁边，怎么换都一样。'],
+     ['warm','上回往你领口塞的名签还烫不烫？怎么这才一口，脸就红了？'],
+     ['wash','打乱了也好。省得你又想照着去年的灯挂。'],
+     ['swap','还敢当着我的面把人换来换去？尾巴都缠到你手上了，你倒是低头看看！'],
+     ['pass','上回是我拿灯，这回又让我挑？行。漂泊者，你过来。']],
+    [['peek','嘘。昨天的答案，让我也偷偷看一眼。'],
+     ['giveWater','清露？那今天也可以再过一遍了。还好，我有多留一颗草莓。'],
+     ['pair','干杯。明天的你刚和我碰过一次。你可不许输给自己哦。']]
+  ];
+  function attachPromise(s,p){
+    if(s.mode!=='single'||!p.album.includes(p.met))return;
+    const code=p.later[p.met]?.read.at(-1);
+    if(Number.isInteger(code))s.promise={k:p.met,code,kept:false};
+  }
+  function promiseFor(s){
+    const d=s?.promise;
+    if(s?.mode!=='single'||!d||![0,1,2].includes(d.k)||!Number.isInteger(d.code)||typeof d.kept!=='boolean')return null;
+    return promises[s.g]?.[Math.floor(d.code/2)]||null;
+  }
+  function collectPromise(s,p){
+    const d=s.promise,t=promiseFor(s);
+    if(!s.winner||!t||!d.kept||!p.later[d.k]?.read.includes(d.code))return '';
+    const seen=p.later[d.k].echoes;
+    if(!seen.includes(d.code))seen.push(d.code);
+    return t[1];
+  }
   function emptyStory(){
-    return {h:[],page:0,read:0,pick:null,seat:null,result:null,album:[]};
+    return {h:[],page:0,read:0,pick:null,seat:null,result:null,album:[],later:[null,null,null],lastVisit:null,met:null};
   }
   const whisperCount=p=>p.h.filter(x=>x.secret).length;
   function branches(p){
@@ -1883,6 +2275,7 @@ for(const im of document.querySelectorAll('img[data-asset]'))im.src=toBlobUrl(im
     if(storyPhase(g,p)!=='after'||p.page!==pagesOf(g,p).length-1)return false;
     p.h.push({pick:p.pick,...p.result});
     if(!current(g,p)&&!p.album.includes(p.pick))p.album.push(p.pick);
+    if(!current(g,p))p.lastVisit=p.pick;
     p.page=p.read=0;p.pick=p.result=p.seat=null;
     return true;
   }
@@ -1890,6 +2283,9 @@ for(const im of document.querySelectorAll('img[data-asset]'))im.src=toBlobUrl(im
     const p=emptyStory(),r=stories[g];
     if(!v||!Array.isArray(v.h))return p;
     if(Array.isArray(v.album))p.album=[0,1,2].filter(i=>v.album.includes(i));
+    for(const k of p.album)if(v.later?.[k])p.later[k]=restoreVisit(g,k,v.later[k]);
+    if(p.album.includes(v.lastVisit))p.lastVisit=v.lastVisit;
+    if(p.album.includes(v.met)&&p.later[v.met]?.read.length)p.met=v.met;
     const result=x=>typeof x?.win==='boolean'&&typeof x?.secret==='boolean'
       ?{win:x.win,secret:x.secret,tie:!x.win&&x.tie===true}:null;
     for(const x of v.h){
@@ -1923,11 +2319,12 @@ for(const im of document.querySelectorAll('img[data-asset]'))im.src=toBlobUrl(im
   }
   function rewindStory(g,p,night){
     if(current(g,p)||!Number.isInteger(night)||night<0||night>=p.h.length)return false;
-    p.h.length=night;
+    p.h.length=night;p.lastVisit=null;
     p.pick=p.result=p.seat=null;p.page=p.read=0;
     return true;
   }
-  const story={stories,requests,emptyStory,storyGoal,whisperCount,branches,current,storyPhase,opening,pagesOf,
+  const story={visits,markIndex,visitPages,visitRecord,activeVisit,beginVisit,continueVisit,visitGreeting,promises,attachPromise,promiseFor,collectPromise,
+    stories,requests,emptyStory,storyGoal,whisperCount,branches,current,storyPhase,opening,pagesOf,
     choicesOf,answerStory,storySeat,settleStory,finishNight,restoreStory,rewindStory};
   return {story,people,cards,tales,clue,forecast,forecastClink,quote,liquor,create,deal,action,drink,clink,decide,reason,active,menu,publicCups,cost,sum,strength,visible,infer,outlook,puzzles,puzzleSeat,puzzleOutcome,puzzleProgress};
 });
@@ -2356,7 +2753,7 @@ for(const im of document.querySelectorAll('img[data-asset]'))im.src=toBlobUrl(im
     };
     switch (name) {
       case 'twice':
-        if(since < .46)return;
+        if(since < .27)return;
         clink(1464,.48,.71);clink(1464,.64,.54,now+.32);break;
       case 'irisClose':
         air(now,.24,2800,170,v*.17,p,2,foley,.014);
@@ -6102,27 +6499,169 @@ function remember(){
   saveOK=write(guideKey,profile);
   if(!saveOK)toast('剧情未能写入存档，请保持窗口开启');
 }
+// 第七夜沿用原舞台。原篇可重选，每个结局的来信、手上尚未完成的动作和回看各自保留。
+let visiting=false,recordEnd=-1,recordCode=-1;
+const resumed=p=>B.activeVisit(p);
+const visitOf=()=>B.visits[reader];
+const afterData=()=>book().later[book().lastVisit];
+function visitCaption(p,k){
+  return p.later[k]?.done?'再赴约':p.later[k]?'继续':'赴约';
+}
+function enterVisit(k){
+  if(changing||busy||pier?.paused||!book().album.includes(k))return;
+  close();
+  const p=book();
+  if(!B.beginVisit(p,k))return;
+  visiting=true;remember();sound('paper');enterNovel().catch(handleError);
+}
+function visitShelf(){
+  const p=book(),r=visitOf();
+  if(!p.album.length)return '';
+  const code=p.later[p.met]?.read.at(-1);
+  const pending=Number.isInteger(code)&&!p.later[p.met].echoes.includes(code);
+  const invite=pending?'<p>下次单席对饮 · '+B.requests[B.promises[reader][Math.floor(code/2)][0]][0]+'。散席时，她还有话对你说。</p>':'';
+  return '<div class="afterList"><h3>第七夜</h3>'+invite+p.album.map(k=>{
+    const v=r.visits[k],s=p.later[k],read=s?.read||[];
+    return '<div class="afterEntry"><button class="afterGo" data-visit="'+k+'"><b>'+v.title+'</b><span>'+visitCaption(p,k)+' ›</span><small>接续「'+route().ends[k][1]+'」</small></button>'+
+      (read.length?'<details><summary>回看 · '+read.length+' 段</summary>'+read.slice().reverse().map(code=>{
+        const m=r.moves[Math.floor(code/2)],label=toolCaption(r,m[0]);
+        return '<button class="seenVisit" data-memory="'+k+'-'+code+'">'+(s.echoes.includes(code)?'✦　':'')+label+'　·　'+v.replies[code%2][0]+'</button>';
+      }).join('')+'</details>':'')+'</div>';
+  }).join('')+'</div>';
+}
+function toolCaption(r,marks){
+  const labels=r.labels;
+  if(r.kind==='knock')return ['尚未叩窗','一声','两声','三声'][marks.length];
+  if(r.kind==='record'||r.kind==='lantern'){
+    const sep=r.kind==='record'?'　→　':'　·　';
+    return [0,1].map(i=>labels[marks[i]]||'　＿　').join(sep);
+  }
+  const left=labels.filter((_,i)=>!marks.includes(String(i)));
+  return (r.kind==='calendar'?'留给她　':'烛光下　')+left.join('　');
+}
+function toolSymbol(kind,i){
+  if(kind==='record'){
+    const bars=[[18,36,65,88,48,22,40,67,44,25,34,12],[28,62,38,24,48,83,70,43,23,44,58,26],[9,12,98,62,29,9,7,12,86,58,29,8]][i];
+    return '<span class="tapeBars" aria-hidden="true">'+bars.map(v=>'<i style="height:'+v+'%"></i>').join('')+'</span>';
+  }
+  if(kind==='knock')return '<span class="pane" aria-hidden="true">'+icon('drop')+'</span>';
+  if(kind==='lantern')return '<i aria-hidden="true" class="silkTie"></i>';
+  if(kind==='candles')return '<i aria-hidden="true" class="wax">'+icon('flame')+'</i>';
+  return '<span class="timeSeal">'+['晨','昼','夜'][i]+'</span>';
+}
+function drawTool(r,s){
+  const wrap=$('visitDesk'),marks=s.marks;
+  const full=r.kind==='knock'?marks.length===3:marks.length===2;
+  const valid=B.markIndex(reader,marks)>=0;
+  const wasFocused=document.activeElement?.dataset.mark;
+  wrap.dataset.kind=r.kind;
+  wrap.innerHTML='<div class="markTray">'+r.labels.map((name,i)=>{
+    const pos=marks.indexOf(i),tapped=pos>=0&&r.kind!=='knock',disabled=full&&!tapped;
+    const number=tapped&&['record','lantern'].includes(r.kind)?'<em>'+(pos+1)+'</em>':'';
+    return '<button type="button" data-mark="'+i+'" aria-label="'+name+'" '+(r.kind==='knock'?'':'aria-pressed="'+tapped+'"')+(disabled?' disabled':'')+'>'+
+      toolSymbol(r.kind,i)+'<b>'+name+'</b>'+number+'</button>';
+  }).join('')+'</div><div class="markResult"><span id="markPreview" aria-live="polite">'+
+    (r.kind==='knock'?'<i class="echoDots" aria-hidden="true">'+[1,2,3].map(j=>'<i class="'+(marks.length>=j?'on':'')+'"></i>').join('')+'</i>':'')+
+    toolCaption(r,marks)+'</span><button id="undoMark" class="textButton" '+(!marks?'disabled':'')+'>'+icon('back')+'撤回</button></div>';
+  all('#visitDesk [data-mark]').forEach(b=>b.onclick=()=>visitMove('mark',Number(b.dataset.mark)));
+  $('undoMark').onclick=()=>visitMove('undo');
+  if(wasFocused!==undefined)wrap.querySelector('[data-mark="'+wasFocused+'"]:not(:disabled)')?.focus({preventScroll:true});
+  $('novelNext').disabled=!valid;
+  $('novelNext').textContent=r.confirm;
+  $('novelHint').textContent=r.hint;
+}
+function drawVisit(){
+  const p=book(),k=p.lastVisit,s=p.later[k],r=visitOf(),v=r.visits[k];
+  const pages=B.visitPages(reader,k,s),last=s.page===pages.length-1,line=pages[s.page];
+  const tool=!s.sent&&last,ask=s.sent&&s.reply===null&&last,complete=s.reply!==null&&last;
+  const who=speaker(line),paper=$('novelPaper'),act=$('novelActions'),g=cast[reader];
+  act.replaceChildren();$('visitDesk').hidden=!tool;
+  paper.toggleAttribute('data-desk',tool);
+  paper.toggleAttribute('data-dense',line.length>51||(ask&&line.length>38));
+  paper.dataset.voice=who;paper.style.setProperty('--tint',g.color);
+  const sky=s.reply!==null?'dawn':'rain';
+  if(stage.dataset.weather!==sky){stage.dataset.weather=sky;D.prepareSky(sky);D.sky(sky)}
+  $('chapterNo').innerHTML='<i></i>'+g.name+'　·　第七夜<i></i>';
+  $('chapterName').textContent=v.title;
+  const part=s.sent?s.reply===null?1:2:0;
+  $('nightDots').innerHTML=[0,1,2].map(i=>'<i class="'+(i<part?'lit':i===part?'now':'')+'"></i>').join('');
+  $('novelWho').textContent=tool?r.tool:who==='scene'?'雨泊港':who==='player'?route().hero:g.name;
+  $('novelText').textContent=spoken(line);
+  $('novelHint').textContent=complete?'单席再见 · '+B.requests[B.promises[reader][B.markIndex(reader,s.marks)][0]][0]+'，她还有话对你说。':ask?'你想怎么回答她？':s.page===0&&!s.sent?'接续「'+route().ends[k][1]+'」':'';
+  $('novelPos').textContent=tool?r.unit:['重逢','夜话','散席'][part]+'　'+(s.page+1)+' / '+pages.length;
+  $('skipVisit').hidden=!s.read.length||s.sent||tool;
+  $('novelPrev').disabled=s.page===0&&!s.sent;
+  $('novelPrev').lastChild.textContent=s.page===0&&s.sent?(s.reply===null?'改一改':'再想想'):'上一句';
+  $('novelLine').disabled=tool||ask;$('novelNext').disabled=ask;
+  $('novelNext').textContent=complete?'记入手记':ask?'请选择':'下一句';
+  if(tool)drawTool(r,s);
+  else if(ask)v.replies.forEach((a,i)=>novelPrompt(a[0],()=>visitMove('reply',i),{reply:i}));
+  if(reader===2&&s.sent&&s.reply===null&&s.page===0&&s.marks.includes('2'))sound('twice',-.12);
+  const pose=reader===2?(/也没来得及|来不及的时候|第一次听到这里|第三次开始，你就会|发完消息|她的声音|问问她/.test(line)?'sniff':/第二次……就顾着学了|话筒笑|举着终端|我也要。|你先说|这次我先告诉|亲……|再多说/.test(line)?'tipsy':narrativePose(line,{h:[]})):who==='scene'||who==='player'?'idle':
+    line.includes('！')&&reader===3?'point':complete?'wink':line.includes('？')?'settle':'idle';
+  D.setPose(tool?['idle','idle','shock','point','idle'][reader]:pose);
+  if(!effReduced()&&!tool)$('novelText').animate([{opacity:.16},{opacity:1}],{duration:150,easing:'ease-out'});
+}
+function visitMove(op,i){
+  if(blocked()||!visiting||view!=='novel')return;
+  const p=book(),s=afterData();
+  if(!B.continueVisit(reader,p,op,i))return;
+  remember();
+  if(s.done){
+    visiting=false;pier?.flush?.();sound('reward');
+    change('letters',drawLetters).catch(handleError);return;
+  }
+  if(op==='mark'||op==='undo'){
+    const fx=['paper','knock',i===2?'twice':'select','crease','blow'][reader];
+    sound(op==='undo'?'cancel':fx);
+    drawTool(visitOf(),s);return;
+  }
+  sound(op==='send'?'chime':op==='reply'?'select':'page');
+  drawVisit();
+  if(op==='send'||op==='reply')$('novelNext').focus({preventScroll:true});
+}
+$('skipVisit').onclick=()=>{
+  if(blocked()||!visiting||view!=='novel')return;
+  const s=afterData();if(s.sent||!s.read.length)return;
+  s.page=B.visitPages(reader,book().lastVisit,s).length-1;remember();drawVisit();sound('page');
+};
+function resetDesk(){
+  $('skipVisit').hidden=true;
+  $('visitDesk').hidden=true;$('visitDesk').replaceChildren();
+  $('novelPaper').removeAttribute('data-desk');
+  $('novelPrev').lastChild.textContent='上一句';
+}
+function visitInput(e,k){
+  if(!visiting)return false;
+  if(!$('visitDesk').hidden){
+    if(['1','2','3'].includes(k)){e.preventDefault();visitMove('mark',+k-1);return true}
+    if(k==='backspace'){e.preventDefault();visitMove('undo');return true}
+    if(k==='enter'&&!document.activeElement?.closest('#visitDesk button')){e.preventDefault();visitMove('send');return true}
+  }
+  return false;
+}
 function storyBadge(){
   const started=profile.lastLetter&&cast.findIndex(g=>g.id===profile.lastLetter);
-  $('letterStatus').textContent=Number.isInteger(started)&&started>=0?cast[started].name+' · '+(book(started).h.length===6?'已读':nightName(book(started).h.length)):'五人 · 三十夜';
+  $('letterStatus').textContent=Number.isInteger(started)&&started>=0?cast[started].name+' · '+(book(started).h.length===6?(book(started).later[resumed(book(started))]?.done?'已赴约':'第七夜'):nightName(book(started).h.length)):'五人 · 三十夜';
 }
 function paintCast(i){
   reader=i;guest=i;D.setGuest(i);D.setPose(['wink','settle','joy','point','secret'][i]);
   const r=route(),p=book();
   all('#letterCast button').forEach((el,j)=>el.setAttribute('aria-pressed',String(i===j)));
-  $('letterQuote').textContent=T.quote(r.quote);
-  $('quoteFrom').textContent='—— '+cast[i].name+' · 原作语音摘句';
-  $('letterBegin').textContent=!now()?'重读结局':p.seat?'续上酒局 · '+nightName(p.h.length):
+  const k=resumed(p),extra=!now()&&k!==null;
+  $('letterQuote').textContent=T.quote(extra?B.visits[i].visits[k].invite:r.quote);
+  $('quoteFrom').textContent='—— '+cast[i].name+' · '+(extra?'「'+r.ends[k][1]+'」之后':'原作语音摘句');
+  $('letterBegin').textContent=extra?visitCaption(p,k)+' · 第七夜':p.seat?'续上酒局 · '+nightName(p.h.length):
     (p.h.length||p.page||p.pick!==null?'继续 · ':'赴约 · ')+nightName(p.h.length);
   $('letterCount').textContent=endingTotal()+' / 15';
 }
 function drawLetters(){
-  S=null;mode=profile.mode;
+  visiting=false;S=null;mode=profile.mode;
   $('letterCast').innerHTML=cast.map((g,i)=>{
-    const p=book(i),r=B.stories[i],n=B.current(i,p);
-    return '<button data-route="'+i+'" style="--tint:'+g.color+'"><span class="letterFace"><i class="portrait" style="background-image:url(&quot;'+D.art(g.id)+'&quot;)"></i></span><span><b>'+g.name+'</b><small>'+
-    (n&&(p.page||p.h.length||p.pick!==null)?n.title+(p.seat?' · 对饮中':''):n?r.theme:r.ends[p.h[5].pick][1])+
-    '</small></span><em>'+(n?nightName(p.h.length):'已读')+' ›</em></button>';
+    const p=book(i),r=B.stories[i],n=B.current(i,p),k=resumed(p);
+    return '<button data-route="'+i+'" '+(n?'':'data-later="'+(p.later[k]?.done?'done':'open')+'"')+' style="--tint:'+g.color+'"><span class="letterFace"><i class="portrait" style="background-image:url(&quot;'+D.art(g.id)+'&quot;)"></i></span><span><b>'+g.name+'</b><small>'+
+    (n&&(p.page||p.h.length||p.pick!==null)?n.title+(p.seat?' · 对饮中':''):n?r.theme:B.visits[i].visits[k].title)+
+    '</small></span><em>'+(n?nightName(p.h.length):p.later[k]?.done?'已赴约':'第七夜')+' ›</em></button>';
   }).join('');
   all('#letterCast button').forEach((b,i)=>b.onclick=()=>{if(!blocked()){paintCast(i);sound('select')}});
   paintCast(reader);scene('menu');
@@ -6161,6 +6700,7 @@ function novelPrompt(prompt,action,attr){
   $('novelActions').append(b);
 }
 function drawNovel(){
+  resetDesk();
   const p=book(),r=route(),n=now(),modeNow=phase(),pages=B.pagesOf(reader,p);
   const linesEnd=p.page===pages.length-1,asking=modeNow==='before'&&linesEnd;
   const inspect=asking&&n.objects&&(p.read!==3||inspecting>=0);
@@ -6180,7 +6720,9 @@ function drawNovel(){
   if(reader===2&&who==='scene'&&/弹了两下杯沿|两声清脆的杯响|两声杯响|隔了半拍，又一/.test(line))sound('twice',-.12);
   paper.toggleAttribute('data-dense',line.length>51);
   $('novelPos').textContent=inspect?(recordings?'录音文字':'察看旧物'):(modeNow==='before'?'赴约':modeNow==='table'?'入席':atEnd?'结局':'夜话')+'　'+(p.page+1)+' / '+pages.length;
-  $('novelPrev').disabled=p.page===0&&inspecting<0;
+  const canRethink=p.page===0&&!p.seat&&(modeNow==='table'||(modeNow==='after'&&!n.goals));
+  $('novelPrev').disabled=p.page===0&&inspecting<0&&!canRethink;
+  if(canRethink)$('novelPrev').lastChild.textContent='再想想';
   const noAdvance=asking&&(!inspect||p.read!==3);
   $('novelLine').disabled=$('novelNext').disabled=noAdvance;
   $('novelNext').textContent=inspect?'回到对话':asking?'请选择':!linesEnd?'下一句':modeNow==='table'?'开始对饮':atEnd?'收录结局':'下一夜';
@@ -6197,7 +6739,7 @@ function drawNovel(){
       p.read|=1<<i;inspecting=i;remember();drawNovel();sound('page');
     },{inspect:i,read:Number(!!(p.read&(1<<i)))}));
   }else if(asking){
-    hint=n.goals?'你的回答会改变这次对饮的约定。':n.objects?'这一句，她会记得。':
+    hint=n.goals?'选一句回答。做到下面的约定，散席后她会多说一句。':n.objects?'这一句，她会记得。':
       secretTotal()>=2?'她说过的私语，你还记得。':'此前的回答决定了这次赴约。听见两次私语，还能换一种答法。';
     B.choicesOf(reader,p).forEach(i=>{
       const a=n.answers?n.answers[i]:r.ends[i];
@@ -6205,6 +6747,10 @@ function drawNovel(){
         if(!B.answerStory(reader,p,i))return;
         sound('select');remember();drawNovel();$('novelNext').focus({preventScroll:true});
       },{pick:i});
+      if(n.goals){
+        const b=actions.lastElementChild,small=document.createElement('small');b.dataset.goal=n.goals[i];
+        small.textContent='私语 · '+B.requests[n.goals[i]][0];b.append(small);
+      }
     });
   }else if(modeNow==='table'&&linesEnd){
     hint='私语 · '+B.requests[n.goals[p.pick]][0]+'　｜　'+
@@ -6214,7 +6760,7 @@ function drawNovel(){
       (p.result.secret?'　·　私语 '+secretTotal()+' / 3':'　·　今夜未听见私语');
   }else if(modeNow==='after'&&n.objects&&linesEnd){
     hint='下次对饮，'+(p.pick===0?'第一只杯子会提前揭开。':'可多带一枚潮币。');
-  }else if(atEnd&&linesEnd)hint='读完后可回到任一夜，已读结局会保留。';
+  }else if(atEnd&&linesEnd)hint='收录后，可以从这个结局继续赴第七夜的约。';
   $('novelHint').textContent=hint;
   D.setPose(narrativePose(line,p));
   if(!effReduced())$('novelText').animate([{opacity:.16,transform:'translateY(.48cqh)'},{opacity:1,transform:'none'}],{duration:185,easing:'ease-out'});
@@ -6223,20 +6769,25 @@ async function enterNovel(){
   inspecting=-1;
   await change('novel',()=>{
     S=null;mode=profile.mode;guest=reader;D.setGuest(guest);
-    scene('menu');drawNovel();
+    scene('menu');if(visiting)drawVisit();else drawNovel();
   });
 }
 function visitStory(){
   if(blocked())return;
   const p=book();
-  if(!now()){albumPage=p.h.at(-1).pick;open('album','letters');return}
+  if(!now()){enterVisit(resumed(p));return}
+  visiting=false;
   remember();sound('page');
   if(p.seat){run(()=>begin(false,false,-1,true));return}
   enterNovel().catch(handleError);
 }
 function priorLine(){
   if(blocked()||view!=='novel')return;
+  if(visiting){visitMove('back');return}
   const p=book();
+  if(p.page===0&&!p.seat&&(phase()==='table'||(phase()==='after'&&!now().goals))){
+    p.pick=null;p.page=B.opening(reader,p).length-1;inspecting=-1;remember();drawNovel();sound('page');return;
+  }
   if(inspecting>=0){inspecting=-1;if(p.read!==3)p.page--}
   else if(p.page>0)p.page--;
   else return;
@@ -6244,6 +6795,7 @@ function priorLine(){
 }
 function followingLine(){
   if(blocked()||view!=='novel'||$('novelNext').disabled)return;
+  if(visiting){visitMove(!$('visitDesk').hidden?'send':'next');return}
   const p=book();
   sound('page');
   if(inspecting>=0)inspecting=-1;
@@ -6251,7 +6803,7 @@ function followingLine(){
   else if(phase()==='table'){run(()=>begin(false,false,-1,true));return}
   else if(B.finishNight(reader,p)){
     remember();pier?.flush?.();
-    if(!now()){sound('reward');change('letters',drawLetters).then(()=>{if(view==='letters')open('letters')}).catch(handleError);return}
+    if(!now()){sound('reward');change('letters',drawLetters).then(()=>{if(view==='letters')open('invitation')}).catch(handleError);return}
     enterNovel().catch(handleError);return;
   }else return;
   remember();drawNovel();
@@ -6270,17 +6822,17 @@ async function finishStory(){
 }
 function storyNotes(){
   const p=book(),r=route(),last=p.h.length;
-  const detail=last===6?'<p>点已读结局可重看。想换一种回答，可从下方选夜重来。回到第六夜可重选已获得的分歧。</p>':
+  const detail=last===6?'<p>点已读结局可重看。想换一种回答，可从下方选夜重来。第七夜可以重新赴约，已读片段会保留。</p>':
     '<p>第一、三、五夜有盲杯对饮，输赢都能继续。完成左上角的约定，散席后会多听一句私语。听到两次，就能在最后一夜主动回应她。</p>';
   return '<p><b>'+cast[reader].name+'</b>　已读 '+last+' / 6 夜　·　私语 '+secretTotal()+' / 3　·　结局 '+p.album.length+' / 3</p>'+
-    '<div class="storyIndex">'+r.ends.map((e,i)=>'<button data-album="'+i+'" '+(p.album.includes(i)?'':'disabled')+'>'+(p.album.includes(i)?e[1]:['顺着她','问到底','两次私语'][i])+'</button>').join('')+'</div>'+detail+
+    '<div class="storyIndex">'+r.ends.map((e,i)=>'<button data-album="'+i+'" '+(p.album.includes(i)?'':'disabled')+'>'+(p.album.includes(i)?e[1]:['顺着她','问到底','两次私语'][i])+'</button>').join('')+'</div>'+visitShelf()+detail+
     (last===6?'<div class="storyIndex">'+r.nights.map((n,i)=>'<button data-rewind="'+i+'">重选 · '+nightName(i)+'</button>').join('')+'</div>':'')+
     (last?'<hr><h3>你们说过的话</h3>':'')+
     p.h.map((x,i)=>{
       const n=r.nights[i],a=n.answers?n.answers[x.pick]:r.ends[x.pick];
       return '<p class="memo"><b>'+nightName(i)+'　'+n.title+(n.goals?'　·　'+(x.win?'你赢':'她赢'):'')+'</b>'+
         '<button class="textButton" data-review="'+i+'">回看 ›</button>　'+a[0]+(x.secret?'<br>私语　'+T.quote(n.aside):'')+'</p>';
-    }).reverse().join('')+'<p class="faint">选人页引句摘自角色语音。雨泊港的恋爱故事为同人续写，五条线各自存档，与单席、连宴的战绩分开。</p>';
+    }).reverse().join('')+'<p class="faint">标明「原作语音摘句」的引句取自角色语音。雨泊港的恋爱故事为同人续写，五条线各自存档，与单席、连宴的战绩分开。</p>';
 }
 function reviewLines(i){
   const p=book(),n=route().nights[i],x=p.h[i];
@@ -6294,11 +6846,16 @@ function transcript(lines){
   return lines.map(l=>'<p class="memo"><b>'+(speaker(l)==='scene'?'雨泊港':speaker(l)==='her'?cast[reader].name:route().hero)+'</b>'+spoken(l)+'</p>').join('');
 }
 function letterEvents(){
+  all('[data-visit]').forEach(b=>b.onclick=()=>enterVisit(+b.dataset.visit));
+  all('[data-memory]').forEach(b=>b.onclick=()=>{
+    [recordEnd,recordCode]=b.dataset.memory.split('-').map(Number);open('visitRecord','letters');
+  });
   all('[data-review]').forEach(b=>b.onclick=()=>{review=Number(b.dataset.review);open('review','letters')});
   all('[data-album]:not(:disabled)').forEach(b=>b.onclick=()=>{albumPage=Number(b.dataset.album);open('album','letters')});
   all('[data-rewind]').forEach(b=>b.onclick=()=>{returnNight=Number(b.dataset.rewind);open('rewind','letters')});
   if($('doRewind'))$('doRewind').onclick=()=>{
     if(!B.rewindStory(reader,book(),returnNight))return;
+    visiting=false;
     close();remember();visitStory();
   };
 }
@@ -6310,6 +6867,7 @@ function novelInput(e,k){
     e.preventDefault();paintCast((reader+(['arrowup','arrowleft'].includes(k)?4:1))%cast.length);
     $('letterBegin').focus({preventScroll:true});sound('select');
   }else if(view==='novel'){
+    if(visitInput(e,k))return;
     if(k==='arrowleft'){e.preventDefault();priorLine()}
     else if(k==='arrowright'||((k===' '||k==='enter')&&!document.activeElement?.closest('button:not(:disabled)'))){e.preventDefault();followingLine()}
     else if(k==='1'||k==='2'){e.preventDefault();$('novelActions').children[Number(k)-1]?.click()}
@@ -6650,6 +7208,7 @@ async function begin(resume=false,next=false,puzzleIndex=-1,dating=false){
     if(next&&before)guest=(before.g+1)%T.people.length;
     else if(view==='result'&&before?.mode==='tour')guest=before.start;
     S=T.create(guest,{mode,seat:next?before.seat+1:0,start:next?before.start:guest,coins:next?Math.min(6,before.coins):3});
+    B.attachPromise(S,book(guest));
     if(!next){profile.guest=guest;profile.mode=mode;saveProfile()}
   }
   selected=resume&&S.actor==='me'&&T.active(S).includes(S.selection)?S.selection:-1;choice=null;pairCup=-1;firstHint=!resume&&!isPuzzle();machine=false;
@@ -6665,6 +7224,9 @@ async function begin(resume=false,next=false,puzzleIndex=-1,dating=false){
     say(resume?['棋未收，等的便是你。','这段旋律，我们从这里接下去。','刚好，我也有一句话还没说完。','还知道回来呀？你的杯子，我可没让别人碰。','你真的回来啦。那我就……再信一次。'][guest]:T.people[guest].line);
     if(isPuzzle())say(T.puzzles[S.puzzle].goal,false);
     if(isStory())say(now().cue);
+    else if(!resume&&B.promiseFor(S)){
+      const greeting=B.visitGreeting(guest,book(guest));if(greeting)say(greeting);
+    }
     message(resume?'从上次的杯局继续':'第 '+S.round+' 巡　·　请入席');
     refresh();if(!resume&&!isPuzzle()){slots.forEach(el=>el.querySelector('.vessel').style.opacity=0);D.setIntro(uniqueWeather());if(isStory()){$('timeOfNight').textContent=nightName(S.night)+'　·　'+now().title;$('arrivalTitle').textContent=B.requests[B.storyGoal(S)][0]}}
   });
@@ -6792,6 +7354,10 @@ function paintHud(){
     wish.querySelector('small').textContent=T.clue(S);
     wish.title=story.goal+'　'+story.tip;wish.setAttribute('aria-label','本席约定，'+wish.title);
   }
+  const promise=B.promiseFor(S),more=wish.querySelector('.ask');
+  wish.toggleAttribute('data-promise',!!promise);
+  more.textContent=promise?'第七夜 · '+(S.promise.kept?'已赴约　✓':B.requests[promise[0]][0]):'查看提示与席规  ›';
+  if(promise){wish.title+='　'+more.textContent;wish.setAttribute('aria-label',wish.title)}
   $('coins').textContent=S.coins;$('coins').parentElement.title='潮币 '+S.coins+' 枚';
   const canPlan=!busy&&S.actor==='me'&&!S.winner&&selected>=0&&choice!=='shift';
   if(!canPlan||choice!=='clink')previewCup=-1;
@@ -6920,7 +7486,7 @@ async function together(i,j){
   choice=null;pairCup=previewCup=-1;stage.classList.remove('pairing');hideTip();
   slots[j].classList.add('thinking');
   message('一同举杯　·　你选第 '+(i+1)+' 杯，她喝第 '+(j+1)+' 杯');
-  const remark=isPuzzle()?[]:Salon.echoes(S,0);
+  const remark=isPuzzle()||isStory()?[]:Salon.echoes(S,0);
   say(remark[0]||toasts[guest]);
   await D.together(i,j,remark);
   const collected=S.charm,evt=T.clink(S,i,j);
@@ -6940,7 +7506,7 @@ async function executeShift(i,j){
   message('逆流　·　两盏交换');
   await D.card('shift',()=>sound('echo',-.18));
   await D.exchange(i,j,false,()=>{T.action(S,'shift',i,j);selected=i;refresh()});
-  say(['移形换位，妙呀。','杯底的回声，换了方向。','诶？刚刚是不是掉了一帧？','两声。……好轻的手。','哎呀，当着我的面变戏法？'][guest]);
+  say(['移形换位，妙呀。','杯底的回声，换了方向。','嗯？你刚才光顾着看我，手上倒是一点也没耽搁。','两声。……好轻的手。','哎呀，当着我的面变戏法？'][guest]);
   message(S.read&&[i,j].includes(S.read.i)?'位置已换　·　她还记着原来的位置':'两杯的位置已交换');
 }
 function useCard(id){
@@ -7057,10 +7623,12 @@ async function finish(){
   if(tier>prevTier)record.endings=(record.endings&~(7<<shift))|(tier<<shift);
   lastEnding=Salon.endingSpec(guest,{win,tie,tier});
   const answers=Salon.echoes(S,1),farewells=Salon.echoes(S,2);
+  const remembered=B.collectPromise(S,book(guest));
+  if(remembered)answers.unshift(remembered);
   if(answers.length){
     lastEnding.aside=tie&&!win?1:0;
     lastEnding.lines.splice(lastEnding.aside,0,...answers.map(T.quote));
-    lastEnding.asides=[lastEnding.aside];
+    lastEnding.asides=answers.map((_,i)=>lastEnding.aside+i);
   }
   $('endingLine').toggleAttribute('data-long',farewells.length>2);
 
@@ -7154,17 +7722,27 @@ function open(kind,parent=''){
   if(!modal.open){D.pause(true);sound('page')}
   const title=$('modalTitle'),pages=$('pages'),btns=$('pageBtns');
   let html='',buttons='',en='NIGHT TIDE';
-  if(kind==='letters'){
+  if(kind==='invitation'){
+    const p=book(),k=resumed(p),v=visitOf().visits[k];
+    title.textContent='第七夜 · '+v.title;
+    html='<p>已收录「'+route().ends[k][1]+'」。</p><p class="pauseRule"><b>'+cast[reader].name+'</b><br>'+T.quote(v.invite)+'</p><p>其他结局的邀约也会留在「回看与选夜」里。</p>';
+    buttons=btn('pageClose','稍后再说')+btn('visitNow',visitCaption(p,k),true);
+  }else if(kind==='visitRecord'){
+    title.textContent='第七夜 · '+visitOf().visits[recordEnd].title;
+    html=transcript(B.visitRecord(reader,recordEnd,recordCode));
+    if(book().later[recordEnd].echoes.includes(recordCode))html+='<h3>单席再见</h3>'+transcript([B.promises[reader][Math.floor(recordCode/2)][1]]);
+    buttons=btn('pageClose','返回手记',true);
+  }else if(kind==='letters'){
     title.textContent=cast[reader].name+' · 回看与选夜';en='NIGHT TIDE';html=storyNotes();
     buttons=btn('pageClose','合上手记',true);
   }else if(kind==='review'||kind==='album'){
     en='NIGHT TIDE';
     title.textContent=kind==='review'?nightName(review)+' · '+route().nights[review].title:route().ends[albumPage][1];
     html=transcript(kind==='review'?reviewLines(review):route().ends[albumPage][2]);
-    buttons=btn('pageClose','返回手记',true);
+    buttons=btn('pageClose','返回手记',true)+(kind==='album'?btn('visitNow','第七夜 · '+visitOf().visits[albumPage].title):'');
   }else if(kind==='rewind'){
     title.textContent='从'+nightName(returnNight)+'重新赴约？';
-    html='<p>将改写'+cast[reader].name+'从这一夜起的回答、私语和对饮结果。已读结局仍能回看，其他人的故事和自由酒局不变。</p>';
+    html='<p>将改写'+cast[reader].name+'从这一夜起的回答、私语和对饮结果。已读结局、第七夜的进度和回看都会保留。其他人的故事和自由酒局不变。</p>';
     buttons=btn('pageClose','保留原来的故事',true)+btn('doRewind','从这一夜开始');
   }else if(kind==='wish'&&isStory()){
     en='NIGHT TIDE';title.textContent=nightName(S.night)+' · '+now().title;
@@ -7179,7 +7757,7 @@ function open(kind,parent=''){
     '<p>让先每巡一次，不耗杯。洗杯每巡一次，花费 1 枚潮币打乱余杯，双方都失去位置线索。</p>'+
     '<h3>碰杯 · 每席一次</h3><p>按 C 或点击「碰杯」。先选自己的杯，再为她选一杯。已经选中的杯子归你。可点第三杯改选、按 X 对调，或按 Esc 取消。<b>点击「确认碰杯」或再按 C 才会喝下。</b>碰杯免费，席规照算，清露不保留先手，下一手由她选。双方同满时，发起碰杯的你落败。</p>'+
     '<h3>读懂酒单</h3><p>杯底的「推」表示根据酒单和已查明的杯子推得，不消耗查验。「满杯 1 / 2」表示还没对上杯位的两杯中，有一杯会让醉意满格。这个比例只按公开杯数计算。席规会改变实际增加的醉意。</p>'+
-    '<h3>恋爱剧情</h3><p>选一位来客，逐夜赴约。用左右方向键翻页，数字 1、2 选答。在第二、四夜查看两件旧物，回答会决定下一席是提前揭开左杯，还是多带一枚潮币。第一、三、五夜分别从双方醉意 0、2、4 点开始。按左上角的约定对饮，散席时能听见私语。第六夜的回答取决于之前的选择。读完可回到任意一夜改写故事，已读结局保留。</p>'+
+    '<h3>恋爱剧情</h3><p>选一位来客，逐夜赴约。用左右方向键翻页，数字 1、2 选答。在第二、四夜查看两件旧物，回答会决定下一席是提前揭开左杯，还是多带一枚潮币。第一、三、五夜分别从双方醉意 0、2、4 点开始。按左上角的约定对饮，散席时能听见私语。第六夜的回答取决于之前的选择。每个结局各有一次第七夜邀约。依照她的提示操作，可撤回再试。用数字键选取，退格撤回，方向右键确认。回看与选夜中可重赴之前的邀约，改写原篇不影响第七夜。</p>'+
     '<h3>灯下残局</h3><p>从首页直接选题。每题只有一巡，双方中有人满杯或三杯耗尽时交卷。左上角可看目标与提示。解题得月印，本次不看提示解题得星印，手记保留最佳印记。重试会恢复同一题面，不影响原酒局、连胜与游乐场奖励。</p>'+
     '<h3>她知道哪一杯？</h3><p>每巡她会预先看一杯。带眼睛记号的杯位是她记下的位置。她看不到你的查验结果。使用「逆流」暗换两杯，可以让她记错。</p>'+
     '<h3>酒诡牌</h3><p>每张每席可用一次，消耗 1 枚潮币。使用后仍由你选杯。</p>'+
@@ -7219,7 +7797,10 @@ function open(kind,parent=''){
     buttons=btn('retryNow','重新摆杯')+btn('pageClose','回到桌边',true);
   }else if(kind==='wish'){
     en='A LITTLE PROMISE';title.textContent='本席约定';
+    const t=B.promiseFor(S);
     html=entry(guest,true)+'<p class="pauseRule"><b>'+T.clue(S)+'</b></p><p>'+(S.charm?'信物已记入酒馆手记。':'达成约定，收藏她的信物并观看一段专属演出。')+'每席可获一次额外查验。先用普通查验，下一次才消耗奖励。未用的奖励可留到本席后续巡次。</p>';
+    if(t){const [target,how]=B.requests[t[0]];html+='<h3>第七夜 · '+B.visits[guest].visits[S.promise.k].title+'</h3>'+
+      '<p><b>'+(S.promise.kept?'已赴约 · ':'')+target+'</b></p><p>'+how+'　完成后散席时多听她说一句。输赢都能收录进手记。</p>'}
     buttons=btn('pageClose','回到桌边',true);
   }else if(kind==='log'){
     en='TASTING NOTES';title.textContent='本席酒单';html=renderLog(S?.log);
@@ -7242,6 +7823,7 @@ function open(kind,parent=''){
   pages.scrollTop=0;
   const on=(id,fn)=>{if($(id))$(id).onclick=fn};
   if(['letters','rewind'].includes(kind))letterEvents();
+  on('visitNow',()=>enterVisit(kind==='album'?albumPage:resumed(book())));
   if($('peekHint')){
     const details=$('peekHint'),seat=S;
     details.addEventListener('toggle',()=>{if(details.open)seat.hintRead=true});
