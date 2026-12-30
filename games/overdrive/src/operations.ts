@@ -1,5 +1,6 @@
 import {contractAward,dividend,stats,type Profile,blankHistory} from './profile'
 import {clamp} from './space'
+import type {InterceptDrill} from './tactics'
 import {CampaignRun,contractRate,contractIncome,fieldRate,deployment,grade,rankLabel,stageCount,mission} from './campaign'
 import {zonePay,type WeaponId} from './catalog'
 import {Expedition,drafts,weaponTech,commissions,fieldRecord,stamp,veteran,type FieldRecord} from './expedition'
@@ -22,7 +23,7 @@ export const modes={
  endless:{name:'无尽猎场',code:'SURVIVAL',short:'一命到底',seconds:0,count:0,rate:1,
    rule:'沿用原有战区兵力。单命挑战最高连杀，击杀赏金即时入账。'},
  range:{name:'校准靶场',code:'RANGE',short:'校准训练',seconds:0,count:8,rate:0,
-   rule:'两侧穿墙靶板厚 6 和 60 厘米，可对比躯干与露出的头部。数字键切枪，T 重置，无赏金和战绩。'}
+   rule:'按 0 开始 12 靶抢断练习。每靶 2.6 秒，打中头部或击破得分。按 T 回到自由试枪，不计赏金和战绩。'}
 } as const
 export type Mode=keyof typeof modes
 export const modeIds=Object.keys(modes) as Mode[]
@@ -98,6 +99,7 @@ export type Result={
 export class Operation {
  readonly run=new Expedition()
  readonly campaign?:CampaignRun
+ drill?:InterceptDrill
  readonly mapKey:string
  readonly payScale:number
  private rebate=0
@@ -126,6 +128,9 @@ export class Operation {
  vendetta=0
  shots=0
  hits=0
+ quickLoads=0
+ interceptions=0
+ counters=0
  totalDamage=0
  tacticalUntil=0
  cash=0
@@ -157,6 +162,10 @@ export class Operation {
  get bossStage(){return this.run.finalWave||!!this.campaign?.command}
  get rank(){return place(this.rows)}
  get accuracy(){return this.shots?Math.round(100*this.hits/this.shots):0}
+ get techniques():[string,number][]{
+   const counts:[string,number][]=[['抢断号令',this.interceptions],['反狙',this.counters],['精准换弹',this.quickLoads]]
+   return counts.filter(([,n])=>n>0)
+ }
  step(dt:number){
    if(this.result)return
    this.elapsed+=dt
@@ -300,7 +309,7 @@ export class Operation {
    const boost=veteran(this.profile)
    this.result={mode,map,campaign,medals,journey,newTime,boost,growth:boost-previousBoost,rows:all,won,draw,rank,reason,time:this.elapsed,shots:this.shots,hits:this.hits,top:this.top,bestHeads:this.bestHeads,
      multi:this.multi,cash,style:this.style,objective:this.objective,victory:this.victory,drops:this.drops,rounds:[...this.rounds],high,
-     badges:[...this.tags.entries()].sort((a,b)=>b[1]-a[1]).slice(0,5)}
+     badges:[...this.techniques,...[...this.tags.entries()].sort((a,b)=>b[1]-a[1])].slice(0,6)}
    return this.result
  }
 }

@@ -1,0 +1,92 @@
+/* Mission planning */
+.campaign-head #open-briefing{display:inline-flex;align-items:center;color:var(--cyan);border:1px solid #376177;background:#102b3d;padding:5px 12px}
+.campaign-head #open-briefing:hover,.campaign-map:hover{background:#183e54}
+.campaign-head #open-briefing+button{margin-left:0}
+button.campaign-map{text-align:left;align-items:flex-start}
+#briefing{width:min(96vw,870px);max-height:94vh;padding:clamp(14px,2.1vw,28px);background:linear-gradient(128deg,#0b2335 28%,#0b1d2a)}
+#briefing .panel-head{margin:0 0 14px}
+#briefing .panel-head span{margin-right:auto;padding:0 18px;font-size:14px;color:#bdd6e6}
+.brief-tabs,.brief-sites{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.brief-tabs button,.brief-sites button{position:relative;text-align:left;background:#142f43;border:1px solid #28475a;color:#bfd4e0;padding:11px 13px;font-size:14px;font-weight:700}
+.brief-tabs button small{font-family:var(--digits);margin-right:4px;opacity:.7}
+.brief-tabs button i{font-size:11px;font-style:normal;margin-left:8px;opacity:.84}
+.brief-tabs button,.brief-sites button{transition:border-color .12s}
+.brief-tabs button[aria-pressed=true],.brief-sites button[aria-pressed=true]{background:var(--lime);border-color:var(--lime);color:#0a1b21}
+.brief-tabs button[aria-pressed=true] small{color:inherit}
+.brief-tabs button:hover,.brief-sites button:hover{border-color:white}
+.brief-layout{display:grid;grid-template-columns:1.15fr 1fr;gap:24px;margin-top:16px}
+.brief-plot{background:radial-gradient(ellipse at 36% 20%,#13324a,#05131f 85%);border:1px solid #34526a;display:flex;flex-direction:column;justify-content:center;align-items:center}
+.brief-plot svg{display:block;width:100%;height:clamp(260px,48vh,425px)}
+.brief-key{display:flex;gap:16px;justify-content:center;font-size:12px;padding:6px 0 14px;color:var(--lime)}
+.brief-key b:nth-child(2){color:#75ffdc}.brief-key b:nth-child(3){color:#ffbf59}.brief-key b:nth-child(4){color:#df97ff}
+.brief-detail{color:#b5cede;font-size:14px;line-height:1.7;align-self:center}
+.brief-detail h3{font-size:21px;color:#f4fbff;margin:0 0 7px;font-weight:800}
+.brief-detail h4{font-size:14px;color:#e7f6ff;margin:13px 0 5px}
+#plan-units{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+#plan-units span{background:#3a2d2b;color:#ffd6a7;font-size:12px;padding:2px 9px;border-left:2px solid #ffac61}
+.brief-sites{grid-template-columns:repeat(3,1fr)}
+.brief-sites button{text-align:center;padding:5px 8px}
+#plan-range{color:var(--lime);font-size:12px;margin-top:5px}
+.brief-coach{border-top:1px solid #335061;margin-top:14px;padding-top:10px;color:#e7b8ff;font-size:13px}
+@media(max-height:670px){
+  #briefing{padding:14px 18px}.brief-layout{margin-top:10px;gap:18px}
+  .brief-detail{font-size:13px}.brief-detail h3{font-size:18px}.brief-detail h4{margin:7px 0 3px}
+  .brief-tabs button{padding-block:7px}.brief-coach{margin-top:9px;padding-top:7px}
+}
+@media(max-width:760px){
+  .brief-tabs button{padding:8px 3px;font-size:12px;text-align:center}.brief-tabs button i,.brief-tabs small{display:none}
+  .brief-layout{gap:13px}.brief-key{font-size:11px;gap:7px}.brief-detail{font-size:12px}.brief-detail h3{font-size:16px}
+}
+@media(max-width:580px){.brief-layout{grid-template-columns:1fr}#briefing .panel-head span{font-size:12px;padding:0 6px}}
+
+/* Keep the bottom corners symmetric even with a high-capacity magazine. */
+.hud-bottom{padding-bottom:clamp(14px,2.6vh,28px);background:linear-gradient(0deg,#041322c9,transparent)}
+.health,.magazine{position:relative;min-width:0;width:clamp(174px,17vw,300px);padding:8px 13px 10px;background:linear-gradient(105deg,#041728eb,#0a2336b8);display:grid;align-items:end;gap:1px;box-shadow:inset 0 1px #8bbed538}
+.health{border-left:3px solid #8df6d3;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,0 100%)}
+.health:after{display:none}
+.health:has(.danger){border-color:#ff7953;background:linear-gradient(105deg,#411822ed,#241826ba)}
+.magazine{border-right:3px solid var(--lime);clip-path:polygon(16px 0,100% 0,100% 100%,0 100%,0 16px)}
+.magazine:has(.reserve){border-color:#ff9d61}
+.health #hp,.magazine #ammo{font-size:clamp(22px,1.96vw,35px);line-height:1.1;letter-spacing:.025em;font-variant-numeric:tabular-nums}
+.health #hp:not(.danger){color:#f0fffc}
+.health #stance,.magazine #weapon-title{font-size:12px;height:17px;line-height:17px;color:#c1d9e7;letter-spacing:.05em;white-space:nowrap}
+.health #stance:before{content:'';display:inline-block;vertical-align:-1px;width:12px;height:12px;background:#81fdd1;margin-right:7px;clip-path:polygon(0 33%,33% 33%,33% 0,67% 0,67% 33%,100% 33%,100% 67%,67% 67%,67% 100%,33% 100%,33% 67%,0 67%)}
+.health:has(.danger) #stance:before{background:#ff8055}
+.gauge{height:5px;background:#7f9db357;overflow:hidden;position:relative;margin-top:5px;mask-image:repeating-linear-gradient(90deg,#000 0 calc(10% - 2px),transparent calc(10% - 2px) 10%)}
+.gauge #hp-fill,.gauge #rounds-fill{display:block;height:100%;background:#83fbd3;transform-origin:left}
+.health:has(.danger) #hp-fill{background:#ff775c}
+.magazine .gauge{mask-image:repeating-linear-gradient(90deg,#000 0 calc(5% - 2px),transparent calc(5% - 2px) 5%)}
+.magazine #rounds-fill{background:var(--lime);transform-origin:right}
+.magazine #rounds-fill.refilling{background:#8debff}
+.magazine:has(.reserve) #rounds-fill{background:#ff9d61}
+#weapon-outline{position:absolute;left:11px;bottom:22px;width:32%;color:#c4dce7}
+#weapon-outline svg{display:block;transform:scaleX(-1)}
+.magazine:has(.refilling) #weapon-outline{visibility:hidden}
+#hud #hint{position:absolute;left:50%;transform:translateX(-50%);max-width:54%;padding:5px 13px;text-align:center;line-height:1.6;background:linear-gradient(95deg,transparent,#041729bf 15% 85%,transparent)}
+#match-clock{padding:8px 25px 11px;background:linear-gradient(#051422f0,#0c2538d6);clip-path:polygon(0 0,100% 0,calc(100% - 15px) calc(100% - 8px),calc(100% - 27px) 100%,27px 100%,15px calc(100% - 8px))}
+#match-clock:after{content:'';position:absolute;background:var(--lime);height:2px;width:36px;bottom:0}
+#match-clock #timer{font-size:clamp(24px,2.07vw,35px)}
+#defend-meter{top:clamp(76px,6vw,94px);padding:6px 14px 7px;font-size:13px}
+.hud-top .field-location{border-left:3px solid var(--lime);padding:4px 12px 5px 10px;background:linear-gradient(105deg,#081b2bda,#081b2b73);clip-path:polygon(0 0,100% 0,calc(100% - 7px) 100%,0 100%)}
+#hud #run-kills:not(.hot){border-left:0;background:#071a2b8c}
+#hud:has(#order-call:not([hidden])) #feed{top:174px}
+#hud:has(#order-call:not([hidden])) #radio-line{visibility:hidden}
+#last-hit{color:#ffdbb2;background:#291c1def;border-left:2px solid #ff955d;font-size:14px;padding:7px 14px}
+#hud:has(#match-alert:not([hidden])) :is(#hint,#damage-arcs,#chain-readout){visibility:hidden}
+#field-boost{bottom:clamp(98px,12vh,145px)}
+#hud:not([data-mode=range]) #gadget-readout{bottom:clamp(100px,12vh,145px)}
+#hud:has(#gadget-readout:not([hidden])) #kill-rewards{bottom:clamp(140px,17vh,190px)}
+@media(max-height:680px){
+  #match-clock{padding:5px 20px 7px}#match-clock #timer{font-size:23px}#defend-meter{top:64px;font-size:12px;padding-block:4px}
+  .health,.magazine{padding:5px 10px 6px}.gauge{height:4px;margin-top:3px}#weapon-outline{bottom:14px}
+  .health #hp,.magazine #ammo{font-size:21px}#field-boost,#kill-rewards{bottom:82px}
+  #hud:not([data-mode=range]) #gadget-readout{bottom:82px}
+  #hud:has(#gadget-readout:not([hidden])) #kill-rewards{bottom:119px}
+}
+@media(max-width:970px){
+  .health,.magazine{width:166px}#hud #hint{display:none}
+  #hud:has(#order-call:not([hidden])) #feed{top:180px}
+  .magazine #ammo,.health #hp{font-size:21px}#weapon-outline{width:25%}
+}
+@media(max-width:735px){.health,.magazine{width:145px}#weapon-outline{display:none}#last-hit{font-size:12px}}
+@media(max-height:550px){#hud:has(#order-call:not([hidden])) #feed{display:none}.hud-top{padding-top:9px}}

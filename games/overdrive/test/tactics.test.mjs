@@ -21,7 +21,7 @@ const {outputFiles:[bundle]}=await build({
   ].join('\n'),resolveDir:fileURLToPath(new URL('../',import.meta.url))},
   bundle:true,platform:'node',format:'esm',write:false,footer:{js:'//# sourceURL=overdrive-tactics.mjs'}
 })
-const {tactic,formation,flank,refuge,callRally,Group,Vector3,Color,Battle,BoneScanner,fresh,classes,phase,Operation,Commander,
+const {tactic,formation,flank,refuge,callRally,callTime,orderTime,boostTime,offSight,InterceptDrill,Group,Vector3,Color,Battle,BoneScanner,fresh,classes,phase,Operation,Commander,
   maps,random,Routes,Space,Nav,flatDist,above,strikeHits,strikeSize}=await import('data:text/javascript;base64,'+Buffer.from(bundle.contents).toString('base64'))
 
 // Exercise production spawn, roster rotation, marker and navigation logic
@@ -41,7 +41,7 @@ function fixture(zone,slot,space,nav){
   const player={...space.point(map.a[0]),ground:true,vy:0}
   return Object.assign(Object.create(Battle.prototype),{
     profile,map,op,space,nav,enemies,player,scanner:new BoneScanner(),lockRolls:new WeakMap(),routes:new Routes(map,space),status:{notice(){}},hud:{tally(){}},
-    hp:100,difficulty:1,time:1,enemyTime:1,orderRoll:random(162),camera:{position:above(player,1.55)},
+    hp:100,difficulty:1,time:1,enemyTime:1,yaw:0,boostUntil:0,audio:{orderCall(){},promotion(){}},orderRoll:random(162),camera:{position:above(player,1.55)},
     campaignBeacon(){this.site=space.point(map.sites[Math.max(0,op.campaign.site)])}
   })
 }
@@ -92,27 +92,93 @@ test('all 300 campaign deployments keep physical rigs, targets and reserves in s
   }finally{Math.random=original}
 })
 
-test('a rally uses an existing enemy, preserves the bounty, and ends on stun or leader death',()=>{
-  const space=new Space(maps[1]),b=fixture(1,2,space,new Nav(space)),c=b.op.campaign
+function squad(){
+  const space=new Space({...maps[1],blocks:[]}),b=fixture(1,2,space,new Nav(space)),c=b.op.campaign
   b.campaignStart(true)
   assert.ok(c.marked)
   b.op.player.kills=6
+  return b
+}
+test('rally windup uses an exposed non-bounty unit, then orders start and expire on enemy time',()=>{
+  const b=squad(),c=b.op.campaign
   const old=b.enemies.map(e=>[e.hp,e.quality,!!e.alive])
   assert.equal(b.rallyOrder(2),undefined)
-  const first=b.rallyOrder(20)
-  assert.ok(first)
-  const leader=b.rally.leader
+  b.space.occluded=()=>true
+  assert.equal(b.rallyOrder(19),undefined);assert.equal(b.rally,undefined)
+  b.space.occluded=()=>false
+  b.enemyTime=20
+  assert.equal(b.rallyOrder(20),undefined)
+  const {leader,issued,until,order}=b.rally
+  assert.equal(issued,20+callTime);assert.equal(until,issued+orderTime)
   assert.notEqual(leader.id,c.marked)
   assert.equal(leader.marker.material.color.getHex(),0xd083ff)
   assert.deepEqual(b.enemies.map(e=>[e.hp,e.quality,!!e.alive]),old)
-  leader.stunned=25
-  assert.equal(b.rallyOrder(21),undefined)
+  assert.equal(b.rallyOrder(issued-.001),undefined)
+  assert.equal(b.rallyOrder(issued),order)
+  b.enemyTime=issued;b.damage(leader,1,true)
+  assert.equal(b.rallyOrder(until-.01),order)
+  assert.equal(b.rallyOrder(until),undefined)
   assert.equal(leader.marker.material.color.getHex(),leader.color)
   b.op.player.kills=20
-  assert.notEqual(b.rallyOrder(60),first)
+  b.rallyOrder(60)
+  assert.notEqual(b.rally.order,order)
   b.rally.leader.alive=false
-  assert.equal(b.rallyOrder(61),undefined)
+  assert.equal(b.rallyOrder(64),undefined)
+  assert.equal(b.op.interceptions,0)
   for(const r of [0,.4,.8,1])assert.notEqual(callRally(r,'冲锋'),'冲锋')
+})
+
+test('a head hit, kill or EMP during the call cancels it once and refreshes, never stacks, the supply buff',()=>{
+  for(const how of ['head','down','emp']){
+    const b=squad()
+    b.time=27;b.enemyTime=20;b.rallyOrder(20)
+    const leader=b.rally.leader
+    b.damage(leader,1,false)
+    assert.ok(b.rally)
+    b.enemyTime=21;b.time=30;b.boostUntil=34
+    if(how==='head')b.damage(leader,1,true)
+    if(how==='down')leader.alive=false
+    if(how==='emp')leader.stunned=24
+    assert.equal(b.rallyOrder(21),undefined)
+    assert.equal(b.rally,undefined)
+    assert.equal(b.op.interceptions,1);assert.equal(b.boostUntil,30+boostTime)
+    b.rallyOrder(22)
+    assert.equal(b.op.interceptions,1);assert.equal(b.profile.money,0)
+    assert.equal(b.op.campaign.charge,0)
+  }
+})
+
+test('sniper lock uses perpendicular displacement and one real head hit interrupts even a surviving sniper',()=>{
+  const shooter={x:0,y:0,z:12},eye={x:0,y:1.55,z:0}
+  assert.equal(offSight(shooter,eye,{...eye,z:2}),false)
+  assert.equal(offSight(shooter,eye,{...eye,x:.84}),false)
+  assert.equal(offSight(shooter,eye,{...eye,x:-.85}),true)
+  assert.equal(offSight(shooter,eye,{...eye,y:2.5}),true)
+  assert.equal(offSight({...shooter,x:12},eye,{...eye,x:2,z:2}),false)
+  const b=squad(),e=b.enemies[0]
+  Object.assign(e,{kind:'sniper',laserLock:true,aimAt:b.enemyTime+.25,target:0})
+  b.damage(e,1,false);assert.equal(e.laserLock,true)
+  b.damage(e,1,true);assert.equal(e.alive,true);assert.equal(e.laserLock,false)
+  assert.equal(e.aimAt,0);assert.ok(e.nextShot>=b.enemyTime+1.6)
+  b.damage(e,1,true);assert.equal(b.op.counters,1)
+})
+
+test('twelve drill targets accept only the active one, count a head once and finish on misses too',()=>{
+  const d=new InterceptDrill()
+  d.tick(.4);assert.equal(d.target,0)
+  d.tick(.6);assert.equal(d.target,1)
+  assert.equal(d.hit(.75,2,true,true),false)
+  assert.equal(d.hit(.75,1,false,false),false)
+  assert.ok(d.hit(.75,1,true,false));assert.equal(d.hit(.75,1,true,true),false)
+  assert.equal(d.last,99);assert.equal(d.heads,1)
+  d.tick(.9);assert.equal(d.target,0)
+  d.tick(1.3);assert.ok(d.hit(1.3+callTime/2,d.target,false,true))
+  assert.equal(d.last,73)
+  d.tick(3.5);assert.ok(d.target)
+  assert.equal(d.hit(d.until,d.target,true,true),false)
+  for(let t=4;t<=41;t+=.01)d.tick(t)
+  assert.equal(d.done,true);assert.equal(d.completed,12)
+  assert.equal(d.successes,2);assert.equal(d.points,172);assert.equal(d.target,0)
 })
 
 test('flank routes use opposite, walkable sides and retreats must actually break line of sight',()=>{

@@ -1,5 +1,7 @@
 import {PerspectiveCamera,Vector3} from 'three'
 import type {BoneScanner} from '../sensors'
+import type {ReloadCycle} from '../handling'
+import {hintFor} from '../bindings'
 import {drawSkeleton} from './skeleton'
 import {boneTier,comboBonus,money,scanRangeAt,qualityGainAt,clockDurationAt,dashCooldownAt} from '../catalog'
 import {upgradeGoal,type Profile,type Options} from '../profile'
@@ -23,6 +25,9 @@ export class HUD {
   private labels:HTMLElement[]=[]
   private poses:SVGPathElement[]=[]
   private radar=$<HTMLCanvasElement>('radar')
+  private timing=$('load-timing')
+  private loading?:ReloadCycle
+  private confirmUntil=0
   private hitUntil=0
   private hurtUntil=0
   private arcs:{el:HTMLElement;world:number;until:number}[]=[]
@@ -89,7 +94,36 @@ export class HUD {
     clearTimeout(this.killTimer)
     this.killTimer=window.setTimeout(()=>cross.classList.remove('kill','headkill'),320)
   }
-  dispose(){clearTimeout(this.killTimer);$('scan-layer').replaceChildren()}
+  loaded(t:number,saved:number){
+    this.confirmUntil=t+.72
+    this.timing.dataset.state='done'
+    this.timing.querySelector('span')!.textContent='精准换弹　−'+saved.toFixed(2)+' s'
+  }
+  reload(t:number,cycle:ReloadCycle|undefined,hidden:boolean){
+    const el=this.timing
+    if(this.loading!==cycle){
+      this.loading=cycle
+      if(cycle?.timed){
+        el.style.setProperty('--open',100*(cycle.open-cycle.start)/cycle.duration+'%')
+        el.style.setProperty('--span',100*(cycle.close-cycle.open)/cycle.duration+'%')
+        delete el.dataset.state
+      }
+    }
+    if(hidden||cycle)this.confirmUntil=0
+    el.hidden=hidden||(cycle?!cycle.timed:t>=this.confirmUntil)
+    if(el.hidden||!cycle)return
+    const key=el.querySelector('kbd')!,label=hintFor(this.profile.bindings,'KeyR')
+    if(key.textContent!==label)key.textContent=label
+    const state=cycle.state(t)
+    if(el.dataset.state!==state){
+      el.dataset.state=state
+      el.querySelector('span')!.textContent={
+        wait:'进入绿区再按',ready:'现在按',early:'偏早 · 正常装填',late:'正常装填',snap:'精准换弹'
+      }[state]
+    }
+    el.style.setProperty('--cursor',100*cycle.progress(t)+'%')
+  }
+  dispose(){clearTimeout(this.killTimer);this.timing.hidden=true;$('scan-layer').replaceChildren()}
   /** Add an arc in world-space. Its screen bearing is refreshed every frame so
    * turning the camera preserves the source direction during the fade. */
   damageDirection(t:number,source:Vec,camera:PerspectiveCamera,yaw:number,juice:boolean){
@@ -117,12 +151,21 @@ export class HUD {
     impact.hidden=true;impact.textContent=''
   }
   hurt(t:number){this.hurtUntil=t+.19}
+  readout(stance:string,fraction:number,loading:boolean){
+    const label=$('stance')
+    if(label.textContent!==stance)label.textContent=stance
+    const bar=$('rounds-fill'),scale=scaleX(fraction)
+    if(bar.style.transform!==scale)bar.style.transform=scale
+    bar.classList.toggle('refilling',loading)
+  }
   update(t:number,hp:number,ammo:string,ads:boolean,juice:boolean,yaw=0){
     $('cross').classList.toggle('ads',ads)
     $('hud').classList.toggle('hurt',juice&&this.hurtUntil>t)
     $('impact').hidden=this.hitUntil<=t
     const health=$('hp')
-    health.textContent='HP '+Math.ceil(hp)+'/100';health.classList.toggle('danger',hp<=30)
+    const text='HP '+Math.ceil(hp)+'/100'
+    if(health.textContent!==text)health.textContent=text
+    health.classList.toggle('danger',hp<=30)
     $('hp-fill').style.transform=scaleX(hp/100)
     if($('ammo').textContent!==ammo)$('ammo').textContent=ammo
     for(let i=this.arcs.length-1;i>=0;i--){const arc=this.arcs[i];if(arc.until<=t){arc.el.remove();this.arcs.splice(i,1);continue}this.refreshArc(arc,yaw)}
@@ -147,9 +190,9 @@ export class HUD {
     }else clock.hidden=true
     $('overclock-vignette').classList.toggle('active',juice&&slowUntil>t)
   }
-  scan(camera:PerspectiveCamera,enemies:Blip[],level:number,yaw:number,writer:number,scanner:BoneScanner,time:number,locked?:Target){
+  scan(camera:PerspectiveCamera,enemies:Blip[],level:number,yaw:number,writer:number,scanner:BoneScanner,time:number,locked?:Target,leader?:number,markTop=Infinity){
     const radar=this.radar
-    const candidates:{tag:HTMLElement;left:number;top:number;width:number;score:number}[]=[]
+    const candidates:{tag:HTMLElement;left:number;top:number;width:number;score:number;lift:number}[]=[]
     const cx=innerWidth*.5,cy=innerHeight*.5
     radar.hidden=level<5||this.options?.radar===false
     const ctx=radar.hidden?null:radar.getContext('2d')
@@ -200,18 +243,21 @@ export class HUD {
       tag.hidden=true
       if(info&&i+1!==writer&&left>=0&&left<=innerWidth&&top<innerHeight-65){
         const width=(e.quality?34:0)+(level>=2?42:0)+(level>=4?61:0)+8
-        candidates.push({tag,left,top,width,score:Math.hypot(left-cx,top+height*.45-cy)+dist*.5})
+        const lift=i+1===leader?Math.max(4,top-markTop+6):4
+        candidates.push({tag,left,top,width,lift,score:Math.hypot(left-cx,top+height*.45-cy)+dist*.5})
       }
     }
     // Prefer the target under the reticle. Crowded sightlines keep their
     // boxes and skeletons. Text only occupies a free lane, never the sights.
     const used:{left:number;right:number;bottom:number}[]=[]
+    const sniper=!$('sniper-alert').hidden
     for(const n of candidates.sort((a,b)=>a.score-b.score)){
       const mid=Math.max(n.width/2+4,Math.min(innerWidth-4-n.width/2,n.left))
       const left=mid-n.width/2,right=mid+n.width/2
       for(let lane=0;lane<3;lane++){
-        const lift=4+lane*22,bottom=n.top-lift
+        const lift=n.lift+lane*22,bottom=n.top-lift
         if(bottom<77||bottom<154&&Math.abs(mid-cx)<190)break
+        if(sniper&&Math.abs(mid-cx)<200&&bottom<Math.max(154,innerHeight*.20+60))break
         if(bottom<229&&right>innerWidth-201&&!radar.hidden)continue
         if(Math.abs(mid-cx)<n.width/2+30&&bottom>cy-26&&bottom<cy+50)continue
         if(used.some(r=>Math.abs(bottom-r.bottom)<21&&r.left<right+3&&left<r.right+3))continue

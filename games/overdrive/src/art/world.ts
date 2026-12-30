@@ -19,9 +19,10 @@ function addSky(scene:T.Scene,m:Arena){
       if(clouds){
         vec2 st=d.xz/(max(.001,d.y+.10))*vec2(2.,3.);
         float g=.55*noise(st)+.27*noise(st*2.6+1.7)+.12*noise(st*6.6)+.06*noise(st*15.);
-        float mask=smoothstep(.515,.551,g)*smoothstep(.02,.26,d.y);
-        vec3 c=mix(mix(low,vec3(.83,.90,1.),.4),vec3(1.),smoothstep(.55,.635,g));
-        col=mix(col,c,mask*.87);
+        float mask=smoothstep(.50,.56,g)*smoothstep(.02,.26,d.y);
+        float sunward=noise(st+light.xz*.14)-noise(st);
+        vec3 c=mix(mix(low,vec3(.42,.61,.84),.56),vec3(1.,.975,.935),smoothstep(.49,.665,g-sunward*.61));
+        col=mix(col,c,mask*.94);
         col+=sun*(.17*pow(s,7.)+.34*pow(s,75.)+.83*smoothstep(.998,.9987,s));
       }
       if(stars){
@@ -88,7 +89,7 @@ export function makeWorld(m:Arena,quality=2){
   const scene=new T.Scene()
   const p=m.palette
   scene.background=new T.Color(p.sky)
-  scene.fog=new T.Fog(p.fog,20,m.id==='orbit'?185:m.id==='abyss'?95:130)
+  scene.fog=new T.Fog(p.fog,13,m.id==='orbit'?136:m.id==='abyss'?65:m.id==='neon'?86:93)
   const skyLight=new T.HemisphereLight(p.ambient,p.bounce??0xbec3dc,p.fill??2.05)
   const sun=new T.DirectionalLight(p.sun,p.power??2.36)
   const s=Math.max(...m.size)*.77

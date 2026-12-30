@@ -1,5 +1,17 @@
 import type {Mode} from '../operations'
 import type {Arena} from '../maps/schema'
+import type {WeaponId} from '../catalog'
+const profiles:Record<WeaponId,string>={
+ pistol:'M34 6h4V4h3v2h25V4h4v2h3v9H56v6H45l-2 8H33l5-14h-4Zm14 9-1 4h6v-4Z',
+ smg:'M5 12h20V9h8V5h10v4h35v3h11v5H66l-3 4H51l1 9H42l-1-10h-7l-4 8h-8l4-11H13l-5 4H5Z',
+ rifle:'M3 9h23l3 2h5V6h12v4h13l4-2h15v4h11v-2h7v6H79v2H56l3 10-9 2-4-11H34l-3 9h-7l3-11H14l-9 6H3Z',
+ shotgun:'M3 9h17l6 3h13V9h51V7h3v2h4v5H81v4H70v2H46v-3H33l-4 4h-5l-3-4L5 24H3Z',
+ burst:'M4 9h34l4-5h13l4 5h19v3h16v5H67l-5 3H44l-2 8h-8l2-9H25l-3 10h-8l2-11H8v4H4Zm41 0h10l-2-3h-6Z',
+ rail:'M1 10h19l5 2h6v-2h4V7h-6V3h21V1h5v7H43v2h19v2h25V9h11v8H80v-2H58v3H46v7H36v-7h-9l-3 8h-6l3-10h-9l-9 5H1Z',
+ lmg:'M2 10h19l7 2V7h7V4h11v4h25v3h19v-2h8v7H78l6 10h-3l-8-10H60v3h-4v11H35V19h-6l-3 8h-7l2-10H12L3 22H2Z',
+ cannon:'M2 10h23V8h10V5h-5V2h22V1h4v6H42v2h26v3h20v-2h9v6H67v2H48l2 8h-9l-3-8H28l-3 9h-7l3-11H11l-7 5H2Z'
+}
+export const silhouette=(id:WeaponId)=>`<svg viewBox="0 0 100 32" fill="currentColor" fill-rule="evenodd"><path d="${profiles[id]}"/></svg>`
 const paths:Record<Mode,string>={
  campaign:'M5 29V4m1 1c8-6 13 5 21 0v14c-8 5-13-6-21 0M13 11l3 3 5-5',
  relay:'M5 23V11l5-5 5 5v12H5Zm0-4h10m2 6h11V13l-5-5-4 4m0 9h9M10 6V3m13 5V5',

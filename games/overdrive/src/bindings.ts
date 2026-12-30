@@ -4,7 +4,7 @@ export const actions={
  AimHead:['锁头',''],AimTrack:['自瞄',''],AutoTrigger:['自动扳机',''],
  Fire:['射击','Mouse0'],Aim:['开镜','Mouse2'],KeyR:['换弹','KeyR'],
  KeyV:['近战','KeyV'],KeyE:['子弹时间','KeyE'],ShiftLeft:['疾跑 / 推进','ShiftLeft'],
- Space:['跳跃','Space'],KeyC:['蹲下','KeyC'],KeyQ:['传送','KeyQ'],
+ Space:['跳跃','Space'],KeyC:['蹲下 / 滑铲','KeyC'],KeyQ:['传送','KeyQ'],
  KeyG:['投掷','KeyG'],KeyH:['更换投掷物','KeyH'],KeyF:['检视','KeyF'],
  KeyW:['前进','KeyW'],KeyS:['后退','KeyS'],KeyA:['左移','KeyA'],KeyD:['右移','KeyD']
 } as const
@@ -36,7 +36,7 @@ export function actionFor(bindings:Bindings,code:string){
  if(id)return id
  if((code==='ControlLeft'||code==='ControlRight')&&bindings.KeyC==='KeyC')return code
  if(code==='ShiftRight'&&bindings.ShiftLeft==='ShiftLeft')return code
- if(/^(Arrow(Up|Down|Right|Left)|Digit[1-9]|Enter|Tab|KeyT)$/.test(code))return code
+ if(/^(Arrow(Up|Down|Right|Left)|Digit[0-9]|Enter|Tab|KeyT)$/.test(code))return code
  return ''
 }
 export const hintFor=(keys:Bindings,id:Action)=>keyLabel(keys[id])||(id==='AimHead'?'跟随自瞄':'按等级触发')

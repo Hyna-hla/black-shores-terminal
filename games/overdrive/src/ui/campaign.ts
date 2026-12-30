@@ -4,6 +4,7 @@ import {mission,stageCount,perChapter,rankLabel,sectorCode,clockLabel,legs,field
 import {patrolIndex,patrolPrize} from '../campaign'
 import {tactic} from '../tactics'
 import {chart} from './icons'
+import {briefing} from './briefing'
 
 export function campaignPanel(root:HTMLElement,c:Campaign,select:(index:number)=>void){
  const current=mission(c.selected),front=c.selected===c.cleared,complete=c.cleared===stageCount
@@ -14,6 +15,7 @@ export function campaignPanel(root:HTMLElement,c:Campaign,select:(index:number)=
  root.innerHTML=`<div class="campaign-head">
     <h2>远征航线 <b>${progress}</b></h2>
     <span>${current.boss?'首领招式 · '+plan.boss:plan.title}　·　${hunting?'完成后转战下一张地图':front?'每段首次完成自动存档':'重打保留最高评级'}</span>
+    <button type="button" id="open-briefing">战术地图　↗</button>
     ${complete?'<button data-stage="'+patrol+'">巡猎 '+(c.patrols+1)+'　'+mission(patrol).name+' ↗</button>':''}
     ${!complete&&!front?'<button data-stage="'+c.cleared+'">返回当前关 ↗</button>':''}
    </div>
@@ -23,7 +25,7 @@ export function campaignPanel(root:HTMLElement,c:Campaign,select:(index:number)=
        <i>${sectorCode(i)}</i>${arena(m.id).name}<u style="width:${n/perChapter*100}%"></u></button>`
    }).join('')}</div>
    <div class="campaign-detail">
-    <div class="campaign-map">${chart(place,'campaign')}<b>${place.en}</b><span>${plan.tip}</span></div>
+    <button class="campaign-map" aria-label="查看${place.name}战术地图">${chart(place,'campaign')}<b>${place.en}　↗</b><span>${plan.tip}</span></button>
     <div class="campaign-orders">${Array.from({length:perChapter},(_,i)=>{
       const m=mission(zone*perChapter+i),done=m.index<c.cleared,locked=m.index>c.cleared
       return `<button data-stage="${m.index}" ${locked?'disabled':''} aria-pressed="${m.index===c.selected}" title="${m.plan.join(' → ')}"><small>${sectorCode(m.index)}${m.boss?'　首领':''}</small>
@@ -32,6 +34,7 @@ export function campaignPanel(root:HTMLElement,c:Campaign,select:(index:number)=
    </div>
    <div class="campaign-pay"><div>${current.plan.map((name,i)=>'<b class="'+(i===leg?'now':i<leg?'won':'')+'">'+(i<leg?'✓ ':'')+name+'</b>').join('<i>›</i>')}</div>
    <span>${hunting?'巡猎 · 五人强袭':front?'剩余基础任务奖':'重打任务奖 25%'} <strong>+${money(award)}</strong>　·　击杀与支援另计</span></div>`
+ for(const b of root.querySelectorAll<HTMLButtonElement>('#open-briefing,.campaign-map'))b.onclick=()=>briefing(place,current,leg,hunting)
  for(const b of root.querySelectorAll<HTMLButtonElement>('[data-stage]'))b.onclick=()=>{
    const index=Number(b.dataset.stage)
    if(index>=0&&index<=Math.min(c.cleared,stageCount-1))select(index)

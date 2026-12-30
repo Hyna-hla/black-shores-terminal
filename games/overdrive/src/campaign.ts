@@ -30,14 +30,15 @@ export function mission(index:number){
  return {index,zone,slot,map,name,sequence,unit,boss:slot===5,
    code:sectorCode(zone)+'-'+(slot+1),plan:sequence.map(k=>tasks[k])}
 }
-export function phase(index:number,leg:number){
+export function phase(index:number,leg:number,patrol=false){
  const m=mission(index),kind=m.sequence[leg],z=m.zone
  const quota=kind==='k'?12+z:kind==='r'?3:kind==='h'?2+Math.floor(z/3):
    kind==='p'?9+z:5+Math.floor(z*.8)+Math.floor(leg/2)
  const charge=56+4*z+2*m.slot+[-6,0,-3,2,7][leg]
  const count=Math.min(5,2+Math.floor((z+1)/3)+(leg===4||m.slot===4?1:0))
- return {kind,title:tasks[kind],quota,charge,count,site:(z+leg+2*m.slot)%3,
-   mark:1+(index+leg)%count,armor:1+z*.055+leg*.025,pressure:.76+z*.018+leg*.022}
+ const extra=patrol&&(kind==='h'||kind==='p'||kind==='s')?4:0
+ return {kind,title:tasks[kind],quota:quota+extra,charge,count:patrol?5:count,site:(z+leg+2*m.slot)%3,
+   mark:1+(index+leg)%count,armor:1+z*.055+leg*.025,pressure:.76+z*.018+leg*.022+(patrol?.16:0)}
 }
 export type Campaign={
  cleared:number;selected:number;checkpoint:number;picks:Draft['code'][];deaths:number
@@ -110,12 +111,7 @@ export class CampaignRun {
    this.assignment=this.deploy()
  }
  private deploy(){
-   const a=phase(this.spec.index,this.leg)
-   if(this.patrol){
-     a.count=5;a.pressure+=.16
-     if(a.kind==='h'||a.kind==='p'||a.kind==='s')a.quota+=4
-   }
-   return a
+   return phase(this.spec.index,this.leg,this.patrol)
  }
  get needsDraft(){return Math.floor(this.leg/2)}
  get ratio(){return this.charge/this.assignment.charge}
@@ -141,8 +137,8 @@ export class CampaignRun {
      return '支援 · '+task+' 或击杀 '+this.supportKills+'/3'
    }
    if(this.score>=quota)return '目标完成'
-   if(kind==='r')return '蓝圈接线 '+n+'　'+Math.floor(this.capture/2*100)+'%'
-   if(kind==='k')return '守在蓝圈 '+n+' 秒'
+   if(kind==='r')return 'ABC'[this.site]+' 点接线 '+n+'　'+Math.floor(this.capture/2*100)+'%'
+   if(kind==='k')return '驻守 '+'ABC'[this.site]+' 点 '+n+' 秒'
    if(kind==='h')return '击杀标记目标 '+n
    if(kind==='p')return '压制 '+n+' 分 · 爆头或快杀 +2'
    return '击杀 '+n

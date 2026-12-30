@@ -192,10 +192,15 @@ export class Forge {
 }
 
 export function paint() {
-  const m = new THREE.MeshPhongMaterial({vertexColors:true,specular:0x202831,shininess:32})
+  const m = new THREE.MeshPhongMaterial({vertexColors:true,specular:0x384958,shininess:46})
   m.onBeforeCompile=(s)=>{
     s.vertexShader='attribute float lit; varying float vLit;\n'+s.vertexShader.replace('#include <color_vertex>','#include <color_vertex>\nvLit=lit;')
-    s.fragmentShader='varying float vLit;\n'+s.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * (vLit + 0.072);')
+    s.fragmentShader='varying float vLit;\n'+s.fragmentShader
+      .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * (vLit + 0.045);')
+      .replace('#include <opaque_fragment>',`
+        float edge=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
+        outgoingLight+=vec3(.065,.109,.15)*edge*edge*edge*(.55+.45*normal.y);
+        #include <opaque_fragment>`)
   }
   return m
 }

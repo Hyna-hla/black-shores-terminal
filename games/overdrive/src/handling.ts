@@ -29,7 +29,39 @@ export const shotTime=(now:number,ready:number,dt:number)=>
 export class Travel{
  private vx=0
  private vz=0
- clear(){this.vx=this.vz=0}
+ private runUp=0
+ private ready=0
+ private glideX=0
+ private glideZ=0
+ private elapsed=.5
+ get sliding(){return this.elapsed<.5}
+ get pose(){return this.sliding?Math.sin(this.elapsed*Math.PI*2):0}
+ canSlide(t:number){return !this.sliding&&this.runUp>=1&&t>=this.ready}
+ clear(){this.vx=this.vz=0;this.stopSlide()}
+ stopSlide(){this.runUp=0;this.elapsed=.5}
+ running(dx:number,dz:number,eligible:boolean){
+   if(this.sliding)return
+   const moved=Math.hypot(dx,dz)
+   if(!eligible||moved<.001){this.runUp=0;return}
+   this.runUp+=moved
+   this.glideX=dx/moved;this.glideZ=dz/moved
+ }
+ slide(t:number){
+   if(!this.canSlide(t))return false
+   this.runUp=this.elapsed=0;this.ready=t+1.35
+   return true
+ }
+ coast(space:Space,p:Body,dt:number,height:number,scale:number){
+   const slice=Math.min(dt,.5-this.elapsed)
+   if(slice<=0)return 0
+   // Integrate linear friction over the slice, including the last partial frame.
+   const dist=(11.8-13.2*(this.elapsed+slice*.5))*scale*slice
+   const x=p.x,z=p.z
+   this.step(space,p,slice,this.glideX*dist/slice,this.glideZ*dist/slice,height)
+   this.elapsed+=slice
+   if(!p.ground||Math.hypot(p.x-x,p.z-z)<dist*.35)this.stopSlide()
+   return slice
+ }
  step(space:Space,p:Body,dt:number,x:number,z:number,height:number,dashing=false){
    if(dt<=0)return
    const decay=p.ground||dashing?0:Math.exp(-dt*14)
@@ -52,6 +84,44 @@ export class InputWindow{
  press(t:number){this.until=t+this.seconds}
  pending(t:number){return t<=this.until+1e-8}
  clear(){this.until=-1}
+}
+
+// A second press can shorten the return stroke. The weapon's existing
+// cycle, draw and gadget locks are independent of magazine insertion.
+export class ReloadCycle {
+ readonly open:number
+ readonly close:number
+ readonly timed:boolean
+ end:number
+ private pressed?:number
+ constructor(readonly start:number,readonly duration:number,public fireFloor:number){
+   this.end=start+duration
+   const half=clamp(duration*.11,.09,.16)
+   this.open=start+duration*.56-half
+   this.close=start+duration*.56+half
+   this.timed=duration>=.55&&fireFloor<=this.end-.08
+ }
+ get saved(){return this.start+this.duration-this.end}
+ state(t:number){
+   if(this.saved>0)return 'snap'
+   if(this.pressed!==undefined&&this.pressed<this.open)return 'early'
+   return t<this.open?'wait':t<=this.close?'ready':'late'
+ }
+ tap(t:number){
+   if(!this.timed||this.pressed!==undefined||t>=this.end)return false
+   this.pressed=t
+   if(this.state(t)!=='ready')return false
+   if(this.fireFloor>this.end-.08)return false
+   this.end=Math.max(this.fireFloor,t+Math.min(.14,this.duration*.11))
+   return true
+ }
+ progress(t:number){
+   const linear=clamp((t-this.start)/this.duration,0,1)
+   if(this.pressed===undefined||!this.saved||t<this.pressed)return linear
+   // Keep hands and magazine continuous on the frame of the second press.
+   const fraction=(this.pressed-this.start)/this.duration
+   return fraction+(1-fraction)*clamp((t-this.pressed)/(this.end-this.pressed),0,1)
+ }
 }
 export function cone(gun:Gun,id:WeaponId,ads:number,scoped:boolean,steady:number,heat:number,moving=0,air=false,crouch=0){
  if(gun.pellets)return gun.spread

@@ -272,9 +272,11 @@ export function dressPort(b:Builder){
   markingRing(b,0,0,3.26,.11,paper,.016,32,.76)
   for(const [x,y,z,ry,txt] of [[-6.05,1.78,6.08,0,'07'],[5.4,1.69,7.33,0,'AIR'],[5.4,1.69,4.36,PI,'AIR'],[-5.1,1.73,-4.98,0,'JET'],[7.6,1.77,.39,0,'08']] as [number,number,number,number,string][]){
     const f=new Frame(b,x,y,z,ry)
-    f.box(0,0,0,1.98,.86,.03,paper)
-    f.label(0,0,.023,1.64,.62,txt,ink)
-    for(const i of [-1,1])f.box(.24*i,-.67,0,.27,.31,.034,paper,-.39)
+    f.box(0,0,0,1.92,.87,.03,ink)
+    f.box(0,.056,.021,1.82,.656,.018,paper)
+    f.label(0,.056,.035,txt.length>2?1.44:.96,.51,txt,ink)
+    f.label(-.28,-.352,.028,1.18,.093,'S U N L I N E',paper)
+    for(let i=0;i<3;i++)f.box(.53+i*.13,-.352,.024,.065,.1,.014,sunny,-.39)
   }
   // Slender triangular flags hung across the seaward corners.
   const p=new Frame(b)

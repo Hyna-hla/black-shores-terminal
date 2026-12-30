@@ -3,7 +3,7 @@ import {pier} from '../../pier'
 import {deployment} from './campaign'
 import {hintFor} from './bindings'
 import {armorAt,steadyAt,headChanceAt,rollQuality} from './catalog'
-import {InputWindow,Travel,compensate,cone,shotTime,handling,lookScale,during} from './handling'
+import {InputWindow,ReloadCycle,Travel,compensate,cone,shotTime,handling,lookScale,during} from './handling'
 import {boneTier,scanRangeAt,drawScaleAt,adsScaleAt,headDamageAt,rangePower,penetrationLabel} from './catalog'
 import {BoneScanner} from './sensors'
 import {makeWorld} from './art/world'
@@ -14,8 +14,9 @@ import {Space,Nav,type Body,clamp,distance,flatDist,yawTo,pitchTo,turn} from './
 import {arena} from './maps'
 import {rangeMap} from './maps/range'
 import {weapons,zoneArmor,type WeaponId} from './catalog'
-import {Operation,modes,skins,siteRadius,aliases,type Attack} from './operations'
-import {Beacon} from './art/beacon'
+import {Operation,modes,skins,siteRadius,writeTime,aliases,type Attack} from './operations'
+import {Beacon,OrderMark} from './art/beacon'
+import {ContactShadows} from './art/contact'
 import {Supplies} from './art/supplies'
 import {MatchHUD} from './ui/match'
 import {above,type Vec,relativeBearing} from './space'
@@ -28,7 +29,7 @@ import {HUD} from './ui/hud'
 import {AudioBus} from './audio'
 import {Gadgets,Commander} from './art/gadgets'
 import {pulseAt} from './trajectory'
-import {formation,tactic,flank,refuge,pace,callRally,type Rally} from './tactics'
+import {formation,tactic,flank,refuge,pace,callRally,callTime,orderTime,boostTime,sniperHold,offSight,intercepts,InterceptDrill,type Order,type Rally} from './tactics'
 import {random} from './maps/schema'
 import {gearFor,ownedGear,ordnance,relayHint,weaponTech} from './expedition'
 import {FrontHUD} from './ui/front'
@@ -45,7 +46,7 @@ type Enemy={
 const rarity=[0x95a6b3,0x42ff73,0x45a9ff,0xffc83d,0xff4350]
 const health=[1.16,1.38,1.72,2.35,3.2]
 const tracerLife=.09
-type Tracer={line:T.Line<T.BufferGeometry,T.LineBasicMaterial>;until:number;life:number}
+type Tracer={line:T.Line<T.BufferGeometry,T.LineBasicMaterial>;until:number;life:number;velocity?:T.Vector3}
 const vec=new T.Vector3(),axis=new T.Vector3(),assist=new T.Vector3()
 const right=new T.Vector3(),up=new T.Vector3()
 const d2r=Math.PI/180
@@ -63,6 +64,7 @@ export class Battle {
   private readonly nav:Nav
   private readonly routes:Routes
   private readonly world:ReturnType<typeof makeWorld>
+  private readonly contacts:ContactShadows
   private readonly hud:HUD
   private readonly enemies:Enemy[]=[]
   private readonly tracers:Tracer[]=[]
@@ -78,8 +80,7 @@ export class Battle {
   private finishKey:string
   private ammo=0
   private savedTenths=0
-  private reloadStart=0
-  private reloadEnd=0
+  private loading?:ReloadCycle
   private fireAt=0
   private chamber:Partial<Record<WeaponId,number>>={}
   private tap=new InputWindow(.115)
@@ -100,8 +101,10 @@ export class Battle {
   private promote=false
   private get gun(){return this.op.mode==='relay'?this.op.run.leg:this.profile.gun}
   private readonly beacon?:Beacon
+  private readonly orderMark?:OrderMark
   private readonly supplies?:Supplies
   private boostUntil=0
+  private counterBoost=false
   private site:Vec={x:0,y:0,z:0}
   private respawnAt=0
   private immunity=0
@@ -149,11 +152,15 @@ export class Battle {
   private f=0
   private r=0
   private stepDistance=0
-  private wasGround=true
+  private gait=0
+  private pace=0
+  private lookX=0
+  private lookY=0
+  private landing=0
   private juice=true
   private difficulty=1
   private readonly orderRoll=random(Date.now()>>>0)
-  private rally?:{leader:Enemy;order:Rally;until:number}
+  private rally?:Order<Enemy>
   private lastOrder?:Rally
   private rallyAt=0
   private rallyKills=0
@@ -180,6 +187,8 @@ export class Battle {
     this.gadgets=new Gadgets(this.space);this.scene.add(this.gadgets.root)
     if(this.op.mode==='siege'||this.op.campaign?.spec.boss){this.boss=new Commander();this.scene.add(this.boss.root)}
     this.world=makeWorld(this.routes.stage(this.map),p.opts.quality)
+    this.contacts=new ContactShadows(count);this.scene.add(this.contacts.mesh)
+    this.scene.fog=this.world.scene.fog
     this.scene.add(this.world.scene,this.camera)
     this.player={...this.space.point(this.map.a[0]),vy:0,ground:true}
     // A level camera at 1.55 m lines up with a running soldier's chin on the
@@ -193,6 +202,9 @@ export class Battle {
     this.hud=new HUD(this.map.name,count,p)
     this.status=new MatchHUD(this.op,this.map.name)
     this.hud.tally(0,p.money)
+    if(this.op.campaign||this.training){
+      this.orderMark=new OrderMark();this.scene.add(this.orderMark.root)
+    }
     if(this.op.mode==='guard'||this.op.mode==='siege'||this.op.campaign){
       this.beacon=new Beacon();this.scene.add(this.beacon.root)
       this.positionSite();this.beacon.root.visible=this.op.mode==='guard'
@@ -229,7 +241,7 @@ export class Battle {
   get isRange(){return this.training}
   get choosing(){return this.op.run.offer.length>0}
   hideTable(){this.status.table(false)}
-  get inBreak(){return this.interval>0||this.respawnAt>0||!!this.op.run.offer.length}
+  get inBreak(){return this.interval>0||this.respawnAt>0||!!this.op.run.offer.length||!!this.op.drill?.done}
   get finished(){return !!this.op.result}
   private makeWeapon(){
     const p=this.profile,paint=skins[p.ops.paint]
@@ -323,14 +335,13 @@ export class Battle {
       if(c.command&&e.id===6){
         e.hp=Math.round((1250+c.spec.zone*460)*zoneArmor(this.map.id))
         e.color=0xff7030;e.quality=3
-      }else if(c.marked===e.id){e.hp=Math.round(e.hp*1.22);e.color=0xffbf42}
+      }else if(c.marked===e.id)e.hp=Math.round(e.hp*1.22)
     }
     e.maxHp=e.hp;e.boostUntil=0;e.stunned=0
     e.alive=true;e.hit=e.flash=0;e.headHit=false;e.kick.setScalar(0)
     e.nextShot=this.enemyTime+(mode==='guard'?1.25:mode==='clash'?.8:1.5);e.aimAt=0;e.waypoint=undefined;e.routeAt=0;e.laserLock=false
     this.clearLaser(e);e.root.visible=true
     e.root.position.copy(point);e.root.rotation.y=yawTo(e.body,this.player)
-    e.marker.material.color.setHex(e.color);e.marker.scale.setScalar(1+e.quality*.14)
     e.marker.visible=true;e.marker.position.y=2.12
     this.pose(e,0,false)
   }
@@ -353,14 +364,15 @@ export class Battle {
       this.tap.clear();this.lastHeld=-1
       this.rounds[this.equipped]=this.ammo
       this.equipped=this.gun;this.ammo=this.rounds[this.gun]??this.capacity()
-      this.reloadEnd=this.serial=this.weaponKick=this.burst=this.fireWarmup=this.inspectUntil=0
+      this.loading=undefined
+      this.serial=this.weaponKick=this.burst=this.fireWarmup=this.inspectUntil=0
       this.recoilPitch=this.recoilYaw=this.ads=0;this.lockTarget=this.trigger=undefined
       this.swapUntil=this.time+handling[this.gun].draw*drawScaleAt(this.level('chain'))
       this.fireAt=Math.max(this.swapUntil,this.chamber[this.gun]??0)
       this.aimStart=this.controls.right?this.swapUntil:-99
     }
     this.ammo=Math.min(this.ammo,this.capacity())
-    if(this.level('clip')>=4){this.ammo=this.capacity();this.reloadEnd=0}
+    if(this.level('clip')>=4){this.ammo=this.capacity();this.cancelReload()}
     if(!this.level('clock'))this.slowUntil=0
     if(!this.level('dash')){this.dashUntil=0;this.canJumpAgain=false}
     this.hud.configure(p.opts)
@@ -369,7 +381,7 @@ export class Battle {
     const keys=p.bindings
     $('dash-capsule').querySelector('b')!.textContent=hintFor(keys,'ShiftLeft')+' 推进'
     $('clock-capsule').querySelector('b')!.textContent=hintFor(keys,'KeyE')+' 超频'
-    $('hint').textContent=this.training?'1 – 8 试枪　9 穿墙 Lv.'+(p.levels.breach??0)+(p.levels.breach?' · '+penetrationLabel(p.levels.breach/10,this.gun):'')+'　T 重置　'+hintFor(keys,'KeyF')+' 检视　Esc 返回':
+    $('hint').textContent=this.training?'1 – 8 试枪　9 穿墙 Lv.'+(p.levels.breach??0)+(p.levels.breach?' · '+penetrationLabel(p.levels.breach/10,this.gun):'')+'　0 抢断练习　T 重置　'+hintFor(keys,'KeyF')+' 检视　Esc 返回':
       this.op.mode==='relay'?'自动换枪　'+hintFor(keys,'KeyG')+' 投掷　'+hintFor(keys,'KeyR')+' 装填　Tab 进度':
       hintFor(keys,'Aim')+' 瞄准　'+hintFor(keys,'KeyR')+' 换弹　'+hintFor(keys,'KeyV')+' 近战　B 强化'+
       ((this.level('lock')||this.level('trigger'))&&this.level('scan')<boneTier?'　自动辅助暂停 · 需透视 Lv.30':keys.AimHead?'　'+hintFor(keys,'AimHead')+' 锁头':this.level('clock')?'　'+hintFor(keys,'KeyE')+' 子弹时间':'')
@@ -395,7 +407,7 @@ export class Battle {
     this.scanner.clear();this.lockHead=false
     this.controls.keys.clear();this.controls.left=this.controls.right=false
     this.tap.clear();this.jump.clear();this.groundGrace=-1
-    this.travel.clear();this.freshPointer=true
+    this.travel.clear();this.lookX=this.lookY=this.landing=this.pace=this.stepDistance=0;this.freshPointer=true
     this.throwing=false;this.gadgets.hide()
     this.swing=this.bladePose=undefined
     if(this.blade)this.blade.root.visible=false
@@ -416,6 +428,8 @@ export class Battle {
       if(this.gesture.length>1600)this.gesture.shift()
     }
     const x=-dx*s,y=-dy*s*(o.invert?-1:1)
+    this.lookX=clamp(this.lookX+x*3,-1,1)
+    this.lookY=clamp(this.lookY+y*3,-1,1)
     const cx=compensate(this.recoilYaw,x),cy=compensate(this.recoilPitch,y)
     this.recoilYaw-=cx;this.recoilPitch-=cy
     this.yaw=wrapAngle(this.yaw+x+cx)
@@ -428,9 +442,10 @@ export class Battle {
       if(/^Digit[1-3]$/.test(code))this.selectDraft(+code.slice(-1)-1)
       return
     }
+    if(this.training&&(code==='KeyT'||code==='Digit0')){this.resetRange(code==='Digit0');return}
+    if(this.op.drill?.done)return
     if(code==='Tab'){this.status.table(true);return}
     if(this.inBreak||this.finished)return
-    if(code==='KeyT'&&this.training){this.resetRange();return}
     if(code==='Digit9'&&this.training){
       if(!this.rangeLimit){this.status.notice('需要先购买穿墙强化',this.time,1.2);return}
       const old=this.profile.levels.breach??0
@@ -450,8 +465,15 @@ export class Battle {
     }
     if(code==='KeyV'&&!this.throwing){this.drawBlade();return}
     if(/^Digit[1-8]$/.test(code)){this.switchWeapon(Number(code.slice(-1))-1);return}
-    if(code==='KeyF'&&!this.reloadEnd&&!this.controls.right&&!this.controls.left&&!this.swing)this.inspectUntil=this.time+1.3
-    if(code==='KeyR')this.reload()
+    if(code==='KeyF'&&!this.loading&&!this.controls.right&&!this.controls.left&&!this.swing)this.inspectUntil=this.time+1.3
+    if(code==='KeyR'&&!this.throwing){
+      if(!this.loading)this.reload()
+      else if(this.loading.tap(this.time)){
+        this.fireAt=this.loading.end
+        this.audio.snapLoad()
+      }
+      return
+    }
     const dash=this.level('dash'),slow=this.level('clock')
     if(code==='KeyQ'&&this.routes.phase(this.player,this.time)){
       this.faceCenter();this.lockTarget=this.trigger=undefined;this.gesture.length=0
@@ -460,7 +482,14 @@ export class Battle {
       this.updateCamera(0);return
     }
     if(code==='Space'){this.jump.press(this.time);this.tryJump()}
+    if(code==='KeyC'||code.startsWith('Control')){
+      const keys=this.controls.keys
+      if((keys.has('ShiftLeft')||keys.has('ShiftRight'))&&this.player.ground&&this.time>=this.dashUntil&&this.travel.slide(this.time)){
+        this.inspectUntil=0;this.audio.slide()
+      }
+    }
     if(code.startsWith('Shift')&&dash&&this.time>=this.dashReady){
+      this.travel.stopSlide()
       this.dashUntil=this.time+.16;this.dashReady=this.time+dashCooldownAt(dash)
       this.audio.dash()
     }
@@ -477,6 +506,7 @@ export class Battle {
     const ground=p.ground||this.time<=this.groundGrace
     if(!ground&&!this.canJumpAgain)return
     this.jump.clear();this.groundGrace=-1
+    this.travel.stopSlide()
     this.canJumpAgain=ground&&this.level('dash')>=2
     p.vy=this.op.run.has('stride')?7.45:6.25;p.ground=false
     this.audio.jump()
@@ -484,12 +514,15 @@ export class Battle {
   private move(dt:number){
     const p=this.player,k=this.controls.keys
     const wasGround=p.ground,beforeX=p.x,beforeZ=p.z,beforeY=p.y,vy=p.vy
-    if(k.has('ControlLeft')||k.has('ControlRight')||k.has('KeyC'))this.crouch=Math.min(1,this.crouch+dt/.13)
+    if(k.has('KeyS')||k.has('ArrowDown'))this.travel.stopSlide()
+    const sliding=this.travel.sliding
+    if(sliding||k.has('ControlLeft')||k.has('ControlRight')||k.has('KeyC'))this.crouch=Math.min(1,this.crouch+dt/(sliding?.085:.13))
     else if(this.space.clear(p.x,p.y,p.z,.365,1.87))this.crouch=Math.max(0,this.crouch-dt/.16)
     const dash=during(this.dashUntil,this.time,dt),run=k.has('ShiftLeft')||k.has('ShiftRight')
     this.f=Number(k.has('KeyW')||k.has('ArrowUp'))-Number(k.has('KeyS')||k.has('ArrowDown'))
     this.r=Number(k.has('KeyD')||k.has('ArrowRight'))-Number(k.has('KeyA')||k.has('ArrowLeft'))
-    const scale=strideAt(this.level('stride'))*(1-this.crouch*.34)*(this.op.run.has('stride')?1.22:1)
+    const strideScale=strideAt(this.level('stride'))*(this.op.run.has('stride')?1.22:1)
+    const scale=strideScale*(1-this.crouch*.34)
     const s=Math.sin(this.yaw),c=Math.cos(this.yaw),d=scale/(Math.hypot(this.f,this.r)||1)
     const x=(-s*this.f+c*this.r)*d,z=(-c*this.f-s*this.r)*d,h=1.87-.79*this.crouch
     if(dash){
@@ -497,20 +530,25 @@ export class Battle {
       this.travel.step(this.space,p,dash,18*(idle?-s*d:x),18*(idle?-c*d:z),h,true)
     }
     const speed=run?8.2:5.8
-    this.travel.step(this.space,p,dt-dash,x*speed,z*speed,h)
+    const coast=sliding?this.travel.coast(this.space,p,dt-dash,h,strideScale):0
+    this.travel.step(this.space,p,dt-dash-coast,x*speed,z*speed,h)
     if(wasGround&&!p.ground&&p.vy<=0)this.groundGrace=this.time+.085
     if(!wasGround&&p.ground){
+      this.landing=Math.min(1,Math.abs(vy)/6)
       this.audio.land()
       const contact=clamp((vy+Math.sqrt(Math.max(0,vy*vy+36*(beforeY-p.y))))/18,0,dt)
       this.tryJump(this.time-dt+contact)
     }
     const moved=Math.hypot(p.x-beforeX,p.z-beforeZ)
-    if(p.ground&&moved>.001&&Math.hypot(this.f,this.r)>0){
+    this.travel.running(p.x-beforeX,p.z-beforeZ,!sliding&&!dash&&run&&this.f>0&&p.ground&&this.crouch<.1)
+    const walking=!sliding&&p.ground&&moved>.001&&Math.hypot(this.f,this.r)>0
+    this.pace=T.MathUtils.damp(this.pace,walking?Math.min(1,moved/(dt*6)):0,18,dt)
+    if(walking){
       this.stepDistance+=moved
       const stride=this.crouch>.55?2.35:run?3.05:2.85
+      this.gait+=moved*Math.PI/stride
       if(this.stepDistance>=stride){this.stepDistance-=stride;this.audio.step(this.crouch>.55)}
-    }else if(!p.ground||moved<=.001)this.stepDistance=0
-    this.wasGround=p.ground
+    }else this.stepDistance=0
   }
   private updateCamera(dt:number){
     const {camera,player:p,profile,controls}=this
@@ -578,15 +616,20 @@ export class Battle {
   private wantsHead=false
   private dispersion(){
     return cone(guns[this.gun],this.gun,this.ads,this.controls.right,1-steadyAt(this.level('stable')),this.fireWarmup,
-      Math.hypot(this.f,this.r),!this.player.ground,this.crouch)
+      this.travel.sliding?1:Math.hypot(this.f,this.r),!this.player.ground,this.crouch)
   }
   private updateView(dt:number){
     const {time:t,profile:p}=this
-    const reloading=this.reloadEnd>0
-    const progress=reloading?clamp((t-this.reloadStart)/(this.reloadEnd-this.reloadStart),0,1):0
+    const reloading=!!this.loading
+    const progress=this.loading?.progress(t)??0
+    this.hud.reload(t,this.loading,this.inBreak||this.throwing||!!this.swing)
     const motion=p.opts.motion&&this.juice?1:0
-    this.weapon.update({dt,time:t,move:motion*Math.min(1,Math.hypot(this.f,this.r)),phase:t*5,ads:this.ads,kick:this.weaponKick*(motion?1:.22),
-      reload:progress,swap:clamp((this.swapUntil-t)/(handling[this.gun].draw*drawScaleAt(this.level('chain'))),0,1)**2,swayX:this.r*motion,swayY:this.f*motion,air:this.player.ground?0:motion,serial:this.serial,cycle:this.weaponKick,roll:this.recoilYaw*.35*motion})
+    const slide=this.travel.pose*motion*(1-this.ads)
+    this.lookX*=Math.exp(-dt*12);this.lookY*=Math.exp(-dt*12);this.landing*=Math.exp(-dt*15)
+    this.weapon.update({dt,time:t,move:motion*this.pace,phase:this.gait,ads:this.ads,kick:this.weaponKick*(motion?1:.22),
+      reload:progress,swap:clamp((this.swapUntil-t)/(handling[this.gun].draw*drawScaleAt(this.level('chain'))),0,1)**2,
+      swayX:(this.r*this.pace+this.lookX)*motion,swayY:(this.f*this.pace+this.lookY+this.landing*2)*motion,
+      air:this.player.ground?0:motion,serial:this.serial,cycle:this.weaponKick,roll:this.recoilYaw*.35*motion-slide*.26,slide})
     if(this.inspectUntil>t){
       const n=1-(this.inspectUntil-t)/1.3,u=Math.sin(Math.PI*n)**2,root=this.weapon.root
       root.position.x-=u*.098;root.position.y+=u*.062;root.position.z-=u*.061
@@ -602,14 +645,20 @@ export class Battle {
     const leader=this.enemies[5]
     this.front.refresh(this.op,this.gear,t,this.deviceReady,this.throwing,leader,this.boss,this.enemyTime,this.player)
     this.status.refresh(this.time,this.respawnAt,this.immunity,this.interval,this.controls.keys.has('Tab'),this.enemyTime,this.enemies)
+    this.status.threats(this.camera,this.yaw,this.enemyTime,this.enemies,this.rally,this.inBreak||this.hp<=0)
+    const officer=this.rally?.leader??this.enemies[(this.op.drill?.target??0)-1]
+    this.orderMark?.track(this.camera,officer?.alive&&!this.inBreak?officer.body:undefined)
     this.supplies?.update(t,this.player,this.juice&&p.opts.motion)
-    this.status.overdrive(t,this.boostUntil)
+    this.status.overdrive(t,this.boostUntil,this.counterBoost)
     this.status.route(this.inBreak?'':this.swing?'':this.routes.hint(this.player,t,hintFor(p.bindings,'KeyC'),hintFor(p.bindings,'KeyQ'))||
       (this.enemies.some(e=>e.alive&&flatDist(e.body,this.player)<2.35&&
         Math.abs(relativeBearing(e.body,this.player,this.yaw))<.7&&
         Math.abs(e.body.y-this.player.y)<1.3&&!this.space.occluded(this.camera.position,above(e.body,1.15)))?hintFor(p.bindings,'KeyV')+'　轻击　/　长按重击':''))
     if(this.beacon?.root.visible){
-      this.beacon.update(t,!!this.op.writer,this.op.contested,this.juice&&p.opts.motion)
+      const {campaign:c,run,writing}=this.op
+      const ratio=run.locked?run.capture/1.2:!c?writing/writeTime:
+        c.assignment.kind==='k'&&c.side<0?c.score/c.assignment.quota:c.capture/2
+      this.beacon.update(t,!!this.op.writer,this.op.contested,this.juice&&p.opts.motion,ratio)
       this.status.point(this.camera,this.site,this.yaw,this.op.run.locked?'破盾点':this.op.campaign?('ABC'[this.op.campaign.site]+' 点'):'')
     }else if(this.op.campaign){
       const c=this.op.campaign,target=this.enemies[(c.command?6:c.marked)-1]
@@ -619,25 +668,36 @@ export class Battle {
     this.hud.spread(this.dispersion(),this.camera.fov)
     $('ammo').classList.toggle('reserve',!reloading&&this.level('clip')<4&&this.ammo<=Math.ceil(this.capacity()*.2))
     const label=reloading?'装填 '+Math.round(progress*100)+'%':this.level('clip')>=4?'∞':this.ammo+' / '+this.capacity()
+    const stance=this.hp<=0?'等待重返':this.travel.sliding?'滑铲中':!this.player.ground?'腾空':
+      this.crouch>.55?this.routes.braced(this.player)?'蹲姿架枪':'蹲姿':
+      this.travel.canSlide(t)?'疾跑　'+hintFor(p.bindings,'KeyC')+' 滑铲':this.hp<=30?'装甲危急':'装甲'
+    this.hud.readout(stance,reloading?progress:this.level('clip')>=4?1:this.ammo/this.capacity(),reloading)
     this.hud.update(t,this.hp,label,this.controls.right,this.juice&&p.opts.flash,this.yaw)
     this.hud.tactical(t,this.level('dash'),this.level('clock'),this.dashReady,this.dashUntil,this.slowReady,this.slowUntil,this.juice)
+    this.contacts.place(this.enemies,this.space)
     this.world.weather(t,p.opts.weather&&this.juice)
   }
   // Publish once per displayed frame, after all catch-up ticks and the WebGL pass.
   presentScan(){
-    this.hud.scan(this.camera,this.enemies,this.level('scan'),this.yaw,this.op.writer,this.scanner,this.time,this.lockTarget)
+    this.hud.scan(this.camera,this.enemies,this.level('scan'),this.yaw,this.op.writer,this.scanner,this.time,this.lockTarget,this.rally?.leader.id,this.orderMark?.top(this.camera))
   }
   private reload(at=this.time){
-    if(this.swing||this.throwing||this.reloadEnd||this.ammo>=this.capacity()||this.level('clip')>=4)return
-    this.inspectUntil=0;this.reloadStart=at;this.burst=0;this.trigger=undefined
-    this.reloadEnd=at+loadTime(this.gun,this.level('fast'),this.level('clip'))*(this.op.run.has('rapid')?.65:1)
-    this.fireAt=Math.max(this.reloadEnd,this.chamber[this.gun]??0)
+    if(this.swing||this.throwing||this.loading||this.ammo>=this.capacity()||this.level('clip')>=4)return
+    this.inspectUntil=0;this.burst=0;this.trigger=undefined
+    const duration=loadTime(this.gun,this.level('fast'),this.level('clip'))*(this.op.run.has('rapid')?.65:1)
+    this.loading=new ReloadCycle(at,duration,this.fireAt)
+    this.fireAt=Math.max(this.loading.end,this.fireAt)
     this.audio.reloadStart()
+  }
+  private cancelReload(){
+    if(!this.loading)return
+    this.fireAt=Math.max(this.time,this.loading.fireFloor)
+    this.loading=undefined
   }
   private autoFire(){
     const level=this.level('trigger')
     if(!level||this.level('scan')<boneTier||(this.profile.bindings.AutoTrigger&&!this.controls.keys.has('AutoTrigger'))||
-       (!this.controls.right&&level<3)||this.reloadEnd||this.throwing||this.time<this.swapUntil){
+       (!this.controls.right&&level<3)||this.loading||this.throwing||this.time<this.swapUntil){
       this.trigger=undefined;return false
     }
     const g=guns[this.gun],breach=this.level('breach')
@@ -663,7 +723,7 @@ export class Battle {
       this.camera.add(this.blade.root)
     }
     this.swing=new Slash(this.time);this.bladeReady=this.time+.43
-    if(this.reloadEnd){this.reloadEnd=0;this.fireAt=Math.max(this.time,this.chamber[this.gun]??0)}
+    this.cancelReload()
     this.tap.clear()
     this.burst=this.inspectUntil=this.immunity=0;this.controls.right=false
     this.trigger=this.lockTarget=undefined
@@ -691,7 +751,7 @@ export class Battle {
   }
   private shoot(dt=0){
     const {time:t,profile:p,camera}=this,id=this.gun,g=guns[id]
-    if(this.swing||this.throwing||t+1e-8<this.fireAt||this.reloadEnd||this.op.run.complete)return
+    if(this.swing||this.throwing||t+1e-8<this.fireAt||this.loading||this.op.run.complete)return
     if(!this.ammo){if(p.opts.autoReload)this.reload();else if(t>=this.emptyWarn){this.emptyWarn=t+2;this.status.notice('弹匣已空　·　按 '+hintFor(p.bindings,'KeyR')+' 装填',t,1.8)}return}
     this.tap.clear();this.inspectUntil=this.immunity=0
     this.op.shots++
@@ -751,7 +811,8 @@ export class Battle {
         const point=hit?.point??camera.position.clone().addScaledVector(dir,Math.max(0,this.space.ray(camera.position,dir,g.range)-.01))
         const rail=id==='rail'
         this.trailTimed(muzzle,point,hit?.head?0xffd36e:rail?0x72faff:0xffedb4,(rail||hit?.head) ? .08 : .055)
-        if(flash&&(!g.pellets||i===0))this.spark(point,hit?.head?0xffd46a:0xff8b56)
+        if(flash&&(!g.pellets||i===0)&&camera.position.distanceToSquared(point)<Math.min(g.range-.02,45)**2)
+          this.spark(point,!!hit?.head,!!hit)
       }
     }
     this.serial++
@@ -802,6 +863,20 @@ export class Battle {
     }
     e.hp-=value;e.hit=1;e.flash=1;e.headHit=head
     e.kick.subVectors(e.root.position,this.camera.position).setY(0).normalize().multiplyScalar(.16)
+    if(head&&e.kind==='sniper'&&e.target===0&&e.laserLock&&e.aimAt>this.enemyTime){
+      this.holdFire(e,1.6)
+      this.op.counters++
+      this.status.notice('反狙成功　·　红线已解除',this.time,1.05)
+    }
+    if(this.op.drill?.hit(this.op.elapsed,e.id,head,e.hp<=0)){
+      this.op.interceptions++
+      e.root.visible=e.marker.visible=false
+      this.audio.promotion()
+    }
+    if(this.rally?.leader===e&&(e.hp<=0||intercepts(this.enemyTime,this.rally.issued,head,false))){
+      if(e.hp>0)this.holdFire(e,1.6)
+      this.endRally(this.enemyTime)
+    }
     if(e.hp>0){
       if(!this.training&&this.op.mode==='clash'&&e.target!==0&&this.time>=this.immunity&&Math.random()<.68){
         this.changeTarget(e,0);e.think=this.enemyTime+.85
@@ -815,14 +890,14 @@ export class Battle {
     this.audio.kill(head);this.audio.streak(op.streak)
     if(this.training){
       this.hud.tally(op.streak,0)
-      this.status.notice('靶标 '+String(e.id).padStart(2,'0')+'　'+(head?'爆头':'击破'),this.time)
+      if(!op.drill)this.status.notice('靶标 '+String(e.id).padStart(2,'0')+'　'+(head?'爆头':'击破'),this.time)
       return
     }
     if(op.mode==='relay'&&shot?.direct)this.promote=true
     if(op.bossStage&&e.id===6)op.run.bossDown=true
     if(op.run.has('echo')&&this.hp>0&&!this.respawnAt){
       this.ammo=this.capacity()
-      if(this.reloadEnd){this.reloadEnd=0;this.fireAt=this.time}
+      this.cancelReload()
     }
     const pay=op.payout(rawAward,e.id,head,shot)
     const {award,unlocked,kills}=creditKill(p,pay.award,head,op.streak,!!shot?.blade,this.gun)
@@ -851,7 +926,7 @@ export class Battle {
     if(!this.juice)return
     this.trailTimed(from,to,color,tracerLife)
   }
-  private trailTimed(from:T.Vector3,to:T.Vector3,color:number,life:number){
+  private trailTimed(from:T.Vector3,to:T.Vector3,color:number,life:number,velocity?:T.Vector3){
     // At maximum RPM a fresh geometry and material per spark would churn
     // hundreds of GPU resources per second. Recycle the oldest effect first.
     let effect=this.spareTracers.pop()??(this.tracers.length>=64?this.tracers.shift():undefined)
@@ -863,18 +938,29 @@ export class Battle {
     const {line}=effect
     line.geometry.setFromPoints([from,to]);line.geometry.computeBoundingSphere()
     line.visible=true;line.material.color.setHex(color);line.material.opacity=.82
-    effect.life=life;effect.until=this.time+life
+    effect.life=life;effect.until=this.time+life;effect.velocity=velocity
+    line.position.set(0,0,0)
     this.tracers.push(effect)
   }
-  private spark(point:T.Vector3,color:number){
-    const basis=right.clone().multiplyScalar(.07),vertical=up.clone().multiplyScalar(.07)
-    this.trailTimed(point.clone().sub(basis),point.clone().add(basis),color,.08)
-    this.trailTimed(point.clone().sub(vertical),point.clone().add(vertical),color,.08)
-    this.trailTimed(point,point.clone().addScaledVector(axis,.12),0xffffff,.06)
+  private spark(point:T.Vector3,head:boolean,armor:boolean){
+    const motion=this.profile.opts.motion
+    for(let i=0;i<(head?7:armor?5:3);i++){
+      const angle=i*2.4+this.serial*1.83
+      const speed=(head?2.45:1.72)+Math.sin(angle*4)*.73
+      const v=right.clone().multiplyScalar(Math.cos(angle)*speed)
+        .addScaledVector(up,Math.sin(angle)*speed+.68).addScaledVector(axis,-.8)
+      const color=!i?0xffffff:head?0xffce4a:armor?0xff8146:0xffd89e
+      this.trailTimed(point,point.clone().addScaledVector(v,.043),color,motion?.097+.021*(i%4):.064,motion?v:undefined)
+    }
   }
   private clearLaser(e:Enemy){
     if(!e.laser)return
     e.laser.removeFromParent();e.laser.geometry.dispose();e.laser.material.dispose();e.laser=undefined
+  }
+  private holdFire(e:Enemy,delay:number){
+    e.nextShot=Math.max(e.nextShot,this.enemyTime+delay)
+    e.aimAt=0;e.laserLock=false;e.aimSpot=undefined
+    this.clearLaser(e)
   }
   private laser(e:Enemy,blocked:boolean){
     if(e.kind!=='sniper'||!e.alive||!e.aimAt||blocked){this.clearLaser(e);return}
@@ -890,12 +976,19 @@ export class Battle {
     e.laser.geometry.setFromPoints([muzzle,to])
     const wind=Math.max(.05,troops[e.kind].windup*(1+e.quality*.08))
     const p=clamp(1-(e.aimAt-this.enemyTime)/wind,0,1)
-    e.laser.material.opacity=.34+p*.62
+    const locked=e.aimAt-this.enemyTime<=sniperHold
+    e.laser.material.color.setHex(locked?0xff2335:0xff763e)
+    e.laser.material.opacity=locked?1:.38+p*.4
   }
   private expireTracers(all=false){
     for(let i=this.tracers.length-1;i>=0;i--){
       const effect=this.tracers[i],{line,until,life}=effect
       if(!all&&until>this.time){
+        if(effect.velocity){
+          const age=life-(until-this.time)
+          line.position.copy(effect.velocity).multiplyScalar(age)
+          line.position.y-=6.5*age*age
+        }
         line.material.opacity=.82*(until-this.time)/life
         continue
       }
@@ -916,7 +1009,7 @@ export class Battle {
     const spot=e.aimSpot??to
     // Cover always breaks the wind-up. A lateral step during a sniper's
     // final lock also beats the shot, even if the accuracy roll succeeded.
-    const moved=distance(spot,to)>.84
+    const moved=e.kind==='sniper'?offSight(e.body,spot,to):distance(spot,to)>.84
     if(!accurate||moved||this.time<this.immunity||this.hp<=0){
       if(this.juice){
         const miss=new T.Vector3().copy(spot)
@@ -952,18 +1045,29 @@ export class Battle {
       this.clear();this.save()
       if(this.op.returns){
         this.respawnAt=this.time+(this.op.mode==='duel'?1.65:2.3)
+        const boss=e.id===6&&this.op.bossStage
+        const advice={scout:'后撤拉开距离，贴身可用近战',soldier:'利用掩体，换侧探头',heavy:'绕开正面火力，优先瞄头',sniper:'红线锁定时横移或打头'}
+        this.status.fall(boss?'首领':troops[e.kind].name,origin,this.camera,this.yaw,boss?'离开红区，进蓝圈破盾':advice[e.kind])
         this.status.feed(e.id,0,false,this.time)
         this.hud.tally(0,this.profile.money,this.level('combo'))
         this.weapon.root.visible=false
       }
     }
   }
+  private mark(e:Enemy){
+    const leader=this.rally?.leader===e||this.op.drill?.target===e.id,marked=this.op.campaign?.marked===e.id
+    const stunned=e.stunned>this.enemyTime
+    e.marker.visible=e.alive&&(!leader||stunned)
+    e.marker.material.color.setHex(stunned?0x4defff:leader?0xd083ff:marked?0xffbf42:e.color)
+    e.marker.scale.setScalar(stunned?1.7:marked?1.8:1+e.quality*.14)
+  }
   private pose(e:Enemy,dt:number,moving:boolean){
     const death=e.alive?0:clamp((this.enemyTime-e.down)/.44,0,1)
     e.root.visible=e.alive||this.enemyTime-e.down<.82
     if(!e.root.visible)return
+    if(e.alive)this.mark(e)
     e.model.update({dt,time:this.enemyTime,move:moving?1:0,phase:this.enemyTime*5.2+e.id*.71,pitch:e.pitch,kick:e.fireKick,hit:e.hit,
-      flash:this.juice&&this.profile.opts.flash?e.flash:0,headHit:e.headHit,death,qualityColor:e.color,qualityGlow:.18+e.quality*.07})
+      flash:this.juice&&this.profile.opts.flash?e.flash:0,headHit:e.headHit,death,qualityColor:e.color,qualityGlow:.077+e.quality*.037})
   }
   private changeTarget(e:Enemy,id:number){
     if(e.target===id)return
@@ -1050,32 +1154,51 @@ export class Battle {
     const aim={x:p.x+x*factor,y:p.y,z:p.z+z*factor}
     if(this.nav.canWalk(p,aim))this.space.move(p,x*factor,z*factor,0,18)
   }
+  private endRally(t:number){
+    const {leader,order,issued,until}=this.rally!
+    this.rally=undefined
+    this.mark(leader)
+    // An abandoned flank must not outlive the call that selected it.
+    for(const e of this.enemies){
+      if(!e.plan||e.plan.retiring)continue
+      e.plan.goal=undefined;e.plan.next=e.routeAt=0
+    }
+    if(t>=until||this.hp<=0)return
+    if(t<issued){
+      this.op.interceptions++
+      this.counterBoost=true
+      this.boostUntil=Math.max(this.boostUntil,this.time+boostTime)
+      this.audio.promotion()
+      this.status.notice('抢断'+order+'　·　射速 +25%　'+boostTime+' 秒',this.time,1.65)
+    }else this.status.notice('指挥中断　·　敌方'+order+'解除',this.time,1.2)
+  }
   private rallyOrder(t:number){
     const c=this.op.campaign!
-    if(c.command||c.spec.index===0)return
+    if(c.command||c.spec.index===0&&c.leg===0)return
     if(this.rally){
-      const {leader,order,until}=this.rally
-      if(leader.alive&&leader.stunned<=t&&t<until)return order
-      this.rally=undefined
-      leader.marker.material.color.setHex(leader.color)
-      leader.marker.scale.setScalar(1+leader.quality*.14)
-      if(t<until)this.status.notice('指挥中断　·　敌方'+order+'解除',this.time,1.2)
+      const {leader,order,issued,until}=this.rally
+      if(leader.alive&&leader.stunned<=t&&t<until)return t>=issued?order:undefined
+      this.endRally(t)
     }
     if(t<this.rallyAt||this.op.player.kills<this.rallyKills||this.hp<=0)return
-    // Promote a living unit, never a bonus spawn. An EMP or a kill
-    // immediately ends the order. Preserve the gold bounty marker.
+    // Only call from a clear line of sight. Never add a
+    // spawn, interrupt an active sniper warning or steal the bounty target.
     let leader:Enemy|undefined
+    let best=-Infinity
     for(const e of this.enemies){
-      if(!e.alive||e.stunned>t||e.id===c.marked)continue
-      if(!leader||e.quality>leader.quality)leader=e
+      if(!e.alive||e.stunned>t||e.id===c.marked||e.laserLock||(e.lure&&e.lure.until>t))continue
+      if(this.space.occluded(above(e.body,1.5),this.camera.position))continue
+      const score=e.quality-flatDist(this.player,e.body)*.03
+      if(score>best){leader=e;best=score}
     }
-    if(!leader)return
+    if(!leader){this.rallyAt=t+.35;return}
     const order=callRally(this.orderRoll(),this.lastOrder)
-    this.lastOrder=order;this.rally={leader,order,until:t+8.5}
+    const issued=t+callTime
+    this.lastOrder=order;this.rally={leader,order,issued,until:issued+orderTime}
     this.rallyAt=t+22+this.orderRoll()*8;this.rallyKills=this.op.player.kills+5
-    leader.marker.material.color.setHex(0xd083ff);leader.marker.scale.set(2.2,3.1,2.2)
-    this.status.notice('敌方'+order+'　·　击破紫标指挥官可中断',this.time,2.3)
-    return order
+    this.holdFire(leader,callTime)
+    this.mark(leader)
+    this.audio.orderCall(this.pan(leader.body))
   }
   private squadMove(e:Enemy,d:number,covered:boolean,order?:Rally){
     const c=this.op.campaign!,t=this.enemyTime,plan=e.plan!,p=this.player
@@ -1120,10 +1243,18 @@ export class Battle {
   }
   private ai(dt:number){
     const p=this.player,t=this.enemyTime,op=this.op,guard=op.mode==='guard',clash=op.mode==='clash'
+    op.drill?.tick(op.elapsed)
     const c=op.campaign,region=c&&tactic(c.spec.zone),order=c&&this.rallyOrder(t)
     const support=c&&this.enemies.find(e=>e.alive&&e.stunned<=t&&(e.aimAt>t||e.fireKick>.08))
     const pressure=op.campaign?.assignment.pressure??(op.mode==='relay'?.85:op.mode==='siege'?.78+.048*op.run.cleared:guard?1+(op.round-1)*.115:op.mode==='duel'?(this.enemies[0].kind==='scout'?1.26:1.1):1)
     for(const e of this.enemies){
+      if(op.drill){
+        if(e.id!==op.drill.target){
+          e.alive=e.root.visible=e.marker.visible=false
+          continue
+        }
+        if(!e.alive){this.spawn(e,e.id-1);this.audio.orderCall(this.pan(e.body))}
+      }
       e.hit=Math.max(0,e.hit-dt*8);e.flash=Math.max(0,e.flash-dt*6)
       e.fireKick=Math.max(0,e.fireKick-dt*6.3)
       e.kick.multiplyScalar(Math.exp(-dt*16))
@@ -1140,11 +1271,8 @@ export class Battle {
       }
       if(e.stunned>t){
         e.aimAt=0;e.laserLock=false;this.clearLaser(e);this.pose(e,dt,false)
-        e.marker.material.color.setHex(0x4defff);e.marker.scale.setScalar(1.7+.4*Math.sin(t*16))
         continue
-      }else if(e.stunned){
-        e.stunned=0;e.marker.material.color.setHex(e.color);e.marker.scale.setScalar(1+e.quality*.14)
-      }
+      }else if(e.stunned)e.stunned=0
       if(e.lure&&t<e.lure.until){
         e.aimAt=0;e.laserLock=false;this.clearLaser(e)
         const bait=e.lure.point
@@ -1208,7 +1336,7 @@ export class Battle {
         e.aimAt=t+troop.windup*(1+e.quality*.08)/pressure
         e.aimSpot={x:eye.x,y:eye.y,z:eye.z}
       }
-      if(e.aimSpot&&e.aimAt-t>(e.kind==='sniper'?.29:.065))Object.assign(e.aimSpot,{x:eye.x,y:eye.y,z:eye.z})
+      if(e.aimSpot&&e.aimAt-t>(e.kind==='sniper'?sniperHold:.065))Object.assign(e.aimSpot,{x:eye.x,y:eye.y,z:eye.z})
       if(!foe&&e.kind==='sniper'&&!e.laserLock){e.laserLock=true;this.audio.sniperLock()}
       if(!foe)this.laser(e,false)
       if(t>=e.aimAt){
@@ -1243,6 +1371,7 @@ export class Battle {
     this.gadgets.launch(this.camera.position,this.camera.getWorldDirection(axis),this.time,this.gear)
     this.deviceReady=this.time+(this.training?2.6:ordnance[this.gear].cooldown*weaponTech(this.profile.ops.field.rank).cooldown*(this.op.run.has('spark')?.5:1))
     this.fireAt=Math.max(this.fireAt,this.time+.18)
+    if(this.loading)this.loading.fireFloor=Math.max(this.loading.fireFloor,this.time+.18)
     this.audio.throwDevice()
   }
   private tickGadget(){
@@ -1296,7 +1425,7 @@ export class Battle {
     const o=this.op,c=o.campaign!,r=o.run
     if(!initial){
       this.hp=Math.min(100,this.hp+32)
-      this.ammo=this.capacity();this.reloadEnd=this.burst=this.fireAt=this.deviceReady=0
+      this.ammo=this.capacity();this.loading=undefined;this.burst=this.fireAt=this.deviceReady=0
       this.gadgets.reset();this.trigger=this.lockTarget=undefined
     }
     this.immunity=this.time+1.5
@@ -1331,7 +1460,7 @@ export class Battle {
         const opener=this.enemies[0].body
         this.yaw=yawTo(this.player,opener);this.pitch=pitchTo(above(this.player,1.55),above(opener,1.32))
       }
-      if(initial)this.status.notice(c.spec.code+'　'+c.spec.name+'　·　'+tactic(c.spec.zone).title,this.time,2.35)
+      if(initial)this.status.notice(!c.spec.index&&!c.leg?'击杀续接 7 秒　·　爆头或快杀提速 20%':c.spec.code+'　'+c.spec.name+'　·　'+tactic(c.spec.zone).title,this.time,2.65)
       if(r.chosen.length<c.needsDraft){
         // The same checkpoint deals the same three cards after reopening.
         let seed=(c.spec.index+1)*97+c.leg
@@ -1452,23 +1581,30 @@ export class Battle {
   }
   private resetPlayer(){
     this.clear();this.hp=100;this.immunity=this.time+1.35;this.respawnAt=0
-    this.ammo=this.capacity();this.rounds={};this.boostUntil=0
-    this.reloadEnd=this.fireAt=this.swapUntil=this.inspectUntil=this.slowUntil=this.dashUntil=0
+    this.ammo=this.capacity();this.rounds={};this.boostUntil=0;this.counterBoost=false
+    this.loading=undefined
+    this.fireAt=this.swapUntil=this.inspectUntil=this.slowUntil=this.dashUntil=0
     this.weaponKick=this.fireWarmup=this.recoilYaw=this.recoilPitch=this.ads=this.crouch=this.shake=this.f=this.r=this.focusPulse=0
-    this.canJumpAgain=false;this.lastHeld=-1;this.hud.miss()
+    this.canJumpAgain=false;this.lastHeld=-1;this.hud.miss();this.hud.reload(this.time,undefined,true)
     this.hud.tally(0,this.profile.money,this.level('combo'))
     this.updateCamera(0)
   }
-  private resetRange(){
+  private resetRange(practice=false){
     this.resetPlayer();this.gadgets.reset();this.deviceReady=0
     const o=this.op
-    o.resetLife();o.shots=o.hits=o.totalDamage=o.top=o.bestHeads=o.multi=o.elapsed=0
+    o.resetLife();o.shots=o.hits=o.quickLoads=o.interceptions=o.totalDamage=o.top=o.bestHeads=o.multi=o.elapsed=0
+    this.chamber={};this.serial=this.savedTenths=this.bladeReady=0
+    this.expireTracers(true)
+    o.drill=practice?new InterceptDrill():undefined
     for(const r of o.rows){r.kills=r.deaths=r.heads=0}
     Object.assign(this.player,this.space.point(this.map.a[0]),{ground:true,vy:0})
     this.yaw=this.pitch=this.immunity=this.enemyTime=0
     this.updateCamera(0)
-    for(const e of this.enemies)this.spawn(e,e.id-1)
-    this.status.notice('靶位与训练记录已重置',this.time)
+    for(const e of this.enemies){
+      if(!practice)this.spawn(e,e.id-1)
+      else{e.alive=e.root.visible=e.marker.visible=false;e.down=-10;e.respawn=Infinity}
+    }
+    this.status.notice(practice?'每靶 2.6 秒　·　打头或击破，越快分越高':'靶位与训练记录已重置',this.time,1.9)
   }
   private resolveGuard(dt:number){
     const o=this.op
@@ -1509,6 +1645,7 @@ export class Battle {
   }
   tick(dt:number,juice:boolean,sound=true){
     if(this.finished||this.op.run.offer.length)return
+    if(this.op.drill?.done){this.updateView(0);return}
     this.juice=juice;this.audio.setEnabled(sound);this.time+=dt
     while(this.gesture.length&&this.time-this.gesture[0].at>1.5)this.gesture.shift()
     this.expireTracers()
@@ -1530,10 +1667,17 @@ export class Battle {
       this.resetPlayer()
     }
     if(!this.respawnAt){
-      if(this.reloadEnd&&this.time+1e-8>=this.reloadEnd){this.reloadEnd=0;this.ammo=this.capacity();this.audio.reloadEnd()}
+      if(this.loading&&this.time+1e-8>=this.loading.end){
+        if(this.loading.saved>0){
+          this.op.quickLoads++
+          this.hud.loaded(this.time,this.loading.saved)
+        }
+        this.loading=undefined;this.ammo=this.capacity();this.audio.reloadEnd()
+      }
       this.move(dt);this.updateCamera(dt)
       const gift=this.supplies?.take(this.player,this.time,this.hp,100,this.boostUntil)
       if(gift){
+        if(!gift.heal)this.counterBoost=false
         this.status.notice(gift.heal?'修复　+'+(gift.hp-this.hp)+' HP':'超频　·　射速提升 25%',this.time,1.4)
         this.boostUntil=gift.boost;this.hp=gift.hp;this.audio.shift()
       }
@@ -1544,7 +1688,7 @@ export class Battle {
     this.ai(step)
     if(this.boss&&this.hp>0)this.tickBoss(dt)
     if(!this.respawnAt&&this.hp>0&&this.swing)this.slash()
-    if(!this.respawnAt&&this.hp>0&&!this.swing){
+    if(!this.respawnAt&&this.hp>0&&!this.swing&&!op.drill?.done){
       for(let n=0;n<2;n++){
         // A queued tap expires against the instant the chamber became ready,
         // even when a long frame straddles both readiness and expiry.
@@ -1552,7 +1696,7 @@ export class Battle {
         if(!(this.controls.left||this.controls.keys.has('Enter')||this.burst||buffered||this.autoFire()))break
         const previous=this.serial
         this.shoot(dt)
-        if(this.fireAt>this.time+1e-8||this.serial===previous||this.finished)break
+        if(this.fireAt>this.time+1e-8||this.serial===previous||this.finished||op.drill?.done)break
       }
     }
     if(op.campaign)this.resolveCampaign(dt)
@@ -1574,8 +1718,8 @@ export class Battle {
       e.model.dispose();e.marker.geometry.dispose();e.marker.material.dispose()
     }
     this.front.dispose();this.boss?.dispose();this.gadgets.dispose()
-    this.beacon?.dispose();this.supplies?.dispose();this.blade?.dispose();this.status.dispose();this.hud.dispose()
-    this.weapon.dispose();this.world.dispose();this.scene.clear()
+    this.beacon?.dispose();this.orderMark?.dispose();this.supplies?.dispose();this.blade?.dispose();this.status.dispose();this.hud.dispose()
+    this.contacts.dispose();this.weapon.dispose();this.world.dispose();this.scene.clear()
     this.audio.dispose()
   }
 }

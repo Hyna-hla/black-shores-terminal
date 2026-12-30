@@ -126,6 +126,8 @@ test('all control points reachable, duel openings have a lane and devices cannot
    for(const s of m.sites.slice(0,3)){
      const point=space.point(s)
      assert.ok(space.clear(point.x,point.y,point.z),m.id)
+     const path=[spawn,...nav.route(spawn,point),point]
+     assert.ok(path.slice(1).every((step,i)=>nav.canWalk(path[i],step)),m.id+' briefing path to '+s)
      for(const v of m.b){
        const from=space.point(v),end=nav.route(from,point).at(-1)??from
        assert.ok(flatDist(end,point)<.9&&Math.abs(end.y-point.y)<.8,m.id+' / '+v)

@@ -321,7 +321,7 @@ export function createBot(kind:BotKind,ally:boolean) {
   const joint=(parent:THREE.Object3D,g:THREE.BufferGeometry,x=0,y=0,z=0)=>{
     const model=new THREE.Mesh(g,mat)
     model.position.set(x*.001,y*.001,z*.001)
-    model.castShadow=true
+    // Only static scenery belongs in the one-shot sun shadow map.
     parent.add(model)
     if(g!==geo.gun)hitMeshes.push(model)
     return model

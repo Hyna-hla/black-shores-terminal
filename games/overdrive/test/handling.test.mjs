@@ -21,7 +21,7 @@ async function load(){
    return await import(pathToFileURL(file).href)
  }finally{rmSync(dir,{recursive:true,force:true})}
 }
-const {Battle,Space,BoneScanner,InputWindow,Travel,Mesh,BoxGeometry,PerspectiveCamera,Vector3,Group,
+const {Battle,Space,BoneScanner,InputWindow,ReloadCycle,Travel,Mesh,BoxGeometry,PerspectiveCamera,Vector3,Group,
  guns,handling,weapons,fresh,capacity,cone,lookScale,delayAt}=await load()
 const rates=[24,30,45,60,90,144,240]
 const near=(a,b,e=1e-6)=>assert.ok(Math.abs(a-b)<e,`${a} vs ${b}, tolerance ${e}`)
@@ -40,14 +40,14 @@ function scene(gun='pistol',levels={}){
  const enemy={root,alive:true,hp:1e7,maxHp:1e7,kick:new Vector3(),model:{root,body:root,head:new Group(),hitMeshes:[plate]}}
  const b=Object.create(Battle.prototype)
  Object.assign(b,{profile,space,camera:new PerspectiveCamera(70,1,.04,260),enemies:[enemy],training:true,
-  op:{mode:'range',run:{offer:[],has:()=>false},spec:{},shots:0,hits:0,totalDamage:0,step:noop},
+  op:{mode:'range',run:{offer:[],has:()=>false},spec:{},shots:0,hits:0,totalDamage:0,quickLoads:0,step:noop},
   controls:{keys:new Set(),left:false,right:false},player:{x:0,y:0,z:0,vy:0,ground:true},
   audio:silent,hud:silent,status:silent,ai:noop,updateView:noop,tickGadget:noop,routes:{braced:()=>false},
   hp:100,scanner:new BoneScanner(),travel:new Travel(),freshPointer:true,lockRolls:new WeakMap(),chamber:{},gesture:[],tracers:[],spareTracers:[],
   tap:new InputWindow(.115),jump:new InputWindow(.12),lastHeld:-1,groundGrace:-1,
   ammo:capacity(gun,(levels.clip??0)/10),time:0,enemyTime:0,fireAt:0,swapUntil:0,slowUntil:0,boostUntil:0,
   serial:0,burst:0,savedTenths:0,crouch:0,ads:0,yaw:0,pitch:0,recoilYaw:0,recoilPitch:0,shake:0,
-  f:0,r:0,stepDistance:0,weaponKick:0,fireWarmup:0,focusPulse:0,dashUntil:0,dashReady:0,juice:false})
+  f:0,r:0,stepDistance:0,gait:0,pace:0,lookX:0,lookY:0,landing:0,weaponKick:0,fireWarmup:0,focusPulse:0,dashUntil:0,dashReady:0,juice:false})
  b.updateCamera(0)
  return b
 }
@@ -95,6 +95,40 @@ function advance(b,seconds,hz){
    }while(dt>.00001)
  }
 }
+test('sprint slides coast along the approach vector across frame rates and keep the weapon live',()=>{
+ for(const hz of rates){
+   const b=scene()
+   b.controls.keys.add('KeyW');b.controls.keys.add('ShiftLeft')
+   b.key('KeyC');assert.equal(b.travel.sliding,false)
+   advance(b,1,hz)
+   const z=b.player.z
+   b.key('KeyC');assert.equal(b.travel.sliding,true)
+   b.controls.keys.clear();b.yaw=Math.PI/2
+   b.pressFire();assert.equal(b.op.shots,1)
+   advance(b,1,hz)
+   near(b.player.x,0);near(z-b.player.z,4.25)
+   assert.ok(!b.travel.sliding&&b.player.ground);near(b.crouch,0)
+ }
+})
+test('slide respects a thin wall and a low opening, with jump and reverse exits',()=>{
+ for(const exit of ['ceiling','wall','jump','back']){
+   const b=scene()
+   b.controls.keys.add('KeyW');b.controls.keys.add('ShiftLeft')
+   advance(b,.25,60)
+   if(exit==='wall'||exit==='ceiling')b.space=new Space({size:[32,32],blocks:[
+     {x:0,z:-6,w:4,d:exit==='wall'?.04:3,h:2,base:exit==='wall'?0:1.22}
+   ]})
+   b.key('ControlLeft');assert.ok(b.travel.sliding)
+   if(exit==='jump')b.key('Space')
+   if(exit==='back')b.controls.keys.add('KeyS')
+   advance(b,1/60,60)
+   if(exit==='jump'||exit==='back'){assert.ok(!b.travel.sliding);continue}
+   b.controls.keys.clear();advance(b,.7,60)
+   if(exit==='wall')assert.ok(b.player.z>-5.64&&b.player.z<-5.4)
+   else {assert.ok(b.player.z<-6);near(b.crouch,1)}
+   assert.ok(!b.travel.sliding)
+ }
+})
 function shoot(gun,hz,boost=false){
  const b=scene(gun,boost?{rate:50,clip:40,stable:40}:{})
  if(boost){b.boostUntil=31;b.op.run.has=code=>code==='rapid'}
@@ -152,6 +186,54 @@ test('short taps queue once at the end of a reload, expire early, and three-roun
    advance(group,1,hz);assert.equal(group.op.shots,3)
    group.controls.left=true;group.tick(.001,false,false)
    assert.equal(group.op.shots,4,'no backlog after an idle trigger')
+ }
+})
+test('one precision tap shortens a real manual or empty-mag reload without skipping the next shot lock',()=>{
+ for(const hz of rates){
+   for(const auto of [true,false]){
+     const b=scene()
+     b.ammo=auto?1:5
+     if(auto)b.pressFire()
+     else b.key('KeyR')
+     const load=b.loading,until=load.end
+     advance(b,.56*until,hz)
+     const before=load.progress(b.time)
+     b.key('KeyR')
+     near(load.progress(b.time),before)
+     assert.ok(load.end<until-.2)
+     const at=load.end
+     b.key('KeyR');near(load.end,at)
+     b.pressFire();b.tick(.046,false,false)
+     assert.equal(b.op.shots,Number(auto))
+     b.pressFire()
+     advance(b,.28,hz)
+     assert.equal(b.op.quickLoads,1);assert.equal(b.ammo,11)
+     assert.equal(b.op.shots,1+Number(auto))
+   }
+ }
+ const b=scene('rail')
+ b.pressFire();b.key('KeyR')
+ const load=b.loading
+ b.time=load.open
+ b.key('KeyR')
+ assert.ok(b.fireAt>=b.chamber.rail)
+ assert.ok(load.saved>0)
+ b.cancelReload()
+ assert.equal(b.op.quickLoads,0);assert.equal(b.ammo,guns.rail.mag-1)
+ const fast=new ReloadCycle(1,.32,1)
+ assert.equal(fast.timed,false);assert.equal(fast.tap(1.17),false)
+ const gated=new ReloadCycle(2,.85,3)
+ assert.equal(gated.tap(2.49),false)
+ for(const d of [-.001,0,.001]){
+   for(const edge of ['open','close']){
+     const l=new ReloadCycle(4,1.4,4)
+     const t=l[edge]+d
+     const ok=edge==='open'?d>=0:d<=0
+     assert.equal(l.tap(t),ok)
+     assert.equal(l.tap(l.close),false)
+     if(!ok)near(l.end,5.4)
+     near(l.progress(l.end),1)
+   }
  }
 })
 test('pointer deltas take effect before click, recoil compensation and ADS use optical scale',()=>{

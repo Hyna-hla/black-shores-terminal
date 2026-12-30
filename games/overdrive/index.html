@@ -56,6 +56,8 @@
     <div id="throw-guide" hidden></div>
     <div id="draft" hidden></div>
     <div id="chain-readout"></div><div id="feed"></div><div id="kill-rewards"></div>
+    <div id="order-call" class="threat" hidden><div><b></b><span></span></div><small></small><i></i></div>
+    <div id="sniper-alert" class="threat" hidden><div><b></b><span></span></div><i></i></div>
     <div id="site-pin" hidden></div><div id="breach-pin" hidden>写入中 ▼</div>
     <div id="route-hint" hidden></div><div id="radio-line" hidden></div><div id="fps" hidden></div><div id="field-boost" hidden></div>
     <div id="brief-message" hidden></div><div id="lives" hidden></div><div id="range-strip" hidden></div>
@@ -67,9 +69,17 @@
       <div id="clock-capsule" class="tactical-capsule"><b>E 超频</b><span id="clock-state">就绪</span><i id="clock-fill"></i></div>
     </div>
     <div id="impact" hidden></div>
+    <div id="load-timing" hidden>
+      <div><span></span><kbd></kbd></div>
+      <div class="load-rail"><i></i><b></b></div>
+    </div>
     <div id="finish-earned" role="status"></div>
-    <div class="hud-bottom"><div class="health"><span id="hp"></span><i id="hp-fill"></i></div><span id="hint"></span><div class="magazine"><span id="weapon-title"></span><span id="ammo">READY</span></div></div>
-    <div id="match-alert" hidden><b id="alert-title"></b><span id="alert-timer"></span></div>
+    <div class="hud-bottom">
+      <div class="health"><small id="stance"></small><span id="hp"></span><div class="gauge"><i id="hp-fill"></i></div></div>
+      <span id="hint"></span>
+      <div class="magazine"><div id="weapon-outline" aria-hidden="true"></div><span id="weapon-title"></span><span id="ammo">READY</span><div class="gauge"><i id="rounds-fill"></i></div></div>
+    </div>
+    <div id="match-alert" hidden><b id="alert-title"></b><div id="last-hit" hidden></div><div id="drill-review" hidden></div><span id="alert-timer"></span></div>
     <div id="field-ranking" hidden></div>
   </section>
   <section id="report" hidden aria-label="本局战报">
@@ -78,6 +88,7 @@
     </article>
   </section>
   <dialog id="settings" class="panel-dialog" aria-label="作战设置"></dialog>
+  <dialog id="briefing" class="panel-dialog" aria-label="战术地图"></dialog>
   <dialog id="commissions" class="panel-dialog" aria-label="战术委托"></dialog>
   <dialog id="profile-panel" class="panel-dialog" aria-label="个人档案">
     <div class="panel-head"><h2>作战档案</h2><button data-dismiss>关闭　×</button></div>

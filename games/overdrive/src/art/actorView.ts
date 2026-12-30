@@ -5,7 +5,7 @@ import {assemble,specs,finish,type WeaponId} from './actorGuns'
 export type ViewState = {
   dt:number; time:number; move:number; phase:number; ads:number; kick:number
   reload:number; swap:number; swayX:number; swayY:number; air:number
-  serial?: number; cycle?:number; roll?:number
+  serial?: number; cycle?:number; roll?:number; slide?:number
 }
 const {void:gap,black,rubber,dark,ink,silver,porcelain:white}=finish
 const zaxis = new THREE.Vector3(0,0,1)
@@ -231,13 +231,13 @@ export function createViewWeapon(id:WeaponId,accent:number,camo?:import('./actor
     const ease=hip+.043*a
     const bob=Math.sin(phase),lift=Math.cos(2*phase)
     const b=m*ease,drift=(1-m*.6)*ease
-    const up=rise+.09*slap,air=s.air*ease
+    const up=rise+.09*slap,air=s.air*ease,slide=s.slide??0
     const rollR=pistol?-.68:bull?-.72:-.76
     root.position.set(
-      baseX*hip + (.009*b*bob+.0017*drift*Math.sin(1.95*t)) + .014*ease*s.swayX - .014*up + s.swap*.045,
+      baseX*hip + (.009*b*bob+.0017*drift*Math.sin(1.95*t)) + .014*ease*s.swayX - .014*up + s.swap*.045 - slide*.042,
       mix(baseY,-aimHeight,a) - .008*b*lift + .0016*drift*Math.cos(t*2.21) - .010*ease*s.swayY + (pistol?.036:.045)*up + .007*slap - s.swap*.306 - .027*air + .006*k*hip - (pistol?.005:pump?.010:0)*k*a,
       -.001*p.hs + a*(pistol?.052:.008) + .009*b*Math.cos(phase) + .002*drift*Math.sin(t*2.4)
-       + (.046/p.mass**.18)*k - (bull?.093:.012)*up + .014*air + .073*s.swap
+       + (.046/p.mass**.18)*k - (bull?.093:.012)*up + .014*air + .073*s.swap + slide*.032
     )
     root.rotation.order='YXZ'
     root.rotation.set(

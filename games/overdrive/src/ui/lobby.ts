@@ -83,7 +83,7 @@ export function createLobby(actions:Actions){
     return
   }
   if(range){
-    $('range-brief').innerHTML=`<div><b>01　/　试枪</b><p>借用 8 把枪，初始关闭强化。按 9 轮换已购穿墙等级，退出后恢复原配装。</p></div><div><b>02　/　校准</b><p>左右靶板厚 6 / 60 厘米。对比穿板和露头伤害，Tab 查看命中率。</p></div><div><b>03　/　复测</b><p>按 T 重置靶位与训练记录，按 Esc 返回。实战进度不受影响。</p></div>`
+    $('range-brief').innerHTML=`<div><b>01　/　试枪</b><p>借用 8 把枪，初始关闭强化。按 9 轮换已购穿墙等级，退出后恢复原配装。</p></div><div><b>02　/　校准</b><p>左右靶板厚 6 / 60 厘米。对比穿板和露头伤害，Tab 查看命中率。</p></div><div><b>03　/　抢断练习</b><p>按 0 挑战 12 个紫标靶。击破得 60 分，打头多 15 分，速度最多再加 25 分。按 T 重置。</p></div>`
     return
   }
   const rec=p.ops.records[mode]

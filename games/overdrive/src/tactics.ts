@@ -1,4 +1,4 @@
-import {above,copy,flatDist,type Nav,type Vec} from './space'
+import {above,clamp,copy,flatDist,type Nav,type Vec} from './space'
 import type {Kind} from './catalog'
 
 // The letters in a squad refer to existing, preloaded models. The sixth
@@ -42,6 +42,57 @@ export function formation(zone:number,slot:number,leg:number){
 }
 
 export type Rally='冲锋'|'包抄'|'齐射'
+export type Order<T>={leader:T;order:Rally;issued:number;until:number}
+export const callTime=2.6,orderTime=8.5,boostTime=5
+// The same deadline and qualifying hits apply on the quay and in a live call.
+export const intercepts=(now:number,issued:number,head:boolean,down:boolean)=>
+  now<issued&&(head||down)
+
+// Fixed order so runs with different weapons are directly comparable.
+// Only the current target is exposed. A miss never blocks the next one.
+const lanes=[1,2,3,4,1,5,2,6,3,5,4,6]
+export class InterceptDrill {
+  readonly total=lanes.length
+  target=0
+  readonly results:{points:number;head:boolean;seconds:number}[]=[]
+  get completed(){return this.results.length}
+  successes=0
+  heads=0
+  points=0
+  until=0
+  last=0
+  private next=.6
+  get done(){return this.completed===this.total}
+  tick(t:number){
+    if(this.done)return
+    if(this.target&&t>=this.until)this.resolve(this.until,0)
+    if(!this.target&&!this.done&&t>=this.next){
+      this.target=lanes[this.completed]
+      this.until=t+callTime
+    }
+  }
+  hit(t:number,id:number,head:boolean,down:boolean){
+    if(!this.target||id!==this.target||!intercepts(t,this.until,head,down))return false
+    this.successes++
+    if(head)this.heads++
+    const speed=Math.round(25*clamp((this.until-t)/callTime,0,1))
+    this.resolve(t,60+(head?15:0)+speed,head)
+    return true
+  }
+  private resolve(t:number,points:number,head=false){
+    this.last=points;this.points+=points
+    this.results.push({points,head,seconds:t-this.until+callTime})
+    this.target=0;this.next=t+.48
+  }
+}
+export const sniperHold=.32
+// Movement along the shot cannot evade it. Measure the offset across
+// the locked firing lane and the change in eye height in the same plane.
+export function offSight(shooter:Vec,spot:Vec,eye:Vec){
+  const x=spot.x-shooter.x,z=spot.z-shooter.z
+  const side=((eye.x-spot.x)*z-(eye.z-spot.z)*x)/Math.max(.001,Math.hypot(x,z))
+  return Math.hypot(side,eye.y-spot.y)>.84
+}
 const signals:Rally[]=['冲锋','包抄','齐射']
 export function callRally(roll:number,last?:Rally){
   // Vary tactical orders without consuming a reward roll or granting

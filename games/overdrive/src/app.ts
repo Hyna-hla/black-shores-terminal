@@ -205,6 +205,9 @@ function frame(t:number){
   }while(dt>.00001)
   renderer.render(battle.scene,battle.camera)
   battle.presentScan()
+  // A completed drill has no live clock or moving scenery. Keep input
+  // and pointer lock, but send no new frames until the next round.
+  if(battle.op.drill?.done){battle.hideTable();$('fps').hidden=true;return}
   frameId=requestAnimationFrame(frame)
 }
 document.addEventListener('pointerlockchange',()=>{
@@ -260,7 +263,9 @@ function press(code:string){
   if(action==='Fire'){input.left=true;battle.pressFire();return}
   if(action==='Aim'){battle.aim(profile.opts.toggleAim?!input.right:true);return}
   if(action==='Enter')battle.pressFire()
+  const reviewing=battle.op.drill?.done
   input.keys.add(action);battle.key(action)
+  if(reviewing&&!battle.op.drill?.done)locked()
 }
 function release(code:string){
   const action=actionFor(profile.bindings,code)

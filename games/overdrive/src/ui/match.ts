@@ -4,10 +4,20 @@ import {guns,money,playTime,qualityGainAt,weapons,type WeaponId} from '../catalo
 import {aliases,modes,order,place,type Operation,type Result,type Round,type Row,writeTime} from '../operations'
 import {$} from './lobby'
 import {Radio} from '../engagement'
-import {tactic} from '../tactics'
-import {clockLabel,stageCount} from '../campaign'
+import {silhouette} from './icons'
+import {tactic,offSight,sniperHold,callTime,orderTime,type Order} from '../tactics'
+import {clockLabel,stageCount,supportLimit,supportRate} from '../campaign'
 
 type Unit={alive:boolean;respawn:number;body:Vec;id:number}
+type Attacker=Unit&{aimAt:number;aimSpot?:Vec;laserLock:boolean;target:number}
+const bearing=(pos:Vec,eye:Vec,yaw:number)=>{
+ const a=relativeBearing(pos,eye,yaw),d=Math.abs(a)
+ return d<.38?'↑ 正前':d>2.75?'↓ 身后':d<1.8?(a<0?'← 左侧':'右侧 →'):(a<0?'↙ 左后':'右后 ↘')
+}
+function threat(id:string){
+ const root=$(id)
+ return {root,title:root.querySelector('b')!,value:root.querySelector('span')!,fill:root.querySelector('i')!}
+}
 const set=(el:HTMLElement,value:string)=>{if(el.textContent!==value)el.textContent=value}
 const point=new Vector3()
 const fmt=(v:number)=>Math.max(0,v).toFixed(1)
@@ -55,6 +65,7 @@ export class MatchHUD {
  private showUntil=0
  private roster=false
  private marker=$('site-pin')
+ private review=$('drill-review')
  private routeHint=$('route-hint')
  route(text:string){this.routeHint.hidden=!text;set(this.routeHint,text)}
  private state=$('match-state')
@@ -71,9 +82,43 @@ export class MatchHUD {
  private radioUntil=0
  private radioLine=$('radio-line')
  private speed=$('field-boost')
- overdrive(t:number,until:number){
+ private order=threat('order-call')
+ private sight=threat('sniper-alert')
+ private fatal=''
+ fall(kind:string,source:Vec,camera:PerspectiveCamera,yaw:number,tip:string){
+   const eye=camera.position
+   this.fatal=kind+'　·　'+bearing(source,eye,yaw)+'　'+Math.round(distance(source,eye))+' m　　'+tip
+ }
+ threats(camera:PerspectiveCamera,yaw:number,t:number,enemies:Attacker[],rally:Order<Unit>|undefined,hidden:boolean){
+   const eye=camera.position,order=this.order,sight=this.sight
+   order.root.hidden=hidden||!rally
+   if(!hidden&&rally){
+     const calling=t<rally.issued,left=(calling?rally.issued:rally.until)-t
+     order.root.classList.toggle('issued',!calling)
+     set(order.title,bearing(rally.leader.body,eye,yaw)+'　'+rally.order+(calling?'准备':'中'))
+     set(order.value,fmt(left)+' s')
+     set(order.root.querySelector('small')!,calling?'打头、击杀或干扰紫标抢断':'击杀或干扰紫标解除')
+     order.fill.style.transform='scaleX('+clamp(left/(calling?callTime:orderTime),0,1)+')'
+   }
+   let next:Attacker|undefined,n=0
+   if(!hidden)for(const e of enemies){
+     if(!e.alive||!e.laserLock||e.target!==0||e.aimAt<=t)continue
+     n++
+     if(!next||e.aimAt<next.aimAt)next=e
+   }
+   sight.root.hidden=!next
+   if(!next)return
+   const left=next.aimAt-t,locked=left<=sniperHold
+   const clear=locked&&next.aimSpot&&offSight(next.body,next.aimSpot,eye)
+   sight.root.classList.toggle('locked',locked)
+   sight.root.classList.toggle('clear',!!clear)
+   set(sight.title,bearing(next.body,eye,yaw)+' 狙击'+(n>1?' ×'+n:''))
+   set(sight.value,(clear?'已错开':locked?'快横移':'横移或打头')+'　'+fmt(left)+' s')
+   sight.fill.style.transform='scaleX('+clamp(left/sniperHold,0,1)+')'
+ }
+ overdrive(t:number,until:number,counter:boolean){
    this.speed.hidden=t>=until||!$('match-alert').hidden
-   if(!this.speed.hidden)set(this.speed,'射速 +25%　'+fmt(until-t)+'s')
+   if(!this.speed.hidden)set(this.speed,(counter?'抢断成功　':'')+'射速 +25%　'+fmt(until-t)+'s')
  }
  respond(id:number,tags:string[],time:number){
    const o=this.op
@@ -89,7 +134,7 @@ export class MatchHUD {
    $('hud').dataset.mode=op.mode
    $('sector-name').textContent=map
    $('mode-tag').textContent=op.spec.name
-   $('status').textContent=op.mode==='range'?'T 重置　Esc 返回':'Tab 战报　P 暂停'
+   $('status').textContent=op.mode==='range'?'0 抢断练习　T 重置　Esc 返回':'Tab 战报　P 暂停'
    $('match-alert').hidden=$('field-ranking').hidden=this.marker.hidden=this.enemyPin.hidden=this.info.hidden=true
    $('defend-meter').hidden=op.mode!=='guard'&&!op.campaign
    $('kill-rewards').replaceChildren();this.feedRoot.replaceChildren()
@@ -106,13 +151,14 @@ export class MatchHUD {
      guard:'守住 A 点　·　进圈争夺，击倒写入者可打断',
      clash:'青色十字修复装甲　·　金色箭头提高射速',
      endless:'一命挑战　·　击杀即得赏金',
-     range:'数字键 1 – 8 试枪　·　橙色为横移靶'
+     range:'1 – 8 试枪　·　橙色为横移靶　·　按 0 练习抢断'
    }
    this.notice(instructions[op.mode],0,3.4)
  }
  weapon(id:WeaponId,ids:readonly WeaponId[]){
    const gun=guns[id]
    $('weapon-title').textContent=gun.code+'  /  '+gun.name
+   $('weapon-outline').innerHTML=silhouette(id)
    if(this.op.mode==='range'){
      $('range-strip').innerHTML=ids.map((key,i)=>`<span class="${key===id?'current':''}"><i>${i+1}</i>${guns[key].name}</span>`).join('')
    }
@@ -126,9 +172,12 @@ export class MatchHUD {
      return !unit.alive&&Number.isFinite(unit.respawn)?'重返 '+fmt(unit.respawn-enemyTime)+'s':''
    }
    const metric=(name:string,value:string|number)=>`<div><span>${name}</span><strong>${value}</strong></div>`
+   const c=o.campaign,techniques=o.techniques
+   const detail=c?`<div class="badge-row"><span>本段支援 ${c.support}　·　任务奖 +${Math.round(Math.min(supportLimit,c.support)*supportRate*100)}%</span>${o.run.chosen.map(v=>'<span>'+v.name+(v.code==='rescue'&&o.run.rescued?' · 已用':'')+'</span>').join('')}</div>`:''
    const table=o.timed?board(o.rows,death):o.mode==='guard'?rounds(o.rounds):o.mode==='relay'?`<div class="leg-grid">${weapons.map((id,i)=>`<div class="${o.run.splits[i]!==undefined?'cleared':''}"><span>0${i+1}　${guns[id].name}</span><b>${o.run.splits[i]!==undefined?'已完成':i===o.run.splits.length?'进行中':'—'}</b></div>`).join('')}</div>`:o.mode==='siege'?`<div class="badge-row">${o.run.chosen.map(c=>'<span>'+c.name+'</span>').join('')}</div>`:''
    this.overlay.innerHTML=`<div><div class="table-head"><h2>${o.spec.name}</h2><span>${this.map}　/　${playTime(Math.round(o.elapsed))}</span></div>${table}
    <div class="field-data">${metric('击杀',o.player.kills)}${metric('命中',o.hits+' / '+o.shots)}${metric('爆头',o.player.heads)}${metric('命中率',formatRate(o.hits,o.shots))}${o.mode==='range'?metric('直击伤害',Number(o.totalDamage.toFixed(1))):metric('已获赏金',money(o.cash+o.objective))}</div>
+   ${detail}${techniques.length?'<div class="badge-row">'+badges(techniques)+'</div>':''}
    <p>${o.campaign?o.campaign.spec.plan.join(' → ')+'<br>当前目标　'+o.campaign.objective+'<br>':''}${o.spec.rule}</p></div>`
  }
  feed(killer:number,victim:number,head:boolean,t:number){
@@ -147,7 +196,7 @@ export class MatchHUD {
    if(this.rewardItems.length>3)this.rewardItems.shift()!.el.remove()
  }
  notice(text:string,t:number,duration=1.65){
-   if(t>0&&t<.42)return
+   if(t>0&&t<.42&&this.op.mode!=='range')return
    this.info.textContent=text;this.info.hidden=false;this.showUntil=t+duration
  }
  roundEnd(r:Round){
@@ -192,9 +241,25 @@ export class MatchHUD {
    for(const list of [this.feedItems,this.rewardItems])while(list.length&&list[0].time<t)list.shift()!.el.remove()
    this.info.hidden=this.showUntil<=t||!!respawn||!!interval
    this.radioLine.hidden=!o.profile.opts.chat||t>=this.radioUntil||!!respawn||!!interval||!!o.writer
-   const alert=$('match-alert')
-   alert.hidden=!respawn&&!interval
-   if(!alert.hidden){
+   const alert=$('match-alert'),drill=o.drill
+   alert.hidden=!respawn&&!interval&&!drill?.done
+   $('last-hit').hidden=!respawn||!this.fatal
+   if(respawn&&this.fatal)set($('last-hit'),this.fatal)
+   if(drill?.done){
+     if(this.review.hidden){
+       this.review.hidden=false
+       set($('alert-title'),'抢断练习　/　'+drill.points+' 分')
+       const best=Math.min(...drill.results.filter(r=>r.points).map(r=>r.seconds))
+       const metric=(value:string,name:string)=>'<div><strong>'+value+'</strong>'+name+'</div>'
+       this.review.innerHTML=`<div class="drill-metrics">
+           ${metric(drill.successes+' / '+drill.total,'成功抢断')}${metric(String(drill.heads),'头部命中')}
+           ${metric(isFinite(best)?best.toFixed(2)+' s':'—','最快抢断')}${metric(String(o.quickLoads),'精准换弹')}
+         </div><div class="drill-splits">${drill.results.map((r,i)=>`<div class="${r.head?'head':r.points?'down':''}"><small>${String(i+1).padStart(2,'0')}</small>${r.points||'×'}</div>`).join('')}</div>
+         <p>每靶 100 分　·　金色为打头，绿色为击破，× 为超时</p>`
+       set($('alert-timer'),'0　再练一次　　 T　自由试枪　　 Esc　返回')
+     }
+   }else if(!this.review.hidden)this.review.hidden=true
+   if(!drill?.done&&!alert.hidden){
      set($('alert-title'),interval?this.roundMessage:script(o.vendetta)+' 击倒了你')
      set($('alert-timer'),(interval?'下一回合：':'重返战场：')+fmt((interval||respawn)-t)+' 秒')
    }
@@ -214,15 +279,28 @@ export class MatchHUD {
      o.mode==='siege'?'第 '+Math.min(5,o.run.cleared+1)+' / 5 波　·　'+o.run.wave.name+'　·　剩 '+enemies.filter(e=>e.alive).length+' 人':
      guard?'第 '+o.round+' / 3 轮　·　剩 '+enemies.filter(e=>e.alive).length+' 人':
      range?'命中 '+o.hits+' / '+o.shots+'　'+formatRate(o.hits,o.shots):me.kills+' 击杀　·　'+me.heads+' 爆头'
-   set(this.state,headline)
+   set(this.state,drill?'抢断练习　'+Math.min(drill.total,drill.completed+1)+' / '+drill.total+'　·　'+drill.points+' 分':headline)
+   if(range){
+     $('defend-meter').hidden=!drill||drill.done
+     if(drill&&!drill.done){
+       const left=Math.max(0,drill.until-o.elapsed)
+       const label=drill.target?'紫标 '+String(drill.target).padStart(2,'0')+'　打头或击破　'+fmt(left)+' s':
+         !drill.completed?'准备抢断':drill.last?'抢断成功　+'+drill.last:'超时　·　换靶'
+       set($('defend-label'),label)
+       $('defend-fill').style.transform='scaleX('+(drill.target?left/callTime:0)+')'
+       $('defend-meter').classList.toggle('risk',!!drill.target&&left<.65)
+       $('defend-meter').classList.toggle('contested',!drill.target&&drill.last>0)
+     }
+   }
    const chain=$('chain-readout')
-   set(chain,range?'击破 '+me.kills+'　·　爆头 '+me.heads+'　·　直击伤害 '+Number(o.totalDamage.toFixed(1)):
+   set(chain,drill?'成功 '+drill.successes+'　·　打头 '+drill.heads+'　·　快换 '+o.quickLoads:range?'击破 '+me.kills+'　·　爆头 '+me.heads+'　·　直击伤害 '+Number(o.totalDamage.toFixed(1)):
      [o.headRun>1?'单命爆头 ×'+o.headRun:'',o.chain>1&&o.elapsed-o.lastKill<2.5?o.chain+' 连击':''].filter(Boolean).join('　'))
    if(c){
      const meter=$('defend-meter'),paused=!c.contact&&!c.linking&&c.ratio<1
      meter.hidden=c.command||!!respawn
-     meter.classList.toggle('risk',paused);meter.classList.toggle('contested',c.surge>0)
-     const signal=paused?(c.ratio?'信号中断 · 击杀续接':c.site>=0?'前往蓝圈':'击杀接通信号'):c.ratio>=1?'信号就绪':Math.floor(c.ratio*100)+'%'+(c.surge>0?' ↑20%':!c.linking&&c.contact<5?' · '+Math.ceil(c.contact)+'s':'')
+     meter.classList.toggle('risk',paused&&c.ratio>0);meter.classList.toggle('contested',c.surge>0)
+     const signal=paused?(c.site>=0?'进蓝圈或击杀':c.ratio?'信号中断 · 击杀续接':'击杀接通信号'):c.ratio>=1?'信号就绪':
+       '信号 '+Math.floor(c.ratio*100)+'%'+(c.surge>0?' ↑20%':'')+(c.linking?' · 占点中':' · '+Math.ceil(c.contact)+'s')
      set($('defend-label'),c.objective+'　｜　'+signal)
      $('defend-fill').style.transform='scaleX('+c.ratio+')'
    }
@@ -238,6 +316,8 @@ export class MatchHUD {
    }
  }
  dispose(){
+   this.review.hidden=true;this.review.replaceChildren()
+   this.sight.root.hidden=this.order.root.hidden=true
    this.overlay.hidden=true;this.marker.hidden=this.enemyPin.hidden=true
    $('match-alert').hidden=true
    $('hud').removeAttribute('data-mode')

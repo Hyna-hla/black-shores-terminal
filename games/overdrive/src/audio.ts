@@ -218,6 +218,11 @@ export class AudioBus {
     if(contact){this.tone(heavy?74:103,.118,.26,'triangle');this.tone(1760,.049,.052,'sine')}
   }
   shift(){this.cue({duration:.13,volume:.22,filter:1730,detune:930});this.tone(310,.17,.09,'sine',460)}
+ slide(){
+   this.cue({duration:.09,volume:.21,filter:460,detune:-170})
+   this.cue({duration:.38,volume:.19,filter:1380,attack:.046,detune:-330})
+   this.cue({duration:.25,volume:.12,filter:730,delay:.12,attack:.033,detune:-610})
+ }
   dash(){
     this.cue({duration:.18,volume:.31,filter:850,attack:.028,detune:-210})
     this.cue({duration:.105,volume:.16,filter:2920,attack:.015,delay:.042})
@@ -230,6 +235,11 @@ export class AudioBus {
   sniperLock(){
     this.tone(1480,.065,.055,'square',-40)
     this.tone(2120,.045,.04,'sine',80)
+  }
+  orderCall(pan:number){
+    this.cue({filter:2380,volume:.23,duration:.085,pan})
+    this.cue({filter:1520,volume:.24,duration:.12,delay:.12,pan})
+    this.tone(510,.19,.07,'triangle',330)
   }
 
   hitMarker(head=false){
@@ -249,6 +259,10 @@ export class AudioBus {
   jump(){this.cue({filter:1150,volume:.12,duration:.08,detune:260});this.tone(190,.12,.06,'sine',120)}
   land(){this.cue({filter:360,volume:.2,duration:.12,detune:-80});this.tone(58,.1,.1,'sine')}
   reloadStart(){this.cue({filter:1650,volume:.12,duration:.06,detune:180})}
+  snapLoad(){
+    this.cue({filter:3790,volume:.22,duration:.043,detune:250})
+    this.cue({filter:1820,volume:.17,duration:.052,delay:.036,detune:-160})
+  }
   reloadEnd(){this.tone(640,.09,.08,'square');this.cue({filter:2100,volume:.1,duration:.05,detune:240})}
   hurt(pan=0){
     this.cue({filter:430,volume:.26,duration:.11,detune:-260,pan:pan*.72})

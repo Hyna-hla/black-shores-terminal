@@ -57,6 +57,7 @@ function assemble() {
   // Keep Electron's own LICENSE intact.
   fs.copyFileSync(path.resolve(appRoot, '../..', 'V3.19.1.md'), path.join(outDir, '猪群友与猫咪爱弥斯.md'));
   fs.copyFileSync(path.resolve(appRoot, '../..', 'V3.19.0.md'), path.join(outDir, '超频战场更新说明.md'));
+  fs.copyFileSync(path.resolve(appRoot, '../..', 'games/overdrive/GUIDE.md'), path.join(outDir, '超频战场操作指南.md'));
   for (const [file, name] of [['LICENSE', 'LICENSE-project.txt'], ['NOTICE.md', 'NOTICE.md'], ['V3.18.0.md', '使用与验证.md'], ['V3.17.0.md', '效率工具说明.md'], ['V3.16.0.md', '游戏库与桌宠便签.md'], ['V3.16.0-tavern.md', '夜潮酒馆更新说明.md'], ['V3.15.2.md', '菲比指针伙伴说明.md'], ['V3.15.0.md', '基础功能与3.15说明.md'], ['V3.12.0.md', '开场与旧版功能.md'], ['docs/home.md','暖木家园.md']]) {
     fs.copyFileSync(path.resolve(appRoot, '../..', file), path.join(outDir, name));
   }

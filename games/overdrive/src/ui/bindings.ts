@@ -6,7 +6,7 @@ export function bindingPanel(root:HTMLElement,keys:Bindings,save:()=>void){
  const normal='点击要更改的操作，再按键盘或鼠标键。Esc 取消，退格键恢复该项默认。'
  root.innerHTML='<div class="bind-help" role="status"></div><div class="bind-list"></div>'+
   '<p>锁头键会同时请求自瞄。单独绑定后按住才生效，松开恢复普通瞄准。仍需购买并启用对应强化。</p>'+
-  '<p>侧键 4 / 5 对应后退 / 前进。B 强化、P 暂停、Tab 战报、数字键切枪保留。Ctrl 未改绑时也能蹲下。</p>'
+  '<p>向前疾跑后按蹲下滑铲，跳跃或后退可中断。默认也可用 Ctrl 蹲下。B 强化、P 暂停、Tab 战报、数字键切枪保留。</p>'
  const message=root.querySelector<HTMLElement>('.bind-help')!
  const list=root.querySelector<HTMLElement>('.bind-list')!
  const buttons=actionIds.map(id=>{
