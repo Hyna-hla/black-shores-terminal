@@ -74,7 +74,7 @@ function normalizeSettings(raw, characters) {
   }
   if (typeof result.buddy.enabled !== 'boolean') result.buddy.enabled = false;
   if (![0, 30, 60, 120].includes(result.maxFps)) result.maxFps = defaults.maxFps;
-  if (!['black', 'orange', 'maodie', 'yaya', 'lucille', 'phoebe'].includes(result.catCoat)) result.catCoat = defaults.catCoat;
+  if (!require('./cursor-cat/modes.cjs').validCoat(result.catCoat)) result.catCoat = defaults.catCoat;
   for(const [key,options] of Object.entries(require('./cursor-cat/modes.cjs').theatreOptions)){
     if(!options.includes(result[key]))result[key]=defaults[key];
   }

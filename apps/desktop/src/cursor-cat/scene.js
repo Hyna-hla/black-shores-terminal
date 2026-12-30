@@ -5,7 +5,7 @@
 (() => {
   const sin = Math.sin(CatRig.ELEVATION), cos = Math.cos(CatRig.ELEVATION);
   const clamp = (x, a, b) => Math.max(a, Math.min(x, b));
-  // Both actors are fully skinned. Their forward axis is +Z, screen down.
+  // Skinned actors face +Z, screen down.
   // Turn the completed pose (including hair, tail and feet) around the vertical
   // axis in the ground plane. Follow the shortest arc through the rear seam.
   const mix = (a,b,f) => a+(b-a)*f;
@@ -14,6 +14,7 @@
   class CompanionMotion {
     constructor(kind) {
       this.catgirl=kind==='lucille';
+      this.pal=kind==='pig'||kind==='aemeath'?kind:null;
       this.frontOnly=kind==='phoebe';
       this.yaw=this.head=this.rate=0;
       this.rest=1;
@@ -71,8 +72,10 @@
         // follow the moving grip without switching sides under a held mouse.
         const cord=this.frontOnly&&t.drag&&!t.paper&&!calm
           ? smooth((age-105)/152)*(14+Math.min(12,speed*.022)) : 0;
-        const reachX=side*(fast?28.5:this.frontOnly?34+cord:30.5)*(1-pair);
-        const reachY=this.frontOnly?4.4+11.6*pair:(fast?12:10)+pair*10;
+        const palm=this.pal==='pig'?52:this.pal==='aemeath'?37:fast?28.5:this.frontOnly?34+cord:30.5;
+        const reachX=side*palm*(1-pair);
+        const reachY=this.pal==='pig'?29+4*pair:this.pal==='aemeath'?10+9*pair:
+          this.frontOnly?4.4+11.6*pair:(fast?12:10)+pair*10;
         const squish=calm?.38:1;
         const drive=contact*fade;
         const mx=Math.min(actor.width/2, (fast?42:this.frontOnly?54:39)*s),my=Math.min(actor.height/2,(this.frontOnly?68:55)*s);
@@ -143,6 +146,9 @@
     ctx.restore();
   }
 
+  // Some standalone players load only their own actor scripts.
+  const isPal = coat => !!window.PalRig && Object.hasOwn(PalRig.clips,coat);
+  const articulated = coat => coat==='yaya'||coat==='lucille'||coat==='phoebe'||isPal(coat);
   class CursorCatScene {
     constructor(width, height, coat, scale, preview = false) {
       this.width = width;
@@ -160,7 +166,8 @@
 
     get coat() { return this._coat; }
     set coat(next) {
-      const changeRig = this._coat !== next && [this._coat,next].some(c => c === 'yaya' || c === 'lucille' || c === 'phoebe');
+      const changeRig = this._coat !== next && [this._coat,next].some(articulated);
+      if(changeRig&&isPal(this._coat)&&!isPal(next))window.PalRenderer?.release();
       if(this._coat!==next){this.show=null;this.hissAt=-Infinity;}
       this._coat = next;
       if (!changeRig || !this.cat) return;
@@ -175,7 +182,9 @@
 
     createActor(x, y, now) {
       const props = { x, y, scale: this.scale };
-      this.cat = this.coat === 'phoebe' ? new PhoebeController(props, this.preview) : this.coat === 'lucille' ? new LucilleController(props, this.preview) : this.coat === 'yaya' ? new YayaController(props, this.preview) : CatController.create(props);
+      this.cat = isPal(this.coat) ? new PalController(props,this.preview,this.coat)
+        : this.coat === 'phoebe' ? new PhoebeController(props, this.preview) : this.coat === 'lucille' ? new LucilleController(props, this.preview) : this.coat === 'yaya' ? new YayaController(props, this.preview) : CatController.create(props);
+      if(isPal(this.coat))this.cat.workArea=this.workArea;
       if(this.coat==='phoebe'){
         this.cat.workArea=this.workArea;
         this.cat.quiet=!!this.phoebeQuiet;
@@ -215,7 +224,7 @@
       this.pinDir=dir;
       const s=this.scale;
       const x=this.preview?this.width*.5: a.x+(dir>0?92*s:a.width-92*s);
-      const y=this.preview?this.height*(this.coat==='phoebe'?.51:.58): a.y+a.height-(this.coat==='yaya'||this.coat==='lucille'||this.coat==='phoebe'?82:61)*s;
+      const y=this.preview?this.height*((this.coat==='phoebe'||isPal(this.coat))?.51:.58): a.y+a.height-(articulated(this.coat)?82:61)*s;
       if(!mode){
         const c=this.cat;
         c.pinDir=0;
@@ -243,7 +252,7 @@
           c.x=old.x;c.y=old.y;
         }
         c.tx=x;c.ty=y;
-        if(this.coat==='phoebe')c.play(mode,now,true);
+        if(this.coat==='phoebe'||isPal(this.coat))c.play(mode,now,true);
         if(mode==='nap')c.nest(now,true);
         if(mode==='fish'){
           c.goFish(now,a,true);
@@ -311,8 +320,15 @@
         this.endShow(now);
       }
       this.activity = now;
+      if (isPal(this.coat) && action && Object.hasOwn(PalRig.clips[this.coat],action)) {
+        this.cancelDrag(now);
+        this.lastTap=-Infinity;
+        this.cat.play(action,now);
+        return;
+      }
       const explicit = action && ['sway','cuddle','tea','dance','nap','laugh','hiss','jump','fish','rainbow','sit','shoo','wish','bubble','peek'].includes(action);
       if (actor && explicit) {
+        if(isPal(this.coat))return;
         if(this.coat==='phoebe'?!['rainbow','sit','shoo','wish','bubble','peek'].includes(action):this.coat==='lucille'?!['dance','nap','laugh','hiss','jump'].includes(action):!['sway','cuddle','tea','fish','jump'].includes(action))return;
         this.cancelDrag(now);
         this.lastTap = -Infinity;
@@ -447,7 +463,7 @@
       // Split slow display frames for stable paw contacts and yarn inertia.
       const elapsed = this.lastTime === null ? 16 : clamp(now - this.lastTime, 1, this.state === 'sleep' ? 100 : 66);
       this.lastTime = now;
-      const yaya = this.coat === 'yaya' || this.coat === 'lucille' || this.coat === 'phoebe';
+      const yaya = articulated(this.coat);
       if (yaya) {
         this.cat.loop = this.fixed?this.fixed==='dance':this.loop === true;
         if(this.fixed==='tea' && now-this.cat.teaStart>5300)this.cat.play('tea',now);
@@ -542,7 +558,7 @@
       }
       const { x, y, scale, state } = this.pose;
       if (yaya) {
-        // Human feet, hair and hands already share display coordinates.
+        // Skinned feet, hair and paws already share display coordinates.
         this.dx = this.dy = 0;
         this.state = this.holding ? 'push' : state;
         return this.state;
@@ -563,11 +579,12 @@
     drawCat(ctx,props=true) {
       const p = this.pose;
       if (this.cat.motion) {
-        if(this.coat==='phoebe') window.drawPhoebe(ctx,p);
+        if(isPal(this.coat)) window.drawPal(ctx,p);
+        else if(this.coat==='phoebe') window.drawPhoebe(ctx,p);
         else if(this.coat==='lucille') window.drawLucille(ctx,p);
         else window.drawYaya(ctx,p);
         if(!this.show){
-          if(this.coat!=='phoebe')mark(ctx,p,this.coat);
+          if(this.coat!=='phoebe'&&this.coat!=='pig')mark(ctx,p,this.coat);
         }else if(props)ShorePaper.draw(ctx,this.show,this.lastTime-this.show.start);
         return;
       }

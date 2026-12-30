@@ -1,5 +1,7 @@
 'use strict';
+const {pins,clips} = require('./pals-rig.js');
 const choices = {
+  ...pins,
   yaya:['fish','tea','dance'], lucille:['nap','dance'], phoebe:['sit','rainbow','shoo','wish'],
   maodie:['nap','knead','sit'], black:['nap','knead','sit'], orange:['nap','knead','sit'],
 };
@@ -26,5 +28,9 @@ function createDirector(send,rate='normal'){
     until=now+(send()===false?1700:(intervals[rate]||intervals.normal));
   };
 }
-module.exports={validPins,createDirector,theatreOptions};
+const validCoat = key => typeof key==='string' && Object.hasOwn(choices,key);
+const actions=Object.fromEntries(Object.entries(clips).map(([key,table])=>[key,Object.keys(table)]));
+const none=[];
+const palActions = coat => Object.hasOwn(actions,coat) ? actions[coat] : none;
+module.exports={validCoat,validPins,palActions,createDirector,theatreOptions};
 

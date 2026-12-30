@@ -6,6 +6,7 @@
   const section = canvas.closest('.scroll');
   let scene, options, visible, frame, timer, deadline=0;
   const stageHint=document.getElementById('catHint');
+  const isPal=coat=>Object.hasOwn(PalRig.clips,coat);
   const caption={wish:'捧星 · 等它落回发夹',touch:'和你击掌',catch:'接住啦',drag:'松手，让星星飞回去',
     sit:'轻扫帽檐，摸摸她',pat:'再摸摸嘛',rainbow:'吐彩虹',shoo:'捂鼻',
     bubble:'移到泡泡上，碰破它',peek:'她一探头，就碰一碰她的脸',
@@ -31,7 +32,7 @@
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     scene.drawCat(ctx);
     if (scene.ball) scene.drawBall(ctx);
-    if (scene.state === 'sleep'||scene.coat==='phoebe'&&scene.pose?.rest===1) timer = setTimeout(wake, 70);
+    if (scene.state === 'sleep'||scene.pose?.rest===1) timer = setTimeout(wake, 70);
     else frame = requestAnimationFrame(draw);
   }
   function wake() {
@@ -49,11 +50,12 @@
     visible = box.bottom > clip.top && box.top < clip.bottom && w > 0 && h > 0;
     if (!visible || (live&&!options.pin) || !w || !h || hidden() || options.paused) {
       clearTimeout(timer); cancelAnimationFrame(frame); frame=deadline=0;
+      if(scene&&isPal(scene.coat))window.PalRenderer.release();
       scene = null;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       return;
     }
-    const scale = Math.min(size / 100, h / 153, coat==='phoebe' ? w/225 : coat==='lucille' ? w/135 : coat==='yaya' ? w/219 : 1);
+    const scale = Math.min(size / 100, h / 153, isPal(coat) ? Math.min(w/202,h/178) : coat==='phoebe' ? w/225 : coat==='lucille' ? w/135 : coat==='yaya' ? w/219 : 1);
     const redraw=!scene || scene.width!==w || scene.height!==h ||
       canvas.width!==Math.round(w*devicePixelRatio) || canvas.height!==Math.round(h*devicePixelRatio);
     if (redraw) {
@@ -77,7 +79,7 @@
       const switched = scene.coat !== coat;
       scene.coat = coat;
       scene.resize(w, h, scale);
-      if (coat === 'lucille' || coat === 'yaya' || coat === 'phoebe') {
+      if (coat === 'lucille' || coat === 'yaya' || coat === 'phoebe' || isPal(coat)) {
         if (switched) scene.input({x: w / 2, y: h * .5}, performance.now());
       } else if (coat === 'maodie') scene.hiss(performance.now());
       else scene.cat.meow(.6);
@@ -99,7 +101,7 @@
     wake();
   }
   window.previewCompanion = (coat,action) => {
-    if(coat==='phoebe'&&!options?.live){
+    if((coat==='phoebe'||isPal(coat))&&!options?.live){
       const box=canvas.getBoundingClientRect(),clip=section.getBoundingClientRect();
       if(box.top<clip.top||box.bottom>clip.bottom)
         canvas.scrollIntoView({block:'nearest',behavior:'instant'});
@@ -107,7 +109,7 @@
     sync();
     if (!scene || scene.coat !== coat) return;
     const now=performance.now();
-    if(coat==='phoebe')scene.cat.interactivePreview=false;
+    if(coat==='phoebe'||isPal(coat))scene.cat.interactivePreview=false;
     if(action!=='type')scene.input({x:scene.width/2,y:scene.height/2},now);
     scene.input({x:scene.x,y:scene.y,action},now);
     wake();
@@ -116,7 +118,7 @@
     if (!scene) return;
     const box = canvas.getBoundingClientRect();
     const x=(event.clientX-box.left)*scene.width/box.width,y=(event.clientY-box.top)*scene.height/box.height;
-    if(scene.coat==='phoebe')scene.cat.interactivePreview=true;
+    if(scene.coat==='phoebe'||isPal(scene.coat))scene.cat.interactivePreview=true;
     scene.input({x:Math.max(0,Math.min(scene.width,x)),y:Math.max(0,Math.min(scene.height,y)),action,delta},performance.now());
     wake();
   }
@@ -129,7 +131,7 @@
   };
   canvas.onpointerup = e => pointer(e, 'up');
   canvas.onpointerleave=()=>{
-    if(!scene||scene.coat!=='phoebe'||scene.down||scene.fixed||scene.cat.special?.seated)return;
+    if(!scene||(!isPal(scene.coat)&&scene.coat!=='phoebe')||scene.down||scene.fixed||scene.cat.special?.seated)return;
     scene.cat.interactivePreview=false;
     // Crossing the canvas edge must not count as a hit at its centre.
     if(gameStates.has(scene.state))return;
@@ -142,7 +144,7 @@
     // Let the first tick play a roll without scrolling the playground away.
     // A sustained wheel scroll should still allow leaving the section.
     if(scene?.coat==='phoebe'&&(scene.fixed||scene.phoebeQuiet||scene.cat.special?.action==='shoo'||gameStates.has(scene.state)))return;
-    if (scene && scene.state !== 'roll' && scene.state !== 'jump') e.preventDefault();
+    if (scene && !['roll','jump','flip','leap'].includes(scene.state)) e.preventDefault();
     pointer(e, 'wheel', -e.deltaY);
   };
   const viewport = new IntersectionObserver(sync, {root: section});
@@ -176,6 +178,15 @@
     document.getElementById('catHint').textContent = cur.cursorCat
       ? (cur.inputPaused ? '已随桌宠暂停' : phoebe ? (cur.phoebeSit ? '停下鼠标 18 秒，菲比会搬椅子陪你' : '菲比正在跟随指针，右键时会让开') : lucille ? (cur.lucilleNap ? '停下鼠标 22 秒，露希尔会去角落睡觉' : '露希尔正在跟随指针，右键看她哈气') : yaya ? (cur.yayaFish ? '停下鼠标 22 秒，娅娅会去钓鱼' : '娅娅正在跟随指针，右键请她喝奶茶') : '猫咪已跟随系统指针，试试来回晃动')
       : (lucille || yaya || phoebe) ? '移入互动' : '移入试逗';
+    if(isPal(cur.catCoat)){
+      const pig=cur.catCoat==='pig';
+      document.getElementById('catMoves').textContent=pig
+        ? '左键按 +1 · 双击伸双蹄 · 拖动追指针 · 右键趴倒飘魂 · 滚轮翻肚'
+        : '左键拍爪 · 双击抱住 · 拖动牵爪 · 右键玩手柄 · 滚轮蹦跳';
+      stageHint.textContent=cur.cursorCat?(cur.inputPaused?'已随桌宠暂停':
+        pig?'猪群友正在跟随，试试滚轮翻肚':'猫咪爱弥斯正在跟随，右键陪她玩一局')
+        :pig?'移入互动 · 滚轮翻肚':'移入互动 · 右键玩手柄';
+    }
     if (options.pin) {
       document.getElementById('catHint').textContent=cur.inputPaused&&cur.cursorCat?'已随桌宠暂停':
         cur.cursorCat?'已固定在'+(cur.catCorner==='left'?'左':'右')+'下角':'固定动作预览';

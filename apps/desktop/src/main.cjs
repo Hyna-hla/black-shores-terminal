@@ -2068,6 +2068,11 @@ async function handleSettingsAction(action, payload) {
     case 'yaya-fish':
       if (state.cursorCat && state.catCoat === 'yaya' && cursorCat.perform(action.slice(5))) return { ok: true };
       return { ok: false, error: '请先恢复指针伙伴后再试' };
+    case 'pal-perform':
+      if (state.cursorCat && state.catCoat === payload?.coat &&
+          require('./cursor-cat/modes.cjs').palActions(state.catCoat).includes(payload.action) &&
+          cursorCat.perform(payload.action)) return { ok: true };
+      return { ok: false, error: '请先恢复对应的指针伙伴后再试' };
     case 'phoebe-wish':
     case 'phoebe-rainbow':
     case 'phoebe-sit':

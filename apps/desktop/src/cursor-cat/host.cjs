@@ -1,7 +1,7 @@
 'use strict';
 
 const path = require('node:path');
-const { createDirector } = require('./modes.cjs');
+const { createDirector, palActions } = require('./modes.cjs');
 const { observeInput } = require('../input-windows.cjs');
 const { sample } = require('./screen-glyph.cjs');
 const { createDesktopTheatre } = require('./desktop-theatre.cjs');
@@ -132,7 +132,7 @@ function createCursorCat({ BrowserWindow, screen, onCounts, allowed, onFailure, 
     if(config.pin)return 60;
     if(moved&&!hidden&&!activeScene&&onApproach?.(point,now)&&config.coat==='phoebe')frame(point,'hello');
     if (quiet > 800 || hidden) return 25;
-    if (config.coat === 'yaya' || config.coat === 'lucille' || config.coat === 'phoebe') {
+    if (config.coat === 'yaya' || config.coat === 'lucille' || config.coat === 'phoebe' || palActions(config.coat).length) {
       const hz = Math.max(120, Math.min(240, refreshRate || 120));
       return Math.max(4, Math.floor(1000 / hz));
     }
@@ -251,11 +251,11 @@ function createCursorCat({ BrowserWindow, screen, onCounts, allowed, onFailure, 
     configure, track, cancelShow, refresh() { cancelShow();bounds = null; },
     perform(action) {
       if(action==='type')return beginShow();
-      if (!ready || hidden || !overlay || overlay.isDestroyed() || config.pin) return false;
+      if (!ready || hidden || !overlay || overlay.isDestroyed() || config.pin || config.suspended) return false;
       cancelShow();
       const allowed=config?.coat==='phoebe'?['rainbow','sit','shoo','wish','bubble','peek']:
         config?.coat==='lucille'?['dance','laugh','hiss','nap','jump']:
-        config?.coat==='yaya'?['sway','cuddle','tea','fish','jump']:[];
+        config?.coat==='yaya'?['sway','cuddle','tea','fish','jump']:palActions(config?.coat);
       if (!allowed.includes(action)) return false;
       frame(null, action);
       return true;

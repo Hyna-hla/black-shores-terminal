@@ -70,7 +70,7 @@ function sanitizeSettingsPatch(patch, characters, currentLlmConfig) {
         if (!['left','right'].includes(value)) return {ok:false,error:'请选择左右角落'};
         clean.catCorner=value;break;
       case 'catCoat':
-        if (!['black', 'orange', 'maodie', 'yaya', 'lucille', 'phoebe'].includes(value)) return { ok: false, error: '不支持的指针伙伴' };
+        if (!require('./cursor-cat/modes.cjs').validCoat(value)) return { ok: false, error: '不支持的指针伙伴' };
         clean.catCoat = value;
         break;
       case 'catSize':

@@ -1253,7 +1253,13 @@
       }
       const pin=cur.catPins?.[cur.catCoat]||'';
       $('pinOptions').querySelector('span').textContent=cur.catCoat==='phoebe'?'固定':'固定动作';
-      const allowed=cur.catCoat==='phoebe'?['sit','wish','rainbow','shoo']:cur.catCoat==='lucille'?['nap','dance']:cur.catCoat==='yaya'?['fish','tea','dance']:['nap','knead','sit'];
+      const isPal=Object.hasOwn(PalRig.clips,cur.catCoat);
+      const allowed=isPal?PalRig.pins[cur.catCoat]:cur.catCoat==='phoebe'?['sit','wish','rainbow','shoo']:cur.catCoat==='lucille'?['nap','dance']:cur.catCoat==='yaya'?['fish','tea','dance']:['nap','knead','sit'];
+      $('palOptions').hidden=!!pin||!isPal;
+      for(const group of $('palOptions').querySelectorAll('[data-pal]')){
+        group.hidden=group.dataset.pal!==cur.catCoat;
+        for(const b of group.querySelectorAll('button'))b.disabled=!!(cur.cursorCat&&cur.inputPaused);
+      }
       for(const b of document.querySelectorAll('#pinOptions [data-pin]')){
         if(b.dataset.pin==='sit')b.textContent=cur.catCoat==='phoebe'?'坐下':'坐看';
         if(b.dataset.pin==='shoo')b.textContent='捂鼻';
@@ -2434,6 +2440,10 @@
   }
   for(const b of document.querySelectorAll('#phoebeOptions button[data-phoebe]')) {
     b.onclick=()=>snap.current.cursorCat?runAction('phoebe-'+b.dataset.phoebe):window.previewCompanion('phoebe',b.dataset.phoebe);
+  }
+  for(const b of document.querySelectorAll('#palOptions [data-act]')){
+    const coat=b.closest('[data-pal]').dataset.pal, action=b.dataset.act;
+    b.onclick=()=>snap.current.cursorCat ? runAction('pal-perform',{coat,action}) : window.previewCompanion(coat,action);
   }
   $('yayaLoop').onclick = () => update({ yayaLoop: !snap.current.yayaLoop });
   $('yayaFish').onclick = () => update({ yayaFish: !snap.current.yayaFish });

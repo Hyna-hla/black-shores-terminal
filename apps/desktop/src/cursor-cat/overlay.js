@@ -55,7 +55,7 @@
       const center = scene.ball.center();
       paint(ball, center.x + scene.dx, center.y + scene.dy, ctx => scene.drawBall(ctx));
     }
-    if(scene.coat==='phoebe'&&p.rest===1&&!scene.show){
+    if(p.rest===1&&!scene.show){
       // Wake just ahead of the next sample. Pointer IPC interrupts this wait.
       timer=setTimeout(wake, 1000/12-8);
     } else if (state=== 'sleep' && !scene.ball && !scene.show && now - scene.activity > 1000) {
@@ -82,7 +82,7 @@
     clearTimeout(timer);
     raf = due = 0;
     if (suspended) {
-      if(scene?.coat==='phoebe'){
+      if(scene?.coat==='phoebe'||scene?.cat instanceof PalController){
         scene.cancelDrag(performance.now());
         scene.lastTap=-Infinity;
         if(!scene.fixed)scene.cat?.cancel(performance.now());
