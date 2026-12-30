@@ -11,8 +11,16 @@ const put=(el,v)=>{if(el.textContent!==String(v))el.textContent=v;};
 const safe=str=>String(str).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 const attr=(w)=>'<em style="color:'+P.colors[w.element]+'">'+P.types[w.element]+'</em>';
 const label=w=>attr(w)+' '+P.arms[w.k].name+' +'+w.plus;
-const card=(op,w,active=false,extra='')=>b(op,icon(w)+'<i>+'+w.plus+'</i>'+extra,w.id,'ptCard'+(active?' ptFocus':'')).replace('<button','<button aria-label="'+P.types[w.element]+P.arms[w.k].name+' +'+w.plus+' '+G.grades[w.q]+'" style="--ptgem:'+P.gems[w.q]+'"');
+const card=(op,w,active=false,extra='')=>b(op,icon(w)+'<i>+'+w.plus+'</i>'+extra,w.id,'ptCard'+(active?' ptFocus':'')+(w.plus>=3?' ptAwake':'')).replace('<button','<button aria-label="'+P.types[w.element]+P.arms[w.k].name+' +'+w.plus+' '+G.grades[w.q]+'" style="--ptgem:'+P.gems[w.q]+'"');
 const num=(n,k=1)=>Number(n.toFixed(k));
+// Apply the delayed layer only to losses. Healing and a fresh encounter snap.
+function health(front,back,ratio){
+  const value=Math.max(0,Math.min(1,ratio));
+  if(value===back.lastRatio)return;
+  back.classList.toggle('ptLoss',value<back.lastRatio);
+  front.style.transform=back.style.transform='scaleX('+value+')';
+  back.lastRatio=value;
+}
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const key='black-shores.patrol.preferences';
 const keys=['arrowleft','arrowright','arrowup','arrowdown','w','a','s','d'];
@@ -26,9 +34,22 @@ export function openPatrol({pane,api,id,name,engine,exit}){
   let stage='load',mode='',finger,x0=0,y0=0,pad=0,focus=0,inspect=0,materials=[],dash=false;
   let practice=null,lastStop=-60,nextDoor=-1;
   let ui,stored=false,working=false,cutscene=0,toastUntil=0,last='',lastHint='',lastGear='',resultStats=null;
-  let quiet=reduced.matches,shake=quiet?0:.58;
-  try{const opt=JSON.parse(localStorage.getItem(key));if(opt){quiet=!!opt.quiet;shake=Math.min(1,Math.max(0,+opt.shake||0));}}catch{}
-  const prefer=()=>{try{localStorage.setItem(key,JSON.stringify({quiet,shake}));}catch{}};
+  let reduceFX=false,shake=.58;
+  try{const opt=JSON.parse(localStorage.getItem(key));if(opt){reduceFX=!!opt.quiet;shake=Math.min(1,Math.max(0,+opt.shake||0));}}catch{}
+  let quiet=reduceFX||reduced.matches;
+  const prefer=()=>{try{localStorage.setItem(key,JSON.stringify({quiet:reduceFX,shake}));}catch{}};
+  function motionPreference(){
+    quiet=reduceFX||reduced.matches;
+    if(!ui)return;
+    ui.root.classList.toggle('ptQuiet',quiet);
+    if(quiet)freeze=0;
+    if(mode==='pause'){
+      const option=ui.panel.querySelector('input[type=checkbox]');
+      option.checked=quiet;option.disabled=reduced.matches;
+    }
+    if(mode==='practice')show('practice');
+  }
+  on(reduced,'change',motionPreference);
   pane.dataset.screen='patrol';
   pane.innerHTML='<div class="arcMessage">正在靠岸…</div>';
   function resetInput(){
@@ -50,11 +71,13 @@ export function openPatrol({pane,api,id,name,engine,exit}){
       <canvas class="ptWorld" aria-label="移动接敌，武器自动攻击"></canvas><canvas class="ptText" aria-hidden="true"></canvas>
       <div class="ptHead">
         ${b('pause','<svg viewBox="0 0 24 24"><path d="M7 4v16M17 4v16" fill="none" stroke="currentColor" stroke-width="5"/></svg>','','ptPause').replace('<button','<button aria-label="暂停"')}
-        ${b('stats','<strong></strong><small></small><span class="ptHp"><i></i></span><span class="ptCharge"><i></i></span>','','ptHero')}
-        ${b('map','<span></span><canvas width="164" height="42"></canvas>','','ptMini').replace('<button','<button aria-label="打开航路图"')}
+        ${b('stats','<strong></strong><small></small><span class="ptHp"><b aria-hidden="true"></b><i></i></span><span class="ptCharge"><i></i></span>','','ptHero')}
+        ${b('map','<span></span><canvas width="164" height="48"></canvas>','','ptMini').replace('<button','<button aria-label="打开航路图"')}
       </div>
-      <div class="ptBoss" hidden><b></b><span><i></i></span></div>
-      <div class="ptNotice" aria-live="polite" hidden></div>
+      <div class="ptSignals">
+        <div class="ptBoss" hidden><b></b><span><b aria-hidden="true"></b><i></i></span></div>
+        <div class="ptNotice" aria-live="polite" hidden></div>
+      </div>
       <div class="ptStick"><i></i></div>
       <button type="button" class="ptEvade" aria-label="闪身" title="闪身 · Shift 或 J">
         <svg viewBox="0 0 36 30" aria-hidden="true"><path d="M4 12h10L9 20h7L6 28l8-5h6L32 7l-13 4 6-9z"/></svg>
@@ -64,10 +87,11 @@ export function openPatrol({pane,api,id,name,engine,exit}){
       <div class="ptFoot"><section></section>${b('bag','<svg viewBox="0 0 28 25"><path d="M8 9V6Q8 2 14 2Q20 2 20 6V9M4 9H24L26 21L23 23H5L2 21ZM4 14H24M12 12H16V17H12Z" fill="none" stroke="currentColor" stroke-width="2"/></svg>武器','','ptBag')}</div>
       <div class="ptShade" hidden><section class="ptPanel" role="dialog" aria-modal="true"></section></div>
     </section>`;
-    ui={world:$('.ptWorld'),labels:$('.ptText'),map:$('.ptMini canvas'),where:$('.ptMini span'),footer:$('.ptFoot section'),
-      hero:$('.ptHero strong'),sub:$('.ptHero small'),life:$('.ptHp i'),charge:$('.ptCharge i'),hint:$('.ptHint'),
-      boss:$('.ptBoss'),bossName:$('.ptBoss b'),bossHP:$('.ptBoss i'),toast:$('.ptNotice'),stick:$('.ptStick'),
+    ui={root:$('#pt'),world:$('.ptWorld'),labels:$('.ptText'),map:$('.ptMini canvas'),where:$('.ptMini span'),footer:$('.ptFoot section'),
+      hero:$('.ptHero strong'),sub:$('.ptHero small'),life:$('.ptHp i'),lifeGhost:$('.ptHp b'),charge:$('.ptCharge i'),chargeBar:$('.ptCharge'),hint:$('.ptHint'),
+      boss:$('.ptBoss'),bossName:$('.ptBoss b'),bossHP:$('.ptBoss i'),bossGhost:$('.ptBoss span b'),toast:$('.ptNotice'),stick:$('.ptStick'),
       dot:$('.ptStick i'),shade:$('.ptShade'),panel:$('.ptPanel'),evade:$('.ptEvade'),cool:$('.ptEvade b'),hotkey:$('.ptEvade small')};
+    ui.root.classList.toggle('ptQuiet',quiet);
     put(ui.hotkey,matchMedia('(pointer:coarse)').matches?'点按':'Shift');
     on(ui.evade,'pointerdown',e=>{
       if(e.button===0&&stage==='field'&&!mode&&!working&&!s.hero.evadeCd){
@@ -123,6 +147,7 @@ export function openPatrol({pane,api,id,name,engine,exit}){
     at=Date.now();s=P.create(G.patrolBuild(pack,id),pack.patrol,true,at);
     stage='field';tape=[];edits=0;stored=false;working=false;
     resetInput();art.reset();art.size(s);
+    ui.lifeGhost.lastRatio=ui.bossGhost.lastRatio=undefined;
     lastGear=last=lastHint='';focus=0;inspect=s.p.kit[0];materials=[];resultStats=null;
     cutscene=freeze=0;lastStop=-60;ui.toast.hidden=true;
     resume();paint(0);
@@ -140,28 +165,38 @@ export function openPatrol({pane,api,id,name,engine,exit}){
     const cold=h.evadeCd>0;
     put(ui.cool,cold?(Math.ceil(h.evadeCd/6)/10).toFixed(1):'闪身');
     ui.evade.disabled=cold||!!s.end;
-    ui.evade.classList.toggle('ptReady',!!danger&&!cold);
+    ui.evade.classList.toggle('ptReady',!!perfect&&!cold&&!s.end);
+    ui.evade.classList.toggle('ptWarn',!!danger&&!perfect&&!cold&&!s.end);
     ui.evade.style.setProperty('--charge',Math.round(100*(1-h.evadeCd/P.evadeCooldown))+'%');
     const stamp=p.kit.map(id=>id+'-'+P.find(p,id).plus).join(',')+'-'+p.bag.length;
     if(lastGear!==stamp){
       lastGear=stamp;
-      put(ui.hero,name+' · '+trim(s.stats.atk)+' 攻');
       let slots=p.kit.map((id,i)=>card('slot',P.find(p,id),false).replace('data-n="'+id+'"','data-n="'+i+'"')).join('');
       for(let j=p.kit.length;j<6;j++)slots+=b('locked','<svg viewBox="0 0 20 24"><path d="M5 10V7A5 5 0 0 1 15 7V10M3 10H17V21H3ZM10 14V17" stroke="currentColor" stroke-width="2" fill="none"/></svg>',j,'ptCard ptLocked').replace('<button','<button aria-label="未解锁的槽位 '+(j+1)+'"');
       ui.footer.innerHTML=slots+'<div class="ptBeat" aria-hidden="true"><i></i></div>';
       ui.beat=ui.footer.querySelector('.ptBeat i');
+      ui.slots=ui.footer.querySelectorAll('[data-pt=slot]');ui.swing=null;
       $('.ptBag').classList.toggle('new',p.bag.length>p.kit.length);
+    }
+    // Match the actual locked weapons, including a swap during a shared swing.
+    const lead=s.end?null:s.active[0];
+    if(ui.swing!==lead){
+      ui.swing=lead;
+      ui.slots.forEach((node,i)=>node.classList.toggle('ptFocus',!!lead&&s.active.some(m=>m.id===p.kit[i])));
     }
     put(ui.hero,name+' · '+trim(s.stats.atk)+' 攻');
     put(ui.sub,trim(hp)+' / '+trim(life)+'　'+(h.charge>=100?'回潮就绪':'回潮 '+Math.floor(h.charge)+'%'));
-    ui.life.style.transform='scaleX('+hp/life+')';ui.charge.style.transform='scaleX('+h.charge/100+')';
+    health(ui.life,ui.lifeGhost,hp/life);
+    ui.charge.style.transform='scaleX('+h.charge/100+')';
+    ui.chargeBar.classList.toggle('ptFull',h.charge>=100);
+    ui.root.classList.toggle('chargeReady',h.charge>=100);
     ui.beat.style.transform='scaleX('+Math.max(0,1-s.cd/s.period)+')';
     ui.boss.hidden=s.room!==6||!boss.hp;
     if(!ui.boss.hidden){
-      put(ui.bossName,zone.boss+'　'+(P.shielded(s,boss)?'剩余守卫 '+P.left(s):'弱'+P.types[zone.weak]+'　'+trim(boss.hp)+' / '+trim(boss.life)));
+      put(ui.bossName,zone.boss+(boss.enraged?' · 狂暴':'')+'　'+(P.shielded(s,boss)?'剩余守卫 '+P.left(s):'弱'+P.types[zone.weak]+'　'+trim(boss.hp)+' / '+trim(boss.life)));
       ui.boss.classList.toggle('enraged',boss.enraged);
-      ui.bossHP.style.transform='scaleX('+(boss.hp/boss.life)+')';
-    }
+      health(ui.bossHP,ui.bossGhost,boss.hp/boss.life);
+    }else ui.bossGhost.lastRatio=undefined;
     if(performance.now()>toastUntil)ui.toast.hidden=true;
     const bossGoal=Math.abs(boss.x-h.x)<50?'击败 '+zone.boss:boss.x<h.x?'← 击败 '+zone.boss:'击败 '+zone.boss+' →';
     const left=P.left(s),remaining=P.remaining(s,s.room);
@@ -298,11 +333,14 @@ export function openPatrol({pane,api,id,name,engine,exit}){
       const here=r.id===s.room,exit=exits.find(d=>d.to===r.id),go=exit&&!exit.locked;
       const alive=s.enemies.filter(a=>a.room===r.id&&a.hp);
       const count=alive.filter(a=>!a.shell).length,ore=alive.length-count;
+      const clearedRoom=!count;
       const status=exit?.locked?'未通行':r.id===6?(count?'首领在场':'等待刷新'):
-        count||ore?[count&&count+'怪',ore&&ore+'晶'].filter(Boolean).join(' '):'待刷新';
-      const cls=r.exits.map(e=>e.dx===1?' east':e.dy===1?' south':'').join('');
+        clearedRoom?(ore?'余 '+ore+' 晶':'已清理'):count+'怪'+(ore?' '+ore+'晶':'');
+      const cls=r.exits.map(e=>e.dx===1?' east':e.dy===1?' south':'').join('')+
+        (r.id===6?' boss':'')+(r.id>2&&r.id<6?' branch':'')+(clearedRoom?' cleared':'');
+      const marker=here?'◆ ':go?exit.arrow+' ':clearedRoom?'✓ ':r.id===6?'♛ ':r.id>2?'◇ ':'';
       return '<div class="ptTile'+cls+'" style="grid-area:'+(r.y+1)+' / '+(r.x+1)+'">'+
-        b('walk',(here?'◆ ':go?exit.arrow+' ':'')+r.name+'<small>'+status+'</small>',r.id,
+        b('walk',marker+r.name+'<small>'+status+'</small>',r.id,
           here?'here':go?'pass':'',!go)+'</div>';
     }).join('');
     return '<h3>'+P.zones[s.p.area].name+'　·　'+(P.left(s)?'主路还剩 '+P.left(s)+' 名守卫':'首领通道已开')+'</h3>'+
@@ -311,7 +349,9 @@ export function openPatrol({pane,api,id,name,engine,exit}){
   }
   function mapView(p){
     const suggested=P.next(p);
-    let html=head('航路图')+(s.end?'':roomChart())+'<h3>换岛出发</h3><p>换岛会保存收益并回到入口，双方恢复满血。单次伤害已计入防御和套装减伤。</p>';
+    let html=head('航路图')+(s.end?'':'<div class="ptChart"><section>'+roomChart()+
+      '<div class="ptKey"><span>◇ 支路</span><span>♛ 首领</span><span>✓ 已清守卫</span></div></section><section>')+
+      '<h3>换岛出发</h3><p>换岛时保存收益并回到入口，双方恢复满血。单次伤害已计入防御和套装减伤。</p>';
     html+='<div class="ptRoute">'+P.zones.map((z,i)=>{
       const {boss,bossDamage}=P.scale(i,p.cycle);
       const loss=P.incoming(s.stats,bossDamage);
@@ -321,7 +361,7 @@ export function openPatrol({pane,api,id,name,engine,exit}){
       return b('travel','<i>0'+(i+1)+'</i><span><b>'+z.name+'　<em style="color:'+P.colors[z.weak]+'">弱'+P.types[z.weak]+'</em></b>'+threat+'</span><small>'+(p.area===i?'所在岛 ':describe(p,i))+(time?' · '+time+'s':'')+'</small>',i,i===suggested?'recommended':'',!has);
     }).join('')+'</div><p>橙色伤害表示满血也扛不住一击。浅滩左下方有生命红晶，站到晶体旁可优先采集。</p>';
     if(suggested===-1&&p.cycle<P.maxCycle)html+=b('travel','启航下一潮 · 保留属性与武器，重开航路',5,'ptPrimary');
-    return html;
+    return html+(s.end?'':'</section></div>');
   }
   function statsView(p){
     const g=s.stats;
@@ -345,17 +385,21 @@ export function openPatrol({pane,api,id,name,engine,exit}){
       '<div class="ptBagGrid"><section><h3>出战 · 每 '+num(P.cooldown(g,p)/60,2)+' 秒齐击</h3><div class="ptRack">'+p.kit.map((id,i)=>card('select',P.find(p,id),i===focus,'<small>'+(i===0?'主':i+1)+'</small>')).join('')+
       '</div><h3>备用 · 选择一把换入第 '+(focus+1)+' 槽</h3><div class="ptRack ptReserve">'+(spare.map(a=>card('select',a,w.id===a.id)).join('')||'<p>击败敌人会掉落武器。</p>')+'</div>'+
       b('supply','兑换一件 +0 武器 · '+G.supplyCost+' 晶砂','','ptSlim',pack.dust+s.dust<G.supplyCost||p.bag.length>=P.maxBag)+
-      '</section><section class="ptDesc"><h3 style="color:'+P.gems[w.q]+'">'+G.grades[w.q]+'　'+label(w)+' · '+arm.type+'</h3>'+
-      '<p>'+arm.info+'　·　'+trim(P.damage(g,w))+' 伤害</p><ul>'+mods+'</ul>'+
+      '</section><section class="ptDesc"><div class="ptWeapon" style="--ptgem:'+P.gems[w.q]+'">'+icon(w)+
+      '<div><h3>'+G.grades[w.q]+'　'+label(w)+'</h3><small>'+arm.type+'　·　伤害 <b>'+trim(P.damage(g,w))+'</b></small></div></div>'+
+      '<p>'+arm.info+'</p><ul>'+mods+'</ul>'+
       '<p>'+(w.plus>=3?'已觉醒':'强化 +3')+' · '+arm.evo+'</p><div class="ptRow">'+
       (equipped?(pos?b('lead','设为主手','','ptPrimary'):''):b('equip','换入第 '+(focus+1)+' 槽','','ptPrimary'))+b('forge','强化 '+Math.min(3,P.eligible(p,w).length)+'/3')+
       (equipped?'':b('recycle','分解'))+'</div></section></div><div class="ptRow">'+b('practice','刀剑试招')+b('resume','返回巡潮','','ptPrimary')+'</div>';
   }
   function forgeView(p,w){
     const list=P.eligible(p,w).sort(P.spareOrder);
-    const n=materials.length;
-    return head('强化 · '+label(w),'成功率 '+Math.round(G.chance*100)+'%　　+'+w.plus+' → +'+(w.plus+1)+'　　伤害 '+trim(P.damage(s.stats,w))+' → '+trim(P.damage(s.stats,{...w,plus:w.plus+1})))+
-      '<div class="ptAnvil">'+card('noop',w,true)+materials.map(id=>card('fuel',P.find(p,id))).join('')+'<span>'+n+' / 3</span></div>'+
+    const n=materials.length,slots=Array.from({length:G.materials},(_,i)=>materials[i]!=null?
+      card('fuel',P.find(p,materials[i])):'<i class="ptSocket" aria-hidden="true">+</i>');
+    return head('铁砧 · '+label(w))+
+      '<div class="ptForgeStats"><span>成功率 <b>'+Math.round(G.chance*100)+'%</b></span><span>强化 <b>+'+w.plus+' → +'+(w.plus+1)+'</b></span>'+
+      '<span>伤害 <b>'+trim(P.damage(s.stats,w))+' → '+trim(P.damage(s.stats,{...w,plus:w.plus+1}))+'</b></span></div>'+
+      '<div class="ptAnvil">'+card('noop',w,true)+slots.join('')+'<span>'+n+' / '+G.materials+'</span></div>'+
       '<p>选择三件 +'+w.plus+' 备用武器。自动选材优先低品质。</p><div class="ptRack ptReserve">'+(list.map(a=>card('fuel',a,materials.includes(a.id))).join('')||'<p>暂无同阶备用武器</p>')+'</div>'+
       '<p class="ptRisk">三件材料必定消耗，失败时主武器也会销毁。强化后回本岛起点。</p>'+
       '<div class="ptRow">'+b('fill',n?'清空':'自动选材','', '',!list.length)+b('ignite','消耗三件 · 强化','','ptPrimary',n!==G.materials)+'</div>';
@@ -382,10 +426,10 @@ export function openPatrol({pane,api,id,name,engine,exit}){
       '<p>按 Shift、J 或点闪身，沿移动方向突进，原地则后撤。最后一刻闪身能缩短冷却并积累回潮，仍在近战范围内时会反击。首领半血后会变招。</p>'+
       '<p>头顶标记为永久增益。再生旗帜显示剩余秒数，原地刷新。每次换岛、击败首领、战败或保存离开时结算。强化、分解和兑换会回到本岛起点。</p>'+
       '<label>震动幅度<input aria-label="震动幅度" type="range" min="0" max="100" value="'+Math.round(100*shake)+'"></label>'+
-      '<label><input type="checkbox" '+(quiet?'checked':'')+'> 减少闪光和镜头动效</label><div class="ptRow">'+b('stats','属性与伤害')+b('map','航路图')+b('bag','武器库')+'</div>'+
+      '<label><input type="checkbox" '+(quiet?'checked':'')+(reduced.matches?' disabled':'')+'> 减少闪光和镜头动效</label><div class="ptRow">'+b('stats','属性与伤害')+b('map','航路图')+b('bag','武器库')+'</div>'+
       b('resume','继续巡潮','','ptPrimary')+b('bank','保存并返回终端','','ptSlim');
   }
-  function show(target,message=''){
+  function show(target,forge){
     if(!ui||working||closed)return;
     practice?.close();practice=null;
     if(s.end&&stage!=='result'){bankResult();return;}
@@ -410,7 +454,13 @@ export function openPatrol({pane,api,id,name,engine,exit}){
       const w=P.find(p,inspect);
       html=head('分解 '+label(w))+'<p>销毁这把备用武器，获得 '+(2+3*w.q+w.plus)+' 晶砂。分解后回本岛起点。</p><div class="ptRow">'+b('back','取消')+b('confirm','确认分解')+'</div>';
     }
-    if(target==='forged')html=head(message)+'<p>三件材料已消耗，结果已保存。</p>'+b('bag','查看武器','','ptPrimary');
+    if(target==='forged'){
+      const {success,level,target:w}=forge;
+      html=head(success?'强化成功':'强化失败')+
+        '<div role="status" class="ptOutcome '+(success?'success':'failure')+'">'+icon(w)+
+        '<div><h3>'+attr(w)+' '+P.arms[w.k].name+'　+'+level+(success?' → +'+(level+1):' 已损毁')+'</h3>'+
+        '<p>三件材料已消耗，结果已保存。</p></div></div>'+b('bag','查看武器','','ptPrimary');
+    }
     ui.panel.innerHTML=html;
     ui.panel.scrollTop=0;ui.panel.querySelector('button')?.focus({preventScroll:true});
   }
@@ -429,7 +479,7 @@ export function openPatrol({pane,api,id,name,engine,exit}){
       if(extra.supply)mechanical('guide');
       if(data.forge){
         mechanical(data.forge.success?'rise':'shatter');
-        show('forged',data.forge.success?'强化成功　+'+(data.forge.level+1):'强化失败 · 主武器已碎');
+        show('forged',data.forge);
       }else show('bag');
     });
   }
@@ -479,7 +529,7 @@ export function openPatrol({pane,api,id,name,engine,exit}){
   });
   on(pane,'input',e=>{
     if(mode==='practice')return;
-    if(e.target.type==='checkbox')quiet=e.target.checked;
+    if(e.target.type==='checkbox'){reduceFX=e.target.checked;motionPreference();}
     if(e.target.type==='range')shake=+e.target.value/100;
     prefer();
   });
