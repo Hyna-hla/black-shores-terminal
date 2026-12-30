@@ -60,6 +60,7 @@ function intersect(b:Zone,o:Vec,d:Vec,max:number,out:number[]){
 export class Space {
   blocks:Zone[]
   private tmp=[0,0]
+  private spans:number[]=[]
   private buckets:Zone[][]=[]
   private cols:number
   private rows:number
@@ -131,8 +132,23 @@ export class Space {
     return false
   }
   thickness(o:Vec,d:Vec,len:number){
-    let total=0
-    for(const b of this.blocks)if(intersect(b,o,d,len,this.tmp))total+=this.tmp[1]-this.tmp[0]
+    // Intersections are ordered by entry distance. Overlapping colliders
+    // describe one solid span. Count that material once and skip all air.
+    const spans=this.spans
+    let count=0
+    for(const b of this.blocks){
+      if(!intersect(b,o,d,len,this.tmp))continue
+      let i=count
+      while(i>0&&spans[i-2]>this.tmp[0]){
+        spans[i]=spans[i-2];spans[i+1]=spans[i-1];i-=2
+      }
+      spans[i]=this.tmp[0];spans[i+1]=this.tmp[1];count+=2
+    }
+    let exit=0,total=0
+    for(let i=0;i<count;i+=2){
+      const end=spans[i+1]
+      if(end>exit){total+=end-Math.max(exit,spans[i]);exit=end}
+    }
     return total
   }
 }

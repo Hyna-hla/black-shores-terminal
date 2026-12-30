@@ -10,7 +10,10 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "build": "node build.mjs",
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test --test-concurrency=1 test/*.test.mjs",
+    "simulate": "node tools/simulate.mjs",
+    "report": "node tools/report.mjs",
+    "test:host": "node test-host.mjs"
   },
   "keywords": [],
   "author": "",

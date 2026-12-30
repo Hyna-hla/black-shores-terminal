@@ -1,5 +1,5 @@
-import {categories,guns,weapons,colors,perks,perk,money,capacity,loadTime,type WeaponId,type Mod} from '../catalog'
-import {buyGun,buyPerk,quotePerk,effective,finishes,upgradeGoal,type Profile} from '../profile'
+import {penetrationLabel,damageScaleAt,rateScaleAt,categories,guns,weapons,colors,perks,perk,money,capacity,loadTime,type WeaponId,type Mod} from '../catalog'
+import {buyGun,buyPerk,dividend,dividendPct,incomeMods,quotePerk,effective,finishes,upgradeGoal,pendingGate,type Profile} from '../profile'
 import {skins} from '../operations'
 import {preview,detachPreview} from './viewer'
 import {hex,options} from './panels'
@@ -34,10 +34,10 @@ export function createArmory(read:()=>Profile,save:()=>void,close:()=>void,playi
  }
  let batch=1,availableOnly=false
  const applied=effective
- const magazine=(p:Profile)=>applied(p,'clip')>=40?'无限弹药':capacity(p.gun,applied(p,'clip')/10)+' 发　/　换弹 '+loadTime(p.gun,applied(p,'fast')/10).toFixed(2)+' 秒'
- const describe=(d:typeof perks[number],lv:number)=>lv?d.effects[lv-1]?.replace(/^Lv\.\d+\s*/,'')??'—':'已关闭'
+ const magazine=(p:Profile)=>applied(p,'clip')>=40?'无限弹药':capacity(p.gun,applied(p,'clip')/10)+' 发　/　换弹 '+loadTime(p.gun,applied(p,'fast')/10,applied(p,'clip')/10).toFixed(2)+' 秒'
+ const describe=(d:typeof perks[number],lv:number)=>lv?d.id==='breach'?penetrationLabel(lv/10,read().gun):d.effects[lv-1]?.replace(/^Lv\.\d+\s*/,'')??'—':'已关闭'
  function upgrades(body:HTMLElement,p:Profile){
-  const locked=(d:typeof perks[number])=>!!d.req&&(p.levels[d.req[0]]??0)<d.req[1]
+  const locked=(d:typeof perks[number])=>!!pendingGate(p,d.id)||!!d.req&&(p.levels[d.req[0]]??0)<d.req[1]
   const eligible=(d:typeof perks[number])=>{
    const q=quotePerk(p,d.id,batch)
    return !!q.steps&&q.cost<=p.money
@@ -53,7 +53,7 @@ export function createArmory(read:()=>Profile,save:()=>void,close:()=>void,playi
    <div class="level-bar"><div class="level-batch" role="group" aria-label="购买级数">${mode(1,'单级')}${mode(10,'十级')}${mode(Infinity,'最大')}</div>
    <span>${batch===1?'点击价格直接升级。':batch===10?'一次升 10 级，接近上限时补满。':'按余额计算这项强化能升的最高等级。'}${batch===1?'':'付款前可确认总价。'}</span>
    <label><input id="level-filter" type="checkbox" ${availableOnly?'checked':''}>仅可购买 <em>${pool.filter(eligible).length}</em></label></div>
-   ${pin?`<button class="pin-route" data-jump="${pin.step}"><b>追踪　${pin.name}</b><span>${pin.locked?'含前置，':''}共需 ${money(pin.total)}　·　${pin.gap?'还差 '+money(pin.gap):'赏金已够'}</span><strong>前往${perk(pin.step).name} ↗</strong></button>`:''}</div>
+   ${pin?`<button class="pin-route" data-jump="${pin.step}"><b>追踪　${pin.name}</b><span>${pin.need?'需过第 '+pin.need+' 关，':''}${pin.locked?'含前置，':''}共需 ${money(pin.total)}　·　${pin.gap?'还差 '+money(pin.gap):'赏金已够'}</span><strong>前往${perk(pin.step).name} ↗</strong></button>`:''}</div>
    <div class="level-list">${visible.map(d=>{
     const lv=p.levels[d.id]??0,max=d.cost.length,req=d.req,seal=locked(d),atMax=lv>=max
     const current=applied(p,d.id),q=quotePerk(p,d.id,batch)
@@ -62,16 +62,17 @@ export function createArmory(read:()=>Profile,save:()=>void,close:()=>void,playi
     const able=!seal&&!atMax&&q.steps>0&&price<=p.money
     const node=Math.min(max,10*(Math.floor(lv/10)+1))
     const prerequisite=req?perk(req[0]).name+' Lv.'+req[1]:''
-    const action=seal?'需 '+prerequisite:atMax?'已满级':able?'升 '+q.steps+' 级 ↗':'还差 '+money(Math.max(0,price-p.money))
+    const gate=pendingGate(p,d.id)
+    const action=gate?'通过远征第 '+gate+' 关':seal?'需 '+prerequisite:atMax?'已满级':able?'升 '+q.steps+' 级 ↗':'还差 '+money(Math.max(0,price-p.money))
     const next=atMax?describe(d,max):describe(d,to)
     const tag=atMax?'满级效果':!seal&&batch===Infinity&&!q.steps?'下一级':'升至 '+to+' 级'
     return `<article data-perk-card="${d.id}" class="level-card ${lv?'owned':''} ${seal?'sealed':''} ${able?'affordable':''}">
       <div class="level-card-head"><b>${d.name}</b>${atMax?'<span>已满级</span>':`<button data-pin="${d.id}" class="level-pin" aria-pressed="${p.goal===d.id}" aria-label="追踪${d.name}的下一级">${p.goal===d.id?'★ 已追踪':'☆ 追踪'}</button>`}<em>Lv. <strong>${lv}</strong> / ${max}</em></div>
       <div class="level-meter" aria-hidden="true" style="--progress:${100*lv/max}%;--after:${100*to/max}%;--node:${1000/max}%"></div>
       <div class="level-effects"><div><small>实战 ${current?'Lv.'+current:lv?'· 已关闭':'· 未购买'}</small><strong>${current?describe(d,current):lv?'已停用':'无强化'}</strong></div><b>→</b><div><small>${tag}</small><strong>${next}</strong></div></div>
-      <p class="level-hint">${d.hint}</p>
+      <p class="level-hint">${d.id==='breach'?guns[p.gun].code+' · ':''}${d.hint}${incomeMods.includes(d.id)?' 远征首通或巡猎胜利另返实战等级投入的 '+dividendPct+'%（当前 +'+money(dividend(p,d.id))+'）。':''}</p>
       <div class="level-node">${atMax?'已完成全部阶段':`<b>Lv.${node}</b>${describe(d,node)}<span>还需 ${money(d.cost.slice(lv,node).reduce((sum,v)=>sum+v,0))}</span>`}</div>
-      <div class="level-bottom">${seal&&req?`<button class="level-jump" data-jump="${req[0]}">查看前置　↗</button>`:''}
+      <div class="level-bottom">${req&&(p.levels[req[0]]??0)<req[1]?`<button class="level-jump" data-jump="${req[0]}">查看前置　↗</button>`:''}
        <button data-perk="${d.id}" class="level-buy" ${seal||atMax?'disabled':''} aria-label="${d.name} ${action} ${atMax?'':money(price)}">
        <span>${action}</span>${!atMax?`<b>${money(price)}</b>`:''}</button></div>
      </article>`
@@ -108,12 +109,12 @@ export function createArmory(read:()=>Profile,save:()=>void,close:()=>void,playi
    const balance=p.money
    if(count!==1&&!await confirmChange('确认升级　'+d.name,`Lv.${q.from} → Lv.${q.to}　共 ${q.steps} 级\n${describe(d,q.to)}\n支付 ${money(q.cost)}　余额 ${money(balance-q.cost)}`,'确认升级'))return
    if(p!==read()||balance!==p.money||q.from!==(p.levels[id]??0)||!buyPerk(p,id,count)){say('强化状态已变化，请重新选择');render(true);return}
-   save();render(true,`[data-perk="${id}"]`);say(d.name+' 已启用 · Lv.'+p.levels[id]+'　−'+money(q.cost))
+   save();render(true,`[data-perk="${id}"]`);say(d.name+' 已购 Lv.'+p.levels[id]+(p.tuning[id]!==undefined?'　实战保持 Lv.'+effective(p,id):'')+'　−'+money(q.cost))
   }
  }
  function loadout(body:HTMLElement,p:Profile){
   const known=perks.filter(d=>p.levels[d.id])
-  body.innerHTML=`<div class="loadout-head"><p>拖动滑杆或用 − / ＋ 调整实战等级。关闭后保留已购等级。</p><button data-preset="manual">手动瞄准</button><button data-preset="off">全部关闭</button><button data-preset="on">全部启用</button></div>
+  body.innerHTML=`<div class="loadout-head"><p>调低或关闭会保留购买记录。自瞄、锁头和自动扳机需要实战透视 Lv.30，并先显示骨骼。</p><button data-preset="manual">手动瞄准</button><button data-preset="off">全部关闭</button><button data-preset="on">全部启用</button></div>
    <div class="loadout-list">${known.map(d=>{
     const lv=applied(p,d.id),owned=p.levels[d.id]!
     return `<div class="loader" data-load="${d.id}">
@@ -162,12 +163,13 @@ export function createArmory(read:()=>Profile,save:()=>void,close:()=>void,playi
   const gun=guns[pick],own=p.owned.includes(pick),current=p.gun===pick
   const idx=weapons.indexOf(pick),prev=weapons[idx-1]
   const locked=!own&&!!prev&&!p.owned.includes(prev)
-  const label=current?'正在使用':own?'装备':locked?'先解锁 '+guns[prev].name:'购买并装备　'+money(gun.price)
+  const label=current?'正在使用':own?'装备':locked?'先解锁 '+guns[prev].name:p.money<gun.price?'还差 '+money(gun.price-p.money):'购买并装备　'+money(gun.price)
   const paint=skins[p.ops.paint],paints=finishes(p)
-  const stats=[['单发伤害',gun.damage+(gun.pellets?' × '+gun.pellets:'')],['射速',gun.rpm+' RPM'],['弹匣',gun.mag+' 发'],['换弹',gun.reload.toFixed(2)+' s'],['射程',gun.range+' m'],['击杀',p.weaponKills[pick]??0]]
+  const clip=applied(p,'clip')/10,rate=rateScaleAt(applied(p,'rate')/10),power=damageScaleAt(applied(p,'power')/10)
+  const stats=[['实战伤害',+(gun.damage*power).toFixed(1)+(gun.pellets?' × '+gun.pellets:'')],['射速',Math.round(gun.rpm*rate)+' RPM'],['弹匣',clip>=4?'∞':capacity(pick,clip)+' 发'],['换弹',clip>=4?'无需换弹':loadTime(pick,applied(p,'fast')/10,clip).toFixed(2)+' s'],['射程',gun.range+' m'],['击杀',p.weaponKills[pick]??0]]
   body.innerHTML=`<div class="weapon-bench"><div class="gun-list">${weapons.map((id,i)=>`<button data-gun="${id}" aria-pressed="${pick===id}"><span>0${i+1}</span><b>${guns[id].name}</b><small>${id===p.gun?'已装备':p.owned.includes(id)?guns[id].code:money(guns[id].price)}</small></button>`).join('')}</div>
    <div id="gun-preview" class="turntable"><small>${gun.code}　/　${gun.type}</small><b>${paint?.name??paints[p.accent].name}</b><em>拖动旋转　·　双击复位</em></div>
-   <div class="gun-spec"><h2>${gun.name}</h2><p>${gun.description}</p><div>${stats.map(([k,v])=>`<span>${k}<b>${v}</b></span>`).join('')}</div><button id="take-gun" class="primary" ${current||locked?'disabled':''}>${label}</button></div></div>
+   <div class="gun-spec"><h2>${gun.name}</h2><p>${gun.description}<br>穿墙${applied(p,'breach')?'实战 '+penetrationLabel(applied(p,'breach')/10,pick):'满级 '+penetrationLabel(5,pick)}</p><div>${stats.map(([k,v])=>`<span>${k}<b>${v}</b></span>`).join('')}</div><button id="take-gun" class="primary" ${current||locked?'disabled':''}>${label}</button></div></div>
    <h3>战绩涂装 <small>${paints.filter(s=>s.open).length} / ${paints.length}　·　颜色适用于所有枪械</small></h3><div class="finish-grid">${paints.map((s,i)=>`<button data-finish="${i}" class="swatch" style="--accent:${hex(s.value)}" aria-pressed="${!paint&&i===p.accent}" ${s.open?'':'disabled'}><i></i><b>${s.name}</b><small>${s.open?(!paint&&i===p.accent?'已装备':'点击装备'):s.label+' '+s.count+'/'+s.goal}</small></button>`).join('')}</div>
    ${p.ops.skins.length?`<h3>补给涂装 <small>${p.ops.skins.length} / ${skins.length}</small></h3><div class="finish-grid">${p.ops.skins.map(i=>`<button class="swatch" data-loot="${i}" aria-pressed="${p.ops.paint===i}" style="--accent:${hex(skins[i].accent)}"><i style="background:linear-gradient(115deg,${hex(skins[i].ink)} 28%,${hex(skins[i].plate)} 28% 68%,var(--accent) 68%)"></i><b>${skins[i].name}</b><small>${p.ops.paint===i?'已装备':'点击装备'}</small></button>`).join('')}</div>`:''}`
   preview($('gun-preview'),pick,paint?.accent??colors[p.accent].value,paint)

@@ -143,7 +143,7 @@ function quarry():Arena {
   const b=new Builder({
     id:'quarry',name:'赤岩矿脉',en:'RED QUARRY',
     desc:'窄轨穿过矿坑，峡壁上的吊台俯瞰整条铁路。',
-    tip:'借中央弹射板跳上西侧高台，截断铁轨。',
+    tip:'利用中央黄区蹲姿架枪，截断铁轨。',
     size:[52,52],
     palette:{sky:0x6f8db6,horizon:0xffbb83,fog:0xf2b887,sun:0xffda9e,ambient:0xc3dfff,ground:0xb98665,accent:0xffb626,light:[-42,31,6],bounce:0xdca982},
     vista:[[19.3,8.9,21.7],[-3.6,4.45,-9.8],58],

@@ -30,7 +30,7 @@ export function duelPoint(nav:Nav,anchor:Vec,yaw:number,opening=false){
   return best?copy(best):undefined
 }
 
-export type Pad={position:Vec;speed:number}
+export type Pad={position:Vec}
 // The largest survival rosters outnumber the authored spawn sockets.
 // Choose an adjacent walkable tile before making a new opponent visible.
 export function openSpawn(nav:Nav,point:Vec,occupied:Vec[]){
@@ -54,18 +54,14 @@ export class Routes {
  readonly gates:Gate[]=[]
  private waitUntil=0
  constructor(map:Arena,space:Space){
-   for(const [x,z,speed] of map.pads??[])this.pads.push({position:space.point([x,z]),speed})
+   for(const [x,z] of map.pads??[])this.pads.push({position:space.point([x,z])})
    for(const [id,[a,b]] of (map.gates??[]).entries()){
      const link=(p:P,q:P)=>this.gates.push({position:space.point(p),exit:space.point(q),id})
      link(a,b);link(b,a)
    }
  }
  private close(a:Body,b:Vec){return a.ground&&Math.abs(a.y-b.y)<.48&&flatDist(a,b)<1.46}
- launch(a:Body){
-   const pad=this.pads.find(p=>this.close(a,p.position))
-   if(!pad)return false
-   a.vy=pad.speed;a.ground=false;return true
- }
+ braced(a:Body){return this.pads.some(p=>this.close(a,p.position))}
  phase(a:Body,t:number){
    if(t<this.waitUntil)return false
    const gate=this.gates.find(g=>this.close(a,g.position))
@@ -74,10 +70,10 @@ export class Routes {
    this.waitUntil=t+1.45
    return true
  }
- hint(a:Body,t:number){
+ hint(a:Body,t:number,crouch='C',portal='Q'){
    if(!a.ground)return ''
-   if(this.pads.some(p=>this.close(a,p.position)))return '空格　/　弹射起跳'
-   if(this.gates.some(g=>this.close(a,g.position)))return t<this.waitUntil?'传送冷却 '+(this.waitUntil-t).toFixed(1)+'s':'Q　/　传送至对侧'
+   if(this.braced(a))return crouch+'　/　蹲姿架枪 · 后坐降低 30%'
+   if(this.gates.some(g=>this.close(a,g.position)))return t<this.waitUntil?'传送冷却 '+(this.waitUntil-t).toFixed(1)+'s':portal+'　/　传送至对侧'
    return ''
  }
  // Static geometry joins the terrain batches. No per-frame objects or fake

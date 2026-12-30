@@ -4,6 +4,8 @@ import {guns,money,playTime,qualityGainAt,weapons,type WeaponId} from '../catalo
 import {aliases,modes,order,place,type Operation,type Result,type Round,type Row,writeTime} from '../operations'
 import {$} from './lobby'
 import {Radio} from '../engagement'
+import {tactic} from '../tactics'
+import {clockLabel,stageCount} from '../campaign'
 
 type Unit={alive:boolean;respawn:number;body:Vec;id:number}
 const set=(el:HTMLElement,value:string)=>{if(el.textContent!==value)el.textContent=value}
@@ -22,24 +24,28 @@ function rounds(list:Round[]){
 export function showReport(r:Result,bank:number,pin?:ReturnType<typeof import('../profile').upgradeGoal>){
  const survival=r.mode==='endless',guard=r.mode==='guard',who=r.rows.find(v=>!v.id)!
  const relay=r.mode==='relay',siege=r.mode==='siege'
- const outcome=relay?(r.won?'接力完成':'接力超时'):siege?(r.won?'突围成功':'突围中断'):survival?'猎场结算':r.draw?'平局':r.won?(guard?'防守成功':'行动胜利'):(guard?'防线失守':'惜败')
+ const c=r.campaign
+ const outcome=c?(c.first?'全境收复':'任务完成'):relay?(r.won?'接力完成':'接力超时'):siege?(r.won?'突围成功':'突围中断'):survival?'猎场结算':r.draw?'平局':r.won?(guard?'防守成功':'行动胜利'):(guard?'防线失守':'惜败')
  const root=$('report')
  root.hidden=false;root.scrollTop=0
  const lines=(name:string,n:number)=>`<div><span>${name}</span><strong>+${money(n)}</strong></div>`
  const total=r.cash-r.style-r.objective-r.victory
  const progress=relay?`<div class="leg-grid">${weapons.map((id,i)=>`<div class="${r.journey.splits[i]?'cleared':''}"><span>0${i+1}　${guns[id].name}</span><b>${r.journey.splits[i]?r.journey.splits[i].seconds.toFixed(1)+' s':'—'}</b></div>`).join('')}</div>`:
  `<div class="surge-progress">${[1,2,3,4,5].map(n=>`<b class="${n<=r.journey.cleared?'cleared':''}">${n===5?'首领':'0'+n}</b>`).join('')}</div><div class="badge-row">${r.journey.choices.map(s=>'<span>'+s+'</span>').join('')}</div>`
- const table=relay||siege?progress:r.mode==='clash'||r.mode==='duel'?board(r.rows):guard?rounds(r.rounds):`<div class="endless-line"><strong>${who.kills}</strong> 击杀　·　连续爆头最高 ${r.bestHeads} 次</div>`
+ const table=c?`<div class="surge-progress">${c.plan.map(task=>'<b class="cleared">'+task+'</b>').join('')}</div>
+ <div class="task-win">远征 ${c.cleared} / ${stageCount}　·　本关阵亡 ${c.deaths} 次　·　${c.rating} 级${c.first?'　·　首通 '+clockLabel(c.first):''}</div>
+ <p class="muted">本次支援 ${c.support} 次。${c.patrol?'巡猎赏金已到账，下一战区已标记。':c.first?'新挑战「巡猎」已开放，沿航线迎战五人强袭。':'整关无阵亡为 S，阵亡 1–3 次为 A。重打保留最高评级。'}</p>`:relay||siege?progress:r.mode==='clash'||r.mode==='duel'?board(r.rows):guard?rounds(r.rounds):`<div class="endless-line"><strong>${who.kills}</strong> 击杀　·　单命爆头最高 ${r.bestHeads} 次</div>`
  const record=survival?'生存时间':'作战时间'
  $('report-content').innerHTML=`<div class="report-title"><div><p class="kicker">AFTER ACTION　/　${modes[r.mode].code}</p><h2>${outcome}<small>${r.reason}</small></h2></div><div class="report-loc">${r.map}　/　${modes[r.mode].name}<br>${record}　<b>${playTime(Math.round(r.time))}</b></div></div>
  <div class="report-metrics">${[['击杀',who.kills],['阵亡',who.deaths],['爆头',who.heads],['命中率',formatRate(r.hits,r.shots)],['最高连杀',r.top],['最高多杀',r.multi>=2?r.multi:'—']].map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>
- <div class="report-grid"><div class="report-ranks"><h3>${relay?'各段用时':siege?'突围进度':guard?'回合结果':survival?'生存记录':'本局排名'}${r.newTime?'<em>个人最快通关</em>':r.high?'<em>个人击杀新高</em>':''}</h3>${table}
+ <div class="report-grid"><div class="report-ranks"><h3>${c?'战区远征':relay?'各段用时':siege?'突围进度':guard?'回合结果':survival?'生存记录':'本局排名'}${r.newTime?'<em>个人最快通关</em>':r.high?'<em>个人击杀新高</em>':''}</h3>${table}
  <div class="badge-row">${badges(r.badges)||'<span>瞄准头盔可造成双倍伤害</span>'}</div>${r.medals.length?'<div class="task-win">完成委托　'+r.medals.join('　·　')+'</div>':''}</div>
- <div class="report-pay"><h3>赏金结算</h3>${lines('击杀与品质',total)}${lines('技巧加成',r.style)}${guard?lines('守点奖励',r.objective):survival?'':lines('胜利奖励',r.victory)}
+ <div class="report-pay"><h3>赏金结算</h3>${lines('击杀与品质',total)}${lines('技巧加成',r.style)}${c?lines('本次任务奖',r.objective-c.dividend)+(c.dividend?lines('收益强化分红',c.dividend):''):guard?lines('守点奖励',r.objective):survival?'':lines('胜利奖励',r.victory)}
  <div class="sum"><span>本局收入</span><b>+${money(r.cash)}</b></div><div class="bank"><span>可用余额</span><strong>${money(bank)}</strong></div>
- ${pin?`<button id="report-goal" class="pin-route"><b>${pin.name}</b><span>${pin.gap?'差 '+money(pin.gap):'赏金已够'} ↗</span></button>`:''}
+ ${pin?`<button id="report-goal" class="pin-route"><b>${pin.name}</b><span>${pin.need?'第 '+pin.need+' 关开放':pin.gap?'差 '+money(pin.gap):'赏金已够'} ↗</span></button>`:''}
  ${r.growth?`<div class="task-win">永久击杀赏金 +${r.growth}%　累计 +${r.boost}%</div>`:''}
  ${r.drops?`<button class="reward-case" id="report-case">获得涂装箱 × ${r.drops}　打开 →</button>`:''}</div></div>`
+ $('retry').textContent=(c?c.next:'再来一局')+'　空格 ↗'
  $('retry').focus({preventScroll:true})
 }
 export class MatchHUD {
@@ -85,7 +91,7 @@ export class MatchHUD {
    $('mode-tag').textContent=op.spec.name
    $('status').textContent=op.mode==='range'?'T 重置　Esc 返回':'Tab 战报　P 暂停'
    $('match-alert').hidden=$('field-ranking').hidden=this.marker.hidden=this.enemyPin.hidden=this.info.hidden=true
-   $('defend-meter').hidden=op.mode!=='guard'
+   $('defend-meter').hidden=op.mode!=='guard'&&!op.campaign
    $('kill-rewards').replaceChildren();this.feedRoot.replaceChildren()
    $('chain-readout').textContent=''
    $('range-strip').replaceChildren()
@@ -93,6 +99,7 @@ export class MatchHUD {
    $('lives').hidden=true
    $('mode-tag').hidden=op.mode==='range'
    const instructions={
+     campaign:'击杀或占点传输信号　·　爆头或快速连杀提速 20%',
      duel:'击杀领先获胜　·　阵亡后自动重返战场',
      relay:'每把枪击杀 3 人晋级　·　近战和投掷物不晋级',
      siege:'清除整波机兵后选择强化　·　最后击败破潮者',
@@ -121,8 +128,8 @@ export class MatchHUD {
    const metric=(name:string,value:string|number)=>`<div><span>${name}</span><strong>${value}</strong></div>`
    const table=o.timed?board(o.rows,death):o.mode==='guard'?rounds(o.rounds):o.mode==='relay'?`<div class="leg-grid">${weapons.map((id,i)=>`<div class="${o.run.splits[i]!==undefined?'cleared':''}"><span>0${i+1}　${guns[id].name}</span><b>${o.run.splits[i]!==undefined?'已完成':i===o.run.splits.length?'进行中':'—'}</b></div>`).join('')}</div>`:o.mode==='siege'?`<div class="badge-row">${o.run.chosen.map(c=>'<span>'+c.name+'</span>').join('')}</div>`:''
    this.overlay.innerHTML=`<div><div class="table-head"><h2>${o.spec.name}</h2><span>${this.map}　/　${playTime(Math.round(o.elapsed))}</span></div>${table}
-   <div class="field-data">${metric('击杀',o.player.kills)}${metric('命中',o.hits+' / '+o.shots)}${metric('爆头',o.player.heads)}${metric('命中率',formatRate(o.hits,o.shots))}${o.mode==='range'?metric('直击伤害',o.totalDamage):metric('已获赏金',money(o.cash+o.objective))}</div>
-   <p>${o.spec.rule}</p></div>`
+   <div class="field-data">${metric('击杀',o.player.kills)}${metric('命中',o.hits+' / '+o.shots)}${metric('爆头',o.player.heads)}${metric('命中率',formatRate(o.hits,o.shots))}${o.mode==='range'?metric('直击伤害',Number(o.totalDamage.toFixed(1))):metric('已获赏金',money(o.cash+o.objective))}</div>
+   <p>${o.campaign?o.campaign.spec.plan.join(' → ')+'<br>当前目标　'+o.campaign.objective+'<br>':''}${o.spec.rule}</p></div>`
  }
  feed(killer:number,victim:number,head:boolean,t:number){
    const el=document.createElement('div')
@@ -155,6 +162,7 @@ export class MatchHUD {
    if(!onScreen){
      x=innerWidth*(.5+Math.sin(a)*.405);y=innerHeight*(.48-Math.cos(a)*.29)
    }
+   el.classList.toggle('marked',label==='悬赏'||label==='首领')
    el.classList.toggle('breached',!!o.writer&&!o.contested)
    // Close to a beacon, the ring itself is the marker. Reserve the upper
    // middle for the clock / contest meter and leave a clear sight picture.
@@ -162,7 +170,7 @@ export class MatchHUD {
    el.hidden=range<3.35||(onScreen&&range<7.8)||!$('match-alert').hidden||
      (central&&y<144&&onScreen)||(onScreen&&central&&Math.abs(y-innerHeight*.5)<53)
    el.style.transform=`translate3d(${Math.round(x)}px,${Math.round(clamp(y,central?143:83,innerHeight-112))}px,0) translate(-50%,-50%)`
-   if(label)el.hidden=range<3.35
+   if(label)el.hidden=range<3.35||!!(onScreen&&central&&(y<138||Math.abs(y-innerHeight*.5)<48))
    set(el,(onScreen?'':Math.abs(a)>2.5?'↓ ':a<0?'← ':'→ ')+(label||codes[o.round-1])+'　'+Math.round(range)+' m')
    const writer=this.units[o.writer-1],pin=this.enemyPin
    pin.hidden=true
@@ -199,7 +207,8 @@ export class MatchHUD {
      set($('timer'),playTime(o.spec.seconds?seconds:o.elapsed))
      $('timer').classList.toggle('urgent',!!o.spec.seconds&&seconds<=5)
    }
-   const headline=o.mode==='duel'?'你　'+me.kills+'  /  '+o.rows[1].kills+'　'+o.rows[1].name:
+   const c=o.campaign
+   const headline=c?c.spec.code+'　'+(c.command?'首领 · '+tactic(c.spec.zone).boss:'第 '+(c.leg+1)+' / 5 段　·　'+c.assignment.title+(c.leg<4?' › '+c.spec.plan[c.leg+1]:'')):o.mode==='duel'?'你　'+me.kills+'  /  '+o.rows[1].kills+'　'+o.rows[1].name:
      o.mode==='clash'?'第 '+o.rank+' / 8 名　·　'+me.kills+' 击杀':
      o.mode==='relay'?'第 '+Math.min(8,o.run.splits.length+1)+' / 8 段　·　'+guns[o.run.leg].name+'　'+o.run.legKills+' / 3':
      o.mode==='siege'?'第 '+Math.min(5,o.run.cleared+1)+' / 5 波　·　'+o.run.wave.name+'　·　剩 '+enemies.filter(e=>e.alive).length+' 人':
@@ -207,8 +216,16 @@ export class MatchHUD {
      range?'命中 '+o.hits+' / '+o.shots+'　'+formatRate(o.hits,o.shots):me.kills+' 击杀　·　'+me.heads+' 爆头'
    set(this.state,headline)
    const chain=$('chain-readout')
-   set(chain,range?'击破 '+me.kills+'　·　爆头 '+me.heads+'　·　直击伤害 '+o.totalDamage:
-     [o.headRun>1?'连续爆头 ×'+o.headRun:'',o.chain>1&&o.elapsed-o.lastKill<2.5?o.chain+' 连击':''].filter(Boolean).join('　'))
+   set(chain,range?'击破 '+me.kills+'　·　爆头 '+me.heads+'　·　直击伤害 '+Number(o.totalDamage.toFixed(1)):
+     [o.headRun>1?'单命爆头 ×'+o.headRun:'',o.chain>1&&o.elapsed-o.lastKill<2.5?o.chain+' 连击':''].filter(Boolean).join('　'))
+   if(c){
+     const meter=$('defend-meter'),paused=!c.contact&&!c.linking&&c.ratio<1
+     meter.hidden=c.command||!!respawn
+     meter.classList.toggle('risk',paused);meter.classList.toggle('contested',c.surge>0)
+     const signal=paused?(c.ratio?'信号中断 · 击杀续接':c.site>=0?'前往蓝圈':'击杀接通信号'):c.ratio>=1?'信号就绪':Math.floor(c.ratio*100)+'%'+(c.surge>0?' ↑20%':!c.linking&&c.contact<5?' · '+Math.ceil(c.contact)+'s':'')
+     set($('defend-label'),c.objective+'　｜　'+signal)
+     $('defend-fill').style.transform='scaleX('+c.ratio+')'
+   }
    if(guard){
      const meter=$('defend-meter')
      meter.classList.toggle('risk',!!o.writer&&!o.contested);meter.classList.toggle('contested',o.contested)

@@ -6,6 +6,7 @@ import {Battle,type Controls} from './battle'
 import {createLobby,$,say} from './ui/lobby'
 import {showReport} from './ui/match'
 import {licensed} from './expedition'
+import {actionFor} from './bindings'
 
 const save=new LocalSave()
 let profile=save.load()
@@ -203,6 +204,7 @@ function frame(t:number){
     }
   }while(dt>.00001)
   renderer.render(battle.scene,battle.camera)
+  battle.presentScan()
   frameId=requestAnimationFrame(frame)
 }
 document.addEventListener('pointerlockchange',()=>{
@@ -249,21 +251,36 @@ document.addEventListener('keydown',event=>{
   }
   if(code==='KeyP'&&battle){togglePause();return}
   if(!active())return
-  if(['Space','Tab','ControlLeft','ControlRight','Enter'].includes(code)||code.startsWith('Arrow'))event.preventDefault()
-  if(!event.repeat&&code==='Enter')battle!.pressFire()
-  input.keys.add(code)
-  if(!event.repeat)battle!.key(code)
+  if(actionFor(profile.bindings,code))event.preventDefault()
+  if(!event.repeat)press(code)
 })
-document.addEventListener('keyup',e=>{input.keys.delete(e.code);if(e.code==='Tab')battle?.hideTable();if(e.code==='KeyG'&&active())battle?.releaseThrow()})
+function press(code:string){
+  const action=actionFor(profile.bindings,code)
+  if(!action||!battle)return
+  if(action==='Fire'){input.left=true;battle.pressFire();return}
+  if(action==='Aim'){battle.aim(profile.opts.toggleAim?!input.right:true);return}
+  if(action==='Enter')battle.pressFire()
+  input.keys.add(action);battle.key(action)
+}
+function release(code:string){
+  const action=actionFor(profile.bindings,code)
+  if(!action)return
+  input.keys.delete(action)
+  if(action==='Fire')input.left=false
+  if(action==='Aim'&&!profile.opts.toggleAim)battle?.aim(false)
+  if(action==='Tab')battle?.hideTable()
+  if(action==='KeyG'&&active())battle?.releaseThrow()
+}
+document.addEventListener('keyup',e=>release(e.code))
 document.addEventListener('mousedown',e=>{
   if(!active())return
-  if(e.button===0){input.left=true;battle!.pressFire()}
-  if(e.button===2)battle!.aim(profile.opts.toggleAim?!input.right:true)
+  e.preventDefault();press('Mouse'+e.button)
 })
 document.addEventListener('mouseup',e=>{
-  if(e.button===0)input.left=false
-  if(e.button===2&&!profile.opts.toggleAim)battle?.aim(false)
+  if(active())e.preventDefault()
+  release('Mouse'+e.button)
 })
+document.addEventListener('auxclick',e=>{if(battle||modal())e.preventDefault()})
 document.addEventListener('wheel',e=>{
   if(!active()||!e.deltaY)return
   e.preventDefault();battle!.switchWeapon(Math.sign(e.deltaY),true)

@@ -1,0 +1,60 @@
+/* Expedition route and signal readout */
+#lobby .mode-list{grid-template-columns:repeat(8,minmax(0,1fr))}
+#lobby .mode-list button{padding-inline:clamp(7px,.82vw,18px);gap:clamp(6px,.63vw,13px)}
+#lobby .mode-list b{font-size:clamp(14px,1.1vw,21px)}
+#lobby .mode-list [data-mode=campaign]:not([aria-pressed=true]){border-color:#8ca344;color:var(--lime)}
+#lobby .mode-list [data-mode=campaign] svg{color:inherit}
+.campaign-head,.campaign-pay,.campaign-pay>div{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.campaign-head{margin:clamp(12px,2.1vh,30px) 0 10px}
+.campaign-head h2{font-size:clamp(16px,1.22vw,22px)}
+.campaign-head h2 b{font:600 15px var(--digits);color:var(--lime);margin-left:10px}
+.campaign-head span,.campaign-pay span{color:#aac6d5;font-size:12px}
+.campaign-head button{color:var(--lime);margin-left:auto;font-weight:700;font-size:13px}
+.campaign-zones,.campaign-orders,.campaign-detail{display:grid;gap:clamp(5px,.6vw,12px)}
+.campaign-zones{grid-template-columns:repeat(10,minmax(0,1fr));gap:2px}
+.campaign-zones button{position:relative;background:#132c40;color:#c2d6e2;white-space:nowrap;font-size:clamp(11px,.9vw,16px);padding:clamp(7px,1.2vh,14px) 0;border-bottom:2px solid #31506a}
+.campaign-zones button i{font:600 13px var(--digits);opacity:.75;margin-right:.44em}
+.campaign-zones button[aria-pressed=true],.campaign-zones button:enabled:hover{background:#254139;color:var(--lime);border-color:currentColor}
+.campaign-zones button u{position:absolute;bottom:-2px;left:0;height:2px;background:var(--lime)}
+.campaign-detail{grid-template-columns:1.65fr 6fr;margin-top:clamp(8px,1.5vh,20px)}
+.campaign-map{isolation:isolate;position:relative;background:linear-gradient(115deg,#163346,#102536);padding:clamp(10px,1.15vw,24px);display:flex;flex-direction:column;justify-content:center;overflow:hidden;gap:7px}
+.campaign-map .map-chart{height:123%;width:65%;right:-6%;top:-8%;opacity:.44}
+.campaign-map b{font:600 clamp(15px,1.1vw,22px) var(--digits);color:#8de9f9;letter-spacing:.14em}
+.campaign-map span{font-size:clamp(11px,.86vw,16px);color:#c2d6de;line-height:1.65;max-width:90%;text-shadow:0 1px 3px #07111f}
+.campaign-orders{grid-template-columns:repeat(6,minmax(0,1fr))}
+.campaign-orders button{border:1px solid #37536a;background:linear-gradient(123deg,#152d40,#0f2131);display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;min-height:clamp(86px,13vh,165px);padding:clamp(7px,1vw,20px)}
+.campaign-orders button small{font:600 clamp(12px,.86vw,16px) var(--digits);color:#a5c0d1;letter-spacing:.1em}
+.campaign-orders button b{font-size:clamp(14px,1.12vw,22px)}
+.campaign-orders button span{font-size:clamp(11px,.83vw,15px);color:#9dbacc}
+.campaign-orders button:last-child small{color:#ffbc79}
+.campaign-orders button[aria-pressed=true],.campaign-orders button:enabled:hover{background:linear-gradient(126deg,#263e34,#102736);border-color:var(--lime);box-shadow:inset 3px 0 var(--lime)}
+.campaign-orders button[aria-pressed=true] :is(small,span){color:var(--lime)}
+.campaign-pay{justify-content:space-between;font-size:13px;color:#acbdcb;margin-top:clamp(7px,1.3vh,20px)}
+.campaign-pay b{font-weight:500}.campaign-pay i{color:#52748b;font:600 18px var(--digits)}
+.campaign-pay .now{color:var(--lime);font-weight:700}.campaign-pay .won{color:var(--cyan)}
+.campaign-pay strong{font:600 17px var(--digits);color:var(--bank);margin-left:5px}
+#hud[data-mode=campaign] #defend-meter{min-width:240px;white-space:nowrap}
+#hud[data-mode=campaign] #site-pin.marked{color:#ffc878;border-color:#ffa742;background:#311e0bdd}
+#hud[data-mode=campaign]:has(#boss-banner:not([hidden])) #brief-message{top:auto;bottom:24%}
+#ammo.reserve{color:#ffab65}
+#hud:has(#tactical:not([hidden])) #kill-rewards{max-width:calc(47vw - 164px)}
+#kill-rewards>div{max-width:100%}
+#kill-rewards :is(b,em){flex:none}
+#kill-rewards span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:800px){#hud:has(#tactical:not([hidden])) #kill-rewards{bottom:132px;max-width:44vw}}
+#aim-keys .bind-help{color:var(--lime);font-size:13px;margin:0 0 12px}
+.bind-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.bind-list button{display:flex;align-items:center;justify-content:space-between;min-width:0;padding:7px 10px;background:#122738;border:1px solid #30485d;font-size:13px;color:#d3e3ed}
+.bind-list button:nth-child(-n+3){border-color:#4c7668;background:#163633}
+.bind-list button:is(:hover,[aria-pressed=true]){border-color:var(--lime);color:var(--lime)}
+.bind-list kbd{color:#c6ee8b;border:1px solid #3e6571;background:#091c29;padding:3px 7px;font:600 12px system-ui;border-radius:4px}
+#aim-keys p{font-size:12px;line-height:1.6;margin:8px 0 0;color:#b1cbd7}
+@media(max-width:690px){.bind-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#impact.plate{color:#7deeff}
+#impact .target-life{position:absolute;display:block;left:50%;top:100%;margin:3px 0 0 -40px;width:80px;height:3px;background:#02192bc9}
+#impact .target-life i{display:block;height:100%;background:currentColor;transform-origin:left}
+#impact.kill-confirm{color:var(--lime);font-weight:800}#impact.head.kill-confirm{color:#ffda70}
+@media(max-width:1180px){.campaign-zones button i{display:none}#lobby .mode-list .mode-glyph{display:none}#lobby .mode-list button{justify-content:center}}
+@media(max-width:950px){.campaign-zones{grid-template-columns:repeat(5,1fr)}.campaign-detail{grid-template-columns:1fr}.campaign-map{display:none}.campaign-head span{display:none}#lobby .mode-list{grid-template-columns:repeat(4,minmax(0,1fr))}#lobby .mode-list button{min-height:0;padding-block:7px}}
+@media(max-height:700px){.campaign-head{margin:9px 0 6px}.campaign-orders button{min-height:69px;gap:1px;padding-block:6px}.campaign-map{padding-block:6px}.campaign-detail{margin-top:7px}.campaign-pay{margin-top:5px}.campaign-zones button{padding-block:5px}}
+@media(max-width:640px){.campaign-orders{grid-template-columns:repeat(3,1fr)}.campaign-pay>div{gap:6px}.campaign-zones button{font-size:10px}.campaign-head h2 b{font-size:12px}}

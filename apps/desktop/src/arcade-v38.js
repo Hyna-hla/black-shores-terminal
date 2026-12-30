@@ -68,7 +68,7 @@
 
   const PIER = [
     ['tavern','夜潮酒馆','雨泊港 · 盲杯对弈','#f0c078','<path fill="#f0c078" d="M16 10h32l-4 17q-2 10-12 10t-12-10Z"/><path fill="#d85b6a" d="M20 20q12-4 24 0l-2 7q-2 7-10 7t-10-7Z"/><path stroke="#ffe8b0" stroke-width="3.2" fill="none" d="M32 37v13M22 50h20"/>'],
-    ['overdrive','超频战场','7 种玩法 · 10 张地图','#d4ff36',''],
+    ['overdrive','超频战场','60 关远征 · 7 种自由玩法','#d4ff36',''],
     ['blackice','黑冰金花','自由牌局 · 六门试炼','#f2c379','<path fill="#46c3ca" d="M5 16L25 7L38 39L17 48Z"/><path fill="#ffdfa1" d="M23 8L49 13L42 49L16 44Z"/><path fill="#4c2739" d="M32 17L39 29L29 37L23 25Z"/>'],
     ['pachinko','赛博深井弹珠机','深井闯关 · 八项限珠试炼','#74e8fc','<path fill="none" stroke="#af83ff" stroke-width="4" d="M6 8L22 27L10 43M49 8L36 28L48 44"/><circle fill="#69eafa" cx="29" cy="16" r="10"/><circle fill="#efffff" cx="26" cy="12" r="3"/><path fill="#ffa271" d="M28 32l6 7-6 7-6-7Z"/>'],
     ['tank',   '赛博鱼缸',   '生物造景与生态', '#56e1df', '<path d="M8 29Q21 9 40 24L52 16V42L40 34Q19 49 8 29Z" fill="#56e1df"/><path d="M23 18L33 11L37 22M23 37L34 44V36" fill="#ffbc78"/><circle cx="18" cy="27" r="2.8" fill="#0a2542"/><circle cx="10" cy="12" r="4" stroke="#b3fff0" fill="none" stroke-width="2.5"/>'],
@@ -662,7 +662,7 @@
       const current=localStorage.getItem(pierStorageKey(key));
       if (current!==null || key!=='overdrive' || localStorage.getItem(window.ArcadeArchive.legacySkip)) return current;
       // Earlier desktop builds stored the game profile directly in the file origin.
-      // Import only on first use, and leave the original keys untouched.
+      // A direct, current-season slot can also come from a standalone session.
       const slots={};
       for (const name of ['overdrive.arena.profile.1','overdrive.arena.profile.1.bak']) {
         const value=localStorage.getItem(name);
@@ -711,8 +711,11 @@
         }
         if (key === 'overdrive') {
           const profile=JSON.parse(slots['overdrive.arena.profile.1']);
+          if (profile?.version===1) return '新远征 · 港口出发';
           const kills=Object.values(profile.history).reduce((n,h)=>n+(Number(h.kills)||0),0);
-          return '地图 '+profile.unlocked.length+'/10 · 击杀 '+kills.toLocaleString('zh-CN')+' · $'+Number(profile.money).toLocaleString('zh-CN');
+          const route=profile.campaign;
+          const stage=route?.cleared===60?'全境收复':route?'远征 '+Number(route.cleared||0)+'/60':'地图 '+profile.unlocked.length+'/10';
+          return stage+' · 击杀 '+kills.toLocaleString('zh-CN')+' · $'+Number(profile.money).toLocaleString('zh-CN');
         }
         if (key === 'blackice') {
           if (slots.cyber_zjh_mode_v2 === 'trial' && slots.cyber_zjh_trial_v2) {
@@ -2057,6 +2060,18 @@
     }
   });
 
+  function retireOverdriveTestSlots() {
+    // Some test builds wrote directly to this origin before the host bridge.
+    for (const name of ['overdrive.arena.profile.1','overdrive.arena.profile.1.bak']) {
+      try {
+        const p=JSON.parse(localStorage.getItem(name));
+        if (p?.version===1 && Array.isArray(p.owned) && p.owned.includes('pistol') && p.history && p.levels) {
+          localStorage.removeItem(name);
+        }
+      } catch { /* Keep malformed slots available for recovery. */ }
+    }
+  }
+
   async function openPierGame(key, title, petCats=false) {
     mountDom();
     const rev=++runRevision;
@@ -2069,6 +2084,7 @@
     gs = null;
     const entry = PIER.find((p) => p[0] === key);
     if(!entry)return;
+    if(key==='overdrive')retireOverdriveTestSlots();
     const s3d = isStudio3dKey(key);
     browsingPier=true;
     curSection=s3d?'studio3d':'workshop';

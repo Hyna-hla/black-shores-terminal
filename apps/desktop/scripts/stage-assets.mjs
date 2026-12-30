@@ -50,7 +50,9 @@ const workbenchDist = path.resolve(repoRoot, 'apps/workbench/dist');
 const workshopVendorDir = path.join(vendorDir, 'workshop');
 if (fs.existsSync(path.join(workbenchDist, 'index.html'))) {
   fs.rmSync(workshopVendorDir, { recursive: true, force: true });
-  fs.cpSync(workbenchDist, workshopVendorDir, { recursive: true });
+  // A worktree may share the generated workshop via a Windows junction.
+  // Stage its files so the offline build never depends on that junction.
+  fs.cpSync(fs.realpathSync(workbenchDist), workshopVendorDir, { recursive: true });
   console.log('[desktop] Staged offline workshop (apps/workbench/dist -> vendor/workshop)');
 }
 

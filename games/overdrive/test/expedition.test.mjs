@@ -30,7 +30,7 @@ function richProfile(){
 
 test('licensed modes, paid maps and gear never arrive as free inventory',()=>{
   const p=fresh()
-  assert.deepEqual(Object.keys(modes).filter(id=>licensed(p,id)),['duel'])
+  assert.deepEqual(Object.keys(modes).filter(id=>licensed(p,id)),['campaign','duel'])
   for(const spec of api.licenses){
     assert.ok(spec.price>0)
     assert.equal(purchase(p,spec.id),false)
@@ -137,7 +137,7 @@ test('breakout offers three distinct drafts, needs the boss, and caps permanent 
   p.ops.records.relay={plays:10,wins:10,best:0,bestPay:0}
   p.ops.field.cleared=10
   assert.equal(veteran(p),70,'permanent return is capped per track')
-  assert.deepEqual(weaponTech(5),{cooldown:.6,force:16,heal:16,extraStun:1.75,reward:70})
+  assert.deepEqual(weaponTech(5),{cooldown:.6,lure:4,heal:16,extraStun:1.75,reward:70})
 })
 
 test('boss strike freeze postpones both warning resolution and next strike',()=>{
@@ -154,10 +154,20 @@ test('boss strike freeze postpones both warning resolution and next strike',()=>
   assert.ok(boss.eta(5.15)===0)
 })
 
+test('a deployed device slides down walls, stops at the floor and cannot affect targets through cover',()=>{
+  const space=new Space({size:[40,40],blocks:[{x:0,z:-2,w:10,d:.06,h:6,base:0}]})
+  const points=flight(space,{x:0,y:1.6,z:0},{x:0,y:0,z:-1}),end=points.at(-1)
+  assert.ok(end.y<.12&&end.z>-2&&end.z<-1.75)
+  for(let i=1;i<points.length;i++)assert.ok(points[i].z<=points[i-1].z)
+  for(const kind of [0,1,2]){
+    assert.equal(api.pulseAt(space,end,{x:0,y:0,z:-3},kind),0)
+    assert.equal(api.pulseAt(space,end,{x:0,y:0,z:-1},kind),1)
+  }
+})
 test('high repair toss uses a landing point instead of an airborne impact',()=>{
   const map=maps[0],space=new Space(map),start=space.point(map.a[0])
   const origin={x:start.x,y:start.y+1.55,z:start.z}
-  const points=flight(space,origin,{x:0,y:.96,z:-.28},true)
+  const points=flight(space,origin,{x:0,y:.96,z:-.28})
   const end=points.at(-1)
   const floor=space.floor(end.x,end.z,end.y+.25)
   assert.ok(points.length>20)

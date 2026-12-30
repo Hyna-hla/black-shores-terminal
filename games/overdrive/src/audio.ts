@@ -11,9 +11,8 @@ const report={
   burst:   [128,3150,.031,.39,.036,.70],
   rail:    [ 72,4630,.084,.74,.126,.86],
   lmg:     [ 79,1550,.053,.53,.052,.79],
-  cannon:  [ 49, 830,.118,.76,.112,1.03],
-  blast:   [ 43, 620,.152,.79,.000,1.09]
-} as const satisfies Record<WeaponId|'blast',readonly number[]>
+  cannon:  [ 96,3290,.057,.78,.069,.86]
+} as const satisfies Record<WeaponId,readonly number[]>
 type Report=keyof typeof report
 const tau=2*Math.PI
 function randomSource(seed:number){
@@ -26,9 +25,9 @@ function makeReport(ctx:AudioContext,id:Report){
   const rate=32000,seconds=decay*5.4
   const buffer=ctx.createBuffer(1,Math.ceil(rate*seconds),rate),data=buffer.getChannelData(0)
   const noise=randomSource(5309+cut),diffuse=1-Math.exp(-tau*cut/rate)
-  const boom=id==='blast'||id==='cannon',pump=id==='shotgun'
+  const pump=id==='shotgun'
   let band=0,low=0,dc=0,phase=0,sweep=0
-  const early=Math.round(rate*(boom?.084:.038)),late=Math.round(rate*(boom?.165:.067))
+  const early=Math.round(rate*.038),late=Math.round(rate*.067)
   for(let i=0;i<data.length;i++){
     const t=i/rate,n=noise()
     band+=diffuse*(n-band)
@@ -39,7 +38,7 @@ function makeReport(ctx:AudioContext,id:Report){
     phase+=tau*bass*(1+2.1*Math.exp(-t/(decay*.22)))/rate
     let x=(Math.sin(phase)*.54+Math.sin(phase*1.78)*.15)*env
     x+=snap*(n-band)*Math.exp(-t/(decay*.19))
-    x+=((boom?4.1:2.4)*rumble+air*(pump?1.9:1.16))*env
+    x+=(2.4*rumble+air*(pump?1.9:1.16))*env
     if(id==='rail'||id==='burst'){
       // The magnetic rail whistles down, the burst rifle has a shorter, higher chirp.
       sweep+=tau*(id==='rail'?305+3850*Math.exp(-t/.048):880+1010*Math.exp(-t/.009))/rate
@@ -50,10 +49,9 @@ function makeReport(ctx:AudioContext,id:Report){
       x+=(n*.21+Math.sin(tick*tau*1860)*.13)*Math.exp(-tick/.006)
       if(pump&&tick>.039)x+=air*.9*Math.exp(-(((tick-.053)/.017)**2))
     }
-    if(boom&&t>.045)x+=(air+rumble)*1.06*Math.exp(-(t-.045)/.17)
     // Two damped early reflections, with a longer gap after heavy ordnance.
     if(i>=early)x+=data[i-early]*(pump?.24:.125)
-    if(i>=late)x-=data[i-late]*(boom?.19:.082)
+    if(i>=late)x-=data[i-late]*.082
     data[i]=trim*Math.tanh(x*1.18)*Math.min(1,t*3300,(seconds-t)*150)
   }
   return buffer
@@ -71,6 +69,9 @@ export class AudioBus {
   private noise?:AudioBuffer
   private reports=new Map<Report,AudioBuffer>()
   private variation=randomSource(48157)
+  private lastReport=-1
+  private markerReady=0
+  private lastDryCue=-1
   private enabled=true
   private level=.48
 
@@ -121,7 +122,7 @@ export class AudioBus {
     return buffer
   }
 
-  private cue({duration=.08,volume=.5,filter=1100,attack=.002,delay=0,detune=0}:{duration?:number;volume?:number;filter?:number;attack?:number;delay?:number;detune?:number}={}){
+  private cue({duration=.08,volume=.5,filter=1100,attack=.002,delay=0,detune=0,pan=0}:{duration?:number;volume?:number;filter?:number;attack?:number;delay?:number;detune?:number;pan?:number}={}){
     const ctx=this.output()
     if(!ctx||!this.master)return undefined
     const now=ctx.currentTime+delay
@@ -130,7 +131,11 @@ export class AudioBus {
     gain.gain.setValueAtTime(.0001,now)
     gain.gain.exponentialRampToValueAtTime(Math.max(.0002,volume),now+attack)
     gain.gain.exponentialRampToValueAtTime(.0001,now+Math.max(attack+.01,duration))
-    source.detune.value=detune;source.connect(band);band.connect(gain);gain.connect(this.master)
+    source.detune.value=detune;source.connect(band);band.connect(gain)
+    if(pan&&ctx.createStereoPanner){
+      const side=ctx.createStereoPanner()
+      side.pan.value=Math.min(1,Math.max(-1,pan));gain.connect(side);side.connect(this.master)
+    }else gain.connect(this.master)
     source.start(now);source.stop(now+Math.max(.04,duration+.02))
     return {ctx,now}
   }
@@ -169,19 +174,30 @@ export class AudioBus {
     out.connect(this.master);source.start(ctx.currentTime)
   }
 
-  playerShot(gun:string){
-    this.playReport(Object.hasOwn(report,gun)?gun as Report:'pistol')
+  playerShot(gun:WeaponId,low=false){
+    const ctx=this.output()
+    if(!ctx)return
+    const t=ctx.currentTime
+    // Keep a clean first transient. Trim overlap during overclocked bursts
+    // so incoming fire, a low magazine and critical hits stay distinguishable.
+    this.playReport(gun,Math.sqrt(Math.max(.16,Math.min(1,(t-this.lastReport)/.064))))
+    this.lastReport=t
+    if(low&&t-this.lastDryCue>.085){
+      this.lastDryCue=t
+      this.cue({filter:4400,volume:.26,attack:.001,duration:.045,delay:.034})
+      this.tone(2330,.044,.056,'triangle')
+    }
   }
   enemyShot(kind:string,scale=1,pan=0){
     const sound=kind==='sniper'?'rail':kind==='heavy'?'lmg':kind==='scout'?'smg':'rifle'
     this.playReport(sound,scale*(kind==='sniper'?.32:.23),pan,.82)
   }
-  throwGrenade(){
+  throwDevice(){
     this.cue({filter:3670,duration:.054,volume:.36})
     this.tone(1670,.063,.085,'triangle')
     this.cue({filter:690,attack:.06,delay:.025,duration:.22,volume:.45,detune:-130})
   }
-  blast(pan=0,scale=1){this.playReport('blast',scale,pan)}
+  deploy(){this.cue({filter:2850,duration:.04,volume:.22});this.tone(920,.045,.055,'triangle')}
   promotion(){
     const ctx=this.output()
     if(!ctx||!this.master)return
@@ -202,6 +218,10 @@ export class AudioBus {
     if(contact){this.tone(heavy?74:103,.118,.26,'triangle');this.tone(1760,.049,.052,'sine')}
   }
   shift(){this.cue({duration:.13,volume:.22,filter:1730,detune:930});this.tone(310,.17,.09,'sine',460)}
+  dash(){
+    this.cue({duration:.18,volume:.31,filter:850,attack:.028,detune:-210})
+    this.cue({duration:.105,volume:.16,filter:2920,attack:.015,delay:.042})
+  }
   round(win:boolean){
     this.tone(win?730:143,.27,.14,'triangle',win?80:-75)
     this.cue({filter:win?1840:350,volume:.2,duration:.125})
@@ -213,13 +233,16 @@ export class AudioBus {
   }
 
   hitMarker(head=false){
+    const ctx=this.output()
+    if(!ctx||(!head&&ctx.currentTime<this.markerReady))return
+    this.markerReady=ctx.currentTime+.04
     if(head){this.tone(1180,.09,.12,'triangle',60);this.tone(1780,.07,.06,'sine',120)}
     else this.tone(760,.055,.07,'square',-20)
   }
 
   step(crouched=false){
     const index=this.stepIndex++
-    this.cue({filter:crouched?420:700,volume:crouched?.075:.13,duration:.045,detune:(index&1)?-80:40})
+    this.cue({filter:crouched?420:700,volume:crouched?.075:.13,duration:.045,detune:(index&1)?-80:40,pan:(index&1)?-.13:.13})
     this.tone(crouched?74:92,.045,crouched?.035:.065,'triangle',(index&1)?-12:12)
   }
 
@@ -227,8 +250,14 @@ export class AudioBus {
   land(){this.cue({filter:360,volume:.2,duration:.12,detune:-80});this.tone(58,.1,.1,'sine')}
   reloadStart(){this.cue({filter:1650,volume:.12,duration:.06,detune:180})}
   reloadEnd(){this.tone(640,.09,.08,'square');this.cue({filter:2100,volume:.1,duration:.05,detune:240})}
-  hurt(){this.cue({filter:430,volume:.18,duration:.1,detune:-260})}
-  kill(head=false){this.tone(head?680:420,.1,.08,'triangle',head?80:0)}
+  hurt(pan=0){
+    this.cue({filter:430,volume:.26,duration:.11,detune:-260,pan:pan*.72})
+    this.cue({filter:1820,volume:.15,duration:.053,pan})
+  }
+  kill(head=false){
+    this.tone(head?680:420,.1,.08,'triangle',head?80:0)
+    this.cue({filter:head?2940:1550,attack:.001,delay:.024,duration:.086,volume:head?.24:.16})
+  }
   streak(count:number){
     if(count<3)return
     const base=Math.min(980,520+count*42)

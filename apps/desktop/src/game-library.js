@@ -13,7 +13,7 @@ window.GameLibrary = (() => {
   const svg=k=>'<svg class="gl-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="'+icons[k]+'"/></svg>';
   const groups={all:'全部',liked:'收藏',recent:'最近玩过',action:'演武挑战',casual:'休闲工坊',studio3d:'3D 空间'};
   const aliases={
-    overdrive:'打枪 枪战 瞄准 FPS 射击 靶场 机枪 打靶 超频 无尽猎场 死斗 战场 枪械接力 破潮突围 风汐水坝 暮星天台',
+    overdrive:'打枪 枪战 瞄准 FPS 射击 靶场 机枪 打靶 超频 无尽猎场 死斗 战场 战区远征 主线 枪械接力 破潮突围 风汐水坝 暮星天台',
     tavern:'喝酒 对饮 酒吧 盲杯 雨泊港 酒局 剧情 杯中幻夜 灯下残局 残局 终幕画廊',blackice:'炸金花 诈金花 扑克 纸牌 棋牌 打牌 比牌 看牌 zjh',
     pachinko:'弹珠 弹球 小球 钢珠 弹子机 pachinko 深井 物理街机',road:'丧尸 僵尸 末日 打僵尸 打丧尸 射击 生存 公路',
     tank:'养鱼 水族箱 水族馆 鱼塘 鱼群 观赏 造景 放置',drill:'挖矿 采矿 采集 钻探 钻头 矿洞 星核 挖地 挖掘 挖宝',
@@ -232,5 +232,7 @@ window.GameLibrary = (() => {
   function commands(){
     return document.querySelector('.v37-cmd-input')?.value.trim()?[...destinations,...gameCommands,...(window.EfficiencyTools?.commands()||[])]:destinations;
   }
+  // A tray deep link can activate this tab before this script registers.
+  if(active())enter();
   return {enter,open,focusSearch,back,played,returned,commands};
 })();

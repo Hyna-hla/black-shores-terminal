@@ -422,7 +422,7 @@ export function createBot(kind:BotKind,ally:boolean) {
     }
   }
   update({dt:0,time:0,move:0,phase:0,pitch:0,kick:0,hit:0,death:0})
-  return {root,muzzle,head,body,hitMeshes,update,dispose}
+  return {root,muzzle,head,body,hitMeshes,joints:{hips,arms,legs},update,dispose}
 }
 
 

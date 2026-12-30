@@ -1,7 +1,9 @@
 import {colors,guns,money,playTime,weapons} from '../catalog'
 import {initialOptions,stats,type Options,type Profile} from '../profile'
 import {caseLimit,modeIds,modes,skins,unseal} from '../operations'
+import {clockLabel,stageCount} from '../campaign'
 import {mountSight} from './aim'
+import {bindingPanel} from './bindings'
 import {preview,detachPreview} from './viewer'
 import {$} from './lobby'
 export const hex=(n:number)=>'#'+n.toString(16).padStart(6,'0')
@@ -16,25 +18,32 @@ export function options(p:Profile,save:()=>void){
  function format(id:keyof Options){return id==='fov'?o.fov+'°':id==='sensitivity'?o.sensitivity.toFixed(2):Math.round(Number(o[id])*100)+'%'}
  dlg.innerHTML=header('作战设置')+`<div class="aim-tabs">
     <button id="aim-sight-tab" aria-controls="aim-lab">准星调校</button>
-    <button id="aim-controls-tab" aria-controls="aim-controls">操作与画面</button></div>
+    <button id="aim-controls-tab" aria-controls="aim-controls">操作与画面</button>
+    <button id="aim-keys-tab" aria-controls="aim-keys">按键绑定</button></div>
     <div id="aim-lab"></div>
+    <div id="aim-keys" hidden></div>
     <div id="aim-controls" hidden>
       <div class="sliders">${sliders.map(([id,label,min,max,step])=>`<label>${label}<output>${format(id)}</output><input type="range" data-slider="${id}" min="${min}" max="${max}" step="${step}" value="${o[id]}"></label>`).join('')}</div>
       <div class="switch-list">${flags.map(([id,label])=>`<label><input type="checkbox" data-opt="${id}" ${o[id]?'checked':''}>${label}</label>`).join('')}</div>
-      <div class="key-hints">WASD / 方向键移动　Shift 加速　空格跳跃或弹射　C / Ctrl 蹲下　Q 传送<br>左键 / Enter 射击　右键瞄准　R 换弹　F 检视　数字键 / 滚轮切枪<br>V 轻击，长按重击，背刺伤害 ×3　Tab 战报　B 强化　P 暂停<br>按住 G 预瞄，松开投掷　H 切换已购装备　突围波间按 1–3 选强化</div>
+      <div class="key-hints">「按键绑定」可更改瞄准、锁头、射击与移动。按住近战重击，背刺伤害 ×3。<br>数字键 / 滚轮切枪　Tab 战报　B 强化　P 暂停　远征和突围按 1–3 选强化</div>
     </div>
     <div class="panel-actions"><button id="defaults"></button><button id="done-settings" class="primary">完成</button></div>`
  close(dlg)
  const lab=mountSight($('aim-lab'),o),controls=$('aim-controls')
- function switchTab(sight:boolean){
-   $('aim-lab').hidden=!sight;controls.hidden=sight
+ const keys=$('aim-keys'),bindings=bindingPanel(keys,p.bindings,save)
+ function switchTab(sight:boolean,binding=false){
+   bindings.cancel()
+   $('aim-lab').hidden=!sight;controls.hidden=sight||binding;keys.hidden=!binding
    $('aim-sight-tab').setAttribute('aria-pressed',String(sight))
-   $('aim-controls-tab').setAttribute('aria-pressed',String(!sight))
-   $('defaults').textContent=sight?'重置准星':'重置操作与画面'
+   $('aim-controls-tab').setAttribute('aria-pressed',String(!sight&&!binding))
+   $('aim-keys-tab').setAttribute('aria-pressed',String(binding))
+   $('defaults').textContent=binding?'重置按键':sight?'重置准星':'重置操作与画面'
  }
  $('aim-sight-tab').onclick=()=>switchTab(true)
  $('aim-controls-tab').onclick=()=>switchTab(false)
+ $('aim-keys-tab').onclick=()=>switchTab(false,true)
  $('defaults').onclick=()=>{
+   if(!keys.hidden){bindings.reset();return}
    if(controls.hidden){lab.reset();return}
    for(const input of controls.querySelectorAll<HTMLInputElement>('[data-opt],[data-slider]')){
      const id=(input.dataset.opt??input.dataset.slider) as keyof Options
@@ -49,16 +58,17 @@ export function options(p:Profile,save:()=>void){
    Object.assign(o,{[id]:Number(el.value)});el.previousElementSibling!.textContent=format(id)
  }
  for(const el of controls.querySelectorAll<HTMLInputElement>('[data-opt]'))el.onchange=()=>Object.assign(o,{[el.dataset.opt!]:el.checked})
- switchTab(true);dlg.onclose=()=>{lab.dispose();save()};dlg.showModal()
+ switchTab(true);dlg.onclose=()=>{bindings.dispose();lab.dispose();save()};dlg.showModal()
 }
 export function profilePanel(p:Profile){
  const dlg=$<HTMLDialogElement>('profile-panel'),h=stats(p)
  $('career-stats').innerHTML=`<div class="profile-meta"><strong>${h.kills} 击杀</strong><span>${h.headshots} 爆头　·　最高 ${h.best} 连杀</span><span>累计赏金　${money(p.earned)}</span><span>实战　${playTime(h.seconds)}</span></div>
  <div class="profile-record labels"><b>模式</b><span>完赛</span><span>胜场</span><span>最高击杀</span><span>最高收入</span></div>
  ${modeIds.filter(id=>id!=='range').map(id=>{const r=p.ops.records[id];return `<div class="profile-record"><b>${modes[id].name}</b><span>${r?.plays??0}</span><span>${id==='endless'?'—':r?.wins??0}</span><span>${r?.best??0}</span><span>${money(r?.bestPay??0)}</span></div>`}).join('')}
- <p>武器击杀　${weapons.filter(id=>p.owned.includes(id)||p.weaponKills[id]).map(id=>guns[id].code+' ×'+(p.weaponKills[id]??0)).join('　')}　近战 ×${p.ops.blade}　投掷 ×${p.ops.field.explosive}</p>
+ <p>武器击杀　${weapons.filter(id=>p.owned.includes(id)||p.weaponKills[id]).map(id=>guns[id].code+' ×'+(p.weaponKills[id]??0)).join('　')}　近战 ×${p.ops.blade}　战术配合 ×${p.ops.field.explosive}</p>
  <p>接力最快　${p.ops.field.bestRelay?(p.ops.field.bestRelay/1000).toFixed(1)+' 秒':'—'}　　突围最快　${p.ops.field.bestSiege?(p.ops.field.bestSiege/1000).toFixed(1)+' 秒':'—'}　　击破首领并通关　${p.ops.field.cleared} 次</p>
- <small>模式纪录从本次更新起统计。旧档的累计击杀、赏金与装备继续保留。</small>`
+ <p>战区远征　${p.campaign.cleared} / ${stageCount} 关　·　S 级 ${p.campaign.ratings.filter(s=>s===3).length} 关　·　${p.campaign.first?'首次全通':'主线作战'} ${clockLabel(p.campaign.first||p.campaign.seconds)}</p>
+ <small>主线每段自动保存。重打保留最高评级，不覆盖主线检查点。${p.campaign.first?'已完成巡猎 '+p.campaign.patrols+' 次。':''}</small>`
  close(dlg);dlg.showModal()
 }
 export function cases(p:Profile,save:()=>void){

@@ -1,8 +1,10 @@
 import {arena} from '../maps'
+import {campaignPanel,freePlayRate} from './campaign'
+import {deployment,mission,stageCount,phase,patrolIndex} from '../campaign'
 import {fieldPanel,authorize} from './front'
 import {honors,licenses,licensed,stamp} from '../expedition'
 import {guns,perks,sectors,money,capacity,zonePay} from '../catalog'
-import {chooseMap,unlockMap,decode,effective,finishes,openingRate,stats,upgradeGoal,type Profile,type History} from '../profile'
+import {chooseMap,unlockMap,pendingGate,mapGate,decode,effective,finishes,openingRate,stats,upgradeGoal,type Profile,type History} from '../profile'
 import {modeIds,modes,type Mode} from '../operations'
 import {createArmory} from './armory'
 import {chart,icon} from './icons'
@@ -17,7 +19,7 @@ export function confirmChange(title:string,text:string,label:string){
  return new Promise<boolean>(resolve=>dialog.addEventListener('close',()=>resolve(dialog.returnValue==='ok'),{once:true}))
 }
 type Actions={lastRun:()=>History|undefined;read:()=>Profile;change:(force?:boolean)=>void;replace:(profile:Profile)=>void;close:()=>void;playing:()=>boolean;openGun:()=>void}
-const labels:Record<Mode,string>={duel:'1 对 1 · 20 秒',guard:'3 轮 · 每轮 40 秒',clash:'混战 · 45 秒',relay:'8 把枪 · 80 秒',siege:'5 波 · 首领战',endless:'单命 · 不限时',range:'8 把枪 · 试用'}
+const labels:Record<Mode,string>={campaign:'10 区 · 60 关',duel:'1 对 1 · 20 秒',guard:'3 轮 · 每轮 40 秒',clash:'混战 · 45 秒',relay:'8 把枪 · 80 秒',siege:'5 波 · 首领战',endless:'单命 · 不限时',range:'8 把枪 · 试用'}
 export function createLobby(actions:Actions){
  const input=$<HTMLInputElement>('import')
  const bench=createArmory(actions.read,()=>actions.change(),actions.close,actions.playing)
@@ -28,10 +30,12 @@ export function createLobby(actions:Actions){
  $('open-cases').onclick=openCases
  $('open-field').onclick=()=>fieldPanel(actions.read(),()=>{actions.change();menu()})
  function menu(){
-  const p=actions.read(),active=arena(p.map),gun=guns[p.gun],h=stats(p)
+  const p=actions.read(),active=arena(deployment(p)),gun=guns[p.gun],h=stats(p)
   const mode=p.ops.mode,spec=modes[mode],range=mode==='range'
-  const sector=sectors.find(s=>s.id===p.map)!
-  const next=perks.filter(d=>(p.levels[d.id]??0)<d.cost.length&&(!d.req||(p.levels[d.req[0]]??0)>=d.req[1])).sort((a,b)=>a.cost[p.levels[a.id]??0]-b.cost[p.levels[b.id]??0])[0]
+  const sector=sectors.find(s=>s.id===active.id)!
+  const c=p.campaign,main=mode==='campaign',m=mission(c.selected),front=c.selected===c.cleared
+  const leg=front?c.checkpoint:0,a=phase(c.selected,leg)
+  const next=perks.filter(d=>!pendingGate(p,d.id)&&(p.levels[d.id]??0)<d.cost.length&&(!d.req||(p.levels[d.req[0]]??0)>=d.req[1])).sort((a,b)=>a.cost[p.levels[a.id]??0]-b.cost[p.levels[b.id]??0])[0]
   $('task-count').textContent=honors(p)+'/12'
   $('balance').textContent=money(p.money);$('current-map').textContent=range?'校准平台':active.name
   $('current-map-meta').textContent=(range?'固定靶 · 横移靶':mode==='siege'?'五波突围':(spec.count||sector.count)+' 名机兵')+(!range&&zonePay(p.map)>1?' · 赏金 ×'+zonePay(p.map):'')
@@ -43,7 +47,7 @@ export function createLobby(actions:Actions){
   $('goal-title').textContent=pin?(pin.locked?'追踪 · 含前置':'追踪强化'):'下一强化'
   if(pin){
     $('next-upgrade').textContent=pin.name
-    $('next-upgrade-cost').textContent=pin.gap?'还差 '+money(pin.gap):'赏金已够 · 按 B'
+    $('next-upgrade-cost').textContent=pin.need?'需通过第 '+pin.need+' 关':pin.gap?'还差 '+money(pin.gap):'赏金已够 · 按 B'
   }
   const run=actions.lastRun(),paints=finishes(p,h),goal=paints.find(s=>!s.open),rate=Math.round(openingRate(h.kills)*100)
   const record='累计击杀 '+h.kills+'　·　爆头 '+h.headshots+'　·　最高连杀 '+h.best+'　·　总赏金 '+money(p.earned)
@@ -57,36 +61,47 @@ export function createLobby(actions:Actions){
   $('start-label').textContent=range?'进入靶场':'出击'
   $('mode-list').innerHTML=modeIds.map(id=>{
     const open=licensed(p,id),spec=licenses.find(v=>v.id===id)
-    const sub=open?labels[id]:'解锁 '+money(spec!.price)
+    const sub=id==='campaign'?c.cleared+' / '+stageCount+' 关':open?labels[id]:'解锁 '+money(spec!.price)
     return `<button data-mode="${id}" title="${modes[id].rule}" class="${open?'':'permit'}" aria-pressed="${mode===id}">${icon(id)}<span><b>${modes[id].name}</b><small>${sub}</small></span></button>`
   }).join('')
   for(const b of $('mode-list').querySelectorAll<HTMLButtonElement>('button'))b.onclick=async()=>{
     const id=b.dataset.mode as Mode
     if(id===mode)return
-    if(id!=='duel'&&!licensed(p,id)&&!await authorize(p,id))return
+    if(id!=='campaign'&&id!=='duel'&&!licensed(p,id)&&!await authorize(p,id))return
     p.ops.mode=id;actions.change();menu()
   }
-  $('map-head').hidden=$('map-list').hidden=range
+  $('map-head').hidden=$('map-list').hidden=range||main
   $('range-brief').hidden=!range
+  const route=$('campaign-board')
+  route.hidden=!main
+  if(main){
+    $('current-map-meta').textContent='第 '+(leg+1)+' / 5 段 · '+a.title
+    $('mode-title').textContent=m.code+'　'+m.name
+    $('mode-rule').textContent=patrolIndex(c)===c.selected?'巡猎遭遇五人小队。完成后转至新战区，连续巡猎提高任务与击杀赏金。':front?'击杀续接 7 秒，爆头或快杀提速 20%。支援可回血，每段存档。':'重打从第一段开始，任务奖 25%，击杀赏金 55%。保留主线存档和最高评级。'
+    $('start-label').textContent=patrolIndex(c)===c.selected?'开始巡猎':front?leg?'继续远征':'开始远征':'重打本关'
+    campaignPanel(route,c,i=>{c.selected=i;actions.change();menu()})
+    return
+  }
   if(range){
-    $('range-brief').innerHTML=`<div><b>01　/　试枪</b><p>本场借用 8 把枪，V 轻击，长按重击。训练时关闭强化，退出后恢复原配装。</p></div><div><b>02　/　校准</b><p>瞄准固定靶或橙色横移靶。按住 Tab 查看命中率与直击伤害。</p></div><div><b>03　/　复测</b><p>按 T 重置靶位与训练记录，按 Esc 返回。实战进度不受影响。</p></div>`
+    $('range-brief').innerHTML=`<div><b>01　/　试枪</b><p>借用 8 把枪，初始关闭强化。按 9 轮换已购穿墙等级，退出后恢复原配装。</p></div><div><b>02　/　校准</b><p>左右靶板厚 6 / 60 厘米。对比穿板和露头伤害，Tab 查看命中率。</p></div><div><b>03　/　复测</b><p>按 T 重置靶位与训练记录，按 Esc 返回。实战进度不受影响。</p></div>`
     return
   }
   const rec=p.ops.records[mode]
   const recordTime=mode==='relay'?p.ops.field.bestRelay:mode==='siege'?p.ops.field.bestSiege:0
-  $('map-tip').textContent=recordTime?'最快通关　'+stamp(recordTime/1000)+'　·　'+active.tip:rec?'本模式最高 '+rec.best+' 击杀　·　最高收入 '+money(rec.bestPay):active.tip
+  $('map-tip').textContent=freePlayRate(c)+(recordTime?'最快通关　'+stamp(recordTime/1000)+'　·　'+active.tip:rec?'本模式最高 '+rec.best+' 击杀　·　最高收入 '+money(rec.bestPay):active.tip)
   $('map-count').textContent=p.unlocked.length+' / '+sectors.length
   const list=$('map-list');list.replaceChildren()
   const display=[...sectors].sort((a,b)=>a.price-b.price)
   for(const [i,m] of display.entries()){
-    const map=arena(m.id),open=p.unlocked.includes(m.id),selected=m.id===p.map,b=document.createElement('button')
+    const map=arena(m.id),open=p.unlocked.includes(m.id),gate=!open&&mapGate(m.id)>c.cleared,selected=m.id===p.map,b=document.createElement('button')
     b.className='map-card '+(open?'open':'locked')+(selected?' selected':'')
     if(m.id==='spillway'||m.id==='zenith')b.classList.add('front-map')
     b.setAttribute('aria-pressed',String(selected));b.dataset.map=m.id;b.title=map.desc
-    b.innerHTML=`${chart(map,mode)}<span class="map-meta">${String(i+1).padStart(2,'0')}　/　${map.en}</span><b>${map.name}${zonePay(m.id)>1?'<small class="zone-profit"> ×'+zonePay(m.id)+'</small>':''}</b><strong>${selected?'当前战区':open?'选择战区':money(m.price)+' 解锁'}${mode==='endless'&&open?' · '+m.count+' 人':''}</strong>`
+    b.innerHTML=`${chart(map,mode)}<span class="map-meta">${String(i+1).padStart(2,'0')}　/　${map.en}</span><b>${map.name}${zonePay(m.id)>1?'<small class="zone-profit"> ×'+zonePay(m.id)+'</small>':''}</b><strong>${selected?'当前战区':open?'选择战区':gate?'通过第 '+mapGate(m.id)+' 关':money(m.price)+' 解锁'}${mode==='endless'&&open?' · '+m.count+' 人':''}</strong>`
     b.onclick=async()=>{
       if(selected)return
       if(!open){
+        if(gate){say('通过远征第 '+mapGate(m.id)+' 关后，花费 '+money(m.price)+' 解锁自由挑战');return}
         if(p.money<m.price){say('还差 '+money(m.price-p.money)+' 即可解锁'+map.name);return}
         if(!await confirmChange('解锁 '+map.name,(zonePay(m.id)>1?'高危战区 · 击杀赏金 ×'+zonePay(m.id)+'，无尽同时部署 '+m.count+' 名机兵。':'')+'花费 '+money(m.price)+' 赏金，解锁后剩余 '+money(p.money-m.price),'解锁并选择'))return
         if(!unlockMap(p,m.id))return

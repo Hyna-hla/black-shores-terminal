@@ -1,10 +1,10 @@
 import { Box3, Raycaster, Vector3 } from 'three'
 import type {createBot} from './art/actorBots'
 import type {Space} from './space'
-import {aimRangeAt, reachAt, magnetAt} from './catalog'
+import {type WeaponId,aimRangeAt, reachAt, magnetAt, penetrates, wallPower} from './catalog'
 
 export type Target={alive:boolean; model:ReturnType<typeof createBot>}
-export type Impact<T>={target:T;head:boolean;point:Vector3;distance:number;assisted:boolean}
+export type Impact<T>={target:T;head:boolean;point:Vector3;distance:number;assisted:boolean;thickness:number;power:number}
 export {magnetMeters} from './catalog'
 type Cover=Pick<Space,'ray'|'thickness'>
 const raycaster=new Raycaster()
@@ -14,9 +14,9 @@ const center=new Vector3(),aim=new Vector3()
 
 /** Test posed armor only. The weapon, muzzle and floating rarity marker are outside hitMeshes. */
 export function trace<T extends Target>(targets:readonly T[],origin:Vector3,direction:Vector3,
-  range:number,cover:Cover,magnet=0,breach=0):Impact<T>[] {
+  range:number,cover:Cover,magnet=0,breach=0,gun:WeaponId='rail'):Impact<T>[] {
   const hits:Impact<T>[]=[]
-  const penetration=reachAt(breach)
+  const penetration=reachAt(breach,gun)
   const margin=magnetAt(magnet)
   raycaster.set(origin,direction)
   raycaster.near=.001
@@ -27,8 +27,10 @@ export function trace<T extends Target>(targets:readonly T[],origin:Vector3,dire
     root.updateWorldMatrix(true,true)
     const first=raycaster.intersectObjects(hitMeshes,false)[0]
     if(!first||first.distance>=raycaster.far)continue
-    if(penetration&&cover.thickness(origin,direction,first.distance)>penetration)continue
-    hits.push({target,head:first.object===head,point:first.point,distance:first.distance,assisted:false})
+    const thickness=penetration?cover.thickness(origin,direction,first.distance):0
+    const power=wallPower(breach,thickness,gun)
+    if(!power)continue
+    hits.push({target,head:first.object===head,point:first.point,distance:first.distance,assisted:false,thickness,power})
   }
   // A direct body hit can never be promoted to a headshot by the near-miss perk.
   if(hits.length||!margin)return hits.sort((a,b)=>a.distance-b.distance)
@@ -45,7 +47,7 @@ export function trace<T extends Target>(targets:readonly T[],origin:Vector3,dire
     const len=toPoint.length()
     if(!len||len>range||toPoint.dot(direction)<=0||origin.distanceTo(rayPoint)>=raycaster.far)return
     toPoint.divideScalar(len)
-    if(penetration?cover.thickness(origin,toPoint,len)>penetration:cover.ray(origin,toPoint,len)<len-.0001)return
+    if(penetration?!penetrates(breach,cover.thickness(origin,toPoint,len),gun):cover.ray(origin,toPoint,len)<len-.0001)return
     best=error
     // Nudge a boundary sample a few microns inside this triangle to avoid edge roundoff.
     correction.copy(edgePoint).lerp(opposite,.00001).lerp(p,.00001).lerp(q,.00001)
@@ -71,7 +73,7 @@ export function trace<T extends Target>(targets:readonly T[],origin:Vector3,dire
   }
   if(!found)return []
   // Re-test at the corrected angle. An intervening plate still takes precedence over the helmet.
-  const corrected=trace(targets,origin,correction,range,cover,0,breach)
+  const corrected=trace(targets,origin,correction,range,cover,0,breach,gun)
   for(const hit of corrected)hit.assisted=true
   return corrected
 }
@@ -82,21 +84,40 @@ export function aimPoint(target:Target,head:boolean,out=new Vector3()){
   return model.body.localToWorld(out.set(0,.40,0))
 }
 
+// A manual shot can penetrate blindly. Automatic assistance through cover
+// requires both a usable sensor return and sufficient cumulative penetration.
+export function visibleAim(origin:Vector3,point:Vector3,range:number,cover:Cover,breach:number,scanRange:number,gun:WeaponId='rail'){
+  aim.subVectors(point,origin)
+  const len=aim.length()
+  if(!len||len>range||len>scanRange)return false
+  aim.divideScalar(len)
+  if(cover.ray(origin,aim,len)>=len-.001)return true
+  return breach>0&&penetrates(breach,cover.thickness(origin,aim,len),gun)
+}
 export function acquire<T extends Target>(targets:readonly T[],origin:Vector3,forward:Vector3,range:number,
-  cover:Cover,lock:number,head:boolean,breach=0):T|undefined {
+  cover:Cover,lock:number,head:boolean,breach=0,previous?:T,scanRange=Infinity,trackingHead=false,eligible?:(target:T)=>boolean,gun:WeaponId='rail'):T|undefined {
   if(!lock)return
- let nearest=Math.cos(aimRangeAt(lock)*Math.PI/180),result:T|undefined
+  const halfAngle=aimRangeAt(lock)*Math.PI/180,limit=Math.cos(halfAngle)
+  // Hold the same target across small pose changes while allowing deliberate
+  // retargeting. This bias never extends the advertised acquisition cone.
+  const bias=Math.min(halfAngle*.14,.8*Math.PI/180)
+  let nearest=Infinity,result:T|undefined
   for(const target of targets){
-    if(!target.alive)continue
-    aimPoint(target,head,center)
-    aim.subVectors(center,origin)
-    const len=aim.length()
-    if(!len||len>range)continue
-    aim.divideScalar(len)
-    const dot=forward.dot(aim)
-    if(dot<nearest)continue
-    if(breach?cover.thickness(origin,aim,len)>reachAt(breach):cover.ray(origin,aim,len)<len-.001)continue
-    nearest=dot;result=target
+    if(!target.alive||!target.model.root.visible)continue
+    if(eligible&&!eligible(target))continue
+    const held=target===previous
+    // A selected head can stay in the cone after the torso has left it.
+    for(let n=0;n<(held&&trackingHead&&!head?2:1);n++){
+      aimPoint(target,head||n===1,center)
+      aim.subVectors(center,origin)
+      const len=aim.length()
+      if(!len||len>range)continue
+      const dot=forward.dot(aim)/len
+      if(dot<limit-1e-12)continue
+      const score=Math.acos(Math.max(-1,Math.min(1,dot)))-(held?bias:0)
+      if(score>=nearest||!visibleAim(origin,center,range,cover,breach,scanRange,gun))continue
+      nearest=score;result=target
+    }
   }
   return result
 }

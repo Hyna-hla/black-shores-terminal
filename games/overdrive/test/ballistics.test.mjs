@@ -21,7 +21,34 @@ async function load(){
     return await import(pathToFileURL(file).href)
   }finally{rmSync(dir,{recursive:true,force:true})}
 }
-const {Vector3:V,createBot,trace,aimPoint,acquire,fresh,effective,buyPerk,decode,Space,arena,guns,magnetMeters,stats,settleKill,finishes,contractAward,unlockMap,chooseMap,categories,perks,relativeBearing}=await load()
+const {Vector3:V,createBot,trace,aimPoint,acquire,fresh,effective,buyPerk,decode,Space,arena,guns,magnetMeters,stats,settleKill,finishes,contractAward,unlockMap,chooseMap,categories,perks,relativeBearing,wallPower,reachAt,retentionAt,visibleAim,weapons,rangePower}=await load()
+test('every penetration rank improves finite depth and retained damage, including the capstone',()=>{
+ for(const gun of weapons)for(let i=1;i<=50;i++){
+   const level=i/10,prior=(i-1)/10,depth=reachAt(level,gun)
+   assert.ok(depth>reachAt(prior,gun)&&retentionAt(level,gun)>retentionAt(prior,gun))
+   assert.equal(wallPower(level,0,gun),1)
+   assert.ok(wallPower(level,depth,gun)>0)
+   assert.ok(wallPower(level,depth,gun)<=wallPower(level,depth/2,gun))
+   assert.ok(wallPower(level,depth/2,gun)<=retentionAt(level,gun))
+   assert.equal(wallPower(level,depth+.0001,gun),0)
+   assert.ok(wallPower(level,.06,gun)>wallPower(prior,.06,gun))
+ }
+ assert.ok(wallPower(.1,.06,'pistol')<.04)
+ assert.ok(wallPower(.1,.06,'rail')<.1);assert.equal(wallPower(.1,.081,'rail'),0)
+ assert.equal(rangePower('pistol',27)*26,19)
+ assert.equal(wallPower(5,12),1);assert.equal(wallPower(5,12.001),0)
+})
+test('overlap is counted once, air excluded and oblique material limits automatic aim',()=>{
+ const o=new V(0,1.5,0),flat=new V(0,0,-1)
+ const screen=(z,d)=>({x:0,z,w:64,d,h:3,base:0})
+ const space=new Space({size:[80,80],blocks:[screen(-7,.06),screen(-2,.06),screen(-2.02,.06)]})
+ assert.ok(Math.abs(space.thickness(o,flat,12)-.14)<1e-6)
+ assert.ok(Math.abs(space.thickness(o,new V(.6,0,-.8),12)-.175)<1e-6)
+ assert.ok(visibleAim(o,new V(0,1.5,-9),40,space,.2,40))
+ assert.equal(visibleAim(o,new V(6.75,1.5,-9),40,space,.2,40),false)
+ const deep=new Space({size:[80,80],blocks:[screen(-6,7),screen(-16,5.01)]})
+ assert.equal(visibleAim(o,new V(0,1.5,-21),40,deep,5,40),false)
+})
 test('all perks have one of the four tactical categories',()=>{
  assert.equal(categories.length,4)
  assert.equal(perks.length,22)
@@ -67,9 +94,11 @@ function bot(t,kind='soldier',z=port.b[0][1]){
 }
 // Profiles record individual ranks. Ballistics uses ten ranks per full tier.
 const tier=(p,id)=>effective(p,id)/10
+// Keep Three.js's cyclic scene graph out of assertion diffs, including failures.
+const same=(actual,expected,label)=>assert.equal(actual===expected,true,label)
 function shoot(targets,x,y,p=fresh(),env=space,o=origin){
   const v=new V(x,y,port.b[0][1]).sub(o).normalize()
-  return trace(targets,o,v,guns[p.gun].range,env,tier(p,'magnet'),tier(p,'breach'))[0]
+  return trace(targets,o,v,guns[p.gun].range,env,tier(p,'magnet'),tier(p,'breach'),p.gun)[0]
 }
 
 test('fresh P-11 on Port: empty space next to helmet, above it, between legs and beside shoulders stays empty',t=>{
@@ -83,7 +112,7 @@ test('fresh P-11 on Port: empty space next to helmet, above it, between legs and
   for(const [x,y,head] of [[0,1.69,true],[.12,1.7,true],[0,1.25,false],[.295,1.36,false],[.14,.29,false]]){
     assert.equal(shoot([target],x,y,p)?.head,head,'wrong zone '+x+','+y)
   }
-  assert.equal(acquire([target],origin,new V(0,0,-1),27,space,tier(p,'lock'),true),undefined)
+  same(acquire([target],origin,new V(0,0,-1),27,space,tier(p,'lock'),true),undefined)
 })
 
 test('four enemy types track animated helmets and flinch offsets, even shooting downward',t=>{
@@ -103,11 +132,11 @@ test('four enemy types track animated helmets and flinch offsets, even shooting 
 test('line of sight is checked on the actual bullet path, including a partially exposed helmet',t=>{
   const target=bot(t),block={x:0,z:-8,w:4,d:.6,h:1.5,base:0}
   const low=new Space({...port,blocks:[block]})
-  assert.equal(shoot([target],0,1.24,fresh(),low),undefined)
+  same(shoot([target],0,1.24,fresh(),low),undefined)
   assert.equal(shoot([target],0,1.69,fresh(),low)?.head,true)
   const wall=new Space({...port,blocks:[{...block,h:3}]})
-  assert.equal(shoot([target],0,1.69,fresh(),wall),undefined)
-  assert.equal(shoot([target],.22,1.69,{...fresh(),levels:{magnet:40}},wall),undefined)
+  same(shoot([target],0,1.69,fresh(),wall),undefined)
+  same(shoot([target],.22,1.69,{...fresh(),levels:{magnet:40}},wall),undefined)
 })
 
 test('nearest living model wins independently of spawn order and range',t=>{
@@ -124,7 +153,7 @@ test('magnet is opt-in and follows its four advertised margins without upgrading
   p.earned=p.money=150_000_000
   assert.equal(buyPerk(p,'magnet',1),false)
   assert.ok(buyPerk(p,'scan',10))
-  assert.equal(shoot([target],.235,1.69,p),undefined)
+  same(shoot([target],.235,1.69,p),undefined)
   for(const margin of magnetMeters.slice(1)){
     assert.ok(buyPerk(p,'magnet',10))
     // Probe above the crown. Far to the side a shoulder is closer than the helmet.
@@ -138,10 +167,10 @@ test('magnet is opt-in and follows its four advertised margins without upgrading
   assert.equal(effective(decode(JSON.stringify(p)),'magnet'),40)
 })
 
-test('first lock rank requires scan 20 and only captures within half a degree',t=>{
+test('first two lock ranks need scan 30 and enforce 0.65° and 1.133° half-cones',t=>{
   const target=bot(t),p=fresh()
-  p.earned=p.money=10_000_000
-  assert.ok(buyPerk(p,'scan',19))
+  p.earned=p.money=25_000_000
+  assert.ok(buyPerk(p,'scan',29))
   const blocked=p.money
   assert.equal(buyPerk(p,'lock',1),false)
   assert.equal(p.money,blocked)
@@ -152,36 +181,46 @@ test('first lock rank requires scan 20 and only captures within half a degree',t
   const sight=aimPoint(target,false).sub(origin).normalize()
   const look=degrees=>acquire([target],origin,sight.clone().applyAxisAngle(new V(0,1,0),degrees*Math.PI/180),
     guns.pistol.range,space,tier(p,'lock'),false)
-  assert.equal(look(.4),target)
-  assert.equal(look(.6),undefined)
+  same(acquire([target],origin,sight,guns.pistol.range,space,.1,false,0,undefined,1),undefined,'clear sight beyond the scanner is still ineligible')
+  same(look(.64),target,'rank 1 inner edge')
+  same(look(.66),undefined,'rank 1 outer edge')
   assert.ok(buyPerk(p,'lock',1))
-  assert.equal(look(.9),target)
-  assert.equal(look(1.1),undefined)
+  same(look(1.12),target,'rank 2 inner edge')
+  same(look(1.15),undefined,'rank 2 outer edge')
   p.tuning.lock=0
-  assert.equal(look(0),undefined)
+  same(look(0),undefined)
 })
 
 test('thin cover is charged cumulatively to both the reticle and the bullet',t=>{
   const p=fresh(),target=bot(t)
-  p.earned=p.money=10_000_000
-  assert.ok(buyPerk(p,'scan',20))
+  p.earned=p.money=25_000_000
+  assert.ok(buyPerk(p,'scan',30))
   assert.ok(buyPerk(p,'lock',1))
-  const panel=z=>({x:0,z,w:3,d:.07,h:3,base:0})
+  const panel=z=>({x:0,z,w:3,d:.037,h:3,base:0})
   const single=new Space({...port,blocks:[panel(-3)]})
   const double=new Space({...port,blocks:[panel(-3),panel(-6)]})
   const sight=aimPoint(target,false).sub(origin).normalize()
   function check(cover,expected){
     const hit=shoot([target],0,1.22,p,cover)
-    assert.equal(hit?.target,expected)
+    same(hit?.target,expected,'bullet through '+cover.blocks.length+' panels')
     if(hit)assert.ok(!hit.assisted&&!hit.head)
-    assert.equal(acquire([target],origin,sight,guns.pistol.range,cover,tier(p,'lock'),false,tier(p,'breach')),expected)
+    same(acquire([target],origin,sight,guns.pistol.range,cover,tier(p,'lock'),false,tier(p,'breach'),undefined,27,false,undefined,p.gun),expected,'lock through '+cover.blocks.length+' panels')
   }
   check(single,undefined)
   assert.ok(buyPerk(p,'breach',1))
   check(single,target)
+  check(new Space({...port,blocks:[{...panel(-3),d:.06}]}),target)
   check(double,undefined)
+  const tooDeep=new Space({...port,blocks:[{...panel(-3),d:.081}]})
+  check(tooDeep,undefined)
+  same(acquire([target],origin,sight,27,single,.1,false,.1,undefined,0),undefined,'no blind lock with scan switched off')
+  same(acquire([target],origin,sight,27,single,.1,false,.1,undefined,27),target,'visible via active scanner')
   assert.ok(buyPerk(p,'breach',1))
   check(double,target)
+  check(new Space({...port,blocks:[{...panel(-3),d:.09},{...panel(-6),d:.071}]}),undefined)
+  const rifleWall=new Space({...port,blocks:[{...panel(-3),d:1.2}]})
+  same(acquire([target],origin,sight,27,rifleWall,6,false,5,undefined,27,false,undefined,'pistol'),undefined)
+  same(acquire([target],origin,sight,27,rifleWall,6,false,5,undefined,27,false,undefined,'rail'),target)
   p.tuning.breach=1
   check(double,undefined)
 })
@@ -198,16 +237,36 @@ test('magnet ranks one and two add millimetres at the helmet rim without overrid
     else high=y
   }
   const near=(metres,cover=space)=>shoot([target],0,high+metres,p,cover)
-  assert.equal(near(.005),undefined)
+  same(near(.005),undefined)
   assert.ok(buyPerk(p,'magnet',1))
-  const first=near(.005)
+  const first=near(.008)
   assert.ok(first?.assisted&&first.head)
-  assert.equal(near(.012),undefined)
+  same(near(.0105),undefined,'rank 1 stops at 9 mm')
   assert.ok(buyPerk(p,'magnet',1))
-  assert.ok(near(.012)?.assisted)
-  assert.equal(near(.021),undefined)
+  assert.ok(near(.016)?.assisted)
+  same(near(.018),undefined,'rank 2 stops below 17 mm')
   const wall=new Space({...port,blocks:[{x:0,z:-6,w:3,d:.1,h:3,base:0}]})
-  assert.equal(near(.005,wall),undefined)
+  same(near(.005,wall),undefined)
   p.tuning.magnet=0
-  assert.equal(near(.005),undefined)
+  same(near(.005),undefined)
+})
+
+test('lock bias resists jitter without widening the cone or sticking to invisible targets',t=>{
+  const held=bot(t),other=bot(t)
+  const eye=aimPoint(held,false),forward=eye.clone().sub(origin).normalize()
+  const offset=degrees=>Math.tan(degrees*Math.PI/180)*eye.distanceTo(origin)
+  const lock=()=>acquire([other,held],origin,forward,27,space,1,false,0,held)
+  held.model.root.position.x=offset(.54)
+  other.model.root.position.x=offset(.42)
+  same(lock(),held,'retain current target during a small crossing')
+  held.model.root.position.x=offset(1.5)
+  same(lock(),other,'switch to a clearly better solution')
+  other.alive=false
+  held.model.root.position.x=offset(5.06)
+  same(lock(),undefined,'rank 10 does not retain a target outside 5 degrees')
+  held.model.root.position.x=0
+  held.model.root.visible=false
+  same(lock(),undefined,'hidden models are never eligible')
+  held.model.root.visible=true
+  same(acquire([held],origin,forward.clone().negate(),27,space,6,false),held,'capstone can turn all the way around')
 })

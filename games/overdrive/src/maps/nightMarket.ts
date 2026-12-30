@@ -240,7 +240,7 @@ export function nightMarket():Arena{
   const b=new Builder({
     id:'neon',name:'霓虹天街',en:'NIGHT MARKET',
     desc:'高架步道横跨夜市，店铺之间藏着近身战路线。',
-    tip:'从两侧斜坡上天桥，留意拉面店旁的弹跳板。',
+    tip:'从两侧斜坡上天桥，留意拉面店旁的架枪位。',
     size:[40,42],
     palette:{
       sky:0x101536,horizon:0x70488a,fog:0x505297,sun:0xffd5ec,ambient:0xccdbff,

@@ -1,3 +1,4 @@
+import {screen} from './cover'
 import {Builder,type Arena} from './schema'
 
 // An open coastal test quay with three independently moving carriages.
@@ -6,9 +7,15 @@ export function rangeMap():Arena{
  const b=new Builder({
   id:'range',name:'校准靶场',en:'CALIBRATION',desc:'近、中、远三段靶道',tip:'瞄准头盔，对照伤害与弹孔。',
   size:[27,38],palette:{sky:0x3e9fdf,horizon:0xe2f7ff,fog:0xa5ceda,sun:0xffffec,ambient:0xd3edff,ground:0x677d89,accent:signal,light:[-18,44,29]},
-  a:[[0,14]],b:[[0,6.5],[-6.2,6.5],[6.2,6.5],[-3.3,-.7],[3.3,-.7],[0,-6],[-7.2,-11],[7.2,-11]],
+  a:[[0,14]],b:[[0,6.5],[-3.6,6.5],[3.6,6.5],[-3.3,-.7],[3.3,-.7],[0,-6],[-7.2,-11],[7.2,-11]],
   sites:[[0,0]],pickups:[],vista:[[9,7,17],[0,0,-2],60]
  })
+ // Side lanes compare two known thicknesses with an unobstructed headshot.
+ for(const sign of [-1,1]){
+   const depth=sign<0?.06:.6,x=sign*3.05,z=7.65
+   screen(b,x,z,2.3,depth,0)
+   b.text(x,.38,z+depth/2+.015,1.55,.4,sign<0?'06 CM':'60 CM',snow,0,0,ink)
+ }
  const half=Math.PI/2
  b.box(0,-.65,0,60,.65,68,ink)
  b.box(0,-1.85,0,360,.2,360,0x337997)

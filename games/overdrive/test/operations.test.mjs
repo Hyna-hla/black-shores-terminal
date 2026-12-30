@@ -135,7 +135,9 @@ test('all control points reachable, duel openings have a lane and devices cannot
    assert.equal(t.stage(m).deco.length,t.stage(m).deco.length);assert.equal(m.deco.length,count)
    for(const p of t.pads){
      const body={...p.position,vy:0,ground:true};pads++
-     assert.ok(t.launch(body));assert.equal(body.vy,p.speed);assert.ok(!t.launch(body))
+     assert.ok(t.braced(body));assert.equal(body.vy,0);assert.ok(body.ground)
+     assert.match(t.hint(body,0),/架枪/)
+     body.ground=false;assert.ok(!t.braced(body))
    }
    for(const g of t.gates.filter((_,i)=>i%2===0)){
      const body={...g.position,vy:0,ground:true};links++

@@ -1,11 +1,14 @@
-import {contractAward,stats,type Profile,blankHistory} from './profile'
+import {contractAward,dividend,stats,type Profile,blankHistory} from './profile'
 import {clamp} from './space'
+import {CampaignRun,contractRate,contractIncome,fieldRate,deployment,grade,rankLabel,stageCount,mission} from './campaign'
 import {zonePay,type WeaponId} from './catalog'
-import {Expedition,weaponTech,commissions,fieldRecord,stamp,veteran,type FieldRecord} from './expedition'
+import {Expedition,drafts,weaponTech,commissions,fieldRecord,stamp,veteran,type FieldRecord} from './expedition'
 
 // The mode, score and economy share one source of truth. The camera and menus
 // consume the same clock as the match. No wall-clock timers resolve a round.
 export const modes={
+ campaign:{name:'战区远征',code:'CAMPAIGN',short:'60 关',seconds:0,count:6,rate:1,
+   rule:'击杀续接 7 秒，接线与驻守也会传输。完成主目标后可支援，提速 20% 并修复 8 HP。每段前三次支援各加 6% 基础任务奖。'},
  duel:{name:'限时单挑',code:'DUEL',short:'1 对 1',seconds:20,count:1,rate:1,
    rule:'20 秒内比击杀。阵亡后重返战场，平局不发胜奖。'},
  guard:{name:'据点防守',code:'HOLD',short:'3 回合',seconds:40,count:5,rate:1.15,
@@ -15,11 +18,11 @@ export const modes={
  relay:{name:'枪械接力',code:'RELAY',short:'8 枪计时',seconds:80,count:5,rate:1.25,
    rule:'每把枪击杀 3 人后自动换枪并回 20 HP。80 秒内打完 8 段，阵亡不掉段。'},
  siege:{name:'破潮突围',code:'BREAKOUT',short:'5 波突围',seconds:0,count:11,rate:1.7,
-   rule:'单命闯过 5 波。波间按 1–3 选择强化，末波进蓝圈破盾，躲开红圈轰击。'},
+   rule:'单命闯过 5 波。波间按 1–3 选择强化，末波进蓝圈破盾，离开预警区或躲到实墙后。'},
  endless:{name:'无尽猎场',code:'SURVIVAL',short:'一命到底',seconds:0,count:0,rate:1,
    rule:'沿用原有战区兵力。单命挑战最高连杀，击杀赏金即时入账。'},
  range:{name:'校准靶场',code:'RANGE',short:'校准训练',seconds:0,count:8,rate:0,
-   rule:'8 把武器随意试用，数字键或滚轮切换。T 重置靶位，训练不计赏金和战绩。'}
+   rule:'两侧穿墙靶板厚 6 和 60 厘米，可对比躯干与露出的头部。数字键切枪，T 重置，无赏金和战绩。'}
 } as const
 export type Mode=keyof typeof modes
 export const modeIds=Object.keys(modes) as Mode[]
@@ -83,16 +86,21 @@ export const tied=(a:Row,b:Row)=>a.kills===b.kills&&a.deaths===b.deaths
 export const place=(rows:Row[],subject=rows[0])=>1+rows.filter(r=>r.kills>subject.kills||r.kills===subject.kills&&r.deaths<subject.deaths).length
 export const siteRadius=2.55
 export const writeTime=3
-export type Attack={device?:boolean;gun:WeaponId;direct:boolean;ads:boolean;aimSeconds:number;air:boolean;last:boolean;distance:number;flick:number;spin?:boolean;through:boolean;collateral:boolean;blade?:'轻击'|'重击'|'背刺'}
+export type Attack={gun:WeaponId;direct:boolean;ads:boolean;aimSeconds:number;air:boolean;last:boolean;distance:number;flick:number;spin?:boolean;through:boolean;collateral:boolean;blade?:'轻击'|'重击'|'背刺'}
 export type Round={win:boolean;perfect:boolean;reason:string;cash:number;kills:number;point:number}
 export type Payout={tags:string[];award:number;bonus:number;chain:number}
 export type Result={
+ campaign?:{title:string;rating:string;cleared:number;next:string;first:number;frontier:boolean;deaths:number;plan:string[];support:number;patrol:boolean;dividend:number}
  journey:ReturnType<Expedition['summary']>;medals:string[];newTime:boolean;boost:number;growth:number;
  mode:Ranked;map:string;rows:Row[];won:boolean;draw:boolean;reason:string;rank:number;time:number;shots:number;hits:number;top:number;
  bestHeads:number;multi:number;cash:number;style:number;objective:number;victory:number;drops:number;rounds:Round[];high:boolean;badges:[string,number][]
 }
 export class Operation {
  readonly run=new Expedition()
+ readonly campaign?:CampaignRun
+ readonly mapKey:string
+ readonly payScale:number
+ private rebate=0
  private readonly previousMedals:Set<string>
  readonly rows:Row[]
  readonly rounds:Round[]=[]
@@ -128,13 +136,25 @@ export class Operation {
  constructor(readonly profile:Profile,count:number){
    this.previousMedals=new Set(commissions(profile).filter(v=>v.done).map(v=>v.name))
    this.mode=profile.ops.mode;this.spec=modes[this.mode]
+   this.mapKey=deployment(profile)
+   if(this.mode==='campaign'){
+     this.campaign=new CampaignRun(profile.campaign)
+     if(this.campaign.frontier){
+       this.run.chosen=profile.campaign.picks.map(code=>drafts.find(d=>d.code===code)!)
+       this.run.rescued=profile.campaign.rescued
+     }
+   }
+   const c=this.campaign
+   this.payScale=!c?fieldRate(profile.campaign.cleared):c.patrol?
+     fieldRate(stageCount)*(1.3+Math.min(1.8,c.state.patrols*.04))/zonePay(this.mapKey):contractRate(c.spec.index)*(c.frontier?1:.55)
    this.remaining=this.spec.seconds
    this.rows=Array.from({length:count+1},(_,i)=>row(i))
  }
  get player(){return this.rows[0]}
  get wins(){return this.rounds.filter(r=>r.win).length}
  get timed(){return this.mode==='duel'||this.mode==='clash'}
- get returns(){return this.timed||this.mode==='relay'}
+ get returns(){return this.timed||this.mode==='relay'||!!this.campaign}
+ get bossStage(){return this.run.finalWave||!!this.campaign?.command}
  get rank(){return place(this.rows)}
  get accuracy(){return this.shots?Math.round(100*this.hits/this.shots):0}
  step(dt:number){
@@ -156,26 +176,30 @@ export class Operation {
    if(this.result||killer===victim)return
    const a=this.rows[killer],b=this.rows[victim]
    a.kills++;b.deaths++;if(head)a.heads++
-   if(!victim){this.vendetta=killer;this.resetLife()}
+   if(!victim){this.vendetta=killer;this.resetLife();this.campaign?.die()}
    if(!killer){
      this.streak++;this.top=Math.max(this.top,this.streak)
      if(head){this.headRun++;this.bestHeads=Math.max(this.headRun,this.bestHeads)}
      this.chain=this.elapsed-this.lastKill<=2.5?this.chain+1:1
      this.lastKill=this.elapsed;this.multi=Math.max(this.multi,this.chain)
+     this.campaign?.kill(victim,head,this.chain)
    }
  }
- payout(base:number,id:number,head:boolean,shot:Attack|undefined):Payout{
+ payout(base:number,id:number,head:boolean,shot:Attack|undefined,roll?:number):Payout{
    const tags:string[]=[]
    if(this.mode==='range'||this.result)return {tags,award:0,bonus:0,chain:0}
    let extra=0
    const add=(name:string,value:number)=>{tags.push(name);extra+=value;this.tags.set(name,(this.tags.get(name)??0)+1)}
    if(head){
      add('爆头',0) // Already included by cashFor.
-     if(this.headRun>1)add('连续爆头',Math.min(.45,.09*(this.headRun-1)))
+     if(this.headRun>1)add('单命爆头',Math.min(.45,.09*(this.headRun-1)))
    }
    if(this.chain>=2)add('快速连杀',Math.min(.24,.08*(this.chain-1)))
    if(this.vendetta===id){this.vendetta=0;add('复仇',.18)}
-   if(shot?.device)add('战术投掷',.12)
+   if(this.elapsed<this.tacticalUntil){
+     add('战术配合',.12)
+     this.profile.ops.field.explosive++
+   }
    if(shot?.blade){
      add(shot.blade,shot.blade==='背刺'?.45:.2)
    }else if(shot?.direct){
@@ -194,21 +218,35 @@ export class Operation {
    const tech=weaponTech(this.profile.ops.field.rank)
    const window=this.elapsed<this.tacticalUntil&&tech.reward>0
    if(window)add('协同赏金',0)
-   const raw=base*this.spec.rate*zonePay(this.profile.map)*(window?1+tech.reward/100:1)*(1+veteran(this.profile)/100),prior=stats(this.profile).kills
+   // All combat modes use the same marginal returns. A tactical window
+   // and a veteran's bonus add together before applying the style cap.
+   const adjusted=contractIncome(base,this.payScale)
+   const raw=adjusted*this.spec.rate*zonePay(this.mapKey)*(1+((window?tech.reward:0)+veteran(this.profile))/100),prior=stats(this.profile).kills
    const award=contractAward(raw*(1+Math.min(1,extra)),prior)
    const bonus=award-contractAward(raw,prior)
    this.cash+=award;this.style+=bonus
-   if(grantCase(this.profile.ops))this.drops++
+   if(grantCase(this.profile.ops,false,roll))this.drops++
    return {tags,award,bonus,chain:this.chain}
  }
  private deposit(amount:number){
-   const p=this.profile,h=p.history[p.map]??=blankHistory()
+   const p=this.profile,h=p.history[this.mapKey]??=blankHistory()
    p.money+=amount;p.earned+=amount;h.earned+=amount
+ }
+ completePhase(){
+   if(!this.campaign||this.result)return 0
+   const c=this.campaign
+   let cash=c.advance()
+   if(cash&&c.done&&(c.frontier||c.patrol)){
+     this.rebate=dividend(this.profile)
+     cash+=this.rebate;c.bonus+=this.rebate
+   }
+   if(cash){this.deposit(cash);this.objective+=cash}
+   return cash
  }
  closeRound(win:boolean,reason:string){
    if(this.result||this.mode!=='guard'||this.rounds.length>=this.round)return
    const perfect=win&&!this.damaged,kills=this.player.kills-this.roundKills
-   const cash=win?Math.round((200+50*this.round)*(perfect?1.5:1)):0
+   const cash=win?Math.round((200+50*this.round)*(perfect?1.5:1)*this.payScale):0
    if(cash)this.deposit(cash)
    this.objective+=cash
    const r={win,perfect,reason,cash,kills,point:this.round}
@@ -224,12 +262,15 @@ export class Operation {
  }
  finish(map:string){
    if(this.result)return this.result
-   if(this.mode==='range'||(this.mode==='guard'&&this.rounds.length!==3))return
+   if(this.mode==='range'||(this.campaign&&!this.campaign.done)||(this.mode==='guard'&&this.rounds.length!==3))return
    const mode=this.mode,guard=mode==='guard',survival=mode==='endless'
    const all=order(this.rows),rank=this.rank,me=this.player
    const draw=this.timed&&rank===1&&this.rows.slice(1).some(r=>tied(r,me))
    const relay=mode==='relay',siege=mode==='siege',journey=this.run.summary()
-   const won=relay?this.run.complete:siege?this.run.cleared===5:guard?this.wins>=2:this.timed&&!draw&&rank===1&&me.kills>0
+   const c=this.campaign,s=this.profile.campaign
+   const campaign=c?{title:c.spec.code+' '+c.spec.name,rating:rankLabel(grade(c.deaths)),cleared:s.cleared,
+     next:c.patrol?'下场巡猎':c.frontier&&s.cleared<stageCount?'下一关 · '+mission(s.cleared).name:'再战本关',first:c.frontier?s.first:0,frontier:c.frontier,deaths:c.deaths,plan:c.spec.plan,support:c.totalSupport,patrol:c.patrol,dividend:this.rebate}:undefined
+   const won=c?c.done:relay?this.run.complete:siege?this.run.cleared===5:guard?this.wins>=2:this.timed&&!draw&&rank===1&&me.kills>0
    const f=this.profile.ops.field,previousBoost=veteran(this.profile)
    let newTime=false
    if(relay)f.bestLeg=Math.max(f.bestLeg,this.run.splits.length)
@@ -240,7 +281,7 @@ export class Operation {
      if(newTime)f[key]=ms
      if(siege)f.cleared++
    }
-   if(won&&!guard){
+   if(won&&!guard&&!c){
      this.victory=Math.max(100,Math.round(this.cash*(mode==='duel'?.2:siege?.75:relay?.45:.25)))
      this.deposit(this.victory)
    }
@@ -252,12 +293,12 @@ export class Operation {
    const cash=this.cash+this.objective+this.victory
    record.bestPay=Math.max(record.bestPay,cash)
    const medals=commissions(this.profile).filter(v=>v.done&&!this.previousMedals.has(v.name)).map(v=>v.name)
-   const reason=relay?(won?'八枪接力完成 · '+stamp(this.elapsed):'时间到 · 完成 '+journey.splits.length+' / 8 段'):
+   const reason=campaign?campaign.title+'　·　'+campaign.rating+' 级':relay?(won?'八枪接力完成 · '+stamp(this.elapsed):'时间到 · 完成 '+journey.splits.length+' / 8 段'):
      siege?(won?'五波全破 · '+stamp(this.elapsed):'通过 '+journey.cleared+' / 5 波 · '+this.run.wave.name):guard?'守住 '+this.wins+' / 3 个信标':survival?'本次最高 '+this.top+' 连杀':
      mode==='duel'?me.kills+' － '+this.rows[1].kills+'　对手 '+this.rows[1].name:
      (draw?'并列':'')+'第 '+rank+' 名 · 共 8 人'
    const boost=veteran(this.profile)
-   this.result={mode,map,medals,journey,newTime,boost,growth:boost-previousBoost,rows:all,won,draw,rank,reason,time:this.elapsed,shots:this.shots,hits:this.hits,top:this.top,bestHeads:this.bestHeads,
+   this.result={mode,map,campaign,medals,journey,newTime,boost,growth:boost-previousBoost,rows:all,won,draw,rank,reason,time:this.elapsed,shots:this.shots,hits:this.hits,top:this.top,bestHeads:this.bestHeads,
      multi:this.multi,cash,style:this.style,objective:this.objective,victory:this.victory,drops:this.drops,rounds:[...this.rounds],high,
      badges:[...this.tags.entries()].sort((a,b)=>b[1]-a[1]).slice(0,5)}
    return this.result

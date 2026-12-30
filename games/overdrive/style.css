@@ -106,7 +106,13 @@ h3{font-size:19px;margin:24px 0 12px}h3 small{margin-left:8px}
 #radar{position:absolute;top:66px;right:2.5vw;border-radius:50%;border:1px solid #a4dff080;background:#061321aa}
 .scan-box{position:absolute;border:1px solid currentColor;transform:translateX(-50%);box-shadow:0 0 1px #000}
 .scan-box span{position:absolute;bottom:100%;left:50%;white-space:nowrap;transform:translateX(-50%);font:600 13px var(--digits);color:#fff}
-.scan-box i{position:absolute;inset:8%;background:currentColor;clip-path:polygon(47% 0,53% 0,53% 21%,95% 36%,91% 40%,53% 26%,53% 52%,85% 100%,78% 100%,50% 58%,22% 100%,15% 100%,47% 52%,47% 26%,9% 40%,5% 36%,47% 21%)}
+#scan-layer,#scan-layer svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden}
+#scan-layer svg{fill:none;stroke-linecap:round;stroke-linejoin:round}
+#scan-layer use{stroke:#03121ee6;stroke-width:3.8px}
+#scan-layer svg>path{stroke:#69fff5;stroke-width:1.5px}
+#scan-layer svg>path[data-stage="scanning"]{stroke:#fff;stroke-dasharray:3 2}
+#scan-layer svg>path[data-stage="locked"]{stroke:#deff39;stroke-width:2px}
+#scan-layer svg>path[data-contact="edge"]{stroke-width:1.3px}
 #toast{z-index:8;position:fixed;bottom:13%;left:50%;max-width:92vw;transform:translate(-50%,10px);opacity:0;transition:.16s;background:#061623ed;color:white;border-left:3px solid var(--lime);padding:12px 20px;box-shadow:0 8px 28px #0003;pointer-events:none}
 #hud:not(.hidden):has(#tactical:not([hidden]))~#toast{bottom:145px}
 #toast.show{transform:translate(-50%,0);opacity:1}

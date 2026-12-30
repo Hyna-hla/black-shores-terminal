@@ -27,7 +27,7 @@ export interface Arena {
   /** 5+ spread spawn points each. a[0] is the player spawn looking down -Z. */
   a:P[]; b:P[]; /** 3+ alternated control sites, first near middle */ sites:P[]
   /** 4+ pickups, alternating health and attack boost */ pickups:P[]
-  /** Optional jump pads. Third value is upward speed (11-16 m/s). */ pads?:V[]
+  /** Firing positions. The third coordinate is legacy map metadata. */ pads?:V[]
   /** Optional linked pairs of teleporters */ gates?:[P,P][]
   blocks:Block[]; deco:Deco[]
 }

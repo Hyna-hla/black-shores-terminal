@@ -1,5 +1,7 @@
 import {PerspectiveCamera,Vector3} from 'three'
-import {comboBonus,money,scanRangeAt,qualityGainAt,clockDurationAt,dashCooldownAt} from '../catalog'
+import type {BoneScanner} from '../sensors'
+import {drawSkeleton} from './skeleton'
+import {boneTier,comboBonus,money,scanRangeAt,qualityGainAt,clockDurationAt,dashCooldownAt} from '../catalog'
 import {upgradeGoal,type Profile,type Options} from '../profile'
 import {aimPoint,type Target} from '../ballistics'
 import {type Vec} from '../space'
@@ -19,6 +21,7 @@ export class HUD {
     $('cross').style.setProperty('--gap',Math.round(gap)+'px')
   }
   private labels:HTMLElement[]=[]
+  private poses:SVGPathElement[]=[]
   private radar=$<HTMLCanvasElement>('radar')
   private hitUntil=0
   private hurtUntil=0
@@ -30,13 +33,22 @@ export class HUD {
     const arcLayer=$('damage-arcs')
     arcLayer.replaceChildren()
     this.miss()
-    $('scan-layer').replaceChildren()
+    const layer=$('scan-layer'),ns='http://www.w3.org/2000/svg'
+    const overlay=document.createElementNS(ns,'svg')
+    overlay.setAttribute('aria-hidden','true')
+    layer.replaceChildren(overlay)
     this.radar.hidden=true
     for(let i=0;i<count;i++){
       const box=document.createElement('div')
       box.className='scan-box';box.hidden=true
-      box.innerHTML='<span></span><i></i>'
-      $('scan-layer').append(box)
+      box.innerHTML='<span></span>'
+      layer.append(box)
+      const path=document.createElementNS(ns,'path')
+      path.id='bone-'+i
+      const outline=document.createElementNS(ns,'use')
+      outline.setAttribute('href','#'+path.id)
+      overlay.append(outline,path)
+      this.poses.push(path)
       this.labels.push(box)
     }
   }
@@ -48,15 +60,26 @@ export class HUD {
       : '连杀 '+streak
     $('reward').textContent=money(bank)
     const pin=upgradeGoal(this.profile)
-    if(pin)$('reward').dataset.goal=pin.name+' · '+(pin.gap?'差 '+money(pin.gap):'赏金已够')
+    if(pin)$('reward').dataset.goal=pin.name+' · '+(pin.need?'第 '+pin.need+' 关开放':pin.gap?'差 '+money(pin.gap):'赏金已够')
     else delete $('reward').dataset.goal
   }
-  hit(t:number,head:boolean,damage:number,assisted:boolean){
-    this.hitUntil=t+.24
+  blocked(t:number){
+    this.hitUntil=t+.35
+    const impact=$('impact')
+    impact.hidden=false;impact.className='plate';impact.textContent='护盾 · 进入蓝圈'
+  }
+  hit(t:number,head:boolean,damage:number,assisted:boolean,health?:number,through=0,retained=1){
+    this.hitUntil=t+(health!==undefined&&health<=0?.31:.24)
     const impact=$('impact')
     impact.hidden=false
     impact.className=head?'head':'body'
-    impact.textContent=this.options?.numbers===false?'':(head?'头部 ':'命中 ')+Math.round(damage)+(assisted?' · 扩大':'')
+    const kill=health!==undefined&&health<=0
+    impact.classList.toggle('kill-confirm',kill)
+    impact.textContent=this.options?.numbers===false?'':(kill?head?'爆头击破 ':'击破 ':head?'头部 ':'命中 ')+(damage<10?+damage.toFixed(1):Math.round(damage))+(through?' · 穿墙 '+Math.round(retained*100)+'%':assisted?' · 扩大':'')
+    if(health!==undefined&&health>0&&this.options?.numbers){
+      const bar=document.createElement('span'),fill=document.createElement('i')
+      bar.className='target-life';fill.style.transform=scaleX(health);bar.append(fill);impact.append(bar)
+    }
   }
   kill(head:boolean){
     const cross=$('cross')
@@ -66,7 +89,7 @@ export class HUD {
     clearTimeout(this.killTimer)
     this.killTimer=window.setTimeout(()=>cross.classList.remove('kill','headkill'),320)
   }
-  dispose(){clearTimeout(this.killTimer)}
+  dispose(){clearTimeout(this.killTimer);$('scan-layer').replaceChildren()}
   /** Add an arc in world-space. Its screen bearing is refreshed every frame so
    * turning the camera preserves the source direction during the fade. */
   damageDirection(t:number,source:Vec,camera:PerspectiveCamera,yaw:number,juice:boolean){
@@ -124,7 +147,7 @@ export class HUD {
     }else clock.hidden=true
     $('overclock-vignette').classList.toggle('active',juice&&slowUntil>t)
   }
-  scan(camera:PerspectiveCamera,enemies:Blip[],level:number,yaw:number,writer=0){
+  scan(camera:PerspectiveCamera,enemies:Blip[],level:number,yaw:number,writer:number,scanner:BoneScanner,time:number,locked?:Target){
     const radar=this.radar
     const candidates:{tag:HTMLElement;left:number;top:number;width:number;score:number}[]=[]
     const cx=innerWidth*.5,cy=innerHeight*.5
@@ -138,8 +161,12 @@ export class HUD {
       ctx.beginPath();ctx.moveTo(76,69);ctx.lineTo(71,81);ctx.lineTo(81,81);ctx.fill()
     }
     for(const [i,e] of enemies.entries()){
-      const el=this.labels[i]
-      if(!e.alive||!level){el.hidden=true;continue}
+      const el=this.labels[i],path=this.poses[i]
+      const hide=()=>{
+        if(!path.hasAttribute('d'))return
+        scanner.forget(e);path.removeAttribute('d');path.removeAttribute('data-contact');path.removeAttribute('data-stage')
+      }
+      if(!e.alive||!e.model.root.visible||e.model.root.parent?.visible===false||!level){el.hidden=true;hide();continue}
       const dist=camera.position.distanceTo(aimPoint(e,true,point))
       if(ctx){
         const dx=e.body.x-camera.position.x,dz=e.body.z-camera.position.z
@@ -149,7 +176,15 @@ export class HUD {
         ctx.fillStyle=e.quality?'#'+e.color.toString(16).padStart(6,'0'):'#ff654f'
         ctx.beginPath();ctx.arc(76+x,76+y,3,0,Math.PI*2);ctx.fill()
       }
-      if(dist>scanRangeAt(level)){el.hidden=true;continue}
+      if(dist>scanRangeAt(level)){el.hidden=true;hide();continue}
+      const kind=level>=boneTier&&drawSkeleton(path,e,camera,level>=5,innerWidth,innerHeight,i)
+      if(kind){
+        const ready=scanner.presented(e,kind,time)
+        const state=!ready?'scanning':locked===e&&kind==='body'?'locked':'ready'
+        if(path.dataset.contact!==kind)path.dataset.contact=kind
+        if(path.dataset.stage!==state)path.dataset.stage=state
+      }else hide()
+      if(kind==='edge'){el.hidden=true;continue}
       xy.copy(point);xy.y+=.25;xy.project(camera)
       if(xy.z>=1||xy.z<=-1||Math.abs(xy.x)>1.2){el.hidden=true;continue}
       foot.set(e.body.x,e.body.y,e.body.z).project(camera)
@@ -167,7 +202,6 @@ export class HUD {
         const width=(e.quality?34:0)+(level>=2?42:0)+(level>=4?61:0)+8
         candidates.push({tag,left,top,width,score:Math.hypot(left-cx,top+height*.45-cy)+dist*.5})
       }
-      el.lastElementChild!.toggleAttribute('hidden',level<3)
     }
     // Prefer the target under the reticle. Crowded sightlines keep their
     // boxes and skeletons. Text only occupies a free lane, never the sights.

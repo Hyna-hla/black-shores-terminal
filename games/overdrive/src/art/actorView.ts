@@ -65,7 +65,7 @@ function strongHand(c:number) {
 /** Palm and curled fingers are built around the actual section of each handguard. */
 function supportHand(id:WeaponId,c:number) {
   const f=new Forge()
-  const pistol=id==='pistol', launcher=id==='cannon'
+  const pistol=id==='pistol'
   if(pistol) {
     f.rod([-55,-127,12],[-41,-97,-27],33,black,9,35)
     f.hull('y',[[-148,58,60,-36,-7,16],[-115,65,77,-39,-13,17],[-78,48,72,-45,-18,15]],rubber)
@@ -83,18 +83,6 @@ function supportHand(id:WeaponId,c:number) {
     f.rod([-48,-95,9],[-39,-72,-31],15,dark,8,13)
     f.rod([-39,-72,-31],[-28,-58,-60],13,rubber,8,10.5)
     f.box(-76,-111,-15,3,7,28,c,.7,.25)
-    return f
-  }
-  if(launcher) {
-    f.rod([-69,-125,31],[-44,-99,9],38,rubber,9,39)
-    f.box(-43,-97,0,46,78,81,dark,13,.11)
-    for(let j=0;j<4;j++) {
-      const y=-78-j*17
-      f.rod([-40,y,-18],[-11,y,-43],11,rubber,8,10)
-      f.rod([-11,y,-43],[23,y,-34],11,black,8,10)
-      f.rod([23,y,-34],[31,y,-7],10,dark,8,9)
-    }
-    f.rod([-61,-99,18],[-39,-70,30],16,ink,8,13)
     return f
   }
   const width=id==='lmg'?50:id==='shotgun'||id==='rail'||id==='burst'?43:36
@@ -217,7 +205,7 @@ export function createViewWeapon(id:WeaponId,accent:number,camo?:import('./actor
   left.add(meshOf(supportHand(id,accent),mat))
   const lArm=meshOf(sleeve(-1,accent),mat),rArm=meshOf(sleeve(1,accent),mat)
   root.add(lArm,rArm)
-  const shells=id==='rail'||id==='cannon'?null:ejection(id,root,mat)
+  const shells=id==='rail'?null:ejection(id,root,mat)
   const wrist=pistol?new THREE.Vector3(-.054,-.126,.011):new THREE.Vector3(-.072,id==='rail'?-.09:heavy||pump||bull?-.117:-.097,.035)
   const hand=pistol?0:-p.hand*.001
   const chest=new THREE.Vector3(),delta=new THREE.Vector3()
@@ -269,7 +257,7 @@ export function createViewWeapon(id:WeaponId,accent:number,camo?:import('./actor
     const magZ=p.mag*.001
     const targetY=pistol?-.057:heavy?-.033:-.027
     left.position.set(
-      handIn*(pistol?-.018:id==='cannon'?-.053:-.014) + clipShift.x - .039*Math.sin(handIn*Math.PI),
+      handIn*(pistol?-.018:-.014) + clipShift.x - .039*Math.sin(handIn*Math.PI),
       handIn*targetY + clipShift.y - .061*Math.sin(handIn*Math.PI),
       mix(hand+pumpWave,magZ+(pistol?0:.011),handIn)+clipShift.z
     )

@@ -2,21 +2,37 @@ import {guns,weapons,perks,perk,sectors,colors,type Mod,type WeaponId} from './c
 import {clamp} from './space'
 import {storage} from '../../pier'
 import {decodeCareer,newCareer,type Career} from './operations'
-import {fieldSpend,licensed} from './expedition'
+import {drafts,fieldSpend,licensed} from './expedition'
+import {campaignState,deployment,type Campaign} from './campaign'
+import {defaultKeys,readKeys,type Bindings} from './bindings'
 export const initialSight={cross:0,tint:0,dynamic:true,aimColor:'',aimStyle:0,aimLength:6,aimWeight:2,aimGap:6,aimDot:2,aimEdge:0,aimAlpha:10}
 export type Options=typeof initialSight&{toggleAim:boolean;sensitivity:number;fov:number;volume:number;quality:number;motion:boolean;weather:boolean;chat:boolean;numbers:boolean;radar:boolean;fps:boolean;invert:boolean;autoReload:boolean;shake:number;flash:boolean}
 export const initialOptions:Options={...initialSight,toggleAim:false,sensitivity:1,fov:70,volume:.48,quality:2,motion:true,weather:true,chat:true,numbers:true,radar:true,fps:false,invert:false,autoReload:true,shake:.8,flash:true}
 export type History={kills:number;headshots:number;deaths:number;earned:number;best:number;seconds:number}
 export const blankHistory=():History=>({kills:0,headshots:0,deaths:0,earned:0,best:0,seconds:0})
 export type Profile={
-  version:1;economy:3;legacyLevels?:Partial<Record<Mod,number>>;earlyMagnet?:number;money:number;earned:number;gun:WeaponId;owned:WeaponId[];accent:number
+  campaign:Campaign;bindings:Bindings
+  version:2;economy:3;legacyLevels?:Partial<Record<Mod,number>>;earlyMagnet?:number;money:number;earned:number;gun:WeaponId;owned:WeaponId[];accent:number
   levels:Partial<Record<Mod,number>>;tuning:Partial<Record<Mod,number>>;goal?:Mod;map:string;unlocked:string[];skill:number
   history:Record<string,History>;weaponKills:Partial<Record<WeaponId,number>>;opts:Options;ops:Career
 }
 export function fresh():Profile{
- return {version:1,economy:3,money:0,earned:0,gun:'pistol',owned:['pistol'],accent:0,levels:{},tuning:{},map:'port',unlocked:['port'],skill:1,history:{},weaponKills:{},opts:{...initialOptions},ops:newCareer()}
+ return {version:2,economy:3,money:0,earned:0,gun:'pistol',owned:['pistol'],accent:0,levels:{},tuning:{},map:'port',unlocked:['port'],skill:1,history:{},weaponKills:{},opts:{...initialOptions},ops:newCareer(),campaign:campaignState(),bindings:defaultKeys()}
 }
 export const effective=(p:Profile,id:Mod)=>p.tuning[id]??p.levels[id]??0
+// Only NEW purchases require calibration. Previous invoices, owned levels
+// and loadouts stay usable, including saves made before campaigns existed.
+export const finalAccess=56
+export const mapGate=(id:string)=>id==='zenith'?finalAccess:0
+export function requiredClear(id:Mod,rank:number){
+ if(id==='bounty')return finalAccess
+ if(!['lock','trigger','head','breach'].includes(id))return 0
+ return rank>50?60:rank>=40?finalAccess:rank>30?44:rank>20?32:rank>10?18:0
+}
+export function pendingGate(p:Profile,id:Mod){
+ const rank=(p.levels[id]??0)+1,need=requiredClear(id,rank)
+ return rank<=perk(id).cost.length&&p.campaign.cleared<need?need:0
+}
 // A pinned upgrade includes every missing prerequisite, priced once at the
 // current rank. Neither stored balance nor manual loadout changes the invoice.
 export function upgradeGoal(p:Profile){
@@ -32,11 +48,12 @@ export function upgradeGoal(p:Profile){
    seen.add(id);step=perk(id)
    total+=step.cost.slice(from,need).reduce((a,b)=>a+b,0)
  }
- return {name:target.name+' Lv.'+rank,total,gap:Math.max(0,total-p.money),step:step.id,locked:step!==target}
+ const need=Math.max(pendingGate(p,target.id),pendingGate(p,step.id))
+ return {name:target.name+' Lv.'+rank,total,gap:Math.max(0,total-p.money),step:step.id,locked:step!==target,...(need?{need}:{})}
 }
 export function unlockMap(p:Profile,id:string){
  const map=sectors.find(m=>m.id===id)
- if(!map||p.unlocked.includes(id)||p.money<map.price)return false
+ if(!map||p.unlocked.includes(id)||p.money<map.price||p.campaign.cleared<mapGate(id))return false
  p.money-=map.price;p.unlocked.push(id)
  return true
 }
@@ -58,10 +75,12 @@ export function quotePerk(p:Profile,id:Mod,count=1){
  if(!def||(def.req&&(p.levels[def.req[0]]||0)<def.req[1])||v>=def.cost.length)return {from:v,to:v,cost:0,steps:0}
  if(count!==Infinity&&(!Number.isSafeInteger(count)||count<1))return {from:v,to:v,cost:0,steps:0}
  let to=Math.min(def.cost.length,v+count)
+ while(to>v&&requiredClear(id,to)>p.campaign.cleared)to--
  if(count===Infinity){
   let budget=p.money
+  const limit=to
   to=v
-  while(to<def.cost.length&&budget>=def.cost[to]){budget-=def.cost[to];to++}
+  while(to<limit&&budget>=def.cost[to]){budget-=def.cost[to];to++}
  }
  const cost=def.cost.slice(v,to).reduce((a,b)=>a+b,0)
  return {from:v,to,cost,steps:to-v}
@@ -69,7 +88,8 @@ export function quotePerk(p:Profile,id:Mod,count=1){
 export function buyPerk(p:Profile,id:Mod,count?:number){
  const quote=quotePerk(p,id,count)
  if(!quote.steps||p.money<quote.cost)return false
- p.money-=quote.cost;p.levels[id]=quote.to;delete p.tuning[id]
+ // An explicit manual level (including zero) survives a purchase.
+ p.money-=quote.cost;p.levels[id]=quote.to
  if(p.goal===id&&quote.to===perk(id).cost.length)delete p.goal
  return true
 }
@@ -98,14 +118,13 @@ export function finishes(p:Profile,h=stats(p)){
 export function settleKill(p:Profile,base:number,head:boolean,streak:number){
  return creditKill(p,contractAward(base,stats(p).kills),head,streak)
 }
-export function creditKill(p:Profile,award:number,head:boolean,streak:number,blade=false,weapon:WeaponId|'device'=p.gun){
- const h=p.history[p.map]??=blankHistory()
+export function creditKill(p:Profile,award:number,head:boolean,streak:number,blade=false,weapon:WeaponId=p.gun){
+ const h=p.history[deployment(p)]??=blankHistory()
  const previous=stats(p),before=finishes(p,previous)
  p.money+=award;p.earned+=award
  h.kills++;if(head)h.headshots++
  h.earned+=award;h.best=Math.max(h.best,streak)
  if(blade)p.ops.blade++
- else if(weapon==='device')p.ops.field.explosive++
  else p.weaponKills[weapon]=(p.weaponKills[weapon]??0)+1
  const unlocked=finishes(p).filter((c,i)=>c.open&&!before[i].open)
  return {award,unlocked,kills:previous.kills+1}
@@ -119,18 +138,27 @@ const legacyCosts:Record<Mod,number[]>={
  rarity:[50000,250000,1200000,6000000,30000000],bounty:[100000,500000,2500000,15000000,80000000]
 }
 const earlyMagnetPrices=[30000,150000,750000,4000000].flatMap(base=>Array.from({length:10},(_,i)=>Math.ceil(base*Math.pow(1.18,i))))
+// Portion of the historical invoice represented by the active levels.
+function invested(p:Profile,id:Mod,rank:number){
+ const old=p.legacyLevels?.[id]??0,early=id==='magnet'&&!old?p.earlyMagnet??0:0
+ const oldCost=legacyCosts[id].slice(0,old).reduce((sum,price,i)=>
+   sum+Math.round(Math.ceil(price*1.5)*clamp(rank-i*10,0,10)/10),0)
+ return oldCost+earlyMagnetPrices.slice(0,Math.min(early,rank)).reduce((a,b)=>a+b,0)+
+   perk(id).cost.slice(old*10+early,rank).reduce((a,b)=>a+b,0)
+}
+export const incomeMods:Mod[]=['profit','combo','rarity','bounty']
+export const dividendPct=3
+// Paid only once for completing a new mission or the current patrol.
+// No multiplication by quality, cash in hand, other perks or stage number.
+export const dividend=(p:Profile,id?:Mod)=>Math.round((id?[id]:incomeMods)
+ .reduce((sum,k)=>sum+invested(p,k,effective(p,k)),0)*dividendPct/100)
 export function spent(p:Profile){
  const inventory=fieldSpend(p)+sectors.reduce((v,m)=>v+(p.unlocked.includes(m.id)?m.price:0),0)+p.owned.reduce((sum,w)=>sum+guns[w].price,0)
- return inventory+perks.reduce((sum,d)=>{
-   const old=p.legacyLevels?.[d.id]??0
-   const invoiced=legacyCosts[d.id].slice(0,old).reduce((a,b)=>a+Math.ceil(b*1.5),0)
-   const early=d.id==='magnet'&&!old?p.earlyMagnet??0:0
-   return sum+invoiced+earlyMagnetPrices.slice(0,early).reduce((a,b)=>a+b,0)+d.cost.slice(old*10+early,p.levels[d.id]??0).reduce((a,b)=>a+b,0)
- },0)
+ return inventory+perks.reduce((sum,d)=>sum+invested(p,d.id,p.levels[d.id]??0),0)
 }
 export function decode(text:string){
  const q=JSON.parse(text)
- if(!q||q.version!==1||!Array.isArray(q.owned)||!q.owned.includes('pistol')||!q.history||!q.levels||!q.opts)throw Error('无法识别这份存档')
+ if(!q||![1,2].includes(q.version)||!Array.isArray(q.owned)||!q.owned.includes('pistol')||!q.history||!q.levels||!q.opts)throw Error('无法识别这份存档')
  const p=fresh()
  const safe=(v:any,max=1e15,initial=0)=>typeof v==='number'&&Number.isFinite(v)?clamp(Math.round(v),0,max):initial
  p.owned=weapons.filter(id=>q.owned.includes(id))
@@ -159,6 +187,8 @@ export function decode(text:string){
    }
  }
  p.ops=decodeCareer(q.ops,stats(p).kills>0||p.money>0||safe(q.earned)>0)
+ p.campaign=campaignState(q.campaign,drafts)
+ p.bindings=readKeys(q.bindings)
  if(q.economy!==3){
    p.ops.field.paid=[];p.ops.field.rank=0
    p.unlocked=p.unlocked.filter(id=>id!=='spillway'&&id!=='zenith')
@@ -200,8 +230,21 @@ export class LocalSave {
   private last=''
   load(){
     let s:string|null=null,b:string|null=null
+    let reset=false
+    const slot=(name:string)=>{
+      const raw=storage().getItem(name)
+      if(!raw)return null
+      let q
+      try{q=JSON.parse(raw)}catch{return raw}
+      // The pre-release local season is retired. Never discard an unrecognized
+      // record, a v2 backup or a separately exported file.
+      if(q?.version!==1||!Array.isArray(q.owned)||!q.owned.includes('pistol')||!q.history||!q.levels)return raw
+      storage().removeItem(name)
+      reset=true
+      return null
+    }
     try{
-     s=storage().getItem(key);b=storage().getItem(key+'.bak')
+     s=slot(key);b=slot(key+'.bak')
     }catch{this.volatile=true;this.status='临时存档 · 请手动导出'}
     for(const v of [s,b]){
       if(!v)continue
@@ -213,7 +256,10 @@ export class LocalSave {
       }catch{}
     }
     if(s||b){this.doNotOverwrite=true;this.status='存档异常 · 请导入备份'}
-    return fresh()
+    const p=fresh()
+    p.ops.mode='campaign'
+    if(reset&&!s&&!b&&!this.volatile&&this.write(p))this.status='全新远征'
+    return p
   }
   write(p:Profile,force=false){
     if(this.doNotOverwrite&&!force)return false

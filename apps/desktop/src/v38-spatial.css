@@ -2349,6 +2349,8 @@ button.danger,
 }
 #v38RewardToast b { display: block; font-size: 12.5px; color: #f6df9e; }
 #v38RewardToast small { font-size: 11px; color: #d7e5f5; }
+/* The embedded FPS supplies its own live rewards at the sight line. */
+body:has(.road-wide iframe[src$="/overdrive.html"]) #v38RewardToast { visibility: hidden; }
 
 #v38RadialCompass {
   position: fixed;

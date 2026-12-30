@@ -16,7 +16,7 @@ export const specs:Record<WeaponId,Spec>={
   shotgun:{code:'SG-4',length:620,hand:338,sight:67,mag:-91,hs:361,mass:1.09,top:37,plate:0xffd59a},
   rail:{code:'R-91',length:805,hand:311,sight:113,mag:-112,hs:385,mass:1.32,top:52,plate:0xc1dae5},
   burst:{code:'B-3',length:465,hand:235,sight:85,mag:141,hs:374,mass:.92,top:43,plate:0xe5e6db},
-  cannon:{code:'C-8',length:506,hand:333,sight:112,mag:-132,hs:381,mass:1.45,top:68,plate:0xffad50},
+  cannon:{code:'DM-8',length:667,hand:342,sight:100,mag:-119,hs:379,mass:1.17,top:55,plate:0xe6ac63},
   lmg:{code:'LM-6',length:671,hand:340,sight:106,mag:-106,hs:387,mass:1.35,top:65,plate:0xd4d9d1}
 }
 
@@ -206,22 +206,6 @@ function receiver(f:Forge,bolt:Forge,id:WeaponId,c:number) {
 
 function magazine(m:Forge,id:WeaponId,c:number) {
   const z=specs[id].mag
-  if(id==='cannon'){
-    m.rod([-86,-43,z],[86,-43,z],74,black,12)
-    for(let s of [-1,1]){
-      m.rod([86*s,-43,z],[96*s,-43,z],69,ink,12)
-      m.rod([96*s,-43,z],[99*s,-43,z],58,dark,12)
-      m.rod([99*s,-43,z],[103*s,-43,z],32,c,12,32,.16)
-      m.rod([103*s,-43,z],[106*s,-43,z],23,black,8)
-      for(let j=0;j<6;j++){
-        const a=j*Math.PI/3
-        const y=-43+Math.sin(a)*48,zz=z+Math.cos(a)*48
-        m.rod([98*s,y,zz],[101*s,y,zz],10,gap,8)
-        m.rod([101*s,y,zz],[102*s,y,zz],6,copper,8)
-      }
-    }
-    return
-  }
   if(id==='lmg'){
     m.box(-7,-111,z,148,157,113,dark,13)
     m.box(-7,-169,z,151,35,116,ink,6)
@@ -363,27 +347,18 @@ function front(f:Forge,slide:Forge,id:WeaponId,c:number) {
     f.ring(0,0,-771,58,21,14,black,gap,12)
     f.ring(0,0,-795,8,22,15,c,dark,12,.65)
   } else if(id==='cannon'){
-    barrel(f,141,411,48,dark)
-    f.box(0,-32,-281,74,79,154,black,12)
-    for(let j=0;j<4;j++) {
-      const z=-214-j*49
-      f.ring(0,0,z,39,61,46,j===3?ink:dark,black,10)
-      f.ring(0,0,z-9,7,62,46,j===3?c:copper,black,10)
+    // Long free-floating barrel, slim slotted handguard and a compact brake.
+    barrel(f,138,622,16,dark)
+    f.hull('z',[[-482,54,64,0,-3,7],[-459,67,73,0,-3,8],[-223,68,74,0,-3,8],[-141,81,91,0,-3,10]],ink)
+    rail(f,39,-453,-166)
+    for(const s of [-1,1]){
+      f.box(s*32,-2,-336,6,34,233,p.plate,2)
+      slots(f,s,36,0,-247,7,11,29,black,.3)
+      f.box(s*34,18,-343,4,4,207,c,1)
     }
-    f.ring(0,0,-445,121,63,43,black,gap,12)
-    f.ring(0,0,-491,31,68,43,ink,gap,12)
-    f.ring(0,0,-500,10,68.8,43,c,dark,12,.11)
-    f.ring(0,0,-402,12,68,43,steel,gap,12)
-    for(let s of [-1,1]) {
-      f.box(s*59,0,-437,15,45,77,p.plate,4)
-      slots(f,s,67,0,-419,4,12,25,black,.44)
-      f.box(s*54,0,-286,13,46,148,ink,4)
-      f.box(s*61,0,-286,4,24,114,black,1)
-      f.box(s*64,0,-286,2,8,95,c,.5,0,0,0,.38)
-    }
-    f.box(0,59,-259,27,14,197,dark,4)
-    f.box(0,-92,-344,41,101,48,ink,7,.1)
-    f.box(0,-131,-348,51,19,59,black,4,.1)
+    for(const z of [-490,-556,-604])f.ring(0,0,z,12,20,15,steel,black,12)
+    barrel(f,609,665,27,black)
+    for(let i=0;i<3;i++)f.ring(0,0,-620-i*16,6,28,24,i===2?c:steel,dark,12)
   } else if(id==='lmg') {
     barrel(f,131,len-15,21,dark)
     barrel(f,174,554,37,black)

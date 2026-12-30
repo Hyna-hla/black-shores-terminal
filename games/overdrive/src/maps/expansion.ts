@@ -107,7 +107,7 @@ function spillway():Arena {
  const b=new Builder({
    id:'spillway',name:'风汐水坝',en:'WIND DAM',
    desc:'风轮越过泄洪闸，两侧泵站的检修台夹住中央引水道。',
-   tip:'在中央黄板上朝侧面弹跳，越过台沿抢占泵站。',
+   tip:'在中央黄区蹲姿架枪，掩护通向泵站的坡道。',
    size:[46,40],vista:[[10,7.1,17],[-5,4,-10],60],
    palette:{sky:0x449bd3,horizon:0xd5faf3,fog:0xb9e4e1,sun:0xffebc6,ambient:0xd6f4ff,ground:0x9fb8b8,accent:0xffbe4b,light:[-29,39,26],bounce:0xbadec9},
    a:[[0,16.8],[-6.6,17],[6.6,17],[-14.2,16.3],[14.2,16.3],[-20.6,9.6],[20.6,9.6],[2.4,9.5]],

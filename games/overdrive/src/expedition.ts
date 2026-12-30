@@ -3,8 +3,8 @@ import {stats,type Profile} from './profile'
 import {clamp} from './space'
 
 export const ordnance=[
- {id:'frag',name:'破片雷',color:0xffad46,price:750000,need:0,radius:5.6,cooldown:12,hint:'中心 165 伤害，边缘衰减。绕开实墙，瞄准脚下。'},
- {id:'emp',name:'电磁雷',color:0x6ceaff,price:9000000,need:2,radius:7.5,cooldown:15,hint:'造成 35 伤害，瘫痪机兵 3 秒，首领只停顿 1 秒。'},
+ {id:'frag',name:'声诱器',color:0xffad46,price:750000,need:0,radius:5.6,cooldown:12,hint:'引导附近守卫转向装置，实墙阻隔。对首领无效。'},
+ {id:'emp',name:'干扰器',color:0x6ceaff,price:9000000,need:2,radius:7.5,cooldown:15,hint:'让机兵停火 3 秒，首领只停顿 1 秒。不会造成伤害。'},
  {id:'repair',name:'修复罐',color:0x72ffb7,price:54000000,need:5,radius:4.3,cooldown:18,hint:'展开 5 秒修复区。留在圈内，每秒恢复 12 HP。'}
 ] as const
 export const licenses=[
@@ -23,7 +23,7 @@ export function fieldRecord(data?:Partial<FieldRecord>):FieldRecord{
 export function commissions(p:Profile){
  const f=p.ops.field,r=p.ops.records,h=stats(p)
  const entries:[string,string,number,number][]=[
-  ['首战告捷','赢得限时单挑',r.duel?.wins??0,1],['一击中的','爆头击杀',h.headshots,3],['战术清场','投掷物击杀',f.explosive,2],
+  ['首战告捷','赢得限时单挑',r.duel?.wins??0,1],['一击中的','爆头击杀',h.headshots,3],['战术配合','装备生效后 6 秒内击杀',f.explosive,2],
   ['寸步不让','无伤守住一个信标',f.perfect,1],['锋刃出鞘','近战击杀',p.ops.blade,2],['八面迎敌','夺得死斗第一',r.clash?.wins??0,1],
   ['紧追不舍','单局完成接力段数',f.bestLeg,4],['全枪制霸','完成枪械接力',r.relay?.wins??0,1],['斩浪','单局通过突围波数',f.bestWave,3],
   ['击破重围','击败首领并完成突围',f.cleared,1],['猎场常客','无尽单局击杀',r.endless?.best??0,8],
@@ -34,12 +34,12 @@ export function commissions(p:Profile){
 export const honors=(p:Profile)=>commissions(p).filter(c=>c.done).length
 export const ownedGear=(p:Profile)=>ordnance.flatMap((g,i)=>p.ops.field.paid.includes(g.id)?[i]:[])
 export const gearFor=(p:Profile)=>{const ids=ownedGear(p);return ids.includes(p.ops.field.gear)?p.ops.field.gear:ids[0]??-1}
-export const licensed=(p:Profile,id:string)=>id==='duel'||licenses.some(d=>d.id===id&&p.ops.field.paid.includes(d.id))
+export const licensed=(p:Profile,id:string)=>id==='duel'||id==='campaign'||licenses.some(d=>d.id===id&&p.ops.field.paid.includes(d.id))
 export const research=[6000000,36000000,216000000,1296000000,7776000000]
 export const rewardPercent=[0,10,20,35,50,70]
 // Each victory advances the next run. A cash upgrade cannot replace the wins.
 export const veteran=(p:Profile)=>Math.min(10,p.ops.records.relay?.wins??0)*2+Math.min(10,p.ops.field.cleared)*5
-export const weaponTech=(rank:number)=>({cooldown:1-rank*.08,force:[1,2,4,7,11,16][rank],heal:6+2*rank,extraStun:rank*.35,reward:rewardPercent[rank]})
+export const weaponTech=(rank:number)=>({cooldown:1-rank*.08,lure:2+rank*.4,heal:6+2*rank,extraStun:rank*.35,reward:rewardPercent[rank]})
 export function researchGear(p:Profile){
  const level=p.ops.field.rank,cost=research[level]
  if(!cost||!ownedGear(p).length||honors(p)<(level+1)*2||p.money<cost)return false
@@ -54,14 +54,14 @@ export function purchase(p:Profile,id:License){
  return true
 }
 export const drafts=[
- {code:'charge',name:'穿甲弹芯',desc:'枪械直击与溅射伤害提高 35%。',symbol:'✦'},
+ {code:'charge',name:'穿甲弹芯',desc:'枪械直击伤害提高 35%。',symbol:'✦'},
  {code:'rapid',name:'急速供弹',desc:'射速提高 26%，装填时间缩短 35%。',symbol:'»'},
  {code:'pulse',name:'逆流修复',desc:'每次击杀恢复 17 HP。',symbol:'+'},
- {code:'shell',name:'偏转装甲',desc:'子弹和首领轰击伤害降低 30%。',symbol:'◇'},
- {code:'spark',name:'爆破专精',desc:'投掷冷却减半，破片与电磁伤害提高 50%。',symbol:'✹'},
+ {code:'shell',name:'偏转装甲',desc:'子弹和首领狙击伤害降低 30%。',symbol:'◇'},
+ {code:'spark',name:'快速部署',desc:'战术装备冷却减半，方便连续压制和换位。',symbol:'✹'},
  {code:'stride',name:'踏浪',desc:'跑动加快 22%，跳跃更高，适合突围抢点。',symbol:'↑'},
  {code:'echo',name:'回响弹匣',desc:'每次击杀补满当前弹匣，取消换弹。',symbol:'↻'},
- {code:'pierce',name:'瞄准弱点',desc:'爆头倍率从 2 倍提高到 3.5 倍。',symbol:'◎'},
+ {code:'pierce',name:'瞄准弱点',desc:'当前爆头伤害再提高 75%。',symbol:'◎'},
  {code:'rescue',name:'应急电源',desc:'本场首次致命伤害改为恢复 60 HP，并保护 2 秒。',symbol:'✚'}
 ] as const
 export type Draft=typeof drafts[number]
@@ -73,7 +73,7 @@ export const waves=[
  {name:'破潮者',count:9,armor:4.25}
 ] as const
 export const stamp=(sec:number)=>sec.toFixed(1)+' 秒'
-export const relayHint=(gun:WeaponId)=>gun==='shotgun'?'贴近至 10 米内':gun==='rail'?'按右键开镜消除散布':gun==='smg'?'靠近至 16 米内':gun==='cannon'?'瞄准脚下引爆':'直击击杀即可换枪'
+export const relayHint=(gun:WeaponId)=>gun==='shotgun'?'贴近至 10 米内':gun==='rail'?'按右键开镜消除散布':gun==='smg'?'靠近至 16 米内':gun==='cannon'?'停步开镜，点射头部':'直击击杀即可换枪'
 export class Expedition {
  legKills=0
  broken=0
@@ -110,10 +110,14 @@ export class Expedition {
    if(this.finalWave&&!this.bossDown)return false
    this.cleared++
    if(this.cleared<waves.length){
-     const pool=drafts.filter(d=>!this.has(d.code)&&(hasGear||d.code!=='spark'))
-     for(let i=0;i<3;i++)this.offer.push(pool.splice(Math.min(pool.length-1,Math.floor(roll()*pool.length)),1)[0])
+     this.deal(roll,hasGear)
    }
    return true
+ }
+ deal(roll:()=>number,hasGear:boolean){
+   if(this.offer.length)return
+   const pool=drafts.filter(d=>!this.has(d.code)&&(hasGear||d.code!=='spark'))
+   for(let i=0;i<3;i++)this.offer.push(pool.splice(Math.min(pool.length-1,Math.floor(roll()*pool.length)),1)[0])
  }
  choose(index:number){
    const pick=this.offer[index]
