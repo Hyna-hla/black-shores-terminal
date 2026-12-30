@@ -50,6 +50,7 @@ const digitalReport = require('./digital-report.cjs');
 const usage = require('./app-usage.cjs');
 const { keyDay:localDateKey } = require('./local-day.js');
 const { createCursorCat } = require('./cursor-cat/host.cjs');
+const { quietFor } = require('./cursor-cat/modes.cjs');
 const { createRecovery } = require('./recovery.cjs');
 const { ALLOWED_SFX_CUES, resolveAllowedSfxPath, customSoundPath, readTouchSound, saveTouchSound } = require('./sfx.cjs');
 const { createRetentionCore } = require('./retention.js');
@@ -779,7 +780,7 @@ function syncInput() {
   const count = active && state.inputCounter;
   try {
     cursorCat.configure(win, active && state.cursorCat, count,
-      { suspended: gamePaused(), coat: state.catCoat, phoebeSit: state.phoebeSit, phoebeQuiet: state.phoebeQuiet,
+      { suspended: gamePaused(), coat: state.catCoat, phoebeSit: state.phoebeSit, quiet: quietFor(state),
         pin: state.catPins?.[state.catCoat] || '', corner:state.catCorner, typing:active && !gamePaused() && state.typingShow, style:state.typingStyle,
         rate:state.typingRate,place:state.typingPlace, size: state.catSize, fps: state.maxFps, loop: state.catCoat === 'lucille' ? state.lucilleLoop : state.yayaLoop, fish: state.catCoat === 'lucille' ? state.lucilleNap : state.yayaFish });
     inputCounts.enable(count);
@@ -1758,6 +1759,8 @@ function buildSettingsSnapshot() {
       catPins: state.catPins, catCorner:state.catCorner, typingShow:state.typingShow,
       typingStyle:state.typingStyle, typingRate:state.typingRate, typingPlace:state.typingPlace,
       catSize: state.catSize,
+      catQuiet: state.catQuiet,
+      quiet: quietFor(state),
       lucilleLoop: state.lucilleLoop,
       lucilleNap: state.lucilleNap,
       yayaLoop: state.yayaLoop,
@@ -1931,7 +1934,7 @@ function applySettingsUpdate(patch) {
   };
   if (assign('maxFps')) needState = true;
   if (assign('followCursor')) needState = true;
-  for (const key of ['cursorCat', 'catCoat', 'catPins', 'catCorner', 'typingShow', 'typingStyle', 'typingRate', 'typingPlace', 'catSize', 'lucilleLoop', 'lucilleNap', 'yayaLoop', 'yayaFish', 'phoebeSit', 'phoebeQuiet', 'inputCounter']) {
+  for (const key of ['cursorCat', 'catCoat', 'catPins', 'catQuiet', 'catCorner', 'typingShow', 'typingStyle', 'typingRate', 'typingPlace', 'catSize', 'lucilleLoop', 'lucilleNap', 'yayaLoop', 'yayaFish', 'phoebeSit', 'phoebeQuiet', 'inputCounter']) {
     if (assign(key)) needState = true;
   }
   if (assign('ambientIdle')) needState = true;

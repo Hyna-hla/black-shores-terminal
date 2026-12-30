@@ -130,7 +130,7 @@ function createCursorCat({ BrowserWindow, screen, onCounts, allowed, onFailure, 
     }
     if (!hidden && ((!config.pin && moved) || !bounds)) frame(point);
     if(config.pin)return 60;
-    if(moved&&!hidden&&!activeScene&&onApproach?.(point,now)&&config.coat==='phoebe')frame(point,'hello');
+    if(moved&&!hidden&&!activeScene&&!config.quiet&&onApproach?.(point,now)&&config.coat==='phoebe')frame(point,'hello');
     if (quiet > 800 || hidden) return 25;
     if (config.coat === 'yaya' || config.coat === 'lucille' || config.coat === 'phoebe' || palActions(config.coat).length) {
       const hz = Math.max(120, Math.min(240, refreshRate || 120));
@@ -224,7 +224,7 @@ function createCursorCat({ BrowserWindow, screen, onCounts, allowed, onFailure, 
     if(showChanged && typing) pulse=createDirector(autoShow,next.rate);
     const changed = changePlace || showChanged || !config || next.coat !== config.coat || next.size !== config.size || next.fps !== config.fps
       || next.loop !== config.loop || next.fish !== config.fish || next.phoebeSit !== config.phoebeSit
-      || next.phoebeQuiet !== config.phoebeQuiet;
+      || next.quiet !== config.quiet;
     config = next;
     if (!show) closeOverlay();
     else if (next.suspended) {

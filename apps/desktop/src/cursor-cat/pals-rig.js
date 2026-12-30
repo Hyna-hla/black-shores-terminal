@@ -42,6 +42,7 @@
   function sample(id, action, t, live={}) {
     const {phase=0,walk=0,clock=t,hit={},sway=0,look=0,tilt=0,calm=false}=live;
     const a=action, h=hit.amount||0, pair=hit.pair||0, side=hit.side||1;
+    const rub=calm?0:live.rub||0, nuzzle=rub*(live.nuzzle||0);
     const w=walk*(1-h), step=sin(phase), beat=sin(clock*3.4), soft=calm?.38:1;
     const stride=soft*w, bob=stride*(.014+.021*Math.abs(step));
     const b={}, fx={};
@@ -62,7 +63,7 @@
       const spread=flop*.98, dir=tap?1:side;
       f.yaw+=.08*sin(clock*1.7)*soft-.11*tap+.07*shake;
       f.cross=flop;
-      f.smile=Math.max(tap,h,gate(t,.92,1.17,1.92,2.18)*flip,
+      f.smile=Math.max(tap,h,rub,gate(t,.92,1.17,1.92,2.18)*flip,
         Math.pow(Math.max(0,cos(clock*1.87+.62)),230));
       f.opacity=1-.81*hungry;
       f.elevation+=.034*flip;
@@ -72,20 +73,21 @@
       b.Root=[-.038*faint,0,pi*turn+lean+.022*shake, .028*shake,rise,.0];
       b.Body=[.025*stride*cos(phase*2)+.07*hungry-.064*(tap+h),0,.018*beat*soft,0,.005*beat,0,
         1-squash*.44,1+squash,1-squash*.43];
-      b.Head=[tilt*.08-.15*faint+.10*hungry-.084*(tap+h)+.044*flop,look*.14+shake*.08,.037*beat-.07*flop];
-      b.Nose=[.05*beat,0,0,0,.004*beat,.017*(tap+h)+.005*beat];
+      b.Head=[tilt*.08-.15*faint+.10*hungry-.084*(tap+h)+.044*flop-.18*rub,look*.14+shake*.08+.17*nuzzle,.037*beat-.07*flop-.13*nuzzle];
+      b.Nose=[.05*beat,0,0,0,.004*beat+.012*rub,.017*(tap+h)+.005*beat+.013*rub];
       b.Tail=[.12*beat+.24*poke,.35*sin(clock*5.3)+.43*step*stride, .28*cos(clock*4.5)];
       b.Curl=[.22*sin(clock*6-.6),.25*sin(clock*5.3-.45),.38*cos(clock*4.5-.75)];
       for(const s of [-1,1]){
         const k=s<0?'R':'L', contact=Math.max(reach(s),s<0?tap:0);
         const kick=(s*step*.54*stride+.20*sin(15*t+s)*flip)*soft;
         const lift=Math.max(0,s*cos(phase))*.073*stride;
-        b['Ear'+k]=[.11*beat+.45*poke-.17*contact,.12*s*shake,s*(.10*beat+.38*takeoff+.26*faint+.20*flop+.17*stride*cos(phase*2-.3))];
+        const twitch=rub*(.24+.18*sin(14*clock+.75*s));
+        b['Ear'+k]=[.11*beat+.45*poke-.17*contact-twitch,.12*s*shake,s*(.10*beat+.38*takeoff+.26*faint+.20*flop+.17*stride*cos(phase*2-.3)+twitch)];
         b['Fore'+k]=[-kick-1.08*contact-spread,0,s*((.17-.52*pair)*contact+.18*flop),s*(.044-.126*pair)*contact,
           lift+.016*contact+.029*flop,.041*contact+.035*flop];
         b['Hind'+k]=[kick+spread,0,s*(.09*flop+.10*takeoff),0,Math.max(0,-s*cos(phase))*.073*stride+.023*flop,-.024*flop];
       }
-      fx.plus=Math.max(tap,hit.paper?0:h);
+      fx.plus=Math.max(tap,hit.paper?0:h*ramp(hit.age||0,560,330));
       fx.plusPhase=a==='boop'?clamp((t-.24)/.73):clamp(((hit.age||0)-90)/360);
       fx.poke=a==='poke'?gate(t,0,.085,1.13,1.26):0;
       fx.stab=poke;fx.hungry=hungry;
@@ -107,36 +109,38 @@
       const tapping=play*soft, wag=soft*sin(phase+.48)*stride;
       f.yaw+=.044*beat*soft-.093*breeze+.075*sin(t*6)*play;
       f.mouth=Math.max(.52*play+.21*tapping*sin(t*11),breeze*gate(t,.55,1.2,2.53,3.36),air,.75*yawn,pair*h);
-      f.smile=Math.max(pat,air,h);
+      f.smile=Math.max(pat,air,h,rub);
+      f.mouth=Math.max(f.mouth,.48*rub);
       b.Root=[.014*beat,0,.036*beat*soft-.066*wag+.047*pat*sin(18*t)+.055*sway,0,
         bob+.183*air-.065*squish-.054*sit+.031*yawn,0];
       b.Body=[.025*beat+.027*stride-.10*sit-.10*yawn+.035*squish,0,.016*step*stride,0,
         .005*beat,0,1+.078*squish,1-.088*squish-.078*sit+.033*yawn,1+.02*squish];
-      b.Head=[.032*beat+.11*tilt+.12*play-.15*gust-.15*yawn+.087*squish, .14*look+.042*pat*sin(t*15),
-        -.041*beat-.085*(pair*h+yawn)+.064*pat*sin(18*t),0,-.019*squish+.007*air,0];
+      b.Head=[.032*beat+.11*tilt+.12*play-.15*gust-.15*yawn+.087*squish-.095*rub, .14*look+.042*pat*sin(t*15)+.15*nuzzle,
+        -.041*beat-.085*(pair*h+yawn)+.064*pat*sin(18*t)-.17*nuzzle,0,-.019*squish+.007*air+.017*rub,0];
       b.Tuft=[.09*sin(8*clock),.09*beat,.23*sin(clock*4.2)+.5*gust-.19*sway];
-      b.Pony=[.064*beat+.12*air+.10*sit,0,.07*push+.33*gust+.17*sway+.09*wag];
+      b.Pony=[.064*beat+.12*air+.10*sit,0,.07*push+.33*gust+.17*sway+.09*wag+.24*nuzzle];
       b.PonyMid=[.067*sin(clock*3.4-.7)+.16*air,.046*beat,
         .18*push+.26*gust+.094*sin(15*clock-.9)*gust+.13*sway+.09*wag];
       b.PonyTip=[.065*sin(clock*3.4-1.3)+.09*air,.06*beat,
         .14*sin(clock*4.1-1.23)*soft+.17*gust*sin(15*clock-1.7)+.09*sway];
-      b.Tail=[.21*sin(clock*4.2)+.34*sit,.54*sin(clock*3.2)+.14*sway,.11*beat];
+      b.Tail=[.21*sin(clock*4.2)+.34*sit,.54*sin(clock*3.2)+.14*sway+.45*rub*sin(clock*9),.11*beat];
       for (const s of [-1,1]) {
         const k=s<0?'R':'L', contact=reach(s), kick=s*step*stride;
         const thumb=tapping*sin(t*23+s*1.56);
         b['Lock'+k]=[.095*beat+.12*air-.10*gust,.09*s*beat,
           s*.04+.39*gust+.09*gust*sin(clock*15+s)+.092*sway+.068*wag];
-        b['Arm'+k]=[.48*kick-.63*contact-.46*play-.18*breeze-.39*yawn,
+        b['Arm'+k]=[.48*kick-.63*contact-.46*play-.18*breeze-.39*yawn-.53*rub,
           s*(-.28*play+.14*contact), s*(.10*beat+.41*air+.64*yawn+(.22-.67*pair)*contact-.45*play-.19*breeze),
-          s*(.009*air+.014*yawn+(.018-.072*pair)*contact-.017*play),(.048-.038*pair)*contact+.023*air+.009*thumb-.037*play,
+          s*(.009*air+.014*yawn+(.018-.072*pair)*contact-.017*play),(.048-.038*pair)*contact+.023*air+.009*thumb-.037*play+.041*rub,
           .084*contact+.109*play+.071*breeze];
         b['Paw'+k]=[-.28*contact-.22*play-.11*thumb,0,s*(-.17*play+.17*yawn),0,.007*thumb,.028*(play+contact)];
         b['Foot'+k]=[-.52*kick+.35*sit+.28*air,0,s*(.09*sit+.13*air),
           .026*s*sit, .042*Math.max(0,s*cos(phase))*stride+.023*air+.021*sit,.148*sit+.037*kick];
       }
       fx.pad=play;fx.pat=pat;fx.fan=breeze;fx.gust=gust;fx.air=air;fx.land=land;
-      fx.heart=Math.max(yawn,h*pair);fx.pads=sit;
+      fx.heart=Math.max(yawn,hit.paper?0:h*pair);fx.pads=sit;
     }
+    fx.rub=rub;
     return f;
   }
 

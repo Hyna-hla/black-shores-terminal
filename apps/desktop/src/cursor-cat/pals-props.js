@@ -153,6 +153,14 @@
       if(fx.fan)seal(c,x,y-2+.82*sin(t*7),fx.fan,t);
     }
     if(fx.heart)heart(c,32,-50-6*fx.heart,fx.heart*1.33);
+    if(fx.rub>.02){
+      // Anchor the hearts to the crown in both the live and the baked pose.
+      const pig=f.size>108;
+      const [x,y]=pig?f.point('Head',0,.75,.13):f.point('Head',-.009,1.01,.04);
+      const side=v.side;
+      heart(c,x+side*33,y-11+2*sin(t*5),fx.rub*1.46);
+      heart(c,x+side*45,y-3+2*sin(t*5-.8),fx.rub*.79);
+    }
     if(fx.air){glint(c,-35,-37,fx.air);glint(c,43,-12,.79*fx.air)}
   }
   window.PalProps={behind,front};

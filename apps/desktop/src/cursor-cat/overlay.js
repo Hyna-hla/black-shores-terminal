@@ -44,6 +44,7 @@
     const state = scene.step(now);
     const p = scene.pose;
     if(cat.dataset.state!==state)cat.dataset.state=state;
+    if(scene.menu||cat.style.opacity)cat.style.opacity=scene.menuOpacity===1?'':String(+scene.menuOpacity.toFixed(2));
     paint(cat, p.x + scene.dx, p.y + scene.dy, ctx => scene.drawCat(ctx,false));
     if(scene.show){
       props.render(scene.show,now-scene.show.start);
@@ -55,7 +56,8 @@
       const center = scene.ball.center();
       paint(ball, center.x + scene.dx, center.y + scene.dy, ctx => scene.drawBall(ctx));
     }
-    if(p.rest===1&&!scene.show){
+    const parked=scene.menu&&scene.menu.exit==null&&now-scene.menu.start>150;
+    if(p.rest===1&&!scene.show&&(!scene.menu||parked)){
       // Wake just ahead of the next sample. Pointer IPC interrupts this wait.
       timer=setTimeout(wake, 1000/12-8);
     } else if (state=== 'sleep' && !scene.ball && !scene.show && now - scene.activity > 1000) {
@@ -95,12 +97,12 @@
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) wake();
   });
-  window.catInput.listen(({ coat, size, fps: limit, reset, loop, fish, phoebeSit, phoebeQuiet, workArea, pin:lock, corner:edge }) => {
+  window.catInput.listen(({ coat, size, fps: limit, reset, loop, fish, phoebeSit, quiet, workArea, pin:lock, corner:edge }) => {
     fps = limit || 120;
     pin=lock;corner=edge;
     if (!scene || reset) {
       props.clear();delete cat.dataset.scene;showing=false;
-      scene = new CursorCatScene(innerWidth, innerHeight, coat, size / 100);
+      scene = new CursorCatScene(innerWidth, innerHeight, coat, size / 100, false, true);
       if(workArea)scene.workArea=workArea;
       prepare();
       ball.hidden = true;
@@ -111,11 +113,7 @@
     scene.endShow(performance.now());hideProps();
     scene.loop = loop;
     scene.phoebeSit=phoebeSit;
-    if(!!phoebeQuiet!==!!scene.phoebeQuiet&&coat==='phoebe'&&!pin){
-      scene.cancelDrag(performance.now());scene.cat?.cancel(performance.now());
-    }
-    scene.phoebeQuiet=!!phoebeQuiet;
-    if(coat==='phoebe'&&scene.cat)scene.cat.quiet=scene.phoebeQuiet;
+    scene.setQuiet(quiet,performance.now());
     scene.autoFish = fish !== false;
     if (workArea) scene.workArea = workArea;
     scene.pinTo(pin,corner,performance.now());
