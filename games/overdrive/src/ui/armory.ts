@@ -1,16 +1,13 @@
-import {penetrationLabel,damageScaleAt,rateScaleAt,categories,guns,weapons,colors,perks,perk,money,capacity,loadTime,type WeaponId,type Mod} from '../catalog'
-import {buyGun,buyPerk,dividend,dividendPct,incomeMods,quotePerk,effective,finishes,upgradeGoal,pendingGate,type Profile} from '../profile'
+import {penetrationLabel,damageScaleAt,rateScaleAt,categories,guns,weapons,colors,perks,perk,money,capacity,loadTime,liveries,liveryIds,type Livery,type WeaponId,type Mod} from '../catalog'
+import {buyGun,buyPerk,dividend,dividendPct,incomeMods,quotePerk,effective,finishes,upgradeGoal,pendingGate,applyKit,readKit,type Profile} from '../profile'
 import {skins} from '../operations'
 import {preview,detachPreview} from './viewer'
 import {hex,options} from './panels'
 import {$,say,confirmChange} from './lobby'
-import {activeCore,coreIds,cores,liveries,masteryGoal,type Core} from '../links'
-import {drawLinks} from './links'
 
-type Section='boost'|'gun'|'loadout'|'links'
-export function createArmory(read:()=>Profile,save:()=>void,close:()=>void,playing:()=>boolean,tryCore:(id:Core)=>void){
+type Section='boost'|'gun'|'loadout'
+export function createArmory(read:()=>Profile,save:()=>void,close:()=>void,playing:()=>boolean){
  const shop=$('shop')
- let selected:Core=read().core??'pulse'
  let category=-1,tab:Section='boost',pick:WeaponId='pistol'
  const nav=(id:Section,label:string,count:string)=>`<button data-tab="${id}" aria-pressed="${tab===id}">${label}<em>${count}</em></button>`
  function render(keep=false,focus=''){
@@ -19,34 +16,23 @@ export function createArmory(read:()=>Profile,save:()=>void,close:()=>void,playi
   const scroll=keep?shop.scrollTop:0
   detachPreview()
   shop.innerHTML=`<div class="shop-head"><div><b>强化中心</b><small>${playing()?'对局已暂停 · 关闭后继续战斗':'购买后即时保存　/　按 B 返回'}</small></div><span>赏金 <strong>${money(p.money)}</strong></span><button id="bench-settings" class="secondary">作战设置</button><button class="primary" id="close-shop">${playing()?'继续战斗':'返回大厅'}</button></div>
-   <div class="shop-tabs">${nav('boost','战斗强化',equipped.length+'/'+perks.length)}${nav('links','外挂联动',coreLabel(p))}${nav('gun','武器与涂装',p.owned.length+'/'+weapons.length)}${nav('loadout','强化装配',active+' 启用')}</div>
+   <div class="shop-tabs">${nav('boost','战斗强化',equipped.length+'/'+perks.length)}${nav('gun','武器与涂装',p.owned.length+'/'+weapons.length)}${nav('loadout','强化装配',active+' 启用')}</div>
    <div class="armory-banner"><b>${gun.code} · ${gun.name}</b><span>${gun.description}</span><em>${magazine(p)}</em></div>
    <div id="bench-page"></div>`
   shop.classList.remove('hidden')
   const body=$('bench-page')
   $('close-shop').onclick=close
-  $('bench-settings').onclick=()=>options(p,()=>{save();if(tab==='links')render(true)})
+  $('bench-settings').onclick=()=>options(p,save)
   for(const b of shop.querySelectorAll<HTMLButtonElement>('[data-tab]'))b.onclick=()=>{tab=b.dataset.tab as Section;pick=p.gun;render()}
   if(tab==='boost')upgrades(body,p)
   if(tab==='gun')arsenal(body,p)
   if(tab==='loadout')loadout(body,p)
-  if(tab==='links')drawLinks(body,p,selected,save,playing(),tryCore,locate,(id,focus)=>{
-    selected=id;render(true,focus)
-  })
   shop.scrollTop=scroll
   const target=focus?shop.querySelector<HTMLButtonElement>(focus):null
   if(target&&!target.disabled)target.focus({preventScroll:true})
   else $('close-shop').focus({preventScroll:true})
  }
  let batch=1,availableOnly=false
- const coreLabel=(p:Profile)=>p.core?activeCore(p)?cores[p.core].name:'已暂停':'4 核心'
- function locate(id:Mod){
-   availableOnly=false;category=perk(id).category??-1;tab='boost';render(false)
-   const card=$('bench-page').querySelector<HTMLElement>(`[data-perk-card="${id}"]`)!
-   card.scrollIntoView({block:'center'})
-   card.classList.add('located')
-   card.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus({preventScroll:true})
- }
  const applied=effective
  const magazine=(p:Profile)=>applied(p,'clip')>=40?'无限弹药':capacity(p.gun,applied(p,'clip')/10)+' 发　/　换弹 '+loadTime(p.gun,applied(p,'fast')/10,applied(p,'clip')/10).toFixed(2)+' 秒'
  const describe=(d:typeof perks[number],lv:number)=>lv?d.id==='breach'?penetrationLabel(lv/10,read().gun):d.effects[lv-1]?.replace(/^Lv\.\d+\s*/,'')??'—':'已关闭'
@@ -106,7 +92,14 @@ export function createArmory(read:()=>Profile,save:()=>void,close:()=>void,playi
    save();render(true,`[data-pin="${id}"]`)
    say(p.goal?'已追踪'+perk(id).name+'，大厅与战报会显示赏金差额':'已取消追踪')
   }
-  for(const b of body.querySelectorAll<HTMLButtonElement>('[data-jump]'))b.onclick=()=>locate(b.dataset.jump as Mod)
+  for(const b of body.querySelectorAll<HTMLButtonElement>('[data-jump]'))b.onclick=()=>{
+   const id=b.dataset.jump as Mod
+   availableOnly=false;category=perk(id).category??-1;render(false)
+   const card=$('bench-page').querySelector<HTMLElement>(`[data-perk-card="${id}"]`)!
+   card.scrollIntoView({block:'center'})
+   card.classList.add('located')
+   card.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus({preventScroll:true})
+  }
   for(const b of body.querySelectorAll<HTMLButtonElement>('[data-perk]'))b.onclick=async()=>{
    const id=b.dataset.perk as Mod,d=perk(id),count=batch,q=quotePerk(p,id,count)
    if(!q.steps||q.cost>p.money){
@@ -121,7 +114,15 @@ export function createArmory(read:()=>Profile,save:()=>void,close:()=>void,playi
  }
  function loadout(body:HTMLElement,p:Profile){
   const known=perks.filter(d=>p.levels[d.id])
-  body.innerHTML=`<div class="loadout-head"><p>调低或关闭会保留购买记录。自瞄、锁头和自动扳机需要实战透视 Lv.30，并先显示骨骼。</p><button data-preset="manual">手动瞄准</button><button data-preset="off">全部关闭</button><button data-preset="on">全部启用</button></div>
+  const slots=p.kits.map((kit,i)=>{
+   const edits=kit?Object.keys(kit.tuning).length:0
+   const title=kit?guns[kit.gun].code+' · '+guns[kit.gun].name:'空方案'
+   const text=kit?edits?edits+' 项手动设定':'跟随已购等级':'保存当前配装'
+   return `<div class="kit"><strong>0${i+1}</strong><div><b>${title}</b><small>${text}</small></div>
+     ${kit?`<button data-apply="${i}">套用</button>`:''}<button data-store="${i}">${kit?'覆盖':'保存'}</button></div>`
+  }).join('')
+  body.innerHTML=`<div class="kit-row">${slots}</div>
+   <div class="loadout-head"><p>调低或关闭会保留购买记录。自瞄、锁头和自动扳机需要实战透视 Lv.30，并先显示骨骼。</p><button data-preset="manual">手动瞄准</button><button data-preset="off">全部关闭</button><button data-preset="on">全部启用</button></div>
    <div class="loadout-list">${known.map(d=>{
     const lv=applied(p,d.id),owned=p.levels[d.id]!
     return `<div class="loader" data-load="${d.id}">
@@ -132,6 +133,15 @@ export function createArmory(read:()=>Profile,save:()=>void,close:()=>void,playi
      </div>`
    }).join('')}</div>${known.length?'':'<div class="empty-rack"><h3>尚未购买强化</h3><p>击倒机兵获取赏金，在战斗强化中购买第一项「透视」。</p><button id="browse" class="primary">查看强化</button></div>'}`
   const tune=(id:Mod,lv:number)=>{if(lv===p.levels[id])delete p.tuning[id];else p.tuning[id]=lv}
+  for(const b of body.querySelectorAll<HTMLButtonElement>('[data-store]'))b.onclick=async()=>{
+   const i=Number(b.dataset.store)
+   if(p.kits[i]&&!await confirmChange('覆盖方案 0'+(i+1),'用当前枪械和实战等级替换这一栏。','确认覆盖'))return
+   p.kits[i]=readKit(p,p);save();render(true,`[data-store="${i}"]`);say('配装方案 0'+(i+1)+' 已保存')
+  }
+  for(const b of body.querySelectorAll<HTMLButtonElement>('[data-apply]'))b.onclick=()=>{
+   const i=Number(b.dataset.apply)
+   if(applyKit(p,i)){save();render(true,`[data-apply="${i}"]`);say('已套用方案 0'+(i+1))}
+  }
   for(const b of body.querySelectorAll<HTMLButtonElement>('[data-preset]'))b.onclick=()=>{
    if(!known.length)return
    for(const d of known){
@@ -154,7 +164,6 @@ export function createArmory(read:()=>Profile,save:()=>void,close:()=>void,playi
     power.setAttribute('aria-checked',String(!!v))
     steps[0].disabled=!v;steps[1].disabled=v===owned
     shop.querySelector('[data-tab="loadout"] em')!.textContent=known.filter(t=>applied(p,t.id)>0).length+' 启用'
-    shop.querySelector('[data-tab="links"] em')!.textContent=coreLabel(p)
     shop.querySelector('.armory-banner em')!.textContent=magazine(p)
     if(store)save()
    }
@@ -178,12 +187,12 @@ export function createArmory(read:()=>Profile,save:()=>void,close:()=>void,playi
   body.innerHTML=`<div class="weapon-bench"><div class="gun-list">${weapons.map((id,i)=>`<button data-gun="${id}" aria-pressed="${pick===id}"><span>0${i+1}</span><b>${guns[id].name}</b><small>${id===p.gun?'已装备':p.owned.includes(id)?guns[id].code:money(guns[id].price)}</small></button>`).join('')}</div>
    <div id="gun-preview" class="turntable"><small>${gun.code}　/　${gun.type}</small><b>${paint?.name??paints[p.accent].name}</b><em>拖动旋转　·　双击复位</em></div>
    <div class="gun-spec"><h2>${gun.name}</h2><p>${gun.description}<br>穿墙${applied(p,'breach')?'实战 '+penetrationLabel(applied(p,'breach')/10,pick):'满级 '+penetrationLabel(5,pick)}</p><div>${stats.map(([k,v])=>`<span>${k}<b>${v}</b></span>`).join('')}</div><button id="take-gun" class="primary" ${current||locked?'disabled':''}>${label}</button></div></div>
-   <h3>联动涂装 <small>实战完成对应挑战 3 次　·　靶场可试用</small></h3>
-   <div class="finish-grid core-finish">${coreIds.map(id=>{
-     const c=liveries[id],n=p.mastery[id]??0,open=n===masteryGoal
-     return `<button data-livery="${id}" class="swatch" aria-pressed="${id===p.livery}" style="--accent:${hex(c.accent)}" title="${c.goal}">
+   <h3>图案涂装 <small>适用于全部枪械</small></h3>
+   <div class="finish-grid patterns">${liveryIds.map(id=>{
+     const c=liveries[id]
+     return `<button data-livery="${id}" class="swatch" aria-pressed="${id===p.livery}" style="--accent:${hex(c.accent)}">
        <i style="background:linear-gradient(115deg,${hex(c.ink)} 28%,${hex(c.plate)} 28% 68%,var(--accent) 68%)"></i><b>${c.name}</b>
-       <small>${p.livery===id?'已装备':open?'点击装备':cores[id].name+'　'+n+'/'+masteryGoal+' ↗'}</small></button>`
+       <small>${p.livery===id?'已装备':'点击装备'}</small></button>`
    }).join('')}</div>
    <h3>战绩涂装 <small>${paints.filter(s=>s.open).length} / ${paints.length}　·　颜色适用于所有枪械</small></h3><div class="finish-grid">${paints.map((s,i)=>`<button data-finish="${i}" class="swatch" style="--accent:${hex(s.value)}" aria-pressed="${!paint&&i===p.accent}" ${s.open?'':'disabled'}><i></i><b>${s.name}</b><small>${s.open?(!paint&&i===p.accent?'已装备':'点击装备'):s.label+' '+s.count+'/'+s.goal}</small></button>`).join('')}</div>
    ${p.ops.skins.length?`<h3>补给涂装 <small>${p.ops.skins.length} / ${skins.length}</small></h3><div class="finish-grid">${p.ops.skins.map(i=>`<button class="swatch" data-loot="${i}" aria-pressed="${p.ops.paint===i}" style="--accent:${hex(skins[i].accent)}"><i style="background:linear-gradient(115deg,${hex(skins[i].ink)} 28%,${hex(skins[i].plate)} 28% 68%,var(--accent) 68%)"></i><b>${skins[i].name}</b><small>${p.ops.paint===i?'已装备':'点击装备'}</small></button>`).join('')}</div>`:''}`
@@ -194,8 +203,7 @@ export function createArmory(read:()=>Profile,save:()=>void,close:()=>void,playi
     if(buyGun(p,pick)){save();render(true);say('已装备 '+gun.name)}
   }
   for(const b of body.querySelectorAll<HTMLButtonElement>('[data-livery]'))b.onclick=()=>{
-    const id=b.dataset.livery as Core
-    if(p.mastery[id]!==masteryGoal){tab='links';selected=id;render();return}
+    const id=b.dataset.livery as Livery
     p.livery=id;p.ops.paint=-1
     save();render(true,`[data-livery="${id}"]`);say('已装备'+liveries[id].name)
   }

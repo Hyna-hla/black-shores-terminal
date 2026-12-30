@@ -6,8 +6,7 @@ export const actions={
  KeyV:['近战','KeyV'],KeyE:['子弹时间','KeyE'],ShiftLeft:['疾跑 / 推进','ShiftLeft'],
  Space:['跳跃','Space'],KeyC:['蹲下 / 滑铲','KeyC'],KeyQ:['传送','KeyQ'],
  KeyG:['投掷','KeyG'],KeyH:['更换投掷物','KeyH'],KeyF:['检视','KeyF'],
- KeyW:['前进','KeyW'],KeyS:['后退','KeyS'],KeyA:['左移','KeyA'],KeyD:['右移','KeyD'],
- KeyX:['外挂联动','KeyX']
+ KeyW:['前进','KeyW'],KeyS:['后退','KeyS'],KeyA:['左移','KeyA'],KeyD:['右移','KeyD']
 } as const
 export type Action=keyof typeof actions
 export type Bindings=Record<Action,string>
@@ -19,10 +18,7 @@ export function readKeys(v?:Partial<Bindings>){
  if(!v)return result
  const used=new Set<string>()
  for(const id of actionIds){
-   // Preserve an old custom binding on X. KeyX is last, so pick an unused key.
-   const code=id==='KeyX'&&v[id]===undefined&&used.has('KeyX')?
-     [...'ZABCDEFGHIJKLMNOPQRSTUVWXY'].map(c=>'Key'+c).find(c=>validCode(c)&&!used.has(c)):
-     v[id]??result[id]
+   const code=v[id]??result[id]
    if(typeof code!=='string'||(!code&&actions[id][1])||code&&(!validCode(code)||used.has(code)))return defaultKeys()
    if(code)used.add(code)
    result[id]=code

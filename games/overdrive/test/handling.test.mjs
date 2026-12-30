@@ -12,7 +12,6 @@ async function load(){
    await build({stdin:{resolveDir:root,contents:`
      export * from './src/handling'
      export * from './src/sensors'
-     export {LinkDrive} from './src/links'
      export * from './src/catalog'
      export {Battle} from './src/battle'
      export {fresh} from './src/profile'
@@ -22,7 +21,7 @@ async function load(){
    return await import(pathToFileURL(file).href)
  }finally{rmSync(dir,{recursive:true,force:true})}
 }
-const {Battle,Space,BoneScanner,LinkDrive,InputWindow,ReloadCycle,Travel,Mesh,BoxGeometry,PerspectiveCamera,Vector3,Group,
+const {Battle,Space,BoneScanner,InputWindow,ReloadCycle,Travel,Mesh,BoxGeometry,PerspectiveCamera,Vector3,Group,
  guns,handling,weapons,fresh,capacity,cone,lookScale,delayAt}=await load()
 const rates=[24,30,45,60,90,144,240]
 const near=(a,b,e=1e-6)=>assert.ok(Math.abs(a-b)<e,`${a} vs ${b}, tolerance ${e}`)
@@ -41,8 +40,7 @@ function scene(gun='pistol',levels={}){
  const enemy={root,alive:true,hp:1e7,maxHp:1e7,kick:new Vector3(),model:{root,body:root,head:new Group(),hitMeshes:[plate]}}
  const b=Object.create(Battle.prototype)
  Object.assign(b,{profile,space,camera:new PerspectiveCamera(70,1,.04,260),enemies:[enemy],training:true,
-  op:{mode:'range',run:{offer:[],has:()=>false},spec:{},shots:0,hits:0,totalDamage:0,quickLoads:0,step:noop,links:new Map()},
-  drive:new LinkDrive(),linkMarker:silent,
+  op:{mode:'range',run:{offer:[],has:()=>false},spec:{},shots:0,hits:0,totalDamage:0,quickLoads:0,step:noop},
   controls:{keys:new Set(),left:false,right:false},player:{x:0,y:0,z:0,vy:0,ground:true},
   audio:silent,hud:silent,status:silent,ai:noop,updateView:noop,tickGadget:noop,routes:{braced:()=>false},
   hp:100,scanner:new BoneScanner(),travel:new Travel(),freshPointer:true,lockRolls:new WeakMap(),chamber:{},gesture:[],tracers:[],spareTracers:[],
@@ -97,72 +95,6 @@ function advance(b,seconds,hz){
    }while(dt>.00001)
  }
 }
-test('redline charges per shot, banks a perfect reload and affects the live firing cone and cadence',()=>{
- const pellets=scene('shotgun')
- pellets.drive.equip('redline');pellets.pressFire()
- assert.equal(pellets.drive.charge,1)
- pellets.drive.loaded(0);pellets.key('KeyX')
- near(pellets.dispersion(),guns.shotgun.spread)
- const b=scene('rifle',{stable:10,fast:1})
- b.drive.equip('redline')
- b.pressFire();advance(b,.15,60)
- b.enemies[0].root.position.x=30;b.pressFire()
- assert.equal(b.drive.charge,0)
- b.enemies[0].root.position.x=0
- b.key('KeyR');advance(b,b.loading.duration*.56,120);b.key('KeyR')
- advance(b,.7,120)
- assert.equal(b.op.quickLoads,1);assert.ok(b.drive.armed(b.time))
- b.pressFire();assert.ok(b.ammo<b.capacity())
- const cone=b.dispersion(),ready=b.fireAt
- b.key('KeyX');near(b.dispersion(),cone*.25)
- assert.equal(b.ammo,b.capacity());near(b.fireAt,ready)
- advance(b,.2,60);b.pressFire()
- near(b.fireAt-b.time,60/guns.rifle.rpm/1.3)
- assert.equal(b.op.links.get('redline'),1)
- b.key('KeyX');assert.equal(b.ammo,b.capacity()-1)
-})
-test('pulse checks cover, immunity, and actual impact, and cancels aim without applying further damage',()=>{
- const b=scene(),e=b.enemies[0]
- Object.assign(e,{id:1,body:{x:0,y:0,z:-5},nextShot:0,aimAt:1,laserLock:true,stunned:0})
- b.drive.equip('pulse');b.pressFire()
- const hp=e.hp
- const enemy=(id,x,z)=>({id,body:{x,y:0,z},alive:true,nextShot:0,stunned:0})
- const nearTarget=enemy(2,-3,-5),behind=enemy(3,3,-5),far=enemy(4,0,-14),boss=enemy(6,0,-7)
- b.enemies.push(nearTarget,behind,far,boss)
- b.space=new Space({size:[32,32],blocks:[{x:1.5,z:-5,w:.12,d:2,h:3,base:0}]})
- b.op.bossStage=true;b.key('KeyX')
- assert.equal(e.stunned,1.8);assert.equal(e.hp,hp);assert.ok(!e.laserLock)
- assert.equal(nearTarget.stunned,1.8)
- for(const target of [behind,far,boss])assert.equal(target.stunned,0)
-})
-test('recall retains orientation, health, ammunition and cooldown, and will not return into an occupied anchor',()=>{
- const b=scene('pistol',{stride:20,dash:1})
- const e=b.enemies[0];e.body={x:0,y:0,z:0}
- b.drive.equip('recall');b.key('ShiftLeft')
- advance(b,.28,120)
- assert.ok(b.player.z<-3)
- b.hp=35;b.ammo=2;b.yaw=1
- b.key('KeyX');assert.ok(b.drive.armed(b.time));assert.ok(b.player.z<-3)
- e.body.z=-6;b.key('KeyX')
- near(b.player.z,0);near(b.yaw,1);assert.equal(b.hp,35);assert.equal(b.ammo,2)
- assert.ok(b.dashReady>b.time);assert.equal(b.op.links.get('recall'),1)
-})
-test('stasis halts the enemy clock only while stationary, firing and jumping unfreeze it',()=>{
- for(const hz of [30,60,144]){
-   const b=scene()
-   b.pose=noop;b.drive.equip('stasis')
-   b.enemies[0].model.head=b.enemies[0].model.hitMeshes[0]
-   b.pressFire();advance(b,.3,hz);b.pressFire()
-   assert.ok(b.drive.armed(b.time))
-   b.key('KeyX');const before=b.enemyTime
-   advance(b,.5,hz);near(b.enemyTime,before)
-   b.pressFire();advance(b,.5,hz);near(b.enemyTime-before,.36,.025)
-   assert.equal(b.drive.frozen,true)
-   b.key('Space');advance(b,.2,hz)
-   assert.equal(b.drive.frozen,false)
-   advance(b,4,hz);assert.equal(b.drive.frozen,false)
- }
-})
 test('sprint slides coast along the approach vector across frame rates and keep the weapon live',()=>{
  for(const hz of rates){
    const b=scene()

@@ -13,6 +13,15 @@ export const guns:Record<WeaponId,Gun>={
  cannon:{name:'长弦',code:'DM-8',type:'精确射手步枪',price:1000000,damage:76,rpm:238,mag:14,reload:2.08,spread:.016,kick:.052,zoom:.51,range:64,description:'停步开镜首发精准，快速连点会扩大散布。中远距离瞄头或两发点射。'}
 }
 export const weapons=Object.keys(guns) as WeaponId[]
+// Retain the saved finish IDs. Paint is cosmetic on every weapon.
+export const liveries={
+ pulse:{name:'海沟声呐',plate:0x147b93,ink:0x092937,accent:0x7cfff3,pattern:'pulse'},
+ redline:{name:'熔核切线',plate:0xbc3424,ink:0x31151c,accent:0xffcd62,pattern:'redline'},
+ recall:{name:'逆向航标',plate:0x477333,ink:0x152a28,accent:0xd1ff5f,pattern:'recall'},
+ stasis:{name:'暮光刻度',plate:0x6652b9,ink:0x211940,accent:0xf6cdff,pattern:'stasis'}
+} as const
+export type Livery=keyof typeof liveries
+export const liveryIds=Object.keys(liveries) as Livery[]
 export const colors=[
  {name:'竞速黄',value:0xdaff32},{name:'熔岩橙',value:0xff672e},{name:'冰河蓝',value:0x32d8ff},
  {name:'电光紫',value:0xbb83ff},{name:'樱花粉',value:0xff79ae},{name:'极地白',value:0xeceffa}

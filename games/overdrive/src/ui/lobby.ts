@@ -7,7 +7,6 @@ import {guns,perks,sectors,money,capacity,zonePay} from '../catalog'
 import {chooseMap,unlockMap,pendingGate,mapGate,decode,effective,finishes,openingRate,stats,upgradeGoal,type Profile,type History} from '../profile'
 import {modeIds,modes,type Mode} from '../operations'
 import {createArmory} from './armory'
-import {activeCore,cores,type Core} from '../links'
 import {chart,icon} from './icons'
 import {options,cases,profilePanel,hex} from './panels'
 
@@ -19,11 +18,11 @@ export function confirmChange(title:string,text:string,label:string){
  $('confirm-cancel').onclick=()=>dialog.close('cancel');$('confirm-ok').onclick=()=>dialog.close('ok');dialog.showModal()
  return new Promise<boolean>(resolve=>dialog.addEventListener('close',()=>resolve(dialog.returnValue==='ok'),{once:true}))
 }
-type Actions={lastRun:()=>History|undefined;read:()=>Profile;change:(force?:boolean)=>void;replace:(profile:Profile)=>void;close:()=>void;playing:()=>boolean;openGun:()=>void;tryCore:(id:Core)=>void}
+type Actions={lastRun:()=>History|undefined;read:()=>Profile;change:(force?:boolean)=>void;replace:(profile:Profile)=>void;close:()=>void;playing:()=>boolean;openGun:()=>void}
 const labels:Record<Mode,string>={campaign:'10 区 · 60 关',duel:'1 对 1 · 20 秒',guard:'3 轮 · 每轮 40 秒',clash:'混战 · 45 秒',relay:'8 把枪 · 80 秒',siege:'5 波 · 首领战',endless:'单命 · 不限时',range:'8 把枪 · 试用'}
 export function createLobby(actions:Actions){
  const input=$<HTMLInputElement>('import')
- const bench=createArmory(actions.read,()=>actions.change(),actions.close,actions.playing,actions.tryCore)
+ const bench=createArmory(actions.read,()=>actions.change(),actions.close,actions.playing)
  $('finish-track').onclick=actions.openGun
  $('open-options').onclick=()=>options(actions.read(),()=>{actions.change();menu()})
  $('open-profile').onclick=()=>profilePanel(actions.read())
@@ -42,7 +41,6 @@ export function createLobby(actions:Actions){
   $('current-map-meta').textContent=(range?'固定靶 · 横移靶':mode==='siege'?'五波突围':(spec.count||sector.count)+' 名机兵')+(!range&&zonePay(p.map)>1?' · 赏金 ×'+zonePay(p.map):'')
   $('current-gun').textContent=mode==='relay'?'P-11 起步':gun.code+' · '+gun.name
   $('current-gun-meta').textContent=mode==='relay'?'每枪 3 杀 · 仅限本局':(effective(p,'clip')>=40&&!range?'无限':(range?gun.mag:capacity(p.gun,effective(p,'clip')/10))+' 发')+' · '+gun.type
-  if(!range&&mode!=='relay'&&p.core)$('current-gun-meta').textContent=gun.type+' · '+cores[p.core].name+(activeCore(p)?'':' 暂停')
   $('next-upgrade').textContent=next?next.name+' · Lv.'+((p.levels[next.id]??0)+1):'强化完成'
   if(next){const cost=next.cost[p.levels[next.id]??0];$('next-upgrade-cost').textContent=p.money>=cost?'现在可购买':'还差 '+money(cost-p.money)}else $('next-upgrade-cost').textContent='MAX'
   const pin=upgradeGoal(p)
@@ -85,7 +83,7 @@ export function createLobby(actions:Actions){
     return
   }
   if(range){
-    $('range-brief').innerHTML=`<div><b>01　/　试枪</b><p>借用 8 把枪，初始关闭强化。按 9 轮换已购穿墙等级，退出后恢复原配装。</p></div><div><b>02　/　校准</b><p>左右靶板厚 6 / 60 厘米。按 B 试用联动，Tab 查看命中率和联动次数。</p></div><div><b>03　/　抢断练习</b><p>按 0 挑战 12 个紫标靶。击破得 60 分，打头多 15 分，速度最多再加 25 分。按 T 重置。</p></div>`
+    $('range-brief').innerHTML=`<div><b>01　/　试枪</b><p>借用 8 把枪，初始关闭强化。按 9 轮换已购穿墙等级，退出后恢复原配装。</p></div><div><b>02　/　校准</b><p>左右靶板厚 6 / 60 厘米。对比穿板和露头伤害，Tab 查看命中率。</p></div><div><b>03　/　抢断练习</b><p>按 0 挑战 12 个紫标靶。击破得 60 分，打头多 15 分，速度最多再加 25 分。按 T 重置。</p></div>`
     return
   }
   const rec=p.ops.records[mode]

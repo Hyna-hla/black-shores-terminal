@@ -11,7 +11,7 @@ const {outputFiles}=await build({
   absWorkingDir:root,entryPoints:['src/app.ts'],target:'es2022',format:'iife',
   platform:'browser',bundle:true,minify:true,write:false,legalComments:'inline',charset:'utf8'
 })
-const css=[read('style.css'),read('lobby.css'),read('field.css'),read('bench.css'),read('frontier.css'),read('aim.css'),read('levels.css'),read('campaign.css'),read('combat.css'),read('links.css')].join('\n')
+const css=[read('style.css'),read('lobby.css'),read('field.css'),read('bench.css'),read('frontier.css'),read('aim.css'),read('levels.css'),read('campaign.css'),read('combat.css')].join('\n')
   .replace('./assets/key-art.png',()=>data('assets/key-art.png','image/png'))
   .replace('./assets/rajdhani.woff2',()=>data('assets/rajdhani.woff2','font/woff2'))
 const licenses=['three','rajdhani'].map(name=>read('assets/'+name+'-LICENSE.txt')).join('\n')

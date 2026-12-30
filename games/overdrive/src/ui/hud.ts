@@ -2,7 +2,6 @@ import {PerspectiveCamera,Vector3} from 'three'
 import type {BoneScanner} from '../sensors'
 import type {ReloadCycle} from '../handling'
 import {hintFor} from '../bindings'
-import {cores,type LinkDrive} from '../links'
 import {drawSkeleton} from './skeleton'
 import {boneTier,comboBonus,money,scanRangeAt,qualityGainAt,clockDurationAt,dashCooldownAt} from '../catalog'
 import {upgradeGoal,type Profile,type Options} from '../profile'
@@ -171,38 +170,9 @@ export class HUD {
     if($('ammo').textContent!==ammo)$('ammo').textContent=ammo
     for(let i=this.arcs.length-1;i>=0;i--){const arc=this.arcs[i];if(arc.until<=t){arc.el.remove();this.arcs.splice(i,1);continue}this.refreshArc(arc,yaw)}
   }
-  private linkName=''
-  link(d:LinkDrive,t:number,training:boolean,fx:boolean,blocked:boolean){
-    const id=d.id,box=$('link-capsule'),edge=$('link-edge')
-    box.hidden=!id||blocked
-    if(!id||blocked){edge.hidden=true;return}
-    const def=cores[id],key=hintFor(this.profile.bindings,'KeyX')
-    const title=(training?'试用 · ':'')+def.name
-    if(this.linkName!==title+key){
-      this.linkName=title+key
-      $('link-title').textContent=title;$('link-key').textContent=key
-      box.style.setProperty('--link',def.color);edge.style.setProperty('--link',def.color)
-    }
-    const on=d.until>t,armed=d.armed(t),cool=d.ready>t
-    edge.hidden=!fx||!on
-    edge.classList.toggle('still',d.frozen)
-    const active=id==='stasis'?(d.frozen?'已冻结':'流动中'):'超速'
-    const action=id==='pulse'?d.radius+' m 封锁':id==='recall'?'折返':id==='redline'?'补满 · 超速':'开启时域'
-    const hint=id==='pulse'?'命中标记落点':id==='recall'?'地面推进 / 滑铲':
-      id==='redline'?'连中 '+d.charge+'/3 或精准换弹':'打头 '+d.charge+' / '+d.need
-    const seconds=(v:number)=>(Math.ceil(v*10)/10).toFixed(1)+'s'
-    const status=on?active+' '+seconds(d.until-t):cool?'冷却 '+seconds(d.ready-t):
-      armed?action+(d.deadline?' '+seconds(d.deadline-t):'　就绪'):hint
-    const label=$('link-state')
-    if(status!==label.textContent)label.textContent=status
-    box.classList.toggle('ready',armed);box.classList.toggle('running',on)
-    const ratio=on?(d.until-t)/(id==='stasis'?5:2.4):cool?1-(d.ready-t)/d.recovery:
-      d.deadline?(d.deadline-t)/def.window:d.charge/d.need
-    $('link-fill').style.transform=scaleX(ratio)
-  }
   tactical(t:number,dashLevel:number,clockLevel:number,dashReady:number,dashUntil:number,slowReady:number,slowUntil:number,juice:boolean){
     const group=$('tactical'),dash=$('dash-capsule'),clock=$('clock-capsule')
-    group.hidden=dashLevel<=0&&clockLevel<=0&&$('link-capsule').hidden
+    group.hidden=dashLevel<=0&&clockLevel<=0
     if(dashLevel>0){
       dash.hidden=false
       const remain=Math.max(0,dashReady-t),active=dashUntil>t

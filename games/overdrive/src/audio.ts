@@ -250,17 +250,6 @@ export class AudioBus {
     else this.tone(760,.055,.07,'square',-20)
   }
 
-  linkReady(){
-    this.cue({filter:3250,volume:.1,duration:.05,delay:.035})
-    this.tone(1280,.071,.055,'sine',230)
-  }
-  link(id:'pulse'|'redline'|'recall'|'stasis'){
-    const pitch={pulse:740,redline:215,recall:410,stasis:125}[id]
-    this.tone(pitch,.16,.095,'triangle',id==='recall'?640:-380)
-    this.cue({filter:pitch*3,volume:.21,duration:.22,attack:.02,detune:id==='stasis'?-650:310})
-    if(id==='redline')this.snapLoad()
-    if(id==='pulse')this.cue({filter:3600,volume:.18,duration:.06,delay:.065})
-  }
   step(crouched=false){
     const index=this.stepIndex++
     this.cue({filter:crouched?420:700,volume:crouched?.075:.13,duration:.045,detune:(index&1)?-80:40,pan:(index&1)?-.13:.13})

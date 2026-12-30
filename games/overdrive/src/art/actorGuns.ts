@@ -467,7 +467,7 @@ function etch(mat:THREE.MeshPhongMaterial,camo:Camo){
     stasis:'max(abs(fract((p.x+p.y)*.8)-.5),abs(fract((p.x-p.y)*.8)-.5))*2.3'
   }
   const base=mat.onBeforeCompile
-  mat.customProgramCacheKey=()=> 'link-finish-'+id
+  mat.customProgramCacheKey=()=> 'weapon-finish-'+id
   mat.onBeforeCompile=(s,renderer)=>{
     base.call(mat,s,renderer)
     s.uniforms.plateColor={value:new THREE.Color(camo.plate)}

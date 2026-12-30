@@ -132,6 +132,22 @@ test('cash alone cannot bypass the progression floor, including ten-rank, maximu
  assert.equal(grandfathered.levels.trigger,50);assert.ok(grandfathered.unlocked.includes('zenith'))
  assert.equal(grandfathered.earned,spent(grandfathered)+grandfathered.money)
 })
+test('previous preview loadouts retain owned guns, custom bindings and tuning without any combat abilities',()=>{
+ const p=fresh()
+ p.owned.push('smg');p.levels={scan:15,magnet:3};p.money=2715;p.earned=spent(p)+p.money
+ p.bindings.AimHead='KeyX';p.bindings.KeyX='KeyZ'
+ p.core='pulse';p.mastery={pulse:3};p.livery='pulse'
+ p.kits=[{gun:'smg',core:'pulse',tuning:{scan:10,lock:50}},{gun:'rail',tuning:{}},{gun:'pistol',tuning:{scan:99,magnet:0}}]
+ const q=reload(p)
+ assert.equal(q.livery,p.livery);assert.ok(!('core'in q)&&!('mastery'in q))
+ assert.equal(r.actionFor(q.bindings,'KeyX'),'AimHead');assert.equal(r.actionFor(q.bindings,'KeyZ'),'')
+ assert.equal(r.applyKit(q,1),false)
+ assert.deepEqual(q.kits[0],{gun:'smg',tuning:{scan:10}})
+ assert.equal(r.applyKit(q,0),true);assert.equal(q.gun,'smg');assert.equal(r.effective(q,'scan'),10)
+ assert.equal(r.applyKit(q,2),true);assert.deepEqual(q.tuning,{magnet:0})
+ assert.equal(q.money,p.money);assert.equal(reload(q).earned,p.earned)
+ assert.deepEqual(q.levels,p.levels)
+})
 test('legacy bindings, modifier aliases, side buttons, key conflicts and reloads',()=>{
  const p=fresh();delete p.bindings;const q=reload(p),keys=q.bindings
  assert.equal(r.actionFor(keys,'ControlLeft'),'ControlLeft')
