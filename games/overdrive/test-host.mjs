@@ -134,6 +134,14 @@ async function play(){
   await game.locator('[data-pin="lock"]').click()
   await game.locator('#toast.show').waitFor({state:'hidden'})
   await shot('02-boost')
+  await game.locator('[data-tab="links"]').click()
+  assert.equal(await game.locator('[data-core]').count(),4)
+  await game.locator('[data-core="stasis"]').click()
+  await game.locator('[data-store="0"]').click()
+  await game.locator('#toast.show').waitFor({state:'hidden'})
+  await shot('02a-links')
+  await game.locator('#equip-core').click()
+  await game.locator('[data-perk-card="scan"].located').waitFor()
   await game.locator('[data-tab="gun"]').click()
   assert.equal(await game.locator('[data-gun]').count(),8)
   await game.locator('[data-gun="rail"]').click()
@@ -223,6 +231,8 @@ async function play(){
   assert.equal(saved.campaign.seconds,abandoned.campaign.seconds)
   assert.equal(saved.bindings.AimHead,'ControlLeft')
   assert.equal(saved.bindings.AimTrack,'Mouse3')
+  assert.equal(saved.bindings.KeyX,'KeyX')
+  assert.deepEqual(saved.kits,[{gun:'pistol',tuning:{}},null,null])
   LOG.keys=saved.bindings
   LOG.saved={campaign:saved.campaign,duel:saved.ops.records.duel,earned:saved.earned,levelTarget:saved.goal}
   await app.close();app=page=null
@@ -429,7 +439,30 @@ async function rangeTrial(){
   LOG.range={}
   assert.match(await hint(),/Lv\.0/)
   await delay(680);await shot('18-range')
+  await page.keyboard.press('b')
+  await game.waitForFunction(()=>document.querySelector('#link-title').textContent.includes('断路脉冲'))
+  await fire()
+  await game.locator('#link-capsule.ready').waitFor()
+  await page.keyboard.press('x')
+  await game.waitForFunction(()=>document.querySelector('#link-state').textContent.includes('冷却'))
+  LOG.range.pulse=await game.locator('#brief-message').textContent()
+  assert.match(LOG.range.pulse,/脉冲封锁/)
+  await shot('18c-pulse')
+  for(const core of ['红线弹仓','折返锚点','静止时域']){
+    await page.keyboard.press('b')
+    await game.waitForFunction(s=>document.querySelector('#link-title').textContent.includes(s),core)
+    if(core==='折返锚点'){
+      await page.keyboard.press('ShiftLeft')
+      await game.locator('#link-capsule.ready').waitFor()
+      await delay(275)
+      await page.keyboard.press('x')
+      await game.waitForFunction(()=>document.querySelector('#link-state').textContent.includes('冷却'))
+      LOG.range.recall=await game.locator('#brief-message').textContent()
+      assert.match(LOG.range.recall,/折返.*m/)
+    }
+  }
   await page.keyboard.press('0')
+  await game.locator('#link-capsule').waitFor({state:'hidden'})
   await game.waitForFunction(()=>document.querySelector('#defend-label').textContent.includes('紫标 01'))
   await fire()
   await game.waitForFunction(()=>document.querySelector('#chain-readout').textContent.includes('成功 1'))
@@ -464,6 +497,7 @@ async function rangeTrial(){
   const after=await leavePaused()
   assert.equal(after.money,0);assert.equal(after.earned,p.earned);assert.equal(after.gun,'pistol')
   assert.deepEqual(after.levels,p.levels);assert.deepEqual(after.history,{})
+  assert.deepEqual(after.mastery,{});assert.equal(after.core,undefined);assert.equal(after.livery,undefined)
   assert.deepEqual(LOG.errors,[])
 }
 console.log('Evidence '+run)

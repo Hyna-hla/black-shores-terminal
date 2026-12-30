@@ -88,7 +88,7 @@ export function cases(p:Profile,save:()=>void){
   if(!dlg.open)dlg.showModal()
   preview($('case-preview'),p.gun,skin.accent,skin)
   for(const b of dlg.querySelectorAll<HTMLButtonElement>('[data-paint]'))b.onclick=()=>{chosen=Number(b.dataset.paint);draw()}
-  $('wear').onclick=()=>{if(owned){c.paint=chosen;received=[];save();draw()}}
+  $('wear').onclick=()=>{if(owned){delete p.livery;c.paint=chosen;received=[];save();draw()}}
   function open(n:number){
    received=[]
    for(let j=0;j<n;j++){

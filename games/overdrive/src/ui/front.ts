@@ -15,7 +15,7 @@ export async function authorize(p:Profile,id:License){
  if(count<item.need){say('还需完成 '+(item.need-count)+' 项战术委托');return false}
  if(p.money<item.price){say('解锁'+item.name+'还差 '+money(item.price-p.money));return false}
  const isRelay=id==='relay'
- const reward=isRelay?'八把枪各完成三次有效击杀，每胜永久增加 2% 击杀赏金，前 10 胜生效。配枪仅当局可用。':id==='siege'?'挑战五波机兵与首领，每次通关永久增加 5% 击杀赏金，前 10 胜生效。':id==='range'?'可在靶场借用全套武器，训练不发赏金，不解锁实战武器。':id==='guard'?'守住三轮信标中的两轮即可获胜。':id==='clash'?'与七名机兵混战 45 秒，争夺击杀榜第一。':id==='endless'?'单命挑战连杀纪录，击杀赏金即时到账。':''
+ const reward=isRelay?'八把枪各完成三次有效击杀，每胜永久增加 2% 击杀赏金，前 10 胜生效。配枪仅当局可用。':id==='siege'?'挑战五波机兵与首领，每次通关永久增加 5% 击杀赏金，前 10 胜生效。':id==='range'?'可在靶场借用全套枪械，按 B 试用四套联动及涂装。训练不发赏金，不累计挑战。':id==='guard'?'守住三轮信标中的两轮即可获胜。':id==='clash'?'与七名机兵混战 45 秒，争夺击杀榜第一。':id==='endless'?'单命挑战连杀纪录，击杀赏金即时到账。':''
  if(!await confirmChange('解锁'+item.name,reward+'永久解锁需要 '+money(item.price)+' 赏金，确认后余额为 '+money(p.money-item.price)+'。','购买并选择'))return false
  return purchase(p,id)
 }

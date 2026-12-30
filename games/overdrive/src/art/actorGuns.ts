@@ -455,7 +455,38 @@ function sights(f:Forge,id:WeaponId,c:number) {
   f.box(0,y-11,z-4,1.1,7,1,c,.2,0,0,0,1)
 }
 
-export type Camo={plate:number;ink:number;accent:number}
+export type Camo={plate:number;ink:number;accent:number;pattern?:'pulse'|'redline'|'recall'|'stasis'}
+// Paint only the receiver panels. The moving slide and magazine keep their
+// local coordinates, and hands using the same material keep their own finish.
+function etch(mat:THREE.MeshPhongMaterial,camo:Camo){
+  const id=camo.pattern!
+  const motifs={
+    pulse:'length(mod(p+vec2(1.25,0.0),vec2(2.5,2.0))-vec2(1.25,1.0))*2.75',
+    redline:'(p.x+.58*p.y)*1.65',
+    recall:'(p.x+abs(mod(p.y+1.,2.)-1.)*.85)*1.9',
+    stasis:'max(abs(fract((p.x+p.y)*.8)-.5),abs(fract((p.x-p.y)*.8)-.5))*2.3'
+  }
+  const base=mat.onBeforeCompile
+  mat.customProgramCacheKey=()=> 'link-finish-'+id
+  mat.onBeforeCompile=(s,renderer)=>{
+    base.call(mat,s,renderer)
+    s.uniforms.plateColor={value:new THREE.Color(camo.plate)}
+    s.uniforms.trimColor={value:new THREE.Color(camo.accent)}
+    s.vertexShader='varying vec3 vCoat; uniform vec3 plateColor;\n'+s.vertexShader.replace('#include <color_vertex>',`
+      #include <color_vertex>
+      vCoat=vec3(position.z,position.y+position.x*.34,1.-step(.001,distance(color.rgb,plateColor)));
+    `)
+    s.fragmentShader='varying vec3 vCoat; uniform vec3 trimColor;\n'+s.fragmentShader.replace('#include <color_fragment>',`
+      #include <color_fragment>
+      vec2 p=vCoat.xy*15.;
+      float wave=${motifs[id]};
+      float aa=clamp(fwidth(wave),.008,.22);
+      float inlay=1.-smoothstep(.065-aa,.065+aa,abs(fract(wave)-.5));
+      float panel=1.-smoothstep(.225-aa,.225+aa,abs(fract(wave+.27)-.5));
+      diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*(1.-panel*.32)+trimColor*inlay*.76,vCoat.z);
+    `)
+  }
+}
 // Tint receiver panels and hard edges before the rig, gloves and cases are
 // attached. Each gun owns its geometry, so enemy materials remain untouched.
 function finishReceiver(root:THREE.Group,camo:Camo){
@@ -474,8 +505,11 @@ function finishReceiver(root:THREE.Group,camo:Camo){
       if(edge)px.lerp(inkColor,.77)
       else if(brightness>.2&&Math.abs(px.r-px.b)<.48){
         const stripe=Math.abs(Math.sin((verts.getZ(i)+verts.getY(i)*.5)*33))
-        px.lerp(plate,.84)
-        if(stripe>.93)px.lerp(accent,.42)
+        if(camo.pattern)px.copy(plate)
+        else{
+          px.lerp(plate,.84)
+          if(stripe>.93)px.lerp(accent,.42)
+        }
       }else continue
       attr.setXYZ(i,px.r,px.g,px.b)
     }
@@ -501,6 +535,7 @@ export function assemble(id:WeaponId,accent:number,view=false,camo?:Camo) {
   const muzzle=child(root,0,id==='pistol'?1:0,-specs[id].length-1)
   muzzle.name='muzzle'
   if(camo)finishReceiver(root,camo)
+  if(camo?.pattern)etch(mat,camo)
   return {root,muzzle,bolt,clip,fore,mat,dispose:()=>clearModel(root,mat)}
 }
 

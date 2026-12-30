@@ -134,7 +134,7 @@ export class MatchHUD {
    $('hud').dataset.mode=op.mode
    $('sector-name').textContent=map
    $('mode-tag').textContent=op.spec.name
-   $('status').textContent=op.mode==='range'?'0 抢断练习　T 重置　Esc 返回':'Tab 战报　P 暂停'
+   $('status').textContent=op.mode==='range'?'B 试用联动　0 抢断　T 重置　Esc 返回':'Tab 战报　P 暂停'
    $('match-alert').hidden=$('field-ranking').hidden=this.marker.hidden=this.enemyPin.hidden=this.info.hidden=true
    $('defend-meter').hidden=op.mode!=='guard'&&!op.campaign
    $('kill-rewards').replaceChildren();this.feedRoot.replaceChildren()
@@ -151,7 +151,7 @@ export class MatchHUD {
      guard:'守住 A 点　·　进圈争夺，击倒写入者可打断',
      clash:'青色十字修复装甲　·　金色箭头提高射速',
      endless:'一命挑战　·　击杀即得赏金',
-     range:'1 – 8 试枪　·　橙色为横移靶　·　按 0 练习抢断'
+     range:'1 – 8 试枪　·　B 轮换联动　·　0 练习抢断'
    }
    this.notice(instructions[op.mode],0,3.4)
  }
