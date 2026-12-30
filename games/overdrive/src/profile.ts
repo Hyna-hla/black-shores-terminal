@@ -1,5 +1,6 @@
 import {guns,weapons,perks,perk,sectors,colors,type Mod,type WeaponId} from './catalog'
 import {clamp} from './space'
+import {isCore,eligible,readKit,cores,coreIds,masteryGoal,type Core,type Kit} from './links'
 import {storage} from '../../pier'
 import {decodeCareer,newCareer,type Career} from './operations'
 import {drafts,fieldSpend,licensed} from './expedition'
@@ -11,13 +12,14 @@ export const initialOptions:Options={...initialSight,toggleAim:false,sensitivity
 export type History={kills:number;headshots:number;deaths:number;earned:number;best:number;seconds:number}
 export const blankHistory=():History=>({kills:0,headshots:0,deaths:0,earned:0,best:0,seconds:0})
 export type Profile={
-  campaign:Campaign;bindings:Bindings
+  campaign:Campaign;bindings:Bindings;core?:Core;kits:(Kit|null)[]
+  mastery:Partial<Record<Core,number>>;livery?:Core
   version:2;economy:3;legacyLevels?:Partial<Record<Mod,number>>;earlyMagnet?:number;money:number;earned:number;gun:WeaponId;owned:WeaponId[];accent:number
   levels:Partial<Record<Mod,number>>;tuning:Partial<Record<Mod,number>>;goal?:Mod;map:string;unlocked:string[];skill:number
   history:Record<string,History>;weaponKills:Partial<Record<WeaponId,number>>;opts:Options;ops:Career
 }
 export function fresh():Profile{
- return {version:2,economy:3,money:0,earned:0,gun:'pistol',owned:['pistol'],accent:0,levels:{},tuning:{},map:'port',unlocked:['port'],skill:1,history:{},weaponKills:{},opts:{...initialOptions},ops:newCareer(),campaign:campaignState(),bindings:defaultKeys()}
+ return {version:2,economy:3,money:0,earned:0,gun:'pistol',owned:['pistol'],accent:0,levels:{},tuning:{},map:'port',unlocked:['port'],skill:1,history:{},weaponKills:{},opts:{...initialOptions},ops:newCareer(),campaign:campaignState(),bindings:defaultKeys(),kits:[null,null,null],mastery:{}}
 }
 export const effective=(p:Profile,id:Mod)=>p.tuning[id]??p.levels[id]??0
 // Only NEW purchases require calibration. Previous invoices, owned levels
@@ -32,6 +34,24 @@ export function requiredClear(id:Mod,rank:number){
 export function pendingGate(p:Profile,id:Mod){
  const rank=(p.levels[id]??0)+1,need=requiredClear(id,rank)
  return rank<=perk(id).cost.length&&p.campaign.cleared<need?need:0
+}
+// Quote each missing level once, even when two branches share an ancestor.
+export function coreRoute(p:Profile,id:Core){
+ const route=new Map<Mod,number>()
+ function visit(key:Mod,need:number){
+   if((p.levels[key]??0)>=need||(route.get(key)??0)>=need)return
+   const req=perk(key).req
+   if(req)visit(req[0],req[1])
+   route.set(key,need)
+ }
+ for(const [key,n] of cores[id].need)visit(key,n)
+ let total=0,gate=0
+ for(const [key,n] of route){
+   total+=perk(key).cost.slice(p.levels[key]??0,n).reduce((a,b)=>a+b,0)
+   gate=Math.max(gate,requiredClear(key,n))
+ }
+ const first=route.keys().next().value
+ return {total,first,goal:first?route.get(first):0,gate:gate>p.campaign.cleared?gate:0}
 }
 // A pinned upgrade includes every missing prerequisite, priced once at the
 // current rank. Neither stored balance nor manual loadout changes the invoice.
@@ -189,6 +209,14 @@ export function decode(text:string){
  p.ops=decodeCareer(q.ops,stats(p).kills>0||p.money>0||safe(q.earned)>0)
  p.campaign=campaignState(q.campaign,drafts)
  p.bindings=readKeys(q.bindings)
+ if(isCore(q.core)&&eligible(p,q.core,true))p.core=q.core
+ if(Array.isArray(q.kits))p.kits=p.kits.map((_,i)=>readKit(p,q.kits[i]))
+ for(const id of coreIds){
+   const n=safe(q.mastery?.[id],masteryGoal)
+   if(n&&eligible(p,id,true))p.mastery[id]=n
+ }
+ const livery:unknown=q.livery
+ if(isCore(livery)&&p.mastery[livery]===masteryGoal){p.livery=livery;p.ops.paint=-1}
  if(q.economy!==3){
    p.ops.field.paid=[];p.ops.field.rank=0
    p.unlocked=p.unlocked.filter(id=>id!=='spillway'&&id!=='zenith')

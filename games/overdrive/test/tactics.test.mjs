@@ -40,7 +40,7 @@ function fixture(zone,slot,space,nav){
   })
   const player={...space.point(map.a[0]),ground:true,vy:0}
   return Object.assign(Object.create(Battle.prototype),{
-    profile,map,op,space,nav,enemies,player,scanner:new BoneScanner(),lockRolls:new WeakMap(),routes:new Routes(map,space),status:{notice(){}},hud:{tally(){}},
+    profile,map,op,space,nav,enemies,player,drive:{reset(){}},linkMarker:{clear(){}},scanner:new BoneScanner(),lockRolls:new WeakMap(),routes:new Routes(map,space),status:{notice(){}},hud:{tally(){}},
     hp:100,difficulty:1,time:1,enemyTime:1,yaw:0,boostUntil:0,audio:{orderCall(){},promotion(){}},orderRoll:random(162),camera:{position:above(player,1.55)},
     campaignBeacon(){this.site=space.point(map.sites[Math.max(0,op.campaign.site)])}
   })

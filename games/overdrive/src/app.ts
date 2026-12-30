@@ -7,6 +7,7 @@ import {createLobby,$,say} from './ui/lobby'
 import {showReport} from './ui/match'
 import {licensed} from './expedition'
 import {actionFor} from './bindings'
+import type {Core} from './links'
 
 const save=new LocalSave()
 let profile=save.load()
@@ -16,6 +17,7 @@ const hold=$<HTMLDialogElement>('shore-hold'),confirm=$<HTMLDialogElement>('conf
 const capture=$('capture'),report=$('report')
 const modal=()=>!!document.querySelector('dialog[open]')
 let battle:Battle|undefined,shopping=false,paused=false,waiting=false,requesting=false
+let trial:Core|undefined
 let previous=0,frameId=0,lockRevision=0,frames=0,sampleAt=0
 let opening:History|undefined,lastRun:History|undefined
 configureRenderer(renderer)
@@ -36,6 +38,10 @@ function persist(force=false){
 }
 const lobby=createLobby({
   lastRun:()=>lastRun,openGun:()=>openShop('gun'),
+  tryCore:id=>{
+    if(battle||!shopping||!licensed(profile,'range'))return
+    closeShop();trial=id;start()
+  },
   read:()=>profile,change:force=>{persist(force)},close:closeShop,playing:()=>!!battle,
   replace:p=>{
     const previous=profile
@@ -101,7 +107,9 @@ function start(){
   $('toast').classList.remove('show')
   try{
     opening=stats(profile)
-    battle=new Battle(profile,input,()=>persist())
+    const launch=trial?{...profile,ops:{...profile.ops,mode:'range' as const}}:profile
+    battle=new Battle(launch,input,()=>persist())
+    if(trial)battle.cycleTrial(trial)
     battle.unlockAudio()
     renderer.render(battle.scene,battle.camera)
     pier?.entered()
@@ -142,15 +150,21 @@ function end(complete=false){
         if(!profile.ops.cases)$<HTMLButtonElement>('report-case').disabled=true
       },{once:true})
     }
+  }else if(trial){
+    trial=undefined;openShop('links')
   }else toLobby()
 }
 function toLobby(){
   report.hidden=true
   $('start').focus({preventScroll:true})
 }
-function openShop(tab?:'gun'|'boost'){
+function openShop(tab?:'gun'|'boost'|'links'){
   if(shopping||paused||modal())return
-  if(battle?.isRange){say('靶场使用基础枪械，按 1 – 8 或滚轮切枪');return}
+  if(battle?.isRange){
+    if(battle.op.drill)say('按 T 退出抢断练习，再按 B 试用联动')
+    else if(active())battle.cycleTrial()
+    return
+  }
   if(battle?.op.mode==='relay'){say('接力使用本局配枪，完赛后可进入强化中心');return}
   if(battle?.inBreak||battle?.finished)return
   shopping=true

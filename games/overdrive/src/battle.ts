@@ -6,6 +6,8 @@ import {armorAt,steadyAt,headChanceAt,rollQuality} from './catalog'
 import {InputWindow,ReloadCycle,Travel,compensate,cone,shotTime,handling,lookScale,during} from './handling'
 import {boneTier,scanRangeAt,drawScaleAt,adsScaleAt,headDamageAt,rangePower,penetrationLabel} from './catalog'
 import {BoneScanner} from './sensors'
+import {LinkDrive,activeCore,cores,coreIds,loan,inPulse,liveries,awardMark,masteryGoal,type Core} from './links'
+import {LinkMarker} from './art/linkMarker'
 import {makeWorld} from './art/world'
 import {createViewWeapon,createBlade} from './art/actorView'
 import {Slash,bladeContact} from './engagement'
@@ -36,7 +38,7 @@ import {FrontHUD} from './ui/front'
 
 export type Controls={keys:Set<string>;left:boolean;right:boolean}
 type Enemy={
-  stunned:number;lure?:{until:number;point:Vec};id:number;target:number;think:number;born:number;down:number;fireKick:number;burstSide:number;turnUntil:number;pitch:number;origin:Vec
+  railTime?:number;stunned:number;lure?:{until:number;point:Vec};id:number;target:number;think:number;born:number;down:number;fireKick:number;burstSide:number;turnUntil:number;pitch:number;origin:Vec
   root:T.Group;model:ReturnType<typeof createBot>;body:Body;kind:Kind;hp:number;alive:boolean
   nextShot:number;aimAt:number;hit:number;flash:number;headHit:boolean;kick:T.Vector3;quality:number;color:number
   marker:T.Mesh<T.SphereGeometry,T.MeshBasicMaterial>;respawn:number;waypoint?:{x:number;z:number};routeAt:number
@@ -86,6 +88,9 @@ export class Battle {
   private tap=new InputWindow(.115)
   private jump=new InputWindow(.12)
   private travel=new Travel()
+  private readonly drive=new LinkDrive()
+  private readonly linkMarker=new LinkMarker()
+  private linkLit=false
   private freshPointer=true
   private groundGrace=-1
   private serial=0
@@ -123,6 +128,7 @@ export class Battle {
   private lastTick=-1
   private training:boolean
   private rangeLimit=0
+  private rangePaint?:Core
   private lastDrop=0
   private time=0
   private enemyTime=0
@@ -181,7 +187,8 @@ export class Battle {
     this.gear=gearFor(p)
     const zone=sectors.indexOf(sector)
     this.difficulty=1+Math.min(.3,zone*.045)
-    if(this.training){this.rangeLimit=p.levels.breach??0;p.levels={};p.tuning={}}
+    if(this.training){this.rangeLimit=p.levels.breach??0;this.rangePaint=p.livery;p.levels={};p.tuning={};delete p.core}
+    this.scene.add(this.linkMarker.root)
     this.space=new Space(this.map);this.nav=new Nav(this.space)
     this.routes=new Routes(this.map,this.space)
     this.gadgets=new Gadgets(this.space);this.scene.add(this.gadgets.root)
@@ -244,10 +251,10 @@ export class Battle {
   get inBreak(){return this.interval>0||this.respawnAt>0||!!this.op.run.offer.length||!!this.op.drill?.done}
   get finished(){return !!this.op.result}
   private makeWeapon(){
-    const p=this.profile,paint=skins[p.ops.paint]
+    const p=this.profile,paint=p.livery?liveries[p.livery]:skins[p.ops.paint]
     return createViewWeapon(this.gun,paint?.accent??colors[p.accent].value,paint)
   }
-  private finishId(){return this.profile.accent+'/'+this.profile.ops.paint}
+  private finishId(){return this.profile.livery??this.profile.accent+'/'+this.profile.ops.paint}
   private positionSite(){
     this.site=this.space.point(this.map.sites[this.op.round-1])
     this.beacon?.place(this.site)
@@ -337,7 +344,7 @@ export class Battle {
         e.color=0xff7030;e.quality=3
       }else if(c.marked===e.id)e.hp=Math.round(e.hp*1.22)
     }
-    e.maxHp=e.hp;e.boostUntil=0;e.stunned=0
+    e.maxHp=e.hp;e.boostUntil=0;e.stunned=0;e.railTime=this.enemyTime
     e.alive=true;e.hit=e.flash=0;e.headHit=false;e.kick.setScalar(0)
     e.nextShot=this.enemyTime+(mode==='guard'?1.25:mode==='clash'?.8:1.5);e.aimAt=0;e.waypoint=undefined;e.routeAt=0;e.laserLock=false
     this.clearLaser(e);e.root.visible=true
@@ -352,6 +359,9 @@ export class Battle {
   unlockAudio(){this.audio.unlock()}
   syncEquipment(){
     const p=this.profile
+    const next=activeCore(p)
+    if(next!==this.drive.id)this.linkMarker.clear()
+    this.drive.equip(next)
     const changed=this.gun!==this.equipped
     if(changed||this.finishId()!==this.finishKey){
       if(this.blade){this.blade.root.removeFromParent();this.blade.dispose();this.blade=undefined}
@@ -381,7 +391,7 @@ export class Battle {
     const keys=p.bindings
     $('dash-capsule').querySelector('b')!.textContent=hintFor(keys,'ShiftLeft')+' 推进'
     $('clock-capsule').querySelector('b')!.textContent=hintFor(keys,'KeyE')+' 超频'
-    $('hint').textContent=this.training?'1 – 8 试枪　9 穿墙 Lv.'+(p.levels.breach??0)+(p.levels.breach?' · '+penetrationLabel(p.levels.breach/10,this.gun):'')+'　0 抢断练习　T 重置　'+hintFor(keys,'KeyF')+' 检视　Esc 返回':
+    $('hint').textContent=this.training?'B 联动试用　1 – 8 试枪　9 穿墙 Lv.'+(p.levels.breach??0)+(p.levels.breach?' · '+penetrationLabel(p.levels.breach/10,this.gun):'')+'　0 抢断　T 重置':
       this.op.mode==='relay'?'自动换枪　'+hintFor(keys,'KeyG')+' 投掷　'+hintFor(keys,'KeyR')+' 装填　Tab 进度':
       hintFor(keys,'Aim')+' 瞄准　'+hintFor(keys,'KeyR')+' 换弹　'+hintFor(keys,'KeyV')+' 近战　B 强化'+
       ((this.level('lock')||this.level('trigger'))&&this.level('scan')<boneTier?'　自动辅助暂停 · 需透视 Lv.30':keys.AimHead?'　'+hintFor(keys,'AimHead')+' 锁头':this.level('clock')?'　'+hintFor(keys,'KeyE')+' 子弹时间':'')
@@ -437,6 +447,80 @@ export class Battle {
     // Include every pointer delta received before a click, even between frames.
     this.camera.rotation.set(this.pitch+this.recoilPitch,this.yaw+this.recoilYaw,this.camera.rotation.z,'YXZ')
   }
+  cycleTrial(start?:Core){
+    if(!this.training||this.op.drill)return
+    const d=this.drive,p=this.profile
+    p.core=start??(d.id?coreIds[coreIds.indexOf(d.id)+1]:coreIds[0])
+    p.livery=p.core??this.rangePaint
+    p.levels=loan(p.core,p.levels.breach)
+    this.resetRange()
+    if(p.core)this.status.notice('试用　'+cores[p.core].name+'　·　'+cores[p.core].prime,this.time,2.6)
+    else this.status.notice('已退出联动试用　·　基础枪械',this.time)
+  }
+  private linkMark(id:Core,action=''){
+    this.op.linkMarks++
+    const n=awardMark(this.profile,id)
+    if(n)this.save()
+    if(n===masteryGoal){
+      this.audio.promotion()
+      this.ribbon('解锁联动涂装　'+liveries[id].name+'　·　B 武器与涂装',cores[id].color)
+    }else if(n||this.training){
+      const note=this.training?'试用达成　·　不计入实战':liveries[id].name+'　'+n+' / '+masteryGoal
+      this.status.notice((action||cores[id].name+'挑战')+'　·　'+note,this.time,1.8)
+    }
+  }
+  private linkAction(){
+    const d=this.drive,id=d.id,t=this.time
+    if(!id){
+      this.status.notice(this.training?'按 B 试用外挂联动':'按 B 在「外挂联动」中装配核心',t)
+      return
+    }
+    if(!d.armed(t)){
+      this.status.notice(t<d.ready?'联动冷却　'+(d.ready-t).toFixed(1)+' 秒':cores[id].prime,t,1)
+      return
+    }
+    const point=d.point
+    let feedback=''
+    let earned=false
+    if(id==='pulse'&&point){
+      let n=0
+      for(const e of this.enemies){
+        if(!e.alive||this.op.bossStage&&e.id===6||!inPulse(this.space,point,e.body,d.radius))continue
+        e.stunned=Math.max(e.stunned,this.enemyTime+1.8)
+        this.holdFire(e,1.8);n++
+        if(this.juice&&this.profile.opts.flash){
+          const from=new T.Vector3().copy(point),to=new T.Vector3().copy(above(e.body,1.15))
+          const mid=from.clone().lerp(to,.49);mid.y+=.32
+          this.trailTimed(from,mid,0x5ef7ff,.29)
+          this.trailTimed(mid,to,0xc2faff,.33)
+        }
+      }
+      if(!n){this.status.notice('脉冲范围内没有可干扰目标',t,.8);return}
+      this.linkMarker.burst(point,t,cores[id].color,d.radius)
+      feedback='脉冲封锁　× '+n
+      earned=n>=3
+    }else if(id==='recall'&&point){
+      if(!this.space.clear(point.x,point.y,point.z)||this.enemies.some(e=>e.alive&&flatDist(e.body,point)<.78&&Math.abs(e.body.y-point.y)<1.8)){
+        this.status.notice('锚点被占用　·　稍后再试',t,.75);return
+      }
+      if(distance(point,this.player)<.5){this.status.notice('离开锚点后再折返',t,.65);return}
+      this.linkMarker.burst(above(this.player,.12),t,cores[id].color,1.4)
+      earned=d.returningKill&&distance(this.player,point)>=3
+      feedback='折返　'+distance(this.player,point).toFixed(1)+' m'
+      Object.assign(this.player,point,{ground:true,vy:0})
+      this.travel.clear();this.dashUntil=0;this.jump.clear()
+      this.scanner.clear();this.lockTarget=this.trigger=undefined
+      this.updateCamera(0)
+    }else if(id==='redline'){
+      this.cancelReload()
+      this.ammo=this.capacity();this.fireWarmup=this.inspectUntil=0
+    }
+    d.release(t)
+    this.op.links.set(id,(this.op.links.get(id)??0)+1)
+    this.audio.link(id)
+    if(feedback)this.status.notice(feedback,t,1.05)
+    if(earned)this.linkMark(id,feedback)
+  }
   key(code:string){
     if(this.op.run.offer.length){
       if(/^Digit[1-3]$/.test(code))this.selectDraft(+code.slice(-1)-1)
@@ -454,6 +538,7 @@ export class Battle {
       this.status.notice(rank?'穿墙 Lv.'+rank+'　'+guns[this.gun].code+'　'+penetrationLabel(rank/10,this.gun):'穿墙关闭',this.time,1.6)
       return
     }
+    if(code==='KeyX'&&!this.op.drill){this.linkAction();return}
     if(code==='KeyG'){this.prime();return}
     if(code==='KeyH'&&!this.throwing){
       const ids=ownedGear(this.profile)
@@ -478,6 +563,7 @@ export class Battle {
     if(code==='KeyQ'&&this.routes.phase(this.player,this.time)){
       this.faceCenter();this.lockTarget=this.trigger=undefined;this.gesture.length=0
       this.travel.clear()
+      if(this.drive.id==='recall')this.drive.reset()
       this.dashUntil=0;this.audio.shift();this.status.notice('传送完成',this.time,.8)
       this.updateCamera(0);return
     }
@@ -485,11 +571,13 @@ export class Battle {
     if(code==='KeyC'||code.startsWith('Control')){
       const keys=this.controls.keys
       if((keys.has('ShiftLeft')||keys.has('ShiftRight'))&&this.player.ground&&this.time>=this.dashUntil&&this.travel.slide(this.time)){
+        this.drive.anchor(this.player,this.time)
         this.inspectUntil=0;this.audio.slide()
       }
     }
     if(code.startsWith('Shift')&&dash&&this.time>=this.dashReady){
       this.travel.stopSlide()
+      if(this.player.ground)this.drive.anchor(this.player,this.time)
       this.dashUntil=this.time+.16;this.dashReady=this.time+dashCooldownAt(dash)
       this.audio.dash()
     }
@@ -614,8 +702,11 @@ export class Battle {
     camera.updateMatrixWorld()
   }
   private wantsHead=false
+  private instability(){
+    return (1-steadyAt(this.level('stable')))*(this.drive.active('redline',this.time)?.25:1)
+  }
   private dispersion(){
-    return cone(guns[this.gun],this.gun,this.ads,this.controls.right,1-steadyAt(this.level('stable')),this.fireWarmup,
+    return cone(guns[this.gun],this.gun,this.ads,this.controls.right,this.instability(),this.fireWarmup,
       this.travel.sliding?1:Math.hypot(this.f,this.r),!this.player.ground,this.crouch)
   }
   private updateView(dt:number){
@@ -673,6 +764,11 @@ export class Battle {
       this.travel.canSlide(t)?'疾跑　'+hintFor(p.bindings,'KeyC')+' 滑铲':this.hp<=30?'装甲危急':'装甲'
     this.hud.readout(stance,reloading?progress:this.level('clip')>=4?1:this.ammo/this.capacity(),reloading)
     this.hud.update(t,this.hp,label,this.controls.right,this.juice&&p.opts.flash,this.yaw)
+    const lit=this.drive.armed(t)
+    if(lit&&!this.linkLit)this.audio.linkReady()
+    this.linkLit=lit
+    this.linkMarker.update(this.drive,t,this.camera,!!motion&&p.opts.flash)
+    this.hud.link(this.drive,t,this.training,this.juice&&p.opts.flash,this.inBreak)
     this.hud.tactical(t,this.level('dash'),this.level('clock'),this.dashReady,this.dashUntil,this.slowReady,this.slowUntil,this.juice)
     this.contacts.place(this.enemies,this.space)
     this.world.weather(t,p.opts.weather&&this.juice)
@@ -719,7 +815,8 @@ export class Battle {
   private drawBlade(){
     if(this.swing||this.time<this.bladeReady||this.time<this.swapUntil)return
     if(!this.blade){
-      this.blade=createBlade(skins[this.profile.ops.paint]?.accent??colors[this.profile.accent].value)
+      const p=this.profile
+      this.blade=createBlade(p.livery?liveries[p.livery].accent:skins[p.ops.paint]?.accent??colors[p.accent].value)
       this.camera.add(this.blade.root)
     }
     this.swing=new Slash(this.time);this.bladeReady=this.time+.43
@@ -761,11 +858,11 @@ export class Battle {
     const consecutive=at-this.lastHeld<.26
     this.lastHeld=at
     this.fireWarmup=consecutive?Math.min(1,this.fireWarmup+.06):0
-    const rpm=g.rpm*rateScaleAt(this.level('rate'))*(this.op.run.has('rapid')?1.26:1)*(id==='lmg'?1+.3*this.fireWarmup:1)*(t<this.boostUntil?1.25:1)
+    const rpm=g.rpm*rateScaleAt(this.level('rate'))*(this.op.run.has('rapid')?1.26:1)*(id==='lmg'?1+.3*this.fireWarmup:1)*(t<this.boostUntil?1.25:1)*(this.drive.active('redline',t)?1.3:1)
     this.fireAt=at+60/rpm
     if(g.burst){
       if(!this.burst)this.burst=g.burst
-      if(!--this.burst)this.fireAt+=.19/rateScaleAt(this.level('rate'))
+      if(!--this.burst)this.fireAt+=.19/rateScaleAt(this.level('rate'))/(this.drive.active('redline',t)?1.3:1)
     }
     this.chamber[id]=this.fireAt
     this.savedTenths+=savedRoundsAt(this.level('clip'))
@@ -773,7 +870,7 @@ export class Battle {
     else this.ammo--
     this.audio.playerShot(id,this.ammo>0&&this.ammo<=Math.ceil(this.capacity()*.15)&&this.level('clip')<4)
     const braced=this.crouch>.8&&this.routes.braced(this.player)
-    const stable=(1-steadyAt(this.level('stable')))*(braced?.7:1),breach=this.level('breach'),magnet=this.level('magnet')
+    const stable=this.instability()*(braced?.7:1),breach=this.level('breach'),magnet=this.level('magnet')
     const damage=g.damage*damageScaleAt(this.level('power'))*(this.op.run.has('charge')?1.35:1)
     // Read the centre of the current view before adding recoil for the next frame.
     // The starting pistol is precise. Other weapons retain their advertised firing patterns.
@@ -810,11 +907,12 @@ export class Battle {
         const hit=hits[0]
         const point=hit?.point??camera.position.clone().addScaledVector(dir,Math.max(0,this.space.ray(camera.position,dir,g.range)-.01))
         const rail=id==='rail'
-        this.trailTimed(muzzle,point,hit?.head?0xffd36e:rail?0x72faff:0xffedb4,(rail||hit?.head) ? .08 : .055)
+        this.trailTimed(muzzle,point,hit?.head?0xffd36e:this.drive.active('redline',t)?0xff8747:rail?0x72faff:0xffedb4,(rail||hit?.head) ? .08 : .055)
         if(flash&&(!g.pellets||i===0)&&camera.position.distanceToSquared(point)<Math.min(g.range-.02,45)**2)
           this.spark(point,!!hit?.head,!!hit)
       }
     }
+    this.drive.shot(t,impact?.point,impact?.head)
     this.serial++
     this.weaponKick=Math.min(1,this.weaponKick+.72)
     const kick=g.kick*stable*(1-.22*this.crouch)
@@ -884,6 +982,7 @@ export class Battle {
       return
     }
     this.down(e);this.hud.kill(head)
+    const mark=shot?.direct&&this.drive.frag(this.time,head)?this.drive.id:undefined
     const p=this.profile,op=this.op
     const rawAward=cashFor(e.kind,head,op.streak,this.level('profit'),this.level('combo'),qualityGainAt(e.quality),this.level('bounty'))
     op.frag(0,e.id,head)
@@ -891,6 +990,7 @@ export class Battle {
     if(this.training){
       this.hud.tally(op.streak,0)
       if(!op.drill)this.status.notice('靶标 '+String(e.id).padStart(2,'0')+'　'+(head?'爆头':'击破'),this.time)
+      if(mark)this.linkMark(mark)
       return
     }
     if(op.mode==='relay'&&shot?.direct)this.promote=true
@@ -912,14 +1012,17 @@ export class Battle {
     this.status.respond(e.id,pay.tags,this.time)
     this.lastDrop=op.drops
     this.save()
-    if(unlocked.length){
-      const ribbon=$('finish-earned')
-      ribbon.textContent='解锁涂装　'+unlocked.map(c=>c.name).join(' / ')+(kills===36?'　·　全额赏金':'　·　B 装备')
-      ribbon.style.setProperty('--accent','#'+unlocked[0].value.toString(16).padStart(6,'0'))
-      ribbon.classList.add('show')
-      clearTimeout(this.ribbonTimeout)
-      this.ribbonTimeout=window.setTimeout(()=>ribbon.classList.remove('show'),3300)
-    }
+    if(unlocked.length)this.ribbon('解锁涂装　'+unlocked.map(c=>c.name).join(' / ')+(kills===36?'　·　全额赏金':'　·　B 装备'),
+      '#'+unlocked[0].value.toString(16).padStart(6,'0'))
+    if(mark)this.linkMark(mark)
+  }
+  private ribbon(text:string,color:string){
+    const ribbon=$('finish-earned')
+    ribbon.textContent=text
+    ribbon.style.setProperty('--accent',color)
+    ribbon.classList.add('show')
+    clearTimeout(this.ribbonTimeout)
+    this.ribbonTimeout=window.setTimeout(()=>ribbon.classList.remove('show'),3300)
   }
   private ribbonTimeout=0
   private trail(from:T.Vector3,to:T.Vector3,color:number){
@@ -1040,6 +1143,7 @@ export class Battle {
       return
     }
     if(this.hp<=0){
+      this.drive.reset();this.linkMarker.clear()
       this.history.deaths++
       this.op.frag(e.id,0)
       this.clear();this.save()
@@ -1264,8 +1368,11 @@ export class Battle {
         continue
       }
       if(this.training){
-        const rail=e.id>=4&&e.id<=6
-        if(rail)e.body.x=e.origin.x+Math.sin(t*(e.id===6?1.26:1.04)+e.id*2.21)*(e.id===6?3.15:1.86)
+        const rail=e.id>=4&&e.id<=6&&e.stunned<=t
+        if(rail){
+          e.railTime=(e.railTime??0)+dt
+          e.body.x=e.origin.x+Math.sin(e.railTime*(e.id===6?1.26:1.04)+e.id*2.21)*(e.id===6?3.15:1.86)
+        }
         e.root.position.copy(e.body).add(e.kick)
         e.root.rotation.y=yawTo(e.body,p);this.pose(e,dt,rail);continue
       }
@@ -1424,6 +1531,7 @@ export class Battle {
   private campaignStart(initial=false){
     const o=this.op,c=o.campaign!,r=o.run
     if(!initial){
+      this.drive.reset();this.linkMarker.clear()
       this.hp=Math.min(100,this.hp+32)
       this.ammo=this.capacity();this.loading=undefined;this.burst=this.fireAt=this.deviceReady=0
       this.gadgets.reset();this.trigger=this.lockTarget=undefined
@@ -1542,6 +1650,7 @@ export class Battle {
       this.audio.promotion()
       this.status.notice('护盾瓦解　·　现在攻击破潮者',this.time,1.4)
     }
+    if(this.drive.frozen)return
     const action=this.boss.update(this.enemyTime,e.body,p,this.space.floor(p.x,p.z,p.y+.25),e.alive,e.hp<e.maxHp!*.5,r.broken,!!this.op.campaign&&r.locked)
     if(!action)return
     if(action.warning){this.audio.warning(true);return}
@@ -1580,6 +1689,7 @@ export class Battle {
     this.waveStart()
   }
   private resetPlayer(){
+    this.drive.reset(this.training);this.linkMarker.clear()
     this.clear();this.hp=100;this.immunity=this.time+1.35;this.respawnAt=0
     this.ammo=this.capacity();this.rounds={};this.boostUntil=0;this.counterBoost=false
     this.loading=undefined
@@ -1590,7 +1700,16 @@ export class Battle {
     this.updateCamera(0)
   }
   private resetRange(practice=false){
+    if(practice||this.op.drill){
+      delete this.profile.core
+      this.profile.livery=this.rangePaint
+      this.profile.levels=loan(undefined,this.profile.levels.breach)
+    }
+    this.dashReady=this.slowReady=0
+    this.travel=new Travel()
     this.resetPlayer();this.gadgets.reset();this.deviceReady=0
+    this.op.links.clear();this.op.linkMarks=0
+    this.syncEquipment()
     const o=this.op
     o.resetLife();o.shots=o.hits=o.quickLoads=o.interceptions=o.totalDamage=o.top=o.bestHeads=o.multi=o.elapsed=0
     this.chamber={};this.serial=this.savedTenths=this.bladeReady=0
@@ -1670,6 +1789,7 @@ export class Battle {
       if(this.loading&&this.time+1e-8>=this.loading.end){
         if(this.loading.saved>0){
           this.op.quickLoads++
+          this.drive.loaded(this.time)
           this.hud.loaded(this.time,this.loading.saved)
         }
         this.loading=undefined;this.ammo=this.capacity();this.audio.reloadEnd()
@@ -1682,10 +1802,16 @@ export class Battle {
         this.boostUntil=gift.boost;this.hp=gift.hp;this.audio.shift()
       }
     }
-    const step=dt-.7*during(this.slowUntil,this.time,dt)
+    const moving=!!(this.f||this.r||!this.player.ground||this.travel.sliding||this.dashUntil>this.time)
+    const step=this.drive.step(this.time,moving)?0:dt-.7*during(this.slowUntil,this.time,dt)
     this.enemyTime+=step
     this.tickGadget()
-    this.ai(step)
+    if(!this.drive.frozen)this.ai(step)
+    else for(const e of this.enemies){
+      // Finish hit flashes and death poses even while enemy movement is frozen.
+      if(!e.alive&&e.root.visible){e.down-=dt;this.pose(e,dt,false)}
+      else if(e.alive&&e.flash>0){e.flash=Math.max(0,e.flash-dt*6);this.pose(e,0,false)}
+    }
     if(this.boss&&this.hp>0)this.tickBoss(dt)
     if(!this.respawnAt&&this.hp>0&&this.swing)this.slash()
     if(!this.respawnAt&&this.hp>0&&!this.swing&&!op.drill?.done){
@@ -1717,6 +1843,7 @@ export class Battle {
       this.clearLaser(e)
       e.model.dispose();e.marker.geometry.dispose();e.marker.material.dispose()
     }
+    this.linkMarker.dispose()
     this.front.dispose();this.boss?.dispose();this.gadgets.dispose()
     this.beacon?.dispose();this.orderMark?.dispose();this.supplies?.dispose();this.blade?.dispose();this.status.dispose();this.hud.dispose()
     this.contacts.dispose();this.weapon.dispose();this.world.dispose();this.scene.clear()

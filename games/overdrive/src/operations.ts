@@ -1,6 +1,7 @@
 import {contractAward,dividend,stats,type Profile,blankHistory} from './profile'
 import {clamp} from './space'
 import type {InterceptDrill} from './tactics'
+import {cores,type Core} from './links'
 import {CampaignRun,contractRate,contractIncome,fieldRate,deployment,grade,rankLabel,stageCount,mission} from './campaign'
 import {zonePay,type WeaponId} from './catalog'
 import {Expedition,drafts,weaponTech,commissions,fieldRecord,stamp,veteran,type FieldRecord} from './expedition'
@@ -23,7 +24,7 @@ export const modes={
  endless:{name:'无尽猎场',code:'SURVIVAL',short:'一命到底',seconds:0,count:0,rate:1,
    rule:'沿用原有战区兵力。单命挑战最高连杀，击杀赏金即时入账。'},
  range:{name:'校准靶场',code:'RANGE',short:'校准训练',seconds:0,count:8,rate:0,
-   rule:'按 0 开始 12 靶抢断练习。每靶 2.6 秒，打中头部或击破得分。按 T 回到自由试枪，不计赏金和战绩。'}
+   rule:'按 B 轮换试用四种外挂联动，按 0 练习 12 靶抢断。每靶限时 2.6 秒，打头或击破得分。T 重置，不计赏金和战绩。'}
 } as const
 export type Mode=keyof typeof modes
 export const modeIds=Object.keys(modes) as Mode[]
@@ -129,6 +130,8 @@ export class Operation {
  shots=0
  hits=0
  quickLoads=0
+ links=new Map<Core,number>()
+ linkMarks=0
  interceptions=0
  counters=0
  totalDamage=0
@@ -163,7 +166,8 @@ export class Operation {
  get rank(){return place(this.rows)}
  get accuracy(){return this.shots?Math.round(100*this.hits/this.shots):0}
  get techniques():[string,number][]{
-   const counts:[string,number][]=[['抢断号令',this.interceptions],['反狙',this.counters],['精准换弹',this.quickLoads]]
+   const counts:[string,number][]=[['联动挑战',this.linkMarks],['抢断号令',this.interceptions],['反狙',this.counters],['精准换弹',this.quickLoads]]
+   for(const [id,n] of this.links)counts.push([cores[id].name,n])
    return counts.filter(([,n])=>n>0)
  }
  step(dt:number){
