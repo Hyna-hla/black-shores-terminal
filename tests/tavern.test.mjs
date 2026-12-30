@@ -134,8 +134,8 @@ function readThrough(g,p){
   assert.equal(B.finishNight(g,p),true);
   assert.equal(B.finishNight(g,p),false);
 }
-function completeRequest(s){
-  const goal=B.storyGoal(s),seen=s.known.findIndex(x=>!x);
+function completeRequest(s,goal=B.storyGoal(s)){
+  const seen=s.known.findIndex(x=>!x);
   if(goal==='peek')return T.action(s,'peek',seen);
   if(goal==='pass')return T.action(s,'pass');
   if(goal==='wash')return T.action(s,'shuffle');
@@ -236,4 +236,91 @@ test('unfinished, foreign and invalid seats cannot grant whispers or answer on b
   assert.ok(B.storySeat(g,restored,37));
   const broken=B.restoreStory(3,{h:[{pick:0,secret:true,win:false},{pick:19}],album:[-1,1,2,2,6]});
   assert.equal(broken.h.length,1);assert.deepEqual([...broken.album],[1,2]);
+});
+
+function previousSix(ending){
+  return {h:Array.from({length:6},(_,n)=>n===5?{pick:ending}:n%2?{pick:ending%2}:
+    {pick:ending%2,win:n===0,secret:true}),album:[ending]};
+}
+function reachVisitChoice(g,p,k){
+  const s=p.later[k];
+  while(s.page<B.visitPages(g,k,s).length-1)assert.ok(B.continueVisit(g,p,'next'));
+}
+test('each old ending leads to its own playable visit, preserved across save, single-seat callback and rewind',()=>{
+  const names=new Set();let paths=0;
+  for(const [g,r] of B.visits.entries())for(let k=0;k<3;k++){
+    const legacy=previousSix(k);
+    let p=B.restoreStory(g,legacy);
+    names.add(r.visits[k].title);
+    assert.equal(B.activeVisit(p),k);
+    assert.equal(B.beginVisit(p,(k+1)%3),null);
+    assert.equal(B.visitGreeting(g,p),'');
+    const history=JSON.stringify(p.h);
+    for(const [m,move] of r.moves.entries())for(const answer of [0,1]){
+      const s=B.beginVisit(p,k);
+      assert.ok(!s.done);
+      assert.equal(B.continueVisit(g,p,'send'),false);
+      assert.equal(B.continueVisit(g,p,'mark',0),false);
+      reachVisitChoice(g,p,k);
+      assert.equal(B.continueVisit(g,p,'next'),false);
+      assert.equal(B.continueVisit(g,p,'mark',9),false);
+      for(const ch of move[0]){
+        assert.ok(B.continueVisit(g,p,'mark',+ch));
+        p=B.restoreStory(g,structuredClone(p));
+      }
+      assert.equal(B.markIndex(g,p.later[k].marks),m);
+      assert.ok(B.continueVisit(g,p,'undo'));
+      assert.ok(B.continueVisit(g,p,'mark',+move[0].at(-1)));
+      assert.ok(B.continueVisit(g,p,'send'));
+      assert.ok(B.continueVisit(g,p,'back'));
+      assert.ok(B.continueVisit(g,p,'send'));
+      p=B.restoreStory(g,structuredClone(p));
+      assert.equal(B.visitPages(g,k,p.later[k])[0],move[1]);
+      reachVisitChoice(g,p,k);
+      assert.equal(B.continueVisit(g,p,'reply',3),false);
+      assert.ok(B.continueVisit(g,p,'reply',answer));
+      assert.ok(B.continueVisit(g,p,'back'));
+      assert.ok(B.continueVisit(g,p,'reply',answer));
+      reachVisitChoice(g,p,k);
+      assert.ok(B.continueVisit(g,p,'next'));
+      assert.equal(B.continueVisit(g,p,'next'),false);
+      const code=m*2+answer;
+      p=B.restoreStory(g,structuredClone(p));
+      assert.equal(p.later[k].read.at(-1),code);
+      assert.equal(B.visitGreeting(g,p),r.greet[k][answer]);
+      const log=B.visitRecord(g,k,code);
+      assert.ok(log.includes(move[1]));assert.ok(log.includes(r.visits[k].replies[answer].at(-1)));
+      const seat=T.create(g,{mode:'single',seed:31+m});
+      B.attachPromise(seat,p);
+      const [goal,reply]=B.promiseFor(seat);
+      assert.ok(B.requests[goal]);
+      assert.equal(B.collectPromise(seat,p),'');
+      assert.ok(completeRequest(seat,goal),r.kind+' '+goal);
+      assert.ok(seat.promise.kept,r.kind+' '+goal);
+      assert.equal(B.collectPromise(seat,p),'');
+      seat.winner='her';seat.me=6;
+      assert.equal(B.collectPromise(seat,p),reply);
+      B.collectPromise(seat,p);assert.equal(p.later[k].echoes.filter(c=>c===code).length,1);
+      const tour=T.create(g,{mode:'tour',seed:1});B.attachPromise(tour,p);assert.equal(B.promiseFor(tour),null);
+      assert.equal(JSON.stringify(p.h),history);paths++;
+    }
+    assert.ok(B.rewindStory(g,p,0));
+    p=B.restoreStory(g,structuredClone(p));
+    assert.equal(p.later[k].read.length,r.moves.length*2);
+    assert.equal(p.later[k].echoes.length,r.moves.length*2);
+    assert.equal(B.activeVisit(p),null);
+    assert.equal(B.beginVisit(p,k).done,false);
+  }
+  assert.equal(names.size,15);assert.equal(paths,126);
+});
+
+test('malformed visits cannot unlock branches or inject a single-seat reply',()=>{
+  const v={...previousSix(2),lastVisit:9,met:0,later:[{done:true},null,{page:999,marks:'99',sent:true,reply:3,done:true,read:[-3,4,4,24,{},0.5],echoes:[1,4]}]};
+  const p=B.restoreStory(2,v);
+  assert.equal(p.later[0],null);assert.equal(p.later[2].sent,false);assert.equal(p.later[2].done,false);
+  assert.deepEqual([...p.later[2].read],[4]);assert.deepEqual([...p.later[2].echoes],[4]);
+  assert.equal(B.visitGreeting(2,p),'');
+  const seat=T.create(2);seat.promise={code:999,k:2,kept:true};
+  assert.equal(B.promiseFor(seat),null);
+  assert.equal(B.collectPromise(seat,p),'');
 });

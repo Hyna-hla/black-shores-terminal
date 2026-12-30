@@ -698,8 +698,10 @@
           const routeIndex = ['changli','shorekeeper','aemeath','si','denia'].indexOf(prof?.lastLetter);
           const route = routeIndex >= 0 && prof.letters?.[prof.lastLetter];
           const nights = Array.isArray(route?.h) ? Math.min(6, route.h.length) : -1;
+          const later = nights === 6 && route.later?.[route.lastVisit ?? route.h[5]?.pick];
+          const nextVisit = later?.done ? '第七夜已赴约' : later ? '第七夜进行中' : '第七夜待赴约';
           const story = nights < 0 ? '' : '剧情 · ' + names[routeIndex] + ' · ' +
-            (nights === 6 ? '已读完' : '第 ' + (nights + 1) + ' 夜' + (route.seat ? '对饮中' : ''));
+            (nights === 6 ? nextVisit : '第 ' + (nights + 1) + ' 夜' + (route.seat ? '对饮中' : ''));
           const collection = '信物 ' + found + '/5';
           if (seat && !seat.winner && names[seat.g]) {
             return '暂存对局 · ' + names[seat.g] + ' · 第 ' + Number(seat.round || 1) + ' 巡' +

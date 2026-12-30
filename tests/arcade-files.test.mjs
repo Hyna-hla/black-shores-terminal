@@ -164,7 +164,8 @@ test('tavern puzzle marks, intimacy and gallery survive archive export, pack, un
       {id:'denia',n:4,w:2,found:true,chats:5,endings:27}
     ],
     chains:2,tours:1,riddles:{spark:2,mirror:1},lastLetter:'aemeath',
-    letters:{aemeath:{h:[{pick:1,win:false,secret:true}],read:1,page:4,pick:null,seat:null,result:null,album:[2]}}
+    letters:{aemeath:{h:[{pick:1,win:false,secret:true}],read:1,page:4,pick:null,seat:null,result:null,album:[2],lastVisit:2,met:2,
+      later:[null,null,{page:6,marks:'20',sent:false,reply:null,done:false,read:[6,8],echoes:[6]}]}}
   });
   const source=storage(),target=storage();
   source.setItem(archive.keys.tavern,slot('tavern',{'nightTide.harbor.3':profile}));
