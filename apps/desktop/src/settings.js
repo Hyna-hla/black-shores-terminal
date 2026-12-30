@@ -1253,8 +1253,21 @@
       }
       const pin=cur.catPins?.[cur.catCoat]||'';
       $('pinOptions').querySelector('span').textContent=cur.catCoat==='phoebe'?'固定':'固定动作';
+      const selected=$('catRoster').querySelector('[aria-pressed=true]');
+      const stage=$('catPlayground');
+      $('catName').textContent=selected.textContent;
+      $('catMode').textContent=cur.cursorCat&&cur.inputPaused?'已暂停':pin?(cur.cursorCat?'已固定':'固定预览'):
+        cur.cursorCat?(cur.quiet?'安静跟随':'桌面跟随'):'试玩';
+      stage.style.setProperty('--pet-slot',CursorPostures.slot(cur.catCoat));
+      stage.style.setProperty('--pet-size',cur.catSize/100);
+      stage.dataset.paused=String(!!(cur.cursorCat&&cur.inputPaused));
       const isPal=Object.hasOwn(PalRig.clips,cur.catCoat);
       const allowed=isPal?PalRig.pins[cur.catCoat]:cur.catCoat==='phoebe'?['sit','wish','rainbow','shoo']:cur.catCoat==='lucille'?['nap','dance']:cur.catCoat==='yaya'?['fish','tea','dance']:['nap','knead','sit'];
+      $('catActs').hidden=!!pin||!['black','orange','maodie'].includes(cur.catCoat);
+      for(const b of $('catActs').querySelectorAll('button')){
+        b.hidden=b.dataset.act==='hiss'&&cur.catCoat!=='maodie';
+        b.disabled=!!(cur.cursorCat&&cur.inputPaused);
+      }
       $('palOptions').hidden=!!pin||!isPal;
       for(const group of $('palOptions').querySelectorAll('[data-pal]')){
         group.hidden=group.dataset.pal!==cur.catCoat;
@@ -2380,8 +2393,20 @@
   window.addEventListener('v37-prefs', () => renderUiPrefsControls(false));
 
   // Switches
-  for (const b of document.querySelectorAll('#pointerTools [data-coat]')) {
-    b.onclick = () => update({ catCoat: b.dataset.coat });
+  const roster=[...$('catRoster').querySelectorAll('[data-coat]')];
+  for (const [index,b] of roster.entries()) {
+    b.style.setProperty('--pet-slot',CursorPostures.slot(b.dataset.coat));
+    b.onclick=()=>{if(snap.current.catCoat!==b.dataset.coat)update({catCoat:b.dataset.coat})};
+    b.addEventListener('keydown',event=>{
+      if(event.ctrlKey||event.altKey||event.metaKey)return;
+      const columns=roster.findIndex(item=>item.offsetTop!==roster[0].offsetTop);
+      if(columns<1)return;
+      const next={ArrowLeft:index-1,ArrowRight:index+1,ArrowUp:index-columns,ArrowDown:index+columns,
+        Home:0,End:roster.length-1}[event.key];
+      if(next==null)return;
+      event.preventDefault();
+      roster[(next+roster.length)%roster.length].focus();
+    });
   }
   for(const b of document.querySelectorAll('#pinOptions [data-pin]')) b.onclick=()=>update({catPins:{...snap.current.catPins,[snap.current.catCoat]:b.dataset.pin}});
   for(const b of document.querySelectorAll('#pinSpot [data-corner]')) b.onclick=()=>update({catCorner:b.dataset.corner});
@@ -2460,9 +2485,12 @@
   for(const b of document.querySelectorAll('#phoebeOptions button[data-phoebe]')) {
     b.onclick=()=>snap.current.cursorCat?runAction('phoebe-'+b.dataset.phoebe):window.previewCompanion('phoebe',b.dataset.phoebe);
   }
-  for(const b of document.querySelectorAll('#palOptions [data-act]')){
-    const coat=b.closest('[data-pal]').dataset.pal, action=b.dataset.act;
-    b.onclick=()=>snap.current.cursorCat ? runAction('pal-perform',{coat,action}) : window.previewCompanion(coat,action);
+  for(const b of document.querySelectorAll('#palOptions [data-act], #catActs [data-act]')){
+    const pal=b.closest('[data-pal]')?.dataset.pal, action=b.dataset.act;
+    b.onclick=()=>{
+      const coat=pal||snap.current.catCoat;
+      return snap.current.cursorCat ? runAction('pal-perform',{coat,action}) : window.previewCompanion(coat,action);
+    };
   }
   $('yayaLoop').onclick = () => update({ yayaLoop: !snap.current.yayaLoop });
   $('yayaFish').onclick = () => update({ yayaFish: !snap.current.yayaFish });

@@ -1,7 +1,7 @@
 'use strict';
 
 const path = require('node:path');
-const { createDirector, palActions } = require('./modes.cjs');
+const { createDirector, palActions, manualActions } = require('./modes.cjs');
 const { observeInput } = require('../input-windows.cjs');
 const { sample } = require('./screen-glyph.cjs');
 const { createDesktopTheatre } = require('./desktop-theatre.cjs');
@@ -255,7 +255,7 @@ function createCursorCat({ BrowserWindow, screen, onCounts, allowed, onFailure, 
       cancelShow();
       const allowed=config?.coat==='phoebe'?['rainbow','sit','shoo','wish','bubble','peek']:
         config?.coat==='lucille'?['dance','laugh','hiss','nap','jump']:
-        config?.coat==='yaya'?['sway','cuddle','tea','fish','jump']:palActions(config?.coat);
+        config?.coat==='yaya'?['sway','cuddle','tea','fish','jump']:manualActions(config?.coat);
       if (!allowed.includes(action)) return false;
       frame(null, action);
       return true;

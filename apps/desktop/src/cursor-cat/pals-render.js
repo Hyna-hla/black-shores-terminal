@@ -250,12 +250,12 @@
     const mat=project(id,f);
     load(id);
     const img=render(id,f,mat);
-    if(img){ctx.drawImage(img,-half,-half,2*half,2*half);return}
+    if(img){ctx.drawImage(img,-half,-half,2*half,2*half);return true}
     // A healthy WebGL session never decodes the entire software sheet.
-    if(!pending.fallback&&!gl?.isContextLost())return;
+    if(!pending.fallback&&!gl?.isContextLost())return false;
     if(fallback?.id!==id)fallback={id,image:Object.assign(new Image(),{src:new URL(id+'-fallback.webp',base).href})};
     const sheet=fallback.image;
-    if(!sheet.naturalWidth)return;
+    if(!sheet.naturalWidth)return false;
     const {action,hit,clock,phase,walk,time}=pose;
     const key=action|| (hit.amount>.15?(hit.pair>.5?'catch':'touch'):walk>.3?'walk':'idle');
     const [first,n,d]=frames(id)[key];
@@ -278,6 +278,7 @@
     if(mirror)ctx.scale(-1,1);
     ctx.drawImage(sheet,(i%12)*192,Math.floor(i/12)*192,192,192,-half,-half,2*half,2*half);
     ctx.restore();
+    return true;
   }
   window.PalRenderer={load,project,render,frames,draw,release(){pending=fallback=null;free()}};
 })();

@@ -714,13 +714,40 @@ void main(){
     }
     ctx.restore();
   }
+  // Project the planted boots in the same units and heading as the mesh.
+  // Keep the footprint on the floor during a jump and widen it as she curls up.
+  function contact(ctx,x,y,scale,p){
+    const low=p.fold,flight=p.jump*p.detail[0];
+    ctx.save();ctx.translate(x,y+54*scale);ctx.scale(scale,scale);
+    const shade=ctx.createRadialGradient(0,0,0,0,0,1);
+    shade.addColorStop(0,'rgba(41,24,53,.45)');
+    shade.addColorStop(.58,'rgba(42,26,56,.19)');
+    shade.addColorStop(1,'rgba(42,26,56,0)');
+    ctx.fillStyle=shade;
+    function patch(x,w,h,opacity){
+      ctx.save();ctx.translate(x,0);ctx.scale(w,h);ctx.globalAlpha*=opacity;
+      ctx.fillRect(-1,-1,2,2);ctx.restore();
+    }
+    patch(0,25+18*low-5*flight,4.5+1.2*low,.83-.47*flight);
+    if(low<1&&flight<1){
+      const turn=p.heading[0]+p.body[3]*(1-p.raise)*.82;
+      const right=Math.cos(turn),forward=Math.sin(turn);
+      for(const side of [-1,1]){
+        const foot=side<0?p.legL:p.legR;
+        const weight=(1-low)*(1-flight)*Math.max(0,1-foot[1]/.055);
+        if(weight>.01)patch(95.1*(side*(.069+.008*foot[3])*right+foot[0]*forward),9,2.65,weight);
+      }
+    }
+    ctx.restore();
+  }
   window.drawLucille=(ctx,{x,y,scale,pose})=>{
-    if(!window.LucilleGLB){load();return;}
+    if(!window.LucilleGLB){load();window.CursorPostures?.draw(ctx,'lucille',x,y,scale);return;}
     const size=136*scale;
     if(!failed)try{
       gpu??=init();
       const rendered=gpu(pose);
       if(rendered){
+        contact(ctx,x,y,scale,pose);
         ctx.drawImage(rendered,x-size/2,y-size/2,size,size);
         accents(ctx,x,y,scale,pose);
         window.LucilleReady=true;
@@ -728,5 +755,6 @@ void main(){
       }
     }catch(e){failed=true;console.error('Lucille 3D',e);}
     if(fallback.naturalWidth)ctx.drawImage(fallback,x-size/2,y-size/2,size,size);
+    else window.CursorPostures?.draw(ctx,'lucille',x,y,scale);
   };
 })();

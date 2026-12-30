@@ -211,7 +211,10 @@
     ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
     PalProps.behind(ctx,f,v);
     ctx.save();ctx.globalAlpha*=f.opacity;
-    PalRenderer.draw(ctx,p.id,f,v);ctx.restore();
-    PalProps.front(ctx,f,v);ctx.restore();
+    const drawn=PalRenderer.draw(ctx,p.id,f,v);
+    if(!drawn)window.CursorPostures?.draw(ctx,p.id,0,0,1);
+    ctx.restore();
+    if(drawn)PalProps.front(ctx,f,v);
+    ctx.restore();
   };
 })();

@@ -17,26 +17,58 @@
 #pointerTools button:focus-visible { outline: 2px solid var(--datum); outline-offset: 1px; }
 #pointerTools button:not(:disabled):hover { background: var(--datum-soft); }
 #pointerTools button[aria-pressed="true"] { background: var(--ink-primary); color: var(--surface-strong); }
-#pointerTools [data-coat]::before {
-  content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%;
-  margin-right: 5px; background: #15151d; box-shadow: 0 0 0 1px #c1c4ca;
+#pointerTools .paws {container-type:inline-size;align-self:start;gap:8px}
+#pointerTools .paws .cat-options {display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+#pointerTools .paws #catRoster {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.34fr);
+  gap:4px 3px;padding:0;border:none;background:none;
 }
-#pointerTools [data-coat="orange"]::before { background: #f6993b; box-shadow: 0 0 0 1px #d68533; }
-.cat-options { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 4px; }
-#pointerTools [data-coat="maodie"]::before { background: linear-gradient(#d8772e 53%,#fff2d9 53%); box-shadow: 0 0 0 1px #d68533; }
-#pointerTools [data-coat="yaya"]::before {
-  background: radial-gradient(circle at 72% 32%, #2673a1 0 20%, #ffe2a8 23% 33%, transparent 35%), linear-gradient(#ffd6df,#ed95b8);
-  box-shadow: 0 0 0 1px #c57595;
+#pointerTools #catRoster button {
+  display:flex;align-items:center;justify-content:flex-start;gap:4px;
+  min-width:0;padding:4px 3px;border-radius:10px;font-weight:500;
+  font-size:12px;white-space:nowrap;line-height:1.25;
+  color:var(--c-ink);border:1px solid transparent;
 }
-#pointerTools .cat-options { display: grid; grid-template-columns: minmax(0,1fr); gap: 7px; }
-#pointerTools .cat-options div:first-child { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)) minmax(0,1.46fr); row-gap: 2px; }
-#pointerTools .cat-options div:first-child button { padding-inline: 0; white-space: nowrap; text-align: center; display: flex; align-items: center; justify-content: center; }
-#pointerTools .cat-options div:first-child button::before { flex-shrink: 0; margin-right: 4px; }
-#pointerTools .paws { container-type: inline-size; }
-#pointerTools .cat-options div:last-child button { flex:1;display:flex;align-items:center;justify-content:center; }
-#pointerTools .cat-options #catQuiet {
-  display:flex; align-items:center; justify-content:center; gap:5px;
-  flex:0 0 auto; margin-left:5px; padding-inline:10px; white-space:nowrap;
+#pointerTools #catRoster button::before {
+  content:"";flex:none;display:block;width:clamp(21px,7.2cqw,29px);aspect-ratio:1;
+  background:#e1edf8 url("./portraits.webp") calc(var(--pet-slot) * 100% / 7) 50% / 800% 100% no-repeat;
+  border-radius:50%;box-shadow:inset 0 0 0 1px #12347712;
+}
+#pointerTools #catRoster button[aria-pressed=true] {
+  background:var(--c-deep);border-color:#ffffff40;color:white;
+}
+#pointerTools #catRoster button[aria-pressed=true]::before {box-shadow:0 0 0 1px #c2eeff8f}
+@media (hover:hover) and (pointer:fine) {
+  #pointerTools #catRoster button[aria-pressed=false]:hover {background:var(--c-soft);border-color:var(--c-line)}
+}
+#pointerTools .paws .cat-options>div:last-child {
+  display:flex;align-items:center;gap:3px;border:0;padding:0;background:transparent;
+}
+#pointerTools .cat-options div:last-child span {
+  font-size:12px;color:var(--c-note);padding-inline:2px 6px;
+}
+#pointerTools .paws .cat-options div:last-child button {
+  flex:1;display:flex;align-items:center;justify-content:center;
+  padding:4px;border:1px solid var(--c-line);border-radius:9px;font-size:12px;
+}
+#pointerTools .paws .cat-options #catQuiet {
+  gap:4px;flex:0 0 auto;margin-left:4px;padding-inline:8px;white-space:nowrap;
+}
+#pointerTools .paws :is(.cat-options,#pinOptions,#pinSpot,.companion-actions) button[aria-pressed=true] {
+  color:white;background:var(--c-deep);border-color:var(--c-deep);
+}
+@container (max-width:316px) {
+  #pointerTools .paws #catRoster {gap:3px 1px}
+  #pointerTools #catRoster button {font-size:11.5px;padding-inline:2px;gap:3px}
+}
+@container (max-width:281px) {
+  #pointerTools .paws #catRoster {grid-template-columns:repeat(4,minmax(0,1fr))}
+  #pointerTools #catRoster button {flex-direction:column;justify-content:center;gap:2px;padding:3px 0;font-size:11px}
+  #pointerTools .paws .cat-options #catQuiet {padding-inline:4px;margin-left:0}
+}
+@container (max-width:231px) {
+  #pointerTools .paws #catRoster {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #pointerTools #catRoster button {flex-direction:row;justify-content:flex-start}
 }
 #pointerTools #catRight {
   display:grid; grid-template-columns:auto 1fr 1fr; align-items:center; gap:5px;
@@ -55,10 +87,6 @@
   stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round;
 }
 #pointerTools #catQuiet[aria-pressed=true] svg {color:#ffe294;fill:#ffe294}
-@container (min-width: 540px) {
-  #pointerTools .cat-options { grid-template-columns: minmax(0,1fr) auto; }
-  #pointerTools .cat-options div:last-child { align-self:center; }
-}
 @container (max-width: 265px) {
   #pointerTools .cat-options #catQuiet {margin-left:0;padding-inline:4px}
   #pointerTools .cat-options #catQuiet svg {display:none}
@@ -80,44 +108,62 @@
   border:1px solid currentColor;margin-right:4px;vertical-align:1px;
 }
 #pointerTools .companion-actions [aria-pressed="true"]::before {background:#80decc;border-color:#80decc}
-#pointerTools #catPlayground[data-live="false"] { min-height:216px; }
-#catPlayground {
-  position: relative; min-height: 130px; flex: 1; border-radius: 8px; overflow: hidden;
-  background: radial-gradient(ellipse at 72% 0%, #386477, transparent 80%), linear-gradient(125deg,#14273f,#203752);
+/* Reserve the same view for live, pinned, paused and interactive modes. */
+#pointerTools .paws #catPlayground {
+  position:relative;isolation:isolate;overflow:hidden;flex:none;
+  height:clamp(216px,62cqw,244px);min-height:216px;
+  background:linear-gradient(180deg,#0718309e 0%,#07183000 30%,#0b183400 68%,#05152fc9 100%),
+    url("../landscapes/deck.png") center 70%/cover;
 }
-#catPlayground::after {
-  content: ""; position: absolute; bottom: 14%; left: 5%; right: 5%; height: 1px;
-  background: linear-gradient(90deg,transparent,#b9def945,transparent); pointer-events: none;
+#catPreview {position:absolute;inset:0;width:100%;height:100%;z-index:1;touch-action:none}
+#catPlayground .pet-caption {
+  position:absolute;top:12px;left:14px;z-index:2;pointer-events:none;
+  display:flex;align-items:center;gap:9px;line-height:20px;color:#fff;
+  text-shadow:0 1px 4px #07192e;
 }
-#catPreview { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; touch-action: none; }
-#catHint { position: absolute; top: 10px; left: 12px; color: #deedf9; font-size: 12px; pointer-events: none; }
-#catPlayground[data-live="true"] #catHint { inset: 0; display: grid; place-items: center; }
-#catPlayground:not([data-live="true"]):hover #catHint { opacity: 0; }
-#pointerTools #catPlayground[data-pal=true][data-reaction=true][data-live=false] #catHint {
-  opacity:1; color:#fff2cf; background:#0c233fd9;
+.pet-caption b {font-size:15px;letter-spacing:.035em}
+#catMode {display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:#ebf4ff}
+#catMode::before {content:"";width:6px;height:6px;border-radius:50%;background:#ffda85}
+#catPlayground[data-live=true] #catMode::before {background:#87efd8}
+#catPlayground[data-paused=true] #catMode::before {background:#cad2dd}
+#catPlayground[data-lesson] #catMode {display:none}
+/* One baked frame in live mode. The desktop renderer owns the animated rig. */
+#catPlayground:is([data-live=true][data-fixed=false],[data-paused=true]):not([data-lesson])::before {
+  content:"";position:absolute;width:calc(160px * var(--pet-size));aspect-ratio:1;
+  left:50%;top:51%;transform:translate(-50%,-50%);pointer-events:none;
+  background:url("./postures.webp") calc(var(--pet-slot) * 100% / 7) 50% / 800% 100% no-repeat;
+}
+#pointerTools .pointer-panels .paws #catPlayground[data-live] #catHint {
+  display:block;position:absolute;inset:auto 8px 9px;z-index:2;text-align:center;
+  color:#f1f8ff;font-size:12px;font-weight:500;line-height:1.45;letter-spacing:.025em;
+  padding:1px 0;text-shadow:0 1px 3px #060d24,0 0 8px #061630;
+  pointer-events:none;background:transparent;
+}
+#pointerTools .pointer-panels .paws #catPlayground:is([data-lesson],[data-reaction=true]) #catHint {color:#ffe5a1}
+#pointerTools .pointer-panels .paws #catPlayground[data-fixed=true]:not([data-paused=true]) #catHint {display:none}
+#pointerTools .pointer-panels .paws #catPlayground[data-low] #catHint {
+  inset:43px 10px auto;text-align:center;
 }
 #pointerTools #catPlayground #catDemo {
-  position:absolute; z-index:2; right:10px; bottom:10px; display:flex; align-items:center;
-  gap:5px; background:#0a2245dc; color:#f5fbff; border:1px solid #c5e4ff69;
-  border-radius:15px; padding:5px 10px; font-size:12px; line-height:1.4;
+  position:absolute;z-index:3;right:10px;top:9px;display:flex;align-items:center;
+  gap:5px;background:#0a2245dc;color:#f5fbff;border:1px solid #c5e4ff69;
+  border-radius:15px;padding:5px 10px;font-size:12px;line-height:1.35;
 }
 #catDemo svg {width:13px;height:13px;fill:#ffdf9c}
 #catDemo[aria-pressed=false] rect,#catDemo[aria-pressed=true] path {display:none}
-#pointerTools #catPlayground #catDemo:is(:hover,:focus-visible) {background:#1b527e;border-color:#dbf1ff}
-#pointerTools #catPlayground[data-live=true]:has(#catDemo:not([hidden])) {
-  min-height:122px;
+#pointerTools #catPlayground #catDemo:focus-visible {outline:2px solid white;outline-offset:2px}
+#catProgress {
+  position:absolute;bottom:0;left:0;right:0;height:3px;z-index:2;
+  background:linear-gradient(90deg,#6bdaca,#ffdfa1);transform-origin:left;pointer-events:none;
 }
-#pointerTools #catPlayground[data-live=true]:not([data-lesson]):has(#catDemo:not([hidden])) #catHint {
-  padding-bottom:48px;
+#catPlayground:not([data-lesson]) #catProgress {display:none}
+@media (hover:hover) and (pointer:fine) {
+  #pointerTools #catPlayground #catDemo:hover {background:#1b527e;border-color:#dbf1ff}
 }
-#pointerTools #catPlayground[data-live=true]:not([data-lesson]) #catDemo {
-  bottom:calc(50% - 34px);right:50%;transform:translateX(50%);white-space:nowrap;
-}
-#pointerTools #catPlayground[data-lesson][data-live] { min-height:216px; }
-#pointerTools #catPlayground[data-lesson][data-live] #catHint {
-  display:block;position:absolute;inset:10px auto auto 10px;z-index:2;
-  padding:4px 8px;background:#0b223fd9;color:#ffeabb;border-radius:8px;opacity:1;
-  line-height:1.45;font-size:12px;max-width:calc(100% - 22px);
+@container (max-width:261px) {
+  #catPlayground .pet-caption {left:9px;gap:5px}
+  .pet-caption b {font-size:13px}
+  #pointerTools #catPlayground #catDemo {padding-inline:6px;right:6px}
 }
 #pointerTools #catMoves {margin:0;line-height:1.65;text-wrap:balance}
 #pointerTools #catMoves .gesture {display:inline-block;white-space:nowrap;margin-right:10px}
@@ -130,18 +176,9 @@
 .input-line:nth-child(2) b { color: var(--datum); }
 #pointerTools #clearInputCounts { font-size: 12px; color: var(--ink-muted); align-self: flex-end; margin-top: auto; border: 1px solid var(--line-hair); }
 
-#pointerTools [data-coat="lucille"]::before { background: radial-gradient(circle at 26% 65%, #fff1a7 0 18%, transparent 23%),linear-gradient(135deg,#ffd3b9 52%,#b44326 53%);box-shadow: 0 0 0 1px #c86c4c; }
-#pointerTools [data-coat="pig"]::before { background: radial-gradient(ellipse at 50% 66%,#f77987 0 36%,#ffd0af 40%);box-shadow:0 0 0 1px #ce826e; }
-#pointerTools [data-coat="aemeath"]::before { background:linear-gradient(150deg,#f08ca9 45%,#fff8f7 47% 68%,#add4eb 70%);box-shadow:0 0 0 1px #b66b8b; }
 #pointerTools #palOptions .companion-actions button { padding-inline:5px; }
 #pointerTools #palOptions [data-act="boop"] {color:#27648a;background:#e8f7ff;border-color:#a8d7ef}
 #pointerTools #palOptions [data-act="console"] {color:#854263;background:#fff0f6;border-color:#edc3d7}
-#pointerTools [data-coat="phoebe"]::before {background:linear-gradient(145deg,#fff5d7 42%,#f3cb79 43% 62%,#7160b3 63%);box-shadow:0 0 0 1px #bca271;}
-@container (max-width: 318px) {
- #pointerTools .cat-options div:first-child button::before {display:none;}
-}
-
-@container (max-width: 258px){#pointerTools .cat-options div:first-child{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #pointerTools [hidden],#pointerTools .companion-actions [hidden]{display:none!important}
 #pointerTools #pinOptions,#pointerTools #pinSpot {row-gap:6px}
 #pointerTools #pinOptions button::before,#pointerTools #pinSpot button::before {display:none}
@@ -150,8 +187,5 @@
 #showPane>div {display:flex;align-items:center;justify-content:space-between;color:var(--ink-muted);flex-wrap:wrap;gap:6px}
 #pointerTools #tryShow {background:var(--datum-soft);color:var(--datum);font-weight:bold;font-size:12px;padding:7px 14px}
 #pointerTools #clearInputCounts {margin-top:0}
-#pointerTools #catPlayground[data-live=true]{min-height:58px}
-@media(max-width:890px){#pointerTools .pointer-panels{grid-template-columns:minmax(0,1fr)}}
 
-#pointerTools #catPlayground[data-fixed=true]{min-height:168px}
-#pointerTools #catPlayground[data-fixed=true] #catHint{inset:10px auto auto 12px;display:block;opacity:1;font-size:11px}
+@media(max-width:890px){#pointerTools .pointer-panels{grid-template-columns:minmax(0,1fr)}}

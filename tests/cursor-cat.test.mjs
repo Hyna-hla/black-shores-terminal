@@ -69,6 +69,54 @@ function loadRig() {
   return sandbox.CursorCatScene;
 }
 
+test('releasing yarn preserves the edge offset once and the cat cannot tow it away', () => {
+  const Scene=loadRig();
+  for(const size of [.56,1])for(const edge of ['left','top']){
+    const c=new Scene(880,550,'orange',size,false,true);
+    c.workArea={x:46,y:32,width:834,height:478};
+    const input=(x,y,action,t)=>c.input({x,y,action},t);
+    input(250,250,'left',0);
+    for(let i=0;i<100;i++){
+      const n=Math.max(2,250-i*8);
+      input(edge==='left'?n:285,edge==='top'?n:260,null,i*16);
+      c.step(i*16);
+    }
+    assert.ok(c.holding&&c.grabbed&&Math.hypot(c.dx,c.dy)>20);
+    const from=c.ballCenter(),tailX=c.ball.b.tail[0].x+c.dx;
+    input(c.x,c.y,'up',1600);
+    const released=c.ballCenter();
+    assert.ok(Math.hypot(released.x-from.x,released.y-from.y)<.01);
+    assert.equal(c.ball.b.tail[0].x,tailX);
+    assert.ok(c.ball.box.x0>46);
+    for(let i=100;i<126;i++){
+      input(530,315,null,i*16);c.step(i*16);
+      const b=c.ballCenter();
+      assert.ok(b.x>=46&&b.y>=32,'ball stays in the usable desktop');
+      assert.ok(Math.hypot(b.x-from.x,b.y-from.y)<15,'walking away must not translate released yarn');
+    }
+    assert.ok(c.pose.x>425);
+  }
+});
+
+test('cat action buttons work in quiet mode and yield to a pin without holding any key', () => {
+  const Scene=loadRig();
+  for(const coat of ['black','orange','maodie']){
+    for(const action of ['stretch','roll','purr360','pawBoth',...(coat==='maodie'?['hiss']:[])]){
+      const c=new Scene(740,500,coat,1,false,true);
+      const at=(action,t)=>c.input({x:355,y:250,action},t);
+      at(null,0);c.setQuiet(true,5);
+      for(let i=0;i<36;i++)c.step(i*16);
+      at(action,576);
+      const seen=new Set();
+      for(let t=576;t<1550;t+=16)seen.add(c.step(t));
+      assert.ok(seen.has(action),coat+' '+action+' '+[...seen]);
+      assert.ok(!c.down&&!c.holding&&!c.ball);
+      c.pinTo('knead','right',1550);at(action,1560);
+      assert.equal(c.step(1650),'knead');
+    }
+  }
+});
+
 test('live rig at 30/60/120 Hz transitions from pursuit through play, rest and wake', () => {
   const Scene = loadRig();
   for (const hz of [30,60,120]) {

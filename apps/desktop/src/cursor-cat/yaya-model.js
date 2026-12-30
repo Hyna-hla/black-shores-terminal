@@ -297,7 +297,7 @@
       ctx.save();
       ctx.translate(p.rootX,p.roof+100);ctx.rotate(p.tilt*.012);
       ctx.drawImage(fallback,-132,-132,264,264);ctx.restore();
-    }
+    }else window.CursorPostures?.draw(ctx,'yaya',0,100,1/.516);
     return false;
   };
 })();
