@@ -9,9 +9,7 @@ window.SeaParticles = (() => {
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const reduced = () => motion.matches || root.dataset.motion === 'off' ||
     root.dataset.motion === 'reduced' || window.ShoreKinetics?.isReduced?.();
-  const gl = canvas.getContext('webgl2', {
-    alpha: false, antialias: false, depth: false, powerPreference: 'low-power',
-  });
+  const events = new AbortController(), {signal} = events;
   const vertex = `#version 300 es
   precision highp float;
   precision highp int;
@@ -31,6 +29,14 @@ window.SeaParticles = (() => {
   }
   float luma(vec3 c) { return dot(c, vec3(0.21, 0.72, 0.07)); }
   float sampleLight(vec2 uv) { return luma(textureLod(painting,uv,0.55).rgb); }
+  // A centred 4x4 Bayer threshold per sample, not per overlapping fragment.
+  // The jittered grid breaks up the lattice without temporal noise.
+  float bayer2(ivec2 p) {
+    return float(((p.x ^ p.y) & 1) * 2 + (p.y & 1));
+  }
+  float dither(ivec2 p) {
+    return (4.0*bayer2(p)+bayer2(p >> 1)-7.5) * (1.5/(16.0*255.0));
+  }
 
   void main() {
     // The three contour beads share a cell, tangent and pigment.
@@ -49,10 +55,12 @@ window.SeaParticles = (() => {
     }
     float lum = luma(source);
     float evening = max(night,moonlit);
-    float water = smoothstep(0.48,0.75,uv.y);
-    float mist = 1.0-smoothstep(0.0,0.24,abs(uv.y-0.565));
+    float horizon = abs(uv.y-0.565);
+    float mist = 1.0-smoothstep(0.012,0.235,horizon);
+    float veil = 1.0-smoothstep(0.0,0.072,horizon);
+    float water = smoothstep(0.535,0.81,uv.y);
     float bright = smoothstep(0.49-0.19*evening,0.96-0.15*evening,lum);
-    vec3 pearl = mix(vec3(1.0,0.973,0.868),vec3(0.757,0.897,1.0),evening);
+    vec3 pearl = mix(vec3(1.0,0.958,0.849),vec3(0.729,0.871,0.993),evening);
     // Do not extinguish the lamps of an already moonlit painting with a second night filter.
     vec3 pigment = mix(vec3(lum),source,1.038);
     vec3 twilight = pigment*vec3(0.44,0.565,0.76)+vec3(0.016,0.042,0.081);
@@ -62,8 +70,9 @@ window.SeaParticles = (() => {
     vGlint = 0.0;
     if (layer < 0.5) {
       // Overlapping colour blooms carry the wash. Leave the foreground saturated.
-      vCol = mix(pigment,air,0.058+0.116*mist+0.10*(1.0-tide));
-      vCol += vec3(0.009,0.023,0.031)*water*(1.0-bright);
+      vec3 scatter = mix(air,pearl,veil*(0.29-0.18*evening));
+      vCol = mix(pigment,scatter,0.046+0.087*mist+0.052*veil+0.10*(1.0-tide));
+      vCol += vec3(0.006,0.021,0.032)*water*(1.0-bright);
       vAlpha = 0.955;
       gl_PointSize = spacing * 3.38;
       vBlur = 0.89;
@@ -82,43 +91,55 @@ window.SeaParticles = (() => {
         // Fine transparent granulation in open sky, crisp flocking at a change of value.
         uv += tangent*(seed.z-0.5)*spacing*0.46/resolution;
         vec3 glaze = mix(pigment*vec3(0.51,0.67,0.78),pearl,lit);
-        vCol = mix(pigment,glaze,0.047+0.25*edge+0.064*water);
-        vAlpha = (0.33+0.46*edge+0.083*water)*(0.51+0.55*seed.z);
+        vCol = mix(pigment,glaze,0.038+0.23*edge+0.072*water);
+        vAlpha = (0.28+0.48*edge+0.095*water)*(0.51+0.55*seed.z)*(1.0-0.24*mist);
         gl_PointSize = max(1.15,spacing*(0.66+0.73*seed.z+edge*0.31));
-        vBlur = 0.12+0.48*(1.0-edge);
+        vBlur = 0.13+0.46*(1.0-edge)+0.17*mist;
       } else {
         // Follow the light side of each crest. Only the centre bead can diffract.
         float strand = float(gl_VertexID % 3)-1.0;
         uv += (tangent*strand*0.286+normal*(lit-0.5)*0.235)*spacing/resolution;
         vec3 marine = mix(vec3(0.056,0.206,0.331),vec3(0.029,0.072,0.159),evening);
         vCol = mix(pigment,mix(marine,pearl,lit),0.38+0.14*bright);
-        vGlint = step(0.956-0.039*water,seed.z)*step(0.57,lit)*step(0.22,bright)*(1.0-abs(strand));
-        vCol = mix(vCol,pearl,vGlint*0.82);
-        vAlpha = edge*(0.44+0.37*seed.x)*(1.0-0.26*abs(strand))*(1.0-0.19*mist);
-        gl_PointSize = max(1.0,(0.258+seed.x*0.173+vGlint*0.59)*spacing);
-        vBlur = 0.09;
+        vGlint = step(0.981-0.075*water,seed.z)*step(0.59,lit)*step(0.22,bright)*(1.0-abs(strand));
+        vCol = mix(vCol,pearl,vGlint*0.68);
+        vAlpha = edge*(0.44+0.37*seed.x)*(1.0-0.26*abs(strand))*(1.0-0.37*mist);
+        gl_PointSize = max(1.0,(0.258+seed.x*0.173+vGlint*(0.31+0.24*water))*spacing);
+        vBlur = 0.09+0.17*mist;
       }
       float drift = (1.0-tide)*(1.0-tide);
       uv += ((seed.xy-0.5)*vec2(0.046,0.074)+tangent*0.009)*drift;
-      vAlpha *= tide*(1.0+vGlint*0.47*(1.0-abs(2.0*tide-1.0)));
+      vAlpha *= tide*(1.0+vGlint*0.22*(1.0-abs(2.0*tide-1.0)));
     }
+    // Roll all channels together so clouds retain their warmth and lamps
+    // stay distinct from the haze. The shared sprite still owns coverage.
+    float peak = max(max(vCol.r,vCol.g),vCol.b);
+    float knee = max(0.0,peak-0.80);
+    vCol = vCol*(1.0-knee*knee/(knee+0.91))+dither(ivec2(cell));
     gl_Position = vec4(uv*vec2(2.0,-2.0)+vec2(-1.0,1.0),0.0,1.0);
   }`;
 
   const uniforms = {};
-  let program, texture, previous, current, loading, dirty = false;
+  let gl, program, texture, previous, current, loading, dirty = false;
   let moonlit = 0, previousMoonlit = 0;
   let key = '', frame = 0, timer = 0, start = null, draws = 0, failed = false;
+  let blurred = !document.hasFocus(), suspended = false;
+  const paused = () => suspended || blurred || document.hidden ||
+    root.matches('[data-game-paused],[data-window-hidden]');
   function init() {
-    if (!gl) return;
+    gl ??= canvas.getContext('webgl2', {
+      alpha: false, antialias: false, depth: false, powerPreference: 'low-power',
+    });
+    if (!gl) throw Error('WebGL2 unavailable');
     program = gl.createProgram();
     for (const [type,source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,window.ShorePointFragment]]) {
       const shader = gl.createShader(type);
-      gl.shaderSource(shader,source);
-      gl.compileShader(shader);
-      if (!gl.getShaderParameter(shader,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader));
-      gl.attachShader(program,shader);
-      gl.deleteShader(shader);
+      try {
+        gl.shaderSource(shader,source);
+        gl.compileShader(shader);
+        if (!gl.getShaderParameter(shader,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader));
+        gl.attachShader(program,shader);
+      } finally { gl.deleteShader(shader); }
     }
     gl.linkProgram(program);
     if (!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
@@ -133,6 +154,20 @@ window.SeaParticles = (() => {
   function releasePrevious() {
     if (previous) gl.deleteTexture(previous);
     previous = null;
+  }
+  function releaseTextures() {
+    releasePrevious();
+    if (texture) gl.deleteTexture(texture);
+    texture = null;
+    key = '';
+  }
+  function releaseProgram() {
+    releaseTextures();
+    if (program) {
+      gl.useProgram(null);
+      gl.deleteProgram(program);
+      program = null;
+    }
   }
   function upload(animated) {
     releasePrevious();
@@ -181,23 +216,33 @@ window.SeaParticles = (() => {
   }
   function active() {
     return !failed && !loading && current?.naturalWidth && app.dataset.active === 'home' && app.dataset.land === 'points' &&
-      !document.hidden && !root.matches('[data-game-paused],[data-window-hidden]') &&
+      !paused() &&
       !root.matches('.v38-arcade-open,.atlas-visible,.journal-open') &&
       !app.classList.contains('v37-opening-hold') && root.dataset.planet !== 'off' && !gl?.isContextLost();
   }
   function render(now) {
     frame = 0;
-    if (!active()) return;
+    if (!active()) return stop();
     const ratio = Math.min(2,devicePixelRatio || 1);
     const w = Math.round(canvas.clientWidth*ratio), h = Math.round(canvas.clientHeight*ratio);
-    if (!w || !h) return;
+    if (!w || !h) return stop();
     const dense = root.dataset.planet !== 'standard';
     const night = root.dataset.theme === 'ink' || (root.dataset.theme === 'qinglan' && root.dataset.tone === 'low');
     const next = [w,h,dense,night].join('/');
     const still = reduced() || (window.ShoreOpening?.isPlaying?.() && window.ShoreOpening.time < 4);
-    if (dirty) {
-      upload(start != null && !still);
-      key = '';
+    try {
+      if (!program) init();
+      if (dirty) {
+        upload(start != null && !still);
+        key = '';
+      }
+    } catch (error) {
+      stop();
+      releaseProgram();
+      failed = true;
+      app.dataset.coastFallback = 'true';
+      console.warn('[coast]',error);
+      return;
     }
     const settle = start == null || still ? 1 : Math.max(0,Math.min(1,(now-start)/940));
     if (key !== next || start != null) {
@@ -214,73 +259,93 @@ window.SeaParticles = (() => {
     },Math.max(0,now+14.5-performance.now()));
     else start = null;
   }
+  function stop() {
+    cancelAnimationFrame(frame);
+    clearTimeout(timer);
+    frame = timer = 0;
+    if (start != null) key = '';
+    start = null;
+    releasePrevious();
+  }
   function sync() {
-    if (!active()) {
-      cancelAnimationFrame(frame);
-      clearTimeout(timer);
-      frame = timer = 0;
-      if (start != null) key = '';
-      start = null;
-      releasePrevious();
-    } else if (!frame && !timer) frame = requestAnimationFrame(render);
+    if (!active()) return stop();
+    // Mid-transition preferences apply to the next still, not the next timer tick.
+    if (reduced() && start != null) stop();
+    if (!frame && !timer) frame = requestAnimationFrame(render);
   }
-  function setup() {
-    try {
-      if (!gl) throw Error('WebGL2 unavailable');
-      init();
-      failed = false;
-      texture = previous = null;
-      dirty = !!current;
-      app.dataset.coastFallback = 'true';
-      key = '';
-      sync();
-    } catch (error) {
-      console.warn('[coast]',error);
-      failed = true;
-      app.dataset.coastFallback = 'true';
-    }
-  }
-  let minuteTimer;
+  let minuteTimer = 0;
   function watchTime(){
-    clearTimeout(minuteTimer);
-    if(document.hidden||root.hasAttribute('data-window-hidden')||app.dataset.active!=='home')return;
+    clearTimeout(minuteTimer);minuteTimer=0;
+    if(paused()||app.dataset.active!=='home')return;
     const now=new Date(),label=now.toTimeString().slice(0,5);
     if(watch.textContent!==label)watch.textContent=label;
     minuteTimer=setTimeout(watchTime,60030-now.getSeconds()*1000-now.getMilliseconds());
   }
-  watchTime();
-  const watchVisibility=new MutationObserver(watchTime);
-  watchVisibility.observe(app,{attributes:true,attributeFilter:['data-active']});
-  watchVisibility.observe(root,{attributes:true,attributeFilter:['data-window-hidden']});
-  document.addEventListener('visibilitychange',watchTime);
-  const monitor = new MutationObserver(sync);
+  function visibility(){
+    watchTime();
+    sync();
+  }
+  const monitor = new MutationObserver(changes=>{
+    if(changes.some(m=>['data-active','data-window-hidden','data-game-paused'].includes(m.attributeName)))watchTime();
+    sync();
+  });
   monitor.observe(root,{attributes:true,attributeFilter:['class','data-window-hidden','data-game-paused','data-planet','data-motion','data-theme','data-tone']});
   monitor.observe(app,{attributes:true,attributeFilter:['class','data-active','data-land']});
-  document.addEventListener('visibilitychange',sync);
-  motion.addEventListener('change',sync);
-  window.addEventListener('resize',sync);
-  new ResizeObserver(sync).observe(canvas);
-  canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();app.dataset.coastFallback='true';sync();});
-  canvas.addEventListener('webglcontextrestored',setup);
-  setup();
+  const size = new ResizeObserver(sync);
+  size.observe(canvas);
+  document.addEventListener('visibilitychange',visibility,{signal});
+  motion.addEventListener('change',sync,{signal});
+  window.addEventListener('resize',sync,{signal});
+  window.addEventListener('blur',()=>{blurred=true;visibility()},{signal});
+  window.addEventListener('focus',()=>{blurred=false;visibility()},{signal});
+  window.addEventListener('pageshow',()=>{
+    suspended=false;blurred=!document.hasFocus();visibility();
+  },{signal});
+  window.addEventListener('pagehide',event=>{
+    suspended=true;visibility();
+    if(event.persisted)return;
+    events.abort();monitor.disconnect();size.disconnect();
+    forgetLoad();
+    releaseProgram();
+    current=null;
+  },{signal});
+  canvas.addEventListener('webglcontextlost',event=>{
+    event.preventDefault();
+    // Lost handles are already invalid. Keep the decoded image for a single
+    // lazy upload when the restored canvas is visible again.
+    texture=previous=program=null;
+    key='';
+    stop();
+    app.dataset.coastFallback='true';
+  },{signal});
+  canvas.addEventListener('webglcontextrestored',()=>{
+    failed=false;
+    dirty=!!current;
+    sync();
+  },{signal});
+  function forgetLoad(){
+    if(loading)loading.onload=loading.onerror=null;
+    loading=null;
+  }
+  function clearScene(){
+    current=null;
+    dirty=false;
+    stop();
+    releaseTextures();
+    app.dataset.coastFallback='true';
+  }
+  app.dataset.coastFallback='true';
+  watchTime();
   return {
     scene(file) {
-      loading = null;
-      if (!file) {
-        current = null;
-        key = '';
-        sync();
-        if (texture) gl.deleteTexture(texture);
-        texture = null;
-        app.dataset.coastFallback = 'true';
-        return;
-      }
+      forgetLoad();
+      if (!file) return clearScene();
       const image = new Image();
       loading = image;
       sync();
       image.onload = () => {
         if (loading !== image) return;
-        loading = null;
+        forgetLoad();
         current = image;
         dirty = true;
         start = reduced() ? null : performance.now();
@@ -288,10 +353,8 @@ window.SeaParticles = (() => {
       };
       image.onerror = () => {
         if (loading !== image) return;
-        loading = null;
-        current = null;
-        app.dataset.coastFallback = 'true';
-        sync();
+        forgetLoad();
+        clearScene();
       };
       image.src = file;
     },
