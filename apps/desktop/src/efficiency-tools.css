@@ -21,29 +21,41 @@
   --c-water: var(--q-soft);
   --c-line: var(--q-line);
   --c-rest: none;
-  --et-pad: clamp(16px, 3.6cqi, 46px);
-  --et-gap: clamp(18px, 2.4cqi, 30px);
-  --et-top: clamp(18px, 3.7vh, 36px);
+  --et-pad: clamp(16px, 3cqi, 40px);
+  --et-gap: clamp(15px, 2cqi, 24px);
+  --et-top: clamp(18px, 3.2vh, 30px);
+  --et-shadow: 0 2px 5px #192d3e08;
+  --et-on: #fff;
   font: 14px/1.55 var(--q-font);
   font-variant-numeric: tabular-nums;
+  letter-spacing: normal;
+}
+html[data-theme="paper"] #tab-tools {
+  --et-shadow: 0 2px 5px #40392308;
+  --et-on: #fffefa;
+}
+html[data-tone="low"]:not([data-theme="paper"]) #tab-tools {
+  --et-shadow: none;
+  --et-on: #192329;
 }
 .et-page, .et-host, #etSurface { height: 100%; min-height: 0; min-width: 0 }
 .et-page {
   container: tools / inline-size;
   display: flex;
   flex-direction: column;
-  max-width: 1280px;
+  max-width: 1180px;
   margin: 0 auto;
 }
 #etSurface { flex: 1; overflow: hidden }
 #tab-tools :is(input, textarea, code) { user-select: text }
+#tab-tools :is(button, select, input, textarea, summary) { -webkit-app-region: no-drag }
 #tab-tools :is(button, select):enabled { cursor: pointer }
 #tab-tools :is(button, select, input, textarea, kbd, code, time, output, em, small) { font-variant-numeric: tabular-nums }
-#tab-tools :is(button, select, textarea, summary):focus-visible { outline: 2px solid var(--q-focus); outline-offset: 2px }
+#tab-tools :is(button, select, input, textarea, summary):focus-visible { outline: 2px solid var(--q-focus); outline-offset: 2px }
 #tab-tools :is(.et-launch, .et-config, .et-item, .qs-spoke):focus-visible { outline-offset: -3px }
 /* Both search fields draw a single ring around the icon and input together. */
 #tab-tools :is(.qs-input, .clip-search input):focus-visible { outline: none }
-.et-page :is(.et-overview, .et-quick, .et-host, .clip-tool-host) { overflow: auto; scrollbar-width: thin }
+.et-page :is(.et-overview, .et-quick, .et-host, .clip-tool-host) { overflow: auto; scrollbar-width: thin; scroll-padding: 10px }
 .et-overview, .et-quick { height: 100%; padding: var(--et-top) var(--et-pad); min-width: 0 }
 .et-page :where(.et-overview, .et-head, .et-folders, .et-options, .et-state, #etNav) :is(button, select) {
   border: 0;
@@ -67,8 +79,8 @@
   align-items: center;
   flex: none;
   gap: 12px;
-  padding: 7px var(--et-pad);
-  min-height: 49px;
+  padding: 9px var(--et-pad);
+  min-height: 53px;
   border-bottom: 1px solid var(--q-line);
   font-size: 13px;
 }
@@ -77,21 +89,30 @@
 #etNav #etAll, #etNav #etSwitch { border-radius: 7px; min-height: 34px; padding: 0 8px }
 #etNav #etAll { display: inline-flex; align-items: center; gap: 5px; margin-left: -8px; flex: none; font-weight: 600 }
 #etAll svg { width: 16px; height: 16px; transform: rotate(180deg) }
-#etNav #etSwitch { min-width: 0; color: var(--q-note) }
+#etNav #etSwitch {
+  min-width: 0;
+  max-width: 100%;
+  padding-inline: 10px;
+  border: 1px solid var(--q-line);
+  background: var(--q-paper);
+  color: var(--q-ink);
+  font-weight: 500;
+}
 #etSwitch option, .et-options option { background: var(--q-paper); color: var(--q-ink) }
 
 /* The launcher and grouped lists use one surface each, with inset dividers. */
-.et-searchbar, .et-list, .et-options {
+.et-searchbar, .et-list, .et-options, .et-folders {
   border: 1px solid var(--q-line);
   border-radius: 15px;
   background: var(--q-paper);
+  box-shadow: var(--et-shadow);
 }
 .et-searchbar, .et-overview button, .et-hint, .et-head, .et-heading, .et-row, .et-state {
   display: flex;
   align-items: center;
 }
 .et-overview button { text-align: left; min-width: 0 }
-.et-searchbar { padding: 5px; border-color: var(--q-edge); box-shadow: var(--q-shadow) }
+.et-searchbar { padding: 5px }
 .et-searchbar .et-launch {
   flex: 1;
   padding: 15px 18px;
@@ -103,8 +124,8 @@
   height: 40px;
   padding: 9px;
   border-radius: 12px;
-  color: var(--q-paper);
-  background: var(--q-ink);
+  color: var(--et-on);
+  background: var(--q-accent);
   stroke-width: 1.9;
 }
 .et-text { flex: 1; min-width: 0; overflow-wrap: anywhere }
@@ -112,7 +133,7 @@
 .et-text b { color: var(--q-ink); font-size: 15px; line-height: 1.45; font-weight: 600 }
 .et-launch b { font-size: 18px; letter-spacing: .01em }
 .et-text small { color: var(--q-note); font-size: 13px; line-height: 1.55; margin-top: 3px; text-wrap: pretty }
-.et-launch kbd { padding: 4px 8px; color: var(--q-ink) }
+.et-launch kbd { padding: 4px 8px; color: var(--q-ink); background: var(--q-canvas); border-color: var(--q-line) }
 .et-searchbar .et-config {
   position: relative;
   flex: none;
@@ -130,14 +151,14 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--et-gap);
-  margin-top: clamp(20px, 3.9vh, 36px);
+  margin-top: clamp(18px, 3vh, 28px);
 }
 .et-group h2 { margin: 0 0 11px 3px; font-size: 16px; line-height: 1.5; font-weight: 600; letter-spacing: .015em }
 .et-list { padding: 4px }
 .et-list .et-item {
   position: relative;
   width: 100%;
-  min-height: clamp(72px, 10.8vh, 94px);
+  min-height: clamp(72px, 10.3vh, 88px);
   gap: 14px;
   padding: 12px 15px;
   border-radius: 10px;
@@ -154,13 +175,13 @@
   background: var(--q-soft);
 }
 .et-item > svg { width: 16px; color: var(--q-note) }
-.et-hint { gap: 9px; color: var(--q-note); font-size: 13px; padding: 0 4px; min-height: clamp(72px, 10.8vh, 94px) }
+.et-hint { gap: 9px; color: var(--q-note); font-size: 13px; padding: 0 4px; min-height: clamp(72px, 10.3vh, 88px) }
 .et-hint kbd { border-color: var(--q-edge); background: transparent }
 
 /* Detail pages keep the same baseline and fixed navigation as the overview. */
 .et-head { justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 20px }
 .et-heading { flex-wrap: wrap; gap: 6px 14px }
-.et-head h2 { margin: 0; font-size: clamp(21px, 2.3cqi, 26px); line-height: 1.4; letter-spacing: .01em }
+.et-head h2 { margin: 0; font-size: clamp(21px, 2.3cqi, 25px); font-weight: 600; line-height: 1.4; letter-spacing: normal }
 .et-quick :where(.et-heading, .et-folders, .et-options) p { margin: 0; color: var(--q-note); font-size: 13px; line-height: 1.65 }
 #tab-tools .et-action, #tab-tools .et-link {
   display: inline-flex;
@@ -174,21 +195,23 @@
   white-space: nowrap;
 }
 #tab-tools .et-link { color: var(--q-accent); padding-inline: 8px }
-#tab-tools .et-action { color: var(--q-paper); background: var(--q-ink) }
-#tab-tools .et-action[aria-disabled="true"] { cursor: default; opacity: .55 }
+#tab-tools .et-action { color: var(--et-on); background: var(--q-accent) }
+#tab-tools .et-action[aria-disabled="true"] { cursor: default; color: var(--q-note); background: var(--q-soft) }
 .et-action svg { width: 16px; height: 16px; stroke-width: 1.9 }
-.et-demo .qs-box { max-height: clamp(335px, 48vh, 420px) }
-.et-folders { margin-top: var(--et-gap) }
+.et-demo .qs-box { max-height: clamp(300px, 48vh, 420px); border-color: var(--q-line); box-shadow: var(--et-shadow) }
+.et-folders { margin-top: var(--et-gap); padding: clamp(14px, 2cqi, 24px) }
 .et-row { gap: 8px; flex-wrap: wrap }
 .et-row h3, .et-row > span, .et-row > b { flex: 1; min-width: 0; overflow-wrap: anywhere }
-.et-row h3 { margin: 0; display: flex; align-items: center; gap: 12px; font-size: 16px; white-space: nowrap }
+.et-row h3 { margin: 0; display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 600; white-space: nowrap }
 .et-count, .et-slots label > span { color: var(--q-note); font: 13px/1.5 var(--q-mono); font-variant-numeric: tabular-nums }
-.et-folders p { margin: 8px 0 16px; max-width: 66em; text-wrap: pretty }
+.et-folders p { margin-top: 8px; max-width: 66em; text-wrap: pretty }
+.et-folders-list:not(:empty) { margin-top: 14px }
 .et-folders-list .et-row { border-top: 1px solid var(--q-line); font-size: 13px; padding: 6px 0 }
+.et-folders-list .et-row:last-child { padding-bottom: 0 }
 .et-folders-list .et-row > span { user-select: text }
-.et-wheel-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: var(--et-gap) }
+.et-wheel-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(370px, 1.15fr); align-items: center; gap: var(--et-gap) }
 .et-preview { display: grid; place-items: center; min-width: 0; padding: 8px }
-.et-preview .qs-ring { box-shadow: var(--q-shadow) }
+.et-preview .qs-ring { box-shadow: var(--et-shadow); border-color: var(--q-line) }
 .et-options { padding: clamp(16px, 2cqi, 24px); min-width: 0 }
 .et-options p { margin: 10px 0; padding-bottom: 16px; border-bottom: 1px solid var(--q-line) }
 #tab-tools .et-options select {
@@ -197,14 +220,15 @@
   min-width: 0;
   min-height: 36px;
   padding: 7px;
-  background: var(--q-soft);
-  border: 1px solid transparent;
+  background: var(--q-canvas);
+  border: 1px solid var(--q-line);
 }
-.et-options select:disabled { opacity: .65 }
+#tab-tools .et-options select:disabled { color: var(--q-note); opacity: 1; background: var(--q-soft) }
 .et-slots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; margin-top: 10px }
 .et-slots label { display: grid; align-items: center; align-content: start; grid-template-columns: auto minmax(0, 1fr); gap: 4px 8px }
 .et-slots small { grid-column: 2; overflow-wrap: anywhere; color: var(--q-note); font-size: 12px }
-.et-state { min-height: 160px; justify-content: center; gap: 12px; color: var(--q-note); overflow-wrap: anywhere }
+.et-state { min-height: 160px; justify-content: center; gap: 12px; color: var(--q-note); overflow-wrap: anywhere; flex-wrap: wrap }
+.et-state:has(button) { color: var(--q-error) }
 
 /* The hosted tools already use the control center palette. Adapt their paired foregrounds too. */
 #tab-tools :is(.stash-tool, .clip-tool, .sys-tool) {
@@ -232,7 +256,7 @@
   box-shadow: none;
 }
 #tab-tools :is(.clip-switch input:checked + span, .sys-toggle input:checked + i, .stash-head-actions [aria-pressed="true"] span) {
-  background: #38746e;
+  background: var(--q-accent);
 }
 #tab-tools :is(.stash-drop.dragging, .pin-drop.is-over, .clip-row.up-next,
   .clip-tool :is(#clipSnip, #clipQueue)[aria-pressed="true"], .sys-drive.is-full) {
@@ -255,24 +279,24 @@
 #tab-tools .stash-bar [data-s="remove"].confirm { background: var(--q-soft); border-color: var(--q-error) }
 
 @media (hover: hover) and (pointer: fine) {
-  #etNav :is(button, select):hover, .et-overview button:hover, #tab-tools .et-link:hover { background: var(--q-hover) }
-  #tab-tools .et-action:not([aria-disabled="true"]):hover { background: var(--q-accent) }
+  #etNav :is(button, select):hover, #etNav #etSwitch:hover, .et-overview button:hover, #tab-tools .et-link:hover { background: var(--q-hover) }
+  #tab-tools .et-action:not([aria-disabled="true"]):hover { background: var(--q-ink) }
   #tab-tools .et-options select:enabled:hover { border-color: var(--q-edge) }
   .et-item:hover > svg { color: var(--q-ink) }
 }
-#tab-tools :is(.et-overview button, .et-link, #etAll):active { background: var(--q-selected) }
+#tab-tools :is(.et-overview button, .et-link, #etAll, #etSwitch):active { background: var(--q-selected) }
+#tab-tools .et-action:not([aria-disabled="true"]):active, #tab-tools .et-options select:enabled:active { box-shadow: inset 0 0 0 2px var(--q-focus) }
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-motion="off"], [data-motion="reduced"]) :is(.et-overview button, #etNav button, .et-action, .et-link) {
     transition: background-color 130ms ease, color 130ms ease;
   }
 }
-:root:is([data-motion="off"], [data-motion="reduced"]) #tab-tools {
-  & *, & *::before, & *::after { transition: none !important; animation: none !important }
+html[data-motion="off"] #tab-tools, html[data-motion="reduced"] #tab-tools {
+  & *, & *::before, & *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; scale: none !important }
   & :is(.stash-tool, .clip-tool, .sys-tool) button:active, & :is(.stash-drop-icon, .pin-drop-icon) { transform: none }
 }
 @media (prefers-reduced-motion: reduce) {
-  #tab-tools *, #tab-tools *::before, #tab-tools *::after { transition: none !important; animation: none !important }
-  #tab-tools button[data-press] { scale: none !important }
+  #tab-tools *, #tab-tools *::before, #tab-tools *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; scale: none !important }
 }
 @container tools (max-width: 865px) {
   .et-list .et-item { gap: 10px; padding-inline: 10px }
@@ -283,10 +307,21 @@
   .et-slots { column-gap: 10px }
 }
 @container tools (max-width: 740px) {
-  .et-groups, .et-wheel-grid { grid-template-columns: minmax(0, 1fr) }
-  .et-list .et-item { min-height: 70px }
-  .et-wheel-grid { max-width: 510px; margin: auto }
+  .et-wheel-grid { grid-template-columns: minmax(0, 1fr) 340px }
+  .et-preview { padding: 0 }
+  .et-list .et-item { padding-block: 9px; gap: 8px; min-height: 78px }
+  .et-item + .et-item::before { left: 50px }
+  .et-icon { width: 32px; height: 32px }
+  .et-text b { font-size: 14px }
+  .et-launch b { font-size: 16px }
+}
+@container tools (max-width: 650px) {
+  .et-wheel-grid { grid-template-columns: minmax(0, 1fr); max-width: 510px; margin: auto }
   .et-preview .qs-ring { width: min(100%, 330px) }
+}
+@container tools (max-width: 610px) {
+  .et-groups { grid-template-columns: minmax(0, 1fr) }
+  .et-list .et-item { min-height: 70px }
   .et-hint { min-height: 0; padding-top: 14px }
 }
 @container tools (max-width: 560px) {

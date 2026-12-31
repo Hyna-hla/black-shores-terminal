@@ -4,6 +4,9 @@ window.GameLibrary = (() => {
   const arcade=window.ShoreArcadeV38, $=id=>document.getElementById(id);
   const root=$('tab-games'), input=$('gameSearch'), grid=$('glCards'), scroll=$('glScroll');
   const cats=$('glCategories'), blank=$('glEmpty'), likesKey='shore.hall.bookmarks.1', historyKey='shore.games.recent.1';
+  input.setAttribute('aria-controls','glCards glEmpty');
+  input.setAttribute('aria-describedby','glTotal');
+  blank.setAttribute('role','status');
   const icons={
     covers:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
     search:'M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0ZM15.5 15.5 21 21',
@@ -118,7 +121,8 @@ window.GameLibrary = (() => {
     detail.onclick=()=>launch(it,true);
     if(it.id==='catomino'){
       const alt=document.createElement('button');
-      alt.className='gl-cats';alt.textContent='互动版';alt.title='直接进入液体猫咪互动版';
+      alt.type='button';alt.className='gl-cats';alt.textContent='互动版';alt.title='直接进入液体猫咪互动版';
+      alt.setAttribute('aria-label',it.name+'，进入互动版');
       alt.onclick=()=>launch(it,false,true);row.append(alt);
     }
     mounted.set(it.id,row);
@@ -162,6 +166,7 @@ window.GameLibrary = (() => {
   layout.className='gl-layout';
   layout.setAttribute('role','group');
   layout.setAttribute('aria-label','游戏视图');
+  for(const button of [list,covers])button.setAttribute('aria-controls',grid.id);
   covers.type='button';
   covers.className='gl-covers';
   covers.innerHTML=svg('covers')+'<span>封面</span>';
@@ -196,6 +201,7 @@ window.GameLibrary = (() => {
   }
   for(const [key,name] of Object.entries(groups)){
     const b=document.createElement('button');b.type='button';b.dataset.kind=key;
+    b.setAttribute('aria-controls','glCards glEmpty');
     if(icons[key]||key==='liked')b.innerHTML=svg(key==='liked'?'heart':key);
     b.append(name);b.onclick=()=>choose(key);cats.append(b);
   }
