@@ -15,7 +15,8 @@
     zip:'M5 3h14v18H5zM11 3v3h2v3h-2v3h2m-3 2h4v3h-4z',
     check:'M5 12l5 5L19 7'
   };
-  const size = n => n < 1024 ? n+' B' : n<1048576 ? (n/1024).toFixed(1)+' KB' : (n/1048576).toFixed(1)+' MB';
+  const size = n => n < 1024 ? n+' B' : n<1048576 ? (n/1024).toFixed(1)+' KB' :
+    n<1073741824 ? (n/1048576).toFixed(1)+' MB' : (n/1073741824).toFixed(1)+' GB';
   const api = window.settingsAPI;
   let current, subscribed=false;
   function render(container) {
@@ -29,25 +30,25 @@
         <button type="button" data-s="toggle" aria-pressed="false" disabled>边缘暂存<span></span></button>
         <button type="button" data-s="refresh" title="刷新" aria-label="刷新">${icon(paths.refresh)}</button>
       </div></div>
-      <p class="stash-note">可直接拖出副本。移动或移除副本不会影响原文件。</p>
+      <p class="stash-note">拖出即可复制，移动或移除暂存副本不影响原文件。</p>
       <div class="stash-drop" tabindex="0" role="group" aria-label="拖入文件、图片或文字">
         <span class="stash-drop-icon">${icon(paths.box)}</span>
         <div class="stash-instructions"><strong>拖入文件、图片或文字</strong>
-          <small>每次最多 100 个文件，单个不超过 512 MB。<span>按 <kbd>Ctrl + V</kbd> 粘贴文字或截图。</span></small>
+          <small>每次最多 100 个文件，单个不超过 512 MB。<span><kbd>Ctrl + V</kbd> 粘贴文字或截图</span></small>
         </div>
         <div class="stash-add">
           <button type="button" data-s="pick">${icon(paths.folder)}选择文件</button>
           <button type="button" data-s="paste">${icon(paths.paste)}粘贴剪贴板内容</button>
         </div><input type="file" data-s="input" multiple hidden>
       </div>
-      <div class="stash-bar"><span data-s="summary">正在读取…</span><div>
+      <div class="stash-bar" hidden><span data-s="summary" aria-live="polite">正在读取…</span><div>
         <button type="button" data-s="all">全选</button><button type="button" data-s="clear">取消选择</button>
         <button type="button" data-s="copy" disabled>${icon(paths.copy)}复制到…</button>
         <button type="button" data-s="move" disabled>${icon(paths.move)}移动到…</button>
         <button type="button" data-s="compress" disabled>${icon(paths.zip)}压缩为 ZIP</button>
         <button type="button" data-s="remove" disabled>移除</button>
       </div></div>
-      <p class="stash-status" data-s="status" role="status"></p><div class="stash-list" data-s="list"></div>`;
+      <p class="stash-status" data-s="status" role="status" aria-atomic="true"></p><div class="stash-list" data-s="list"></div>`;
     container.replaceChildren(root);
     const el = name => root.querySelector('[data-s="'+name+'"]');
     const selected = new Set();
@@ -68,7 +69,8 @@
       return v;
     };
     function buttons(){
-      el('summary').textContent=items.length+' 项 · 已选 '+selected.size+' 项';
+      const bytes=items.reduce((sum,item)=>sum+(!selected.size||selected.has(item.id)?item.size:0),0);
+      el('summary').textContent=(selected.size?'已选 '+selected.size+' / ':'共 ')+items.length+' 项 · '+size(bytes);
       el('summary').classList.toggle('active',selected.size>0);
       for(const op of ['copy','move','compress','remove','clear'])el(op).disabled=busy||!selected.size;
       el('all').disabled=busy||items.length===selected.size;
@@ -99,11 +101,14 @@
         row.innerHTML=`<button class="stash-check" type="button" aria-label="选择">${icon(paths.check)}</button>
           <span class="stash-item-icon">${icon(paths[item.kind]||paths.file)}</span>
           <div class="stash-item-copy"><b></b><small></small></div>
+          <span class="stash-size"></span>
           <button class="stash-fav" type="button" aria-label="收藏">${icon(paths.star)}</button>
           <button class="stash-open" type="button"></button>`;
         row.querySelector('b').textContent=item.name;
-        row.querySelector('small').textContent=({file:'文件',image:'图片',text:'文字'}[item.kind])+' · '+size(item.size)+(item.preview?' · '+item.preview:'');
-        row.title=item.preview||item.name;
+        const kind={file:'文件',image:'图片',text:'文字'}[item.kind];
+        row.querySelector('small').textContent=kind+(item.preview?' · '+item.preview.replace(/\s+/g,' ').slice(0,36):'');
+        row.querySelector('.stash-size').textContent=size(item.size);
+        row.querySelector('b').title=item.name;
         const check=row.querySelector('.stash-check'),fav=row.querySelector('.stash-fav'),open=row.querySelector('.stash-open');
         check.setAttribute('aria-label','选择 '+item.name);
         check.setAttribute('aria-pressed',String(selected.has(item.id)));
@@ -138,15 +143,26 @@
     const refresh=()=>call('list').then(paint).catch(e=>status(e.message,true));
     async function operate(op,payload,message){
       if(busy)return;
-      busy=true;confirmIds='';buttons();status('正在处理…');
+      const origin=document.activeElement;
+      const pending={
+        compress:'正在准备 ZIP 压缩包…',remove:'正在移除 '+selected.size+' 个暂存副本…',
+        copy:'正在准备复制…',move:'正在准备移动…',paste:'正在读取剪贴板…',
+        'add-files':'正在暂存文件…','add-image':'正在暂存图片…','add-text':'正在暂存文字…'
+      };
+      busy=true;confirmIds='';buttons();status(pending[op]||'正在处理…');
       try{
         const data=await call(op,payload);
         paint(data);
-        if(data.cancelled)status('已取消',false,true);
-        else if(data.pending)status('操作已完成，有 '+data.pending+' 个暂存副本未能清理。',true);
+        if(data.cancelled)status('已取消，暂存内容未变更。',false,true);
+        else if(data.pending)status('清单已更新，仍有 '+data.pending+' 个暂存副本未能清理。',true);
         else status(message(data),false,true);
       }catch(e){status(e.message,true)}
-      finally{busy=false;buttons()}
+      finally{
+        busy=false;buttons();
+        if(root.isConnected&&document.activeElement===document.body&&root.contains(origin)){
+          (origin.disabled?el('pick'):origin).focus({preventScroll:true});
+        }
+      }
     }
     async function addFiles(files){
       try{
@@ -192,11 +208,20 @@
     el('toggle').onclick=()=>operate('set-enabled',{enabled:!enabled},v=>v.enabled?'已开启，可将内容拖到主屏幕右边缘的暂存条。':'已关闭边缘暂存');
     el('all').onclick=()=>{cancelRemoval();items.forEach(x=>selected.add(x.id));paint({items,enabled})};
     el('clear').onclick=()=>{confirmIds='';selected.clear();paint({items,enabled});status('')};
-    for(const op of ['copy','move','compress'])el(op).onclick=()=>operate(op,{ids:[...selected]},v=>op==='compress'?'已生成 '+v.file:(op==='copy'?'已复制 ':'已移动 ')+v.files.length+' 项，同名文件已自动编号。');
+    for(const op of ['copy','move','compress'])el(op).onclick=()=>{
+      const ids=[...selected];
+      return operate(op,{ids},v=>op==='compress'?'已将 '+ids.length+' 项压缩至 '+v.file:
+        (op==='copy'?'已复制 ':'已移动 ')+v.files.length+' 项，同名文件已自动编号。');
+    };
+    root.addEventListener('keydown',e=>{
+      if(e.key!=='Escape'||!confirmIds||e.isComposing)return;
+      e.stopPropagation();e.preventDefault();cancelRemoval();buttons();
+      el('remove').focus({preventScroll:true});
+    });
     el('remove').onclick=()=>{
       const ids=[...selected];
-      if(!confirmIds||confirmIds!==ids.join(',')){confirmIds=ids.join(',');buttons();return status('再次点击确认移除 '+ids.length+' 个暂存副本，原始文件保留。')}
-      operate('remove',{ids},()=> '已移除暂存副本');
+      if(!confirmIds||confirmIds!==ids.join(',')){confirmIds=ids.join(',');buttons();return status('再次点击移除 '+ids.length+' 个暂存副本，原文件保留。按 Esc 取消。')}
+      operate('remove',{ids},()=> '已移除 '+ids.length+' 个暂存副本，原文件保留。');
     };
     current={refresh,leave(){clearTimeout(statusTimer);document.removeEventListener('paste',onPaste);current=null}};
     if(!subscribed&&api.onStashChange){api.onStashChange(()=>current?.refresh());subscribed=true}

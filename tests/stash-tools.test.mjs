@@ -9,6 +9,38 @@ import {createEdge,edgeBounds} from '../apps/desktop/src/stash-edge.cjs';
 import {EventEmitter} from 'node:events';
 import {writeZip} from '../apps/desktop/src/stash-zip.cjs';
 
+test('收纳箱和边缘窗的三主题、焦点、等宽数字和减弱动效契约',async()=>{
+  const sheets=await Promise.all(['stash-tools','stash-edge'].map(name=>
+    fs.readFile(new URL('../apps/desktop/src/'+name+'.css',import.meta.url),'utf8')));
+  const palettes=sheets.map(css=>{
+    const themes=[...css.matchAll(/([^{}]+)\{([^{}]*--(?:q-)?canvas:[^{}]*)\}/g)];
+    assert.equal(themes.length,3);
+    const [qinglan,paper,low]=themes;
+    assert.match(qinglan[2],/color-scheme:\s*light/);
+    assert.match(paper[1],/\[data-theme="paper"\]/);
+    assert.match(low[1],/\[data-tone="low"\]:not\(\[data-theme="paper"\]\)/);
+    assert.match(low[2],/color-scheme:\s*dark/);
+    assert.match(css,/:focus-visible[^{]*\{[^}]*outline:\s*2px solid var\(--(?:q-)?focus\)/);
+    assert.match(css,/@media\s*\(prefers-reduced-motion:\s*reduce\)[^{]*\{[^}]*transition:\s*none/);
+    assert.match(css,/html:is\(\[data-motion="off"\][^}]*animation:\s*none/);
+    assert.doesNotMatch(css,/(?:linear|radial)-gradient\(|(?:box|text)-shadow:\s*(?!none\b)\S/);
+    return themes.map(([, ,body])=>Object.fromEntries(
+      [...body.matchAll(/--(?:q-)?(canvas|paper|ink|note|focus|good|error):\s*(#[\da-f]+)/gi)]
+        .map(([,key,value])=>[key,value])));
+  });
+  assert.deepEqual(palettes[0],palettes[1]);
+  assert.equal(new Set(palettes[0].map(c=>c.canvas)).size,3);
+  for(const theme of palettes[0])assert.equal(Object.keys(theme).length,7);
+  const [panel,edge]=sheets;
+  assert.match(panel,/\.stash-bar\s*\{[^}]*font-variant-numeric:\s*tabular-nums/);
+  assert.match(panel,/\.stash-size\s*\{[^}]*font-variant-numeric:\s*tabular-nums/);
+  assert.match(edge,/#status\s*\{[^}]*font-variant-numeric:\s*tabular-nums/);
+  assert.match(edge,/html,\s*body\s*\{[^}]*background:\s*transparent/);
+  assert.match(edge,/#tab:focus-visible\s*\{[^}]*outline-offset:\s*-/);
+  assert.match(edge,/#drop > \*\s*\{[^}]*pointer-events:\s*none/);
+  assert.match(edge,/body\.hot #drop\s*\{[^}]*border-style:\s*solid/);
+});
+
 async function fixture(t) {
   const temp=await fs.mkdtemp(path.join(path.dirname(fileURLToPath(import.meta.url)),'stash-sample-'));
   const create=()=>createStashTools({directory:()=>path.join(temp,'data')});

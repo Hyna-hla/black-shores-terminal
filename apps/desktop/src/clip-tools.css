@@ -1,17 +1,29 @@
+/* Override the tool shell only while this detail page is mounted. */
+#tab-tools:has(.clip-tool-host), .clip-tool-host {
+  color-scheme: light;
+  --q-canvas: #f5f6f8; --q-paper: #fff; --q-soft: #f0f2f5; --q-hover: #e9edf1; --q-selected: #e5edf5;
+  --q-ink: #20242a; --q-note: #59636f; --q-accent: #345c7c; --q-focus: #216fa9;
+  --q-line: #2028301a; --q-edge: #20283033; --q-good: #226550; --q-error: #a23c36;
+}
+:root[data-theme="paper"] :is(#tab-tools:has(.clip-tool-host), .clip-tool-host) {
+  --q-canvas: #f6f4ef; --q-paper: #fffdf8; --q-soft: #f0eee8; --q-hover: #eae8e1; --q-selected: #e5ece7;
+  --q-ink: #302f2b; --q-note: #635f56; --q-accent: #3a5e54; --q-focus: #347366;
+  --q-line: #413a2c20; --q-edge: #413a2c38; --q-good: #30624b; --q-error: #9b3c31;
+}
+:root[data-tone="low"]:not([data-theme="paper"]) :is(#tab-tools:has(.clip-tool-host), .clip-tool-host) {
+  color-scheme: dark;
+  --q-canvas: #1c1d1f; --q-paper: #262729; --q-soft: #313336; --q-hover: #373a3d; --q-selected: #33414c;
+  --q-ink: #e4e5e7; --q-note: #b1b5bb; --q-accent: #bad3e6; --q-focus: #93c7eb;
+  --q-line: #e8edf01c; --q-edge: #e8edf039; --q-good: #9ed4bd; --q-error: #f3aaa2;
+}
 .clip-tool-host {
-  height: 100%; min-height: 0; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--c-line) transparent;
-  color: var(--c-ink); background: linear-gradient(145deg, var(--c-paper), var(--c-soft) 60%, var(--c-water));
+  height: 100%; min-height: 0; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--q-edge) transparent;
+  background: var(--q-canvas); color: var(--q-ink);
 }
 .clip-tool {
-  --clip-accent: var(--coast-blue, var(--c-deep));
-  --clip-card: linear-gradient(132deg, var(--c-glass), transparent 72%), color-mix(in srgb, var(--c-paper) 76%, transparent);
-  --clip-key: color-mix(in srgb, var(--c-paper) 90%, var(--c-glass));
-  --clip-tint: color-mix(in srgb, var(--clip-accent) 9%, var(--c-paper));
-  --clip-border: color-mix(in srgb, var(--clip-accent) 24%, transparent);
-  --clip-shadow: inset 0 1px #fffc, 0 3px 9px -6px color-mix(in srgb, var(--c-deep) 26%, transparent);
-  --clip-danger: var(--err-ink, #a32f32);
   container: clip / inline-size; box-sizing: border-box; width: min(1180px, 100%); min-height: 100%;
-  padding: 22px 28px 26px; margin: auto; font: 14px/1.5 var(--cn, "Microsoft YaHei UI", sans-serif);
+  padding: 24px 28px; margin: auto; font: 14px/1.5 var(--q-font, "Segoe UI", "Microsoft YaHei UI", sans-serif);
+  font-variant-numeric: tabular-nums;
 }
 .clip-tool * { box-sizing: border-box }
 .clip-icon {
@@ -22,182 +34,196 @@
   display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
 }
 .clip-head, .pin-info { justify-content: space-between }
-.clip-head { gap: 14px; padding-bottom: 16px; border-bottom: 1px solid var(--c-line) }
-.clip-title { gap: 10px; flex: none }
-.clip-title > .clip-icon {
-  width: 38px; height: 38px; padding: 8px; color: var(--clip-accent); background: var(--clip-tint);
-  border: 1px solid var(--c-line); border-radius: 12px; box-shadow: var(--clip-shadow);
-}
+.clip-head { gap: 12px; margin-bottom: 18px }
+.clip-title { gap: 10px }
+.clip-title > .clip-icon { width: 23px; height: 23px; stroke-width: 1.65 }
 #tab-tools .clip-tool .clip-head h2, .clip-tool .clip-title h2 {
-  margin: 0; color: var(--c-ink); font: 700 21px/1.35 var(--cn, "Microsoft YaHei UI", sans-serif); letter-spacing: .015em;
+  margin: 0; color: var(--q-ink); font: inherit; font-size: clamp(21px, 2.3cqi, 25px); line-height: 1.35; font-weight: 650; letter-spacing: 0;
 }
-.clip-count {
-  color: var(--c-note); font-size: 12px; font-variant-numeric: tabular-nums;
-  padding: 2px 8px; border-radius: 7px; background: var(--c-glass); border: 1px solid var(--c-line);
-}
+.clip-count { color: var(--q-note); font-size: 13px; font-variant-numeric: tabular-nums }
 .clip-count:empty { display: none }
 .clip-tool button, .clip-favorites {
-  display: inline-flex; justify-content: center; align-items: center; flex: none; gap: 6px;
-  min-height: 35px; padding: 0 12px; color: var(--c-deep); cursor: pointer; white-space: nowrap;
-  border: 1px solid var(--c-line); border-radius: 10px; background: var(--clip-key); box-shadow: var(--clip-shadow);
-  font: 600 13px/1.35 var(--cn, "Microsoft YaHei UI", sans-serif);
+  display: inline-flex; justify-content: center; align-items: center; gap: 6px; flex: none; min-height: 34px; padding: 0 12px;
+  color: var(--q-ink); cursor: pointer; white-space: nowrap; border: 1px solid var(--q-line); border-radius: 8px;
+  background: var(--q-paper); font: inherit; font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; box-shadow: none;
 }
-.clip-tool button:disabled { opacity: .56; cursor: default }
-.clip-tool button.danger { color: #9b3936 }
-.clip-tool .clip-primary, .clip-tool #clipQueue {
-  color: #fff; border-color: var(--c-deep); background: linear-gradient(120deg, var(--c-deep), var(--clip-accent));
-  box-shadow: inset 0 1px #fff3, 0 4px 9px -5px color-mix(in srgb, var(--c-deep) 56%, transparent);
-}
-.clip-tool :is(#clipQueue, #clipSnip)[aria-pressed="true"] { color: var(--warn-ink, #854807); background: #fff0d3; border-color: #d9a757 }
-.clip-switch, .clip-favorites { position: relative; display: flex; align-items: center; color: var(--c-deep); cursor: pointer; white-space: nowrap }
-.clip-switch { gap: 8px; font-size: 13px; font-weight: 600; margin-right: 7px; min-height: 34px }
+.clip-tool button:disabled { opacity: .5; cursor: default }
+.clip-tool button.danger { color: var(--q-note) }
+.clip-tool .clip-primary, .clip-tool #clipQueue { background: var(--q-ink); border-color: transparent; color: var(--q-paper); font-weight: 600 }
+.clip-tool :is(#clipQueue, #clipSnip)[aria-pressed="true"], .clip-tool [data-clip="privacy"][aria-pressed="true"],
+.clip-favorites:has(:checked) { background: var(--q-selected); border-color: var(--q-accent); color: var(--q-accent) }
+.clip-favorites:has(:checked) svg, .clip-row-actions [aria-pressed="true"] svg { fill: currentColor; color: var(--q-accent) }
+.clip-switch, .clip-favorites { position: relative; display: flex; align-items: center; cursor: pointer; white-space: nowrap }
+.clip-switch { gap: 8px; font-size: 13px; margin-right: 6px; min-height: 34px }
 .clip-switch input, .clip-favorites input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer }
 .clip-switch span {
-  width: 36px; height: 21px; background: color-mix(in srgb, var(--c-note) 28%, var(--c-paper)); border-radius: 99px;
-  box-shadow: inset 0 1px 3px #09244227; position: relative; pointer-events: none;
+  width: 34px; height: 20px; background: color-mix(in srgb, var(--q-note) 48%, var(--q-paper));
+  border-radius: 99px; position: relative; pointer-events: none;
 }
 .clip-switch span::after {
-  content: ""; position: absolute; left: 3px; top: 3px; width: 15px; height: 15px; border-radius: 50%;
-  background: #fff; box-shadow: 0 1px 3px #00162946;
+  content: ""; position: absolute; left: 3px; top: 3px; width: 14px; height: 14px; border-radius: 50%; background: #fff;
 }
-.clip-switch input:checked + span { background: var(--clip-accent) }
-.clip-switch input:checked + span::after { transform: translateX(15px) }
+.clip-switch input:checked + span { background: #38746e }
+.clip-switch input:checked + span::after { transform: translateX(14px) }
 .clip-switch input:disabled + span { opacity: .6 }
-.clip-toolbar { gap: 10px; margin-top: 16px }
-.clip-toolbar :is(button, .clip-favorites) { min-height: 39px }
+.clip-toolbar { gap: 8px }
+.clip-toolbar :is(button, .clip-favorites) { min-height: 38px }
+.clip-toolbar [data-clip="privacy"] { width: 38px; padding: 0 }
+.clip-toolbar [data-clip="privacy"] svg { width: 18px; height: 18px }
 .clip-search {
-  display: flex; align-items: center; gap: 9px; flex: 1 1 195px; min-width: 0; height: 39px; padding: 0 13px;
-  color: var(--c-note); border: 1px solid var(--clip-border); background: var(--c-glass); border-radius: 11px; box-shadow: inset 0 1px 3px #11385808;
+  display: flex; align-items: center; gap: 9px; flex: 1 1 164px; min-width: 0; height: 38px; padding: 0 12px;
+  color: var(--q-note); border: 1px solid var(--q-edge); background: var(--q-paper); border-radius: 9px;
 }
 .clip-search input {
-  border: none; outline: none; background: transparent; min-width: 0; flex: 1; height: 100%;
-  font: 14px/1.4 var(--cn, "Microsoft YaHei UI", sans-serif); color: var(--c-ink);
+  border: 0; outline: none; background: transparent; min-width: 0; width: 100%; height: 100%;
+  font: inherit; color: var(--q-ink); caret-color: var(--q-focus);
 }
-.clip-search input::placeholder { color: var(--c-note) }
-.clip-favorites:has(:checked) { color: var(--warn-ink, #864d07); background: #fff2d6; border-color: #d7af69 }
-.clip-favorites:has(:checked) svg, .clip-row-actions [aria-pressed="true"] svg { fill: #ffc460; color: #8e550e }
-.clip-hint { color: var(--c-note); margin: 11px 1px 15px; font-size: 13px; line-height: 1.65 }
-.clip-hint:has(+ #clipMsg:not(:empty)) { display: none }
-.clip-list, .pin-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 9px }
-.clip-row, .pin-row, .clip-result {
-  min-width: 0; border: 1px solid var(--c-line); border-radius: 14px; background: var(--clip-card); box-shadow: var(--clip-shadow);
+.clip-search input::placeholder { color: var(--q-note); font-size: 13px }
+.clip-search:has(input:not(:placeholder-shown)) { color: var(--q-accent); border-color: var(--q-accent) }
+.clip-hint, .clip-tool #clipMsg {
+  font-size: 13px; color: var(--q-note); line-height: 1.6; margin: 12px 1px 16px; text-wrap: pretty; overflow-wrap: anywhere;
+}
+.clip-tool #clipMsg:empty, .clip-hint:has(+ #clipMsg:not(:empty)) { display: none }
+.clip-tool #clipMsg:not(:empty) { color: var(--q-ink); font-weight: 500; pointer-events: none }
+.clip-tool #clipMsg[data-kind="error"]:not(:empty) { color: var(--q-error); position: sticky; z-index: 2; top: 0; padding: 7px; background: var(--q-paper); border-radius: 8px }
+.clip-tool #clipMsg[data-kind="success"]:not(:empty) { color: var(--q-good) }
+
+/* Keep related records on one surface. Rows grow only on explicit disclosure. */
+.clip-list, .pin-list { display: grid; grid-template-columns: minmax(0, 1fr) }
+.clip-list:not(:empty), .pin-row, .clip-result {
+  min-width: 0; border: 1px solid var(--q-line); border-radius: 14px; background: var(--q-paper);
 }
 .clip-row {
-  display: grid; grid-template-columns: 24px 50px minmax(0, 1fr) auto; align-items: center;
-  gap: 12px; padding: 12px 14px;
+  position: relative; display: grid; grid-template-columns: 24px 38px minmax(0, 1fr) auto; align-items: center;
+  gap: 12px; min-height: 66px; padding: 10px 14px;
 }
-.clip-row.selected { border-color: var(--clip-accent); background: var(--clip-tint); box-shadow: inset 3px 0 var(--clip-accent) }
-.clip-row.up-next { color: var(--ok-ink, #0c6751); background: #e4f7f1; border-color: #318071; box-shadow: inset 3px 0 #318071 }
-.clip-row.pasted { color: var(--c-note); box-shadow: none; border-color: var(--c-line); background: var(--c-glass) }
+.clip-row:first-child { border-start-start-radius: 13px; border-start-end-radius: 13px }
+.clip-row:last-child { border-end-start-radius: 13px; border-end-end-radius: 13px }
+.clip-row + .clip-row::before { content: ""; position: absolute; top: 0; left: 100px; right: 16px; height: 1px; background: var(--q-line) }
+.clip-row.selected { background: var(--q-selected) }
+.clip-row.pasted { background: var(--q-soft) }
 .clip-select { display: grid; justify-items: center; align-content: center; min-height: 40px; gap: 3px; cursor: pointer }
-.clip-select input { width: 17px; height: 17px; margin: 0; accent-color: var(--clip-accent); cursor: pointer }
-.clip-select small { font: 700 12px/1 Consolas, monospace; color: var(--clip-accent) }
-.clip-select small:empty { display: none }
+.clip-select input { width: 16px; height: 16px; margin: 0; accent-color: var(--q-accent); cursor: pointer }
+.clip-select small { font-size: 11px; line-height: 1; font-weight: 600; color: var(--q-accent) }
+.clip-select small:empty, .clip-copy .queue-state:empty { display: none }
 .clip-select:has(:disabled), .clip-select input:disabled { cursor: default }
 .clip-thumb {
-  width: 50px; height: 46px; border-radius: 10px; overflow: hidden; background: var(--clip-tint);
-  display: grid; place-items: center; color: var(--clip-accent); border: 1px solid var(--c-line);
+  width: 38px; height: 38px; border-radius: 9px; overflow: hidden; background: var(--q-soft);
+  display: grid; place-items: center; color: var(--q-note);
 }
-.clip-thumb svg { width: 22px; height: 22px }
+.clip-thumb svg { width: 20px; height: 20px }
 .clip-thumb img { width: 100%; height: 100%; min-height: 0; object-fit: cover }
 .clip-copy { min-width: 0 }
+.clip-copy b { font-weight: 500 }
+.clip-copy [data-op="preview"] {
+  display: flex; justify-content: flex-start; max-width: 100%; min-height: 23px; padding: 0; background: none;
+  border: 0; border-radius: 4px; font-size: 14px; text-align: left;
+}
+.clip-copy [data-op="preview"] span { overflow: hidden; text-overflow: ellipsis }
+.clip-copy [data-op="preview"] svg { width: 13px; height: 13px; color: var(--q-note) }
+.clip-copy [aria-expanded="true"] svg { transform: rotate(180deg) }
 .clip-copy p {
-  margin: 0; white-space: pre-wrap; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
-  overflow: hidden; overflow-wrap: anywhere; user-select: text; font-size: 14px; line-height: 1.55;
+  white-space: pre-wrap; overflow-wrap: anywhere; max-height: 11em; overflow: auto; user-select: text; scrollbar-width: thin;
+  margin: 8px 0 3px; font-size: 14px; line-height: 1.6; padding: 8px 11px; background: var(--q-soft); border-radius: 7px;
 }
-.clip-copy small { display: flex; align-items: center; flex-wrap: wrap; gap: 3px 7px; color: var(--c-note); font-size: 12px; margin-top: 4px; font-variant-numeric: tabular-nums }
-.clip-copy small span { font-size: 11px; font-weight: 600; color: #844e08; border-radius: 5px; padding: 1px 6px; background: #fff1d5 }
-.clip-copy .queue-state:empty { display: none }
-.clip-copy .queue-state { background: var(--clip-key); color: var(--c-note) }
-.clip-row.up-next .queue-state { color: #fff; background: #176951 }
-.clip-row-actions { justify-content: flex-end; gap: 5px }
-.clip-row-actions button, .pin-row button { min-height: 31px; padding-inline: 9px; border-radius: 8px; font-size: 12px }
-.clip-row-actions button:is([data-op="favorite"], [data-op="delete"]) {
-  width: 32px; padding: 0; color: var(--c-note); border-color: transparent; box-shadow: none; background: none;
+.clip-copy small {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 3px 10px; color: var(--q-note);
+  font-size: 12px; margin-top: 2px; font-variant-numeric: tabular-nums;
 }
-.clip-row-actions [data-op="copy"] { width: 64px; color: var(--clip-accent); background: var(--clip-tint) }
-.clip-row-actions [data-op="copy"].copied { color: #126954; border-color: #81c8b6; background: #e0f6ee }
+.clip-copy .queue-state { color: var(--q-accent); font-weight: 600 }
+.clip-row.up-next .queue-state { color: var(--q-paper); background: var(--q-ink); padding: 0 5px; border-radius: 4px }
+.clip-row-actions { justify-content: flex-end; gap: 4px }
+.clip-row-actions button, .pin-row button { min-height: 31px; padding-inline: 9px; border-radius: 7px; font-size: 12px }
+.clip-row-actions button { border-color: transparent; background: transparent; color: var(--q-note); gap: 4px }
+.clip-row-actions :is([data-op="favorite"], [data-op="delete"]) { width: 31px; padding: 0 }
+#tab-tools .clip-tool .clip-row-actions button.danger { --surface-strong: transparent; --line-strong: transparent }
+.clip-row-actions [data-op="copy"], .pin-info button { color: var(--q-accent); background: var(--q-soft); font-weight: 600 }
+.clip-row-actions [data-op="copy"] { width: 70px }
+.clip-row-actions [data-op="copy"].copied { color: var(--q-good); background: var(--q-selected) }
 .clip-row-actions [data-op="copy"] svg { width: 14px; height: 14px }
+.clip-tool button[aria-disabled="true"] { color: var(--q-note); cursor: wait }
+.clip-tool button[aria-busy="true"] { background: var(--q-selected); color: var(--q-accent); font-size: 0; gap: 0 }
+.clip-tool button[aria-busy="true"] svg { display: none }
+.clip-tool button[aria-busy="true"]::after { content: "识别中"; font-size: 12px }
 .clip-empty {
   grid-column: 1 / -1; display: grid; justify-items: center; gap: 7px; text-align: center; font-size: 13px;
-  padding: clamp(28px, 7vh, 62px) 18px; border: 1px dashed var(--clip-border); border-radius: 16px;
-  color: var(--c-note); background: color-mix(in srgb, var(--c-glass) 56%, transparent);
+  padding: clamp(32px, 7vh, 64px) 18px; color: var(--q-note);
 }
-.clip-empty svg { margin-bottom: 5px; width: 30px; height: 30px; color: var(--clip-accent); stroke-width: 1.4 }
-.clip-empty strong { color: var(--c-ink); font-size: 16px }
+.clip-empty svg { width: 30px; height: 30px; margin-bottom: 5px; stroke-width: 1.45 }
+.clip-empty strong { color: var(--q-ink); font-weight: 600; font-size: 16px }
+.clip-empty button { margin-top: 7px; color: var(--q-accent); background: var(--q-soft) }
+
 .pin-drop {
-  position: relative; display: grid; grid-template-columns: auto minmax(0, max-content); gap: 6px 18px; justify-content: center;
-  align-items: center; min-height: 136px; padding: 22px 20px; margin: 0 0 18px; border-radius: 16px;
-  border: 1px dashed color-mix(in srgb, var(--clip-accent) 58%, transparent); cursor: pointer;
-  background: radial-gradient(ellipse 65% 145% at 25% 0, var(--c-water), transparent 83%), var(--c-glass);
-  color: var(--c-note); box-shadow: inset 0 1px #fff9; font-size: 13px;
+  position: relative; display: grid; grid-template-columns: auto minmax(0, max-content); gap: 5px 16px; justify-content: center;
+  align-items: center; min-height: 122px; padding: 20px; margin-bottom: 18px; border-radius: 14px; cursor: pointer;
+  background: var(--q-paper); border: 1px dashed color-mix(in srgb, var(--q-note) 60%, transparent); color: var(--q-note); font-size: 13px;
 }
-.pin-drop strong { color: var(--c-deep); align-self: end; font-size: 16px }
+.pin-drop strong { color: var(--q-ink); align-self: end; font-size: 16px; font-weight: 600 }
 .pin-drop > span:not(.pin-drop-icon) { align-self: start }
 .pin-drop-icon {
-  position: relative; grid-row: 1 / 3; display: grid; place-items: center; width: 60px; height: 52px;
-  border-radius: 14px; background: linear-gradient(150deg, var(--clip-accent), var(--c-deep)); color: #e9f9ff;
-  border: 1px solid var(--c-glass); box-shadow: 0 6px 14px -6px #1144755c, inset 0 1px #fff6;
+  grid-row: 1 / 3; display: grid; place-items: center; width: 44px; height: 44px;
+  border-radius: 11px; background: var(--q-ink); color: var(--q-paper);
 }
-.pin-drop-icon svg { width: 31px; height: 31px; stroke-width: 1.4 }
-.pin-drop kbd { font: 600 13px/1.4 Consolas, monospace; padding: 2px 6px; background: var(--clip-key); color: var(--c-deep); border: 1px solid var(--c-line); border-radius: 6px; box-shadow: 0 1px var(--c-line) }
+.pin-drop-icon svg { width: 24px; height: 24px; stroke-width: 1.55 }
+.pin-drop kbd { font: inherit; font-size: 13px; padding: 2px 6px; background: var(--q-soft); border: 1px solid var(--q-line); border-radius: 5px }
 .pin-drop input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer }
-.pin-drop.is-over { background: var(--clip-tint); border-color: var(--clip-accent); border-style: solid; box-shadow: 0 0 0 3px var(--clip-border) }
-.pin-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 13px }
-.pin-row { display: grid; grid-template-columns: minmax(90px, 36%) minmax(0, 1fr); align-items: center; gap: 14px; padding: 13px }
-.pin-row > img {
-  width: 100%; height: 133px; object-fit: contain; border-radius: 10px; border: 1px solid var(--c-line);
-  background: repeating-conic-gradient(#19486508 0 25%, transparent 0 50%) 50% / 14px 14px, var(--c-soft);
-}
+.pin-drop.is-over { background: var(--q-selected); border-color: var(--q-accent); border-style: solid; outline: 1px solid var(--q-accent); outline-offset: -2px }
+.pin-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 342px), 1fr)); gap: 14px }
+.pin-row { display: grid; grid-template-columns: minmax(90px, 35%) minmax(0, 1fr); align-items: center; gap: 14px; padding: 14px }
+.pin-row > img { width: 100%; height: 132px; object-fit: contain; border-radius: 8px; background: var(--q-soft) }
 .pin-row > div { min-width: 0 }
-.pin-info b { font: 700 18px Consolas, monospace; color: var(--c-deep) }
-.pin-row label { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; color: var(--c-note); font-size: 12px; margin: 9px 0 }
-.pin-row output { font: 600 13px Consolas, monospace; color: var(--c-deep) }
-.pin-row input[type="range"] { grid-column: 1 / -1; min-width: 0; width: 100%; margin: 0; accent-color: var(--clip-accent); cursor: pointer }
+.pin-info { font-size: 12px; color: var(--q-note) }
+.pin-info b, .pin-row output { font-weight: 600; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--q-ink) }
+.pin-row label { display: grid; grid-template-columns: 1fr auto; gap: 3px 8px; color: var(--q-note); font-size: 12px; margin: 9px 0 12px }
+.pin-row input[type="range"] { grid-column: 1 / -1; min-width: 0; width: 100%; margin: 0; accent-color: var(--q-accent); cursor: pointer }
 .pin-actions { gap: 5px }
 .pin-actions button { padding-inline: 7px }
-.clip-tool #clipMsg:not(:empty) {
-  display: flex; align-items: center; gap: 8px; margin: 7px 0 9px;
-  color: var(--c-deep); background: var(--clip-key); border: 1px solid var(--clip-border); padding: 5px 12px;
-  border-radius: 10px; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; box-shadow: var(--clip-shadow); pointer-events: none;
-}
-.clip-tool #clipMsg:not(:empty)::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: currentColor }
-.clip-tool #clipMsg[data-kind="error"]:not(:empty) { position: sticky; top: 6px; z-index: 2; background: #fff1ed; color: var(--clip-danger); border-color: #d39681 }
-.clip-tool #clipMsg[data-kind="success"]:not(:empty) { background: #e5f7f3; color: #126954; border-color: #9cd5c6 }
-.clip-result { padding: 14px; margin-bottom: 15px; scroll-margin-top: 60px }
+.pin-actions [data-op="delete-pin"] { margin-left: auto }
+.clip-result { padding: 14px; margin-bottom: 16px; scroll-margin-top: 54px }
 .clip-result[hidden] { display: none }
-.clip-result label { display: flex; align-items: center; gap: 7px; margin-bottom: 8px; font-weight: 600; color: var(--c-deep) }
+.clip-result label { display: flex; align-items: center; gap: 7px; margin-bottom: 10px; font-weight: 600 }
+.clip-length { margin-left: auto; font-size: 12px; font-weight: 400; color: var(--q-note) }
 .clip-result textarea {
-  display: block; width: 100%; margin-bottom: 10px; resize: vertical; border: 1px solid var(--clip-border);
-  border-radius: 9px; color: var(--c-ink); background: var(--c-paper); padding: 10px; font: 14px/1.6 var(--cn, "Microsoft YaHei UI", sans-serif);
+  display: block; width: 100%; margin-bottom: 12px; resize: vertical; border: 1px solid var(--q-edge);
+  border-radius: 8px; color: var(--q-ink); background: var(--q-canvas); padding: 10px 12px; font: inherit; line-height: 1.6;
 }
 .clip-result [data-clip="dismiss"] { margin-left: auto }
-.clip-tool-host[aria-busy="true"] :is([data-op="ocr"], [data-op="translate"]) { cursor: wait; opacity: .6 }
-.clip-tool :is(button, textarea, [data-select], [data-opacity]):focus-visible,
-.clip-tool :is(.clip-favorites, .clip-switch, .pin-drop):has(input:focus-visible),
-.clip-search:focus-within { outline: 2px solid var(--c-blue); outline-offset: 2px }
+.clip-tool :is(button, textarea, [data-select], [data-opacity], .clip-copy p):focus-visible,
+.clip-tool :is(.clip-favorites, .clip-switch, .pin-drop, .clip-search):has(input:focus-visible) {
+  outline: 2px solid var(--q-focus); outline-offset: 2px;
+}
 @media (hover: hover) and (pointer: fine) {
-  .clip-tool button:enabled:hover, .clip-favorites:hover, .pin-drop:hover { border-color: var(--clip-accent) }
-  .clip-tool button:enabled:not(.clip-primary, #clipQueue, .copied):hover { background-color: var(--clip-tint) }
-  .clip-tool button.danger:enabled:hover { background: #fff0ec; color: var(--clip-danger); border-color: #e4b5ae }
-  .clip-row:not(.selected):hover, .pin-row:hover { border-color: var(--clip-border); box-shadow: var(--c-rest) }
+  .clip-tool button:enabled:not(.clip-primary, #clipQueue, [data-op="preview"], [aria-disabled="true"]):hover,
+  .clip-favorites:hover { background-color: var(--q-hover); border-color: var(--q-edge) }
+  .clip-copy [data-op="preview"]:hover { color: var(--q-accent); text-decoration: underline; text-underline-offset: 3px }
+  .clip-row:not(.selected):hover { background: color-mix(in srgb, var(--q-soft) 55%, var(--q-paper)) }
+  .pin-drop:hover, .pin-row:hover { border-color: var(--q-accent) }
+  .clip-tool button.danger:enabled:hover { color: var(--q-error) }
+  #tab-tools .clip-tool :is(#clipQueue, #clipSnip, .clip-primary):not([aria-pressed="true"]):hover { background: color-mix(in srgb, var(--q-ink) 78%, var(--q-accent)) }
 }
 @container clip (max-width: 690px) {
-  .clip-head { gap: 10px; padding-bottom: 12px }
-  .clip-title { width: 100% }
-  .clip-row { grid-template-columns: 22px 44px minmax(0, 1fr); gap: 7px 10px; padding: 11px }
-  .clip-thumb { width: 44px; height: 42px }
-  .clip-row-actions { grid-column: 2 / -1; justify-content: flex-start }
-}
-@container clip (max-width: 490px) {
-  .clip-toolbar { gap: 8px }
-  .clip-search { flex-basis: 100% }
+  .clip-head { gap: 9px; margin-bottom: 14px }
   .clip-head-actions { gap: 6px }
+  .clip-head-actions button { padding-inline: 9px }
+  .clip-row { grid-template-columns: 22px 34px minmax(0, 1fr) auto; gap: 9px; padding: 10px }
+  .clip-row + .clip-row::before { left: 84px; right: 12px }
+  .clip-thumb { width: 34px; height: 34px }
+  .clip-row-actions { gap: 2px }
+  .clip-row-actions button { padding-inline: 7px }
+  .clip-row-actions :is([data-op="pin-current"], [data-op="ocr"]) svg { display: none }
+}
+@container clip (max-width: 510px) {
+  .clip-toolbar { display: grid; grid-template-columns: 1fr auto auto; gap: 8px }
+  .clip-search { grid-column: 1 / 3 }
+  .clip-favorites { grid-column: 1; justify-self: start }
+  .clip-tool #clipQueue { grid-column: 2 / -1 }
   .clip-head-actions button, .clip-toolbar button { padding-inline: 9px; font-size: 12px }
   .clip-switch { margin-right: 0 }
+  .clip-row { grid-template-columns: 22px 34px minmax(0, 1fr); gap: 7px 10px }
+  .clip-row-actions { grid-column: 2 / -1; justify-content: flex-start; flex-wrap: wrap }
+  .clip-row-actions [data-op="favorite"] { margin-left: auto }
   .pin-drop { grid-template-columns: minmax(0, 1fr); text-align: center; justify-items: center; gap: 9px; padding: 16px 12px }
-  .pin-drop-icon { grid-row: auto; width: 44px; height: 40px }
-  .pin-drop-icon svg { width: 24px; height: 24px }
+  .pin-drop-icon { grid-row: auto }
 }
 @container clip (max-width: 345px) {
   .pin-row { grid-template-columns: minmax(0, 1fr) }
@@ -205,9 +231,12 @@
   .clip-row-actions { grid-column: 1 / -1 }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .clip-tool:not([data-motion="off"], [data-motion="off"] *) {
-    & button, & .clip-switch span::after, & .pin-drop-icon { transition: transform 160ms var(--ease-out, ease) }
-    & button:enabled:active { transform: scale(.97) }
-    & .pin-drop.is-over .pin-drop-icon { transform: translateY(-3px) }
-  }
+  .clip-tool :is(button, .clip-row, .clip-favorites, .pin-drop) { transition: background-color 130ms ease, border-color 130ms ease, color 130ms ease }
+  .clip-switch span::after { transition: transform 140ms ease-out }
+}
+html:is([data-motion="off"], [data-motion="reduced"]) .clip-tool {
+  & *, & *::before, & *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important }
+}
+@media (prefers-reduced-motion: reduce) {
+  .clip-tool *, .clip-tool *::before, .clip-tool *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important }
 }

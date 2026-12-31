@@ -1,12 +1,25 @@
+/* Override the tool shell only while this detail page is mounted. */
+#tab-tools:has(.stash-tool), .stash-tool {
+  color-scheme: light;
+  --q-canvas: #f5f6f8; --q-paper: #fff; --q-soft: #f0f2f5; --q-hover: #e9edf1; --q-selected: #e5edf5;
+  --q-ink: #20242a; --q-note: #59636f; --q-accent: #345c7c; --q-focus: #216fa9;
+  --q-line: #2028301a; --q-edge: #20283033; --q-good: #226550; --q-error: #a23c36;
+}
+:root[data-theme="paper"] :is(#tab-tools:has(.stash-tool), .stash-tool) {
+  --q-canvas: #f6f4ef; --q-paper: #fffdf8; --q-soft: #f0eee8; --q-hover: #eae8e1; --q-selected: #e5ece7;
+  --q-ink: #302f2b; --q-note: #635f56; --q-accent: #3a5e54; --q-focus: #347366;
+  --q-line: #413a2c20; --q-edge: #413a2c38; --q-good: #30624b; --q-error: #9b3c31;
+}
+:root[data-tone="low"]:not([data-theme="paper"]) :is(#tab-tools:has(.stash-tool), .stash-tool) {
+  color-scheme: dark;
+  --q-canvas: #1c1d1f; --q-paper: #262729; --q-soft: #313336; --q-hover: #373a3d; --q-selected: #33414c;
+  --q-ink: #e4e5e7; --q-note: #b1b5bb; --q-accent: #bad3e6; --q-focus: #93c7eb;
+  --q-line: #e8edf01c; --q-edge: #e8edf039; --q-good: #9ed4bd; --q-error: #f3aaa2;
+}
 .stash-tool {
-  --stash-accent: var(--coast-blue, var(--c-deep));
-  --stash-line: color-mix(in srgb, var(--stash-accent) 25%, transparent);
-  --stash-tint: color-mix(in srgb, var(--stash-accent) 9%, var(--c-paper));
-  --stash-key: color-mix(in srgb, var(--c-paper) 90%, var(--c-glass));
-  --stash-shadow: inset 0 1px #fffc, 0 3px 9px -6px color-mix(in srgb, var(--c-deep) 26%, transparent);
   container: stash / inline-size; box-sizing: border-box; width: min(1180px, 100%); min-height: 100%;
-  margin: 0 auto; padding: 22px 28px 26px; color: var(--c-ink);
-  font: 14px/1.5 var(--cn, "Microsoft YaHei UI", sans-serif);
+  margin: 0 auto; padding: 24px 28px; color: var(--q-ink); background: var(--q-canvas);
+  font: 14px/1.5 var(--q-font, "Segoe UI", "Microsoft YaHei UI", sans-serif); font-variant-numeric: tabular-nums;
 }
 .stash-tool * { box-sizing: border-box }
 .stash-tool svg {
@@ -17,155 +30,148 @@
   display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
 }
 .stash-head, .stash-bar { justify-content: space-between }
-.stash-head { border-bottom: 1px solid var(--c-line); padding-bottom: 16px; gap: 12px }
+.stash-head { gap: 12px }
 .stash-title { gap: 10px }
-.stash-title > svg {
-  width: 38px; height: 38px; background: var(--stash-tint); color: var(--stash-accent);
-  padding: 8px; border-radius: 12px; border: 1px solid var(--c-line); box-shadow: var(--stash-shadow);
-}
+.stash-title > svg { width: 23px; height: 23px; stroke-width: 1.65 }
 #tab-tools .stash-tool .stash-head h2, .stash-tool .stash-title h2 {
-  margin: 0; color: var(--c-ink); font: 700 21px/1.35 var(--cn, "Microsoft YaHei UI", sans-serif); letter-spacing: .015em;
+  margin: 0; color: var(--q-ink); font: inherit; font-size: clamp(21px, 2.3cqi, 25px); line-height: 1.35; font-weight: 650; letter-spacing: 0;
 }
-.stash-note { color: var(--c-note); margin: 11px 1px 15px; font-size: 13px; line-height: 1.65 }
+.stash-note { color: var(--q-note); margin: 10px 1px 18px; font-size: 13px; line-height: 1.6; text-wrap: pretty }
 .stash-tool button {
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 35px; padding: 0 12px;
-  border-radius: 10px; border: 1px solid var(--c-line); background: var(--stash-key); color: var(--c-deep);
-  font: 600 13px/1.35 var(--cn, "Microsoft YaHei UI", sans-serif); white-space: nowrap; cursor: pointer;
-  box-shadow: var(--stash-shadow);
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 34px; padding: 0 12px;
+  border-radius: 8px; border: 1px solid var(--q-line); background: var(--q-paper); color: var(--q-ink);
+  font: inherit; font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer; box-shadow: none;
 }
-#tab-tools .stash-tool button:disabled { opacity: .58; cursor: default; box-shadow: none }
-.stash-tool :is(button, .stash-drop):focus-visible { outline: 2px solid var(--c-blue); outline-offset: 2px }
-.stash-tool [data-s="refresh"] { padding: 0; width: 35px }
-.stash-tool [data-s="toggle"] { background: none; box-shadow: none; border: 0; gap: 9px; padding-inline: 4px 8px }
+.stash-tool button:disabled { opacity: .5; cursor: default }
+.stash-tool :is(button, .stash-drop):focus-visible { outline: 2px solid var(--q-focus); outline-offset: 2px }
+.stash-tool [data-s="refresh"] { padding: 0; width: 34px }
+.stash-tool [data-s="toggle"] { background: transparent; border-color: transparent; gap: 8px; padding-inline: 7px }
 .stash-head-actions [data-s="toggle"] span {
-  position: relative; width: 36px; height: 21px; background: color-mix(in srgb, var(--c-note) 28%, var(--c-paper));
-  border-radius: 99px; box-shadow: inset 0 1px 3px #09244227;
+  position: relative; width: 34px; height: 20px; background: color-mix(in srgb, var(--q-note) 48%, var(--q-paper)); border-radius: 99px;
 }
 .stash-head-actions [data-s="toggle"] span::before {
-  content: ""; position: absolute; inset: 3px auto auto 3px; width: 15px; height: 15px; border-radius: 50%;
-  background: white; box-shadow: 0 1px 3px #00162946;
+  content: ""; position: absolute; inset: 3px auto auto 3px; width: 14px; height: 14px; border-radius: 50%; background: #fff;
 }
-.stash-head-actions [aria-pressed="true"] span { background: var(--stash-accent) }
-.stash-head-actions [aria-pressed="true"] span::before { transform: translateX(15px) }
+.stash-head-actions [aria-pressed="true"] span { background: #38746e }
+.stash-head-actions [aria-pressed="true"] span::before { transform: translateX(14px) }
 .stash-drop {
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center;
-  gap: 18px; min-height: 132px; padding: 22px 24px; margin-bottom: 18px; border-radius: 16px;
-  border: 1px dashed color-mix(in srgb, var(--stash-accent) 58%, transparent);
-  background: radial-gradient(ellipse 65% 145% at 25% 0, var(--c-water), transparent 83%), var(--c-glass);
-  box-shadow: inset 0 1px #fff9;
+  gap: 16px; min-height: 122px; padding: 20px 22px; margin-bottom: 22px; border-radius: 14px;
+  border: 1px dashed color-mix(in srgb, var(--q-note) 60%, transparent); background: var(--q-paper);
 }
 .stash-drop.dragging {
-  background: linear-gradient(128deg, #effffc, #dcf5ed); border-style: solid; border-color: #248d82;
-  box-shadow: 0 0 0 3px #248d8224, var(--stash-shadow);
+  background: var(--q-selected); border: 1px solid var(--q-accent); outline: 1px solid var(--q-accent); outline-offset: -2px;
 }
 .stash-drop-icon {
-  position: relative; display: grid; place-items: center; width: 60px; height: 52px; border-radius: 14px;
-  background: linear-gradient(150deg, var(--stash-accent), var(--c-deep)); border: 1px solid var(--c-glass); color: #eafaff;
-  box-shadow: 0 6px 14px -6px #1144755c, inset 0 1px #fff6;
+  display: grid; place-items: center; width: 44px; height: 44px; border-radius: 11px; background: var(--q-ink); color: var(--q-paper);
 }
-.stash-drop-icon svg { width: 32px; height: 32px; stroke-width: 1.4 }
-.stash-drop.dragging .stash-drop-icon { background: #117466 }
-.stash-instructions strong { font-size: 16px; color: var(--c-deep) }
+.stash-drop-icon svg { width: 25px; height: 25px; stroke-width: 1.55 }
+.stash-instructions strong { font-size: 16px; font-weight: 600 }
 .stash-instructions small span { display: inline-block }
-.stash-instructions small { display: block; color: var(--c-note); font-size: 13px; line-height: 1.75; margin-top: 6px; text-wrap: pretty }
+.stash-instructions small { display: block; color: var(--q-note); font-size: 13px; line-height: 1.8; margin-top: 4px; text-wrap: pretty }
 .stash-instructions kbd {
-  font: 600 12px/1.4 Consolas, monospace; padding: 2px 5px; white-space: nowrap; background: var(--stash-key);
-  color: var(--c-deep); border: 1px solid var(--c-line); border-radius: 6px; box-shadow: 0 1px var(--c-line);
+  font: inherit; font-size: 12px; padding: 1px 5px; white-space: nowrap; background: var(--q-soft);
+  color: var(--q-ink); border: 1px solid var(--q-line); border-radius: 5px;
 }
-.stash-tool .stash-add [data-s="pick"] {
-  color: #fff; background: linear-gradient(120deg, var(--c-deep), var(--stash-accent)); border-color: var(--c-deep);
-  box-shadow: inset 0 1px #fff3, 0 4px 9px -5px color-mix(in srgb, var(--c-deep) 56%, transparent);
-}
-.stash-bar { gap: 9px 14px; margin-bottom: 11px; color: var(--c-note); font-size: 13px; font-variant-numeric: tabular-nums }
-.stash-bar [data-s="summary"].active { font-weight: 600; color: var(--stash-accent) }
-.stash-bar > div { gap: 6px }
+.stash-add [data-s="pick"] { color: var(--q-paper); background: var(--q-ink); border-color: transparent; font-weight: 600 }
+.stash-bar { gap: 10px 14px; margin-bottom: 12px; font-size: 13px; font-variant-numeric: tabular-nums }
 .stash-bar[hidden] { display: none }
-.stash-bar button, .stash-item button { padding-inline: 10px; min-height: 31px; border-radius: 8px; font-size: 12px }
+.stash-bar [data-s="summary"] { font-weight: 500; color: var(--q-note) }
+.stash-bar [data-s="summary"].active { color: var(--q-accent); font-weight: 600 }
+.stash-bar > div { gap: 6px }
+.stash-bar button, .stash-item button { padding-inline: 10px; min-height: 31px; border-radius: 7px; font-size: 12px }
 .stash-bar button svg, .stash-open svg { width: 14px; height: 14px }
-.stash-bar button:disabled { background: var(--c-glass); font-weight: 500 }
-.stash-bar [data-s="remove"]:enabled { color: var(--err-ink, #a62c29) }
-.stash-bar button.confirm:enabled { background: var(--err-bg, #ffe9eb); border-color: var(--err-rim, #e5989c) }
-.stash-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 9px }
+.stash-bar :is([data-s="all"], [data-s="clear"]) { color: var(--q-accent); border-color: transparent; background: transparent; padding-inline: 6px }
+.stash-bar button:disabled { color: var(--q-note) }
+.stash-bar [data-s="remove"]:enabled { color: var(--q-error) }
+.stash-bar button.confirm:enabled { background: var(--q-soft); border-color: var(--q-error) }
+.stash-list:not(:empty) {
+  display: grid; grid-template-columns: minmax(0, 1fr); background: var(--q-paper);
+  border: 1px solid var(--q-line); border-radius: 14px;
+}
 .stash-item {
-  display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 70px; padding: 11px 15px;
-  border-radius: 14px; cursor: grab; border: 1px solid var(--c-line); box-shadow: var(--stash-shadow);
-  background: linear-gradient(132deg, var(--c-glass), transparent 72%), color-mix(in srgb, var(--c-paper) 76%, transparent);
+  position: relative; display: grid; align-items: center; grid-template-columns: 24px 38px minmax(0, 1fr) 88px 32px 70px;
+  gap: 12px; min-width: 0; min-height: 66px; padding: 10px 14px; cursor: grab;
 }
+.stash-item:first-child { border-start-start-radius: 13px; border-start-end-radius: 13px }
+.stash-item:last-child { border-end-start-radius: 13px; border-end-end-radius: 13px }
+.stash-item + .stash-item::before { content: ""; position: absolute; top: 0; left: 100px; right: 16px; height: 1px; background: var(--q-line) }
 .stash-item:active { cursor: grabbing }
-.stash-item.selected { border-color: var(--stash-accent); background: var(--stash-tint); box-shadow: inset 3px 0 var(--stash-accent) }
+.stash-item.selected { background: var(--q-selected) }
 .stash-item-icon {
-  display: grid; place-items: center; flex: none; width: 42px; height: 42px; border-radius: 11px;
-  background: var(--stash-tint); color: var(--stash-accent); border: 1px solid var(--c-line);
+  display: grid; place-items: center; width: 38px; height: 38px; border-radius: 9px; background: var(--q-soft); color: var(--q-note);
 }
-.stash-item-icon svg { width: 21px; height: 21px }
-.stash-item[data-kind="image"] .stash-item-icon { color: #795118; background: #fff0d7 }
-.stash-item[data-kind="text"] .stash-item-icon { color: #14695e; background: #def4ed }
-.stash-item-copy { flex: 1; min-width: 0 }
+.stash-item-icon svg { width: 20px; height: 20px }
+.stash-item-copy { min-width: 0 }
 .stash-item-copy b, .stash-item-copy small { display: block; text-overflow: ellipsis; white-space: nowrap; overflow: hidden }
-.stash-item-copy b { font-size: 14px; font-weight: 600 }
-.stash-item-copy small { margin-top: 4px; color: var(--c-note); font-size: 12px; font-variant-numeric: tabular-nums }
-.stash-item .stash-check, .stash-item .stash-fav { padding: 0; flex: none; width: 30px; box-shadow: none; color: var(--c-note); border-color: transparent; background: transparent }
-.stash-item .stash-check {
-  width: 20px; height: 20px; min-height: 20px; background: var(--stash-key); border: 1px solid var(--stash-line); border-radius: 6px;
-}
+.stash-item-copy b { font-size: 14px; font-weight: 500 }
+.stash-item-copy small { margin-top: 2px; color: var(--q-note); font-size: 12px }
+.stash-size { text-align: right; font-size: 13px; white-space: nowrap; color: var(--q-note); font-variant-numeric: tabular-nums }
+.stash-item .stash-check, .stash-item .stash-fav { justify-self: center; padding: 0; width: 31px; color: var(--q-note); border-color: transparent; background: transparent }
+.stash-item .stash-check { width: 17px; height: 17px; min-height: 17px; background: var(--q-paper); border: 1px solid var(--q-note); border-radius: 4px }
 .stash-check svg { visibility: hidden; stroke-width: 2.3 }
-.stash-item .stash-check[aria-pressed="true"] { color: white; background: var(--stash-accent); border-color: var(--stash-accent) }
+.stash-item .stash-check[aria-pressed="true"] { color: var(--q-paper); background: var(--q-ink); border-color: transparent }
 .stash-check[aria-pressed="true"] svg { visibility: visible }
-.stash-item .stash-fav.on svg { color: #8e550e; fill: #ffc460 }
-.stash-item .stash-open { color: var(--stash-accent); background: var(--stash-tint) }
+.stash-item .stash-fav.on svg { color: var(--q-accent); fill: currentColor }
+.stash-item .stash-open { color: var(--q-accent); font-weight: 600; background: var(--q-soft); border-color: transparent; padding: 0 }
 .stash-empty {
-  display: grid; justify-items: center; gap: 7px; text-align: center; padding: clamp(28px, 6vh, 56px) 18px;
-  color: var(--c-note); font-size: 13px; border: 1px dashed var(--stash-line); border-radius: 16px;
-  background: color-mix(in srgb, var(--c-glass) 56%, transparent);
+  display: grid; justify-items: center; gap: 7px; text-align: center; padding: clamp(32px, 7vh, 64px) 18px;
+  color: var(--q-note); font-size: 13px;
 }
-.stash-empty svg { width: 31px; height: 31px; color: var(--stash-accent); margin-bottom: 5px; stroke-width: 1.4 }
-.stash-empty strong { color: var(--c-ink); font-size: 16px }
+.stash-empty svg { width: 30px; height: 30px; margin-bottom: 5px; stroke-width: 1.45 }
+.stash-empty strong { color: var(--q-ink); font-size: 16px; font-weight: 600 }
 .stash-status { margin: 0 }
 .stash-status:not(:empty) {
-  position: sticky; top: 6px; z-index: 1; display: flex; align-items: center; gap: 9px; margin-bottom: 11px;
-  padding: 8px 12px; background: #e5f7f3; color: #126954; border: 1px solid #9cd5c6;
-  font-size: 13px; border-radius: 10px; box-shadow: var(--stash-shadow); overflow-wrap: anywhere; pointer-events: none;
+  position: sticky; top: 6px; z-index: 1; margin-bottom: 12px; padding: 8px 12px;
+  background: var(--q-paper); color: var(--q-good); border: 1px solid var(--q-line); font-variant-numeric: tabular-nums;
+  font-size: 13px; line-height: 1.6; border-radius: 9px; overflow-wrap: anywhere; pointer-events: none;
 }
-.stash-status:not(:empty)::before { content: ""; flex: none; width: 7px; height: 7px; background: currentColor; border-radius: 50% }
-.stash-tool[aria-busy="true"] .stash-status:not(:empty) { background: var(--stash-key); color: var(--c-deep); border-color: var(--stash-line) }
-.stash-status.confirm:not(:empty) { color: #874c0b; border-color: #d7af69; background: #fff2d6 }
-.stash-status.bad:not(:empty) { background: #fff1ed; color: #9b332b; border-color: #d39681 }
+.stash-tool[aria-busy="true"] .stash-status:not(:empty) { color: var(--q-note) }
+.stash-status:is(.confirm, .bad):not(:empty) { color: var(--q-error); border-color: color-mix(in srgb, var(--q-error) 45%, transparent) }
 @media (hover: hover) and (pointer: fine) {
-  .stash-tool button:enabled:hover { border-color: var(--stash-accent) }
-  .stash-tool .stash-fav:hover, .stash-head-actions [data-s="toggle"]:hover { background: var(--stash-tint) }
-  .stash-item:not(.selected):hover { border-color: var(--stash-line); box-shadow: var(--c-rest) }
-  .stash-bar [data-s="remove"]:enabled:hover { border-color: var(--err-rim); background: var(--err-bg) }
+  .stash-tool button:enabled:not([data-s="pick"], .stash-check):hover { background: var(--q-hover); border-color: var(--q-edge) }
+  #tab-tools .stash-tool .stash-add [data-s="pick"]:enabled:hover { background: color-mix(in srgb, var(--q-ink) 78%, var(--q-accent)) }
+  .stash-item:not(.selected):hover { background: color-mix(in srgb, var(--q-soft) 55%, var(--q-paper)) }
+  .stash-item .stash-check:hover { border-color: var(--q-focus) }
 }
-@container stash (max-width: 790px) {
-  .stash-drop { grid-template-columns: auto minmax(0, 1fr); gap: 12px 16px; padding: 16px 18px }
-  .stash-drop-icon { grid-row: 1 / 3; align-self: center }
+@container stash (max-width: 810px) {
+  .stash-drop { grid-template-columns: auto minmax(0, 1fr); gap: 12px 16px; padding: 17px 18px }
+  .stash-drop-icon { grid-row: 1 / 3 }
   .stash-add { grid-column: 2 }
-}
-@container stash (max-width: 650px) {
   .stash-bar { align-items: flex-start; flex-direction: column }
+}
+@container stash (max-width: 690px) {
   .stash-bar button { padding-inline: 8px }
-  .stash-item { gap: 9px; padding-inline: 11px }
+  .stash-item { grid-template-columns: 22px 34px minmax(0, 1fr) 74px 31px 65px; gap: 9px; padding-inline: 10px }
+  .stash-item + .stash-item::before { left: 84px; right: 12px }
+  .stash-item-icon { width: 34px; height: 34px }
 }
 @container stash (max-width: 510px) {
-  .stash-head { padding-bottom: 12px }
   .stash-drop { grid-template-columns: minmax(0, 1fr); text-align: center; justify-items: center; padding: 15px 12px }
-  .stash-drop-icon { grid-row: auto; width: 44px; height: 40px }
-  .stash-drop-icon svg { width: 25px; height: 25px }
+  .stash-drop-icon { grid-row: auto }
   .stash-add { grid-column: 1; justify-content: center }
   .stash-bar button svg, .stash-open svg { display: none }
-  .stash-bar > div { gap: 5px }
-  .stash-item-icon { width: 34px; height: 36px }
-  .stash-item { gap: 7px }
-  .stash-item .stash-open { padding-inline: 8px }
-}
-@container stash (max-width: 420px) {
-  .stash-bar > div { display: grid; grid-template-columns: repeat(3, 1fr); width: 100% }
+  .stash-bar > div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; width: 100% }
   .stash-bar button { padding-inline: 4px }
+  .stash-item { grid-template-columns: 21px 30px minmax(0, 1fr) auto 30px 46px; gap: 6px }
+  .stash-size { font-size: 12px }
+  .stash-item-icon { width: 30px; height: 32px }
+}
+@container stash (max-width: 380px) {
+  .stash-item { grid-template-columns: 20px minmax(0, 1fr) 30px 46px; gap: 2px 6px }
+  .stash-item-icon { display: none }
+  .stash-item-copy { grid-column: 2; grid-row: 1 / 3 }
+  .stash-item .stash-check { grid-row: 1 / 3 }
+  .stash-size { grid-column: 3 / -1; grid-row: 2; text-align: center }
+  .stash-item + .stash-item::before { left: 36px }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .stash-tool:not([data-motion="off"], [data-motion="off"] *) {
-    & button, & [data-s="toggle"] span::before, & .stash-drop-icon { transition: transform 160ms var(--ease-out, ease) }
-    & button:enabled:active { transform: scale(.97) }
-    & .stash-drop.dragging .stash-drop-icon { transform: translateY(-3px) }
-  }
+  .stash-tool :is(button, .stash-item, .stash-drop) { transition: background-color 130ms ease, border-color 130ms ease, color 130ms ease }
+  .stash-head-actions [data-s="toggle"] span::before { transition: transform 140ms ease-out }
+}
+html:is([data-motion="off"], [data-motion="reduced"]) .stash-tool {
+  & *, & *::before, & *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stash-tool *, .stash-tool *::before, .stash-tool *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important }
 }

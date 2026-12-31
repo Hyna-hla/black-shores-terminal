@@ -3,6 +3,28 @@
   const $ = id => document.getElementById(id);
   const api = window.clipPinAPI, viewport = $('viewport'), result = $('result'), text = $('text');
   const percent = value => Math.round(value * 100) + '%';
+  // Standalone windows share the control center's appearance preferences only.
+  function syncAppearance() {
+    try {
+      const root = document.documentElement;
+      root.dataset.theme = localStorage.getItem('omni-ui-theme') === 'paper' ? 'paper' : 'qinglan';
+      const tone = localStorage.getItem('omni-ui-qinglan-tone');
+      root.dataset.tone = ['low', 'bright'].includes(tone) ? tone : 'soft';
+      const motion = localStorage.getItem('omni-ui-motion');
+      root.dataset.motion = ['off', 'reduced'].includes(motion) ? motion : 'full';
+    } catch { /* The default palette also works without storage. */ }
+  }
+  syncAppearance();
+  window.addEventListener('storage', e => {
+    if (!e.key || ['omni-ui-theme', 'omni-ui-qinglan-tone', 'omni-ui-motion'].includes(e.key)) syncAppearance();
+  });
+  const opacityValue = document.createElement('span');
+  $('opacity').append(opacityValue);
+  for (const id of ['copy', 'ocr', 'translate']) $(id).setAttribute('aria-label', $(id).textContent.trim());
+  // The native window reserves a fixed drag strip. Only the actions fade away.
+  const header = document.querySelector('header');
+  header.classList.add('intro');
+  setTimeout(() => header.classList.remove('intro'), 1600);
   let scale = 1, opacity = 1, busy = false, hideTimer, copiedTimer, origin, drag;
   function hint(message, kind = '') {
     clearTimeout(hideTimer);
@@ -25,11 +47,15 @@
     if (state.image) $('picture').src = state.image;
     $('picture').width = state.width;
     $('picture').height = state.height;
-    if (!state.image && state.opacity !== opacity) hint('透明度 ' + percent(state.opacity));
-    else if (!state.image && percent(state.scale) !== $('zoom').textContent) hint('缩放 ' + percent(state.scale));
+    if (!state.image && !busy && result.hidden) {
+      if (state.opacity !== opacity) hint('透明度 ' + percent(state.opacity));
+      else if (percent(state.scale) !== $('zoom').textContent) hint('缩放 ' + percent(state.scale));
+    }
     scale = state.scale;
     opacity = state.opacity;
     $('zoom').textContent = percent(scale);
+    $('zoom').setAttribute('aria-label', '缩放 ' + percent(scale));
+    opacityValue.textContent = percent(opacity);
     $('opacity').title = '透明度 ' + percent(opacity) + ' · 点击切换';
     $('opacity').setAttribute('aria-label', $('opacity').title);
     canPan();
@@ -79,6 +105,8 @@
   $('back').onclick = () => {
     if (result.hidden) return;
     result.hidden = true;
+    text.value = '';
+    $('count').textContent = '';
     $('ocr').setAttribute('aria-expanded', 'false');
     hint('');
     resetCopy();
