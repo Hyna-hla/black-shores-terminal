@@ -91,10 +91,10 @@ function createPetMotion(pet, syncRect) {
     layout(true, null, 180);
   }
 
-  function showHistory(show) {
+  function showHistory(show, animate = true) {
     if (history === show) return;
     history = show;
-    layout(true, null, 180);
+    layout(animate, null, 180);
   }
 
   // Fractional DPI rounding can emit a resize during a snap.

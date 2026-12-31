@@ -4,15 +4,19 @@
   const pet = document.getElementById('pet');
   const stage = document.getElementById('stage');
   const bubble = document.getElementById('bubble');
+  const bubbleGlass = bubble.querySelector('.bubble-glass');
   const hud = document.getElementById('hud');
   const chatHistory = document.getElementById('chatHistory');
   const chatCapsule = document.getElementById('chat-capsule');
   const chatInput = document.getElementById('chatInput');
+  const chatSend = document.getElementById('chatSend');
   const chatPanel = document.getElementById('chatPanel');
   const chatLog = document.getElementById('chatLog');
   const chatTitle = document.getElementById('chatTitle');
   const chatChips = document.getElementById('chatChips');
   const hudText = document.getElementById('hudText');
+  const stamina = hudText.querySelector('.stamina');
+  const focusTime = hudText.querySelector('.focus-time');
   let historyOpen = false;
   let chatOpen = false;
   let chatBusy = false;
@@ -45,8 +49,13 @@
 
   // Let the rig carry the expression. Only show the item that was actually fed.
   const emoteLayer = document.getElementById('emote-layer');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  function canAnimateUI() {
+    return !document.hidden && !reducedMotion.matches && !stage.closest('[data-motion="off"]') &&
+      !stage.matches('.peeking, .paused, .ghost');
+  }
   function showFood(x, y, crop) {
-    if (currentState.peek || historyOpen || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!canAnimateUI() || historyOpen || dial.visible) return;
     emoteLayer.replaceChildren();
     const box = pet.getBoundingClientRect();
     const px = typeof x === 'number' ? x : box.left + box.width * 0.5;
@@ -60,15 +69,18 @@
     } else if (Number.isInteger(crop) && plantArt[crop]) {
       el.innerHTML = '<svg width="36" height="36" viewBox="-44 -46 88 85">' + plantArt[crop] + '</svg>';
     } else el.innerHTML = window.reactionMark('snack');
-    el.style.left = `${px}px`;
-    el.style.top = `${py}px`;
+    // Leave room for the full plate, including its tilted entrance from below.
+    el.style.left = `clamp(30px, ${px}px, 100% - 30px)`;
+    el.style.top = `clamp(40px, ${py}px, 100% - 48px)`;
     el.style.setProperty('--tilt', `${(Math.random() * 28 - 14).toFixed(1)}deg`);
     el.addEventListener('animationend', () => el.remove(), { once: true });
+    el.addEventListener('animationcancel', () => el.remove(), { once: true });
     emoteLayer.appendChild(el);
   }
 
   function closeBubble() {
     const wasActionable = bubble.classList.contains('actionable');
+    bubble.inert = true;
     bubble.classList.remove('visible', 'actionable');
     if (wasActionable) updateZones();
   }
@@ -77,14 +89,13 @@
   function renderBubble(text, duration, action = null) {
     if (!text || currentState.peek) return;
     const wasActionable = bubble.classList.contains('actionable');
-    bubble.textContent = '';
     const txtSpan = document.createElement('span');
     txtSpan.textContent = text;
-    bubble.appendChild(txtSpan);
+    bubbleGlass.replaceChildren(txtSpan);
     if (action && action.label && action.tab) {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'bubble-act-btn';
+      btn.className = 'bubble-act-btn primary';
       btn.textContent = action.label;
       btn.addEventListener('pointerdown', (e) => e.stopPropagation());
       btn.addEventListener('click', (e) => {
@@ -93,13 +104,14 @@
         closeBubble();
         window.petAPI.openSettings?.(action.tab);
       });
-      bubble.appendChild(btn);
+      bubbleGlass.appendChild(btn);
       bubble.classList.add('actionable');
     } else {
       bubble.classList.remove('actionable');
     }
     bubble.classList.add('visible');
-    if (action||wasActionable) requestAnimationFrame(updateZones);
+    bubble.inert = false;
+    if (action || wasActionable) updateZones();
     clearTimeout(toastTimer);
     const baseMs = typeof duration === 'number'
       ? duration
@@ -497,7 +509,7 @@
     }
     if (chatOpen) zones.push(bounds(chatCapsule));
     if (historyOpen) zones.push(bounds(chatPanel));
-    if (bubble.classList.contains('visible') && bubble.classList.contains('actionable')) {
+    if (bubble.matches('.visible.actionable') && bubble.getClientRects().length) {
       zones.push(bounds(bubble, 4));
     }
     window.petAPI.setHitZones(zones);
@@ -623,8 +635,9 @@
     if (historyOpen) emoteLayer.replaceChildren();
     stage.classList.toggle('history', historyOpen);
     chatPanel.classList.toggle('open', historyOpen);
+    chatPanel.inert = !historyOpen;
     chatHistory.setAttribute('aria-expanded', String(historyOpen));
-    motion.showHistory(historyOpen);
+    motion.showHistory(historyOpen, canAnimateUI());
     updateZones();
     if (historyOpen) scrollChatToEnd();
   }
@@ -636,9 +649,9 @@
   function clearChatMessages(notifyMain) {
     chatLog.textContent = '';
     localTurn=0;
-    const empty = document.createElement('div');
-    empty.className = 'chat-empty';
-    empty.textContent = currentState.chatReady ? '想和我聊点什么？' : '离线轻聊 · 试试问我哪些作物熟了，或者我们认识多久了。';
+    const empty = document.getElementById('chatWelcome').content.cloneNode(true);
+    empty.querySelector('span').textContent = currentState.chatReady
+      ? '写下第一句话，或选一个话题。' : '离线轻聊 · 试试问我哪些作物熟了，或者我们认识多久了。';
     chatLog.appendChild(empty);
     if (notifyMain) window.petAPI.clearChat?.();
   }
@@ -649,6 +662,7 @@
     const el = document.createElement('div');
     el.className = 'msg ' + role + (extraClass ? ' ' + extraClass : '');
     if (extraClass === 'thinking') {
+      el.setAttribute('aria-label', '思考中');
       for (let i = 0; i < 3; i++) el.appendChild(document.createElement('i'));
     } else {
       el.textContent = text;
@@ -663,6 +677,7 @@
     dial.close();
     chatOpen = typeof force === 'boolean' ? force : !chatOpen;
     chatCapsule.classList.toggle('open', chatOpen);
+    chatCapsule.inert = !chatOpen;
     setHistory(false);
     stage.classList.toggle('chat-open', chatOpen);
     if (chatOpen) {
@@ -670,13 +685,13 @@
       chatTitle.textContent = currentState.characterName.split(' (')[0];
       if (!currentState.chatReady) showToast('离线轻聊，问问我今天的进度吧。', 2600);
       requestAnimationFrame(() => {
+        if (!chatOpen) return;
         chatInput.focus();
         scrollChatToEnd();
       });
     } else {
       chatInput.blur();
-      bubble.classList.remove('visible');
-      updateZones();
+      closeBubble();
       window.petAPI.chatClosed?.();
     }
   }
@@ -709,13 +724,27 @@
     if (chatOpen && !e.isComposing && e.key === 'Escape') toggleChatCapsule(false);
   });
 
+  function syncSend() {
+    chatSend.disabled = chatBusy || !chatInput.value.trim();
+  }
+  chatInput.addEventListener('input', syncSend);
+  function setChatBusy(busy) {
+    chatBusy = busy;
+    for (const panel of [chatCapsule, chatPanel]) panel.setAttribute('aria-busy', String(busy));
+    chatSend.title = busy ? '等待回复' : '发送';
+    chatInput.placeholder = busy ? '共鸣信号传输中…' : currentState.chatReady ? '和我聊聊…' : '离线轻聊…';
+    for (const chip of chatChips.children) chip.disabled = busy;
+    syncSend();
+  }
+
   async function submitChat(raw) {
     const msg = String(raw || '').trim();
     if (!msg || chatBusy) return;
+    chatInput.value = '';
+    syncSend();
     if (!currentState.chatReady) {
       const owner=currentState.character;
       const session=currentState.chatRevision;
-      chatInput.value='';
       if (/体力|波片|树脂|开拓力|理智|电量|活力|便笺/.test(msg)) {
         const notes = Array.isArray(currentState.notesSummary) ? currentState.notesSummary : [];
         const reply = notes.length
@@ -751,9 +780,7 @@
       }
       return;
     }
-    chatBusy = true;
-    chatInput.value = '';
-    chatInput.placeholder = '共鸣信号传输中…';
+    setChatBusy(true);
     appendMessage('user', msg);
     const pendingEl = appendMessage('pet', '', 'thinking');
     try {
@@ -775,8 +802,7 @@
       appendMessage('sys', '请检查外接模型设置和网络连接');
       showToast('请检查外接模型设置和网络连接', 2600);
     } finally {
-      chatBusy = false;
-      chatInput.placeholder = '和我聊聊…';
+      setChatBusy(false);
       scrollChatToEnd();
     }
   }
@@ -893,8 +919,10 @@
   function stopPress() {
     clearTimeout(holdTimer);
     pointerDownPos = null;
+    const wasDragging = stage.classList.contains('dragging');
     stage.classList.remove('dragging');
     pet.classList.remove('dragging');
+    if (wasDragging && bubble.matches('.visible.actionable')) updateZones();
   }
 
   window.addEventListener('pointerdown', e => {
@@ -932,6 +960,7 @@
       clearTimeout(singleTapTimer);
       stage.classList.add('dragging');
       pet.classList.add('dragging');
+      if (bubble.matches('.visible.actionable')) updateZones();
     }
     const dx = e.screenX - press.lastX;
     if (Math.abs(dx) > 36) {
@@ -989,7 +1018,11 @@
   window.addEventListener('pointercancel', endPointer);
   window.addEventListener('lostpointercapture', endPointer);
 
-  const dial = createDial(stage, updateZones, clip => {
+  const dial = createDial(stage, () => {
+    updateZones();
+    // Dock-side menus translate and shrink the live pet without resizing its canvas.
+    if (silhouette) window.petAPI.moveMask(maskBounds());
+  }, clip => {
     shore.touch(clip);
     if (clip === 'snack') snack();
     else if (clip === 'cuddle') cuddle();
@@ -1031,7 +1064,7 @@
       const text = counts[id].toLocaleString('zh-CN');
       if (value.textContent === text) continue;
       value.textContent = text;
-      if (animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      if (animate) {
         const icon = value.previousElementSibling;
         icon.getAnimations().forEach(a => a.cancel());
         icon.animate([{ transform: 'translateY(1px) scale(.85)' }, { transform: 'translateY(-1px) scale(1.13)' }, {}],
@@ -1040,7 +1073,7 @@
     }
   }
   window.petAPI.onInputCounts(counts => {
-    if (!tally.hidden) paintCounts(counts, true);
+    if (!tally.hidden) paintCounts(counts, canAnimateUI() && tally.checkVisibility());
   });
   window.petAPI.onState(st => {
     tally.hidden = !st.inputCounts;
@@ -1068,10 +1101,13 @@
     if (switched || st.chatRevision !== previous.chatRevision) clearChatMessages(false);
     if (st.characterName) chatTitle.textContent = st.characterName.split(' (')[0];
     document.getElementById('chatProvider').textContent = st.chatReady ? st.provider : '离线轻聊';
-    chatInput.placeholder = st.chatReady ? '和我聊聊…' : '离线轻聊…';
+    if (!chatBusy) chatInput.placeholder = st.chatReady ? '和我聊聊…' : '离线轻聊…';
     pet.maxFps = shore.value?.prefs.economy ? 24 : (st.maxFps ?? 60);
     shore.identify(st.character,st.characterName);
-    if (st.size !== previous.size) pet.style.width = st.size + 'px';
+    if (st.size !== previous.size) {
+      stage.style.setProperty('--pet-size', st.size + 'px');
+      if (bubble.matches('.visible.actionable')) updateZones();
+    }
     if (st.peek && chatOpen) toggleChatCapsule(false);
     stage.classList.toggle('ghost', st.lockedClickThrough);
     stage.classList.toggle('auto-game', Boolean(st.autoGameGhost));
@@ -1084,10 +1120,11 @@
     chooseCharacter(st.character, st.packVersion);
   });
 
-  window.petAPI.onHud(({ wpText, pomoText }) => {
-    const parts = [wpText, pomoText].filter(Boolean);
-    hudText.textContent = parts.join('  ·  ');
-    hud.classList.toggle('visible', parts.length > 0);
+  window.petAPI.onHud(({ wpText = '', pomoText = '', clock = 'idle' }) => {
+    if (hud.dataset.clock !== clock) hud.dataset.clock = clock;
+    if (stamina.textContent !== wpText) stamina.textContent = wpText;
+    if (focusTime.textContent !== pomoText) focusTime.textContent = pomoText;
+    hud.classList.toggle('visible', Boolean(wpText || pomoText));
   });
 
   function paperAvailable(){
@@ -1146,7 +1183,7 @@
       :[['done',notice.kind==='task'?'完成':'做到了'],['later','10 分钟后']];
     for (const [id,label] of choices) {
       const btn=document.createElement('button');
-      btn.className='bubble-act-btn';btn.type='button';btn.textContent=label;
+      btn.className=id==='done'?'bubble-act-btn primary':'bubble-act-btn';btn.type='button';btn.textContent=label;
       if(isNote)btn.title=({dismiss:'这次先收起，之后照常提醒',later:'推迟 10 分钟再提醒',done:'完成这条便签，不再提醒'})[id];
       btn.onpointerdown=e=>e.stopPropagation();
       btn.onclick=async e=>{
@@ -1161,9 +1198,9 @@
       };
       row.append(btn);
     }
-    bubble.append(row);
+    bubbleGlass.append(row);
     bubble.classList.add('actionable');
-    requestAnimationFrame(updateZones);
+    updateZones();
     window.petAPI.answerHaven(notice.ticket,'shown').then(ok=>{
       if (!ok && row.isConnected) closeBubble();
     }).catch(()=>{if(row.isConnected) closeBubble()});
