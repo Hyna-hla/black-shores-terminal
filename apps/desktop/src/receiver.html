@@ -1,18 +1,212 @@
 <!doctype html>
 <html lang="zh-CN">
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
-<link rel="icon" href="data:,"><title>黑海岸终端 · 接力屏</title>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<link rel="icon" href="data:,">
+<title>黑海岸终端 · 接力屏</title>
 <style>
-*{box-sizing:border-box}body{margin:0;display:grid;place-items:center;min-height:100vh;min-height:100dvh;background:radial-gradient(ellipse at 50% 36%,#27536d,#142d47 55%,#09162b);color:#effbff;font:16px "Microsoft Yahei",sans-serif;text-align:center}
-main{width:min(92vw,620px);padding:32px 0}small{letter-spacing:.25em;color:#97d6db}
-h1{font-size:clamp(24px,6vw,36px)}p{color:#bee3e8;line-height:1.8}input,button{border:1px solid #bbebee59;background:#19334b;color:white;border-radius:16px;padding:14px 22px;font:inherit}
-input{font-size:26px;letter-spacing:.36em;text-align:center;width:240px;margin-bottom:16px}
-button{cursor:pointer;background:#a0e6db;color:#153a49;font-weight:600}bot-avatar{display:block;margin:auto;width:min(77vw,51vh);height:min(77vw,51vh);cursor:pointer;touch-action:none}
-section button+button{margin-left:10px;background:transparent;color:#def6ff}section[hidden],form[hidden]{display:none}
+  :root {
+    color-scheme: dark;
+    --paper: #161617;
+    --ink: #f1f0ed;
+    --sub: #b1b0ad;
+    --muted: #92918f;
+    --field: #222224;
+    --line: #414143;
+    --button: #e9e8e5;
+    --on-button: #1a1a1b;
+    --focus: #dad9d5;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      color-scheme: light;
+      --paper: #f8f7f3;
+      --ink: #222220;
+      --sub: #60605c;
+      --muted: #73736d;
+      --field: #fffefa;
+      --line: #cfcec8;
+      --button: #262624;
+      --on-button: #faf9f5;
+      --focus: #444440;
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    -webkit-text-size-adjust: 100%;
+  }
+  main {
+    max-width: 1000px;
+    min-height: 100vh;
+    min-height: 100dvh;
+    margin: auto;
+    padding: max(22px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right))
+      max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+  }
+  svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
+  header, .brand, #connection, footer, button { display: flex; align-items: center; }
+  header { justify-content: space-between; min-height: 30px; }
+  .brand { gap: 9px; font-size: 15px; font-weight: 600; letter-spacing: .04em; }
+  .brand svg { width: 26px; }
+  #connection { gap: 8px; color: var(--sub); font-size: 13px; }
+  #connection::before { content: ""; width: 6px; height: 6px; border-radius: 50%; border: 1px solid; }
+  [data-state="live"] #connection::before { background: var(--ink); border-color: var(--ink); }
+  main:is([data-state="pairing"], [data-state="loading"], [data-state="retrying"], [data-state="returning"]) #connection::before {
+    animation: pulse 1.3s ease-in-out infinite alternate;
+    background: currentColor;
+  }
+  @keyframes pulse { to { opacity: .32; } }
+  .stage { width: min(100%, 342px); min-width: 0; margin: auto; padding: 32px 0; text-align: center; }
+  #devices { margin: 0 auto 26px; width: 94px; stroke-width: 2.3; }
+  #devices .screen { fill: var(--paper); }
+  h1 { margin: 0; font-size: clamp(28px, 7.8vw, 34px); font-weight: 600; line-height: 1.3; letter-spacing: .015em; overflow-wrap: anywhere; }
+  label, #status { color: var(--sub); font-size: 15px; line-height: 1.65; }
+  label { display: block; margin: 12px 0 30px; text-wrap: balance; }
+  .code { position: relative; }
+  #code {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    opacity: 0;
+    font: 28px monospace;
+    cursor: text;
+  }
+  .digits { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: clamp(5px, 2vw, 9px); border-radius: 13px; }
+  .digits span {
+    display: grid;
+    place-items: center;
+    height: clamp(52px, 15vw, 62px);
+    background: var(--field);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    font: 500 28px/1 ui-monospace, "SFMono-Regular", Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+  .digits span:empty::before { content: ""; width: 12px; height: 2px; border-radius: 1px; background: var(--muted); opacity: .65; }
+  #code:valid + .digits span { border-color: var(--muted); }
+  #code:focus + .digits .current { border-color: var(--focus); }
+  #code:focus-visible + .digits .current { outline: 2px solid var(--focus); outline-offset: -2px; }
+  #code:focus + .digits .current:empty::before { height: 24px; width: 2px; background: var(--ink); }
+  #code[aria-invalid="true"] + .digits span { border-color: var(--sub); }
+  button:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
+  button {
+    justify-content: center;
+    gap: 8px;
+    min-height: 52px;
+    border: 1px solid transparent;
+    border-radius: 15px;
+    background: var(--button);
+    color: var(--on-button);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform .15s, opacity .15s;
+  }
+  button:active:not(:disabled) { transform: scale(.98); opacity: .85; }
+  button:disabled { opacity: .55; cursor: default; }
+  button svg { width: 20px; }
+  #connect { width: 100%; margin-top: 24px; }
+  #actor {
+    display: block;
+    width: min(69vw, 36vh, 278px);
+    width: min(69vw, 36svh, 278px);
+    height: auto;
+    aspect-ratio: 1;
+    margin: clamp(26px, 5vh, 46px) auto;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  #leave { background: transparent; color: var(--ink); border-color: var(--line); }
+  #status { margin: 17px 0 0; min-height: 1.65em; font-size: 14px; text-wrap: balance; }
+  #status.error { color: var(--ink); }
+  footer { justify-content: center; gap: 7px; color: var(--muted); font-size: 13px; text-align: center; }
+  footer svg { width: 17px; }
+  @media (min-width: 700px) {
+    main { padding: 32px 42px; }
+    .stage { width: 342px; }
+  }
+  @media (max-height: 560px) {
+    main { padding-block: 12px; }
+    .stage { padding-block: 16px; }
+    #devices { width: 64px; margin-bottom: 12px; }
+    h1 { font-size: 25px; }
+    label { margin: 6px 0 16px; }
+    #connect, #status { margin-top: 12px; }
+    #actor { margin: 14px auto; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    button:active:not(:disabled) { transform: none; }
+  }
 </style>
-<main><small>BLACK SHORES　/　接力屏</small><h1>接伙伴过来</h1>
-<form><input aria-label="配对码" inputmode="numeric" maxlength="6" required pattern="[0-9]{6}" autocomplete="off"><br><button>接力</button></form>
-<section hidden><bot-avatar data-direct-webgl id="actor" blink="auto"></bot-avatar>
-<button id="pet">摸摸头</button><button id="leave">送回电脑</button></section>
-<p>输入电脑「生活联动」里显示的六位配对码</p></main>
-<script src="/avatar.js"></script><script src="/receiver.js"></script></html>
+</head>
+<body>
+<main data-state="idle">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 24" aria-hidden="true">
+        <path d="M2 14c4 0 6-7 12-7s8 7 12 7M2 19c5 0 7-5 12-5s7 5 12 5"/>
+        <path d="M21 2v6m-3-3h6"/>
+      </svg>
+      黑海岸终端
+    </div>
+    <span id="connection" role="status">等待配对</span>
+  </header>
+  <div class="stage">
+    <svg id="devices" viewBox="0 0 100 76" aria-hidden="true">
+      <rect x="5" y="5" width="72" height="49" rx="6"/>
+      <path d="M9 45h55M41 54v9m-15 1h30M28 25h23m-7-7 7 7-7 7"/>
+      <rect class="screen" x="63" y="19" width="32" height="53" rx="6"/>
+      <path d="M75 25h8m-8 41h8"/>
+    </svg>
+    <h1>接伙伴过来</h1>
+    <form novalidate>
+      <label for="code">输入电脑「生活联动」里的 6 位配对码</label>
+      <div class="code">
+        <input id="code" type="text" aria-label="六位配对码" aria-describedby="status" inputmode="numeric"
+          maxlength="6" required pattern="[0-9]{6}" autocomplete="one-time-code" enterkeyhint="go" spellcheck="false">
+        <div class="digits" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+      </div>
+      <button id="connect" type="submit">接力</button>
+    </form>
+    <section hidden aria-label="伙伴互动">
+      <bot-avatar data-direct-webgl id="actor" blink="auto"></bot-avatar>
+      <div id="actions">
+        <button id="pet" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5 4.4 13A5.6 5.6 0 0 1 12 4.8 5.6 5.6 0 0 1 19.6 13Z"/></svg>
+          摸摸头
+        </button>
+        <button id="leave" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M12 17v3m-4 0h8"/></svg>
+          送回电脑
+        </button>
+      </div>
+    </section>
+    <p id="status" role="status" aria-live="polite" aria-atomic="true"></p>
+  </div>
+  <footer>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8a15.5 15.5 0 0 1 20 0M5.6 12a10 10 0 0 1 12.8 0m-9.3 4a4.7 4.7 0 0 1 5.8 0M12 20h.01"/></svg>
+    <span id="hint">请让两台设备连接同一局域网</span>
+  </footer>
+</main>
+<script src="/avatar.js"></script>
+<script src="/receiver.js"></script>
+</body>
+</html>
