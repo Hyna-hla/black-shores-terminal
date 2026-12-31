@@ -199,3 +199,333 @@
   #tab-shelf .foil {animation:none!important}
   #tab-garden #terrace #beds button{transition:none!important}
 }
+
+/* Desktop tidal atlas. The chart fills the panel, including the space beneath
+   the two floating rails. The roster and instruments only open on demand. */
+:host([desktop]) #tab-map[data-studio] {
+  --glass:#0b243beb;--hairline:#d2edff36;--label:#eff8ff;--secondary:#bbd2e1;
+  --chosen:#d0edea;--active-ink:#133448;--over:#c2e8ff20;--edge:clamp(14px,2.2cqw,30px);
+  --digits:"Cascadia Mono",Consolas,"Microsoft YaHei UI",monospace;
+  color:var(--label)!important;isolation:isolate;container:atlas / size;
+}
+:host([desktop][data-theme=paper]) #tab-map[data-studio] {
+  --glass:#fffcf3f0;--hairline:#253d452e;--label:#223c43;--secondary:#4b696b;
+  --chosen:#215b5b;--active-ink:#fffdf4;--over:#255e6115;
+}
+:host([desktop]) #tab-map[data-studio]::before,
+:host([desktop]) #tab-map[data-studio] :is(.atlas-id,.atlas-key>h2,.atlas-key>i,#mapNote){display:none!important}
+:host([desktop]) #tab-map[data-studio] [hidden]{display:none!important}
+#tidalViewport,#tidalScene,#tidalWater,#isleFlight,#isleFlight canvas {position:absolute;inset:0;width:100%;height:100%}
+#tidalViewport {overflow:clip}
+#tidalScene {overflow:hidden;transform-origin:50% 52%;pointer-events:none}
+#tidalWater {pointer-events:none}
+:host([desktop]) #tab-map[data-studio] :is(#sea,#pins) {inset:0!important}
+:host([desktop]) #tab-map[data-studio] #sea {pointer-events:auto}
+:host([desktop]) #tab-map[data-studio] #sea canvas {mask-image:none!important}
+#tab-map[data-studio] #pins {z-index:1}
+#tab-map[data-flying] #pins,#tab-map[data-flying] :is(#waterline,#saveScan),
+#tab-map.sliced #isleFly {display:none!important}
+#tab-map[data-studio] :is(#isleBar,#isleDock,.isleCapsule,#isleActions,.isleRose,#isleLight,#islandList,.flightReadout b) {
+  display:flex;align-items:center;min-width:0;
+}
+#isleBar,#isleDock {
+  position:absolute;left:var(--edge);right:var(--edge);gap:10px;z-index:4;
+  pointer-events:none;font-variant-numeric:tabular-nums;
+}
+#isleBar>* ,#isleDock>* {pointer-events:auto}
+#isleBar {top:var(--edge)}
+#isleDock {bottom:var(--edge);justify-content:space-between}
+#isleActions {gap:9px}
+#tab-map[data-studio] :where(.isleCapsule,.islePanel,.isleRose,#isleActions button,.flightReadout) {
+  color:var(--label);background:var(--glass);border:1px solid var(--hairline);border-radius:24px;
+  padding:4px;box-shadow:0 3px 12px #07152715;
+}
+#tab-map[data-studio] .isleRose {margin-right:auto;gap:10px;padding:7px 15px 7px 11px;border-radius:17px}
+#tab-map .isleRose strong {display:block;font:650 14px/1.3 var(--cn);letter-spacing:.12em}
+:host([desktop]) #tab-map[data-studio] #holding {
+  display:block;min-width:120px;margin-top:2px;font:11px/1.1 var(--digits)!important;color:var(--secondary)!important;
+  white-space:pre;letter-spacing:.035em;
+}
+#tab-map[data-studio] :where(.isleCapsule,.isleRose,#isleActions,.flightReadout) svg {
+  width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;
+}
+#tab-map[data-studio] .isleRose svg {width:29px;height:29px;stroke-width:1.25}
+:host([desktop]) #tab-map[data-studio] #chartTools {
+  position:static!important;gap:1px!important;transform:none!important;flex-shrink:0;
+}
+:host([desktop]) #tab-map[data-studio] :is(#chartTools,.isleCapsule,#isleActions,#islandList) button,
+:host([desktop]) #tab-map[data-studio] :is(#chartTools #profile,#chartTools [data-arcade],#zoomHall,#isleGear,#isleLand) {
+  position:relative;display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  flex:none;width:auto!important;min-width:34px;min-height:34px!important;height:34px!important;
+  margin:0!important;padding:0 11px!important;clip-path:none!important;border:0!important;
+  border-radius:18px!important;box-shadow:none!important;text-shadow:none!important;
+  font:600 12px/1.15 var(--cn)!important;letter-spacing:.02em!important;
+  background:transparent!important;color:var(--label)!important;
+  white-space:nowrap;cursor:pointer;transition:background-color .16s,color .16s!important;
+}
+:host([desktop]) #tab-map[data-studio] :is(#isleBar,#isleDock,#isleFlight) button::after {display:none!important}
+:host([desktop]) #tab-map[data-studio] :is(#isleLight,#isleFlight) button:not(#isleLand) {padding:0!important}
+:host([desktop]) #tab-map[data-studio] :is(#isleBar,#isleDock,#isleFlight,#chartTools) button:is(:hover,[aria-expanded=true]) {
+  color:var(--label)!important;background:var(--over)!important;
+}
+:host([desktop]) #tab-map[data-studio] :is(#isleBar,#isleDock,#chartTools) button[aria-pressed=true],
+:host([desktop]) #tab-map[data-studio] #chartTools #profile[aria-pressed=true] {
+  background:var(--chosen)!important;color:var(--active-ink)!important;
+}
+:host([desktop]) #tab-map[data-studio] #islandList {margin:0!important;border:0!important;gap:1px}
+:host([desktop]) #tab-map[data-studio] #islandList button small {
+  min-width:0;color:inherit!important;opacity:.75;font:11px var(--digits)!important;background:none!important
+}
+:host([desktop]) #tab-map[data-studio] #islandList button span {display:none}
+:host([desktop]) #tab-map[data-studio] #zoomHall {margin-left:4px!important;color:var(--secondary)!important}
+:host([desktop]) #tab-map[data-studio] #isleActions button {
+  height:44px!important;padding-inline:16px!important;border:1px solid var(--hairline)!important;
+  border-radius:24px!important;background:var(--glass)!important;gap:8px;
+}
+:host([desktop]) #tab-map[data-studio] #isleActions #isleFly {
+  color:var(--active-ink)!important;background:var(--chosen)!important;
+}
+:host([desktop]) #tab-map[data-studio] #isleActions button:is(:hover,[aria-expanded=true]) {
+  color:var(--label)!important;background:var(--glass)!important;filter:brightness(1.08);
+}
+:host([desktop]) #tab-map[data-studio] #pins button {
+  background:var(--glass)!important;border:1px solid var(--hairline)!important;
+  box-shadow:0 2px 6px #10263b14!important;color:var(--label)!important;
+  border-radius:17px!important;gap:6px;white-space:nowrap;padding:6px 12px!important;
+  font:600 12px/1.4 var(--cn)!important;letter-spacing:.05em!important;
+}
+:host([desktop]) #tab-map[data-studio] #pins button:is(:hover,[aria-pressed=true]) {
+  color:var(--active-ink)!important;background:var(--chosen)!important;z-index:2;
+}
+:host([desktop]) #tab-map[data-studio] #pins button:before {border-left-color:#d8edf3b8!important}
+#tab-map[data-studio] #pins svg {width:15px;height:15px}
+#tab-map[data-studio] .islePanel {
+  position:absolute;inset:auto var(--edge) auto auto;z-index:8;
+  padding:16px;border-radius:18px;max-height:calc(100% - 145px);overflow:auto;scrollbar-width:thin;
+  font:13px/1.5 var(--cn);color:var(--label);
+}
+#tab-map #isleKit {top:calc(var(--edge) + 58px);width:234px}
+#isleKit strong {font-size:14px;letter-spacing:.06em}
+#isleKit button {
+  display:flex;align-items:center;justify-content:space-between;width:100%;padding:9px 0;
+  border-bottom:1px solid var(--hairline);background:none;color:var(--label);font:inherit;
+}
+#isleKit button::after {
+  content:"";width:28px;height:16px;border-radius:9px;background:radial-gradient(circle at 8px,var(--glass) 5px,transparent 6px),var(--secondary);
+}
+#isleKit button[aria-pressed=true]::after {
+  background:radial-gradient(circle at 20px,var(--active-ink) 5px,transparent 6px),var(--chosen);
+}
+#isleKit .isleHelp {font-size:12px;line-height:1.75;margin-top:10px;color:var(--secondary);text-wrap:balance}
+:host([desktop]) #tab-map[data-studio] #isleRoster {
+  inset:auto var(--edge) calc(var(--edge) + 54px) auto!important;translate:none;transform:none;
+  width:min(342px,90%)!important;
+}
+:host([desktop]) #tab-map[data-studio] #isleRoster .team>div:first-child {font:600 14px var(--cn)!important;color:var(--label)!important;letter-spacing:.06em!important}
+:host([desktop]) #tab-map[data-studio] #teamSize {color:var(--secondary)!important}
+:host([desktop]) #tab-map[data-studio] #teamLine {
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px!important;overflow:visible;margin-bottom:10px!important;
+}
+:host([desktop]) #tab-map[data-studio] #teamLine button {
+  color:var(--label)!important;background:none!important;box-shadow:none!important;
+  border-radius:10px!important;padding:6px 3px!important;width:100%!important;min-width:0;
+}
+:host([desktop]) #tab-map[data-studio] #teamLine button:is(:hover,[aria-pressed=true]) {background:var(--over)!important}
+:host([desktop]) #tab-map[data-studio] #teamLine span {font:11px var(--cn)!important}
+:host([desktop]) #tab-map[data-studio] :is(#visit,#saveScan) {
+  color:var(--active-ink)!important;background:var(--chosen)!important;border:none!important;
+  border-radius:18px!important;clip-path:none!important;font:600 13px var(--cn)!important;letter-spacing:.02em!important;height:36px!important;
+}
+:host([desktop]) #tab-map[data-studio] #waterline {
+  inset:auto auto calc(var(--edge) + 57px) var(--edge)!important;width:min(405px,64%)!important;z-index:3;
+  color:var(--label)!important;background:var(--glass)!important;border:1px solid var(--hairline)!important;border-radius:17px!important;
+}
+:host([desktop]) #tab-map[data-studio] #waterline svg {height:7cqh}
+:host([desktop]) #tab-map[data-studio] #sampleValue {color:var(--chosen)!important;font:600 14px var(--digits)!important}
+:host([desktop]) #tab-map[data-studio] #sampleTrace {stroke:var(--chosen)!important}
+:host([desktop]) #tab-map[data-studio] #sample {accent-color:var(--chosen)}
+:host([desktop]) #tab-map[data-studio] #saveScan {inset:auto var(--edge) calc(var(--edge) + 57px) auto!important;z-index:3}
+#tab-map[data-studio]:has(.islePanel:not([hidden])) #pins,
+#tab-map[data-studio]:has(#isleRoster:not([hidden])) :is(#waterline,#saveScan) {visibility:hidden}
+#isleFlight {z-index:3;touch-action:none;cursor:crosshair}
+#isleFlight .isleCapsule,#isleFlight .flightReadout {position:absolute;top:var(--edge);cursor:default}
+#isleFlight .isleCapsule {right:var(--edge)}
+#isleFlight .flightReadout {left:var(--edge);padding:9px 16px;border-radius:17px}
+#isleFlight .flightReadout b {gap:8px;font-size:14px;letter-spacing:.09em}
+#isleFlight .flightReadout span {display:block;font-size:11px;margin-top:3px;color:var(--secondary)}
+#isleFlight[data-paused] canvas {cursor:default}
+#isleFlight[data-paused] .flightReadout b::after {content:"已暂停";font:11px var(--cn);letter-spacing:0}
+:host([desktop]) #tab-map[data-studio] button:focus-visible {outline:2px solid var(--chosen)!important;outline-offset:2px!important}
+@container atlas (max-width:850px) {
+  :host([desktop]) #tab-map[data-studio] #chartTools button:not(#isleGear) {font-size:0!important;padding:0 8px!important;gap:0}
+  :host([desktop]) #tab-map[data-studio] #islandList button small {display:none}
+  :host([desktop]) #tab-map[data-studio] #isleActions button {padding-inline:12px!important}
+  :host([desktop]) #tab-map[data-studio] #isleActions #isleTeam {font-size:0!important;gap:0}
+  #isleBar,#isleDock,#isleActions {gap:6px}
+}
+@container atlas (max-width:590px) {
+  :host([desktop]) #tab-map[data-studio] #isleGear span,#tab-map[data-studio] .isleRose svg {display:none}
+  :host([desktop]) #tab-map[data-studio] #isleGear {padding:0!important}
+  :host([desktop]) #tab-map[data-studio] #isleDestinations #zoomHall {font-size:0!important;gap:0;padding:0 6px!important}
+  :host([desktop]) #tab-map[data-studio] #islandList button {padding-inline:8px!important}
+}
+@media(prefers-reduced-motion:reduce) {
+  :host([desktop]) #tab-map[data-studio] * {animation:none!important;transition:none!important}
+}
+
+/* 沉钟遗港. Scope both shells to the active arena. Combat numbers stay in
+   fixed columns as the score, combo and remaining life change. */
+#v38ArcadeOverlay[data-bell],:host([desktop]) #combat.portOpen {
+  --bell-base:#0d2032;--bell-line:#9dbdd333;--bell-fill:#173247;--bell-fg:#f1f6fa;
+  --bell-soft:#b9cedc;--bell-sun:#ffda98;--bell-ice:#91ded7;--bell-track:#284357;
+  --bell-num:Consolas,"Cascadia Mono","Microsoft YaHei UI",monospace;
+  font-variant-numeric:tabular-nums;
+}
+html[data-theme=paper] #v38ArcadeOverlay[data-bell],:host([desktop][data-theme=paper]) #combat.portOpen {
+  --bell-base:#faf7ef;--bell-line:#253f4829;--bell-fill:#edece2;--bell-fg:#1f3642;
+  --bell-soft:#4c626a;--bell-sun:#865014;--bell-ice:#126860;--bell-track:#d9dfd9;
+}
+#v38ArcadeOverlay[data-bell] :is(.ar-top,.v38a-hud,.v38a-foot),
+#combat.portOpen :is(.portHead,.portPad) {
+  background:var(--bell-base);color:var(--bell-fg);border-color:var(--bell-line);box-shadow:none;
+}
+#v38ArcadeOverlay[data-bell] .ar-top {
+  padding-inline:clamp(12px,1.7vw,24px);background:var(--bell-base)!important;
+  box-shadow:none!important;backdrop-filter:none!important;
+}
+#v38ArcadeOverlay[data-bell] .ar-top :is(.ar-top-left h2,button,.ar-coins) {
+  color:var(--bell-fg);border-color:var(--bell-line);box-shadow:none;
+}
+#v38ArcadeOverlay[data-bell] .ar-top :is(.v38a-rtabs,.v38a-rtab:not(.on),#v38aBtnBack) {
+  background:var(--bell-fill);border-color:var(--bell-line);color:var(--bell-soft);
+}
+#v38ArcadeOverlay[data-bell] .ar-top .v38a-rtab.on {
+  background:var(--bell-ice);color:var(--bell-base);box-shadow:none;
+}
+#v38ArcadeOverlay[data-bell] .ar-top-right button[aria-pressed=false] {color:var(--bell-soft)}
+#v38ArcadeOverlay[data-bell] .ar-top button:hover {background:var(--bell-track);color:var(--bell-fg)}
+#v38ArcadeOverlay[data-bell] .v38a-hud {gap:clamp(9px,1.4vw,23px);padding:11px clamp(14px,2vw,32px)}
+#v38ArcadeOverlay[data-bell] .v38a-avatar-ring {width:38px;height:38px;border:1px solid var(--bell-line);background:var(--bell-fill);box-shadow:none}
+#v38ArcadeOverlay[data-bell] .v38a-meters {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,2.1vw,35px);
+  max-width:810px;margin-right:auto;align-items:start;
+}
+#v38ArcadeOverlay[data-bell] .v38a-meter {position:relative;width:auto;min-width:0;gap:6px}
+#v38ArcadeOverlay[data-bell] .v38a-relics {display:none}
+#v38ArcadeOverlay[data-bell] .v38a-mhead {
+  align-items:baseline;color:var(--bell-soft);font:600 12px/1.3 "Microsoft YaHei UI",sans-serif;
+}
+#v38ArcadeOverlay[data-bell] .v38a-mhead b {color:var(--bell-fg);font:600 13px/1.3 var(--bell-num)}
+#v38ArcadeOverlay[data-bell] .v38a-track,#v38ArcadeOverlay[data-bell] .bellGuard {
+  height:6px;border:0;background:var(--bell-track);transform:none;border-radius:5px;overflow:hidden;
+}
+#v38ArcadeOverlay[data-bell] .v38a-fill {transition:none;border-radius:inherit}
+#v38ArcadeOverlay[data-bell] .hp,#combat.portOpen .portVitals>i:first-of-type i {background:linear-gradient(90deg,#208c8d,#62c9bd)}
+#v38ArcadeOverlay[data-bell] .fv,#combat.portOpen .portVitals>i:last-child i {background:linear-gradient(90deg,#c38234,#eeb961)}
+#v38ArcadeOverlay[data-bell] .bs,#combat.portOpen .portBoss>i:first-of-type i {background:linear-gradient(90deg,#cc514d,#ef9074)}
+#v38ArcadeOverlay[data-bell] .bellGuard {position:absolute;top:calc(100% + 4px);width:100%;height:3px}
+.bellGuard i {display:block;height:100%;transform-origin:left;background:#eabb69}
+.bellGuard[data-broken] i {background:#58cfc4}
+#v38ArcadeOverlay[data-bell] .v38a-sbox {
+  display:grid;grid-template-columns:auto auto;align-items:center;justify-items:end;
+  gap:3px 14px;color:var(--bell-fg);font:600 13px/1.25 var(--bell-num);min-width:142px;
+}
+#v38ArcadeOverlay[data-bell] :is(.v38a-rank,.v38a-combo) {
+  padding:0;background:none;border:0;box-shadow:none;font:600 12px/1.4 var(--bell-num);color:var(--bell-sun);
+}
+#v38ArcadeOverlay[data-bell] #v38aComboPill {color:var(--bell-ice)}
+#v38ArcadeOverlay[data-bell] .v38a-foot {gap:11px;padding:10px 14px}
+#v38ArcadeOverlay[data-bell] .v38a-abtn,#combat.portOpen :is(.portHead,.portMsg) button {
+  background:var(--bell-fill);color:var(--bell-fg);border:1px solid var(--bell-line);
+  border-radius:12px;font:600 13px/1.35 "Microsoft YaHei UI",sans-serif;
+  min-height:38px;gap:9px;letter-spacing:.01em;box-shadow:none;transition:transform .14s;
+}
+#v38ArcadeOverlay[data-bell] .v38a-abtn kbd {
+  padding:3px 6px;color:var(--bell-ice);background:var(--bell-base);
+  border:1px solid var(--bell-line);border-radius:6px;font:600 12px/1 var(--bell-num);
+}
+#v38ArcadeOverlay[data-bell] .v38a-abtn.gold kbd {color:var(--bell-sun)}
+#v38ArcadeOverlay[data-bell] .v38a-abtn:active {transform:scale(.97)}
+#v38ArcadeOverlay[data-bell] :is(.v38a-abtn,.ar-top button):focus-visible,#combat.portOpen button:focus-visible {
+  outline:2px solid var(--bell-ice);outline-offset:2px;
+}
+.bellCalls {
+  position:absolute;inset:15px clamp(14px,2vw,32px) auto;z-index:2;pointer-events:none;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.bellWave,.bellCue,#combat.portOpen .portSignal {
+  background:#08162ad9;border:1px solid #e0e7ee40;border-radius:16px;padding:6px 13px;
+  font:600 12px/1.35 "Microsoft YaHei UI",sans-serif;letter-spacing:.055em;
+  color:#f4f7fb;text-shadow:none;font-variant-numeric:tabular-nums;
+}
+.bellWave:empty,.bellCue:empty {visibility:hidden}
+#v38ArcadeOverlay[data-bell] .v38a-stage-wrap:has(:is(#v38aBtnSkipFilm,#v38aDlgOverlay):not([hidden])) :is(.bellCalls,.v38a-warn-banner),
+#combat.portOpen .portGame:has(.portCurtain:not([hidden])) .bellCalls {display:none}
+.bellCue {color:#ffe2da;border-color:#ff987dba;background:#612b32f5}
+.bellCue[data-signal=gold] {color:#332711;border-color:#fff4c0;background:#ffe293}
+.bellCue[data-signal=break] {color:#083e46;border-color:#e4fff9;background:#a0eee4}
+#v38ArcadeOverlay[data-bell] .v38a-warn-banner {
+  top:15px;color:#ffe2bb;border:1px solid #f3ba865c;background:#311e28ec;
+  padding:6px 14px;letter-spacing:.06em;font-weight:600;text-shadow:none;
+}
+#v38ArcadeOverlay[data-bell] .v38a-modal,#combat.portOpen .portCurtain {background:#050e1c99;backdrop-filter:blur(5px)}
+#v38ArcadeOverlay[data-bell] .v38a-dlg,#combat.portOpen .portMsg {
+  width:min(440px,90%);background:var(--bell-base);color:var(--bell-fg);border:1px solid var(--bell-line);
+  border-radius:22px;padding:26px;gap:14px;box-shadow:0 12px 44px #03122438;
+}
+#v38ArcadeOverlay[data-bell] .v38a-dlg :is(small,p,span),#combat.portOpen .portMsg p {color:var(--bell-soft)!important}
+#v38ArcadeOverlay[data-bell] .v38a-dlg h4,#combat.portOpen .portMsg h2 {color:var(--bell-fg);font-size:22px;letter-spacing:.06em}
+#v38ArcadeOverlay[data-bell] .v38a-dlg>div {color:var(--bell-sun)!important}
+#v38ArcadeOverlay[data-bell] .v38a-record {border-color:var(--bell-line);background:var(--bell-fill);color:var(--bell-fg)}
+#v38ArcadeOverlay[data-bell] .v38a-record b {color:var(--bell-ice)}
+#v38ArcadeOverlay[data-bell] .v38a-record.pb b {color:var(--bell-sun)}
+#v38ArcadeOverlay[data-bell] .v38a-record i {background:var(--bell-track)}
+#v38ArcadeOverlay[data-bell] #v38aEndLobby {border-color:var(--bell-line);color:var(--bell-fg);background:var(--bell-fill)}
+#v38ArcadeOverlay[data-bell] #v38aEndRetry,#combat.portOpen .portMsg .launch {color:var(--bell-base);background:var(--bell-ice);box-shadow:none}
+#combat.portOpen .portVitals strong,#combat.portOpen .portClock span {font:600 14px var(--bell-num);color:var(--bell-fg)}
+#combat.portOpen .portClock b {color:var(--bell-sun);font:600 17px var(--cn)}
+#combat.portOpen .portClock {margin-inline:auto}
+#combat.portOpen :is(.portVitals,.portBoss)>i {box-shadow:none;transform:none;height:7px;border-radius:4px;overflow:hidden}
+#combat.portOpen .portVitals>i {background:var(--bell-track)}
+#combat.portOpen :is(.portVitals,.portBoss)>i:last-child {height:4px}
+#combat.portOpen .portBoss {top:12px;width:min(44%,460px);font-size:13px}
+#combat.portOpen .portBoss span {padding:4px 12px;border-radius:14px;background:#07172bd9}
+#combat.portOpen .portBoss.portBroken>i:last-child i {animation:none;box-shadow:none;background:#82e5da}
+#combat.portOpen .portHits {top:15px;left:2%;font:700 20px var(--bell-num);color:#fcf7e9;text-shadow:0 1px 5px #05162c}
+#combat.portOpen .portSignal {bottom:1%;padding-block:4px;font-size:12px}
+#combat.portOpen .portHelp {color:var(--bell-soft);font-size:13px}
+#combat.portOpen .portStick {height:72px;box-shadow:none;border:1px solid var(--bell-line);background:var(--bell-fill)}
+#combat.portOpen .portStick i {background:var(--bell-ice);border:none;box-shadow:none}
+#combat.portOpen .portStick::before,#combat.portOpen .portStick::after {background:var(--bell-line)}
+#combat.portOpen .portKeysLive {gap:9px}
+#tab-trial #combat.portOpen .portKeysLive button {
+  clip-path:none;min-height:52px;min-width:82px;grid-template-columns:auto 1fr;column-gap:8px;
+  text-align:left;border-radius:13px;border-color:var(--bell-line);padding:8px 12px;
+  background:var(--bell-fill);color:var(--bell-fg);box-shadow:none;animation:none;
+}
+#tab-trial #combat.portOpen .portKeysLive svg {width:22px;grid-row:span 2}
+#tab-trial #combat.portOpen .portKeysLive b {font-size:13px}
+#tab-trial #combat.portOpen .portKeysLive small {font:600 12px var(--bell-num);color:var(--bell-soft)}
+#tab-trial #combat.portOpen .portKeysLive .portReady {border-color:var(--bell-sun);color:var(--bell-sun)}
+#tab-trial #combat.portOpen .portCooling:before {
+  inset:auto 10px 4px;height:3px;border:none;background:var(--bell-ice);border-radius:3px;
+  transform-origin:left;transform:scaleX(var(--cooling));
+}
+#tab-trial #combat.portOpen .portReady:before {animation:none;background:none}
+#tab-trial #combat.portOpen .portKeysLive .portHeld {background:var(--bell-track);border-color:var(--bell-ice)}
+@media(max-width:920px) {
+  #v38ArcadeOverlay[data-bell] .v38a-hud {gap:12px;padding:10px 14px}
+  #v38ArcadeOverlay[data-bell] .v38a-meters {gap:14px}
+  #v38ArcadeOverlay[data-bell] .v38a-sbox {min-width:124px;gap:3px 9px}
+  #v38ArcadeOverlay[data-bell] .v38a-mhead,#v38ArcadeOverlay[data-bell] .v38a-mhead b {font-size:11px}
+  #v38ArcadeOverlay[data-bell] .v38a-abtn {font-size:12px;padding-inline:10px}
+  #v38ArcadeOverlay[data-bell] .v38a-warn-banner {top:55px}
+  #combat.portOpen .portClock b {font-size:14px}
+  #combat.portOpen .portClock span,#combat.portOpen .portVitals strong {font-size:12px}
+  #combat.portOpen .portBoss {width:45%}
+  #combat.portOpen .portBoss span {font-size:11px}
+  #combat.portOpen .bellCue {padding-inline:9px;font-size:11px}
+}
+@media(prefers-reduced-motion:reduce) {
+  #v38ArcadeOverlay[data-bell] *,#combat.portOpen * {transition:none!important;animation:none!important}
+}
