@@ -266,7 +266,7 @@ export class Nav {
     }
     return Math.abs(b.y-y)<.32
   }
-  route(start:Vec,goal:Vec){
+  route(start:Vec,goal:Vec,clearance=.39){
     const first=this.nearest(start),end=this.nearest(goal)
     if(!first||!end)return []
     if(first.id===end.id)return [copy(end)]
@@ -297,7 +297,7 @@ export class Nav {
     let cur=start
     for(let i=0;i<raw.length;){
       let j=Math.min(raw.length-1,i+12)
-      while(j>i&&!this.canWalk(cur,raw[j]))j--
+      while(j>i&&!this.canWalk(cur,raw[j],clearance))j--
       cur=raw[j];path.push(copy(cur));i=j+1
     }
     return path

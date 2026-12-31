@@ -1,6 +1,13 @@
 import {screen} from './cover'
 import {Builder,type Arena} from './schema'
 
+export const wallZ=18,plateSize=3.6
+// The shooter looks toward +Z, so A (left) is on the +X side.
+export function sheetAt(x:number,y:number,z:number){
+  return Math.abs(z-wallZ)<.0001&&Math.abs(x)<1.5*plateSize&&y>=.05&&y<=.05+plateSize?
+    Math.floor(1.5-x/plateSize):-1
+}
+
 // Flush printed rings. World dimensions stay meaningful through the scope
 // and all the ink sits behind the impact stamps, even at a grazing angle.
 function plate(b:Builder,x:number,z:number,depth:number){
@@ -102,7 +109,24 @@ export function rangeMap():Arena{
  }
  for(const x of [-10.8,10.8,-2.1,2.1])b.box(x,.016,0,.046,.03,36,trim)
  b.box(0,.019,11,22.5,.03,.14,signal)
- b.solid(0,18.55,26.8,.87,4.4,ink,'panel')
- b.text(0,2.64,18,10,1.17,'CHECK   /   RESET     T',snow,Math.PI)
+ // Four metres behind the spawn. Keep the paper flush with the collision
+ // face so the physical grouping and the printed scale agree.
+ b.solid(0,wallZ+.435,26.8,.87,4.4,ink,'plain')
+ b.box(0,4.29,wallZ-.046,26.8,.12,.09,steel)
+ for(const s of [-1,1]){
+   b.box(s*9.38,1.89,wallZ-.022,7.72,3.64,.043,steel)
+   b.box(s*9.4,1.55,wallZ-.055,7.68,.08,.031,sea)
+   for(let k=0;k<8;k++)b.box(s*(6.05+k*.94),1.89,wallZ-.06,.036,3.61,.05,ink)
+   b.text(s*8.38,2.25,wallZ-.102,3.26,.52,'04 M',snow,Math.PI)
+   b.box(s*5.5,1.85,wallZ-.06,.087,3.62,.08,signal,0,0,0,true)
+   for(let i=0;i<8;i++)b.box(s*(6.18+.29*i),.58,wallZ-.106,.16,.41,.02,orange,0,.4)
+   b.box(s*3.1,.021,14,4.2,.018,.048,signal)
+ }
+ for(let j=-1;j<=1;j++){
+   const x=j*plateSize
+   b.box(x,3.73,wallZ-.058,3.34,.045,.083,snow,0,0,0,true)
+   b.text(x,4,wallZ-.02,2.84,.29,['C    /    10 CM','B    /    10 CM','A    /    10 CM'][j+1],snow,Math.PI)
+   b.box(x,.027,14,.06,.02,.53,snow)
+ }
  return b.done()
 }

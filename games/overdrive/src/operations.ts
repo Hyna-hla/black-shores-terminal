@@ -23,7 +23,7 @@ export const modes={
  endless:{name:'无尽猎场',code:'SURVIVAL',short:'一命到底',seconds:0,count:0,rate:1,
    rule:'沿用原有战区兵力。单命挑战最高连杀，击杀赏金即时入账。'},
  range:{name:'校准靶场',code:'RANGE',short:'校准训练',seconds:0,count:8,rate:0,
-   rule:'按 0 开始 12 靶抢断练习。每靶 2.6 秒，打中头部或击破得分。按 T 回到自由试枪，不计赏金和战绩。'}
+   rule:'前方是机兵，身后是 4 米试射墙。按 B 切换配装，按住 Tab 对比弹着，按 0 挑战 12 靶抢断。不计赏金和战绩。'}
 } as const
 export type Mode=keyof typeof modes
 export const modeIds=Object.keys(modes) as Mode[]

@@ -2,6 +2,7 @@ import * as T from 'three'
 import {type Space,type Vec,flatDist,above} from '../space'
 import {releaseTree} from './world'
 
+export const restock=13
 export type Station={pos:Vec;heal:boolean;ready:number}
 export const locations=(s:Space):Station[]=>s.map.pickups.map((p,i)=>({pos:s.point(p),heal:i%2===0,ready:0}))
 export function collect(stations:Station[],s:Space,pos:Vec,time:number,hp:number,max:number,boost:number){
@@ -9,7 +10,7 @@ export function collect(stations:Station[],s:Space,pos:Vec,time:number,hp:number
  const item=stations.find(d=>d.ready<=time&&(d.heal?hp<max:boost<=time)&&Math.abs(pos.y-d.pos.y)<1.1&&
    flatDist(pos,d.pos)<1.19&&!s.occluded(above(pos,.72),above(d.pos,.72)))
  if(!item)return
- item.ready=time+13
+ item.ready=time+restock
  return {hp:Math.min(max,hp+(item.heal?32:0)),boost:item.heal?boost:time+5,heal:item.heal}
 }
 export class Supplies {

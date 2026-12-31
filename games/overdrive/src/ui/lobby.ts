@@ -38,7 +38,7 @@ export function createLobby(actions:Actions){
   const next=perks.filter(d=>!pendingGate(p,d.id)&&(p.levels[d.id]??0)<d.cost.length&&(!d.req||(p.levels[d.req[0]]??0)>=d.req[1])).sort((a,b)=>a.cost[p.levels[a.id]??0]-b.cost[p.levels[b.id]??0])[0]
   $('task-count').textContent=honors(p)+'/12'
   $('balance').textContent=money(p.money);$('current-map').textContent=range?'校准平台':active.name
-  $('current-map-meta').textContent=(range?'固定靶 · 横移靶':mode==='siege'?'五波突围':(spec.count||sector.count)+' 名机兵')+(!range&&zonePay(p.map)>1?' · 赏金 ×'+zonePay(p.map):'')
+  $('current-map-meta').textContent=(range?'机兵靶 · 试射墙':mode==='siege'?'五波突围':(spec.count||sector.count)+' 名机兵')+(!range&&zonePay(p.map)>1?' · 赏金 ×'+zonePay(p.map):'')
   $('current-gun').textContent=mode==='relay'?'P-11 起步':gun.code+' · '+gun.name
   $('current-gun-meta').textContent=mode==='relay'?'每枪 3 杀 · 仅限本局':(effective(p,'clip')>=40&&!range?'无限':(range?gun.mag:capacity(p.gun,effective(p,'clip')/10))+' 发')+' · '+gun.type
   $('next-upgrade').textContent=next?next.name+' · Lv.'+((p.levels[next.id]??0)+1):'强化完成'
@@ -83,7 +83,7 @@ export function createLobby(actions:Actions){
     return
   }
   if(range){
-    $('range-brief').innerHTML=`<div><b>01　/　试枪</b><p>1–8 切枪，B 对比基础枪械和当前配装。按住 Tab 查看弹着和每发伤害。</p></div><div><b>02　/　校准</b><p>左右靶板厚 6 / 60 厘米。基础枪械按 9 轮换已购穿墙等级，T 清空训练记录。</p></div><div><b>03　/　抢断练习</b><p>按 0 挑战 12 个紫标靶。击破得 60 分，打头多 15 分，速度最多再加 25 分。按 T 重置。</p></div>`
+    $('range-brief').innerHTML=`<div><b>01　/　试枪</b><p>1–8 切枪，B 切换配装。转身向试射墙开火，按住 Tab 对比弹群。</p></div><div><b>02　/　校准</b><p>左右靶板厚 6 / 60 厘米。基础枪械按 9 轮换已购穿墙等级，T 清空训练记录。</p></div><div><b>03　/　抢断练习</b><p>按 0 挑战 12 个紫标靶。击破得 60 分，打头多 15 分，速度最多再加 25 分。按 T 重置。</p></div>`
     return
   }
   const rec=p.ops.records[mode]

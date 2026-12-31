@@ -1,5 +1,5 @@
 import * as T from 'three'
-import type {Surface} from '../space'
+import type {Surface,Vec} from '../space'
 import type {WeaponId} from '../catalog'
 
 const limit=144
@@ -17,10 +17,13 @@ function crater(){
   const rim=[.87,.68,.81,.89,.66,.76,1,.76,.85,.71,.96,.85,.66,.82]
   for(let i=0;i<14;i++){
     const a=rim[i],b=rim[(i+1)%14]
-    const lip=i%3===1?0x576269:i<7?0xc8d3d9:0x95a5ac
-    vertex(i,0,0x050911);vertex(i,a*.71,0x15202b);vertex(i+1,b*.71,0x1a2732)
-    vertex(i,a*.71,0x263342);vertex(i,a,lip);vertex(i+1,b,lip)
-    vertex(i,a*.71,0x263342);vertex(i+1,b,lip);vertex(i+1,b*.71,0x293542)
+    const lip=i%3===1?0x7d8d98:i<7?0xebf2f6:0xb1c1c6
+    vertex(i,0,0x03070c);vertex(i,a*.58,0x101a25);vertex(i+1,b*.58,0x17202d)
+    vertex(i,a*.58,0x374554);vertex(i,a,lip);vertex(i+1,b,lip)
+    vertex(i,a*.58,0x182633);vertex(i+1,b,lip);vertex(i+1,b*.58,0x283541)
+    if(i%3===0){
+      vertex(i,a*.9,lip);vertex(i+.48,1,0xa1acb2);vertex(i+.64,b*.8,0x334458)
+    }
   }
   const g=new T.BufferGeometry()
   g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
@@ -34,6 +37,7 @@ export class ImpactMarks {
   private index=0
   private stamp=new T.Object3D()
   private normal=new T.Vector3()
+  private glance=new T.Vector3()
   private tint=new T.Color()
   constructor(){
     // Draw after the opaque environment so its depth buffer clips the
@@ -43,17 +47,25 @@ export class ImpactMarks {
     this.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
     this.mesh.name='impact marks'
   }
-  add(hit:Surface,id:WeaponId){
-    const radius=Math.min(hit.edge,id==='rail'?.061:id==='shotgun'?.029:id==='cannon'?.046:.036)
+  add(hit:Surface,id:WeaponId,ray?:Vec,paper?:boolean){
+    const radius=Math.min(hit.edge,id==='rail'?.046:id==='shotgun'?.022:id==='cannon'?.039:.03)
     if(radius<.007)return
     const m=this.stamp,n=this.normal.copy(hit.normal)
     m.position.copy(hit.point).addScaledVector(n,.0035)
-    m.quaternion.setFromUnitVectors(zAxis,n)
-    m.rotateZ(this.index*2.39996)
-    m.scale.setScalar(radius)
+    m.quaternion.setFromUnitVectors(n,zAxis)
+    const angle=ray?this.glance.copy(ray).applyQuaternion(m.quaternion):undefined
+    m.quaternion.invert()
+    // A grazing round cuts a longer groove in the direction of travel.
+    // Clamp its entire footprint to the face, including the far lip.
+    const grazing=angle&&Math.abs(angle.z)<.82
+    m.rotateZ(grazing?Math.atan2(angle.y,angle.x):this.index*2.39996)
+    const major=grazing?Math.min(hit.edge,radius*1.9,radius/Math.abs(angle.z)):radius
+    m.scale.set(major,radius,1)
     m.updateMatrix()
     this.mesh.setMatrixAt(this.index,m.matrix)
-    this.mesh.setColorAt(this.index,this.tint.setHex(hit.style==='glass'?0xacf9ff:hit.style==='crate'?0xffcc84:0xffffff))
+    const color=paper!==undefined?(paper?0x00eaff:0xff6728):
+      hit.style==='glass'?0xacf9ff:hit.style==='crate'?0xffcc84:0xffffff
+    this.mesh.setColorAt(this.index,this.tint.setHex(color))
     this.index=(this.index+1)%limit
     this.mesh.count=Math.min(limit,this.mesh.count+1)
     this.mesh.instanceMatrix.needsUpdate=true

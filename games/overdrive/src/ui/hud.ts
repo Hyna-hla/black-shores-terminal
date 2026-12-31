@@ -6,9 +6,10 @@ import {drawSkeleton} from './skeleton'
 import {boneTier,comboBonus,money,scanRangeAt,qualityGainAt,clockDurationAt,dashCooldownAt} from '../catalog'
 import {upgradeGoal,type Profile,type Options} from '../profile'
 import {aimPoint,type CoverReading,type Target} from '../ballistics'
-import {type Vec} from '../space'
+import {type Vec,turn,clamp} from '../space'
 import {$} from './lobby'
 
+type Wound={el:HTMLElement;world:number;at:number;loss:number;duration:number}
 type Blip=Target&{hp:number;body:Vec;color:number;quality:number}
 import {reticle} from './aim'
 export {reticle,reticles,tints} from './aim'
@@ -35,7 +36,9 @@ export class HUD {
   private confirmUntil=0
   private hitUntil=0
   private hurtUntil=0
-  private arcs:{el:HTMLElement;world:number;until:number}[]=[]
+  private arcs:Wound[]=[]
+  private echo=0
+  private woundedHp=100
   constructor(name:string,count:number,private profile:Profile){
     $('sector-name').textContent=name
     $('hud').classList.remove('hidden','hurt')
@@ -135,25 +138,34 @@ export class HUD {
     el.style.setProperty('--cursor',100*cycle.progress(t)+'%')
   }
   dispose(){this.marker.style.opacity='0';this.timing.hidden=true;$('scan-layer').replaceChildren()}
-  /** Add an arc in world-space. Its screen bearing is refreshed every frame so
-   * turning the camera preserves the source direction during the fade. */
-  damageDirection(t:number,source:Vec,camera:PerspectiveCamera,yaw:number,juice:boolean){
-    const layer=$('damage-arcs')
-    const el=document.createElement('i')
-    el.className='damage-arc'+(juice?'':' quiet')
+  // Bearings belong to the shot at impact. Turning moves the arc, but it
+  // never tracks where an attacker subsequently moves behind cover.
+  damageDirection(t:number,source:Vec,camera:PerspectiveCamera,yaw:number,juice:boolean,loss:number){
     const world=Math.atan2(source.x-camera.position.x,-(source.z-camera.position.z))
-    const item={el,world,until:t+.65}
-    this.arcs.push(item)
-    if(this.arcs.length>6){const old=this.arcs.shift()!;old.el.remove()}
-    layer.append(el)
-    this.refreshArc(item,yaw)
+    const index=this.arcs.findIndex(a=>t-a.at<a.duration&&Math.abs(turn(a.world,world))<.44)
+    let arc:Wound
+    if(index<0){
+      const el=document.createElement('i')
+      el.append(document.createElement('b'))
+      arc={el,world,loss:0,at:t,duration:0}
+      if(this.arcs.length>=5)this.arcs.shift()!.el.remove()
+      $('damage-arcs').append(el)
+    }else arc=this.arcs.splice(index,1)[0]
+    arc.loss=(t-arc.at<.38?arc.loss:0)+loss
+    arc.world=world;arc.at=t
+    const weight=Math.min(1,arc.loss/28)
+    arc.duration=.72+weight*.22
+    arc.el.className='damage-arc'+(juice&&this.options?.flash?'':' quiet')
+    arc.el.style.setProperty('--weight',String(weight))
+    arc.el.firstElementChild!.textContent=this.options?.numbers===false?'':'−'+Math.round(arc.loss)
+    this.arcs.push(arc)
+    this.refreshArc(arc,yaw,t)
   }
-  private refreshArc(item:{el:HTMLElement;world:number;until:number},yaw:number){
-    // Three's positive camera yaw turns the forward vector toward -X, so the
-    // world heading and camera yaw add when converting to a screen bearing.
-    let a=item.world+yaw
-    a=(a+Math.PI)%(Math.PI*2)-Math.PI
-    item.el.style.setProperty('--angle',`${a*180/Math.PI}deg`)
+  private refreshArc(arc:Wound,yaw:number,t:number){
+    const angle=arc.world+yaw,age=(t-arc.at)/arc.duration
+    const style=arc.el.style
+    style.setProperty('--angle',angle+'rad')
+    style.opacity=String(clamp((1-age)*2.25,0,1))
   }
   miss(clear=false){
     // Clear shot detail immediately. A kill has its own short confirmation.
@@ -162,7 +174,11 @@ export class HUD {
     const impact=$('impact')
     impact.hidden=true;impact.textContent=''
   }
-  hurt(t:number){this.hurtUntil=t+.19}
+  hurt(t:number,before:number,after:number){
+    this.echo=t<this.hurtUntil&&before<=this.woundedHp?Math.max(before,this.echo):before
+    this.woundedHp=after
+    this.hurtUntil=t+.19
+  }
   readout(stance:string,fraction:number,loading:boolean){
     const label=$('stance')
     if(label.textContent!==stance)label.textContent=stance
@@ -185,9 +201,16 @@ export class HUD {
     const text='HP '+Math.ceil(hp)+'/100'
     if(health.textContent!==text)health.textContent=text
     health.classList.toggle('danger',hp<=30)
+    if(hp>this.woundedHp||this.options?.motion===false)this.echo=hp
+    const lag=clamp(1-(t-this.hurtUntil)/.34,0,1)
+    $('hp-echo').style.transform=scaleX((hp+Math.max(0,this.echo-hp)*lag*lag)/100)
     $('hp-fill').style.transform=scaleX(hp/100)
     if($('ammo').textContent!==ammo)$('ammo').textContent=ammo
-    for(let i=this.arcs.length-1;i>=0;i--){const arc=this.arcs[i];if(arc.until<=t){arc.el.remove();this.arcs.splice(i,1);continue}this.refreshArc(arc,yaw)}
+    for(let i=this.arcs.length-1;i>=0;i--){
+      const arc=this.arcs[i]
+      if(t-arc.at>=arc.duration){arc.el.remove();this.arcs.splice(i,1)}
+      else this.refreshArc(arc,yaw,t)
+    }
   }
   tactical(t:number,dashLevel:number,clockLevel:number,dashReady:number,dashUntil:number,slowReady:number,slowUntil:number,juice:boolean){
     const group=$('tactical'),dash=$('dash-capsule'),clock=$('clock-capsule')

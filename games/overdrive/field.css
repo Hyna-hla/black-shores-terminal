@@ -33,6 +33,11 @@
 #hud[data-mode=range] :is(#run-kills,#reward,#mode-tag){display:none}
 #hud[data-mode=range] #status{margin-left:auto}
 #hud[data-mode=range] #chain-readout{color:#dcf8ff;font-size:13px;background:#031725bf;padding:5px 10px}
+#paper-status{position:absolute;left:2.35vw;top:65px;padding:7px 11px;background:#071c2de8;font-size:12px;line-height:1.7;font-weight:700}
+#paper-status b{display:block;color:#ecfaff;font-variant-numeric:tabular-nums;font-size:13px}
+#paper-status span{color:#ff9a65}#paper-status span+span{margin-left:12px;color:#55eeff}
+#paper-status.fitted span:first-of-type,#paper-status:not(.fitted) span+span{opacity:.59}
+#hud:has(#paper-status:not([hidden])) :is(#chain-readout,#scan-layer,#radar){display:none}
 #range-strip{position:absolute;bottom:66px;left:50%;transform:translateX(-50%);display:flex;gap:3px;justify-content:center;font-size:12px}
 #range-strip span{padding:6px 9px;background:#071d2cce;color:#c6dfed;white-space:nowrap}
 #range-strip i{font:600 14px var(--digits);margin-right:7px;color:#8bbbbd}
@@ -64,6 +69,34 @@
 #field-ranking p{font-size:12px;color:var(--soft);margin-top:18px}
 .table-head,.field-data,.field-data>div{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .table-head{margin-bottom:16px}.table-head span,.field-data span{color:var(--soft);font-size:12px}
+#field-ranking>.with-map{width:min(92vw,1020px);padding:clamp(12px,2.6vh,26px);background:linear-gradient(115deg,#061924fa,#102b3bfa);box-shadow:0 28px 84px #020a1588}
+.with-map h2{font-size:clamp(18px,2vw,28px)}
+.field-columns{display:grid;grid-template-columns:minmax(0,1.14fr) minmax(0,1fr);gap:clamp(12px,2vw,28px);align-items:stretch}
+.field-map{position:relative;display:grid;place-items:center;min-height:0;background:radial-gradient(ellipse,#112e40,#071624);border:1px solid #476679;overflow:hidden}
+.field-map svg{width:100%;height:min(53vh,440px);display:block}
+.field-map svg text{font-family:Arial,sans-serif;font-weight:900;text-anchor:middle}
+.field-map .north,.field-map small{position:absolute;right:8px;color:#c0deec;font:600 12px var(--digits)}
+.field-map .north{top:7px}.field-map small{bottom:6px;color:#98baca}
+.field-brief{display:flex;flex-direction:column;justify-content:center;min-width:0;gap:clamp(6px,1.55vh,16px)}
+.phase-track,.field-key{display:flex;gap:5px}.phase-track span{flex:1;text-align:center;font-weight:600;font-size:13px;background:#19394e;padding:6px 1px;color:#8caabd}
+.phase-track .complete{color:#90e2e2}.phase-track .active{background:var(--lime);color:#031322}
+.mission-line{color:#f0fbff;font-size:clamp(16px,1.65vw,24px)}
+.map-route{color:#74fff0;font-weight:700;border-left:2px solid;padding:6px 10px;background:linear-gradient(90deg,#1d6b7744,transparent)}
+.map-route small{display:block;margin-top:4px;font-size:12px;font-weight:500;color:#bbcfdb}
+.field-key{gap:4px 14px;flex-wrap:wrap;font-size:12px}.field-key i{font-style:normal;color:var(--lime);white-space:nowrap}.field-key svg{vertical-align:-3px}
+.field-key .target,.field-key .repair{color:#75ffde}.field-key .rapid{color:#ffc76d}.field-key .gate{color:#dfa4ff}.field-key .pad{color:#dee8f4}.field-key .return{color:#ff896e}
+.with-map .field-brief .field-data{gap:6px;border-top:1px solid #456076;padding-top:10px;flex-wrap:wrap}
+#field-ranking .field-brief :is(.field-data,.badge-row,p,.round-lines){margin:0}
+#field-ranking .field-brief p{line-height:1.65}
+@media(max-height:590px),(max-width:850px){
+ .field-columns{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}
+ .field-brief{gap:6px}.field-map svg{height:60vh}.field-brief .field-data strong{font-size:17px}
+ #field-ranking .field-brief p{display:none}.phase-track span{font-size:11px;padding:3px 0}
+ .field-brief .mission-line{font-size:15px}.field-key{font-size:11px;gap:2px 8px}
+ .field-brief .field-data span{font-size:10px}.field-brief .badge-row span{font-size:11px;padding:2px 4px}
+}
+@media(max-height:490px){#field-ranking .with-map .table-head{margin-bottom:8px}.with-map .round-line{padding:3px 5px}.with-map .round-line small{display:none}.with-map .round-line b{font-size:13px}}
+@media(max-height:420px){.field-brief{gap:4px}.field-brief .map-route small{display:none}.with-map .field-brief .field-data{padding-top:5px}}
 .field-data{margin-top:16px}.field-data>div{flex-direction:column;align-items:start;gap:4px}
 .field-data strong{font:600 21px var(--digits);color:var(--lime)}
 #hud[data-mode=range] .tactical{bottom:107px}

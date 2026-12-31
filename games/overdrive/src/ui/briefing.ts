@@ -2,7 +2,8 @@ import {mission,phase} from '../campaign'
 import {classes,troops} from '../catalog'
 import {formation,tactic} from '../tactics'
 import type {Arena,P} from '../maps/schema'
-import {distance,Nav,Space} from '../space'
+import {Nav,Space} from '../space'
+import {walk} from '../guidance'
 
 // Read-only preview. A tab changes the previewed phase, never the checkpoint.
 export function briefing(map:Arena,m:ReturnType<typeof mission>,leg:number,patrol:boolean){
@@ -42,12 +43,9 @@ export function briefing(map:Arena,m:ReturnType<typeof mission>,leg:number,patro
  function route(i:number){
    sites.forEach((button,j)=>button.setAttribute('aria-pressed',String(j===i)))
    const goal=space.point(map.sites[i])
-   const path=[start,...nav.route(start,goal)]
-   const linked=nav.canWalk(path.at(-1)!,goal)
-   if(linked)path.push(goal)
-   const meters=path.reduce((n,p,j)=>n+(j?distance(p,path[j-1]):0),0)
-   find('#plan-route').innerHTML=linked?`<polyline points="${path.map(p=>p.x+','+p.z).join(' ')}" fill="none" stroke="#d7ff42" stroke-width=".29" stroke-linejoin="round" stroke-dasharray=".76 .34"/>`:''
-   find('#plan-range').textContent=linked?'步行参考路线　约 '+Math.round(meters)+' m':'留意平台高差，未找到连续步行路线'
+   const path=walk(nav,start,goal)
+   find('#plan-route').innerHTML=path?`<polyline points="${path.points.map(p=>p.x+','+p.z).join(' ')}" fill="none" stroke="#d7ff42" stroke-width=".29" stroke-linejoin="round" stroke-dasharray=".76 .34"/>`:''
+   find('#plan-range').textContent=path?'步行参考路线　约 '+Math.round(path.metres)+' m':'留意平台高差，未找到连续步行路线'
    find('#plan-sites').innerHTML=map.sites.slice(0,3).map(([x,z],j)=>`<g transform="translate(${x} ${z})">
     <circle r="1.45" stroke="#76edff" stroke-width=".16" fill="${j===i?'#76edff':'#0c2636'}"/>
     <text y=".62" text-anchor="middle" font-family="Arial" font-weight="900" font-size="1.81" fill="${j===i?'#081a22':'#b6edff'}">${'ABC'[j]}</text></g>`).join('')

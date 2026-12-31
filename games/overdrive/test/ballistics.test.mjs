@@ -18,12 +18,13 @@ async function load(){
       export {Space,relativeBearing} from './src/space'
       export {ImpactMarks} from './src/art/impacts'
       export {Calibration} from './src/calibration'
+      export {rangeMap,sheetAt} from './src/maps/range'
       export {arena} from './src/maps'
     `,resolveDir:fileURLToPath(new URL('../',import.meta.url))},platform:'node',format:'esm',bundle:true,outfile:file})
     return await import(pathToFileURL(file).href)
   }finally{rmSync(dir,{recursive:true,force:true})}
 }
-const {Vector3:V,Calibration,ImpactMarks,createBot,trace,aimPoint,acquire,readCover,fresh,effective,buyPerk,decode,Space,arena,guns,magnetMeters,stats,settleKill,finishes,contractAward,unlockMap,chooseMap,categories,perks,relativeBearing,wallPower,reachAt,retentionAt,visibleAim,weapons,rangePower}=await load()
+const {Vector3:V,Calibration,rangeMap,sheetAt,ImpactMarks,createBot,trace,aimPoint,acquire,readCover,fresh,effective,buyPerk,decode,Space,arena,guns,magnetMeters,stats,settleKill,finishes,contractAward,unlockMap,chooseMap,categories,perks,relativeBearing,wallPower,reachAt,retentionAt,visibleAim,weapons,rangePower}=await load()
 test('every penetration rank improves finite depth and retained damage, including the capstone',()=>{
  for(const gun of weapons)for(let i=1;i<=50;i++){
    const level=i/10,prior=(i-1)/10,depth=reachAt(level,gun)
@@ -176,6 +177,29 @@ test('the training plots preserve tuning and include every outgoing pellet on on
   assert.deepEqual(Array.from({length:7},()=>bench.cycle()),[1,10,20,30,40,45,0])
   bench.clear();assert.equal(bench.sample('rifle').shots,0)
   assert.equal(JSON.stringify(p),before)
+})
+
+test('physical target sheets preserve each pellet and separate distance, paper, weapon, kit and enemy statistics',()=>{
+  const map=rangeMap(),space=new Space(map),eye=new V(0,1.55,map.a[0][1])
+  const hit=space.surface(eye,new V(0,0,1),30)
+  assert.ok(Math.abs(hit.distance-4)<1e-6)
+  const {z}=hit.point,point=(x,y)=>({x,y,z})
+  assert.deepEqual([3.6,0,-3.6,-6].map(x=>sheetAt(x,1.55,z)),[0,1,2,-1])
+  const bench=new Calibration(fresh()),s=bench.sample('shotgun')
+  s.print([point(0,1),point(-.03,1.04),point(3.6,1),point(-3.6,1)],4)
+  const p=s.sheet(1).plot
+  assert.ok(Math.abs(p.diameter-5)<1e-6&&Math.abs(p.width-3)<1e-6&&Math.abs(p.height-4)<1e-6)
+  assert.ok(p.points[1].x>0&&p.points[1].y<0)
+  assert.equal(s.sheet(0).plot.points.length,1);assert.equal(s.sheet(2).plot.points.length,1)
+  for(let i=0;i<12;i++)s.print(Array.from({length:9},(_,j)=>point(j*.01,1+i*.01)),4.25)
+  assert.equal(s.sheet(1).plot.points.length,90)
+  assert.equal(s.sheet(1).plot.points.filter(p=>p.latest).length,9)
+  s.print([point(0,1)],4.26)
+  assert.equal(s.sheet(1).plot.points.length,1)
+  assert.equal(s.shots,0);assert.equal(s.plot().rounds,0)
+  assert.equal(bench.sample('rail').sheet(1).plot.rounds,0)
+  assert.equal(bench.sample('shotgun',true).sheet(1).plot.rounds,0)
+  bench.clear();assert.equal(bench.sample('shotgun').sheet(1).plot.rounds,0)
 })
 
 test('surface marks use the first face, slope normal, physical edge and a bounded draw pool',()=>{
