@@ -17,8 +17,16 @@ window.TideViews = (() => {
     if (next === foreground) return;
     const previous = foreground;
     foreground = next;
-    if (previous && !previous.signal.aborted) previous.pause?.();
-    next?.resume?.();
+    if (previous && !previous.signal.aborted) {
+      // Settle its entry before covering it. Resuming must reveal a fully
+      // painted surface even when the top dialog closes in the same frame.
+      previous.el.setAttribute('data-suspended', 'true');
+      previous.pause?.();
+    }
+    if (next) {
+      next.el.setAttribute('data-suspended', 'false');
+      next.resume?.();
+    }
   }
   const visibility = new MutationObserver(syncVisibility);
 
@@ -40,6 +48,7 @@ window.TideViews = (() => {
     el.className = 'ts-view';
     el.setAttribute('aria-label', label);
     el.tabIndex = -1;
+    if (hidden()) el.setAttribute('data-suspended', 'true');
     const control = new AbortController();
     const { signal } = control;
     let returnTo = document.activeElement;

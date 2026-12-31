@@ -1,96 +1,56 @@
-/* Desktop control center. Keep the active scene, glyphs, avatar rig and effects intact. */
+/* Resolve the desktop aliases from coast-desktop's palette. Keep the public
+   names available to the older chrome, feature pages and transient surfaces. */
 :root {
-  --coast-ink: #143858;
-  --coast-dim: #445f78;
-  --coast-line: #23558028;
-  --coast-glass: linear-gradient(145deg,#fafdffff,#eef8fff2 55%,#e4f3faeb);
-  --coast-blue: #185996;
-  --coast-night: #113456;
-  --coast-shadow: 0 16px 46px -14px #09254d6b, 0 3px 9px #19385415;
+  --shell-ink: var(--tide-ink);
+  --shell-note: var(--tide-note);
+  --shell-accent: var(--tide-accent);
+  --shell-on-accent: var(--tide-on-accent);
+  --shell-light: var(--tide-active);
+  --shell-solid: var(--tide-accent);
+  --shell-chrome: var(--tide-rail);
+  --shell-header: var(--tide-chrome);
+  --shell-card: var(--tide-card);
+  --shell-float: var(--tide-panel);
+  --shell-key: var(--tide-key);
+  --shell-hover: var(--tide-hover);
+  --shell-line: var(--tide-line);
+  --shell-stroke: var(--tide-edge);
+  --shell-shadow: var(--tide-shadow);
+  --shell-lift: inset 0 0 0 1px var(--shell-line);
+  --shell-dock: var(--tide-panel);
+  --shell-dock-ink: var(--tide-ink);
+  --shell-dock-soft: var(--tide-key);
+  --shell-ring: var(--tide-accent);
+  --shell-scrim: var(--to-scrim, #10233240);
+  --shell-blur: blur(16px);
+  --shell-tint: #e4eef4;
+  --shell-favorite: #865724;
+
+  --coast-ink: var(--shell-ink);
+  --coast-dim: var(--shell-note);
+  --coast-line: var(--shell-line);
+  --coast-glass: var(--shell-float);
+  --coast-blue: var(--shell-accent);
+  --coast-night: var(--shell-ink);
+  --coast-shadow: var(--shell-shadow);
 }
-:root[data-theme=paper] {
-  --coast-ink:#1a363f;
-  --coast-dim:#456365;
-  --coast-line:#1d474424;
-  --coast-glass:linear-gradient(145deg,#fffef9,#f3f9f7ef);
-  --coast-blue:#136966;
-  --coast-night:#143f41;
+:root[data-theme="paper"] {
+  --shell-tint: #eeede5;
+  --shell-favorite: #785128;
 }
-:root[data-theme=qinglan][data-tone=low] {
-  --coast-glass:linear-gradient(148deg,#e3eff9fa,#c5daedf5);
+:root[data-tone="low"]:not([data-theme="paper"]) {
+  --shell-tint: #33383d;
+  --shell-favorite: #e0c49c;
 }
+
 .shore-ico {
   width:17px; height:17px; fill:none; stroke:currentColor; stroke-linecap:round; stroke-linejoin:round;
   stroke-width:1.75; flex:none;
 }
 .app :is(#tab-home .hero-l, #topTools, #tab-roster, #tab-community, #tab-appearance) button:focus-visible,
 .v38-drawer button:focus-visible, #switchNotice button:focus-visible {
-  outline:2px solid var(--datum)!important;
+  outline: 2px solid var(--shell-accent) !important;
   outline-offset:2px;
-}
-
-/* Local surface palette for the frame and its popovers. Keep the shared
-   --coast-* and --c-* tokens used by feature pages independent. */
-:root {
-  --shell-ink: #112f48;
-  --shell-note: #36566e;
-  --shell-accent: #125a8f;
-  --shell-light: #68d2e8;
-  --shell-solid: linear-gradient(120deg, #123e69, #106793);
-  --shell-chrome: linear-gradient(155deg, #f7fcfffa, #e6f3fbee 67%, #d8eef6ed);
-  --shell-header: linear-gradient(108deg, #f7fbfffa, #e9f5fdf2);
-  --shell-card: linear-gradient(158deg, #fbfdfff5 5%, #eaf6fdeb 58%, #dceef9ee);
-  --shell-float: linear-gradient(142deg, #fafdfcf7, #e7f3fbf5);
-  --shell-key: linear-gradient(154deg, #fffffff2, #f3faffcf);
-  --shell-hover: #ffffffd9;
-  --shell-line: #21578428;
-  --shell-stroke: #f7fcffa6;
-  --shell-shadow: 0 18px 45px -20px #05244275, 0 4px 12px -5px #0b355023, inset 0 1px #ffffff85;
-  --shell-lift: 0 3px 7px -4px #133a5d40, inset 0 1px #ffffffa1, inset 0 0 0 1px var(--shell-line);
-  --shell-dock: linear-gradient(112deg, #113452f0, #0a263ff0);
-  --shell-dock-ink: #eef8ff;
-  --shell-dock-soft: #c9e8ff18;
-  --shell-ring: #ffe0a3;
-}
-:root[data-theme="qinglan"][data-tone="low"] {
-  --shell-ink: #102d47;
-  --shell-note: #2b4b64;
-  --shell-accent: #104f7f;
-  --shell-solid: linear-gradient(120deg, #102f53, #125580);
-  --shell-chrome: linear-gradient(154deg, #dcebf6fa, #c9deefef 65%, #c0d9e8f5);
-  --shell-header: linear-gradient(110deg, #dcebf6fa, #c7dceef7);
-  --shell-card: linear-gradient(150deg, #e4f1fbed, #c8dfeeeb 85%);
-  --shell-float: linear-gradient(145deg, #e1eff9fa, #cee3f1fa);
-  --shell-key: linear-gradient(152deg, #eff8ffe0, #dcecf8c9);
-  --shell-hover: #edf7ffe0;
-  --shell-stroke: #f0fbff73;
-  --shell-line: #173e6336;
-  --shell-dock: linear-gradient(112deg, #0e2844f5, #081e33f5);
-}
-:root[data-theme="qinglan"][data-tone="bright"] {
-  --shell-chrome: linear-gradient(154deg, #fcfeff, #eff8ffef 60%, #e7f5fb);
-  --shell-card: linear-gradient(156deg, #fffffff7, #f2fbfff0 55%, #e6f4fdf0);
-}
-:root[data-theme="paper"] {
-  --shell-ink: #183e42;
-  --shell-note: #395957;
-  --shell-accent: #11625e;
-  --shell-light: #89e4c2;
-  --shell-solid: linear-gradient(122deg, #154248, #176d67);
-  --shell-chrome: linear-gradient(157deg, #fffef9, #f5f7f0f7 58%, #e5f0e9f5);
-  --shell-header: linear-gradient(105deg, #fffef9, #f4f8f1f7);
-  --shell-card: linear-gradient(155deg, #fffef7f7, #f7faf1ef 54%, #e7f1eaf0);
-  --shell-float: linear-gradient(145deg, #fffef9fa, #eff6eff7);
-  --shell-key: linear-gradient(150deg, #fffffff0, #fbfcf6df);
-  --shell-stroke: #fffefaac;
-  --shell-line: #225a5330;
-  --shell-hover: #ffffffec;
-  --shell-shadow: 0 18px 42px -20px #102e3578, 0 4px 12px -5px #29403422, inset 0 1px #fffefa91;
-  --shell-lift: 0 3px 8px -5px #183c3745, inset 0 1px #fffefda3, inset 0 0 0 1px var(--shell-line);
-  --shell-dock: linear-gradient(115deg, #193f43ef, #112f37f2);
-  --shell-dock-ink: #f1fff9;
-  --shell-dock-soft: #d3f4e91c;
-  --shell-ring: #ffe0a5;
 }
 
 /* Chrome and menu share the same hit target height at all brightness levels. */
@@ -120,10 +80,10 @@
   }
   #topTools :is(#btnAmbientPill.on, #immerse[aria-pressed="true"]) {
     background: var(--shell-solid) !important;
-    color: white !important;
+    color: var(--shell-on-accent) !important;
   }
   #shoreTools:has([aria-current="page"]) #shoreMore { background: var(--shell-key) !important; box-shadow: var(--shell-lift) !important; }
-  #topTools #closeBtn:hover { color: #fff !important; background: #b43242 !important; }
+  #topTools #closeBtn:hover { color: white !important; background: #a63540 !important; }
   #shoreMorePanel {
     background: var(--shell-float) !important;
     box-shadow: var(--shell-shadow), 0 0 0 1px var(--shell-line) !important;
@@ -157,12 +117,16 @@
   justify-content: center;
   gap: 7px;
   white-space: nowrap;
-  transition: background-color 130ms ease, transform 130ms var(--ease-out);
+  transition: background-color 130ms ease, border-color 130ms ease;
   backdrop-filter: none;
 }
 .app header.top #topTools .sq { display: inline-grid; place-items: center; }
 .app header.top #topTools :is(.sq, .v38-pill, #spot):hover { transform: none; }
 #topTools .v38-pill b { color: inherit; font: inherit; }
+#topTools :is(.v38-pill, kbd, b), #tab-home :is(#petIndex, #bigNum, #totalNum, #coastFocusTime),
+.v38-drawer :is(button, small, b, output), #v38RewardToast, #v37-cmd-wrap :is(.k, small, .v37-cmd-foot) {
+  font-variant-numeric: tabular-nums;
+}
 #topTools #btnAmbientPill { min-width: 76px; font-variant-numeric: tabular-nums; }
 #topTools #spot { display: inline-flex; min-width: 124px; }
 #topTools #spot span { white-space: nowrap; }
@@ -191,7 +155,7 @@
   padding: 7px;
   border: 1px solid var(--shell-stroke);
   border-radius: 17px;
-  backdrop-filter: blur(16px) saturate(1.12);
+  backdrop-filter: var(--shell-blur);
   z-index: 4;
 }
 #topTools #shoreMorePanel :is(button, #cmdBtn) {
@@ -222,12 +186,12 @@
   padding: 0 5px;
   border: 1px solid var(--shell-line);
   border-radius: 6px;
-  background: #ffffff68;
-  box-shadow: 0 1px 1px #112e4910;
+  background: var(--shell-header);
+  box-shadow: none;
   font: 600 11px/1 "Segoe UI", sans-serif;
   color: var(--shell-note);
 }
-#shoreMorePanel #btnCrystalsPill span:last-child { color: #784608; }
+#shoreMorePanel #btnCrystalsPill span:last-child { color: var(--shell-note); }
 #shoreMorePanel #v38ContractDot { vertical-align: 2px; }
 .app #topTools #shoreMorePanel hr { margin: 6px 10px; background: var(--shell-line); }
 @media (max-width: 1040px) {
@@ -262,7 +226,8 @@ header.top #landscape #scenery .to-pick span { color: var(--shell-note); }
   --hero-padding: clamp(18px, 1.75vw, 26px);
   --hero-gap: clamp(9px, 1.45vh, 14px);
   --name-blue: var(--shell-accent);
-  --name-tip: #206d9f;
+  --name-tip: var(--shell-accent);
+  --wave-tip: var(--shell-note);
   --ink-primary: var(--shell-ink);
   --ink-muted: var(--shell-note);
   color: var(--shell-ink);
@@ -270,8 +235,6 @@ header.top #landscape #scenery .to-pick span { color: var(--shell-note); }
   scrollbar-color: var(--shell-line) transparent;
   overscroll-behavior: contain;
 }
-:root[data-theme="paper"] #tab-home .hero-l { --name-tip: #23746a; }
-:root[data-theme="qinglan"][data-tone="low"] #tab-home .hero-l { --name-tip: #175785; }
 @layer shore-shell {
   .app:not(.immersive) #tab-home .hero-l {
     width: clamp(312px, 32vw, 400px) !important;
@@ -293,12 +256,12 @@ header.top #landscape #scenery .to-pick span { color: var(--shell-note); }
   #tab-home .hero-l #touchKeys .tile svg { color: var(--shell-accent) !important; }
   #tab-home .hero-l #touchKeys .tile:first-child {
     background: var(--shell-solid) !important;
-    color: #fff !important;
-    box-shadow: inset 0 1px #ffffff47, 0 5px 12px -6px #062a527d !important;
+    color: var(--shell-on-accent) !important;
+    box-shadow: inset 0 1px var(--tide-inset) !important;
   }
   #tab-home .hero-l #touchKeys .tile:first-child svg { color: inherit !important; }
   #tab-home .hero-l :is(#showFile, #focusPet) {
-    background: #ffffff3d !important;
+    background: transparent !important;
     border-radius: 12px !important;
     color: var(--shell-ink) !important;
     box-shadow: inset 0 0 0 1px var(--shell-line) !important;
@@ -373,6 +336,7 @@ header.top #landscape #scenery .to-pick span { color: var(--shell-note); }
   translate: none;
   height: 100%;
   width: auto !important;
+  max-width: 100%;
   filter: none;
 }
 #tab-home #partnerName .ql-name linearGradient:first-child stop:nth-child(2) { stop-color: var(--shell-ink); }
@@ -380,6 +344,7 @@ header.top #landscape #scenery .to-pick span { color: var(--shell-note); }
   margin: 0;
   padding: 0 5px;
   min-height: 44px;
+  max-height: none;
   text-align: center;
   text-wrap: balance;
   overflow-wrap: anywhere;
@@ -460,12 +425,12 @@ header.top #landscape #scenery .to-pick span { color: var(--shell-note); }
   color:var(--coast-ink); font:600 13px/1.3 var(--cn); text-align:left; padding:0 4px;
   border-radius:8px; width:100%;
 }
-#todayToggle:is(:hover,:focus-visible) { background:#8acaff21 }
+#todayToggle:is(:hover,:focus-visible) { background:var(--shell-hover) }
 #todayToggle .shore-ico { color:var(--coast-dim) }
 #todayToggle[aria-expanded=true] .shore-ico { rotate:180deg }
 #v38ContractProg { font:600 13px/1 var(--mono); color:var(--coast-blue) }
 .today-track { flex:1; display:flex; gap:4px; margin:0 5px }
-.today-track i { height:4px; flex:1; background:#1f629b22; border-radius:4px }
+.today-track i { height:4px; flex:1; background:var(--shell-line); border-radius:4px }
 #v38DailyCard:has(#v38TaskInteract.done) .today-track i:first-child,
 #v38DailyCard:has(#v38TaskFocus.done) .today-track i:nth-child(2),
 #v38DailyCard:has(#v38TaskArcade.done) .today-track i:last-child { background:var(--datum) }
@@ -494,7 +459,7 @@ header.top #landscape #scenery .to-pick span { color: var(--shell-note); }
 .app[data-land="points"]:not(.immersive) #tab-home #stage #cove #petbox {
   width: var(--rig) !important;
   top: var(--rig-y) !important;
-  filter: drop-shadow(0 8px 14px #13396347) drop-shadow(0 1px 4px #ffffff8c);
+  filter: drop-shadow(0 8px 12px #101d2c38);
 }
 .app[data-land="points"]:not(.immersive) #tab-home #stage #astroSvg {
   width: calc(var(--rig) * 1.28);
@@ -514,9 +479,9 @@ header.top #landscape #scenery .to-pick span { color: var(--shell-note); }
   }
 }
 #tab-home #stage .paren {
-  border: 1px solid #e2f6ff4d;
-  box-shadow: 0 5px 15px -7px #01132f80, inset 0 1px #ffffff18;
-  backdrop-filter: blur(10px);
+  border: 1px solid var(--shell-line);
+  box-shadow: var(--shell-shadow);
+  backdrop-filter: var(--shell-blur);
   border-radius: 24px;
 }
 #tab-home #stage #careBubble {
@@ -530,17 +495,17 @@ header.top #landscape #scenery .to-pick span { color: var(--shell-note); }
   position:absolute; bottom:calc(var(--hint-line, 24px) - 2px);
   left:50%; transform:translateX(-50%); z-index:8;
   display:flex; align-items:center; gap:14px;
-  background: var(--shell-dock); color: white; border-radius: 24px; padding: 4px 4px 4px 19px;
-  box-shadow:0 5px 16px #1236532e; pointer-events:auto;
+  background:var(--shell-dock); color:var(--shell-dock-ink); border-radius:24px; padding:4px 4px 4px 19px;
+  box-shadow:var(--shell-shadow); border:1px solid var(--shell-line); pointer-events:auto;
   max-width:90%; width:max-content; white-space:nowrap;
 }
 #switchLine { overflow:hidden; text-overflow:ellipsis; font-size:13px }
 #undoSwitch {
-  background:#d4eeff; color:#103353; flex:none;
+  background:var(--tide-active); color:var(--shell-accent); flex:none;
   padding:0 15px; border-radius:18px; height:32px;
   font-size:13px; font-weight:600; cursor:pointer;
 }
-#undoSwitch:hover { background:white }
+#undoSwitch:is(:hover,:focus-visible) { background:var(--shell-hover) }
 #tab-home #stage:has(#switchNotice:not([hidden])) .paren { visibility: hidden; }
 @media(max-width:1050px) {
   .app[data-land=points]:not(.immersive) #tab-home #stage.stage { left:43%!important; right:7%!important; }
@@ -556,17 +521,17 @@ header.top #landscape #scenery .to-pick span { color: var(--shell-note); }
 }
 .app #tab-home #bank :is(#tsStudio, #btnQuickAllRoster, #toCast) {
   font: 600 12px/1 var(--cn);
+  font-variant-numeric: tabular-nums;
   padding: 0 11px;
   border-radius: 11px;
   height: 38px;
   background: var(--dock-soft) !important;
   border: 0;
 }
-.app #tab-home #bank #tsStudio { background: #acf1ff29 !important; }
 .app #tab-home #bank #toCast .to-icon { color: var(--shell-dock-ink); }
 .app #tab-home #bank #toCast span { display: inline !important; }
 .app #tab-home #bank :is(#tsStudio, #btnQuickAllRoster, #toCast, .arrows .sq):hover {
-  background: color-mix(in srgb, var(--shell-accent) 92%, white) !important;
+  background: var(--shell-hover) !important;
 }
 .app #tab-home #bank #radio {
   min-width: 185px;
@@ -606,7 +571,7 @@ header.top #landscape #scenery .to-pick span { color: var(--shell-note); }
 .app #tab-home #bank #radio .recordLabel b::before { content: none; }
 .app #tab-home #bank #radio .playToggle {
   background: var(--shell-solid) !important;
-  color: white !important;
+  color: var(--shell-on-accent) !important;
   width: 36px !important;
   height: 36px !important;
 }
@@ -645,18 +610,18 @@ header.top #landscape #scenery .to-pick span { color: var(--shell-note); }
 #tab-roster #rosterFilters .filter-pill:is(.active,:hover) { color:var(--coast-blue) }
 #tab-roster #rosterFilters .ul { height:2px; background:var(--coast-blue) }
 #tab-roster #charGrid .char-card {
-  height:253px; background:linear-gradient(142deg,#fdfefeed,#edf6ffd9)!important;
+  height:253px; background:var(--coast-glass)!important;
   box-shadow:inset 0 0 0 1px var(--coast-line)!important;
   border-radius:16px!important; color:var(--coast-ink);
 }
 #tab-roster #charGrid .char-card.main-active {
-  box-shadow:inset 0 0 0 2px var(--coast-blue),0 4px 12px #0f437415!important;
+  box-shadow:inset 0 0 0 2px var(--coast-blue)!important;
   background:var(--coast-glass)!important;
 }
 #tab-roster #charGrid .char-card.buddy-active:not(.main-active) { box-shadow:inset 0 0 0 1.5px var(--datum)!important }
 #tab-roster #charGrid .char-card:is(:hover,:focus-within) {
-  box-shadow:inset 0 0 0 1.5px var(--coast-blue),0 8px 20px #1a568423!important;
-  background:linear-gradient(145deg,#ffffff,#e1f2ff)!important;
+  box-shadow:inset 0 0 0 1.5px var(--coast-blue)!important;
+  background:var(--shell-hover)!important;
 }
 #tab-roster #charGrid .shore-preview {
   display:block; position:absolute; inset:0 0 48px 0; width:100%; z-index:2;
@@ -688,7 +653,7 @@ header.top #landscape #scenery .to-pick span { color: var(--shell-note); }
   letter-spacing:0; font-size:12px; padding:0 2px;
 }
 #tab-roster #charGrid .char-card-actions button:is(:hover,:focus-visible,[aria-pressed=true]) {
-  background:#d3e6f8; color:#184e81; font-weight:650;
+  background:var(--tide-active); color:var(--shell-accent); font-weight:650;
 }
 #tab-roster #charGrid .char-card-actions .danger { color:var(--err-ink); flex:0 0 44px }
 #tab-roster #charGrid .char-card-actions:has(.danger) button { font-size:11px }
@@ -709,8 +674,8 @@ header.top #landscape #scenery .to-pick span { color: var(--shell-note); }
   width:clamp(350px,37vw,444px);
   left:calc(var(--railw) + clamp(17px,2.6vw,41px));
   color:var(--coast-ink);
-  background:var(--coast-glass); border:1px solid #ffffffd6;
-  box-shadow:var(--coast-shadow); border-radius:10px 26px;
+  background:var(--shell-float); border:1px solid var(--shell-line);
+  box-shadow:var(--coast-shadow); border-radius:20px;
   gap:var(--gutter)!important; padding:var(--gutter) calc(var(--gutter) + 3px)!important;
 }
 #v38DrawerFocus>* { flex:none }
@@ -719,9 +684,9 @@ header.top #landscape #scenery .to-pick span { color: var(--shell-note); }
   color:var(--coast-night); font-size:20px; margin:0; font-weight:675; letter-spacing:.07em;
 }
 #v38DrawerFocus [data-v38-close-drawer] {
-  color:var(--coast-dim); font-size:12px; gap:5px; background:#ffffff78; height:32px; padding:0 10px 0 13px;
+  color:var(--coast-dim); font-size:12px; gap:5px; background:var(--shell-tint); height:32px; padding:0 10px 0 13px;
 }
-#v38DrawerFocus [data-v38-close-drawer]:hover { background:white }
+#v38DrawerFocus [data-v38-close-drawer]:hover { background:var(--shell-hover) }
 #v38DrawerFocus .v38-pomo-hero {
   position:relative; display:flex; flex-direction:column; justify-content:center;
   padding:0; background:none; box-shadow:none; gap:clamp(8px,1.48vh,14px);
@@ -738,22 +703,22 @@ header.top #landscape #scenery .to-pick span { color: var(--shell-note); }
 }
 #v38DrawerFocus [data-v38-pomo] {
   height:37px; font-size:13px; font-weight:550; justify-content:center; padding:0 3px;
-  border-radius:10px; background:#ffffff60; color:var(--coast-ink); box-shadow:inset 0 0 0 1px var(--coast-line);
+  border-radius:10px; background:var(--shell-key); color:var(--coast-ink); box-shadow:inset 0 0 0 1px var(--coast-line);
 }
 #v38DrawerFocus [data-v38-pomo].active {
-  color:var(--coast-blue); background:#cce4f6c4; box-shadow:inset 0 0 0 1.5px var(--coast-blue); font-weight:650; opacity:1;
+  color:var(--coast-blue); background:var(--tide-active); box-shadow:inset 0 0 0 1.5px var(--coast-blue); font-weight:650; opacity:1;
 }
-#v38DrawerFocus [data-v38-pomo]:enabled:hover { background:#ffffffef }
+#v38DrawerFocus [data-v38-pomo]:enabled:hover { background:var(--shell-hover) }
 #v38BtnTogglePomo {
   height:clamp(44px,6.6vh,54px); width:100%; cursor:pointer; border:0; border-radius:13px;
-  color:#f7fcff; background:linear-gradient(120deg,var(--coast-blue),var(--coast-night));
+  color:var(--shell-on-accent); background:var(--shell-solid);
   font:650 16px/1 var(--cn); letter-spacing:.095em;
   display:flex; align-items:center; justify-content:center; gap:11px;
-  box-shadow:0 5px 15px -7px #0f416a7a;
+  box-shadow:inset 0 1px var(--tide-inset);
 }
-#v38BtnTogglePomo:hover { background:var(--coast-blue) }
+#v38BtnTogglePomo:hover { background:color-mix(in srgb,var(--shell-solid) 86%,var(--shell-ink)) }
 #v38BtnTogglePomo::before {
-  content:""; display:block; width:12px; height:13px; background:#bce0fa;
+  content:""; display:block; width:12px; height:13px; background:currentColor;
   clip-path:polygon(0 0,100% 50%,0 100%);
 }
 .app.v38-focus-running ~ #v38DrawerFocus #v38BtnTogglePomo::before {
@@ -771,25 +736,25 @@ header.top #landscape #scenery .to-pick span { color: var(--shell-note); }
 #v38DrawerFocus .mix-heading input { height:25px; width:31%; accent-color:var(--coast-blue); cursor:pointer }
 #v38DrawerFocus .v38-mix-card {
   display:grid; place-items:center; gap:6px; border-radius:13px;
-  background:#ffffff70; color:var(--coast-dim);
+  background:var(--shell-key); color:var(--coast-dim);
   padding:11px 4px; border:1px solid var(--coast-line); box-shadow:none;
 }
 #v38DrawerFocus .v38-mix-card svg { width:23px; height:23px }
 #v38DrawerFocus .v38-mix-card b { font:600 13px/1.4 var(--cn); color:var(--coast-ink) }
 #v38DrawerFocus .v38-mix-card i {
-  width:31px; height:16px; background:#bbcfdd; border-radius:12px;
-  position:relative; box-shadow:inset 0 0 0 1px #01254418;
+  width:31px; height:16px; background:var(--tide-edge); border-radius:12px;
+  position:relative; box-shadow:var(--shell-lift);
 }
 #v38DrawerFocus .v38-mix-card i::after {
   content:""; position:absolute; left:2px; top:2px; width:12px; height:12px;
-  border-radius:50%; background:white; box-shadow:0 1px 3px #132c5554;
+  border-radius:50%; background:var(--tide-panel); box-shadow:0 1px 3px #0003;
 }
 #v38DrawerFocus .v38-mix-card.on {
-  color:var(--coast-blue); background:#d4eaff; border-color:var(--coast-blue);
+  color:var(--coast-blue); background:var(--tide-active); border-color:var(--coast-blue);
 }
 #v38DrawerFocus .v38-mix-card.on i { background:var(--coast-blue) }
 #v38DrawerFocus .v38-mix-card.on i::after { left:17px }
-#v38DrawerFocus .v38-mix-card:hover { background:white }
+#v38DrawerFocus .v38-mix-card:not(.on):hover { background:var(--shell-hover) }
 #mixHint { margin-top:11px }
 @media(max-height:700px) {
   #v38DrawerFocus { --gutter:12px }
@@ -801,14 +766,13 @@ header.top #landscape #scenery .to-pick span { color: var(--shell-note); }
 
 
 /* Sign-in, account choice and manual notes. */
-#tab-community #btnRunAllCheckin { background:var(--coast-night)!important; min-width:161px }
-#tab-community #btnRunAllCheckin:hover { background:var(--coast-blue)!important }
+#tab-community #btnRunAllCheckin { min-width:161px }
 #tab-community #btnRefreshNotes:disabled { opacity:.61; cursor:default }
 #tab-community .v38-comm-col .shead { justify-content:flex-start; align-items:center!important }
 #tab-community .v38-comm-col .shead b { font-size:16px; color:var(--coast-night) }
 #dailyNoteGrid>div:only-child:not(.note-card) {
-  background:linear-gradient(145deg,#e2f1fdab,#e7f5ff57); font-size:14px;
-  color:var(--coast-ink); line-height:1.65; gap:4px!important; border:1px solid #3c749f26!important;
+  background:var(--shell-key); font-size:14px;
+  color:var(--coast-ink); line-height:1.65; gap:4px!important; border:1px solid var(--coast-line)!important;
 }
 #tab-community #notesBody .calib-bar {
   display:grid!important; gap:10px!important;
@@ -822,13 +786,12 @@ header.top #landscape #scenery .to-pick span { color: var(--shell-note); }
 }
 #tab-community #notesBody .calib-bar input:focus-visible,
 #tab-community #notesBody .comm-add-row input:focus {
-  background:#fff; outline:2px solid var(--coast-blue); outline-offset:1px;
+  background:var(--shell-float); outline:2px solid var(--coast-blue); outline-offset:1px;
 }
 #tab-community #notesBody #btnCalibNote {
   justify-content:center; color:var(--coast-blue); font-weight:650!important;
   background:var(--datum-soft); padding-inline:3px!important; white-space:nowrap;
 }
-#tab-community #notesBody #btnCalibNote:hover { background:var(--coast-blue); color:white }
 #tab-community #notesBody .comm-card:focus-within {
   background:var(--coast-glass)!important; box-shadow:inset 0 0 0 1.5px var(--coast-blue)!important;
 }
@@ -839,26 +802,26 @@ header.top #landscape #scenery .to-pick span { color: var(--shell-note); }
 #tab-community #communityGrid .comm-idx { font-size:12px; color:var(--coast-blue); margin-right:7px }
 #tab-community #communityGrid .comm-head strong { color:var(--coast-ink); font-size:14px }
 #communityPicker {
-  width:min(500px,86vw); padding:20px; margin:auto;
-  color:var(--coast-ink); background:var(--coast-glass); border-radius:22px;
-  box-shadow:var(--coast-shadow); backdrop-filter:blur(18px); border:1px solid #ffffffeb;
+  width:min(500px,86vw); max-height:calc(100vh - 32px); overflow:auto; padding:20px; margin:auto;
+  color:var(--coast-ink); background:var(--shell-float); border-radius:20px;
+  box-shadow:var(--shell-shadow); border:1px solid var(--shell-line); color-scheme:var(--shell-scheme);
   -webkit-app-region:no-drag;
 }
-#communityPicker::backdrop { background:#0a243d47; backdrop-filter:blur(3px) }
+#communityPicker::backdrop { background:var(--shell-scrim); backdrop-filter:blur(6px) }
 #communityPicker header { display:flex; align-items:center; justify-content:space-between; margin-bottom:15px; padding-left:5px }
 #communityPicker h3 { font:650 19px/1.4 var(--cn) }
 #closeCommunityPicker { width:34px; height:34px; font:22px/1 var(--cn); border-radius:10px; color:inherit }
-#closeCommunityPicker:hover { background:white }
+#closeCommunityPicker:hover { background:var(--shell-hover) }
 #communityChoices { display:grid; gap:11px; grid-template-columns:repeat(2,minmax(0,1fr)) }
 #communityChoices button {
   display:flex; flex-direction:column; align-items:flex-start; gap:8px;
-  padding:17px 12px 18px 15px; background:#ffffff99; color:var(--coast-ink);
+  padding:17px 12px 18px 15px; background:var(--shell-key); color:var(--coast-ink);
   border-radius:13px; text-align:left; box-shadow:inset 0 0 0 1px var(--coast-line);
 }
 #communityChoices button b { font-size:15px; width:100%; display:flex; justify-content:space-between }
 #communityChoices button b::after { content:"→"; color:var(--coast-blue) }
 #communityChoices small { font-size:11.5px; color:var(--coast-dim) }
-#communityChoices button:is(:focus-visible,:hover) { background:#fff; outline:2px solid var(--coast-blue); outline-offset:1px }
+#communityChoices button:is(:focus-visible,:hover) { background:var(--shell-hover); outline:2px solid var(--coast-blue); outline-offset:1px }
 @media(max-width:1010px) {
   #notesBody .v38-comm-firstscreen { grid-template-columns:1fr }
   #tab-community #notesBody .calib-bar {
@@ -897,16 +860,15 @@ header.top #landscape #scenery .to-pick span { color: var(--shell-note); }
   font:600 11.5px/1 var(--mono); font-variant-numeric:tabular-nums; opacity:.8;
 }
 #appearanceIndex.chapter-index button.on {
-  background:var(--coast-night); color:#f5fbff; font-weight:650;
-  box-shadow:0 5px 15px -7px #14355b66;
+  background:var(--tide-active); color:var(--shell-accent); font-weight:650;
 }
-#appearanceIndex.chapter-index button.on span { opacity:1; color:#c9e6ff }
+#appearanceIndex.chapter-index button.on span { opacity:1; color:inherit }
 #appearanceIndex.chapter-index button:not(.on):hover { background:var(--surface-card); color:var(--coast-ink) }
 #appearanceIndex.chapter-index button:focus-visible { outline:2px solid var(--datum); outline-offset:2px }
 #appearanceIndex.chapter-index #ciInd { display:none }
 #tab-appearance #sec-04 .srow { min-height:57px; padding-block:9px }
 #tab-appearance #sec-04 .seg .ind,
-#tab-appearance #sec-04 .sky-switch button[aria-pressed=true] { background:var(--coast-night)!important }
+#tab-appearance #sec-04 .sky-switch button[aria-pressed=true] { background:var(--shell-solid)!important; color:var(--shell-on-accent)!important }
 #openingWeather {
   display:grid; column-gap:16px; grid-template-columns:minmax(0,1fr) clamp(210px,21.8vw,270px);
   grid-template-rows:1fr 1fr; align-items:stretch;
@@ -980,14 +942,14 @@ body:has(.app[data-active="community"]):has(#v38RewardToast.show) #v37-toasts {
 #tab-roster #locateMain svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round }
 #tab-roster #locateMain { color:var(--coast-blue) }
 #tab-roster .roster-empty { line-height:1.7; overflow-wrap:anywhere }
-#tab-roster .roster-empty button { display:block; margin:14px auto; border-radius:9px; padding:9px 18px; background:var(--coast-night); color:#fff; font:inherit }
+#tab-roster .roster-empty button { display:block; margin:14px auto; border-radius:9px; padding:9px 18px; background:var(--shell-solid); color:var(--shell-on-accent); font:inherit }
 #backToFilters { display:none }
 .app[data-active="roster"] header.top .crumb #backToFilters:not([hidden]) {
   display:inline-flex; align-items:center; gap:4px; min-height:30px; padding:4px 11px;
-  border-radius:9px; color:var(--coast-blue); background:#ffffffa6; border:1px solid var(--coast-line);
+  border-radius:9px; color:var(--coast-blue); background:var(--shell-key); border:1px solid var(--coast-line);
   cursor:pointer; white-space:nowrap; font:600 12px/1.3 var(--cn); -webkit-app-region:no-drag;
 }
-.app[data-active="roster"] header.top .crumb #backToFilters:hover, #tab-roster .roster-empty button:hover { background:var(--coast-blue); color:white }
+.app[data-active="roster"] header.top .crumb #backToFilters:hover, #tab-roster .roster-empty button:hover { background:var(--coast-blue); color:var(--shell-on-accent) }
 #backToFilters:focus-visible { outline:2px solid var(--coast-blue); outline-offset:2px }
 @media(max-width:974px) {
   #tab-roster #rosterFilters { column-gap:clamp(9px,1.36vw,14px) }
@@ -1004,9 +966,9 @@ body:has(.app[data-active="community"]):has(#v38RewardToast.show) #v37-toasts {
 /* Windows desktop tools. */
 #pointerTools .pointer-panels > div { border:1px solid var(--coast-line); background:var(--coast-glass); color:var(--coast-ink); border-radius:15px }
 #pointerTools .pointer-panels p, #pointerTools .input-line span { color:var(--coast-dim) }
-#pointerTools .cat-options div { background:#fff9; border:1px solid var(--coast-line); border-radius:10px; padding:3px }
+#pointerTools .cat-options div { background:var(--shell-key); border:1px solid var(--coast-line); border-radius:10px; padding:3px }
 #pointerTools .cat-options button { font-size:13px; min-height:30px; padding:4px 8px; border-radius:7px }
-#pointerTools .cat-options button[aria-pressed="true"] { background:var(--coast-night); color:white }
+#pointerTools .cat-options button[aria-pressed="true"] { background:var(--shell-solid); color:var(--shell-on-accent) }
 #pointerTools #catPlayground {
   min-height:145px; border-radius:10px; box-shadow:inset 0 0 0 1px #16385833;
   background:radial-gradient(ellipse at 63% 0%,#41829e,transparent 83%),linear-gradient(155deg,#13283e,#163d60 85%,#123450);
@@ -1031,8 +993,8 @@ body:has(.app[data-active="community"]):has(#v38RewardToast.show) #v37-toasts {
 #v38DrawerFocus #v38BtnTogglePomo { min-width:0; flex:1 }
 #v38DrawerFocus #stopFocus {
   width:30%; display:grid; place-items:center; text-align:center; border-radius:12px; border:1px solid var(--coast-line);
-  color:var(--coast-dim); background:#ffffff8a; font:600 13px/1.2 var(--cn); cursor:pointer;
+  color:var(--coast-dim); background:var(--shell-key); font:600 13px/1.2 var(--cn); cursor:pointer;
 }
-#v38DrawerFocus #stopFocus:hover { background:#fff; color:var(--coast-ink) }
+#v38DrawerFocus #stopFocus:hover { background:var(--shell-hover); color:var(--coast-ink) }
 #v38DrawerFocus #stopFocus.confirm-stop { color:var(--err-ink); background:var(--err-bg); border-color:var(--err-rim) }
 #v38DrawerFocus #stopFocus[hidden] { display:none }

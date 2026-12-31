@@ -1,43 +1,110 @@
-/* The top layer owns the viewport. Keep the content's coordinate system
-   and scroll containers intact, including while a dialog is dismissed. */
+/* Full-window views own their content. The frame supplies a quiet first
+   paint while the artwork loads, without shifting its coordinate system. */
 dialog.ts-view {
+  --view-base: var(--tide-chrome, #f4f9fc);
+  --view-ink: var(--tide-ink, #182f40);
+  --view-focus: var(--tide-accent, #245c7b);
   position: fixed !important;
   inset: 0 !important;
-  width: 100vw !important;
-  height: 100vh !important;
+  width: 100% !important;
+  height: 100% !important;
   max-width: none !important;
   max-height: none !important;
   margin: 0 !important;
   border: 0 !important;
   padding: 0 !important;
   border-radius: 0 !important;
-  background: #17171b;
+  background: var(--view-base);
+  color: var(--view-ink);
+  color-scheme: light;
+  font-variant-numeric: tabular-nums;
   overflow: hidden;
+  overscroll-behavior: contain;
   outline: 0;
   box-shadow: none;
   isolation: isolate;
   -webkit-app-region: no-drag;
 }
-.ts-view::backdrop { background: #0b1017; }
+html[data-theme="paper"] dialog.ts-view {
+  --view-base: var(--tide-chrome, #faf9f5);
+  --view-ink: var(--tide-ink, #2f312d);
+  --view-focus: var(--tide-accent, #405e56);
+}
+html[data-tone="low"]:not([data-theme="paper"]) dialog.ts-view {
+  --view-base: var(--tide-chrome, #202225);
+  --view-ink: var(--tide-ink, #e4e7e9);
+  --view-focus: var(--tide-accent, #b1cada);
+  color-scheme: dark;
+}
+dialog.ts-view::backdrop { background: transparent; }
 html[data-ts-view] :is(#shoreGlider, #gliderWake) { display: none !important; }
 
-/* Starting styles run only on insertion. Restoring a hidden window or
-   enabling motion while a view is already open must not replay its entry. */
+/* Only insertion animates. A covered dialog settles immediately, so popping
+   the stack or restoring the window cannot start another entry. */
 @media (prefers-reduced-motion: no-preference) {
-  :root:not([data-motion="off"], [data-motion="reduced"], [data-window-hidden]) dialog.ts-view[open] {
-    transition: opacity 145ms ease-out, translate 170ms var(--ease-out);
-    @starting-style { opacity: 0; translate: 0 4px; }
-  }
-  :root:not([data-motion="off"], [data-motion="reduced"], [data-window-hidden]) dialog.ts-view[open]::backdrop {
-    transition: opacity 145ms ease-out;
+  dialog.ts-view[open]:not([data-suspended="true"]) {
+    transition: opacity 150ms var(--ease-out, ease-out);
     @starting-style { opacity: 0; }
   }
 }
-#tab-home #bank #tsStudio{order:4;display:inline-flex;align-items:center;justify-content:center;color:#ffeac5;height:33px;font-size:12px;background:#f1c18b1e;border:1px solid #ffd69749;gap:5px;padding:0 11px;border-radius:12px;white-space:nowrap;flex:none}
-#tab-home #bank #tsStudio:hover{color:white;background:#f1c18b3a}
-#tsStudio svg,#tsRosterHall svg,#tsArcadeHall svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-#tab-roster .phead-acts #tsRosterHall{color:#244b73;background:linear-gradient(134deg,#fffdf4e0,#e4efff9c);gap:6px;display:inline-flex;justify-content:center;align-items:center}
-#v38ArcadeOverlay #arSections #tsArcadeHall{color:#ffe3b6;gap:.43em}
-#v38ArcadeOverlay #arSections #tsArcadeHall:hover{background:linear-gradient(0deg,#ffd2792e,transparent)}
-@media(max-width:1070px){#v38ArcadeOverlay #arSections{gap:.74em}#v38ArcadeOverlay #arSections button{font-size:1em}#tab-roster .phead-acts{gap:6px}#tab-roster .phead-acts input{width:150px!important}}
-@media(max-width:1000px){#tab-home #bank #tsStudio{padding:0 7px}#tab-home #bank #tsStudio svg{display:none}#v38ArcadeOverlay #arSections{gap:.42em;left:51%}#tab-roster .phead-acts button{padding-inline:9px!important}}
+@layer shore-motion {
+  :is(html[data-motion="off"], html[data-motion="reduced"], html[data-window-hidden])
+    :is(dialog.ts-view, #tsStudio, #tsRosterHall, #tsArcadeHall),
+  dialog.ts-view[data-suspended="true"] {
+    transition: none !important;
+    animation: none !important;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    dialog.ts-view, #tsStudio, #tsRosterHall, #tsArcadeHall {
+      transition: none !important;
+      animation: none !important;
+    }
+  }
+}
+
+:where(dialog.ts-view) :where(button, input, select, a, [tabindex]):focus-visible {
+  outline: 2px solid var(--view-focus);
+  outline-offset: 2px;
+}
+:is(#tsStudio, #tsRosterHall, #tsArcadeHall) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  -webkit-app-region: no-drag;
+}
+:is(#tsStudio, #tsRosterHall, #tsArcadeHall):focus-visible {
+  outline: 2px solid var(--shell-accent);
+  outline-offset: 2px;
+}
+:is(#tsStudio, #tsRosterHall, #tsArcadeHall) svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#tab-home #bank #tsStudio, #tab-roster .phead-acts #tsRosterHall {
+  color: var(--shell-ink);
+  background: var(--shell-key);
+  border: 1px solid var(--shell-line);
+  border-radius: 10px;
+}
+#tab-home #bank #tsStudio { order: 4; flex: none; }
+#v38ArcadeOverlay #arSections #tsArcadeHall { color: inherit; gap: .43em; }
+#v38ArcadeOverlay #arSections #tsArcadeHall:hover { background: #ffffff12; }
+@media (max-width: 1070px) {
+  #v38ArcadeOverlay #arSections { gap: .74em; }
+  #v38ArcadeOverlay #arSections button { font-size: 1em; }
+  #tab-roster .phead-acts { gap: 6px; }
+  #tab-roster .phead-acts input { width: 150px !important; }
+}
+@media (max-width: 1000px) {
+  #v38ArcadeOverlay #arSections { gap: .42em; left: 51%; }
+  #tab-roster .phead-acts button { padding-inline: 9px !important; }
+}

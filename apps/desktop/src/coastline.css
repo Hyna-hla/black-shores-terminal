@@ -1,18 +1,40 @@
-/* Shared color, illustration and touch rules for the two launchers. */
+/* Mobile loads this sheet without the desktop frame. Keep usable fallback
+   colours there, and share the desktop tokens wherever they are present. */
 :root {
-  --c-ink: #123956;
-  --c-note: #4b6881;
-  --c-blue: var(--datum, #1768b8);
-  --c-paper: #f7fbff;
-  --c-soft: #e7f2fc;
-  --c-glass: #ffffffb5;
-  --c-line: #1c528226;
-  --c-deep: #114675;
-  --c-water: #ddf3f8;
-  --c-rest: 0 5px 16px -9px #08325740, inset 0 1px #ffffffaa;
+  --c-ink: var(--tide-ink, #182f40);
+  --c-note: var(--tide-note, #475f70);
+  --c-blue: var(--tide-accent, #245c7b);
+  --c-paper: var(--tide-panel, #fbfdfe);
+  --c-soft: var(--tide-hover, #e6f0f6);
+  --c-glass: var(--tide-key, #ffffffcd);
+  --c-line: var(--tide-line, #21465e27);
+  --c-deep: #284b60;
+  --c-water: var(--tide-active, #dcebf4);
+  --c-rest: inset 0 0 0 1px var(--c-line);
+  --c-star: var(--shell-favorite, #865724);
 }
 :root[data-theme="paper"] {
-  --c-paper:#fffef9;--c-soft:#f0f1ed;--c-water:#e1ece8;--c-ink:#243b41;--c-note:#526568;--c-deep:#24444c;
+  --c-ink: var(--tide-ink, #2f312d);
+  --c-note: var(--tide-note, #5e5e55);
+  --c-blue: var(--tide-accent, #405e56);
+  --c-paper: var(--tide-panel, #fffefa);
+  --c-soft: var(--tide-hover, #efeee7);
+  --c-glass: var(--tide-key, #fffffbdb);
+  --c-line: var(--tide-line, #403d302b);
+  --c-deep: #40564d;
+  --c-water: var(--tide-active, #e3e9e3);
+}
+:root[data-tone="low"]:not([data-theme="paper"]) {
+  --c-ink: var(--tide-ink, #e4e7e9);
+  --c-note: var(--tide-note, #b2bbc2);
+  --c-blue: var(--tide-accent, #b1cada);
+  --c-paper: var(--tide-panel, #282b2f);
+  --c-soft: var(--tide-hover, #3d4248);
+  --c-glass: var(--tide-key, #363a3f);
+  --c-line: var(--tide-line, #d9e3ed26);
+  --c-deep: #3f505a;
+  --c-water: var(--tide-active, #37424a);
+  --c-star: var(--shell-favorite, #e0c49c);
 }
 
 /* One orbit drawn in the preview plane. The controls above it stay stationary. */
@@ -30,7 +52,7 @@
 }
 #charGrid .char-card.main-active, #cards article.role.active {
   outline:2px solid var(--c-blue) !important;outline-offset:-2px !important;
-  box-shadow:0 7px 19px -8px #1769b569 !important;
+  box-shadow:var(--c-rest) !important;
 }
 #charGrid .char-card .shore-preview,#cards .role .portrait {
   background:transparent !important;
@@ -94,20 +116,20 @@
 }
 #cards .role>.cast-pin{width:42px;height:42px;top:-2px;right:-1px}
 #charGrid .char-card>.cast-pin[aria-pressed=true],#cards .role>.cast-pin[aria-pressed=true],#castShelf .cast-pin[aria-pressed=true]{
-  background:radial-gradient(circle at 50%,#fff1cd 50%,transparent 53%);color:#955009;
+  background:var(--c-soft);color:var(--c-star);
 }
-.cast-pin[aria-pressed=true] svg{fill:#ffca60;stroke-width:1.6}
+.cast-pin[aria-pressed=true] svg{fill:currentColor;stroke-width:1.6}
 .cast-empty{display:grid;grid-column:1/-1;justify-items:center;text-align:center;padding:32px 12px;gap:15px;color:var(--c-note)}
 .cast-empty button{padding:8px 16px}
 #castShelf {
   box-sizing:border-box;margin:auto;position:fixed;inset:0;
   width:min(448px,92vw);max-width:92vw;height:fit-content;max-height:min(80vh,660px);
-  color:var(--c-ink);border:1px solid var(--c-glass);border-radius:24px;
-  background:radial-gradient(ellipse 90% 150px at 10% 0%,var(--c-water),transparent),var(--c-paper);
-  padding:18px 20px;overflow:hidden;box-shadow:0 26px 82px #041b3d52;
+  color:var(--c-ink);border:1px solid var(--c-line);border-radius:20px;
+  background:var(--c-paper);font-variant-numeric:tabular-nums;
+  padding:18px 20px;overflow:hidden;box-shadow:var(--shell-shadow,0 12px 32px #08111626);
 }
 #castShelf[open]{display:flex;flex-direction:column;gap:12px}
-#castShelf::backdrop{background:rgba(6,26,50,.42);backdrop-filter:blur(7px)}
+#castShelf::backdrop{background:var(--shell-scrim,#10233240);backdrop-filter:blur(6px)}
 #castShelf header,#castShelf .shelf-current{display:flex;align-items:center;gap:12px;flex-shrink:0}
 #castShelf header {justify-content:space-between;position:static;background:none;padding:0;border:0;box-shadow:none}
 #castShelf header h2{font-weight:750;font-size:20px;letter-spacing:.06em;line-height:1.4;color:inherit;margin:0}
@@ -116,8 +138,8 @@
 #castShelf .shelf-current div{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #castShelf .shelf-current img{width:48px;height:48px;object-fit:contain}
 #castShelf .shelf-current .cast-pin{border-radius:14px;background:var(--c-glass);font-size:13px;height:38px;padding:0 12px}
-#castShelf .shelf-current .cast-pin[aria-pressed=true]{background:#ffefcb}
-#castShelf .shelf-scroll{min-height:0;overflow:auto;overscroll-behavior:contain;padding:2px 3px;scrollbar-width:thin}
+#castShelf .shelf-current .cast-pin[aria-pressed=true]{background:var(--c-water);color:var(--c-star)}
+#castShelf .shelf-scroll{min-height:0;overflow:auto;overscroll-behavior:contain;padding:3px;scrollbar-width:thin;scrollbar-color:var(--c-line) transparent;scroll-padding:4px}
 #castShelf .shelf-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 #castShelf h3{font-size:13px;color:var(--c-note);margin:7px 0 10px}
 #castShelf .shelf-list+h3{margin-top:16px}
@@ -128,7 +150,7 @@
 #castShelf .shelf-pick[aria-pressed=true]{background:var(--c-soft);outline:1px solid var(--c-blue)}
 #castShelf .shelf-all{height:43px;flex:none;background:var(--c-deep);border-radius:13px;color:white;font-size:14px;font-weight:650}
 @media (hover:hover){
-  #charGrid .char-card>.cast-pin:hover,#cards .role>.cast-pin:hover{color:#9c610e;transform:scale(1.08)}
+  #charGrid .char-card>.cast-pin:hover,#cards .role>.cast-pin:hover{color:var(--c-star)}
   #castShelf .shelf-pick:hover,#castShelf .shelf-close:hover{background:var(--c-soft)}
   :is(#tab-home,#info) .eyebrow #castQuick:hover{background:var(--c-deep);color:#fff}
   #charGrid .char-card .shore-preview:hover .nm>span{color:var(--c-blue) !important}
@@ -153,32 +175,54 @@
   color: var(--shell-ink);
   border-radius: 10px;
   border-color: var(--shell-line);
-  background: #ffffff66;
+  background: var(--shell-key);
 }
 .app #tab-home .hero-l #castQuick:is(:hover, :focus-visible, [aria-expanded="true"]) {
   background: var(--shell-hover);
   color: var(--shell-accent);
 }
-#tab-home #castQuick[data-favorite="true"] svg { fill: #ffd57b; stroke: #834807; }
-.app ~ #castShelf {
-  --c-ink: var(--shell-ink);
-  --c-note: var(--shell-note);
-  --c-soft: color-mix(in srgb, var(--shell-accent) 9%, transparent);
-  --c-blue: var(--shell-accent);
-  background: var(--shell-float);
-  box-shadow: var(--shell-shadow);
-  border-color: var(--shell-stroke);
+#tab-home #castQuick[data-favorite="true"] svg { fill: var(--c-star); stroke: var(--c-star); }
+/* Use the companion palette even when an older launcher sets light shelf
+   variables directly on the dialog. Paper also wins over a saved low tone. */
+:root .app ~ dialog#castShelf {
+  --c-paper: var(--shell-float);
+  --c-soft: var(--shell-tint);
+  --c-glass: var(--shell-key);
+  color-scheme: var(--shell-scheme);
+  -webkit-app-region: no-drag;
 }
-.app ~ #castShelf .shelf-all { background: var(--shell-solid); }
-.app ~ #castShelf .shelf-all:hover { background: var(--shell-accent); }
+.app ~ #castShelf .shelf-all {
+  background: var(--shell-solid);
+  color: var(--shell-on-accent);
+}
+.app ~ #castShelf .shelf-all:hover { background: color-mix(in srgb, var(--shell-solid) 86%, var(--shell-ink)); }
 .app ~ #castShelf .shelf-current .cast-pin:hover { box-shadow: inset 0 0 0 1px currentColor; }
+#castShelf .shelf-all:focus-visible { outline: 2px solid var(--c-blue); outline-offset: 2px; }
+#castShelf .shelf-pick:focus-visible { outline: 2px solid var(--c-blue); outline-offset: -2px; }
 
-@media (prefers-reduced-motion:no-preference) {
-  .cast-pin,.shelf-pick,#castQuick{transition:background-color .16s,transform .18s}
-  .cast-pin:active,.shelf-pick:active,#castQuick:active{transform:scale(.94)}
-  :root:not([data-motion="off"], [data-motion="reduced"], [data-window-hidden]) #castShelf[open] {
-    transition: opacity 145ms ease-out, translate 165ms cubic-bezier(.22,.77,.18,1);
-    @starting-style { opacity: 0; translate: 0 4px; }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="off"], [data-motion="reduced"], [data-window-hidden]) {
+    & :is(.cast-pin, .shelf-pick, #castQuick) { transition: background-color 130ms ease; }
+    & #castShelf[open] {
+      transition: opacity 150ms var(--ease-out, ease-out);
+      @starting-style { opacity: 0; }
+    }
+  }
+}
+@layer shore-motion {
+  html[data-motion="off"], html[data-motion="reduced"], html[data-window-hidden] {
+    & :is(#castShelf, #castShelf *, #castQuick, .cast-pin, #gardenPeek, .account-form) {
+      transition: none !important;
+      animation: none !important;
+      scroll-behavior: auto !important;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :is(#castShelf, #castShelf *, #castQuick, .cast-pin, #gardenPeek, .account-form) {
+      transition: none !important;
+      animation: none !important;
+      scroll-behavior: auto !important;
+    }
   }
 }
 @media(max-height:490px){
@@ -211,24 +255,24 @@
 /* Quiet garden status. With no crops the rail keeps its normal height. */
 #mainNav [data-field] .crop-count,#rail [data-field] .crop-count{
   display:inline-grid;place-items:center;min-width:19px;height:19px;border-radius:12px;
-  padding:0 4px;background:#ffd27b;color:#643c0a;line-height:1;font:700 11.5px/1 "Segoe UI",sans-serif;
+  padding:0 4px;background:var(--c-water);color:var(--c-ink);line-height:1;font:700 11.5px/1 "Segoe UI",sans-serif;
   font-variant-numeric:tabular-nums;flex:none;white-space:nowrap;
 }
 #mainNav [data-field] .crop-count{margin-left:auto;order:3}
-#mainNav [data-field=dry] .crop-count,#rail [data-field=dry] .crop-count{background:#bdeaff;color:#0c5078}
+#mainNav [data-field=dry] .crop-count,#rail [data-field=dry] .crop-count{background:var(--c-soft);color:var(--c-blue)}
 #mainNav [data-field] .crop-count[hidden],#rail [data-field] .crop-count[hidden],
 #mainNav [data-field]:not([data-field=grow]) .n{display:none!important}
 #rail [data-field]{position:relative}
 #rail [data-field] .crop-count{position:absolute;z-index:2;top:1px;right:2px;min-width:16px;height:16px;font-size:10px;box-shadow:0 0 0 1px var(--c-paper)}
 #gardenPeek{
   display:flex;flex:none;gap:5px;align-items:center;padding:10px 5px;margin-top:12px;min-height:56px;
-  border:1px solid #39846538;color:#174f46;border-radius:14px;
-  background:linear-gradient(118deg,#effdf1ed,#dcf3e7e0);text-align:left;cursor:pointer;
-  box-shadow:inset 0 1px #fff,0 3px 10px -6px #114b4630;-webkit-app-region:no-drag;
+  border:1px solid var(--c-line);color:var(--c-ink);border-radius:12px;
+  background:var(--c-glass);text-align:left;cursor:pointer;
+  box-shadow:none;-webkit-app-region:no-drag;
 }
 #gardenPeek[hidden],.app:not([data-active=home]) #gardenPeek{display:none!important}
-#gardenPeek[data-mode=dry]{color:#124776;border-color:#297ace30;background:linear-gradient(125deg,#f1fcff,#dbedff)}
-#gardenPeek[data-mode=ripe]{color:#6b4314;border-color:#cc843941;background:linear-gradient(125deg,#fffdf6,#ffedc8)}
+#gardenPeek[data-mode=dry]{color:var(--c-blue)}
+#gardenPeek[data-mode=ripe]{color:var(--c-star)}
 #gardenPeek svg{width:32px;height:32px;flex:none;filter:drop-shadow(0 3px 2px #65541924)}
 #gardenPeek span{display:grid;gap:3px;white-space:nowrap}
 #gardenPeek small{font:600 11px/1.3 "Microsoft YaHei UI",sans-serif;opacity:.8}
