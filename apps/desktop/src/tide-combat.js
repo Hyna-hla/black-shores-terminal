@@ -1,6 +1,16 @@
 'use strict';
 window.TideCombat=(()=>{
   const engine=window.TideOrder;
+  const abyss=window.TideAbyss;
+  // 8144935 builds every cover before it can launch tactics. Two new cabinet
+  // entries lack palettes on that base. Let the gallery's own palettes win as soon as present.
+  const sky=window.ArcadeGallery?.sky;
+  if(sky?.cabin){
+    sky.zombie??=sky.cabin;
+    sky.pizza??=sky.cabin;
+  }
+  // The arcade owns retry and settlement. Carry a route only across its next retry.
+  const retryRoutes=new WeakMap();
   const paths={
     q:'M7 30L25 9L35 5L31 15L10 33ZM7 24L16 33M5 35L11 29M18 23L32 9',
     e:'M20 2L24 15L36 20L24 24L20 38L16 24L4 20L16 15ZM9 12L6 6L13 9M31 12L34 6L27 9M9 28L6 34L13 31M31 28L34 34L27 31',
@@ -11,7 +21,15 @@ window.TideCombat=(()=>{
   const icon=k=>'<svg aria-hidden="true" viewBox="0 0 40 40"><path d="'+paths[k]+'"/></svg>';
   const pct=(a,b)=>Math.max(0,100*a/b)+'%';
   function create(o){
-    const s=engine.setup(o),box=document.createElement('section');
+    const retry=retryRoutes.get(o.parent);
+    retryRoutes.delete(o.parent);
+    const store=retry?.store||abyss?.profile();
+    let route=retry?.route||{mode:o.hard?'elite':'harbor',floor:0,native:false};
+    const start=()=>engine.setup({...o,hard:route.mode==='elite',floor:route.mode==='abyss'?route.floor:0,
+      endless:route.mode==='endless',growth:route.native?null:store?.save});
+    let s=start(),panel=null,grant=null,battleSave=store?.save,resultCard=null;
+    const box=document.createElement('section');
+    const label=()=>route.mode==='abyss'?'深渊 '+route.floor+' 层':abyss?.modeNames[route.mode]||(o.hard?'精英连战':'海港遭遇');
     box.id='tideBattle';box.setAttribute('aria-label','潮序对决');
     const stage=o.parent.querySelector('.v38a-stage-wrap');
     o.parent.classList.add('turn-mode');
@@ -19,8 +37,9 @@ window.TideCombat=(()=>{
     tabs.hidden=true;
     stage.prepend(box);
     box.innerHTML='<canvas class="tc-world" aria-hidden="true"></canvas><div class="tc-fade"></div>'+
-      '<div class="tc-status"><span>'+icon('mark')+(o.hard?'精英连战':'海港遭遇')+'</span><i></i><b></b></div>'+
-      '<div class="tc-tools"><button type="button" class="tc-speed" aria-label="战斗动画速度">'+icon('speed')+'<b>1×</b></button><button type="button" class="tc-guide" aria-label="查看战斗说明" aria-expanded="false">?</button></div>'+
+      '<div class="tc-status"><button type="button" class="tc-mode" aria-label="切换战斗模式与层数">'+icon('mark')+'<span></span></button><i></i><b></b><em></em></div>'+
+      '<div class="tc-tools">'+(abyss?'<button type="button" class="tc-retire" hidden>撤离</button><button type="button" class="tc-prepare">'+icon('mark')+'深渊战备</button>':'')+
+      '<button type="button" class="tc-speed" aria-label="战斗动画速度">'+icon('speed')+'<b>1×</b></button><button type="button" class="tc-guide" aria-label="查看战斗说明" aria-expanded="false">?</button></div>'+
       '<ol class="tc-order" aria-label="行动顺序"></ol>'+
       '<div class="tc-targets">'+s.enemies.map((v,i)=>'<button type="button" class="tc-target" data-slot="'+i+'"><span class="tc-name"></span><span class="tc-bars"><i></i><b></b></span><span class="tc-warn"></span><em>'+icon('mark')+'</em></button>').join('')+'</div>'+
       '<div class="tc-predict" hidden><strong></strong><span></span></div>'+
@@ -89,7 +108,7 @@ window.TideCombat=(()=>{
         if(move.target===victim){
           const skillName=move.burst?(o.actors.get(move.from.hero.id)?.motions?.[3]?.name||'终结技'):move.name;
           preview.firstElementChild.textContent=skillName+'　·　'+victim.name;
-          preview.lastElementChild.textContent='预计伤害 '+amount+(amount>=victim.hp?'　可击倒':broke?'　可击破':victim.broken?'　失衡增伤':'　削韧 '+cut)+(move.victims.length>1?'　·　全体':'');
+          preview.lastElementChild.textContent='预计伤害 '+amount+(move.crit?.[victim.slot]?' 暴击':'')+(amount>=victim.hp?'　可击倒':broke?'　可击破':victim.broken?'　失衡增伤':'　削韧 '+cut)+(move.victims.length>1?'　·　全体':'');
         }
       }
       preview.hidden=false;
@@ -109,7 +128,7 @@ window.TideCombat=(()=>{
         m.querySelector('.tc-bars i').style.width=pct(v.armor,v.cap);
         m.querySelector('.tc-warn').textContent=v.broken?'已击破':v.charged?'蓄力 · '+engine.intent(s,v):selected?v.hp+' / '+v.max:'';
         m.classList.toggle('is-charged',v.charged);m.classList.toggle('is-broken',v.broken);
-        m.title=v.name+'　生命 '+v.hp+'/'+v.max+'　韧性 '+v.armor+'/'+v.cap+'　'+engine.intent(s,v);
+        m.title=v.name+'　生命 '+v.hp+'/'+v.max+'　韧性 '+v.armor+'/'+v.cap+'　'+engine.intent(s,v)+(v.fragile?'　易伤 '+v.fragile+'%':'');
         m.setAttribute('aria-label',m.title);
       }
       forecast(box.querySelector('[data-key]:is(:hover,:focus-visible)')?.dataset.key);
@@ -118,7 +137,17 @@ window.TideCombat=(()=>{
     function hud(){
       const input=phase==='input';
       box.dataset.phase=phase;
-      $('.tc-status b').textContent='第 '+s.wave+' / '+s.waves+' 波';
+      $('.tc-mode span').textContent=label();
+      $('.tc-status b').textContent=s.endless?'第 '+s.wave+' 波':'第 '+s.wave+' / '+s.waves+' 波';
+      $('.tc-status em').textContent=s.affix||'';
+      $('.tc-status em').title=s.tip||'';
+      box.classList.toggle('tc-deep',!!s.floor);
+      if(abyss){
+        $('.tc-retire').hidden=!s.endless||!s.clearedWaves;
+        $('.tc-retire').disabled=!input;
+        $('.tc-prepare').disabled=!input;
+        $('.tc-mode').disabled=!input;
+      }
       $('.tc-points b').textContent=s.sp;
       all('.tc-points i').forEach((x,i)=>x.classList.toggle('lit',i<s.sp));
       for(const p of s.party){
@@ -135,11 +164,11 @@ window.TideCombat=(()=>{
         c.disabled=!input||!ready;
       }
       const kit=engine.skill(focus.hero);
-      const labels=['战技点 +1',kit.label,focus.energy===100?'可插入':'能量 '+focus.energy+'%'];
+      const labels=['战技点 +'+(1+(s.mods?.basicSP||0)),kit.label,focus.energy===100?'可插入':'能量 '+focus.energy+'%'];
       buttons.forEach((b,i)=>{
         b.disabled=!input||i===1&&!s.sp||i===2&&focus.energy<100;
         b.querySelector('small').textContent=labels[i];
-        b.title=['回复 1 点战技点',focus.hero.qName+' · '+kit.desc+'，消耗 1 点战技点','能量满时，对全体敌人造成伤害，不占行动'][i];
+        b.title=['回复 '+(1+(s.mods?.basicSP||0))+' 点战技点',focus.hero.qName+' · '+kit.desc+'，消耗 1 点战技点'+(s.mods?.free?'，'+s.mods.free+'% 免耗':''),'能量满时，对全体敌人造成伤害，不占行动'][i];
       });
       $('.tc-turn').textContent=input?focus.name+' 的回合':phase==='enemy'?'敌方行动':'';
       refreshTargets();
@@ -156,7 +185,7 @@ window.TideCombat=(()=>{
       action=null;
       $('.tc-cast').textContent='';
       updateOrder();hud();
-      if(wave)message('第二波 · 生命与战技点已补给');
+      if(wave)message('第 '+s.wave+' 波 · 生命与战技点已补给');
     }
     function select(slot){
       if(phase!=='input'||s.target===slot||!engine.select(s,slot))return;
@@ -179,6 +208,14 @@ window.TideCombat=(()=>{
       o.tone(move.from.ally?390:130,.15,'sine',.054,move.from.ally?160:-62);
       hud();
     }
+    function finish(){
+      action=null;phase='end';hud();$('.tc-cast').textContent='';
+      if(store&&battleSave===store.save){
+        grant=abyss.settle(store.save,route.mode,route.floor,s.outcome.won,s.clearedWaves);
+        if(grant)store.persist();
+      }
+      box.inert=true;o.finish(s.outcome);
+    }
     function update(dt){
       if(notice>0&&(notice-=dt)<=0)$('.tc-notice').textContent='';
       if(phase==='enemy'&&(wait-=dt*speed)<=0)perform('enemy');
@@ -187,15 +224,17 @@ window.TideCombat=(()=>{
       if(action.u>=action.contact&&!action.used){
         action.hits=engine.hit(s,action);
         const broken=action.hits.some(hit=>hit.broke);
+        const feedback=[action.free?'战技免耗':'',action.hits.some(h=>h.crit)?'暴击':'',
+          action.hits.some(h=>h.follow)?'击破追击 +'+action.hits.reduce((n,h)=>n+(h.follow||0),0):'',
+          action.counter?'护盾反击 '+action.counter:'',action.burst&&s.mods?.teamCharge?'全队充能':''].filter(Boolean);
+        if(feedback.length)message(feedback.join(' · '));
         o.tone(broken?735:210,.19,broken?'triangle':'sine',.085,broken?190:-125,broken);
         hud();
       }
       if(action.u<1)return;
       const result=engine.advance(s);
-      if(result==='end'){
-        action=null;phase='end';hud();$('.tc-cast').textContent='';
-        box.inert=true;o.finish(s.outcome);
-      }else next(result==='wave');
+      if(result==='end')finish();
+      else next(result==='wave');
     }
     function tick(now){
       if(disposed||phase==='end')return;
@@ -214,18 +253,57 @@ window.TideCombat=(()=>{
       for(const el of box.children)if(el!==help)el.inert=show;
       (show?help.querySelector('button'):guide).focus({preventScroll:true});dirty=true;
     }
+    function retryWith(nextRoute){
+      retryRoutes.set(o.parent,{route:availableRoute(nextRoute),store});
+      resultCard.querySelector('#v38aEndRetry').click();
+    }
+    function availableRoute(next){
+      if(next.mode==='abyss'||next.mode==='endless'&&store.save.cleared<30){
+        return {mode:'abyss',floor:Math.min(store.save.cleared+1,30,next.floor||30)};
+      }
+      return next;
+    }
+    function prepare(initial='route',openPillar=false){
+      if(!abyss||panel)return;
+      forecast();paused=true;
+      panel=abyss.drawer({stage,store,route:availableRoute(route),initial,openPillar,tone:o.tone,reduce:o.reduce,shake:o.shake,
+        close(){
+          panel=null;paused=false;dirty=true;lastTime=0;
+          if(resultCard){
+            const open=resultCard.querySelector('.tc-open'),next=resultCard.querySelector('.tc-next');
+            if(open)open.hidden=!(store.save.wallet.orders+store.save.wallet.pillars);
+            if(next&&battleSave!==store.save)next.hidden=true;
+          }
+          if(battleSave!==store.save&&phase!=='end')message('已更换存档 · 重新出击后可领取战备奖励');
+        },
+        launch(nextRoute){
+          panel=null;
+          if(phase==='end'){retryWith(nextRoute);return}
+          route=nextRoute;s=start();battleSave=store.save;grant=null;
+          paused=false;lastTime=0;dirty=true;notice=0;$('.tc-notice').textContent='';
+          focus=s.party[0];next();
+        }});
+    }
     box.addEventListener('click',event=>{
       const b=event.target.closest('button');
       if(!b||b.disabled||phase==='end')return;
       if(b===guide||help.contains(b)){helpToggle(!paused);return}
       if(paused)return;
-      if(b.matches('.tc-speed')){
+      if(b.matches('.tc-prepare,.tc-mode'))prepare();
+      else if(b.matches('.tc-retire')&&s.endless&&s.clearedWaves&&phase==='input'){
+        if(engine.advance(s,true)==='end')finish();
+      }else if(b.matches('.tc-speed')){
         speed=speed===1?2:1;b.querySelector('b').textContent=speed+'×';b.setAttribute('aria-pressed',speed===2);
       }else if(b.dataset.slot!==undefined)select(Number(b.dataset.slot));
       else if(b.dataset.key)perform(b.dataset.key);
     });
     function key(key,repeat){
       const k=key.toLowerCase();
+      if(panel){
+        if(k==='escape'){if(!repeat)panel.escape();return true}
+        return false;
+      }
+      if(phase==='end')return false;
       if(paused){
         if(k==='escape'||k==='?')helpToggle(false);
         else if(k==='tab')help.querySelector('button').focus();
@@ -243,19 +321,41 @@ window.TideCombat=(()=>{
       return true;
     }
     function report(card,reward,crown){
+      resultCard=card;
       const won=s.outcome.won;
-      card.innerHTML='<div class="tc-result-art"><canvas width="740" height="700"></canvas></div>'+
-        '<div class="tc-result-text"><small>'+(o.hard?'精英连战':'海港遭遇')+'　/　第 '+s.wave+' 波</small>'+
+      card.innerHTML='<div class="tc-result-art"><canvas width="740" height="700"></canvas><canvas width="740" height="700"></canvas></div>'+
+        '<div class="tc-result-text"><small>'+label()+'　/　'+(s.endless?'已清 '+s.clearedWaves:'第 '+s.wave)+' 波</small>'+
         '<h4>'+(won?'战斗胜利':'挑战结束')+'</h4>'+
         '<p><strong>'+s.outcome.score+'</strong> 分<span>✦ +'+reward+' 辉晶</span></p>'+
         '<div class="tc-stats"><span>行动<b>'+s.turns+'</b></span><span>击破<b>'+s.breaks+'</b></span><span>终结技<b>'+s.bursts+'</b></span></div>'+
         '<div class="tc-note">'+(!won?'试试优先击破正在蓄力的敌人。':crown?s.party[0].name+' 获得满星演武王冠':s.party.map(p=>p.name).join('　/　'))+'</div>'+
         '<div class="tc-replay"><button id="v38aEndLobby" type="button">返回大厅</button><button id="v38aEndRetry" type="button">再来一局</button></div></div>';
-      const g=card.querySelector('canvas').getContext('2d');
+      if(abyss){
+        const retryButton=card.querySelector('#v38aEndRetry');
+        retryButton.addEventListener('click',()=>{
+          if(!retryRoutes.has(o.parent))retryRoutes.set(o.parent,{route:availableRoute(route),store});
+        });
+        const extras=document.createElement('div');extras.className='tc-loot';
+        const nextFloor=won&&route.mode==='abyss'&&grant;
+        const earned=grant?Object.entries(grant.wallet).filter(([,n])=>n).map(([k,n])=>abyss.currencies[k]+' +'+n):[];
+        if(grant)earned.push(grant.relic?abyss.echoes[grant.relic.set][0]+' · '+abyss.relicSlots[grant.relic.slot]:'满仓转化 · 回响砂 +20');
+        extras.innerHTML=(grant?'<p><b>'+(grant.first?'首通奖励':'战利品')+'</b>　'+earned.map(v=>'<span>'+v+'</span>').join('　')+'</p>':'')+
+          '<div><button type="button" class="tc-equip">深渊战备</button>'+
+          (store.save.wallet.pillars+store.save.wallet.orders?'<button type="button" class="tc-open">开深渊柱</button>':'')+
+          (nextFloor?'<button type="button" class="tc-next">'+(route.floor===30?'无尽潮汐':'挑战下一层')+'</button>':'')+'</div>';
+        if(store.warning||battleSave!==store.save){
+          const warning=document.createElement('p');warning.textContent=store.warning||'已更换存档，本局未发放战备奖励。';extras.append(warning);
+        }
+        extras.querySelector('.tc-equip').onclick=()=>prepare();
+        if(extras.querySelector('.tc-open'))extras.querySelector('.tc-open').onclick=()=>prepare('arms',true);
+        if(nextFloor)extras.querySelector('.tc-next').onclick=()=>retryWith(route.floor===30?{mode:'endless'}:{mode:'abyss',floor:route.floor+1});
+        card.querySelector('.tc-replay').before(extras);
+      }
+      const [back,actors]=card.querySelectorAll('canvas'),bg=back.getContext('2d'),g=actors.getContext('2d');
+      bg.scale(2,2);o.land(bg,570,350,2,1,0);
+      const tint=bg.createLinearGradient(0,0,0,350);tint.addColorStop(0,'#0c1e3555');tint.addColorStop(.61,'#25496b11');tint.addColorStop(1,'#081828bc');
+      bg.fillStyle=tint;bg.fillRect(0,0,370,350);
       g.save();g.scale(2,2);
-      o.land(g,570,350,2,1,0);
-      const tint=g.createLinearGradient(0,0,0,350);tint.addColorStop(0,'#0c1e3555');tint.addColorStop(.61,'#25496b11');tint.addColorStop(1,'#081828bc');
-      g.fillStyle=tint;g.fillRect(0,0,370,350);
       for(let i=1;i>=0;i--){
         const p=s.party[i],ac=o.actors.get(p.hero.id);
         const pose=won?5:0;
@@ -266,14 +366,14 @@ window.TideCombat=(()=>{
       g.restore();
     }
     function state(){
-      return {phase,paused,speed,active:current?.uid,target:s.target,wave:s.wave,sp:s.sp,turns:s.turns,
+      return {phase,paused,speed,mode:route.mode,floor:s.floor||0,affix:s.affix,active:current?.uid,target:s.target,wave:s.wave,sp:s.sp,turns:s.turns,
         queue:engine.queue(s).map(p=>p.uid),party:s.party.map(({hp,energy,shield})=>({hp,energy,shield})),
         enemies:s.enemies.map(({hp,armor,charged,broken})=>({hp,armor,charged,broken})),outcome:s.outcome};
     }
     observer.observe(box);
     next();frameId=requestAnimationFrame(tick);
     return {key,state,report,destroy(){
-      disposed=true;cancelAnimationFrame(frameId);observer.disconnect();lens.dispose();
+      disposed=true;panel?.destroy();cancelAnimationFrame(frameId);observer.disconnect();lens.dispose();
       box.remove();o.parent.classList.remove('turn-mode');tabs.hidden=false;
     }};
   }

@@ -127,3 +127,103 @@
 .turn-mode #v38aDlgCard button{background:#0a1a2e88;border:1px solid #9cb5ce80;color:#eef6ff;display:block;text-align:center;cursor:pointer;padding:.84em 0;border-radius:.72em;font-size:1em;line-height:1.35;font-weight:600}
 .turn-mode #v38aDlgCard #v38aEndRetry{background:linear-gradient(115deg,#fff0c4,#ffda90);border-color:#ffe2a8;color:#112139}
 .turn-mode #v38aDlgCard button:hover{filter:brightness(1.12);border-color:#ffdb98}
+
+/* Expedition shares the camera, action timeline and host result card. */
+#tideBattle .tc-mode {gap:.45em}
+#tideBattle .tc-mode:after {content:"";width:.42em;height:.42em;border:solid var(--amber);border-width:0 1.5px 1.5px 0;rotate:45deg;translate:0 -.1em}
+#tideBattle .tc-status em {padding:.15em .64em;color:var(--ice);border:1px solid #89e4ff6e;border-radius:.48em;font-size:.9em;background:#06162980;white-space:nowrap}
+#tideBattle .tc-status em:empty {display:none}
+#tideBattle .tc-prepare,#tideBattle .tc-retire {padding:0 1em;color:var(--amber);border-color:#ffda928a;background:linear-gradient(125deg,#6049369e,#0b1d31bf);white-space:nowrap}
+#tideBattle .tc-prepare svg {width:1.1em;height:1.1em}
+#tideBattle.tc-deep .tc-fade {background:linear-gradient(90deg,#02112899,transparent 20%),linear-gradient(#081537d1,transparent 25% 65%,#051029ae 87%,#040b19fc),radial-gradient(ellipse at 73% 55%,transparent 18%,#10215a47 85%)}
+#tideBattle.tc-deep .tc-mode {color:var(--amber);text-shadow:0 0 14px #ffb13d44}
+#tideBattle .tc-status {gap:.75em}
+#tideBattle .tc-predict {padding-inline:1.8em}
+#tideBattle .tc-order {pointer-events:none}
+#v38aArenaPane.turn-mode #v38aDlgCard {max-height:96%;overflow:auto;overscroll-behavior:contain}
+.turn-mode .tc-result-art canvas:last-child {object-fit:contain;object-position:center 60%}
+.turn-mode #v38aDlgCard .tc-loot p span {display:inline-block;color:inherit;font-size:inherit;margin:0}
+.turn-mode #v38aDlgCard .tc-result-text {padding:1.35em 1.6em 1.35em .65em;min-width:0}
+.turn-mode #v38aDlgCard .tc-note {margin:.63em 0}
+.turn-mode #v38aDlgCard .tc-loot {display:grid;gap:.55em;margin:.6em 0 .85em}
+.turn-mode #v38aDlgCard .tc-loot p {color:#c2eaf7;font-size:.89em;line-height:1.75;margin:0;overflow-wrap:anywhere}
+.turn-mode #v38aDlgCard .tc-loot b {color:#ffde9c}
+.turn-mode #v38aDlgCard .tc-loot>div {display:flex;gap:.56em}
+.turn-mode #v38aDlgCard .tc-loot [hidden] {display:none!important}
+.turn-mode #v38aDlgCard .tc-loot button {flex:1;padding:.78em .25em;color:#adefff;font-size:.89em}
+.turn-mode #v38aDlgCard .tc-loot .tc-next {border-color:#ffde9b;color:#ffde9b;background:#5845327a}
+.turn-mode #v38aDlgCard .tc-replay {margin-top:.83em}
+@media(max-width:1080px){
+ #tideBattle .tc-status {gap:.5em}
+ #tideBattle .tc-status span {font-size:1.14em}
+ #tideBattle .tc-predict,#tideBattle .tc-cast {top:10%;font-size:.96em}
+ #tideBattle .tc-predict {gap:0;padding-block:.27em}
+ #tideBattle .tc-ally {width:19vw;--face:5.8vw;gap:.48em}
+ #tideBattle .tc-numbers {font-size:10px}
+ #tideBattle .tc-health {height:.35em}
+ .turn-mode #v38aDlgCard {width:91vw;grid-template-columns:.85fr 1.15fr}
+}
+@media(min-width:736px) and (max-aspect-ratio:6/5){
+ #tideBattle {background:#091c31}
+ #tideBattle .tc-world {top:calc(48% - 32vw);height:64vw;mask-image:linear-gradient(transparent,black 12% 84%,transparent)}
+ #tideBattle .tc-target {top:calc(48% - 15vw)!important}
+ #tideBattle .tc-order {top:26%}
+ #tideBattle .tc-console {width:36%;bottom:5%}
+ #tideBattle .tc-turn {bottom:19%}
+ #tideBattle .tc-notice {bottom:21%}
+ #tideBattle .tc-party {bottom:6%;gap:3vw}
+ #tideBattle .tc-ally {width:24vw;--face:6.7vw}
+ #tideBattle .tc-numbers {font-size:11px}
+ #tideBattle .tc-predict,#tideBattle .tc-cast {top:12%}
+}
+@media(max-width:735px){
+ #v38ArcadeOverlay:has(#v38aArenaPane.turn-mode) .ar-top .ar-top-left {gap:.35em}
+ #v38ArcadeOverlay:has(#v38aArenaPane.turn-mode) .ar-top .ar-top-right {gap:.32em}
+ #v38ArcadeOverlay:has(#v38aArenaPane.turn-mode) .ar-top .ar-coins {display:none}
+ #tideBattle {--font:13px;--sub:11px}
+ #tideBattle .tc-status,#tideBattle .tc-tools {height:2.5em;top:1.8%;gap:.46em}
+ #tideBattle .tc-status {left:3%}
+ #tideBattle .tc-status span {font-size:1em;letter-spacing:0}
+ #tideBattle .tc-status i,#tideBattle .tc-mode svg,#tideBattle .tc-prepare svg {display:none}
+ #tideBattle .tc-status b {font-size:.88em;white-space:nowrap}
+ #tideBattle .tc-status em {position:absolute;left:0;top:107%}
+ #tideBattle .tc-tools {right:2%;gap:.38em}
+ #tideBattle .tc-tools button {padding:0 .62em;height:2.58em;font-size:.94em}
+ #tideBattle .tc-speed svg {display:none}
+ #tideBattle .tc-retire {position:absolute;top:115%;right:0}
+ #tideBattle .tc-world {height:min(60%,62vw);top:calc(47% - min(30%,31vw));mask-image:linear-gradient(transparent,black 12% 87%,transparent)}
+ #tideBattle {background:radial-gradient(ellipse at 52% 38%,#224661,#081c33 55%,#051124)}
+ #tideBattle .tc-fade,#tideBattle.tc-deep .tc-fade {background:linear-gradient(#081a3288,transparent 36% 59%,#07132b95 78%,#06101e)}
+ #tideBattle .tc-order {left:50%;top:13%;translate:-50%;gap:.95em;flex-direction:row}
+ #tideBattle .tc-order:before {inset:50% 5%;height:1px;width:auto;background:linear-gradient(90deg,#ffe1a9,#8ab7d0a1)}
+ #tideBattle .tc-order li {width:7.6vw;border-radius:4px 8px}
+ #tideBattle .tc-order li:first-child {width:9.2vw;margin:0 .3em 0 0}
+ #tideBattle .tc-target {width:23%;font-size:12px;top:calc(47% - min(13%,14vw))!important;min-height:5em}
+ #tideBattle .tc-target[data-slot="0"] {left:40%!important}
+ #tideBattle .tc-target[data-slot="1"] {left:64%!important}
+ #tideBattle .tc-target[data-slot="2"] {left:88%!important}
+ #tideBattle .tc-target .tc-bars {width:81%}
+ #tideBattle .tc-target[aria-pressed=true] .tc-bars {width:92%}
+ #tideBattle .tc-target .tc-warn {padding-inline:.3em;font-size:10px}
+ #tideBattle .tc-target em svg {width:1.5em;height:1.5em}
+ #tideBattle .tc-target:after {height:min(26vh,30vw);width:96%}
+ #tideBattle .tc-cast,#tideBattle .tc-predict {top:19.5%;max-width:100%;font-size:.91em;padding:.2em .6em}
+ #tideBattle .tc-party {left:4%;right:4%;bottom:18.6%;gap:5%}
+ #tideBattle .tc-ally {width:47.5%;--face:min(11vw,6.2vh)}
+ #tideBattle .tc-life {min-width:0}
+ #tideBattle .tc-life strong {font-size:.96em}
+ #tideBattle .tc-turn {bottom:27.4%;font-size:.93em}
+ #tideBattle .tc-console {width:92%;right:4%;bottom:1.8%;gap:.61vh}
+ #tideBattle .tc-orb {width:min(12vw,6.5vh);margin-bottom:.19em}
+ #tideBattle .tc-commands button {gap:0;font-size:12px}
+ #tideBattle .tc-commands small {font-size:10px}
+ #tideBattle .tc-notice {bottom:32%;font-size:12px;white-space:normal;text-align:center;width:100%;padding:.48em 1.4em}
+ #tideBattle .tc-help>div {width:92%;padding:1.3em}
+ .turn-mode #v38aDlgCard {grid-template-columns:1fr;width:min(94vw,480px);font-size:14px}
+ .turn-mode #v38aDlgCard .tc-result-art {min-height:clamp(108px,19vh,170px);mask-image:linear-gradient(black 70%,transparent)}
+ .turn-mode #v38aDlgCard .tc-result-art canvas:last-child {object-position:center}
+ .turn-mode #v38aDlgCard .tc-result-text {padding:.35em 1.25em 1.25em}
+ .turn-mode #v38aDlgCard h4 {font-size:1.8em}
+ .turn-mode #v38aDlgCard .tc-stats {gap:.7em;justify-content:space-between}
+}
+@media(prefers-reduced-motion:reduce){.turn-mode .v38a-record,.turn-mode .v38a-record i:before {animation:none!important}}

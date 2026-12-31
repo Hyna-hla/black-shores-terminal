@@ -1,0 +1,358 @@
+/* Tide Order • expedition drawer. Native modal keeps the host's arena and shortcuts underneath. */
+#taDrawer {
+  --ta-gold:#ffdc99; --ta-ice:#97efff; --ta-text:#ecf6ff; --ta-dim:#adc3da;
+  --ta-line:#95c7e935; --ta-pad:clamp(15px,1.8vw,28px); --ta-gap:clamp(12px,1.24vw,19px);
+  color-scheme:dark; box-sizing:border-box; position:fixed; inset:0 0 0 auto; margin:auto 0;
+  width:min(1080px,96vw); height:100dvh; max-width:100vw; max-height:100dvh; padding:0;
+  border:0; border-left:1px solid #8fbacf62; border-radius:0; overflow:hidden;
+  background:radial-gradient(ellipse at 70% 0%,#21455b59,transparent 50%),linear-gradient(154deg,#10283e,#0b1c32 46%,#071327);
+  box-shadow:-28px 0 90px #010b1bb0; color:var(--ta-text);
+  font:500 clamp(13px,1.07vw,15px)/1.55 "Segoe UI","Microsoft YaHei UI",sans-serif;
+  font-variant-numeric:tabular-nums; text-align:left; user-select:none;
+}
+#taDrawer::backdrop { background:#020d1d96; backdrop-filter:blur(5px) }
+#taDrawer[open] { animation:ta-arrive .24s ease-out both }
+#taDrawer * { box-sizing:border-box; min-width:0; font-family:inherit }
+#taDrawer :where(h2,h3,span,button,strong,p,div,nav,section,header,footer,label,small,b,details,summary) {
+  padding:0; margin:0; border:0; line-height:inherit; font-style:normal; letter-spacing:normal; color:inherit; text-transform:none;
+}
+#taDrawer h2 { font-weight:650; font-size:1.5em; letter-spacing:.075em; line-height:1.3 }
+#taDrawer h3 { font-size:1.22em; font-weight:650; letter-spacing:.04em; line-height:1.35 }
+#taDrawer strong { font-weight:650 }
+#taDrawer b { color:var(--ta-gold); font-weight:650 }
+#taDrawer small { display:block; font-size:.86em; color:var(--ta-dim) }
+#taDrawer p { color:#cedff0; line-height:1.7; overflow-wrap:anywhere }
+#taDrawer .ta-muted { color:var(--ta-dim); font-size:.91em }
+#taDrawer .lit { color:var(--ta-ice) }
+#taDrawer .ta-icon { display:block; width:1.48em; height:1.48em; flex:none; stroke:currentColor; fill:none; stroke-width:3.1; stroke-linejoin:round; stroke-linecap:round }
+#taDrawer button {
+  appearance:none; position:relative; display:inline-flex; align-items:center; justify-content:center; gap:.48em;
+  min-height:2.7em; height:auto; padding:.52em 1em; border:1px solid #a2c5dc4a; border-radius:.65em;
+  font:600 1em/1.35 "Segoe UI","Microsoft YaHei UI",sans-serif; color:#e0effc; white-space:normal;
+  background:#90caff0b; box-shadow:none; cursor:pointer;
+  transition:color .15s,border-color .15s,background-color .15s,box-shadow .15s;
+}
+#taDrawer button.prime {
+  color:#112439; background:linear-gradient(115deg,#fff0c3,#ffdb92 65%,#f4bf78); border-color:#ffe8ae;
+  box-shadow:inset 0 1px #fff6,0 4px 20px #ffcc720c; font-weight:700;
+}
+#taDrawer button.wide { width:100%; min-height:3em }
+#taDrawer button.picked { background:linear-gradient(125deg,#2c586b7d,#253d5785); border-color:#83dcf3ab; color:#bcf7ff }
+#taDrawer button:disabled { cursor:default; opacity:.5 }
+#taDrawer button:enabled:hover { background-color:#94daff22; color:#fff3ce; border-color:var(--ta-gold) }
+#taDrawer button.prime:enabled:hover { color:#091222; filter:brightness(1.09) }
+#taDrawer :is(button,select,summary,textarea,input):focus-visible { outline:2px solid var(--ta-ice); outline-offset:2px }
+#taDrawer .ta-field { display:grid; gap:.3em; flex:1; color:var(--ta-dim); font-size:.94em }
+#taDrawer select,#taDrawer textarea { width:100%; margin:0; border:1px solid var(--ta-line); color:var(--ta-text); background:#08182ad9; border-radius:.52em; padding:.51em .62em; font:inherit; min-height:2.72em; cursor:pointer }
+#taDrawer .ta-check { display:flex; align-items:center; gap:.6em; cursor:pointer; font-size:.91em; color:#c1d6e9 }
+#taDrawer input[type=checkbox] { width:1.2em; height:1.2em; flex:none; accent-color:var(--ta-gold); margin:0 }
+#taDrawer details { font-size:.93em; border-top:1px solid var(--ta-line); padding-top:.65em }
+#taDrawer details p { margin-top:.6em }
+#taDrawer summary { cursor:pointer; color:var(--ta-ice) }
+#taDrawer .ta-shell { height:100%; display:grid; grid-template-rows:auto auto minmax(0,1fr) auto }
+#taDrawer .ta-header,#taDrawer .ta-title,#taDrawer .ta-wallet,#taDrawer .ta-money,#taDrawer .ta-resources,
+#taDrawer .ta-heading,#taDrawer .ta-between,#taDrawer .ta-enchant,#taDrawer .ta-active-sets {
+  display:flex; align-items:center; gap:.7em;
+}
+#taDrawer :is(.ta-heading,.ta-between) { justify-content:space-between; flex-wrap:wrap }
+#taDrawer .ta-header { padding:1.02em var(--ta-pad); justify-content:space-between; background:#06132399; border-bottom:1px solid var(--ta-line) }
+#taDrawer .ta-title { flex:none }
+#taDrawer .ta-title .ta-icon { width:2.35em; height:2.35em; color:var(--ta-gold); stroke-width:2.1 }
+#taDrawer .ta-header .ta-close { flex:none; padding:0; border-radius:50%; width:2.55em; min-height:2.55em }
+#taDrawer .ta-wallet { flex:1; justify-content:flex-end; gap:1.4em; margin-right:1.1em; flex-wrap:wrap }
+#taDrawer .ta-money { gap:.38em; color:var(--ta-dim); font-size:.93em; white-space:nowrap }
+#taDrawer .ta-money .ta-icon { width:1.55em; height:1.55em; color:var(--ta-ice); stroke-width:2.5; fill:#7fe5fa11 }
+#taDrawer .ta-money:nth-child(2n+1) .ta-icon { color:var(--ta-gold); fill:#ffda8e15 }
+#taDrawer .ta-money b { color:white; font-size:1.09em }
+#taDrawer .ta-resources { gap:.62em 1.55em; flex-wrap:wrap }
+#taDrawer .ta-resources button { margin-left:auto }
+#taDrawer nav { display:grid; grid-template-columns:repeat(6,1fr); border-bottom:1px solid var(--ta-line); padding:0 var(--ta-pad); background:#0c1e33a3 }
+#taDrawer nav button { padding:.95em .4em; color:var(--ta-dim); border-radius:0; border:0; background:transparent; font-size:1.08em }
+#taDrawer nav button.picked { color:var(--ta-gold); background:linear-gradient(0deg,#ffd88918,transparent); box-shadow:inset 0 -2px var(--ta-gold) }
+#taDrawer nav .ta-icon { stroke-width:2.4 }
+#taDrawer :is(.ta-scroll,.ta-bag,.ta-history) { overscroll-behavior:contain; overflow:auto; scrollbar-width:thin; scrollbar-color:#8dc4e05e transparent }
+#taDrawer .ta-scroll { padding:var(--ta-pad); min-height:0; display:flex; flex-direction:column; gap:var(--ta-gap) }
+#taDrawer .ta-scroll>* { flex:none }
+#taDrawer .ta-feedback { padding:.72em var(--ta-pad); border-top:1px solid var(--ta-line); color:#bbd9e7; background:#061223c9; text-align:center; font-size:.94em; overflow-wrap:anywhere }
+#taDrawer .ta-feedback.reward { color:var(--ta-gold); background:linear-gradient(90deg,#061223,#593a24,#061223); font-weight:700 }
+#taDrawer .ta-columns { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); align-items:start; gap:var(--ta-gap) }
+#taDrawer .ta-stack { display:grid; gap:var(--ta-gap) }
+#taDrawer .ta-panel {
+  display:flex; flex-direction:column; gap:.94em; padding:1.32em 1.42em;
+  border:1px solid var(--ta-line); border-radius:1em;
+  background:linear-gradient(135deg,#19354bbb,#0e2239cb 65%,#0d1c30df); box-shadow:inset 0 1px #d0ebff08,0 8px 30px #01091818;
+}
+#taDrawer .ta-heading small,#taDrawer :is(.ta-banner,.ta-vista,.ta-reveal)>div>small,#taDrawer .ta-reveal>small {
+  color:#8bbdcf; font:600 .76em/1.6 "Segoe UI",sans-serif; letter-spacing:.2em;
+}
+#taDrawer .ta-heading h3 { margin-top:.18em }
+#taDrawer .ta-mode-row { display:flex; flex-wrap:wrap; gap:.5em }
+#taDrawer .ta-mode-row button { flex:1; white-space:nowrap; padding:.7em .5em; color:#c0d3e8; background:#05142652 }
+#taDrawer .ta-mode-row button.picked { border-color:#ffdc9999; color:var(--ta-gold); background:linear-gradient(130deg,#ffde951f,#ffdb9610) }
+#taDrawer .ta-mode-row .ta-icon { width:1.04em; height:1.04em }
+#taDrawer .ta-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.65em }
+#taDrawer .ta-heading>.ta-money { font-size:1em }
+#taDrawer .ta-dial { display:grid; place-items:center; position:relative; width:8em; aspect-ratio:1; color:var(--ta-gold); flex:none; isolation:isolate; pointer-events:none }
+#taDrawer .ta-dial>* { position:absolute }
+#taDrawer .ta-dial .ta-icon { width:48%; height:48%; stroke-width:2; fill:#ffde9215; filter:drop-shadow(0 0 9px currentColor) }
+#taDrawer .ta-wheel { inset:0; border-radius:50%; background:radial-gradient(closest-side,#ffffff11,transparent 70%,#ffd6870b 80%,transparent 100%); border:1px solid #f7e7b62e }
+#taDrawer .ta-orbit { width:100%; height:100%; opacity:.65; overflow:visible }
+#taDrawer :is(.ta-vista,.ta-banner) {
+  position:relative; display:flex; align-items:center; isolation:isolate; overflow:hidden; border-radius:1em;
+  min-height:clamp(190px,26vh,285px); padding:1.8em; background:radial-gradient(ellipse at 70% 58%,#437e95,#15405d 40%,#0a1c36 85%); border:1px solid #aad9e949;
+}
+#taDrawer :is(.ta-vista,.ta-banner):after { content:""; z-index:-1; position:absolute; inset:0; background:linear-gradient(90deg,#06162bea 0%,#071a3180 39%,transparent 76%) }
+#taDrawer .ta-sea { position:absolute; inset:0; width:100%; height:100%; z-index:-3 }
+#taDrawer .ta-beacon { width:27%; position:absolute; left:55%; top:5%; z-index:-2; color:#b4f6ff; opacity:.77 }
+#taDrawer .ta-beacon .ta-icon { display:none }
+#taDrawer :is(.ta-banner,.ta-vista)>div:last-child { position:relative; width:66%; text-shadow:0 2px 8px #051629 }
+#taDrawer :is(.ta-banner,.ta-vista)>div:last-child small { color:#a8ebff; font-size:.82em }
+#taDrawer :is(.ta-banner,.ta-vista) h2 { font-size:clamp(27px,2.6vw,42px); margin:.25em 0; font-weight:650; color:#fff0cf }
+#taDrawer :is(.ta-banner,.ta-vista) p { color:#d3ecfa; font-size:.99em }
+#taDrawer .ta-floors { display:grid; grid-template-columns:repeat(10,1fr); gap:.45em }
+#taDrawer .ta-floors button {
+  padding:.34em .1em; min-height:2.6em; font:600 1em/1 "Segoe UI",sans-serif; border-radius:.45em;
+  background:#08192b96; border-color:#94c4e531; color:var(--ta-dim);
+}
+#taDrawer .ta-floors button.done { background:#6be6f014; color:var(--ta-ice) }
+#taDrawer .ta-floors .frontier { border-color:#ffdb8ca1; color:var(--ta-gold) }
+#taDrawer .ta-floors button.picked { color:#151a2a; background:var(--ta-gold); border-color:#fff3d5; box-shadow:0 0 16px #ffc46e29 }
+#taDrawer .ta-stats { display:grid; grid-template-columns:1fr 1fr; gap:.55em 1.7em }
+#taDrawer .ta-stats>div { display:flex; align-items:center; justify-content:space-between; gap:.25em; border-bottom:1px solid #bedfff18; padding-bottom:.36em; color:#c3d8eb }
+#taDrawer .ta-stats b { color:var(--ta-ice) }
+#taDrawer .ta-launch { border-color:#ffd7894d; background:linear-gradient(140deg,#3f393989,#17273b) }
+#taDrawer .ta-launch .ta-muted { text-align:center }
+
+/* Shared circlets link the banner, forge and individual inventory pieces. */
+#taDrawer .ta-banner { min-height:clamp(226px,32vh,334px); background:radial-gradient(ellipse at 74% 52%,#806148,#574639 12%,#243a53 38%,#0a1c35 78%) }
+#taDrawer .ta-banner.ta-pool-2 { background:radial-gradient(ellipse at 74% 52%,#735f97,#413664 25%,#142444 72%) }
+#taDrawer .ta-banner.ta-pool-0 { background:radial-gradient(ellipse at 74% 52%,#367192,#253c61 28%,#112441 75%) }
+#taDrawer .ta-stars,#taDrawer .ta-film:before {
+  content:""; position:absolute; inset:0; z-index:-2; opacity:.65; pointer-events:none;
+  background-image:radial-gradient(#c6f7ff 1px,transparent 1.5px),radial-gradient(#ffe4a9 1px,transparent 1.5px),radial-gradient(#bfdfff77 .6px,transparent 1px);
+  background-position:21px 14px,3px 7px,11px 6px; background-size:117px 93px,71px 133px,43px 39px;
+}
+#taDrawer .ta-banner .ta-hero { position:absolute; right:2.6%; width:min(48%,28vh); z-index:-1; filter:drop-shadow(0 0 25px #ffd68662) }
+#taDrawer .ta-hero .ta-icon { width:58%; height:58%; stroke-width:1.25; fill:#f7d7a42e }
+#taDrawer .ta-rarity { color:var(--ta-gold); letter-spacing:.18em; margin-top:.7em }
+#taDrawer .ta-meter { height:6px; border-radius:5px; background:#030e1ec4; overflow:hidden }
+#taDrawer .ta-meter i { display:block; height:100%; border-radius:inherit; background:linear-gradient(90deg,#51afc7,var(--ta-ice),var(--ta-gold)); box-shadow:0 0 12px #77e6ff7a }
+#taDrawer .ta-draw-actions button { min-height:3.25em; font-size:1.04em }
+#taDrawer .ta-library { display:grid; grid-template-columns:1fr 1fr; gap:.54em }
+#taDrawer .ta-library button { padding:.62em .7em; font-size:.94em; justify-content:space-between; text-align:left }
+#taDrawer .ta-library button>span,#taDrawer .ta-substats button>span { display:flex; gap:.5em; align-items:center }
+#taDrawer .ta-library .ta-icon { color:var(--rarity); width:1.38em; stroke-width:2.5 }
+#taDrawer .star-5 { --rarity:#ffda8d; --color:255,185,80 }
+#taDrawer .star-4 { --rarity:#d1acff; --color:173,113,255 }
+#taDrawer .star-3 { --rarity:#93daff; --color:83,177,255 }
+#taDrawer .ta-core-detail { border-top:1px solid var(--ta-line); padding-top:.85em; display:grid; gap:.4em; font-size:.94em }
+#taDrawer .ta-core-detail strong { color:var(--ta-gold) }
+#taDrawer .ta-core-detail>div { display:flex; gap:.9em }
+#taDrawer .ta-core-detail b { color:inherit; white-space:nowrap }
+#taDrawer .ta-core-detail div:not(.lit) { color:#a9bfd5 }
+#taDrawer .ta-history { display:grid; gap:.5em; max-height:55vh }
+#taDrawer .ta-history>div { display:grid; gap:.25em; padding:.6em .8em; border-left:2px solid var(--rarity); background:#0615296b }
+#taDrawer .ta-history strong { color:var(--rarity) }
+#taDrawer .ta-history span { font-size:.92em; color:#bdd3eb }
+#taDrawer .ta-slots { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:.68em }
+#taDrawer .ta-slots button { gap:.7em; flex-wrap:wrap; text-align:center; padding:.93em .45em; background:linear-gradient(115deg,#19394c60,#09213b88) }
+#taDrawer .ta-slots button.picked { border-color:var(--ta-gold); color:var(--ta-gold); background:linear-gradient(135deg,#7455366b,#182d44) }
+#taDrawer .ta-slots .ta-icon { width:1.95em; height:1.95em; stroke-width:2 }
+#taDrawer .ta-slots b { font-size:.95em }
+#taDrawer .ta-armory { display:grid; gap:.65em }
+#taDrawer .ta-armory button { display:grid; grid-template-columns:auto minmax(0,1fr) auto; text-align:left; gap:1em; padding:.83em .98em }
+#taDrawer .ta-armory .ta-icon { color:var(--ta-gold); width:2.7em; height:2.7em; stroke-width:1.9 }
+#taDrawer .ta-armory button:disabled { opacity:.76 }
+#taDrawer .ta-armory button.picked { opacity:1 }
+#taDrawer .ta-armory small { margin-top:.3em; line-height:1.6 }
+#taDrawer .ta-armory b { font-size:.91em; text-align:right }
+#taDrawer .ta-armory small>span,#taDrawer .ta-set-list span { display:inline-block; margin-right:.8em }
+#taDrawer .ta-smith { gap:.78em }
+#taDrawer .ta-anvil { position:relative; height:clamp(110px,16vh,182px); display:grid; place-items:center; isolation:isolate }
+#taDrawer .ta-anvil .ta-dial { height:95%; width:auto; color:var(--fire,var(--ta-ice)) }
+#taDrawer .ta-anvil span { position:absolute; right:10%; bottom:12%; font:bold italic 2.35em/1 "Segoe UI",sans-serif; color:var(--fire,var(--ta-ice)); text-shadow:0 0 24px currentColor }
+#taDrawer .gold { --fire:#ffc55d; --core:#ffd96a; --aura:#e79c29 }
+#taDrawer .scarlet { --fire:#ff9485; --core:#ff9576; --aura:#f6255d }
+#taDrawer .divine { --fire:#ffe49b; --core:#ffc459; --aura:#ac5cff }
+#taDrawer .ta-slots :is(.gold,.scarlet,.divine) .ta-icon { color:var(--fire); filter:drop-shadow(0 0 6px var(--aura)) }
+#taDrawer .ta-anvil:is(.gold,.scarlet,.divine):before,#taDrawer .ta-anvil:is(.gold,.scarlet,.divine):after {
+  content:""; position:absolute; inset:-5% 8%; z-index:-1; opacity:.76; filter:blur(7px);
+  background:radial-gradient(ellipse at 50% 76%,var(--core),transparent 26%),radial-gradient(ellipse at 50% 59%,var(--aura),transparent 61%);
+  clip-path:polygon(0 85%,12% 54%,28% 67%,22% 5%,39% 54%,53% 0,58% 39%,79% 14%,70% 69%,92% 43%,86% 88%,53% 98%,31% 88%);
+  animation:ta-flame 1.8s ease-in-out infinite alternate;
+}
+#taDrawer .ta-anvil:is(.gold,.scarlet,.divine):after { scale:-.75 .85; animation-delay:-.9s; opacity:.56 }
+#taDrawer .ta-anvil:is(.gold,.scarlet,.divine) .ta-icon { fill:#362647a8; filter:drop-shadow(0 2px 4px #26122a) }
+#taDrawer .ta-enchant { align-items:end; border-top:1px solid var(--ta-line); padding-top:.65em }
+#taDrawer .ta-relic-body { grid-template-columns:1fr 1.15fr }
+#taDrawer .ta-specimen { display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:1.1em; padding-bottom:.8em; border-bottom:1px solid var(--ta-line) }
+#taDrawer .ta-specimen .ta-dial { width:clamp(76px,8.6vw,114px) }
+#taDrawer .ta-specimen h3 { margin:.27em 0; font-size:1.42em }
+#taDrawer .ta-specimen strong { color:var(--ta-ice) }
+#taDrawer .ta-grade { color:var(--ta-gold); font:italic 700 2.36em/1.25 "Segoe UI",sans-serif; text-align:right }
+#taDrawer .ta-grade:is([data-grade=C],[data-grade=B]) { color:var(--ta-ice) }
+#taDrawer .ta-grade[data-grade=ACE] { text-shadow:0 0 22px #ffcc6a7d }
+#taDrawer .ta-grade small { font-size:.36em; font-style:normal; margin-top:.5em }
+#taDrawer .ta-substats { display:grid; gap:.4em }
+#taDrawer .ta-substats button { justify-content:space-between; min-height:2.45em; font-size:.96em }
+#taDrawer .ta-substats b { color:inherit }
+#taDrawer .ta-substats small { color:var(--ta-gold) }
+#taDrawer .ta-substats .ta-icon { width:1.18em; height:1.18em; color:#85d8e9 }
+#taDrawer .ta-substats .ta-jump { animation:ta-jump .62s ease-out; border-color:var(--ta-gold); color:var(--ta-gold) }
+#taDrawer .ta-steps { display:flex; gap:.46em; color:#97aec6; text-align:center }
+#taDrawer .ta-steps span { flex:1; border-top:3px solid #5676916e; padding-top:.35em; font-size:.85em }
+#taDrawer .ta-steps span.lit { color:var(--ta-gold); border-color:currentColor }
+#taDrawer .ta-filters { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:.5em }
+#taDrawer .ta-filters select { padding:.4em .22em; font-size:.96em }
+#taDrawer .ta-bag { display:grid; grid-template-columns:1fr 1fr; gap:.5em; padding:3px; max-height:clamp(175px,29vh,335px); align-content:start }
+#taDrawer .ta-bag button { display:grid; grid-template-columns:auto 1fr auto; text-align:left; gap:.58em; padding:.85em .65em; font-size:.93em }
+#taDrawer .ta-bag .ta-icon { width:2em; height:2em; color:var(--ta-gold); stroke-width:2.2 }
+#taDrawer .ta-bag strong { display:block }
+#taDrawer .ta-bag small { margin-top:.42em; font-size:.89em }
+#taDrawer .ta-active-sets { flex-wrap:wrap; padding-top:.8em; border-top:1px solid var(--ta-line); color:var(--ta-dim); font-size:.93em }
+#taDrawer .ta-set-list>div { margin-top:.7em }
+#taDrawer .ta-feed { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.65em }
+#taDrawer .ta-feed button { min-height:3.55em; border:1px dashed #a1e8ff66 }
+#taDrawer .ta-workshop>h3 { margin-top:.5em; border-top:1px solid var(--ta-line); padding-top:.85em }
+#taDrawer .ta-empty { align-items:center; text-align:center; padding-block:2em }
+#taDrawer .ta-goods { display:grid; align-items:center; grid-template-columns:auto 1fr auto; gap:1em; border-top:1px solid var(--ta-line); padding-block:1.3em .6em }
+#taDrawer .ta-goods>.ta-icon { width:3em; height:3em; color:var(--ta-gold); stroke-width:1.9 }
+#taDrawer .ta-goods small { margin-top:.56em }
+#taDrawer .ta-shard .ta-dial { align-self:center; width:10em }
+#taDrawer .ta-save textarea { resize:vertical; cursor:text; height:36vh; user-select:text; word-break:break-all; font:13px/1.6 Consolas,monospace; padding:1.2em; color:#c0ebf5 }
+
+/* A single cancellable reveal covers the drawer. Controls remain keyboard reachable. */
+#taDrawer .ta-film,#taDrawer .ta-confirm { position:absolute; inset:0; z-index:5; isolation:isolate; display:grid; place-items:center; padding:var(--ta-pad); background:#040f20c9; backdrop-filter:blur(12px); overflow:auto }
+#taDrawer .ta-confirm>div { width:min(390px,100%); gap:1.5em; background:#132a40 }
+#taDrawer .ta-film { background:radial-gradient(ellipse at 58% 40%,#183957,#0a1730 58%,#040d1d) }
+#taDrawer .ta-film canvas { position:absolute; inset:0; width:100%; height:100% }
+#taDrawer .ta-film .ta-skip { position:absolute; right:1.5em; top:1.5em; padding-inline:1.8em; background:#091728ae }
+#taDrawer .ta-reveal { display:flex; position:relative; width:100%; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:.8em; isolation:isolate }
+#taDrawer .ta-reveal>h2 { color:#ffebbd; font-size:clamp(24px,2.5vw,36px); text-shadow:0 2px 6px #050c1f }
+#taDrawer .ta-reveal>button { min-width:13em; padding:.85em 1.2em; margin-top:.7em }
+#taDrawer .ta-cards { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); width:min(920px,100%); gap:clamp(9px,1.08vw,18px); margin:.7em 0 }
+#taDrawer .ta-cards.single { grid-template-columns:minmax(0,1fr); width:min(236px,74%); margin:2em 0 }
+#taDrawer .ta-card {
+  position:relative; isolation:isolate; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:.45em; min-height:clamp(190px,28vh,260px); border:1px solid rgba(var(--color),.57); border-radius:.85em;
+  background:radial-gradient(ellipse at 50% 20%,rgba(var(--color),.21),transparent 68%),linear-gradient(135deg,#19314d,#0b1c32 64%);
+  box-shadow:inset 0 -4px rgba(var(--color),.6),0 6px 26px #0003; padding:1em .4em;
+  animation:ta-card .42s cubic-bezier(.22,.75,.25,1.16) var(--delay) backwards;
+}
+#taDrawer .ta-card.star-5 { box-shadow:inset 0 -4px var(--rarity),0 0 28px rgba(var(--color),.45) }
+#taDrawer .ta-card .ta-dial { width:min(80%,12vh); color:var(--rarity) }
+#taDrawer .ta-card .ta-rarity { color:var(--rarity); letter-spacing:.08em; margin:0; font:600 .94em/1.2 "Segoe UI",sans-serif }
+#taDrawer .ta-card>span { color:#cedef1; font-size:.92em }
+#taDrawer .ta-card>b { font-size:.93em }
+#taDrawer .ta-drop { --beam:#ffcc63; --inner:#fff7bb; min-height:70vh; gap:1.2em }
+#taDrawer .ta-drop.primordial { --beam:#ff81be; --inner:#ffe1a0 }
+#taDrawer .ta-drop-art { position:relative; display:flex; justify-content:center; width:100%; margin:1.2em 0 }
+#taDrawer .ta-drop-art .ta-dial { width:min(34vh,60%,288px); color:#fff3bd; filter:drop-shadow(0 0 20px var(--beam)) }
+#taDrawer .ta-drop-art .ta-dial .ta-icon { width:58%; height:58%; fill:#4c2f33c9; stroke-width:1.8; filter:drop-shadow(0 3px 6px #32132a) }
+#taDrawer .ta-drop p,#taDrawer .ta-drop>small { color:#fff1ca; text-shadow:0 1px 6px #071120,0 2px 7px #071120 }
+#taDrawer .ta-column {
+  position:absolute; z-index:-2; left:50%; translate:-50% 0; bottom:-.2em; width:min(70vw,590px); height:64vh;
+  background:linear-gradient(90deg,transparent 0%,color-mix(in srgb,var(--beam) 18%,transparent) 34%,var(--beam) 49%,#fff6ce 50%,var(--beam) 51%,color-mix(in srgb,var(--beam) 18%,transparent) 66%,transparent 100%);
+  mask-image:linear-gradient(transparent,#000 70%); transform-origin:center bottom; animation:ta-pillar .5s ease-out both;
+}
+#taDrawer .ta-column:after,#taDrawer .ta-column:before { content:""; position:absolute; inset:0 42%; background:linear-gradient(90deg,transparent,var(--inner),transparent); opacity:.91; box-shadow:0 0 55px var(--beam); clip-path:polygon(0 0,100% 0,65% 100%,35% 100%) }
+#taDrawer .primordial .ta-column:before { inset:0 32%; background:linear-gradient(90deg,var(--beam),transparent 30% 70%,var(--beam)); clip-path:none; filter:blur(4px) }
+#taDrawer .ta-halo { position:absolute; z-index:-1; width:min(64%,460px); height:2.5em; bottom:-1.4em; border:2px solid var(--inner); border-radius:50%; background:radial-gradient(ellipse,var(--inner),var(--beam) 24%,transparent 68%); filter:drop-shadow(0 0 15px var(--beam)); box-shadow:0 0 30px var(--beam),inset 0 0 18px var(--beam); opacity:.84; animation:ta-halo .72s ease-out both }
+#taDrawer .ta-film.tremor .ta-drop { animation:ta-tremor .31s ease-out }
+#taDrawer .ta-film.still * { animation:none!important }
+@keyframes ta-arrive { from { opacity:.5; translate:40px 0 } }
+@keyframes ta-jump { 30% { background:#955a2899; box-shadow:0 0 15px #ffc5755c } }
+@keyframes ta-flame { from { transform:translateY(3%) scaleY(.94) } to { transform:translateY(-3%) scaleY(1.04) } }
+@keyframes ta-card { from { opacity:0; transform:perspective(400px) rotateY(65deg) translateY(24px) } }
+@keyframes ta-pillar { from { opacity:0; transform:scale(.24,.1) } 50% { opacity:1; transform:scale(1.12,1) } }
+@keyframes ta-halo { from { opacity:0; transform:scale(.15) } }
+@keyframes ta-tremor { 15% { transform:translate(2px,-3px) } 35% { transform:translate(-2px,2px) } 55% { transform:translate(1px,-1px) } 80% { transform:translate(-1px,0) } }
+@media (min-width:961px) and (max-height:850px) {
+  #taDrawer { --ta-pad:1.18em; --ta-gap:.88em }
+  #taDrawer .ta-panel { padding:1.03em 1.2em; gap:.7em }
+  #taDrawer .ta-header { padding-block:.82em }
+  #taDrawer nav button { padding-block:.79em }
+  #taDrawer .ta-smith { gap:.6em }
+  #taDrawer .ta-specimen .ta-dial { width:6.3em }
+  #taDrawer .ta-slots button { padding-block:.68em }
+  #taDrawer .ta-bag { max-height:26vh }
+  #taDrawer .ta-relic-detail { gap:.64em }
+}
+@media (min-width:961px) and (max-height:755px) {
+  #taDrawer .ta-anvil { height:98px }
+  #taDrawer .ta-relic-detail .ta-substats button { min-height:2.24em; padding-block:.39em }
+  #taDrawer .ta-header { padding-block:.58em }
+  #taDrawer .ta-panel { padding-block:.9em }
+  #taDrawer :is(.ta-relic-detail,.ta-inventory) { gap:.55em }
+}
+@media (max-width:960px) {
+  #taDrawer { width:100vw; border:0 }
+  #taDrawer .ta-panel { padding:1.08em }
+  #taDrawer .ta-columns { grid-template-columns:1.1fr 1fr }
+  #taDrawer .ta-library button { font-size:.91em; padding:.67em .5em }
+  #taDrawer .ta-library .ta-icon { width:1.22em; height:1.22em }
+  #taDrawer .ta-floors { gap:.3em }
+  #taDrawer .ta-floors button { min-height:2.45em }
+  #taDrawer .ta-bag { grid-template-columns:1fr }
+  #taDrawer .ta-relic-body { grid-template-columns:1.12fr 1fr }
+  #taDrawer .ta-filters { grid-template-columns:repeat(3,minmax(0,1fr)) }
+  #taDrawer .ta-header .ta-wallet { gap:.84em; margin-right:.4em }
+  #taDrawer .ta-slots button { gap:.38em }
+  #taDrawer .ta-armory button { gap:.6em; padding:.76em .64em }
+  #taDrawer .ta-hero .ta-icon { width:54%; height:54% }
+  #taDrawer .ta-smith .ta-check { line-height:1.55 }
+}
+@media (max-width:735px) {
+  #taDrawer { --ta-pad:13px; --ta-gap:11px }
+  #taDrawer .ta-columns { grid-template-columns:1fr }
+  #taDrawer :is(.ta-banner,.ta-vista) { padding:1.38em; min-height:195px }
+  #taDrawer .ta-header { padding:.78em var(--ta-pad); gap:.46em }
+  #taDrawer .ta-header .ta-money>span { display:none }
+  #taDrawer .ta-header .ta-money { gap:.12em }
+  #taDrawer .ta-header .ta-money b { font-size:1em }
+  #taDrawer .ta-title { gap:.45em }
+  #taDrawer .ta-title h2 { font-size:1.25em }
+  #taDrawer .ta-title .ta-icon { width:2em; height:2em }
+  #taDrawer nav { padding:0 .5em }
+  #taDrawer nav button { flex-direction:column; padding:.56em .15em; font-size:.97em; gap:.24em }
+  #taDrawer .ta-mode-row { gap:.38em }
+  #taDrawer .ta-mode-row button { font-size:.93em; padding:.78em .25em }
+  #taDrawer .ta-mode-row button .ta-icon { display:none }
+  #taDrawer .ta-floors { gap:.31em }
+  #taDrawer .ta-floors button { min-height:2.62em; font-size:.96em }
+  #taDrawer .ta-resources { gap:.6em 1.1em }
+  #taDrawer .ta-slots { gap:.38em }
+  #taDrawer .ta-slots button { flex-direction:column; gap:.38em; padding:.65em .1em; font-size:.94em }
+  #taDrawer .ta-slots .ta-icon { width:2.16em; height:2.16em }
+  #taDrawer .ta-specimen .ta-dial { width:6em }
+  #taDrawer .ta-library button { font-size:1em }
+  #taDrawer .ta-bag { grid-template-columns:1fr 1fr; max-height:38vh }
+  #taDrawer .ta-bag .ta-icon { display:none }
+  #taDrawer .ta-bag button { grid-template-columns:1fr auto }
+  #taDrawer .ta-cards { width:min(440px,100%); grid-template-columns:repeat(2,minmax(0,1fr)); gap:.58em }
+  #taDrawer .ta-cards:not(.single) .ta-card { min-height:clamp(90px,13.2vh,132px); gap:.27em; padding:.6em .3em .7em }
+  #taDrawer .ta-cards:not(.single) .ta-dial { width:min(35%,5vh) }
+  #taDrawer .ta-cards:not(.single) .ta-card>span { font-size:.85em }
+  #taDrawer .ta-cards:not(.single) .ta-card>b { position:absolute; right:.52em; top:.45em; font-size:.74em }
+  #taDrawer .ta-cards:not(.single) .ta-card:has(b) .ta-rarity { margin-right:4.4em; font-size:.82em }
+  #taDrawer .ta-reveal { gap:.48em }
+  #taDrawer .ta-reveal>button { margin-top:0; min-height:3.4em }
+  #taDrawer .ta-drop { gap:1.2em }
+  #taDrawer .ta-drop-art .ta-dial { width:min(240px,62vw) }
+  #taDrawer .ta-reveal>h2 { font-size:1.75em }
+  #taDrawer .ta-feedback { padding:.68em .8em }
+}
+@media (max-width:440px) {
+  #taDrawer .ta-wallet { max-width:54%; gap:.35em .65em }
+  #taDrawer .ta-floors { grid-template-columns:repeat(6,1fr); gap:.5em }
+  #taDrawer .ta-panel { padding:1em }
+  #taDrawer .ta-stats { gap:.62em 1.25em }
+  #taDrawer .ta-resources .ta-money { font-size:.91em }
+  #taDrawer .ta-armory .ta-icon { width:2em; height:2em }
+  #taDrawer .ta-armory small>span { display:block }
+  #taDrawer .ta-goods { gap:.75em }
+  #taDrawer .ta-goods>.ta-icon { width:2.5em }
+}
+@media (prefers-reduced-motion:reduce) {
+  #taDrawer,#taDrawer *,#taDrawer :before,#taDrawer :after { animation:none!important; transition:none!important; scroll-behavior:auto!important }
+}
