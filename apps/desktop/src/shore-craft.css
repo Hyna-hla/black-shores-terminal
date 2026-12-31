@@ -1,52 +1,13 @@
-/* Original feature-panel materials stay local to the existing pages.
-   Shared frame surfaces are defined in shore-ui.css. */
+/* Shared panels stay matte. Only the clipped pointer highlight moves. */
 :root {
-
-  --craft-panel-bg: linear-gradient(
-    158deg,
-    rgba(255, 255, 255, 0.90) 0%,
-    rgba(244, 250, 255, 0.82) 100%
-  );
-  --craft-panel-shadow: 0 14px 34px -22px rgba(10, 38, 72, 0.24),
-    0 2px 6px -2px rgba(12, 42, 76, 0.06);
-  --craft-glaze-light: radial-gradient(
-    circle closest-side,
-    rgba(255, 255, 255, 0.30) 0%,
-    rgba(202, 236, 255, 0.11) 46%,
-    transparent 100%
-  );
-  --craft-glaze-dark: radial-gradient(
-    circle closest-side,
-    rgba(255, 246, 222, 0.18) 0%,
-    rgba(182, 224, 255, 0.08) 48%,
-    transparent 100%
-  );
+  --craft-panel-bg: var(--shell-float);
+  --craft-panel-shadow: var(--shell-lift);
+  --craft-glaze-light: radial-gradient(circle closest-side, var(--tide-inset), transparent);
+  --craft-glaze-dark: radial-gradient(circle closest-side, #ffffff15, transparent);
 }
+:root[data-theme="paper"] { --craft-glaze-light: radial-gradient(circle closest-side, #fffefa40, transparent); }
+:root[data-tone="low"]:not([data-theme="paper"]) { --craft-glaze-light: none; }
 
-/* Qinglan Low Tone: Quieter twilight glass */
-:root[data-theme="qinglan"][data-tone="low"] {
-  --craft-panel-bg: linear-gradient(158deg, rgba(234, 243, 252, 0.88), rgba(218, 233, 247, 0.82));
-}
-
-/* Paper Theme: Warm ivory archival parchment × celadon optical glass */
-:root[data-theme="paper"] {
-  --craft-panel-bg: linear-gradient(158deg, rgba(255, 255, 252, 0.94), rgba(247, 249, 245, 0.88));
-  --craft-panel-shadow: 0 14px 32px -22px rgba(28, 48, 44, 0.20),
-    0 2px 6px -2px rgba(28, 48, 44, 0.05);
-
-  --craft-glaze-light: radial-gradient(
-    circle closest-side,
-    rgba(255, 253, 242, 0.32) 0%,
-    rgba(196, 232, 224, 0.11) 46%,
-    transparent 100%
-  );
-}
-
-/* -------------------------------------------------------------------------
-   1. COMPOSITOR-ONLY LEAF POINTER GLAZE (Zero Child Style Recalc / Zero Layout)
-   Never modifies child position or z-index: renders as a delicate optical
-   surface reflection over the glass plane with pointer-events: none.
-   ------------------------------------------------------------------------- */
 .craft-glaze-clip {
   position: absolute;
   inset: 0;
@@ -75,69 +36,21 @@
   margin: -130px 0 0 -130px;
   background: var(--craft-glaze-dark);
 }
-.craft-glaze.is-lit {
-  opacity: 1;
-}
+.craft-glaze.is-lit { opacity: .16; }
 
-/* The frame keeps ink and fill together while the slim locator travels.
-   This avoids flashing a white label on an empty rail during fast changes. */
+/* coast-desktop owns the row fill, icon and hairlines. Only the locator
+   travels between destinations, leaving labels fixed on press and hover. */
 @layer shore-shell {
-  .app > .rail {
-    background: var(--shell-chrome) !important;
-    border-right: 1px solid var(--shell-line) !important;
-    box-shadow: inset -1px 0 var(--shell-stroke), 3px 0 14px -10px #123b5938 !important;
-  }
-  .app header.top {
-    background: var(--shell-header) !important;
-    border-bottom: 1px solid var(--shell-line) !important;
-    box-shadow: inset 0 -1px var(--shell-stroke), 0 3px 12px -8px #123b5938 !important;
-  }
-  #mainNav #v38DockVernier {
-    background: none !important;
-    box-shadow: none !important;
-  }
   #mainNav #v38DockVernier::before { display: block !important; }
-  #mainNav .nav-item {
-    color: var(--shell-note) !important;
-    border-radius: 12px !important;
+  .app > aside.rail #mainNav button.nav-item {
+    transform: none !important;
+    transition: background-color 110ms ease !important;
   }
-  #mainNav .nav-item .nav-ico {
-    width: 26px !important;
-    height: 26px !important;
-    color: var(--shell-accent) !important;
+  .app > aside.rail #mainNav button.nav-item:active:not(.active) {
+    background: var(--tide-active) !important;
   }
-  #mainNav .nav-item.active .nav-ico { color: white !important; }
-  #mainNav .nav-item:hover:not(.active) {
-    color: var(--shell-ink) !important;
-    background: #ffffff78 !important;
-  }
-  #mainNav .nav-item.active {
-    color: var(--shell-ink) !important;
-    background: var(--shell-key) !important;
-    box-shadow: var(--shell-lift) !important;
-  }
-  #mainNav .nav-item .nav-copy b { color: inherit !important; }
-  .app:not(.immersive) #tab-home .hero-l {
-    border-radius: 24px !important;
-    background: var(--shell-card) !important;
-    box-shadow: var(--shell-shadow) !important;
-    border: 1px solid var(--shell-stroke) !important;
-  }
-  #tab-home .hero-l #touchKeys button:is(:hover, :focus-visible):not(:first-child) {
-    background: var(--shell-hover) !important;
-    box-shadow: var(--shell-lift), inset 0 0 0 1px color-mix(in srgb, var(--shell-accent) 38%, transparent) !important;
-  }
-  #tab-home .hero-l #touchKeys button:first-child:is(:hover, :focus-visible) {
-    background: var(--shell-accent) !important;
-  }
-  #tab-home #bank {
-    background: var(--shell-dock) !important;
-    backdrop-filter: blur(12px) saturate(1.1) !important;
-    border: 1px solid #d0f3ff47 !important;
-    box-shadow: 0 10px 26px -12px #02162d94, inset 0 1px #ffffff24 !important;
-    border-radius: 21px !important;
-    bottom: var(--shell-bank-bottom) !important;
-  }
+  .app > aside.rail #mainNav .nav-item .nav-copy b { white-space: nowrap; }
+  #tab-home #bank { bottom: var(--shell-bank-bottom) !important; }
   .app.immersive header.top {
     background: transparent !important;
     border: 0 !important;
@@ -145,10 +58,13 @@
   }
 }
 :root .app > aside.rail, :root .app header.top {
-  backdrop-filter: blur(13px) saturate(1.1);
+  backdrop-filter: none;
   transition: opacity 150ms var(--ease-out), transform 190ms var(--ease-out);
 }
-.app aside.rail #v38DockVernier { z-index: 2; transition: transform 185ms var(--ease-out); }
+.app aside.rail #mainNav #v38DockVernier {
+  z-index: 2;
+  transition: transform 160ms var(--ease-out);
+}
 #mainNav #v38DockVernier::before {
   content: "";
   position: absolute;
@@ -158,19 +74,11 @@
   height: 46%;
   transform: translateY(-50%);
   border-radius: 4px;
-  background: linear-gradient(var(--shell-light), var(--datum) 68%, var(--shell-accent));
-  box-shadow: 0 0 7px var(--datum-soft);
+  background: var(--shell-accent);
 }
-.rail #mainNav .nav-item .nav-ico { border-radius: 8px; transition: transform 145ms var(--ease-out); }
-.rail #mainNav .nav-item .symbol { stroke: currentColor; transform: none; transition: none; }
-.rail #mainNav .nav-item .nav-copy b { transition: none; }
-.rail #mainNav .nav-item.active .nav-ico {
-  background: var(--shell-solid);
-  box-shadow: inset 0 1px #ffffff42, 0 3px 7px -4px #10335694;
-}
+.rail #mainNav .nav-item :is(.nav-ico, .symbol, .nav-copy b) { transition: none; }
+.rail #mainNav .nav-item .symbol { stroke: currentColor; transform: none; }
 .rail #mainNav .nav-item.active .symbol { stroke-width: 1.9; }
-.rail #mainNav .nav-item { transition: transform 130ms var(--ease-out); }
-.rail #mainNav .nav-item:active { transform: scale(.983); }
 :root .app aside.rail nav#mainNav .rail-break {
   flex: none;
   height: 1px;
@@ -187,10 +95,10 @@
   white-space: nowrap;
   color: var(--shell-note);
   font: 550 12px/1.3 var(--cn);
-  background: #ffffff5c;
+  background: var(--shell-key);
   border: 1px solid var(--shell-line);
   border-radius: 12px;
-  box-shadow: inset 0 1px #ffffff55;
+  box-shadow: none;
 }
 .app aside.rail #findAnything kbd { padding-inline: 4px; font-size: 10.5px; }
 .app aside.rail #findAnything:is(:hover, :focus-visible),
@@ -207,12 +115,12 @@
 }
 .app aside.rail #mainFace {
   object-fit: contain;
-  background: color-mix(in srgb, var(--shell-light) 21%, white);
+  background: var(--shell-tint);
   box-shadow: 0 0 0 1px var(--shell-line);
 }
 .app aside.rail #mainPetName { color: var(--shell-ink); }
 .app aside.rail :is(.mainpet small, .rail-status, .rail-status .badge) { color: var(--shell-note); }
-.app aside.rail .rail-status .badge::before { background: var(--datum); }
+.app aside.rail .rail-status .badge::before { background: var(--shell-accent); }
 @media (max-height: 640px) {
   .app aside.rail #findAnything { min-height: 32px; }
   :root .app aside.rail nav#mainNav .rail-break { margin-block: 4px; }
@@ -220,10 +128,10 @@
 
 /* Make room for the menu in the stacking order above the paper glider.
    The scene and particle canvases remain live under the menu. */
-body:has(#shoreMorePanel:not([hidden]), #v37-cmd-wrap.open, #orbitPalette:popover-open)
+body:has(#shoreMorePanel:not([hidden]), #v37-cmd-wrap.open, #orbitPalette:popover-open, .v38-drawer:not([hidden]))
   :is(#shoreGlider, #gliderWake) { visibility: hidden; }
 .app:not(.immersive) #tab-home .hero-l {
-  backdrop-filter: blur(18px) saturate(1.12);
+  backdrop-filter: var(--shell-blur);
   isolation: isolate;
 }
 #tab-home .hero-l .craft-glaze-clip { z-index: -1; }
@@ -231,7 +139,6 @@ body:has(#shoreMorePanel:not([hidden]), #v37-cmd-wrap.open, #orbitPalette:popove
   transition: transform 145ms var(--ease-out);
 }
 @media (hover: hover) and (pointer: fine) {
-  .rail #mainNav .nav-item:not(.active):hover .nav-ico { transform: translateX(1px); }
   #tab-home .hero-l :is(#touchKeys .tile, #showFile, #focusPet):hover { transform: translateY(-1px); }
 }
 #tab-home .hero-l :is(#touchKeys .tile, #showFile, #focusPet):active {
@@ -285,11 +192,11 @@ body:has(#shoreMorePanel:not([hidden]), #v37-cmd-wrap.open, #orbitPalette:popove
   border: 1px solid var(--shell-stroke);
   border-radius: 19px;
   box-shadow: var(--shell-shadow);
-  backdrop-filter: blur(16px) saturate(1.12);
+  backdrop-filter: var(--shell-blur);
   color: var(--shell-ink);
 }
 .app.immersive .immerse-brand { height: 38px; padding-inline: 16px; gap: 11px; }
-.app.immersive .immerse-brand .im-dot { background: var(--datum); box-shadow: 0 0 0 3px var(--datum-soft); }
+.app.immersive .immerse-brand .im-dot { background: var(--shell-accent); box-shadow: none; }
 .app.immersive .immerse-brand .im-tag { color: var(--shell-accent); font-size: 11px; letter-spacing: .15em; }
 .app.immersive .immerse-brand #imCrumbName { color: inherit; font: 600 14px/1.3 var(--cn); letter-spacing: .06em; }
 .app.immersive header.top #topTools { padding: 3px; border-radius: 15px; }
@@ -312,14 +219,15 @@ body:has(#shoreMorePanel:not([hidden]), #v37-cmd-wrap.open, #orbitPalette:popove
 #immerseDock .im-grp:first-child { padding-left: 0; }
 #immerseDock .im-grp:last-child { padding-right: 0; }
 #immerseDock .im-grp + .im-grp { border-color: var(--shell-line); }
-#immerseDock .im-who { width: clamp(148px, 15vw, 190px); max-width: none; }
+#immerseDock .im-who { width: clamp(180px, 17vw, 224px); max-width: none; }
 #immerseDock #imName { color: var(--shell-ink); font-size: 14px; letter-spacing: .06em; }
 #immerseDock #imMeta { color: var(--shell-note); font: 600 10px/1.3 "Segoe UI", sans-serif; letter-spacing: .075em; }
+#immerseDock :is(#imMeta, #imFocusClock) { font-variant-numeric: tabular-nums; }
 #immerseDock .im-btn {
   height: 36px;
   width: 36px;
   border-radius: 11px;
-  background: #ffffff38;
+  background: transparent;
   color: var(--shell-ink);
   border-color: transparent;
   transition: transform 130ms var(--ease-out);
@@ -334,7 +242,7 @@ body:has(#shoreMorePanel:not([hidden]), #v37-cmd-wrap.open, #orbitPalette:popove
   border-radius: 11px;
   clip-path: none;
   background: var(--shell-solid);
-  color: #fff;
+  color: var(--shell-on-accent);
   font: 600 12px/1.2 var(--cn);
   letter-spacing: .04em;
   transition: transform 130ms var(--ease-out);
@@ -354,37 +262,40 @@ body:has(#shoreMorePanel:not([hidden]), #v37-cmd-wrap.open, #orbitPalette:popove
 /* Depth is shared by transient shell surfaces only. */
 #v38DrawerFocus, #v38DrawerContracts, #v38DrawerCodex,
 #v37-cmd-wrap .v37-cmd, #v37-sheet-wrap .v37-sheet, .v38-modal {
-  border: 1px solid var(--shell-stroke);
+  --paper: var(--shell-ink);
+  --mute: var(--shell-note);
+  --acc: var(--shell-accent);
+  --accT: var(--shell-accent);
+  --accInk: var(--shell-on-accent);
+  --line: var(--shell-line);
+  --line2: var(--shell-line);
+  color: var(--shell-ink);
+  border: 1px solid var(--shell-line);
   background: var(--shell-float) !important;
   border-radius: 20px !important;
   box-shadow: var(--shell-shadow) !important;
 }
-#v38DrawerFocus, #v38DrawerContracts, #v38DrawerCodex { backdrop-filter: blur(16px) saturate(1.1); }
+#v38DrawerFocus, #v38DrawerContracts, #v38DrawerCodex { backdrop-filter: var(--shell-blur); }
 .v38-modal { max-height: calc(100vh - 32px); overflow: auto; }
-.v38-modal-backdrop, #v37-cmd-wrap, #v37-sheet-wrap { background: #071e343d; backdrop-filter: blur(5px); }
-.v38-drawer .v38-sday:is(.done, .today) :is(span, small) { color: #d8e9f0; }
+.v38-modal-backdrop, #v37-cmd-wrap, #v37-sheet-wrap { background: var(--shell-scrim); backdrop-filter: blur(6px); }
 .v38-drawer .v38-contract-row.done { opacity: 1; color: var(--shell-note); }
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-motion="off"], [data-motion="reduced"], [data-window-hidden]) #shoreMorePanel:not([hidden]) {
-    transition: opacity 130ms ease-out, translate 150ms var(--ease-out);
-    @starting-style { opacity: 0; translate: 0 -4px; }
+    transition: opacity 130ms ease-out;
+    @starting-style { opacity: 0; }
   }
 }
-/* -------------------------------------------------------------------------
-   4. FULL ROSTER (#tab-roster): STUDIO-LIT CERAMIC CARDS & ROLE HIERARCHY
-   ------------------------------------------------------------------------- */
+/* Roster header and fallback surfaces use the same frame palette. */
 #tab-roster .phead-acts :is(#rosterSearch, .sq.txt) {
   height: 36px !important;
   border-radius: 10px !important;
   background: var(--craft-panel-bg) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.94),
-    inset 0 0 0 1px var(--coast-line),
-    0 4px 12px -8px rgba(12, 46, 84, 0.20) !important;
+  box-shadow: var(--craft-panel-shadow) !important;
   transition: transform 150ms var(--ease-out), background-color 150ms ease, border-color 150ms ease !important;
 }
 @media (hover: hover) and (pointer: fine) {
   #tab-roster .phead-acts .sq.txt:hover {
-    background: #ffffff !important;
+    background: var(--shell-hover) !important;
     transform: translate3d(0, -1px, 0);
   }
 }
@@ -414,8 +325,8 @@ body:has(#shoreMorePanel:not([hidden]), #v37-cmd-wrap.open, #orbitPalette:popove
 #tab-roster #rosterFilters .ul {
   height: 2.5px !important;
   border-radius: 999px;
-  background: linear-gradient(90deg, var(--datum), color-mix(in srgb, var(--datum) 62%, #7dd4ff)) !important;
-  box-shadow: 0 2px 8px var(--datum-soft);
+  background: var(--datum) !important;
+  box-shadow: none;
   transition: transform 220ms var(--ease-out), width 220ms var(--ease-out) !important;
 }
 
@@ -425,91 +336,39 @@ body:has(#shoreMorePanel:not([hidden]), #v37-cmd-wrap.open, #orbitPalette:popove
 #tab-roster #charGrid .char-card {
   background: var(--craft-panel-bg) !important;
   border-radius: 17px !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.96),
-    inset 0 0 0 1px rgba(24, 89, 150, 0.13),
-    var(--craft-panel-shadow) !important;
+  box-shadow: var(--craft-panel-shadow) !important;
   overflow: hidden;
   transition: transform 190ms var(--ease-out), box-shadow 190ms ease, background-color 180ms ease !important;
-}
-:root[data-theme="paper"] #tab-roster #charGrid .char-card {
-  box-shadow: inset 0 1px 0 #ffffff,
-    inset 0 0 0 1px rgba(23, 28, 33, 0.10),
-    var(--craft-panel-shadow) !important;
-}
-
-/* Soft studio aura behind each character portrait */
-#tab-roster #charGrid .char-card .pic::before {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 52%;
-  width: 118px;
-  height: 118px;
-  transform: translate3d(-50%, -50%, 0);
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(164, 214, 255, 0.24) 0%, rgba(164, 214, 255, 0.05) 54%, transparent 74%);
-  pointer-events: none;
-  z-index: 0;
-  transition: transform 220ms var(--ease-out), opacity 200ms ease;
-}
-:root[data-theme="paper"] #tab-roster #charGrid .char-card .pic::before {
-  background: radial-gradient(circle, rgba(164, 212, 200, 0.22) 0%, transparent 72%);
 }
 #tab-roster #charGrid .char-card .pic img {
   position: relative;
   z-index: 1;
-  filter: drop-shadow(0 6px 10px rgba(14, 48, 86, 0.12));
-  transition: transform 220ms var(--ease-out) !important;
+  transition: transform 180ms var(--ease-out) !important;
 }
-
-/* Prestige Main-Active vs Distinct Buddy-Active Hierarchy */
 #tab-roster #charGrid .char-card.main-active {
-  background: linear-gradient(150deg, #ffffff 0%, rgba(235, 247, 255, 0.96) 62%, rgba(221, 240, 255, 0.92) 100%) !important;
-  box-shadow: inset 0 2.5px 0 var(--datum),
-    inset 0 0 0 1.75px var(--coast-blue),
-    0 16px 32px -16px rgba(16, 72, 134, 0.34),
-    0 2px 6px rgba(16, 72, 134, 0.08) !important;
-}
-:root[data-theme="paper"] #tab-roster #charGrid .char-card.main-active {
-  background: linear-gradient(150deg, #ffffff 0%, rgba(239, 249, 246, 0.96) 100%) !important;
-  box-shadow: inset 0 2.5px 0 var(--datum),
-    inset 0 0 0 1.75px var(--coast-blue),
-    0 16px 30px -16px rgba(19, 105, 102, 0.28) !important;
-}
-#tab-roster #charGrid .char-card.main-active .pic::before {
-  background: radial-gradient(circle, color-mix(in srgb, var(--datum) 22%, transparent) 0%, transparent 72%);
+  background: var(--shell-card) !important;
+  box-shadow: inset 0 0 0 2px var(--shell-accent) !important;
 }
 #tab-roster #charGrid .char-card .head .is-main {
-  background: linear-gradient(135deg, var(--coast-blue), var(--coast-night)) !important;
-  box-shadow: 0 3px 9px -3px rgba(14, 62, 114, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
+  background: var(--shell-solid) !important;
+  color: var(--shell-on-accent);
+  box-shadow: none !important;
   padding: 2.5px 9px !important;
 }
 #tab-roster #charGrid .char-card.buddy-active:not(.main-active) {
-  background: linear-gradient(155deg, rgba(255, 255, 255, 0.94), rgba(242, 249, 255, 0.88)) !important;
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--datum) 62%, transparent),
-    0 10px 24px -16px var(--datum-soft) !important;
+  background: var(--craft-panel-bg) !important;
+  box-shadow: inset 0 0 0 1.5px var(--datum) !important;
 }
 
 @media (hover: hover) and (pointer: fine) {
   #tab-roster #charGrid .char-card:hover {
-    transform: translate3d(0, -3px, 0) !important;
-    box-shadow: inset 0 1px 0 #ffffff,
-      inset 0 0 0 1.5px color-mix(in srgb, var(--coast-blue) 68%, transparent),
-      0 18px 34px -18px rgba(14, 64, 118, 0.32) !important;
-  }
-  #tab-roster #charGrid .char-card:hover .pic img {
-    transform: translate3d(0, -3px, 0) scale(1.035) !important;
-  }
-  #tab-roster #charGrid .char-card:hover .pic::before {
-    transform: translate3d(-50%, -50%, 0) scale(1.12);
+    background: var(--shell-hover) !important;
+    box-shadow: inset 0 0 0 1px var(--shell-stroke) !important;
   }
 }
 
 #tab-roster #charGrid .char-card-actions {
-  border-top-color: rgba(24, 89, 150, 0.11);
-}
-:root[data-theme="paper"] #tab-roster #charGrid .char-card-actions {
-  border-top-color: rgba(23, 28, 33, 0.09);
+  border-top-color: var(--shell-line);
 }
 #tab-roster #charGrid .char-card-actions button {
   transition: background-color 150ms ease, color 150ms ease, transform 130ms var(--ease-out);
@@ -518,12 +377,11 @@ body:has(#shoreMorePanel:not([hidden]), #v37-cmd-wrap.open, #orbitPalette:popove
   transform: scale(0.95);
 }
 
-/* -------------------------------------------------------------------------
-   5. DAILY NOTES & COMMUNITY CHECK-IN (#tab-community): EDITORIAL GLASS
-   ------------------------------------------------------------------------- */
+/* Fallback controls for the check-in page and its account picker. */
 #tab-community #btnRunAllCheckin {
-  background: linear-gradient(135deg, var(--coast-night), var(--coast-blue)) !important;
-  box-shadow: 0 8px 20px -10px rgba(14, 52, 92, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.24) !important;
+  background: var(--shell-solid) !important;
+  color: var(--shell-on-accent);
+  box-shadow: none !important;
   border-radius: 10px !important;
   transition: transform 160ms var(--ease-out), background-color 160ms ease !important;
 }
@@ -544,13 +402,13 @@ body:has(#shoreMorePanel:not([hidden]), #v37-cmd-wrap.open, #orbitPalette:popove
 
 #tab-community .v38-head-actions .btn {
   background: var(--craft-panel-bg) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.94), inset 0 0 0 1px var(--coast-line) !important;
+  box-shadow: var(--craft-panel-shadow) !important;
   border-radius: 10px !important;
   transition: transform 150ms var(--ease-out), background-color 150ms ease;
 }
 @media (hover: hover) and (pointer: fine) {
   #tab-community .v38-head-actions .btn:hover:not(:disabled) {
-    background: #ffffff !important;
+    background: var(--shell-hover) !important;
     transform: translate3d(0, -1px, 0);
   }
 }
@@ -563,20 +421,13 @@ body:has(#shoreMorePanel:not([hidden]), #v37-cmd-wrap.open, #orbitPalette:popove
   background: var(--craft-panel-bg) !important;
   border-radius: 16px !important;
   padding: 16px 18px !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.96),
-    inset 0 0 0 1px rgba(24, 89, 150, 0.13),
-    var(--craft-panel-shadow) !important;
+  box-shadow: var(--craft-panel-shadow) !important;
   overflow: hidden;
-}
-:root[data-theme="paper"] #tab-community .v38-comm-col {
-  box-shadow: inset 0 1px 0 #ffffff,
-    inset 0 0 0 1px rgba(23, 28, 33, 0.09),
-    var(--craft-panel-shadow) !important;
 }
 #tab-community .v38-comm-col > .shead {
   padding-bottom: 10px !important;
   margin-bottom: 12px !important;
-  border-bottom-color: rgba(24, 89, 150, 0.12) !important;
+  border-bottom-color: var(--shell-line) !important;
 }
 #tab-community .v38-comm-col > .shead .num {
   display: inline-flex;
@@ -586,51 +437,37 @@ body:has(#shoreMorePanel:not([hidden]), #v37-cmd-wrap.open, #orbitPalette:popove
   border-radius: 6px;
   background: var(--datum-soft);
   font-size: 12px !important;
+  font-variant-numeric: tabular-nums;
   letter-spacing: 0.04em;
 }
 
-/* Crisp, airy inputs & cards inside Daily Notes and Community Grid */
 #dailyNoteGrid > div:only-child:not(.note-card) {
-  background: linear-gradient(148deg, rgba(232, 245, 255, 0.72), rgba(242, 250, 255, 0.56)) !important;
-  border: 1px solid rgba(24, 89, 150, 0.16) !important;
   border-radius: 12px !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
-}
-:root[data-theme="paper"] #dailyNoteGrid > div:only-child:not(.note-card) {
-  background: linear-gradient(148deg, rgba(240, 247, 244, 0.84), rgba(248, 250, 247, 0.72)) !important;
-  border-color: rgba(19, 105, 102, 0.16) !important;
+  box-shadow: none;
 }
 
 #tab-community #notesBody .calib-bar {
   align-items: center !important;
 }
 #tab-community #notesBody :is(.calib-bar input, .calib-bar select, .comm-add-row input, .comm-add-row select) {
-  background: rgba(255, 255, 255, 0.88) !important;
-  border: 1px solid rgba(24, 89, 150, 0.18) !important;
-  box-shadow: inset 0 1px 2px rgba(12, 42, 74, 0.04) !important;
+  background: var(--shell-key) !important;
+  border: 1px solid var(--shell-line) !important;
+  box-shadow: none !important;
   color: var(--coast-ink) !important;
   border-radius: 9px !important;
   transition: border-color 150ms ease, background-color 150ms ease;
 }
-:root[data-theme="paper"] #tab-community #notesBody :is(.calib-bar input, .calib-bar select, .comm-add-row input, .comm-add-row select) {
-  background: #ffffff !important;
-  border-color: rgba(23, 28, 33, 0.15) !important;
-}
 #tab-community #notesBody #btnCalibNote {
-  background: linear-gradient(145deg, rgba(224, 241, 255, 0.92), rgba(206, 232, 255, 0.84)) !important;
-  border: 1px solid rgba(24, 89, 150, 0.24) !important;
+  background: var(--tide-active) !important;
+  border: 1px solid var(--shell-line) !important;
   border-radius: 9px !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85) !important;
+  box-shadow: none !important;
   transition: transform 150ms var(--ease-out), background-color 150ms ease, color 150ms ease !important;
-}
-:root[data-theme="paper"] #tab-community #notesBody #btnCalibNote {
-  background: linear-gradient(145deg, rgba(226, 244, 240, 0.95), rgba(210, 236, 230, 0.88)) !important;
-  border-color: rgba(19, 105, 102, 0.26) !important;
 }
 @media (hover: hover) and (pointer: fine) {
   #tab-community #notesBody #btnCalibNote:hover {
     background: var(--coast-blue) !important;
-    color: #ffffff !important;
+    color: var(--shell-on-accent) !important;
     transform: translate3d(0, -1px, 0);
   }
 }
@@ -639,16 +476,11 @@ body:has(#shoreMorePanel:not([hidden]), #v37-cmd-wrap.open, #orbitPalette:popove
 }
 
 #tab-community .comm-card {
-  background: rgba(250, 253, 255, 0.82) !important;
+  background: var(--shell-key) !important;
   border-radius: 13px !important;
   padding: 13px 14px !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95),
-    inset 0 0 0 1px rgba(24, 89, 150, 0.12) !important;
+  box-shadow: var(--craft-panel-shadow) !important;
   transition: transform 170ms var(--ease-out), box-shadow 170ms ease, background-color 170ms ease;
-}
-:root[data-theme="paper"] #tab-community .comm-card {
-  background: rgba(255, 255, 253, 0.92) !important;
-  box-shadow: inset 0 0 0 1px rgba(23, 28, 33, 0.09) !important;
 }
 #tab-community #communityGrid .comm-idx {
   display: inline-flex;
@@ -659,36 +491,48 @@ body:has(#shoreMorePanel:not([hidden]), #v37-cmd-wrap.open, #orbitPalette:popove
   background: var(--datum-soft);
   color: var(--coast-blue);
   font: 700 11px/1.3 var(--mono);
+  font-variant-numeric: tabular-nums;
   margin-right: 7px;
 }
 @media (hover: hover) and (pointer: fine) {
   #tab-community .comm-card:hover {
-    background: #ffffff !important;
-    box-shadow: inset 0 0 0 1px rgba(24, 89, 150, 0.28), 0 8px 20px -14px rgba(14, 56, 102, 0.22) !important;
+    background: var(--shell-hover) !important;
+    box-shadow: inset 0 0 0 1px var(--shell-stroke) !important;
   }
 }
 
 /* -------------------------------------------------------------------------
    6. APPEARANCE & INTERACTION (#tab-appearance): HOROLOGICAL PRECISION
    ------------------------------------------------------------------------- */
+/* Scope the legacy field and segmented-control colours to Appearance.
+   Embedded tools continue to supply their own local palettes. */
+#tab-appearance, #appearanceIndex {
+  --ink: var(--tide-chrome);
+  --ink2: var(--tide-panel);
+  --paper: var(--tide-ink);
+  --mute: var(--tide-note);
+  --inkBlue: var(--tide-accent);
+  --acc: var(--tide-accent);
+  --accT: var(--tide-accent);
+  --acc2: var(--tide-active);
+  --accInk: var(--tide-on-accent);
+  --line: var(--tide-line);
+  --line2: var(--tide-edge);
+  --rim: var(--tide-line);
+  color: var(--tide-ink);
+  color-scheme: var(--shell-scheme);
+}
 #tab-appearance .section {
   background: var(--craft-panel-bg);
   border-radius: 16px;
   padding: 14px 18px 14px !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.94),
-    inset 0 0 0 1px rgba(24, 89, 150, 0.11),
-    var(--craft-panel-shadow);
+  box-shadow: var(--craft-panel-shadow);
   margin-top: 16px !important;
-}
-:root[data-theme="paper"] #tab-appearance .section {
-  box-shadow: inset 0 1px 0 #ffffff,
-    inset 0 0 0 1px rgba(23, 28, 33, 0.09),
-    var(--craft-panel-shadow);
 }
 #tab-appearance .section .shead {
   padding: 0 0 10px !important;
   margin-bottom: 4px !important;
-  border-bottom: 1px solid rgba(24, 89, 150, 0.11) !important;
+  border-bottom: 1px solid var(--shell-line) !important;
 }
 #tab-appearance .section .srow {
   background: transparent !important;
@@ -696,14 +540,11 @@ body:has(#shoreMorePanel:not([hidden]), #v37-cmd-wrap.open, #orbitPalette:popove
   border-radius: 10px !important;
 }
 #tab-appearance .section .srow + .srow {
-  border-top: 1px solid rgba(24, 89, 150, 0.08);
-}
-:root[data-theme="paper"] #tab-appearance .section .srow + .srow {
-  border-top-color: rgba(23, 28, 33, 0.07);
+  border-top: 1px solid var(--shell-line);
 }
 #tab-appearance .switch .track,
 #tab-community .switch .track {
-  box-shadow: inset 0 1px 2px rgba(10, 32, 58, 0.14), inset 0 0 0 1px rgba(24, 89, 150, 0.12) !important;
+  box-shadow: inset 0 0 0 1px var(--shell-line) !important;
 }
 #tab-appearance .section .shead .num {
   display: inline-flex;
@@ -720,23 +561,21 @@ body:has(#shoreMorePanel:not([hidden]), #v37-cmd-wrap.open, #orbitPalette:popove
 #tab-appearance #sizeSlider .base {
   height: 4px !important;
   border-radius: 999px !important;
-  background: rgba(20, 56, 88, 0.14) !important;
-  box-shadow: inset 0 1px 1px rgba(10, 32, 58, 0.12);
+  background: var(--shell-stroke) !important;
+  box-shadow: none;
 }
 #tab-appearance #sizeSlider .fill {
   height: 4px !important;
   border-radius: 999px !important;
-  background: linear-gradient(90deg, var(--coast-blue), var(--datum)) !important;
-  box-shadow: 0 0 10px -2px var(--datum-soft);
+  background: var(--datum) !important;
+  box-shadow: none;
 }
 #tab-appearance #sizeSlider .thumb {
   width: 14px !important;
   height: 24px !important;
   border-radius: 7px !important;
-  background: linear-gradient(180deg, var(--coast-blue) 0%, var(--coast-night) 100%) !important;
-  box-shadow: 0 4px 10px -2px rgba(10, 34, 62, 0.44),
-    inset 0 1px 0 rgba(255, 255, 255, 0.45),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.25) !important;
+  background: var(--shell-solid) !important;
+  box-shadow: 0 1px 3px #0002 !important;
   transition: transform 150ms var(--ease-out) !important;
 }
 @media (hover: hover) and (pointer: fine) {
@@ -747,33 +586,29 @@ body:has(#shoreMorePanel:not([hidden]), #v37-cmd-wrap.open, #orbitPalette:popove
 
 /* Refined Segmented Controls & Presets */
 #tab-appearance .seg {
-  background: rgba(20, 56, 88, 0.06) !important;
-  box-shadow: inset 0 1px 2px rgba(12, 42, 74, 0.08), inset 0 0 0 1px var(--coast-line) !important;
+  background: var(--shell-tint) !important;
+  box-shadow: var(--shell-lift) !important;
   border-radius: 11px !important;
 }
 #tab-appearance .seg .ind {
-  background: linear-gradient(145deg, var(--coast-blue), var(--coast-night)) !important;
-  box-shadow: 0 4px 12px -4px rgba(12, 46, 84, 0.46), inset 0 1px 0 rgba(255, 255, 255, 0.26) !important;
+  background: var(--shell-solid) !important;
+  box-shadow: none !important;
   border-radius: 8px !important;
   transition: transform 220ms var(--ease-out), width 220ms var(--ease-out) !important;
 }
 #tab-appearance .size-chip,
 #tab-appearance .preset-btn {
   border-radius: 9px !important;
-  background: rgba(255, 255, 255, 0.72) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 0 0 1px var(--coast-line) !important;
+  background: var(--shell-key) !important;
+  box-shadow: var(--shell-lift) !important;
   transition: transform 150ms var(--ease-out), background-color 150ms ease, color 150ms ease;
 }
 #tab-appearance .size-chip.active,
 #tab-appearance .preset-btn.active {
-  background: linear-gradient(145deg, rgba(226, 242, 255, 0.96), rgba(208, 234, 255, 0.88)) !important;
-  color: var(--coast-blue) !important;
-  box-shadow: inset 0 0 0 1.5px var(--datum), 0 4px 12px -7px var(--datum-soft) !important;
+  background: var(--tide-active) !important;
+  color: var(--shell-accent) !important;
+  box-shadow: inset 0 0 0 1px var(--shell-accent) !important;
   font-weight: 650;
-}
-:root[data-theme="paper"] #tab-appearance .size-chip.active,
-:root[data-theme="paper"] #tab-appearance .preset-btn.active {
-  background: linear-gradient(145deg, #e7f6f2, #d4eee7) !important;
 }
 
 /* Anchored Frosted Editorial Chapter Index Rail (#appearanceIndex) */
@@ -783,14 +618,9 @@ body:has(#shoreMorePanel:not([hidden]), #v37-cmd-wrap.open, #orbitPalette:popove
   padding: 6px !important;
   border-radius: 14px !important;
   background: var(--craft-panel-bg) !important;
-  backdrop-filter: blur(16px) saturate(1.14);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.94),
-    inset 0 0 0 1px rgba(24, 89, 150, 0.12),
-    0 12px 28px -18px rgba(12, 42, 74, 0.24) !important;
+  backdrop-filter: var(--shell-blur);
+  box-shadow: var(--shell-lift) !important;
   gap: 4px !important;
-}
-:root[data-theme="paper"] .app #appearanceIndex.chapter-index {
-  box-shadow: inset 0 0 0 1px rgba(23, 28, 33, 0.09), 0 10px 24px -16px rgba(20, 40, 38, 0.18) !important;
 }
 #appearanceIndex.chapter-index button {
   height: 36px !important;
@@ -799,8 +629,8 @@ body:has(#shoreMorePanel:not([hidden]), #v37-cmd-wrap.open, #orbitPalette:popove
   transition: background-color 150ms ease, color 150ms ease, transform 150ms var(--ease-out) !important;
 }
 #appearanceIndex.chapter-index button.on {
-  background: linear-gradient(135deg, var(--coast-night), var(--coast-blue)) !important;
-  box-shadow: 0 6px 16px -7px rgba(12, 46, 84, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+  background: var(--tide-active) !important;
+  box-shadow: none !important;
 }
 #appearanceIndex.chapter-index button:active {
   transform: scale(0.965);
@@ -808,8 +638,8 @@ body:has(#shoreMorePanel:not([hidden]), #v37-cmd-wrap.open, #orbitPalette:popove
 
 /* Pointer Cat & Input Counter Panel Optical Polish */
 #pointerTools .pointer-panels > div {
-  background: rgba(255, 255, 255, 0.78) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.96), 0 8px 20px -16px rgba(14, 48, 86, 0.20) !important;
+  background: var(--shell-key) !important;
+  box-shadow: var(--shell-lift) !important;
 }
 #pointerTools #catPlayground {
   box-shadow: inset 0 0 0 1px rgba(196, 232, 255, 0.24),
@@ -899,7 +729,7 @@ body:has(#shoreMorePanel:not([hidden]), #v37-cmd-wrap.open, #orbitPalette:popove
   position: absolute;
   inset: 0;
   background: linear-gradient(90deg, transparent, #ffe0a3 18%, #fff6d9 50%, #ffe0a3 82%, transparent);
-  box-shadow: 0 0 14px rgba(255, 206, 114, 0.55);
+  box-shadow: none;
 }
 #v38ArcadeOverlay #arSections .craft-ar-beacon::after {
   content: "";
@@ -911,7 +741,7 @@ body:has(#shoreMorePanel:not([hidden]), #v37-cmd-wrap.open, #orbitPalette:popove
   margin-left: -3.25px;
   transform: rotate(45deg);
   background: #fff9e4;
-  box-shadow: 0 0 12px #ffc864, 0 0 4px #ffffff;
+  box-shadow: none;
 }
 
 /* Spatial Exhibition Hall Stage Lighting (--ar-tint Reactive Depth Atmosphere) */
@@ -1164,7 +994,7 @@ body:has(#shoreMorePanel:not([hidden]), #v37-cmd-wrap.open, #orbitPalette:popove
   left: 0.9em;
   background: #fff8de !important;
   border: 1px solid #ffffff !important;
-  box-shadow: 0 0 0 3px rgba(255, 224, 150, 0.24), 0 0 14px #ffd47a !important;
+  box-shadow: 0 0 0 2px currentColor !important;
 }
 
 /* 3D Space Studio 3-Up Showcase Plaques */
@@ -1205,7 +1035,7 @@ body:has(#shoreMorePanel:not([hidden]), #v37-cmd-wrap.open, #orbitPalette:popove
 }
 #v38ArcadeOverlay .ar-deck.ar-deck-3d button.active span.ar-3d-tag::before {
   background: #ffe199;
-  box-shadow: 0 0 8px #ffc966;
+  box-shadow: none;
 }
 #v38ArcadeOverlay .ar-deck.ar-deck-3d b {
   font-size: clamp(15px, 1.42vw, 22px) !important;
@@ -1247,8 +1077,7 @@ body:has(#shoreMorePanel:not([hidden]), #v37-cmd-wrap.open, #orbitPalette:popove
   width: 6.5px;
   height: 6.5px;
   border-radius: 50%;
-  background: #5ef2cc;
-  box-shadow: 0 0 8px rgba(94, 242, 204, 0.75);
+  background: currentColor;
   flex: none;
 }
 #v38ArcadeOverlay .v38a-pier-status.is-loading {
@@ -1256,8 +1085,7 @@ body:has(#shoreMorePanel:not([hidden]), #v37-cmd-wrap.open, #orbitPalette:popove
   color: #ffe8b5 !important;
 }
 #v38ArcadeOverlay .v38a-pier-status.is-loading::before {
-  background: #ffd176;
-  box-shadow: 0 0 8px rgba(255, 209, 118, 0.78);
+  background: currentColor;
   animation: craftStatusPulse 1.4s ease-in-out infinite;
 }
 #v38ArcadeOverlay #v38aBtnPierPause {

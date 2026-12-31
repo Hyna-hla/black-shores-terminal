@@ -6,7 +6,7 @@
   const reducedMQ = matchMedia('(prefers-reduced-motion: reduce)');
   const fineHoverMQ = matchMedia('(hover: hover) and (pointer: fine)');
   const root = document.documentElement;
-  const isOff = () => document.hidden || root.hasAttribute('data-window-hidden') ||
+  const isOff = () => document.hidden || root.hasAttribute('data-window-hidden') || root.hasAttribute('data-ts-view') ||
     reducedMQ.matches || root.dataset.motion === 'off' || window.ShoreKinetics?.isOff?.();
   const isReduced = () => isOff() || root.dataset.motion === 'reduced' || window.ShoreKinetics?.isReduced?.();
   const canGlaze = () => !isReduced() && fineHoverMQ.matches;
@@ -223,6 +223,7 @@
       if (!isReduced()) return;
       before = null;
       entry?.cancel();
+      entry = null;
       settleLettering();
       stopFlight();
       releaseGlaze();
@@ -230,7 +231,7 @@
     reducedMQ.addEventListener('change', syncMotion);
     document.addEventListener('visibilitychange', syncMotion);
     new MutationObserver(syncMotion).observe(root, {
-      attributes: true, attributeFilter: ['data-window-hidden', 'data-motion'],
+      attributes: true, attributeFilter: ['data-window-hidden', 'data-motion', 'data-ts-view'],
     });
 
     function syncRoute() {
@@ -244,21 +245,25 @@
       // Retune ShoreKinetics.enterPage's own effect. No second animation on
       // the cards, no delayed callbacks and no edits to a page's descendants.
       const page = document.getElementById('tab-' + tab);
+      if (entry && entry.effect?.target !== page) {
+        entry.cancel();
+        entry = null;
+      }
       if (!page?.classList.contains('active')) return;
       for (const animation of page.getAnimations()) {
         const frames = animation.effect?.getKeyframes();
         if (frames?.length !== 2 || frames[0].opacity !== '0.42' || frames[1].opacity !== '1') continue;
-        entry = animation;
+        // Kinetics strips translate in reduced mode but retains its fade.
         if (isReduced()) {
           animation.cancel();
           continue;
         }
-        const up = frames[0].translate?.includes('-');
-        animation.effect.setKeyframes([
-          { opacity: .68, translate: up ? '0 -3px' : '0 3px' },
-          { opacity: 1, translate: 'none' },
-        ]);
-        animation.effect.updateTiming({ duration: 165, easing: EASE_OUT });
+        if (!frames[0].translate || frames[1].translate !== 'none') continue;
+        // A transform on a full page would temporarily move fixed children
+        // and expose a strip of the previous surface at the viewport edge.
+        entry = animation;
+        animation.effect.setKeyframes([{ opacity: .72 }, { opacity: 1 }]);
+        animation.effect.updateTiming({ duration: 150, easing: EASE_OUT });
       }
     }
     syncRoute();
