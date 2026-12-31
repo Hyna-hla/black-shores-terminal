@@ -642,6 +642,12 @@ function pushHudToRenderer() {
 let bridgeServer = null;
 let gameRunning = false, fullscreenGame = false;
 const appUsage = usage.createAppUsage({directory:resolveStorageRoot});
+const tokenUsage = require('./token-usage.cjs').createTokenUsage({ directory: resolveStorageRoot });
+ipcMain.handle('settings:token-usage', async ev => {
+  if (ev.sender !== settingsWin?.webContents || ev.senderFrame !== ev.sender.mainFrame) return { error: '请从控制中心打开统计' };
+  try { return await tokenUsage.scan(); }
+  catch { return { error: '暂时无法读取本机 Token 统计' }; }
+});
 const gameWatch = createGameWatch(setGameRunning, () => state?.autoGhostInGame, undefined, appUsage.sample);
 function gamePaused() { return Boolean(fullscreenGame && state?.pauseFullscreen); }
 const pauses = new Set();

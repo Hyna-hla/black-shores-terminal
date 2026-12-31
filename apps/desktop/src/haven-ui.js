@@ -73,6 +73,8 @@
             </svg>
             <header><h3>${icon('clock')}今日应用时长</h3><button type="button" class="hv-link" data-open-report="apps" aria-haspopup="dialog">查看全部 ${icon('next')}</button></header>
             <div id="hvAppTotal">读取中…</div><div id="hvAppRows"></div>
+            <div class="hv-tokens"><span>今日 Token</span><strong id="hvTokenTotal">读取中…</strong>
+              <button type="button" class="hv-link" data-token-usage aria-haspopup="dialog">查看详情 ${icon('next')}</button></div>
           </section>
           <section class="hv-card hv-week"><header><h3>近七天<small>小憩次数</small></h3><button class="hv-link" data-hv="history">今日记录 ${icon('next')}</button></header>
             <div id="hvWeek" role="group" aria-label="近七天的小憩和专注，用左右方向键查看每天的记录"></div>
@@ -238,7 +240,7 @@
     return v;
   }
   api.onHaven((v,op)=>{++pendingRead;apply(v,op)});
-  function enter(){mount();shown=true;if(current)paint();window.refreshHavenUsage?.();return refresh()}
+  function enter(){mount();shown=true;if(current)paint();window.refreshHavenUsage?.();window.refreshHavenTokens?.();return refresh()}
   function leave(){shown=false;if(dialog.open&&dialogType!=='notes')dialog.close()}
   function show(type,title,html){
     clearTimeout(restTimer);rest=type==='rest'?rest:0;

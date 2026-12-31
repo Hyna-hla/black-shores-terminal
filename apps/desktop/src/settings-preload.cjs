@@ -22,6 +22,7 @@ contextBridge.exposeInMainWorld('settingsAPI', {
   onJournal: cb => ipcRenderer.on('pet:journal-change', (_ev, action) => cb(action)),
   life: (op, data) => ipcRenderer.invoke('settings:life',op,data),
   report: (op, data) => ipcRenderer.invoke('settings:report',op,data),
+  tokenUsage: () => ipcRenderer.invoke('settings:token-usage'),
   reportPlaying: (source, active) => ipcRenderer.send('settings:playing',source,active),
   haven: (op, data) => ipcRenderer.invoke('settings:haven',op,data),
   onHaven: cb => ipcRenderer.on('settings:haven-changed',(_ev,view,op)=>cb(view,op)),

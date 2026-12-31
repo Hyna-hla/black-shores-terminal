@@ -35,6 +35,9 @@
   }
   page.querySelectorAll('[data-ac-icon]').forEach(el=>el.replaceWith(icon(el.dataset.acIcon)));
   page.querySelector('.ac-title h2').textContent='AI 账号中心';
+  const tokens=node('button','ac-btn ac-plain','Token 统计');
+  tokens.type='button';tokens.setAttribute('data-token-usage','');tokens.setAttribute('aria-haspopup','dialog');
+  $('summary').after(tokens);
   $('filter').setAttribute('aria-keyshortcuts','Control+f Meta+f');
   const button=(op,text,id='',cls='',glyph='')=>{
     const b=node('button','ac-btn '+cls,text);b.type='button';b.dataset.op=op;
