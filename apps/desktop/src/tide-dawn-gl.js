@@ -41,18 +41,45 @@ window.ShoreDawnGL=(()=>{
     }`;
   const fragment=`#version 300 es
     precision highp float;
+    precision highp int;
     uniform sampler2D painting;
     uniform float pixel;
     uniform vec2 mark;
+    uniform vec4 haze;
     in vec2 uv;
     flat in vec4 tint;
     flat in vec2 shape;
     flat in float kind;
     out vec4 colour;
+    // Screen-locked Bayer thresholds. Zero mean, less than one 8-bit step
+    // in either direction, even while the sky texture tracks the camera.
+    float bayer2(ivec2 p){
+      return float(((p.x ^ p.y) & 1)*2+(p.y & 1));
+    }
+    float dither(){
+      ivec2 p=ivec2(gl_FragCoord.xy);
+      return (4.*bayer2(p)+bayer2(p >> 1)-7.5)*(1.5/(16.*255.));
+    }
     void main(){
       if(kind<0.){
         vec4 ink=texture(painting,uv);
-        if(kind < -1.5){
+        if(kind < -3.5){
+          // Only the two backing plates meet at y=631. Scatter through a
+          // shallow layer of spray and a wider veil, behind the silhouettes.
+          if(kind > -5.5){
+            float depth=369.-gl_FragCoord.y*pixel;
+            float height=abs(depth)*(depth>0. ? 1.43 : 1.);
+            float spray=1.-smoothstep(0.,27.,height);
+            float air=1.-smoothstep(0.,102.,height);
+            ink.rgb=mix(ink.rgb,haze.rgb*ink.a,haze.a*(.35*spray+.11*air));
+          }
+          // Roll the RGB triplet together, keeping the premultiplied edge
+          // of the solar disk, lantern and mist completely transparent.
+          float peak=max(ink.r,max(ink.g,ink.b));
+          float knee=max(peak-.8*ink.a,0.);
+          ink.rgb*=1.-knee*knee/max(.0001,ink.a*(knee+.77*ink.a));
+          ink.rgb=clamp(ink.rgb+ink.a*dither(),vec3(0.),vec3(ink.a));
+        }else if(kind < -1.5){
           float sweep=uv.x*.945+uv.y*.055;
           float reveal=1.-smoothstep(mark.x*1.45-.4,mark.x*1.45-.06,sweep);
           float wipe=kind < -2.5 ? smoothstep(mark.y-.002,mark.y+.002,uv.x) : 1.;
@@ -69,17 +96,22 @@ window.ShoreDawnGL=(()=>{
     }`;
   function compile(gl){
     const program=gl.createProgram();
-    for(const [type,code] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
-      const shader=gl.createShader(type);
-      gl.shaderSource(shader,code);gl.compileShader(shader);
-      gl.attachShader(program,shader);gl.deleteShader(shader);
+    try{
+      for(const [type,code] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
+        const shader=gl.createShader(type);
+        try{
+          gl.shaderSource(shader,code);gl.compileShader(shader);
+          if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error('Dawn shader: '+gl.getShaderInfoLog(shader));
+          gl.attachShader(program,shader);
+        }finally{gl.deleteShader(shader)}
+      }
+      gl.linkProgram(program);
+      if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error('Dawn program: '+gl.getProgramInfoLog(program));
+      return program;
+    }catch(error){
+      gl.deleteProgram(program);
+      throw error;
     }
-    gl.linkProgram(program);
-    if(!gl.getProgramParameter(program,gl.LINK_STATUS)){
-      const log=gl.getAttachedShaders(program).map(s=>gl.getShaderInfoLog(s)).join(' ');
-      gl.deleteProgram(program);throw Error('Dawn shader: '+log);
-    }
-    return program;
   }
   function painted(w,h,paint){
     const canvas=document.createElement('canvas');
@@ -91,7 +123,7 @@ window.ShoreDawnGL=(()=>{
   // Replays can reuse one tiny drawing surface without a synchronous context
   // loss on the handoff frame. All per-screen textures are released each time.
   let spare=null;
-  function create({renderer,stage,logo,night,playback=sky.playback(stage)}){
+  function create({renderer,stage,logo,night,playback=sky.playback(stage),onContextChange}){
     const layers=renderer.layers, c=renderer.palette;
     if(!playback.visible()||!layers?.draft?.geometry||!window.WebGL2RenderingContext)return null;
     const canvas=spare||document.createElement('canvas');spare=null;
@@ -99,31 +131,47 @@ window.ShoreDawnGL=(()=>{
     canvas.dataset.dawn='webgl2';
     const gl=canvas.getContext('webgl2',{alpha:true,premultipliedAlpha:true,depth:false,stencil:false,antialias:false,powerPreference:'high-performance'});
     if(!gl||gl.isContextLost())return null;
-    const program=compile(gl),buffer=gl.createBuffer();
-    const view=gl.getUniformLocation(program,'viewport'),pixel=gl.getUniformLocation(program,'pixel');
-    const mark=gl.getUniformLocation(program,'mark');
     const {groups,pins,anchors,strokes}=layers.draft.geometry;
     const data=new Float32Array(10*max(8192,4096+layers.embers.length*4));
-    gl.useProgram(program);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
-    gl.bufferData(gl.ARRAY_BUFFER,data.byteLength,gl.DYNAMIC_DRAW);
-    for(let i=0;i<3;i++){
-      gl.enableVertexAttribArray(i);
-      gl.vertexAttribPointer(i,i===2?2:4,gl.FLOAT,false,40,i*16);
-      gl.vertexAttribDivisor(i,1);
-    }
-    gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
-    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
-    const images={};
+    let program,buffer,view,pixel,mark,images={};
     let k,px,ox,used=0,prepared=false,dead=false;
+    function init(){
+      program=compile(gl);buffer=gl.createBuffer();
+      view=gl.getUniformLocation(program,'viewport');pixel=gl.getUniformLocation(program,'pixel');
+      mark=gl.getUniformLocation(program,'mark');
+      gl.useProgram(program);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+      gl.bufferData(gl.ARRAY_BUFFER,data.byteLength,gl.DYNAMIC_DRAW);
+      for(let i=0;i<3;i++){
+        gl.enableVertexAttribArray(i);
+        gl.vertexAttribPointer(i,i===2?2:4,gl.FLOAT,false,40,i*16);
+        gl.vertexAttribDivisor(i,1);
+      }
+      gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
+      const mist=[1,3,5].map(i=>mix(parseInt(c.sky[4].slice(i,i+2),16),
+        parseInt(c.sky[3].slice(i,i+2),16),.28+.12*c.dawn)/255);
+      gl.uniform4f(gl.getUniformLocation(program,'haze'),...mist,1-.26*c.night);
+      resize();
+    }
+    function lost(event){
+      event.preventDefault();
+      program=buffer=view=pixel=mark=null;
+      images={};prepared=false;used=0;
+      onContextChange?.(false);
+    }
+    function restored(){
+      // Rebuild lazily on the next visible frame, including manual replay.
+      onContextChange?.(true);
+    }
     function texture(key,source,mips=false){
-      const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
+      const tex=gl.createTexture();images[key]=tex;
+      gl.bindTexture(gl.TEXTURE_2D,tex);
       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,mips?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);
       gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source);
       if(mips)gl.generateMipmap(gl.TEXTURE_2D);
-      images[key]=tex;
     }
     function resize(){
       if(canvas.width!==stage.width||canvas.height!==stage.height){
@@ -145,11 +193,12 @@ window.ShoreDawnGL=(()=>{
       }));
       texture('glow',painted(768,384,g=>{
         const gr=g.createRadialGradient(384,192,0,384,192,192);
-        gr.addColorStop(0,'#fff');gr.addColorStop(.044,'#fffce6ec');
-        gr.addColorStop(.17,'#ffdf9668');gr.addColorStop(.43,'#ffcf7a23');gr.addColorStop(1,'#ffda8100');
+        gr.addColorStop(0,'#fff8e1');gr.addColorStop(.046,'#ffedc7df');
+        gr.addColorStop(.15,'#ffdf9662');gr.addColorStop(.36,'#ffcc7b28');
+        gr.addColorStop(.68,'#ffce8b0b');gr.addColorStop(1,'#ffda8100');
         g.fillStyle=gr;g.fillRect(192,0,384,384);
         const edge=g.createLinearGradient(0,0,768,0);
-        edge.addColorStop(0,'#fff0');edge.addColorStop(.5,'#fff');edge.addColorStop(1,'#fff0');
+        edge.addColorStop(0,'#fff3d500');edge.addColorStop(.5,'#fff3d5dc');edge.addColorStop(1,'#fff3d500');
         g.fillStyle=edge;g.fillRect(0,191,768,2);
         g.beginPath();
         for(let j=0;j<8;j++){
@@ -202,8 +251,11 @@ window.ShoreDawnGL=(()=>{
       data[used++]=u;data[used++]=v;data[used++]=du;data[used++]=dv;
       data[used++]=a;data[used++]=kind;
     }
+    // -2/-3 are reserved for the wordmark. Only large gradients and light
+    // sources need colour work; leave masks, geometry and strip batches alone.
+    const plates={sky:-4,water:-5,sun:-6,glow:-6,fog:-6,nightSky:-6};
     function layer(key,x,y,w,h,a=1){
-      rect(x,y,w,h,a);flush(key);
+      rect(x,y,w,h,a,0,0,1,1,plates[key]);flush(key);
     }
     function line(x,y,u,v,w,color,a,kind=0){
       if(a<.001)return;
@@ -230,7 +282,7 @@ window.ShoreDawnGL=(()=>{
       const width=max(1820,k*1.1),sun=.689*k;
       layer('sky',(k-width)*.5-7*t,0,width+48,632);
       layer('water',(k-width)*.5,631,width,369);
-      layer('sun',sun-360,0,720,830);
+      layer('sun',sun-360,0,720,830,1-.045*c.dawn);
       layer('far',-5+4*sin(t*.78),0,k+10,715);
       if(c.night>.29)layer('moon',sun-160,21,320,320);
       if(c.night>.04&&!wet)for(let i=0;i<85;i++){
@@ -244,20 +296,24 @@ window.ShoreDawnGL=(()=>{
           const dx=power*(2.6+z*38)*(wave+.46*cos(y*.195-clock*.97));
           const yy=619-y*1.24/s+(6+42*z)*wave*power;
           if(yy<1||yy>684)continue;
-          rect(ox-1304*s+dx,631+y,1920*s,1.13+j*.0037,base*(1-z*.83)*(.84+.15*b),0,yy/700,1,(4+z*9)/700);
+          rect(ox-1304*s+dx,631+y,1920*s,1.13+j*.0037,base*(1-z*.83)*(.84+.15*b)*(.7+.3*ramp(0,21,y)),0,yy/700,1,(4+z*9)/700);
         }
         flush('beacon');
       }
       const sw=min(1650,Math.ceil(k*.824))+16;
       for(let j=0;j<92;j++){
         const a=j*4.04,b=.56+2.21*a/370,drift=b*(sin(.82*j-clock*1.8)+.48*sin(j*2.33+clock*1.71));
-        rect(0,631+a,k,4.16,.73,(8+drift)/sw,a/376,1-16/sw,4.14/376);
+        rect(0,631+a,k,4.16,.47+.26*ramp(0,52,a),(8+drift)/sw,a/376,1-16/sw,4.14/376);
       }
       flush('slope');
-      sky.glints(sun,631,clock,c,(x,y,len,h,col,a)=>line(x,y,x+len,y,h,col,a));
+      sky.glints(sun,631,clock,c,(x,y,len,h,col,a)=>{
+        const depth=ramp(631,740,y);
+        line(x,y,x+len*(.76+.24*depth),y,h,col,a*(.68+.32*depth));
+      });
       for(let i=0;i<layers.stars.length;i++){
         const [z,v,ph,j]=layers.stars[i],x=sun+(z-.5)*(100+v*600),y=631+300*v*v;
-        line(x,y,x+1+j*34,y,1+v*.75,0xfffdf2,(1-c.night*.97)*p*(.5+.5*sin(ph+t*3))*.51*(1-v*.55));
+        const distance=.61+.39*ramp(0,.38,v);
+        line(x,y,x+(1+j*34)*distance,y,.82+v*.86,0xffefd3,(1-c.night*.97)*p*(.5+.5*sin(ph+t*3))*.46*distance*(1-v*.55));
       }
       if(!wet&&c.night<.39)for(let j=0;j<8;j++){
         const x=k*.735-45*t-j*22,y=257+sin(j*1.4)*24+j*6-7*t,f=sin(t*4.5+j)*6;
@@ -281,7 +337,7 @@ window.ShoreDawnGL=(()=>{
             const v=abs((j*.75487766+x*.024)%1)**1.83;
             const wave=1.1*sin(j*.678+x*.21+clock*2.9)+.7*cos(j*.947+clock*3);
             const brilliance=.5+.5*sin(1.63*j+clock*3.91+x*.46);
-            const strength=factor*bright*(1-v)**.62*(.08+.85*brilliance*brilliance);
+            const strength=factor*bright*(1-v)**.62*(.08+.74*brilliance*brilliance);
             if(strength<.036)continue;
             const pos=sx+(sin(3.71*j+.6*x)+.23*wave)*width*(.18+.62*v);
             const y=reach*(.012+v)+wave*(.41+.9*v);
@@ -295,7 +351,7 @@ window.ShoreDawnGL=(()=>{
           if(a>.02)rect(ox+x*s,631+y*s,(4+12*a)*s,(2+5*a)*s,(c.night*.73+c.dusk*.55)*fill*a);
         }
         flush('spark');
-        layer('scatter',ox-1304*s,631-668*s,1920*s,850*s,fill);
+        layer('scatter',ox-1304*s,631-668*s,1920*s,850*s,fill*(.88+.08*c.night));
         gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
       }
       const zoom=.054*(1-exp(-t*1.8));
@@ -391,7 +447,7 @@ window.ShoreDawnGL=(()=>{
       const z=sin((t-1.48)*1.94);
       const beam=p*(1-fade)*ramp(.21,.98,t)*(.68+.27*c.night+(wet?.22:0))*ramp(0,.21,abs(z));
       if(beam>.0001)layer('ray',ox,cy-260*s,z*1850*s,322*s,beam);
-      const r=s*(136+170*p*exp(-(((t-1.48)/.24)**2))+fade*270*p);
+      const r=s*(132+157*p*exp(-(((t-1.48)/.27)**2))+fade*254*p);
       layer('glow',ox-2*r,cy-r,4*r,2*r,p*(1-ramp(1.92,2.44,t))*(1-c.night*.31));
     }
     function title(t,s,fade){
@@ -414,8 +470,8 @@ window.ShoreDawnGL=(()=>{
       for(let i=0;i<layers.stars.length;i++){
         const [x,y,ph,f]=layers.stars[i];
         if(f<.42)continue;
-        const w=1+f*f*3;
-        dot(x*k+14*sin(t+ph)+w*.5,y*1050-16*t+w*.5,w*1.12,f>.8?0xffffff:0xfff8df,p*(.52+.4*sin(ph+t*2))*(1-.68*c.night));
+        const w=1+f*f*3,depth=ramp(.42,1,f);
+        dot(x*k+14*sin(t+ph)+w*.5,y*1050-16*t+w*.5,w*1.06,f>.8?0xfff9ed:0xfff0cc,p*(.49+.37*sin(ph+t*2))*(1-.68*c.night)*(.48+.52*depth));
       }
       flush();
     }
@@ -455,8 +511,8 @@ window.ShoreDawnGL=(()=>{
 
     // Keep the scrolling type and its backdrop on the same presentation clock.
     function render(t,clock,box){
-      if(!playback.visible())return;
-      if(dead||gl.isContextLost())throw Error('Dawn context unavailable');
+      if(dead||!playback.visible()||gl.isContextLost())return;
+      if(!program)init();
       if(canvas.width!==stage.width||canvas.height!==stage.height)resize();
       if(!prepared)bake();
       const s=min(.78,k*.000394)*(.918+.081*(1-exp(-1.7*t)));
@@ -486,13 +542,20 @@ window.ShoreDawnGL=(()=>{
     function dispose(){
       if(dead)return;
       dead=true;canvas.remove();
-      for(const tex of Object.values(images))gl.deleteTexture(tex);
-      gl.deleteBuffer(buffer);gl.deleteProgram(program);
-      canvas.width=canvas.height=1;
+      canvas.removeEventListener('webglcontextlost',lost);
+      canvas.removeEventListener('webglcontextrestored',restored);
+      if(gl.isContextLost())return;
       gl.useProgram(null);gl.bindBuffer(gl.ARRAY_BUFFER,null);
-      if(!gl.isContextLost())spare=canvas;
+      for(const tex of Object.values(images))gl.deleteTexture(tex);
+      if(buffer)gl.deleteBuffer(buffer);
+      if(program)gl.deleteProgram(program);
+      images={};buffer=program=null;
+      canvas.width=canvas.height=1;
+      spare=canvas;
     }
-    resize();
+    canvas.addEventListener('webglcontextlost',lost);
+    canvas.addEventListener('webglcontextrestored',restored);
+    try{init()}catch(error){dispose();throw error}
     return {canvas,render,dispose};
   }
   return {create};

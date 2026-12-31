@@ -47,46 +47,54 @@ html body .app[data-land=points] #tab-home .stage .floor {display:none!important
    scale its filtered parent on every display refresh. */
 html body .app #tab-home #petbox .breathe {animation:none!important}
 .app[data-land=mobius] #tab-home #careBubble {top:max(6px,calc(48% - 206px))}
-.app[data-land=points] #tab-home #careBubble {top:69%!important;max-width:90%;box-shadow:0 3px 14px #153d6626;background:#fffffff2;color:#14395b}
-.app[data-land=points] #tab-home #careBubble.warn {background:#fff5d9;color:#864105}
-.app[data-land=points] #tab-home #stage .paren {bottom:75px!important;border-radius:20px;background:#102b4eab;color:white;padding:6px 15px;backdrop-filter:blur(10px)}
-.app[data-land=points] #tab-home #stage .paren b{color:white}
-.app[data-land=points] #tab-home #stage .paren i{background:#a3e9ff}
-#tab-home .hero-l .coast-head {display:flex;gap:10px;align-items:center;font:700 10px/1.5 var(--mono);letter-spacing:.14em;color:#216391}
-.coast-head i {flex:1;height:1px;background:linear-gradient(90deg,#2589b8aa,#2589b822)}
+.app[data-land=points] #tab-home #careBubble {
+  top:69%!important;max-width:90%;border:1px solid var(--tide-line);
+  box-shadow:var(--tide-shadow);background:var(--tide-panel);color:var(--tide-ink);
+}
+.app[data-land=points] #tab-home #careBubble.warn {background:#fff4db;color:#754713}
+html[data-theme=paper] .app[data-land=points] #tab-home #careBubble.warn {background:#f8eed8;color:#66431b}
+html[data-tone=low]:not([data-theme=paper]) .app[data-land=points] #tab-home #careBubble.warn {background:#40372d;color:#f4d6a5}
+.app[data-land=points] #tab-home #stage .paren {bottom:75px!important}
+#tab-home .hero-l .coast-head {display:flex;gap:10px;align-items:center;font:600 10px/1.5 var(--mono);letter-spacing:.08em;color:var(--tide-note)}
+.coast-head i {flex:1;height:1px;background:var(--tide-line)}
 .coast-head time {font-size:12px}
+#tab-home :is(#localWatch,#homeMetaBaseline,#coastFocusTime,#v38ContractProg) {font-variant-numeric:tabular-nums}
 .app:not(.immersive) #tab-home .hero-l {
   width:clamp(306px,33vw,390px)!important;max-width:42%!important;
   top:calc(50% - 32px)!important;bottom:auto!important;translate:0 -50%;
   left:clamp(15px,2.4vw,42px)!important;
   max-height:calc(100% - 90px);height:fit-content!important;
   justify-content:flex-start!important;overflow:auto;scrollbar-width:thin;
-  padding:clamp(13px,1.45vw,22px);border:1px solid #ffffffe3;
-  border-radius:7px 26px 7px 26px;
-  box-shadow:0 18px 54px #12385c3b,0 3px 8px #1f577a26,inset 0 3px 0 #ffffffbc;
-  background:linear-gradient(126deg,#fffffffa,#ecf8ffe3 57%,#daeffce3);
-  backdrop-filter:blur(18px);--ink-primary:#102b44;--ink-muted:#425b70;
+  padding:clamp(13px,1.45vw,22px);border:1px solid var(--tide-line);
+  border-radius:20px;box-shadow:var(--tide-shadow);background:var(--tide-panel);
+  --ink-primary:var(--tide-ink);--ink-muted:var(--tide-note);
 }
 #tab-home .v38-name-head {width:100%;min-width:0}
 #tab-home .v38-name-head #partnerName svg {position:absolute;left:50%!important;top:50%!important;translate:-50% -50%;max-width:100%;max-height:100%;}
 #tab-home .v38-name-head #partnerName {position:relative;text-align:center}
 #tab-home .v38-name-head #partnerName {min-width:100px!important;width:auto!important;flex:1 1 0!important}
 #tab-home .hero-l>* {flex-shrink:0!important;max-height:none!important}
-#tab-home #v38DailyCard {height:auto!important;max-height:none!important;overflow:visible!important;padding:9px 0 0;box-shadow:none;background:transparent;border-top:1px solid #4380b52e;border-radius:0;backdrop-filter:none}
-#tab-home #v38DailyCard .v38-task-btn {height:auto;min-height:24px;overflow:visible;background:#ffffff87;box-shadow:none}
-#tab-home #v38DailyCard .v38-task-btn:hover {background:white}
-#tab-home .hero-l #shoreLine.utterance {color:#183855!important;background:#d7eafba3!important;box-shadow:none!important;border-radius:3px 11px 11px 3px!important;border-left:3px solid #1482cc}
-#tab-home #touchKeys button {background:#ffffffd6!important;box-shadow:0 2px 4px #23577f14!important;padding:0 10px!important;gap:3px!important}
-#tab-home #touchKeys button:hover {background:#d4eeff!important}
-#tab-home #showFile {background:linear-gradient(115deg,#0c233c,#16446a)!important}
+#tab-home #v38DailyCard {height:auto!important;max-height:none!important;overflow:visible!important;padding:9px 0 0;box-shadow:none;background:transparent;border-top:1px solid var(--tide-line);border-radius:0;backdrop-filter:none}
+#tab-home #v38DailyCard .v38-task-btn {height:auto;min-height:24px;overflow:visible;background:var(--tide-key);box-shadow:none}
+#tab-home #v38DailyCard .v38-task-btn:hover {background:var(--tide-hover)}
+#tab-home .hero-l #shoreLine.utterance {color:var(--tide-note)!important;background:transparent!important;box-shadow:none!important;border:0}
+#tab-home #touchKeys button {padding:0 10px!important;gap:3px!important}
 #tab-home #homeMetaBaseline {margin:0;gap:5px;font-size:11px}
-#tab-home #bank {left:16px!important;right:16px!important;bottom:10px!important;padding:0 12px!important;border-radius:17px!important;border:1px solid #ffffffb0!important;background:#ecf7ffdc!important;backdrop-filter:blur(22px)!important;box-shadow:0 8px 30px #0e345d45!important}
+#tab-home #bank {left:16px!important;right:16px!important;bottom:10px!important;padding:0 12px!important}
 #scenery {max-height:calc(100vh - 95px);overflow:auto;scrollbar-width:thin}
 #scenery button {border-radius:9px}
 #scenery button[aria-pressed=true] {
-  box-shadow:inset 0 0 0 1px #ffffffda,0 0 0 2px var(--coast-blue,#176b9d),0 4px 10px #0a476636;
+  box-shadow:inset 0 0 0 1px var(--tide-panel),0 0 0 1px var(--tide-accent);
 }
-#scenery button:focus-visible {outline:2px solid var(--coast-night,#133955);outline-offset:3px}
+#scenery button:focus-visible,#tab-home #careBubble:focus-visible {
+  outline:2px solid var(--tide-accent);outline-offset:3px;
+}
+html:is([data-motion=off],[data-motion=reduced],[data-window-hidden]) :is(#shorePoints,#careBubble,#scenery,#astroSvg .v38-ring-spin) {
+  animation:none!important;transition:none!important;
+}
+@media(prefers-reduced-motion:reduce){
+  :is(#shorePoints,#careBubble,#scenery,#astroSvg .v38-ring-spin) {animation:none!important;transition:none!important}
+}
 @media(max-width:1090px){
   .app:not(.immersive) #tab-home .hero-l {width:308px!important;padding:11px;gap:6px!important}
   #tab-home .hero-l .eyebrow {gap:6px!important}

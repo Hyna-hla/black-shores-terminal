@@ -1,6 +1,6 @@
 'use strict';
 (() => {
-  const {icon,lowMotion}=window.ShoreHaven;
+  const {icon}=window.ShoreHaven;
   const $=id=>document.getElementById(id),html=document.documentElement;
   const planet=()=>window.ShorePlanet;
   const tones=['#ecf2f8','#ffe196','#7ce7ff','#ffb9ce','#b2ffeb','#91ceff','#aebdff','#ffb6de','#ffe4b7'];
@@ -10,7 +10,7 @@
   palette.id='orbitPalette';palette.popover='auto';
   palette.setAttribute('role','group');palette.setAttribute('aria-label','粒子环外观');
 
-  // Two strands, a dotted rim and one star per silhouette.
+  // Keep the diagrams legible without tinting the whole control.
   const styles={
     mobius:['双环','M36 22C21 0 5 6 5 22s16 22 31 0S67 0 67 22 51 44 36 22Z',
       'M36 22C22 5 10 9 9 21s13 17 27 1S62 5 63 21 50 39 36 22Z',55,8],
@@ -22,11 +22,9 @@
   function card([key,[name,line,thread,x,y]]){
     return `<button type="button" data-curve="${key}" aria-label="${name}">
       <svg viewBox="0 0 72 44" aria-hidden="true">
-        <defs><linearGradient id="orbit-${key}" x1="0%" y1="100%" x2="100%" y2="0%">
-          <stop stop-color="var(--strand)"/><stop offset=".48" stop-color="currentColor"/>
-          <stop offset=".82" stop-color="var(--strand)"/><stop offset="1" stop-color="currentColor"/>
+        <defs><linearGradient id="orbit-${key}" x2="100%" y2="100%">
+          <stop stop-color="currentColor"/><stop offset="1" stop-color="var(--strand)"/>
         </linearGradient></defs>
-        <path class="or-halo" d="${line}"/>
         <path d="${thread}" class="or-thread"/>
         <path stroke="url(#orbit-${key})" d="${line}"/>
         <path d="${line}" class="or-dust" transform="translate(-.6 -2.1)"/>
@@ -36,17 +34,19 @@
   }
   const reset='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 7a6.4 6.4 0 1 1-.2 5M4 3v4h4"/></svg>';
   palette.innerHTML=`<div class="or-p-head">${icon('star')}<strong>粒子环外观</strong>
+      <p id="orPNote" role="status" aria-atomic="true"></p>
       <button type="button" aria-label="关闭" class="or-p-close">${icon('close')}</button></div>
     <div class="or-p-shapes" role="group" aria-label="轨道形态">${Object.entries(styles).map(card).join('')}</div>
-    <div class="or-p-label">星光色<span id="orToneName"></span></div>
+    <div class="or-p-label">星光色<span id="orToneName"></span><span class="or-index" aria-hidden="true"></span></div>
     <div class="or-tones" role="group" aria-label="粒子光色">${tones.map((c,i)=>
-      `<button type="button" data-tone="${i}" style="--tone:${c}" title="${names[i]}" aria-label="${names[i]}">${i===0?reset:''}</button>`).join('')}</div>
-    <p id="orPNote" role="status" aria-atomic="true"></p>`;
+      `<button type="button" data-tone="${i}" style="--tone:${c}" title="${names[i]}" aria-label="${names[i]}">${i===0?reset:''}</button>`).join('')}</div>`;
   document.body.append(palette);
   const shapes=[...palette.querySelectorAll('[data-curve]')],swatches=[...palette.querySelectorAll('[data-tone]')];
-  const note=$('orPNote'),label=$('orToneName');
+  const note=$('orPNote'),label=$('orToneName'),counter=palette.querySelector('.or-index');
   const opened=()=>palette.matches(':popover-open');
-  let tone=0,shape=localStorage.getItem(shapePref);
+  let tone=0,shape=localStorage.getItem(shapePref),openOnTones=false;
+  const chosenShape=()=>shapes.find(b=>b.dataset.curve===shape);
+  const focusSelection=()=>(openOnTones?swatches[tone]:chosenShape()).focus({preventScroll:true});
   if(!Object.hasOwn(styles,shape))shape='mobius';
   planet()?.setShape?.(shape);
   function applyTone(value){
@@ -59,36 +59,63 @@
   if(localStorage.getItem(pref)==null)window.ShoreHaven.ready.then(v=>{
     if(v?.selected>=0 && localStorage.getItem(pref)==null){applyTone(v.selected+1);paintPalette()}
   });
+  function describe(value){
+    label.textContent=names[value];
+    counter.textContent=String(value+1).padStart(2,'0')+' / '+String(tones.length).padStart(2,'0');
+  }
+  function mark(row,selected){
+    for(const b of row){
+      b.setAttribute('aria-pressed',String(b===selected));
+      b.tabIndex=b===selected?0:-1;
+    }
+  }
   function paintPalette(){
-    for(const b of shapes)b.setAttribute('aria-pressed',String(b.dataset.curve===shape));
-    for(const b of swatches)b.setAttribute('aria-pressed',String(Number(b.dataset.tone)===tone));
-    label.textContent=names[tone];
+    mark(shapes,chosenShape());
+    mark(swatches,swatches[tone]);
+    describe(tone);
     const state=html.dataset.planet==='off'?'off':clock.matches('[data-clock=paused],[data-clock=active]')?'focus':'ready';
     note.dataset.state=state;
     note.textContent=state==='off'?'粒子已关闭，可在「外观与互动」中开启。':
-      state==='focus'?'专注结束后会自动恢复所选外观。':`当前外观　${styles[shape][0]} · ${names[tone]}`;
+      state==='focus'?'专注结束后会自动恢复所选外观。':`${styles[shape][0]} · ${names[tone]}`;
   }
   function placePalette(){
     if(!opened())return;
-    const rect=looks.getBoundingClientRect(),pet=$('petbox').getBoundingClientRect();
-    const w=palette.offsetWidth,h=palette.offsetHeight,gap=12;
-    const fit=(n,max)=>Math.round(Math.max(gap,Math.min(max-gap,n)));
-    // Prefer the trigger side. On small screens leave the pet and gesture strip exposed.
-    const right=pet.right+gap+w<=innerWidth-gap;
-    const above=rect.top-gap-h>=pet.bottom;
-    const x=right?pet.right+gap:above?rect.right-w:pet.left-w-gap;
-    const y=looks.parentElement.getBoundingClientRect().top-h-gap;
-    palette.style.left=fit(x,innerWidth-w)+'px';
-    palette.style.top=fit(y,innerHeight-h)+'px';
+    const hint=looks.parentElement.getBoundingClientRect(),pet=$('petbox').getBoundingClientRect();
+    const hero=document.querySelector('#tab-home .hero-l')?.getBoundingClientRect();
+    const top=document.querySelector('.app header.top')?.getBoundingClientRect().bottom||0;
+    const rail=document.querySelector('.app .rail')?.getBoundingClientRect().right||0;
+    const bubble=$('careBubble')?.getBoundingClientRect();
+    const w=palette.offsetWidth,h=palette.offsetHeight,gap=8;
+    const fit=(v,lo,hi)=>Math.round(Math.max(lo,Math.min(hi,v)));
+    const right=innerWidth-gap-w,left=Math.min(right,rail+gap);
+    const anchor=hint.left+(hint.width-w)/2;
+    // Dock above the trigger when the space below the pet is clear. Short
+    // windows have a wider uninterrupted strip above the companion instead.
+    const bottom=hint.top-gap-h;
+    const start=hero?.bottom>bottom-gap?hero.right+gap:left;
+    const below=bottom>=pet.bottom+gap && start<=right && !(bubble?.height && bubble.bottom>bottom-gap);
+    const x=fit(anchor,below?start:left,right);
+    const y=below?bottom:top+gap;
+    palette.style.left=x+'px';
+    palette.style.top=fit(y,gap,innerHeight-h-gap)+'px';
   }
   const refresh=new MutationObserver(paintPalette),size=new ResizeObserver(placePalette);
   looks.onpointerdown=e=>e.stopPropagation();
-  looks.onkeydown=e=>e.stopPropagation();
+  looks.onkeydown=e=>{
+    e.stopPropagation();
+    if(e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return;
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+      e.preventDefault();
+      openOnTones=e.key==='ArrowUp';
+      if(!opened())palette.showPopover({source:looks});
+      else focusSelection();
+    }else if(e.key==='Escape'&&opened()){e.preventDefault();close()}
+  };
   looks.popoverTargetElement=palette;
   looks.addEventListener('click',e=>e.stopPropagation());
   palette.addEventListener('beforetoggle',e=>{
     if(e.newState==='open')palette.style.visibility='hidden';
-    else{refresh.disconnect();size.disconnect()}
+    else{refresh.disconnect();size.disconnect();openOnTones=false}
   });
   palette.addEventListener('toggle',()=>{
     looks.setAttribute('aria-expanded',String(opened()));
@@ -96,19 +123,20 @@
     paintPalette();placePalette();palette.style.removeProperty('visibility');
     refresh.observe(html,{attributes:true,attributeFilter:['data-planet']});
     refresh.observe(clock,{attributes:true,attributeFilter:['data-clock']});
-    for(const node of [palette,looks,$('petbox')])size.observe(node);
-    if(!lowMotion())palette.animate([{opacity:0,transform:'translateY(5px)'},{opacity:1,transform:'none'}],{duration:165,easing:'ease-out'});
-    palette.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
+    for(const node of [palette,looks,$('petbox'),$('careBubble'),document.querySelector('#tab-home .hero-l')]){
+      if(node)size.observe(node);
+    }
+    focusSelection();
   });
   function showTone(e){
     const b=e.target.closest('button[data-tone]');
-    label.textContent=names[b?.dataset.tone??tone];
+    describe(b?Number(b.dataset.tone):tone);
   }
   const samples=palette.querySelector('.or-tones');
   samples.addEventListener('pointerover',showTone);
   samples.addEventListener('focusin',showTone);
-  samples.addEventListener('pointerleave',()=>{label.textContent=names[tone]});
-  samples.addEventListener('focusout',()=>{label.textContent=names[tone]});
+  samples.addEventListener('pointerleave',()=>describe(tone));
+  samples.addEventListener('focusout',()=>describe(tone));
   function close(){
     palette.hidePopover();
     looks.focus({preventScroll:true});
@@ -117,6 +145,11 @@
     e.stopPropagation();
     if(e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return;
     if(e.key==='Escape'){e.preventDefault();close();return}
+    if(e.key==='Enter'&&e.target.matches('button')){
+      e.preventDefault();
+      if(!e.repeat)e.target.click();
+      return;
+    }
     const row=shapes.includes(e.target)?shapes:swatches;
     const index=row.indexOf(e.target);
     if(index<0)return;
@@ -128,7 +161,11 @@
       next=row[(index+row.length+(e.key==='ArrowLeft'?-1:1))%row.length];
     }else if(e.key==='Home')next=row[0];
     else if(e.key==='End')next=row.at(-1);
-    if(next){e.preventDefault();next.focus()}
+    if(next){
+      e.preventDefault();
+      for(const b of next.parentElement.children)b.tabIndex=b===next?0:-1;
+      next.focus({preventScroll:true});
+    }
   });
   palette.addEventListener('click',e=>{
     const b=e.target.closest('button');if(!b)return;

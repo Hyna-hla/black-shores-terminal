@@ -27,7 +27,7 @@ window.ShoreDawn=(()=>{
     const pins=[[1299,363,97],[1250,553,197],[1361,767,151],[1056,498,131],[1706,645,118],[772,613,140]];
     const glow=(g,x,y,r,alpha)=>{
       const gr=g.createRadialGradient(x,y,0,x,y,r);
-      gr.addColorStop(0,'#fff');gr.addColorStop(.13,'#fff5d8');gr.addColorStop(.34,p.gold+'8a');gr.addColorStop(1,p.gold+'00');
+      gr.addColorStop(0,'#fff8e1');gr.addColorStop(.13,'#ffedc7df');gr.addColorStop(.34,p.gold+'73');gr.addColorStop(1,p.gold+'00');
       g.globalAlpha=alpha;g.fillStyle=gr;g.fillRect(x-r,y-r,r*2,r*2);
     };
     const strokes=[[1119,437,1192,415,1320,456,1413,431,1445,443],[1250,553,1434,553],[771,842,1061,831,1212,767,1361,767,1570,672],[764,658,424,658,0,725],[1624,695,1706,645,1826,646]];
@@ -119,13 +119,22 @@ window.ShoreDawn=(()=>{
   const fullTitle=2.99+.86, extra=fullTitle+2-4.18;
   const duration=5.92+extra,prepare=3.98+extra,depart=4.18+extra,arrive=5.80+extra;
   const flightTime=t=>Math.min(t,Math.max(fullTitle,t-extra));
+  // Matching the same clock and low-sky colours avoids a jump on a 2D handoff.
+  const sceneTime=t=>t<1.64 ? .66*t+.088*t*t : t<2.57 ? 1.3183+(t-1.64)*.348 :
+    t<3.58 ? 1.642+(t-2.57)*1.069 : t-.86;
+  function openingGradient({sky,water,night}){
+    if(night>.82)return 'radial-gradient(ellipse at 42% 4%, #556586, #2c364e 40%,#10192a 86%)';
+    return `linear-gradient(180deg,${sky[0]},${sky[1]} 30%,${sky[2]} 52%,${sky[3]} 61%,${water[1]} 66%,${water[2]} 80%,${water[3]})`;
+  }
   function flight(args){
     const {stage,renderer}=args,cover=stage.parentElement;
-    const playback=renderer.playback||window.ShoreSky.playback(stage);
+    const policy=renderer.playback||window.ShoreSky.playback(stage);
+    let blurred=!document.hasFocus(),sleeping=false,time=0,manual=false;
+    const playback={...policy,visible:()=>!blurred&&policy.visible()};
     // Explicit replay can bypass the transport's automatic reduced-motion check.
     // Release its lock even in manual seek mode without starting a GPU warm-up.
     function end(){
-      if(cover.isConnected && cover.style.pointerEvents!=='none' && !playback.allowed()){
+      if(cover.isConnected && cover.style.pointerEvents!=='none' && (renderer.still||!playback.allowed())){
         cover.style.visibility='hidden';
         window.ShoreOpening?.skip?.();
       }
@@ -136,32 +145,46 @@ window.ShoreDawn=(()=>{
       return {duration:.01,prepare:0,layout(){},show(){},next(){return .01},freeze(){},dispose(){}};
     }
     const route=animate({...args,playback});
-    const disconnect=playback.observe(()=>{
-      if(!playback.allowed())end();
-      else if(!playback.visible())route.freeze();
-    });
+    // The atlas owns the one RAF. Hold its clock on blur as well as hide,
+    // including a manual seek that has no next tick to repaint on resume.
+    function sync(){
+      if(!playback.allowed()){route.freeze();end();return}
+      if(!playback.visible()){sleeping=true;route.freeze()}
+      else if(sleeping){sleeping=false;route.show(time,manual)}
+    }
+    const blur=()=>{blurred=true;sync()},focus=()=>{blurred=false;sync()};
+    const disconnect=playback.observe(sync);
+    window.addEventListener('blur',blur);
+    window.addEventListener('focus',focus);
     return {...route,
-      show(t,manual){if(playback.visible())route.show(t,manual)},
+      show(t,seeking){
+        time=t;manual=seeking;
+        if(playback.visible())route.show(t,seeking);
+        else sleeping=true;
+      },
       next(t,dt){return !playback.allowed()?route.duration:playback.visible()?route.next(t,dt):t},
-      dispose(){disconnect();route.dispose()}
+      dispose(){
+        window.removeEventListener('blur',blur);
+        window.removeEventListener('focus',focus);
+        disconnect();route.dispose();
+      }
     };
   }
   function animate(args){
-    const {logo,home,stage,skip,progress,renderer}=args;
+    const {logo,home,stage,skip,progress,renderer,playback}=args;
     const cover=stage.parentElement;
     if(renderer?.cape)return {...window.ShoreCape.flight(args,setCovered),lock};
     const c=renderer.palette,night=smooth(((c.night||0)-.28)/.54);
     let gpu;
-    try{gpu=window.ShoreDawnGL?.create({...args,night})}
+    try{gpu=window.ShoreDawnGL?.create({...args,night,onContextChange})}
     catch(error){console.warn('Dawn GPU unavailable',error)}
     if(!gpu)return canvasFlight(args);
     const view=gpu.canvas;
-    const gradient=c.night>.82?'radial-gradient(ellipse at 42% 4%, #556586, #2c364e 40%,#10192a 86%)':
-      'linear-gradient(180deg,'+c.sky[0]+','+c.sky[2]+' 56%,'+c.water[3]+')';
+    const gradient=openingGradient(c);
     let fallback=null,box,w,h,started=false,stable=0,warm=0,last=-1,active=false;
-    let cx,cy,visual={x:0,y:0,w:0,h:0};
+    let cx,cy,latest=0,seeking=false,visual={x:0,y:0,w:0,h:0};
     stage.style.display='none';logo.style.opacity='0';
-    view.style.opacity='0';view.style.willChange='opacity';stage.after(view);
+    view.style.display='';view.style.opacity='0';view.style.willChange='opacity';stage.after(view);
     progress.style.transform='scaleX(0)';progress.style.willChange='transform,opacity';
     skip.style.willChange='opacity';cover.style.background=gradient;
     function layout(){
@@ -185,10 +208,28 @@ window.ShoreDawn=(()=>{
       window.ShorePlanet?.syncRunning?.();
     }
     function render(t){
-      const time=t<1.64?.66*t+.088*t*t:t<2.57?1.3183+(t-1.64)*.348:t<3.58?1.642+(t-2.57)*1.069:t-.86;
-      gpu.render(Math.min(3.68,time),flightTime(t),position(t));
+      gpu.render(Math.min(3.68,sceneTime(t)),flightTime(t),position(t));
+    }
+    function useCanvas(){
+      setCovered(false);
+      cover.style.background='';stage.style.display='';view.style.display='none';
+      fallback=canvasFlight(args);
+      fallback.layout();
+    }
+    function onContextChange(available){
+      if(!gpu||!cover.isConnected||cover.style.pointerEvents==='none')return;
+      if(!available){
+        useCanvas();
+      }else{
+        fallback?.dispose();fallback=null;
+        stage.style.display='none';logo.style.opacity='0';view.style.display='';
+        active=false;warm=0;started=started||latest>0;
+        layout();
+      }
+      if(playback.visible())show(latest,seeking);
     }
     function show(t,manual){
+      latest=t;seeking=manual;
       if(fallback)return fallback.show(t,manual);
       if(!manual&&!started&&(window.ShoreHarbor.pending(c)||!home.complete||!logo.complete||document.readyState==='loading'))return;
       try{
@@ -214,9 +255,8 @@ window.ShoreDawn=(()=>{
         progress.style.transform='scaleX('+t/duration+')';
         if(t>=prepare||manual)progress.style.opacity=String(1-clamp((t-prepare)/(duration-prepare)));
       }catch(error){
-        console.warn('Dawn canvas fallback',error);setCovered(false);gpu.dispose();gpu=null;
-        cover.style.background='';stage.style.display='';view.remove();
-        fallback=canvasFlight(args);fallback.layout();fallback.show(t,manual);
+        console.warn('Dawn canvas fallback',error);gpu.dispose();gpu=null;
+        useCanvas();fallback.show(t,manual);
       }
     }
     function next(t,dt){
@@ -268,8 +308,7 @@ window.ShoreDawn=(()=>{
     const marks=white?[logo,white]:[logo];
     const cover=stage.parentElement;
     const colors=renderer.palette;
-    const gradient=colors.night>.82?'radial-gradient(ellipse at 42% 4%, #556586, #2c364e 40%,#10192a 86%)':
-      'linear-gradient(180deg,'+colors.sky[0]+','+colors.sky[2]+' 56%,'+colors.water[3]+')';
+    const gradient=openingGradient(colors);
     let covered=false;
     function fadeIn(t){
       const active=t<.34;
@@ -327,7 +366,7 @@ window.ShoreDawn=(()=>{
       }
       const opening=fadeIn(t);
       // Allow time for the architectural drawing; keep the original dissolve and wordmark beat.
-      const time=t<1.64?.66*t+.088*t*t:t<2.57?1.3183+(t-1.64)*.348:t<3.58?1.642+(t-2.57)*1.069:t-.86;
+      const time=sceneTime(t);
       if(renderer.palette)renderer.palette.elapsed=t;
       const drawTime=Math.min(time,3.68);
       if(lastTime!==drawTime){renderer.render(drawTime);lastTime=drawTime}
@@ -357,7 +396,7 @@ window.ShoreDawn=(()=>{
       if(first&&first.currentTime!=null)return first.playState==='finished'?duration:Math.max(t,prepare+first.currentTime/1000);
       return t+Math.min(dt,.066);
     }
-    return {duration,prepare,layout,show,next,freeze,dispose:clear};
+    return {duration,prepare,layout,show,next,freeze,dispose(){clear();white?.remove()}};
   }
   return {draft,flight,duration};
 })();
