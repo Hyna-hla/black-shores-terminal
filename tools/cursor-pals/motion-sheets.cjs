@@ -66,16 +66,19 @@ async function bake(id,page){
     scene.input({x,y},0);scene.step(0);
     const c=scene.cat;
     let now=0;
-    const speed=name==='run'?303:name==='walk'?96:name==='back'?160:0;
+    const angle={front:.02,quarter:.72,walk:1.48,run:1.48,away:2.37,back:3.12,turn:3.14}[name];
+    let speed=angle==null?0:name==='run'?303:name==='walk'?96:151;
     const tick=dt=>{
       now+=dt;
-      if(speed)c.windowVelocity={vx:name==='back'?0:speed,vy:name==='back'?-speed:speed*.23,when:now};
+      if(speed)c.windowVelocity={vx:speed*Math.sin(angle),vy:speed*Math.cos(angle),when:now};
       scene.step(now);
     };
     const advance=until=>{while(until>now+.0001)tick(Math.min(1000/120,until-now))};
     advance(940);
     let at=now;
-    if(speed){
+    if(name==='turn'){
+      speed=0;c.windowVelocity=null;
+    }else if(speed){
       // Phase zero is the first planted sole. Do not start mid-stride.
       let prev=c.steps.phase;
       do{prev=c.steps.phase;tick(1000/240)}while(c.steps.phase>=prev&&now<2600);
@@ -100,7 +103,11 @@ async function bake(id,page){
       if(name==='laugh')at+=500;
     }
     for(let i=0;i<n;i++){
-      if(speed){
+      if(name==='turn'){
+        const angle=Math.PI*(1-(i+.5)/n);
+        while(Math.abs(c.motion.yaw)>angle&&now<2100)tick(1000/480);
+        if(Math.abs(Math.abs(c.motion.yaw)-angle)>.06)throw Error(id+' missing pivot '+i);
+      }else if(speed){
         while(c.steps.phase<(i+.5)/n&&now<4200)tick(1000/360);
       }else advance(at+1000*d*(i+.5)/n);
       capture(scene);

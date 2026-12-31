@@ -343,14 +343,15 @@
       const pitch=strike*(.104+.092*hit.tap-.09*hit.load)+motion*(.09*this.nod+.055*lookY*idle-(.0026*c[3]+.020*accent)*w+.023*pat+.052*g+.125*(land+charge)-.092*spring);
       const flex=(.009+.008*run)*step;
       // Shoulder bounce, hip shift and head roll each reach their limits on a different frame.
-      const bounce=-strike*(.007+.023*hit.tap)+motion*((.00116*c[3]+.0062*accent-.010)*w-.0035*idle*Math.sin(2.61*t)+gait.bob*(.009+.009*run)-flex-squat);
-      const swing=leadSide*strike*.012+motion*((.018*weight+.0011*c[4]-.003)*w+gait.shift*.018-.0023*idle*Math.sin(2.1*t)+.014*spring*hopSide);
+      const plant=hit.transfer*(1-w)*(1-fold);
+      const bounce=-strike*(.007+.023*hit.tap)+motion*((.00116*c[3]+.0062*accent-.010)*w-.0035*idle*Math.sin(2.61*t)+gait.bob*(.009+.009*run)-flex-squat-.009*Math.abs(plant));
+      const swing=leadSide*strike*.012+motion*((.018*weight+.0011*c[4]-.003)*w+gait.shift*.018-.0023*idle*Math.sin(2.1*t)+.014*spring*hopSide-.016*plant);
       const hx=motion*w*(.00089*c[2]+.0065*weight+.0083)+.018*drift+.36*swing*(1-w);
       const hy=bounce+.0025*Math.sin(3.1*t)*(1-w)-.008*step-w*motion*(.0061*accent+.00035*c[3]);
       const twist=leadSide*strike*.068+motion*(.064*drift+.055*lookX*idle+(.0091*c[4]+.071*velocity-.032)*w+.092*gait.body);
       const lean=-leadSide*strike*.080+motion*((-.005*c[1]+.055*weight-.029*velocity)*w-.083*drift-.037*gait.shift+.046*spring*hopSide);
-      const wind=-motion*.089*Math.tanh(vx/284);
-      const lift=motion*(.103*jump)*(1-fold);
+      const wind=-motion*(.089*Math.tanh(vx/284)+.047*Math.tanh(hit.rate/9)*(1-fold)*(1-w));
+      const lift=motion*(.126*jump)*(1-fold);
       const base=motion*(.001*(c[9]+c[10])+.0013*c[17])*w;
       const targets=[wind+base*.80,wind*.81+base*.73,wind*1.08+base*.74,wind*.39+base*.47];
       const freq=[16.4,19.7,23.8,29.5];
@@ -366,12 +367,14 @@
         return [lateral,height,foot.drive*(1-w)*(1-g)*(1-jump)*motion,motion*Math.sin(3.7*t+side*.6)*.023];
       };
       const leg=(p,side)=>{
-        const forward=motion*p.disp*(1-jump);
+        const other=side<0?gait.R:gait.L;
+        const moving=other.lift<.0001?Math.max(0,side*hit.liftFoot)*(1-fold)*(1-w):0;
+        const forward=motion*p.disp*(1-jump)-moving*.034;
         const back=side===hopSide;
         const springStep=motion*strike*(hit.load+.50*hit.rebound);
         const pushing=side===leadSide;
-        const toe=motion*p.roll+(back?.44:.26)*jump+(pushing?.13:.31)*springStep;
-        const heel=motion*p.lift+(back?.079:.028)*jump+(pushing?.011:.038)*springStep;
+        const toe=motion*p.roll+(back?.44:.26)*jump+(pushing?.13:.31)*springStep+.24*moving;
+        const heel=motion*p.lift+(back?.079:.028)*jump+(pushing?.011:.038)*springStep+.046*moving;
         const off=ease((-side*weight-.05)/.90)*w*motion*(1-gait.step);
         const tap=off*(.15+.15*energy);
         const plant=.070*Math.sin(tap)-.054*(1-Math.cos(tap));

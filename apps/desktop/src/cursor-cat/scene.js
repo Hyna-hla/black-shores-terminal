@@ -154,16 +154,37 @@
         this.bearing=this.frontOnly ? .86*Math.tanh(1.65*vx/speed) : Math.atan2(vx,vy);
       }else this.rest+=dt;
       const walking=free&&!t&&this.rest<(calm?.10:.17)&&this.bearing!==undefined;
+      // End a large turn with a weight transfer and a closing step. The
+      // support foot changes when the shoulders pass through the midline.
+      // Touch, a performance or renewed travel always takes priority.
+      const settle=free&&!t&&!calm&&!this.frontOnly&&!this.pal&&!walking;
+      if(!settle)this.pivot=null;
+      else if(this.wasWalking&&Math.abs(this.yaw)>.33){
+        const angle=this.yaw;
+        this.pivot={start:now,angle,duration:208+56*Math.abs(angle),
+          side:actor.steps?.phase<.5?1:-1,amount:smooth((Math.abs(angle)-.33)/1.16)};
+      }
+      this.wasWalking=walking;
+      let liftFoot=0,transfer=0;
       const target=walking?this.bearing:0;
       const e=wrap(target-this.yaw);
       const limit=t?38:free?15.8:24;
       const k=1-Math.exp(-dt/(t?.027:walking?.058:.093));
-      const delta=clamp(e*k,-limit*dt,limit*dt);
+      let delta=clamp(e*k,-limit*dt,limit*dt);
+      if(this.pivot){
+        const {angle,start,duration,side,amount}=this.pivot;
+        const u=clamp((now-start)/duration,0,1);
+        const wave=u=>u<=0||u>=1?0:Math.sin(Math.PI*u)**2;
+        liftFoot=amount*side*(wave(u/.48)-.72*wave((u-.5)/.48));
+        transfer=amount*side*(wave(u/.44)-.74*wave((u-.46)/.50));
+        delta=angle*(1-smooth(u))-this.yaw;
+        if(u===1)this.pivot=null;
+      }
       this.yaw=wrap(this.yaw+delta);
       this.rate=mix(this.rate,delta/dt,1-Math.exp(-dt/.048));
       this.head=mix(this.head,clamp(e*.28,-.25,.25),1-Math.exp(-dt/.055));
       if(!walking&&Math.abs(this.yaw)<.001)this.yaw=0;
-      this.pose={yaw:this.yaw,lead:this.head,rate:this.rate,amount,load,tap,rebound,flash,
+      this.pose={yaw:this.yaw,lead:this.head,rate:this.rate,liftFoot,transfer,amount,load,tap,rebound,flash,
         x:t?.x,y:t?.y,dx,dy,aimX,aimY,side,pair,drag:!!t?.drag,paper:!!t?.paper,age};
       return this.pose;
     }
@@ -778,15 +799,20 @@
         p.eyes.open=1-.95*Math.pow(Math.max(0,Math.cos(t*1.34)),88);
         if(this.fixed==='knead'){
           const k=soft?.38:1;
-          p.chest.roll=.072*Math.sin(a)*k;
-          p.chest.x=1.74*Math.sin(a)*k;
-          p.head.y-=1.9*(1-Math.cos(2*a))*k;
+          // Lean onto the supporting shoulder while the other paw lifts.
+          p.chest.roll=.078*Math.sin(a-.14)*k;
+          p.chest.x=-2.3*Math.sin(a-.13)*k;
+          p.chest.y-=1.7*(1+Math.cos(2*a-.48))*k;
+          p.head.y-=1.6*(1+Math.cos(2*a-.91))*k;
+          p.head.roll+=.066*Math.sin(a-.56)*k;
+          p.tail.wave+=.068*Math.sin(a*.5-.63)*k;
           p.eyes.open*=.53;
           for(const side of [-1,1]){
             const leg=side===1?p.legFL:p.legFR;
-            const up=Math.max(0,side*Math.sin(a))*k;
-            leg.y=7.4*up;leg.z+=4.5+3.6*Math.cos(a)*side;
-            leg.curl=up*.43;
+            const u=(a/(2*Math.PI)+(side<0?.5:0))%1;
+            const t=clamp(u/.46,0,1),up=16*t*t*(1-t)*(1-t)*k;
+            leg.y=7.9*up;leg.z+=5.6+3.7*(2*smooth(t)-1-2*u)*k;
+            leg.curl=up*(.62-.35*t);
           }
         }
         this.pose.pose=p;this.pose.state=this.fixed;
@@ -796,6 +822,11 @@
       if (yaya) {
         this.state = this.holding ? 'push' : state;
         return this.state;
+      }
+      if(this.coat!=='maodie'&&window.catListen&&!reduced?.matches&&!this.quiet&&!this.holding&&
+        ['idle','sit','knead','sleep'].includes(state)){
+        const age=this.fixed?now-this.pinAt:now-this.activity;
+        window.catListen(this.pose.pose,this.coat,state,now*.001,smooth((age-280)/350));
       }
       if (this.coat === 'maodie') {
         const look = Number(!this.holding && (state === 'idle' || state === 'sit' || state==='knead'));

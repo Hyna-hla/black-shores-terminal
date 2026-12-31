@@ -2,7 +2,8 @@ const {app,BrowserWindow}=require('electron'),fs=require('fs'),path=require('pat
 const temp=fs.mkdtempSync(path.join(app.getPath('temp'),'phoebe-atlas-'));
 app.setPath('userData',temp);const html=path.join(temp,'render.html');
 const script=f=>'<script src="'+pathToFileURL(f).href+'"></script>';
-fs.writeFileSync(html,'<!doctype html><meta charset="utf-8">'+script(path.join(dir,'phoebe-player.js'))+
+fs.writeFileSync(html,'<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src file: data: blob:; script-src file:">'+
+ script(path.join(dir,'phoebe-player.js'))+script(path.join(dir,'phoebe-light.js'))+
  script(path.join(dir,'phoebe-games.js'))+script(path.join(__dirname,'atlas.js')));
 app.whenReady().then(async()=>{
  const w=new BrowserWindow({show:false,webPreferences:{sandbox:true,contextIsolation:true,backgroundThrottling:false}});

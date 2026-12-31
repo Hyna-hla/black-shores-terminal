@@ -467,21 +467,21 @@
     const unit=103*p.scale;
     ctx.save();
     ctx.globalAlpha*=p.opacity;
-    ctx.save();ctx.translate(p.x,p.y);ctx.scale(p.scale,p.scale);
-    PhoebeLight.ground(ctx,p);ctx.restore();
     ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
     if(player&&!failed){
-      const period=1000/(50-38*p.rest);
+      const period=1000/(60-48*p.rest);
       const changed=previous!==clip||p.owner!==owner||now<lastFrame;
       if(changed||now>=due-1||now-lastFrame>=period-1){
         try{
-          player.sample(clip,time,hit.yaw,.084,weight,phase,hit);
+          player.sample(clip,time,hit.yaw,.084,weight,phase,hit,PhoebeLight.emission);
           due=changed||!due?now+period:clamp(due+period,now+.45*period,now+period);
           previous=clip;lastFrame=now;owner=p.owner;
         }catch(err){failed=true;console.warn('菲比切换到预渲染动作',err.message)}
       }
-      if(!failed)ctx.drawImage(player.canvas,p.x-1.08*unit,p.y-.72*unit,2.16*unit,1.44*unit);
     }
+    ctx.save();ctx.translate(p.x,p.y);ctx.scale(p.scale,p.scale);
+    PhoebeLight.ground(ctx,p,player&&!failed?player.anchors:null);ctx.restore();
+    if(player&&!failed)ctx.drawImage(player.canvas,p.x-1.08*unit,p.y-.72*unit,2.16*unit,1.44*unit);
     const anchors=player&&!failed?player.anchors:backup(ctx,p,unit);
     ctx.translate(p.x,p.y);ctx.scale(p.scale,p.scale);
     PhoebeLight.front(ctx,p,anchors);

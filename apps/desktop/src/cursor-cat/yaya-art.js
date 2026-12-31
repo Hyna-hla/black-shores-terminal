@@ -291,16 +291,17 @@
     at(x,y,0,scale*.516,scale*.516);
     c.translate(0,-100);
     c.lineCap=c.lineJoin='round';
-    at((p.dance[8]+p.dance[10])*.5*p.dancing,207,0,1-p.jump*.27,.105);
+    at((p.dance[8]+p.dance[10])*.5*p.dancing,208.3,0,1-p.jump*.27,.123);
     const shade = c.createRadialGradient(0,0,0,0,0,49);
-    shade.addColorStop(0,'#341a4050'); shade.addColorStop(1,'#30002100');
+    shade.addColorStop(0,'#341a407a'); shade.addColorStop(1,'#30002100');
+    c.globalAlpha*=1-p.jump*.61;
     oval(0,0,49,49,shade);
     end();
-    if(p.steps.stride>.01) {
+    if(p.dancing<.99&&p.jump<.99&&!p.fish?.sit) {
       for(const sign of [-1,1]){
         const step=sign<0?p.legL:p.legR;
-        at((sign*12+step.x)*Math.cos(p.heading)+step.z*Math.sin(p.heading),207,0,.28,.049);
-        c.globalAlpha*=sat(1-step.lift/7)*p.steps.stride*(1-p.dancing);
+        at((sign*(12+7*p.rest)+step.x)*Math.cos(p.heading)+step.z*Math.sin(p.heading),209,0,.34,.077);
+        c.globalAlpha*=sat(1-step.lift/7)*(1-p.jump)*(1-p.dancing);
         oval(0,0,48,48,shade);end();
       }
     }

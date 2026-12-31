@@ -10,36 +10,47 @@
   layout(location=3) in vec4 joints;
   layout(location=4) in vec4 weight;
   uniform mat4 skin[16];
-  uniform float zoom, edge;
+  uniform float zoom;
+  uniform highp int pig;
   out vec2 tex;
   out vec3 bindP, norm;
   void main(){
     ivec4 j=ivec4(joints);
     mat4 m=weight.x*skin[j.x]+weight.y*skin[j.y]+weight.z*skin[j.z]+weight.w*skin[j.w];
     vec3 p=(m*vec4(pos,1.)).xyz;
-    norm=normalize(mat3(m)*normal);
+    vec3 surface=normal;
+    if(pig==1&&pos.z>.30){
+      // Smooth the sculpted eye socket in bind space. The corrected normal
+      // must still turn with the head, including during an upside-down roll.
+      float socket=1.-smoothstep(.038,.072,length(vec2(abs(pos.x)-.168,pos.y-.548)));
+      surface=mix(surface,normalize(vec3(pos.x*1.82,(pos.y-.39)*1.98,1.)),socket);
+    }
+    norm=normalize(mat3(m)*surface);
     tex=uv;bindP=pos;
-    gl_Position=vec4((p.xy+edge*norm.xy)*zoom,-p.z*.56+(edge>0.?.028:0.),1.);
+    gl_Position=vec4(p.xy*zoom,-p.z*.56,1.);
   }`;
   const fragment=`#version 300 es
   precision highp float;
   uniform sampler2D albedo;
-  uniform int pig;
-  uniform float edge;
+  uniform highp int pig;
   uniform vec3 face;
   uniform float pads;
   in vec2 tex;
   in vec3 bindP, norm;
   out vec4 color;
-  float aa(float d){return 1.-smoothstep(-.003,.003,d);}
+  float aa(float d){
+    float delta=clamp(.58*fwidth(d),.002,.008);
+    return 1.-smoothstep(-delta,delta,d);
+  }
   void main(){
     vec3 ink=pig==1 ? vec3(.45,.225,.235) : vec3(.208,.096,.168);
-    if(edge>0.){color=vec4(ink,1.);return;}
     vec3 c=texture(albedo,tex).rgb,n=normalize(norm);
     float x=bindP.x,y=bindP.y,z=bindP.z;
     float key=dot(n,normalize(vec3(-.44,.71,.68)));
     float soft=smoothstep(-.43,.84,key);
     float rim=pow(1.-clamp(n.z,0.,1.),3.);
+    float bounce=smoothstep(.18,.95,dot(n,normalize(vec3(.78,-.28,.38))));
+    float edgeLight=pow(1.-max(n.z,0.),2.)*smoothstep(.14,.85,n.x+.65*n.y);
     if(pig==1){
       vec3 peach=vec3(1.,.831,.706);
       float pink=smoothstep(.19,.384,c.r-c.g);
@@ -52,10 +63,6 @@
       if(z>.30&&y>.485&&y<.63&&abs(x)<.232&&abs(x)>.099){
         vec2 q=vec2(abs(x)-.168,y-.548);
         float blink=face.x;
-        float fixEye=1.-smoothstep(.041,.067,length(q));
-        n=normalize(mix(n,normalize(vec3(x*1.35,(y-.39)*1.5,1.)),fixEye));
-        soft=mix(soft,smoothstep(-.43,.84,dot(n,normalize(vec3(-.44,.71,.68)))),fixEye);
-        rim*=1.-fixEye;
         float dotEye=length(q/vec2(.036,.039))-.99;
         float curve=abs(q.y-.016+13.*q.x*q.x)-.009;
         float smile=max(curve,abs(q.x)-.036);
@@ -67,8 +74,16 @@
       }
       float cheek=1.-smoothstep(.0,1.,length(vec2((abs(x)-.196)/.071,(y-.467)/.036)));
       c=mix(c,vec3(1.,.54,.56),cheek*step(.30,z)*(.29+.51*face.x));
-      c*=mix(vec3(.87,.755,.784),vec3(1.02,1.02,1.015),soft);
-      c+=rim*vec3(.061,.032,.033);
+      // Warm top planes, cooler reflected light on the shaded flank. Keep
+      // the blush and clean eye shapes even when the face turns into shade.
+      float legs=1.-smoothstep(.07,.26,y);
+      float under=smoothstep(.01,.12,y)*(1.-smoothstep(.12,.21,y));
+      float snout=smoothstep(.43,.485,z)*(1.-smoothstep(.094,.142,abs(x)));
+      float glint=pow(max(0.,dot(n,normalize(vec3(-.33,.78,.61)))),24.);
+      c*=mix(vec3(.816,.671,.731),vec3(1.015,1.016,1.014),soft);
+      c*=1.-vec3(.10,.17,.13)*(under*.81+legs*.27);
+      c+=vec3(.038,.024,.039)*bounce+rim*vec3(.072,.035,.036);
+      c+=vec3(.096,.127,.14)*edgeLight+vec3(.086,.091,.092)*glint*(.77+snout*.9);
     }else{
       float lum=dot(c,vec3(.3,.59,.11));
       float ax=abs(x+.009);
@@ -103,12 +118,18 @@
         float blush=length(vec2((abs(x+.009)-.18)/.067,(y-.569)/.031));
         c=mix(c,vec3(1.,.58,.67),(.18+.39*face.x)*(1.-smoothstep(.0,1.,blush)));
       }
-      c*=mix(vec3(.82,.77,.854),vec3(1.035,1.027,1.018),soft);
-      c+=rim*vec3(.036,.018,.033);
+      float hair=smoothstep(.10,.27,c.r-c.g)*smoothstep(.21,.48,y);
+      float collar=(1.-smoothstep(.02,.126,abs(y-.453)))*(1.-smoothstep(.183,.265,ax));
+      float band=pow(max(0.,dot(n,normalize(vec3(-.22,.55,.81)))),17.);
+      float gleam=band*smoothstep(.63,.84,y)*hair;
+      c*=mix(vec3(.787,.708,.818),vec3(1.021,1.023,1.014),soft);
+      c*=1.-vec3(.094,.147,.105)*collar;
+      c+=rim*vec3(.046,.021,.039)+bounce*vec3(.014,.022,.036);
+      c+=edgeLight*vec3(.112,.136,.17)+gleam*vec3(.086,.122,.105);
     }
-    color=vec4(c,1.);
+    // Opaque skin only. Keep orthographic depth in alpha for the ink pass.
+    color=vec4(c,1.-gl_FragCoord.z);
   }`;
-
   // Bind-space transforms for both GPU skinning and 2D prop contact points.
   // Each local rotation pivots at the original, absolute joint centre.
   function local(out,i,[x,y,z],pose,view=false) {
@@ -146,6 +167,20 @@
       return [(mat[k]*x+mat[k+4]*y+mat[k+8]*z+mat[k+12])*f.size,
         -(mat[k+1]*x+mat[k+5]*y+mat[k+9]*z+mat[k+13])*f.size];
     };
+    // Drop each animated sole vertically onto the floor, then apply the
+    // same camera tilt as the body. Using screen Y alone confuses the near
+    // hoof with the far one whenever the actor turns.
+    const cs=Math.cos(f.elevation),sn=Math.sin(f.elevation),height=r.bones[0][2][1];
+    f.feet=[];
+    for(const [key,[x,y,z]] of Object.entries(PalRig.soles[id])){
+      const k=r.index[key];
+      const [px,py]=f.point(key,x,y,z);
+      const depth=(mat[k+2]*x+mat[k+6]*y+mat[k+10]*z+mat[k+14])*f.size;
+      const above=height*f.size-py*cs+depth*sn;
+      const lift=Math.max(0,above-y*f.size);
+      f.feet.push([px,py+cs*above,Math.max(0,1-lift/7)]);
+    }
+    f.ground=height*f.size*cs;
     return mat;
   }
 
@@ -158,23 +193,10 @@
       xhr.send();
     });
   }
-  let gl,canvas,program,uniform,active,pending;
-  function init(){
-    if(!canvas){
-      canvas=document.createElement('canvas');
-      canvas.width=canvas.height=352;
-      canvas.addEventListener('webglcontextlost',e=>{
-        if(canvas===e.target){e.preventDefault();active=program=null}
-      });
-      canvas.addEventListener('webglcontextrestored',e=>{
-        if(canvas===e.target){pending=null;program=null}
-      });
-      gl=canvas.getContext('webgl2',{alpha:true,antialias:true,preserveDrawingBuffer:true,powerPreference:'low-power'});
-    }
-    if(!gl||gl.isContextLost())return false;
-    if(program)return true;
+  let gl,canvas,program,uniform,active,pending,ink;
+  function link(vs,fs){
     const p=gl.createProgram();
-    for(const [type,code] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
+    for(const [type,code] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){
       const sh=gl.createShader(type);
       gl.shaderSource(sh,code);gl.compileShader(sh);
       if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));
@@ -182,9 +204,38 @@
     }
     gl.linkProgram(p);
     if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
-    gl.useProgram(p);program=p;
-    uniform=Object.fromEntries(['skin[0]','zoom','edge','face','pig','pads'].map(key=>[key,gl.getUniformLocation(p,key)]));
-    gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);
+    return p;
+  }
+  function init(){
+    if(!canvas){
+      canvas=document.createElement('canvas');
+      canvas.width=canvas.height=352;
+      canvas.addEventListener('webglcontextlost',e=>{
+        if(canvas===e.target){e.preventDefault();active=program=uniform=ink=null}
+      });
+      canvas.addEventListener('webglcontextrestored',e=>{
+        if(canvas===e.target){pending=null;program=null}
+      });
+      gl=canvas.getContext('webgl2',{alpha:true,antialias:false,depth:false,preserveDrawingBuffer:true,powerPreference:'low-power'});
+    }
+    if(!gl||gl.isContextLost())return false;
+    if(program)return true;
+    const p=link(vertex,fragment),pass=link(CursorInk.quad,CursorInk.contour(false));
+    const fb=gl.createFramebuffer(),image=gl.createTexture(),depth=gl.createRenderbuffer();
+    gl.bindTexture(gl.TEXTURE_2D,image);
+    gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA8,canvas.width,canvas.height);
+    for(const key of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,key,gl.LINEAR);
+    for(const key of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,key,gl.CLAMP_TO_EDGE);
+    gl.bindRenderbuffer(gl.RENDERBUFFER,depth);
+    gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,canvas.width,canvas.height);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,fb);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,image,0);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,depth);
+    if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('No ink framebuffer');
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+    ink={pass,fb,image,pig:gl.getUniformLocation(pass,'pig')};
+    uniform=Object.fromEntries(['skin[0]','zoom','face','pig','pads'].map(key=>[key,gl.getUniformLocation(p,key)]));
+    gl.enable(gl.CULL_FACE);program=p;
     return true;
   }
   function free(){
@@ -229,66 +280,78 @@
   }
   function render(id,f,mat){
     if(!active||active.id!==id||!program)return null;
+    gl.bindFramebuffer(gl.FRAMEBUFFER,ink.fb);gl.enable(gl.DEPTH_TEST);
+    gl.useProgram(program);gl.bindVertexArray(active.vao);
+    gl.bindTexture(gl.TEXTURE_2D,active.texture);
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     gl.uniformMatrix4fv(uniform['skin[0]'],false,mat);
     gl.uniform1f(uniform.zoom,f.size/half);gl.uniform1f(uniform.pads,f.fx.pads||0);
     gl.uniform3f(uniform.face,f.smile,f.cross,f.mouth);gl.uniform1i(uniform.pig,+(id==='pig'));
     const {count,componentType}=active.indices;
-    gl.cullFace(gl.FRONT);gl.uniform1f(uniform.edge,id==='pig'?.007:.009);
     gl.drawElements(gl.TRIANGLES,count,componentType,0);
-    gl.cullFace(gl.BACK);gl.uniform1f(uniform.edge,0);
-    gl.drawElements(gl.TRIANGLES,count,componentType,0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.disable(gl.DEPTH_TEST);
+    gl.useProgram(ink.pass);gl.bindVertexArray(null);gl.bindTexture(gl.TEXTURE_2D,ink.image);
+    gl.uniform1i(ink.pig,+(id==='pig'));gl.drawArrays(gl.TRIANGLES,0,3);
     return canvas;
   }
-  const tables={};
-  function frames(id){
-    if(tables[id])return tables[id];
-    const out={idle:[0,12,3.7],walk:[12,12,.72],touch:[24,6,.42],catch:[30,6,.42]};
-    let i=36;
-    for(const [key,d] of Object.entries(PalRig.clips[id])){
-      const n=Math.ceil(d*8);out[key]=[i,n,d];i+=n;
-    }
-    return tables[id]=out;
+  function selectFrame(id,pose){
+    const {action,hit,clock,phase,walk,time,yaw,run,rub,nuzzle}=pose;
+    const direction=Math.abs(yaw);
+    const key=action||(hit.amount>.058?(hit.pair>.5?'catch':'touch'):
+      rub>.32?'pet':walk>.18?(direction>2.38?'back':direction<.72?'front':run>.49?'run':'walk'):'idle');
+    const {page,first,count,duration}=PalRig.sheet.frames[id][key];
+    const mirror=key==='touch'?hit.side>0:!action&&yaw>.08;
+    // Held hands use the actual reach. Left and right steps have opposite
+    // phases, so the mirrored gait needs half a cycle of compensation.
+    const u=action?time/duration:key==='pet'?.5+.5*nuzzle*(mirror?-1:1):
+      key==='idle'?(clock%duration)/duration:key==='touch'||key==='catch'?hit.amount:
+        (phase/(2*Math.PI)+(mirror?.5:0))%1;
+    const end=key==='touch'||key==='catch'||key==='pet';
+    const frame=Math.min(count-1,Math.round(Math.max(0,u)*(count-(end?1:0))));
+    return {page,key,frame,i:first+frame,mirror};
   }
-  function draw(ctx,id,f,pose){
+  function frameFor(id,f,pose){
     const mat=project(id,f);
     load(id);
     const img=render(id,f,mat);
-    if(img){ctx.drawImage(img,-half,-half,2*half,2*half);return true}
+    if(img)return {image:img};
     // A healthy WebGL session never decodes the entire software sheet.
     if(!pending.fallback&&!gl?.isContextLost()&&fallback?.id!==id)return false;
-    if(fallback?.id!==id)fallback={id,image:Object.assign(new Image(),{src:new URL(id+'-fallback.webp',base).href})};
-    const sheet=fallback.image;
-    if(!sheet.naturalWidth)return false;
-    const {action,hit,clock,phase,walk,time}=pose;
-    const key=action|| (hit.amount>.15?(hit.pair>.5?'catch':'touch'):walk>.3?'walk':'idle');
-    const [first,n,d]=frames(id)[key];
-    // A long drag must keep the raised paw, even after the one-shot tap ends.
-    const u=action?time/d:key==='walk'?phase/(2*Math.PI):key==='idle'?(clock%d)/d:
-      hit.age<150?hit.amount*.5:1-hit.amount*.5;
-    const frame=Math.min(n-1,Math.floor(Math.max(0,u)*n)),i=first+frame;
-    const mirror=!action&&f.yaw>.08;
+    if(fallback?.id!==id)fallback={id,pages:{}};
+    const frame=selectFrame(id,pose);
+    const sheet=fallback.pages[frame.page]??=Object.assign(new Image(),{src:new URL(id+'-'+frame.page+'.webp',base).href});
+    if(sheet.naturalWidth)fallback.last={...frame,image:sheet,now:pose.now};
+    const cached=fallback.last;
+    if(!cached||pose.now-cached.now>180||pose.now<cached.now)return false;
+    const {key,mirror}=cached;
     // Use the baked camera and sampled wrist positions for the controller
     // and the seal even if a live turn is in progress when WebGL is lost.
-    const baked=PalRig.atlasPose(id,key,frame,n,d);
+    const baked=PalRig.atlasPose(id,key,cached.frame);
     project(id,baked);
+    f.feet=baked.feet;f.ground=baked.ground;
+    if(mirror)for(const foot of f.feet)foot[0]*=-1;
     f.point=(bone,x,y,z)=>{
       if(mirror&&bone.startsWith('Fore')){bone=x<0?'ForeL':'ForeR';x=-x}
       const p=baked.point(bone,x,y,z);
       if(mirror)p[0]*=-1;
       return p;
     };
-    ctx.save();
-    if(mirror)ctx.scale(-1,1);
-    ctx.drawImage(sheet,(i%12)*192,Math.floor(i/12)*192,192,192,-half,-half,2*half,2*half);
-    ctx.restore();
-    return true;
+    return cached;
   }
-  window.PalRenderer={load,project,render,frames,draw,release(){pending=fallback=null;free()},
+  function draw(ctx,frame){
+    const {image,i,mirror}=frame;
+    if(mirror)ctx.scale(-1,1);
+    if(i==null)ctx.drawImage(image,-half,-half,2*half,2*half);
+    else{
+      const {columns,cell}=PalRig.sheet;
+      ctx.drawImage(image,(i%columns)*cell,Math.floor(i/columns)*cell,cell,cell,-half,-half,2*half,2*half);
+    }
+  }
+  window.PalRenderer={load,project,render,selectFrame,frameFor,draw,release(){pending=fallback=null;free()},
     dispose(){
       this.release();
       const old=gl;
-      canvas=gl=program=uniform=null;
+      canvas=gl=program=uniform=ink=null;
       if(old&&!old.isContextLost())old.getExtension('WEBGL_lose_context')?.loseContext();
     }
   };

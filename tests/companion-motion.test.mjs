@@ -176,6 +176,27 @@ test('Desktop right-click performances are optional and quiet following takes pr
 });
 
 for(const name of ['lucille','yaya']){
+  test(name+' changes support feet when turning to rest, and yields to touch or reduced motion',()=>{
+    for(const calm of [false,true]){
+      const {c,at,step,advance}=scene(name,1,calm);
+      advance(970);
+      const move=()=>{for(let k=1;k<=52;k++)step(16,()=>at(null,420+2.7*k,490))};
+      move();
+      const lifts=[];
+      for(let i=0;i<65;i++)lifts.push(step(16).hit.liftFoot);
+      if(calm)assert.ok(lifts.every(x=>x===0));
+      else assert.ok(Math.max(...lifts)>.53&&Math.min(...lifts)<-.53);
+      assert.equal(c.cat.motion.pivot,null);
+      assert.ok(Math.abs(c.pose.pose.hit.yaw)<.001);
+      if(calm)continue;
+      move();
+      for(let i=0;i<35&&!c.cat.motion.pivot;i++)step(16);
+      assert.ok(c.cat.motion.pivot);
+      at('left');
+      assert.equal(step(16).hit.liftFoot,0);
+      assert.equal(c.cat.motion.pivot,null);
+    }
+  });
   test(name+' steers around the pointer, keeps the taskbar clear and yields immediately to a drag',()=>{
     for(const [size,calm] of [[.56,false],[1,false],[.78,true]]){
       const {c,at,advance}=scene(name,size,calm,true);

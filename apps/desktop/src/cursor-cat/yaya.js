@@ -689,17 +689,29 @@
       const cuddleWeight=cheeks(frame);
       const glow=cuddleWeight+.38*beat(frame,25,6)+.63*hold(frame,99,115,5,5)+.43*beat(frame,137,7);
       this.blush=follow(this.blush,glow*dancing,glow>this.blush?.124:.25);
-      const jump = hop*4*clamp((t-.09)/.405)*(1-clamp((t-.09)/.405));
-      const bend = hop*(Math.sin(Math.PI*clamp(t/.15)) + .76*Math.sin(Math.PI*clamp((t-.43)/.18)));
+      const flight=clamp((t-.108)/.38);
+      const jump = hop*4*flight*(1-flight);
+      const bend = hop*(Math.sin(Math.PI*clamp(t/.128))**2 + .88*Math.sin(Math.PI*clamp((t-.467)/.154))**2);
       const weight = calm ? .22 : 1;
       const hit = this.motion.update(this,dt,now,!drink&&!hop&&!(fish?.sit>.01),calm);
       const strike=hit.amount, leadSide=hit.side*(1-hit.pair);
       const steps = this.steps.pose(this.gait*(1-strike*(hit.paper?.16:.85))*(1-this.rest)*(1-cup*.8)*(1-jump)*(1-(fish?.sit||0))*weight);
+      if(hit.liftFoot){
+        const lead=hit.liftFoot<0?steps.left:steps.right,other=hit.liftFoot<0?steps.right:steps.left;
+        const lift=Math.abs(hit.liftFoot)*(1-dancing)*(1-this.rest);
+        if(!other.lift){
+          lead.lift+=8.7*lift;lead.kneeZ+=5*lift;lead.z-=5.4*lift;lead.roll+=.22*lift;
+        }
+        steps.shift-=2.48*hit.transfer;
+        steps.roll+=1.64*hit.transfer;
+        steps.bob-=1.5*lift;
+      }
       const lean=Math.tanh(vx/300)-.32*this.steps.braking*steps.side;
       this.lean = follow(this.lean,lean*weight,.075);
       this.look = follow(this.look,mix(this.preview ? 0 : -.16*this.side,steps.side*(.9+.38*steps.run),this.gait),.058);
       // A damped pendulum gives the braids and loose lock their own follow-through.
-      const lagGoal = this.lean*11 + this.spin*jump*6*weight - dance[0]*.64*dancing*weight;
+      const lagGoal = this.lean*11 + this.spin*jump*6*weight - dance[0]*.64*dancing*weight
+        + 6.3*Math.tanh(hit.rate/10)*weight*(1-drink)*(1-dancing);
       this.lagVelocity += ((lagGoal-this.lag)*100 - this.lagVelocity*10)*dt;
       this.lag += this.lagVelocity*dt;
       const tipTarget=clamp(-this.lagVelocity*.129+this.lean*3+clamp(this.vx/s/90,-2,2),-9,9);
@@ -709,7 +721,9 @@
       const i = (this.clock*idle.duration/4.2)%idle.duration, rest = this.rest;
       const breath = mix(sample(idle.breath,i)*8, sample(sleep.breath,this.clock%sleep.duration)-9,rest);
       const yaw = (this.look*.10*(1-drink)*(1-rest)+hit.lead)*(1-strike)+.29*leadSide*strike;
-      const lift = (jump*27 - bend*7)*weight;
+      // Squat through the knees. Moving the entire character down before
+      // takeoff would send both soles through the shadow on landing.
+      const lift = jump*28.5*weight;
       const tilt = (sample(idle.tilt,i)-1)*(1-this.gait)+steps.head+this.lean*3.7
         + sample(tea.tilt,teaTime)*drink - jump*4 + rest*13;
       if (!this.carry || !this.hand) this.hand = this.preview ? (this.px < this.width/2 ? 1 : -1) : -this.side;
@@ -738,7 +752,8 @@
         leg.danceKnee=8.1*Math.tanh(lift/12);
         leg.danceHeel=.29*Math.tanh(lift/11);
       }
-      pose.roof=21*rest-steps.bob*(1-pose.dancing)+dance[12]*pose.dancing;
+      pose.roof=21*rest-steps.bob*(1-pose.dancing)+dance[12]*pose.dancing+7*pose.bend;
+      for(const leg of [pose.legL,pose.legR])leg.kneeZ+=6.4*pose.bend;
       if(fish && fish.show>0){
         pose.fish=fish;
         pose.tilt=mix(pose.tilt,fish.tilt,fish.sit);

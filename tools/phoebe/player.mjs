@@ -58,7 +58,14 @@ export async function create(resolution = 248) {
 
   const elbows = ['Elbow_R','Elbow_L'].map(n=>model.getObjectByName(n));
   const wrists = ['Hand_R','Hand_L'].map(n=>model.getObjectByName(n));
-  const joints = [head, spine, cape, ...arms, ...elbows, ...wrists, ...hairs, ...hairTips].filter(Boolean);
+  const pelvis=model.getObjectByName('Pelvis');
+  const legs=['_R','_L'].map((suffix,i)=>{
+    const bone=name=>model.getObjectByName(name+suffix);
+    return {thigh:bone('Thigh'),knee:bone('Knee'),boot:bone('Boot'),side:2*i-1,
+      hip:new Vector3(),ankle:new Vector3(),sole:{}};
+  });
+  const joints = [head, spine, cape, ...arms, ...elbows, ...wrists, ...hairs, ...hairTips,
+    ...legs.flatMap(({thigh,knee,boot})=>[thigh,knee,boot])].filter(Boolean);
   const armNodes=[...arms,...elbows,...wrists];
   const savedPosition=armNodes.map(()=>new Vector3());
   const savedRotation=joints.map(()=>new Quaternion());
@@ -102,7 +109,42 @@ export async function create(resolution = 248) {
   }
   const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
   const temp=new Vector3();
-  const anchors={left:{},right:{},clip:{},brim:{},mouth:{},eyeLeft:{},eyeRight:{}};
+  const anchors={left:{},right:{},clip:{},brim:{},mouth:{},eyeLeft:{},eyeRight:{},feet:legs.map(leg=>leg.sole)};
+  const axisX=new Vector3(1,0,0),axisZ=new Vector3(0,0,1);
+  const bendQ=new Quaternion(),rollQ=new Quaternion(),turnQ=new Quaternion();
+  // Preserve the authored swing of the dress and arms. The boot's stance
+  // is solved in the root frame so it has a constant backward velocity
+  // even while the hips turn. Two fixed bone lengths set the knee angle.
+  function walkLegs(cycle,weight){
+    const a=.099,b=Math.hypot(.071,.001),offset=Math.atan2(.001,.071);
+    let height=pelvis.position.y-weight*(.001+.031*Math.sin(cycle*Math.PI*2)**2);
+    for(const leg of legs){
+      const {side,hip,ankle,thigh}=leg;
+      const u=(cycle+(side<0?.25:.75))%1,stance=.545;
+      const q=clamp((u-stance)/(1-stance),0,1),arc=16*q*q*(1-q)*(1-q);
+      const forward=stance*.5-u+q*q*q*(10+q*(6*q-15));
+      leg.pitch=(.37-.64*q)*arc*weight;
+      hip.copy(thigh.position).applyQuaternion(pelvis.quaternion);
+      ankle.set(.074*side-pelvis.position.x,
+        .062+arc*(.055+.011*(1-q))*weight,.026+.252*forward*weight-pelvis.position.z);
+      const dx=ankle.x-hip.x,dz=ankle.z-hip.z;
+      height=Math.min(height,ankle.y-hip.y+Math.sqrt(Math.max(0,(a+b)**2-dx*dx-dz*dz)));
+    }
+    const blend=clamp(weight/.44,0,1),f=blend*blend*(3-2*blend);
+    pelvis.position.y+=(height-pelvis.position.y)*f;
+    for(const {thigh,knee,boot,hip,ankle,pitch} of legs){
+      const dx=ankle.x-hip.x,dy=hip.y+height-ankle.y,dz=ankle.z-hip.z;
+      const down=Math.hypot(dx,dy),dist=Math.hypot(down,dz);
+      const lift=-Math.atan2(dz,down)-Math.acos(clamp((dist*dist+a*a-b*b)/(2*a*dist),-1,1));
+      const bend=Math.acos(clamp((dist*dist-a*a-b*b)/(2*a*b),-1,1))+offset;
+      rollQ.setFromAxisAngle(axisZ,Math.atan2(dx,dy));
+      bendQ.setFromAxisAngle(axisX,lift);
+      thigh.quaternion.slerp(turnQ.copy(pelvis.quaternion).invert().multiply(rollQ).multiply(bendQ),f);
+      knee.quaternion.slerp(turnQ.setFromAxisAngle(axisX,bend),f);
+      turnQ.copy(rollQ).multiply(bendQ).multiply(knee.quaternion).invert();
+      boot.quaternion.slerp(turnQ.multiply(bendQ.setFromAxisAngle(axisX,pitch)),f);
+    }
+  }
   // Project the live joints after skinning. The pointer layer and the model
   // share an orthographic canvas, so the anchors remain valid at every DPI.
   function project(out,node,x,y,z){
@@ -119,6 +161,12 @@ export async function create(resolution = 248) {
     project(anchors.mouth,head,0,.043,.234);
     project(anchors.eyeLeft,head,-.110,.138,.207);
     project(anchors.eyeRight,head,.110,.138,.207);
+    for(const {boot,sole} of legs){
+      temp.set(0,-.062,.004).applyMatrix4(boot.matrixWorld);
+      sole.pressure=clamp(1-temp.y/.058,0,1);
+      temp.y=0;temp.project(camera);
+      sole.x=temp.x*1.08;sole.y=-temp.y*.72;
+    }
   }
   // Build rotations from the original arm axes. Both the local translations
   // and the child rotations must be relative to their moving parents.
@@ -164,7 +212,8 @@ export async function create(resolution = 248) {
     // Wall time keeps the spring continuous across clip wraps and reversed exits.
     const clock=hit?.clock??t;
     let dt = clock - spring.lastT;
-    if (!spring.init || dt < 0 || dt > .22 || (hit?.clock==null && name!==spring.lastName)) {
+    if (!spring.init || dt < 0 || dt > .22 || hit?.actor!==spring.owner || (hit?.clock==null && name!==spring.lastName)) {
+      spring.owner=hit?.actor;
       spring.init = true; spring.lastName = name; spring.lastT = clock;
       spring.lastYaw = yaw; spring.lastPitch = pitch; spring.lastWalk = walk;
       spring.x = spring.vx = spring.y = spring.vy = 0;
@@ -172,16 +221,22 @@ export async function create(resolution = 248) {
       return;
     }
     if (dt < .0005) return;
-    dt = Math.min(dt, .04);
-    const dyaw = yaw - spring.lastYaw;
-    const dpitch = pitch - spring.lastPitch;
-    const dwalk = walk - spring.lastWalk;
+    // Convert per-frame input deltas to the same physical impulse at every
+    // refresh rate. A slow frame advances the hair and its tips in substeps.
+    const rate=.02/dt;
+    const dyaw = (yaw - spring.lastYaw)*rate;
+    const dpitch = (pitch - spring.lastPitch)*rate;
+    const dwalk = (walk - spring.lastWalk)*rate;
     spring.lastT = clock; spring.lastName=name; spring.lastYaw = yaw; spring.lastPitch = pitch; spring.lastWalk = walk;
 
     const tapKick = hit ? (hit.tap * .95 + hit.amount * .7 * (hit.side || 1)) : 0;
     const forceX = -dyaw * 26.0 + tapKick * 1.9 + blast * Math.sin(t * 17.0) * 1.6 - (hit?.lean||0)*4.4;
     const forceY = dpitch * 16.0 + Math.abs(dwalk) * 10.5 + (hit ? hit.tap * 1.6 : 0) + heave * 1.8 + (hit?.bob||0)*3;
 
+    const n=Math.ceil(dt*120);
+    for(let i=0;i<n;i++)advanceHair(dt/n,forceX,forceY);
+  }
+  function advanceHair(dt,forceX,forceY){
     const ax = forceX - 78.0 * spring.x - 8.0 * spring.vx;
     const ay = forceY - 72.0 * spring.y - 7.8 * spring.vy;
     spring.vx += ax * dt; spring.x = Math.max(-.68, Math.min(.68, spring.x + spring.vx * dt));
@@ -192,7 +247,7 @@ export async function create(resolution = 248) {
     spring.vtx += atx * dt; spring.tx = Math.max(-.90, Math.min(.90, spring.tx + spring.vtx * dt));
     spring.vty += aty * dt; spring.ty = Math.max(-.78, Math.min(.78, spring.ty + spring.vty * dt));
   }
-  function sample(name, t, yaw = 0, pitch = .105, walk = 0, phase = 0, hit = null) {
+  function sample(name, t, yaw = 0, pitch = .105, walk = 0, phase = 0, hit = null, light = null) {
     yaw = Math.max(-.86, Math.min(.86, yaw));
     for (let key in acts) {
       const a = acts[key];
@@ -237,6 +292,8 @@ export async function create(resolution = 248) {
 
     for(let k=0;k<armNodes.length;k++)savedPosition[k].copy(armNodes[k].position);
     for(let k=0;k<joints.length;k++)savedRotation[k].copy(joints[k].quaternion);
+    const pelvisHeight=pelvis.position.y;
+    if(name==='Walk'||name==='Idle'&&walk>.001)walkLegs((name==='Walk'?t:phase)/.8,name==='Walk'?1:walk);
     const pat=hit?.pat||0,lean=hit?.lean||0;
     const eyeX=hit?.gaze?.x||0,eyeY=hit?.gaze?.y||0;
     if(hit&&(name==='Idle'||name==='Sit')){
@@ -284,12 +341,12 @@ export async function create(resolution = 248) {
     const hairEnergy = Math.min(1, blast * 1.0 + walk * .78 + expr * .45 + Math.hypot(spring.tx, spring.ty) * 1.35);
     const blended=transition(name,t,hit);
     ink.draw(scene, camera, { blink: Math.max(blink,smile,happy), expr, heave, time: t, yaw,
-      gaze:hit?.gaze,clip:name,
+      gaze:hit?.gaze,clip:name,project:trackHands,light,hit,anchors,
       hairEnergy, hairSwayX: spring.tx, hairSwayY: spring.ty });
-    trackHands();
     if(blended)for(let i=0;i<rig.length;i++){
       rig[i].position.copy(targetPose[i].p);rig[i].quaternion.copy(targetPose[i].q);
     }
+    pelvis.position.y=pelvisHeight;
     head.scale.copy(savedScale);
     for(let k=0;k<armNodes.length;k++)armNodes[k].position.copy(savedPosition[k]);
     for(let k=0;k<joints.length;k++)joints[k].quaternion.copy(savedRotation[k]);

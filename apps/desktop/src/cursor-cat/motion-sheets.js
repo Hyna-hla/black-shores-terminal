@@ -7,11 +7,12 @@
   // Preserve the original pivot. Crop only the transparent gutters, leaving
   // extra room for Lucille's ears in a leap and her tail while curling up.
   const cell=(id,page)=>id==='lucille'&&page==='basic'?[176,208]:[156,188];
-  const common={idle:[14,3.8],walk:[12,1],run:[12,1],back:[12,1],touch:[7,.15],catch:[7,.15]};
+  const common={idle:[20,3.8],front:[14,1],quarter:[14,1],walk:[16,1],run:[16,1],
+    away:[14,1],back:[14,1],turn:[20,1],touch:[8,.15],catch:[8,.15]};
   const tables={
-    lucille:{basic:{...common,jump:[12,.764],hiss:[31,2.52],curl:[21,1.88],sleep:[14,3.42],laugh:[10,.5]},
+    lucille:{basic:{...common,jump:[19,.764],hiss:[36,2.52],curl:[25,1.88],sleep:[14,3.42],laugh:[10,.5]},
       dance:{dance:[92,7.62]}},
-    yaya:{basic:{...common,jump:[10,.63],tea:[47,3.60],rest:[9,1.05],sleep:[14,4.2]},
+    yaya:{basic:{...common,jump:[16,.63],tea:[47,3.60],rest:[9,1.05],sleep:[14,4.2]},
       dance:{dance:[202,16.8]},fish:{fish:[107,8.74],fishLeft:[107,8.74]}}
   };
   const layout={},loaded={},last={};
@@ -58,9 +59,12 @@
       if(p.rest>.93)return ['sleep',p.t%4.2];
       if(p.rest>.03)return ['rest',-Math.log(1-p.rest)*.34];
     }
+    const yaw=lucille?p.heading[0]:p.heading,angle=Math.abs(yaw);
+    if(c.motion.pivot||c.steps.amount<=.16&&angle>.3)return ['turn',1-angle/Math.PI,yaw<0];
     if(c.steps.amount>.16){
-      const yaw=lucille?p.heading[0]:p.heading;
-      return [Math.abs(yaw)>2.38?'back':c.steps.run>.4?'run':'walk',c.steps.phase,yaw<0];
+      const key=angle<.36?'front':angle<1.09?'quarter':angle>2.78?'back':angle>2.06?'away':
+        c.steps.run>.4?'run':'walk';
+      return [key,(c.steps.phase+(yaw<0?.5:0))%1,yaw<0];
     }
     return ['idle',p.t%3.8];
   }

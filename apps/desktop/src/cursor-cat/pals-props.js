@@ -65,21 +65,37 @@
       path(c,'M-4 0Q-3 2 -1.4 .3Q0 2 1 0M-2 -1H-1',null,ink,1);
     },.068*sin(t*7));
   }
-  function gamepad(c,f,t){
+  function gamepad(c,f,t,calm){
     const [x1,y1]=f.point('PawR',-.246,.294,.16);
     const [x2,y2]=f.point('PawL',.228,.294,.16);
-    local(c,(x1+x2)/2,(y1+y2)/2-1,f.fx.pad,()=>{
+    // The casing is rigid. Fade it in only once both grips meet a paw,
+    // including on atlas frames where the wrist positions are quantized.
+    const distance=Math.hypot(x2-x1,y2-y1);
+    const u=Math.min(1,Math.max(0,(36-distance)/6),f.fx.pad*1.24);
+    if(u<=0)return;
+    const grip=u*u*(3-2*u),angle=Math.atan2(y2-y1,x2-x1);
+    local(c,(x1+x2)/2,(y1+y2)/2-.5,1.06,()=>{
+      c.globalAlpha*=grip;
+      oval(c,0,4,12,5,'#5d344635',null);
       path(c,'M-14 5Q-14 -3 -10 -6Q-8 -8 -4 -6L4 -6Q10 -8 12 -3L14 5Q14 10 10 8L5 4H-5L-10 8Q-14 10 -14 5Z','#64557c',ink,1.55);
       path(c,'M-12 2Q-11 -6 -7 -5H7Q11 -5 12 2L7 1Q0 4 -7 1Z','#9b93b2',null);
+      path(c,'M-9 -5Q-7 -6 -4 -5H5Q7 -6 9 -5',null,'#ded4e5',.81);
       path(c,'M-10 -1H-4M-7 -4V2',null,'#302741',1.9);
       for(let i=0;i<4;i++){
         const phase=i*PI/2;
         oval(c,7.3+2.47*cos(phase),-1+2.3*sin(phase),1.06,1.06,
-          sin(t*23+i)> .66?'#fff9ae':['#ff93a4','#8debcc','#83defd','#ffe099'][i],ink,.52);
+          !calm&&sin(t*23+i)> .66?'#fff9ae':['#ff93a4','#8debcc','#83defd','#ffe099'][i],ink,.52);
       }
       oval(c,-1,1.6,1.13,.49,'#c3fbff',null);
       oval(c,1.9,1.6,1.13,.49,'#fce3be',null);
-    },Math.atan2(y2-y1,x2-x1)*.35+.045*sin(t*19));
+      for(const side of [-1,1]){
+        const tap=calm?0:Math.max(0,sin(t*23+side*1.56));
+        c.save();c.scale(side,1);c.translate(13.4-tap,1.1-.72*tap);
+        path(c,'M2 -3Q-1 -4 -2.8 -1.3Q-4 1.3 -1.7 2.4Q.7 3.6 2.8 1.6','#fff8fa','#83536a',.82);
+        path(c,'M-2.1 1Q-.5 2.6 1.2 1.9',null,'#ffd2dc',.93);
+        c.restore();
+      }
+    },angle*.72);
   }
   function pat(c,x,y,u,t){
     local(c,x,y-18*(1-u)+1.5*sin(t*19),u,()=>{
@@ -103,11 +119,21 @@
   function behind(c,f,v){
     const {fx,ground}=f;
     c.lineJoin=c.lineCap='round';
-    const air=fx.air||0;
+    const air=fx.air||0,pig=f.size>108;
     const shadow=c.createRadialGradient(0,0,0,0,0,1);
     shadow.addColorStop(0,'#2a1e38a3');shadow.addColorStop(.66,'#31234245');shadow.addColorStop(1,'#31234200');
-    c.save();c.translate(0,ground-1);c.scale((f.size>108?53:39)*(1-air*.25),7.1-air*2);
-    c.globalAlpha*=f.opacity*(1-air*.48);oval(c,0,0,1,1,shadow,null);c.restore();
+    function patch(x,y,w,h,alpha){
+      if(alpha<.015)return;
+      c.save();c.translate(x,y);c.scale(w,h);
+      c.fillStyle=shadow;c.globalAlpha*=alpha*f.opacity;
+      c.fillRect(-1,-1,2,2);c.restore();
+    }
+    const spread=(pig?47:32)*(1-.23*air+.12*fx.land);
+    patch(0,ground+1,spread,(pig?8:6.6)-air*1.8,.65-.40*air);
+    for(const [x,y,pressure] of f.feet){
+      patch(x,y+1,pig?12:11,3.1,pressure*(1-air)*.93);
+    }
+    if(fx.roll)patch(0,ground+2,35,4.5,fx.roll*(1-air)*.76);
     if(fx.fan)fan(c,fx.fan,v.time,v.calm);
     if(fx.land)for(const s of [-1,1])local(c,s*34,ground-6,fx.land,()=>{
       c.scale(s,1);path(c,'M0 -3L8 -9M4 1L14 0',null,'#ffe9bb',2.3);
@@ -146,7 +172,7 @@
         c.strokeText('好饿啊…',0,4);c.fillText('好饿啊…',0,4);
       });
     }
-    if(fx.pad)gamepad(c,f,t);
+    if(fx.pad)gamepad(c,f,t,v.calm);
     if(fx.pat||fx.fan){
       const [x,y]=f.point('Head',-.009,1.047,.014);
       if(fx.pat)pat(c,x,y+2,fx.pat,t);
@@ -161,7 +187,7 @@
       heart(c,x+side*33,y-11+2*sin(t*5),fx.rub*1.46);
       heart(c,x+side*45,y-3+2*sin(t*5-.8),fx.rub*.79);
     }
-    if(fx.air){glint(c,-35,-37,fx.air);glint(c,43,-12,.79*fx.air)}
+    if(fx.air&&f.size<108){glint(c,-35,-37,fx.air);glint(c,43,-12,.79*fx.air)}
   }
   window.PalProps={behind,front};
 })();

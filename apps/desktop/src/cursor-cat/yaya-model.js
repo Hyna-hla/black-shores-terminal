@@ -146,38 +146,19 @@
     float key=dot(n,normalize(vec3(-.47,-.72,.62)));
     float hair=smoothstep(.028,.095,c.r-c.g)*smoothstep(-.05,.015,c.b-c.g);
     float cloth=smoothstep(.016,.085,c.b-c.r);
-    float shadow=(1.-smoothstep(-.15,.26,key))*(.13+.098*cloth+.037*hair);
-    float contact=cloth*(1.-smoothstep(0.,23.,abs(point.y-108.)))*.12;
-    c*=vec3(1.02,1.,1.)-vec3(.92,1.05,.71)*(shadow+contact);
+    float shadow=(1.-smoothstep(-.095,.255,key))*(.164+.088*cloth+.048*hair);
+    float contact=cloth*(1.-smoothstep(0.,24.,abs(point.y-110.)))*.15;
+    c*=vec3(1.012,.994,1.)-vec3(.90,1.08,.68)*(shadow+contact);
     c*=1.-shadeArm*vec3(.104,.115,.064);
     c=mix(c,vec3(1.,.48,.57),.32*flush);
-    c+=vec3(.072,.056,.039)*smoothstep(.56,.91,key);
-    float rim=pow(1.-abs(n.z),3.);
-    c+=rim*vec3(.104,.063,.082)*(.4+hair);
+    c+=vec3(.048,.042,.029)*smoothstep(.56,.91,key);
+    float rim=pow(1.-abs(n.z),2.);
+    float reflected=smoothstep(.22,.96,n.x-.47*n.y);
+    c+=rim*vec3(.100,.075,.128)*(.35+hair)*(.48+reflected);
     float sheen=pow(max(0.,dot(n,normalize(vec3(-.32,-.35,1.)))),14.);
-    c+=hair*vec3(.088,.063,.059)*sheen;
-    c=mix(vec3(dot(c,vec3(.25,.62,.13))),c,1.12);
-    outColor=vec4(c,1.);
-  }`;
-  const quad=`#version 300 es
-  out vec2 uv;
-  void main(){uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(uv*2.-1.,0,1);}`;
-  const rim=`#version 300 es
-  precision highp float;
-  in vec2 uv;
-  uniform sampler2D image;
-  out vec4 frag;
-  void main(){
-    vec4 c=texture(image,uv);
-    float outline=0.,edge=1.;
-    for(int i=0;i<12;i++){
-      float a=float(i)*.52359878;
-      vec2 s=vec2(cos(a),sin(a))/264.;
-      outline=max(outline,texture(image,uv+s*3.6).a);
-      edge=min(edge,texture(image,uv+s*1.13).a);
-    }
-    vec3 ink=mix(c.rgb,vec3(.31,.16,.26),.51*(1.-edge));
-    frag=c.a>.5?vec4(ink,1.):vec4(vec3(.982,.974,.967)*outline,outline);
+    c+=hair*vec3(.084,.068,.059)*sheen;
+    c=mix(vec3(dot(c,vec3(.25,.62,.13))),c,1.16);
+    outColor=vec4(c,.84-.68*gl_FragCoord.z);
   }`;
   const side=384;
   const fallback=new Image();
@@ -196,7 +177,7 @@
   function init(){
     const canvas=context?.canvas||document.createElement('canvas');
     canvas.width=canvas.height=side;
-    const gl=canvas.getContext('webgl2',{alpha:true,antialias:true,depth:true,premultipliedAlpha:true,preserveDrawingBuffer:false});
+    const gl=canvas.getContext('webgl2',{alpha:true,antialias:false,depth:false,premultipliedAlpha:true,preserveDrawingBuffer:false});
     if(!gl)throw Error('No WebGL2');
     if(!context){
       context=gl;
@@ -215,7 +196,7 @@
       gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
       return p;
     }
-    const mesh=program(vs,fs),outline=program(quad,rim);
+    const mesh=program(vs,fs),outline=program(CursorInk.quad,CursorInk.contour(true));
     const loc=Object.fromEntries(['root','angles','flow','braids','foot','legL','legR','wrists','blush','heading','fabric'].map(k=>[k,gl.getUniformLocation(mesh,k)]));
     const raw=atob(window.YayaGLB);
     const bytes=new Uint8Array(raw.length);

@@ -9,7 +9,8 @@ const root=new URL('../apps/desktop/src/cursor-cat/',import.meta.url);
 const {normalizeSettings}=require('../apps/desktop/src/settings.cjs');
 const {sanitizeSettingsPatch}=require('../apps/desktop/src/control.cjs');
 const {palActions,quietFor}=require('../apps/desktop/src/cursor-cat/modes.cjs');
-const {rig,clips,pins}=require('../apps/desktop/src/cursor-cat/pals-rig.js');
+const PalRig=require('../apps/desktop/src/cursor-cat/pals-rig.js');
+const {rig,clips,pins,sheet}=PalRig;
 
 function fixture(id,scale,preview=false,calm=false){
   const ctx=vm.createContext({matchMedia:()=>({matches:calm})});
@@ -65,6 +66,14 @@ test('Quiet mode is per companion, including profiles with only the old Phoebe p
 });
 
 for(const id of ['pig','aemeath']){
+  test(id+' follows a level pointer sweep without waiting for a head rub',()=>{
+    for(const scale of [.56,.78,1]){
+      const {scene,input,step}=fixture(id,scale),start=scene.pose.x;
+      for(let i=1;i<=12;i++){input(null,515+2.5*i,344);step(16)}
+      assert.equal(scene.state,'walk');
+      assert.ok(scene.pose.x-start>8);
+    }
+  });
   test(id+' accepts a deliberate rub from rest, rejects noise and releases on click, travel and timeout',()=>{
     for(const scale of [.56,.78,1]){
       const {scene,input,step,quiet}=fixture(id,scale);
@@ -151,6 +160,42 @@ for(const id of ['pig','aemeath']){
     assert.equal(scene.cat.id,scene.coat);
     scene.coat='black';assert.equal(scene.cat.motion,undefined);
   });
+  test(id+' keeps the supporting feet of the skinned mesh on the ground through a stride',()=>{
+    const ctx=vm.createContext({document:{currentScript:{src:''}},PalRig});
+    ctx.window=ctx;
+    vm.runInContext(readFileSync(new URL('pals-render.js',root),'utf8'),ctx);
+    const {p,get,pos}=require('../tools/phoebe/read.cjs')(new URL(id+'.glb',root));
+    const joints=get(p.attributes.JOINTS_0),weights=get(p.attributes.WEIGHTS_0);
+    const feet=new Map();
+    for(let i=0;i<pos.length/3;i++){
+      const name=rig[id][joints[4*i]][0];
+      if(!/^(Fore|Hind|Foot)/.test(name))continue;
+      if(!feet.has(name))feet.set(name,[]);
+      feet.get(name).push(i);
+    }
+    assert.equal(feet.size,id==='pig'?4:2);
+    for(const run of [0,1])for(let step=0;step<32;step++){
+      const f=PalRig.sample(id,'',step/32,{walk:1,run,phase:Math.PI*step/16,
+        travel:run?(id==='pig'?.465:.39):.296});
+      f.elevation=f.yaw=0;
+      const m=ctx.PalRenderer.project(id,f);
+      // Bone origins can look planted even when a weighted sole is floating.
+      const soles=Array.from(feet.values(),vertices=>{
+        let lowest=Infinity;
+        for(const i of vertices){
+          let y=0;
+          for(let k=4*i;k<4*i+4;k++){
+            const j=16*joints[k];
+            y+=weights[k]*(m[j+1]*pos[3*i]+m[j+5]*pos[3*i+1]+m[j+9]*pos[3*i+2]+m[j+13]);
+          }
+          lowest=Math.min(lowest,y);
+        }
+        return (lowest+rig[id][0][3])*f.size;
+      }).sort((a,b)=>a-b);
+      const support=soles.slice(0,id==='pig'?2:1);
+      assert.ok(support.every(y=>Math.abs(y)<.8),`run=${run} step=${step} offsets=${support}`);
+    }
+  });
   test(id+' ships coherent GLB skin, named performance tracks and a complete offline fallback',()=>{
     const data=readFileSync(new URL(id+'.glb',root));
     const doc=JSON.parse(data.subarray(20,20+data.readUInt32LE(12)));
@@ -166,10 +211,17 @@ for(const id of ['pig','aemeath']){
       const sum=weights[j]+weights[j+1]+weights[j+2]+weights[j+3];
       assert.ok(Math.abs(sum-1)<1e-5&&joints[j]<rig[id].length);
     }
-    const webp=readFileSync(new URL(id+'-fallback.webp',root));
-    const frames=36+Object.values(clips[id]).reduce((n,d)=>n+Math.ceil(8*d),0);
-    assert.equal(webp.toString('ascii',12,16),'VP8X');
-    assert.deepEqual([webp.readUIntLE(24,3)+1,webp.readUIntLE(27,3)+1],
-      [12*192,Math.ceil(frames/12)*192]);
+    for(const page of ['fallback','actions']){
+      const webp=readFileSync(new URL(id+'-'+page+'.webp',root));
+      let frames=0;
+      for(const entry of Object.values(sheet.frames[id])){
+        if(entry.page!==page)continue;
+        assert.equal(entry.first,frames);
+        frames+=entry.count;
+      }
+      assert.equal(webp.toString('ascii',12,16),'VP8X');
+      assert.deepEqual([webp.readUIntLE(24,3)+1,webp.readUIntLE(27,3)+1],
+        [sheet.columns*sheet.cell,Math.ceil(frames/sheet.columns)*sheet.cell]);
+    }
   });
 }

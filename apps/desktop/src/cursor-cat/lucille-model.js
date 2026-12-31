@@ -427,11 +427,12 @@ float ink(float d,float width){return 1.-smoothstep(width-.0018,width+.0018,d);}
 void main(){
   vec3 n=normalize(norm),c=texture(colorMap,uv).rgb;
   float key=dot(n,normalize(vec3(-.48,.63,.80)));
-  float fall=(1.-smoothstep(-.4,.33,key))*.155;
-  c*=1.-fall*vec3(.82,1.1,1.);
-  c+=vec3(.059,.048,.042)*smoothstep(.42,.98,key);
-  c+=vec3(.074,.046,.029)*pow(1.-abs(n.z),3.);
-  c=mix(vec3(dot(c,vec3(.23,.63,.14))),c,1.08);
+  float fall=(1.-smoothstep(-.22,.32,key))*.205;
+  c*=1.-fall*vec3(.84,1.06,.81);
+  c+=vec3(.043,.035,.029)*smoothstep(.46,.98,key);
+  float rim=pow(1.-abs(n.z),2.)*smoothstep(-.12,.92,n.x+.65*n.y);
+  c+=vec3(.128,.111,.147)*rim;
+  c=mix(vec3(dot(c,vec3(.23,.63,.14))),c,1.13);
   if(glove>.001){
     float light=.5+.5*key;
     vec3 leather=mix(vec3(.194,.103,.100),vec3(.430,.293,.266),light);
@@ -527,29 +528,8 @@ void main(){
     
     }
   }
-  outColor=vec4(c,1.);
+  outColor=vec4(c,.84-.68*gl_FragCoord.z);
 }`;
-  const quad=`#version 300 es
-  out vec2 uv;
-  void main(){uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(uv*2.-1.,0,1);}`;
-  const rim=`#version 300 es
-  precision highp float;
-  in vec2 uv;
-  uniform sampler2D image;
-  out vec4 frag;
-  void main(){
-    vec4 c=texture(image,uv);
-    float outline=0.,edge=1.,soft=0.;
-    for(int i=0;i<12;i++){
-      float a=float(i)*.52359878;
-      vec2 s=vec2(cos(a),sin(a))/264.;
-      outline=max(outline,texture(image,uv+s*3.12).a);soft=max(soft,texture(image,uv+s*1.80).a);
-      edge=min(edge,texture(image,uv+s*1.01).a);
-    }
-    outline=max(outline,soft);
-    vec3 ink=mix(c.rgb,vec3(.31,.16,.26),.51*(1.-edge));
-    frag=c.a>.5?vec4(ink,1.):vec4(vec3(.982,.974,.967)*outline,outline);
-  }`;
   const side=window.LucilleRenderSize || 384;
   const fallback=new Image(); const dataPath=new URL('lucille-data.js',document.currentScript.src).href;
   // Bind once, using the spine measured from Lucille's original tail.
@@ -599,7 +579,7 @@ void main(){
   function init(){
     const canvas=context?.canvas||document.createElement('canvas');
     canvas.width=canvas.height=side;
-    const gl=canvas.getContext('webgl2',{alpha:true,antialias:true,depth:true,premultipliedAlpha:true,preserveDrawingBuffer:false});
+    const gl=canvas.getContext('webgl2',{alpha:true,antialias:false,depth:false,premultipliedAlpha:true,preserveDrawingBuffer:false});
     if(!gl)throw Error('No WebGL2');
     if(!context){
       context=gl;
@@ -618,7 +598,7 @@ void main(){
       gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
       return p;
     }
-    const mesh=program(vs,fs),outline=program(quad,rim);
+    const mesh=program(vs,fs),outline=program(CursorInk.quad,CursorInk.contour(true));
     const loc=Object.fromEntries(['heading','touch','aim','face','beat','locks','tuck','cat','stride','spring','trim','body','head','look','hair','fly','cue','detail','armL','armR','legL','legR'].map(k=>[k,gl.getUniformLocation(mesh,k)]));
     const raw=atob(window.LucilleGLB);
     const bytes=new Uint8Array(raw.length);

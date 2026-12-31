@@ -6,9 +6,21 @@ const skin=require('./skin.cjs');
 const {rig,clips,sample}=require(path.join(dir,'pals-rig.js'));
 
 async function build(id){
-  const mesh=deserialize(fs.readFileSync(path.join('proof',id+'.mesh')));
-  const bones=rig[id], original=skin(id,mesh);
-  const {W,J}=id==='aemeath'?await require('./paws.cjs')(mesh,original):original;
+  const bones=rig[id];
+  let mesh,skinData;
+  if(process.argv.includes('--repose')){
+    // Only refresh the performance tracks. Do not reduce or skin a second time.
+    const {get,p,pos,idx,uv,normal,image,j}=require('../phoebe/read.cjs')(path.join(dir,id+'.glb'));
+    const names=j.skins[0].joints.map(n=>j.nodes[n].name);
+    if(names.length!==bones.length||bones.some(([name],i)=>name!==names[i]))throw Error('Rig changed, rebuild from source: '+id);
+    mesh={pos,normal,uv,idx,jpeg:image(0)};
+    skinData={J:get(p.attributes.JOINTS_0),W:get(p.attributes.WEIGHTS_0)};
+  }else{
+    mesh=deserialize(fs.readFileSync(path.join('proof',id+'.mesh')));
+    const original=skin(id,mesh);
+    skinData=id==='aemeath'?await require('./paws.cjs')(mesh,original):original;
+  }
+  const {W,J}=skinData;
   const j={asset:{version:'2.0',generator:'Black Shores / Cursor companions'},scene:0,
     scenes:[{nodes:[0,bones.length]}],nodes:[],meshes:[],skins:[],animations:[],accessors:[],bufferViews:[],
     images:[],textures:[{source:0}],materials:[{name:'Albedo',pbrMetallicRoughness:{

@@ -9,20 +9,22 @@ app.whenReady().then(async()=>{
   w.webContents.on('console-message',(_,level,msg,line,file)=>console.log(level,msg,line,file));
   await w.loadFile(path.join(__dirname,'atlas.html'));
   const proof=process.argv.includes('--proof');
-  for(const id of ['pig','aemeath']){
-    const data=await w.webContents.executeJavaScript('('+paint.toString()+')('+JSON.stringify(id)+','+proof+')');
-    const file=proof?path.resolve('proof/'+id+'-poses.png'):path.join(dst,id+'-fallback.webp');
+  for(const id of ['pig','aemeath'])for(const page of proof?['proof']:['fallback','actions']){
+    const data=await w.webContents.executeJavaScript('('+paint.toString()+')('+JSON.stringify(id)+','+JSON.stringify(page)+')');
+    const file=proof?path.resolve('proof/'+id+'-poses.png'):path.join(dst,id+'-'+page+'.webp');
     fs.writeFileSync(file,Buffer.from(data.split(',')[1],'base64'));
     console.log(file,fs.statSync(file).size);
   }
   app.quit();
 }).catch(e=>{console.error(e);app.exit(1)});
-async function paint(id,proof){
+async function paint(id,page){
   await PalRenderer.load(id);
-  const frames=PalRenderer.frames(id),count=Object.values(frames).reduce((v,a)=>v+a[1],0);
-  const c=document.createElement('canvas'),u=proof?265:192,cols=proof?4:12;
+  const proof=page==='proof';
+  const frames=Object.entries(PalRig.sheet.frames[id]).filter(([,clip])=>clip.page===page);
+  const count=frames.reduce((v,[,a])=>v+a.count,0);
+  const c=document.createElement('canvas'),u=proof?265:PalRig.sheet.cell,cols=proof?4:PalRig.sheet.columns;
   c.width=cols*u;c.height=proof?4*u:Math.ceil(count/cols)*u;
-  const ctx=c.getContext('2d');ctx.imageSmoothingQuality='high';
+  const ctx=c.getContext('2d',{willReadFrequently:true});ctx.imageSmoothingQuality='high';
   function draw(i,key,t,live,baked){
     const f=baked||PalRig.sample(id,key,t,live),img=PalRenderer.render(id,f,PalRenderer.project(id,f));
     if(!img)throw Error('WebGL2 unavailable');
@@ -37,10 +39,20 @@ async function paint(id,proof){
     acts.forEach(([key,t],i)=>draw(4+i,key,t,{yaw:id==='pig'?-.63:-.28}));
     for(let i=0;i<6;i++)draw(10+i,'idle',.4,{yaw:[0,-.46,.46,-1,1.4,2.37][i],
       phase:.7+i*1.6,walk:+(i>2),hit:i>2?{}:{amount:1,pair:+(i===0),side:i===1?-1:1}});
-  }else for(const [key,[first,n,d]] of Object.entries(frames)){
-    for(let k=0;k<n;k++){
-      draw(first+k,key,0,null,PalRig.atlasPose(id,key,k,n,d));
+  }else{
+    for(const [key,{first,count:n}] of frames)for(let k=0;k<n;k++){
+      draw(first+k,key,0,null,PalRig.atlasPose(id,key,k));
+    }
+    const pixels=ctx.getImageData(0,0,c.width,c.height).data;
+    for(let i=0;i<count;i++){
+      let visible=0;
+      for(let y=0;y<u;y++)for(let x=0;x<u;x++){
+        const alpha=pixels[4*((Math.floor(i/cols)*u+y)*c.width+i%cols*u+x)+3];
+        if(alpha>90&&(x===0||y===0||x===u-1||y===u-1))throw Error(id+' '+page+' cropped frame '+i);
+        if(alpha>160)visible++;
+      }
+      if(visible<1800)throw Error(id+' '+page+' empty frame '+i);
     }
   }
-  return c.toDataURL(proof?'image/png':'image/webp',.91);
+  return c.toDataURL(proof?'image/png':'image/webp',.94);
 }

@@ -56,15 +56,21 @@
     c.fillStyle='#ffeae6';c.beginPath();c.ellipse(-.48,-.38,.18,.11,-.61,0,tau);c.fill();
     c.restore();
   }
-  function ground(c,p){
+  function ground(c,p,anchors){
     const {clip,time:t,hit:h}=p.pose;
     const sit=clip==='Sit'?env(t,0,.54,5.10,5.6):0;
-    const loft=clip==='Wish'?env(t,.84,1,1.04,1.24):0;
+    const loft=clip==='Wish'?env(t,.84,1,1.04,1.24):clip==='BubblePop'?env(t,.14,.28,.36,.53):0;
     const w=23+sit*9-loft*4;
     c.save();c.translate(0,59.4);c.scale(w,4.6);
     const shade=c.createRadialGradient(0,0,0,0,0,1);
     shade.addColorStop(0,'rgba(36,24,64,.34)');shade.addColorStop(.55,'rgba(38,30,62,.19)');shade.addColorStop(1,'rgba(41,28,63,0)');
     c.globalAlpha*=1-loft*.42;c.fillStyle=shade;c.fillRect(-1,-1,2,2);c.restore();
+    if(anchors?.feet&&sit<1&&loft<1)for(const q of anchors.feet){
+      if(q.pressure<=.01)continue;
+      c.save();c.translate(q.x*103,q.y*103+1.1);c.scale(9,2.6);
+      c.globalAlpha*=q.pressure*(1-sit)*(1-loft);
+      c.fillStyle=shade;c.fillRect(-1,-1,2,2);c.restore();
+    }
     if(clip!=='Wish'||h.calm)return;
     const a=env(t,.21,.63,1.33,1.86);
     if(a<.01)return;
@@ -80,17 +86,27 @@
     }
     c.restore();
   }
+  // The star, its trail and the light on the dress share one trajectory.
+  function pathAt(u,hand,clip){
+    if(u<.79)return hand;
+    if(u<1.17)return curve(lerp(hand,pt(-1,15),ease((u-.79)/.10)),pt(44,17),pt(54,-6),sat((u-.79)/.38));
+    if(u<1.72)return curve(pt(54,-6),pt(69,-39),pt(42,-52),sat((u-1.17)/.55));
+    return curve(pt(42,-52),pt(19,-58),clip,ease((u-1.72)/.48));
+  }
+  function emission(clip,t,h,anchors){
+    if(!h||h.calm||h.paper)return;
+    if(clip==='Wish'){
+      const hand=lerp(pivot(anchors,'left',-4,18),pivot(anchors,'right',4,18),.5);
+      const pin=pivot(anchors,'clip',19,-24);
+      return {...pathAt(t,hand,pin),power:env(t,.18,.53,2.1,2.59)*(.52+.42*env(t,.67,.87,1.18,1.88))};
+    }
+    if(clip==='Bubble'&&h.game?.ball)return {...h.game.ball,cool:true,power:.46*env(t,.76,1.43,3.20,4.58)};
+    if(clip==='BubblePop'&&h.game?.burst)return {...h.game.burst,cool:true,power:.7*env(t,0,.044,.109,.36)};
+  }
   function wish(c,t,hand,clip,calm){
     const a=env(t,.18,.49,2.12,2.59);
     if(a<.01)return;
-    // Leave the palms on the release beat, pass outside the cheek and settle
-    // into the blue hairpin. Trail samples use the same continuous path.
-    const path=u=>{
-      if(u<.79)return hand;
-      if(u<1.17)return curve(lerp(hand,pt(-1,15),ease((u-.79)/.10)),pt(44,17),pt(54,-6),sat((u-.79)/.38));
-      if(u<1.72)return curve(pt(54,-6),pt(69,-39),pt(42,-52),sat((u-1.17)/.55));
-      return curve(pt(42,-52),pt(19,-58),clip,ease((u-1.72)/.48));
-    };
+    const path=u=>pathAt(u,hand,clip);
     const focus=calm?(t<.83?hand:clip):path(t);
     const r=(5.3+2.1*env(t,.39,.65,1.85,2.25)+4.3*env(t,.78,1.03,1.84,2.21)+.61*Math.sin(t*9.6))*(.58+.42*a);
     if(!calm){
@@ -187,5 +203,5 @@
     star(c,bead.x,bead.y,4.2,a,h.clock*.68,true,true);
   }
   const clampLength=v=>Math.min(102,Math.max(-102,v));
-  window.PhoebeLight={ground,front};
+  window.PhoebeLight={ground,front,emission};
 })();

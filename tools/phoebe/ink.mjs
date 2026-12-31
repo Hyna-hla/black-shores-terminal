@@ -1,4 +1,4 @@
-import {MeshToonMaterial, WebGLRenderTarget, Mesh, ShaderMaterial, Scene, PlaneGeometry, OrthographicCamera, DepthTexture, Vector2, Vector3, Matrix4, BufferAttribute, DoubleSide, NearestFilter, UnsignedIntType} from 'three';
+import {MeshToonMaterial, WebGLRenderTarget, Mesh, ShaderMaterial, Scene, PlaneGeometry, OrthographicCamera, DepthTexture, Vector2, Vector3, Vector4, Matrix4, BufferAttribute, DoubleSide, NearestFilter, UnsignedIntType} from 'three';
 
 const bodyVertexDeform = `
   bindPoint = position;
@@ -471,9 +471,10 @@ export function inkPass(renderer, model) {
 
   const head=model.getObjectByName('Head');
   const clipToHead={value:new Matrix4()};
+  const lamp={value:new Vector4(0,0,0,0)};
   const shader = new ShaderMaterial({
     uniforms: {
-      clipToHead, squinting, mouthOpen, heave,
+      clipToHead, lamp, squinting, mouthOpen, heave,
       paint: { value: rt.texture },
       depthMap: { value: rt.depthTexture },
       unit: { value: new Vector2(1 / 2.16, 1 / 1.44) }
@@ -482,6 +483,7 @@ export function inkPass(renderer, model) {
     vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }`,
     fragmentShader: strokes + `
     uniform mat4 clipToHead;
+    uniform vec4 lamp;
     uniform bool squinting;
     uniform float mouthOpen,heave;
     varying vec2 vUv;
@@ -605,6 +607,18 @@ export function inkPass(renderer, model) {
       if(!squinting) portrait*=smoothstep(.650,.687,hp.y);
       else portrait*=smoothstep(.495,.565,hp.y);
       finalDark*=1.-portrait;
+      // The prop and the lit patch share projected joints. Keep the iris,
+      // lashes and ink untouched as the star passes the brim of the hat.
+      if(lamp.z>.001){
+        vec2 local=(vUv-.5)*vec2(103.,-103.)/unit;
+        vec2 delta=(local-lamp.xy)/vec2(29.,26.);
+        float falloff=exp2(-1.72*dot(delta,delta));
+        float eyeMask=smoothstep(.105,.14,hp.z)*(1.-smoothstep(.058,.087,abs(hp.y-.647)))
+                    *(1.-smoothstep(.179,.213,ax));
+        vec3 tint=mix(vec3(1.,.58,.16),vec3(.27,.81,1.),lamp.w);
+        float amount=lamp.z*falloff*(1.-eyeMask)*smoothstep(.12,.47,length(c));
+        c+=amount*tint*(1.-.66*c);
+      }
       c=mix(c,ink,finalDark);
 
       if(squinting) {
@@ -665,6 +679,12 @@ export function inkPass(renderer, model) {
       if (spectrum) spectrum.visible = streamAmt.value > .002 && streamOut.value < .995;
       renderer.setRenderTarget(rt);
       renderer.render(scene, camera);
+      // matrixWorld is current after the skinned pass. Project once here,
+      // before the outline and the external foreground use the same pose.
+      opts.project?.();
+      const source=opts.light?.(opts.clip,opts.time,opts.hit,opts.anchors);
+      if(source)lamp.value.set(source.x,source.y,source.power,source.cool?1:0);
+      else lamp.value.z=0;
       clipToHead.value.copy(camera.projectionMatrix).multiply(camera.matrixWorldInverse).multiply(head.matrixWorld).invert();
       renderer.setRenderTarget(null);
       renderer.render(pass, cam);

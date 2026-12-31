@@ -13,6 +13,7 @@
       this.motion=new CompanionMotion(id);
       this.vx=this.vy=this.walk=this.phase=this.sway=this.look=this.tilt=0;
       this.velocity=0;this.side=1;this.cooldown=0;
+      this.speed=this.turnRate=this.drive=this.run=this.brake=0;
       this.rub=this.nuzzle=0;
       this.yaw=id==='pig'?-.68:-.13;
       this.born=null;
@@ -59,6 +60,12 @@
           fromX:this.px,fromY:this.py,opened:now,dir:0};
       }
       const dx=(x-p.x)/s,dy=(y-p.y)/s;
+      // A straight horizontal move from rest passes just below the crown.
+      // Yield as soon as the pointer has travelled without approaching it.
+      // A stroke already inside the target may be perfectly horizontal.
+      const height=Math.abs(p.fromY-p.y)/s;
+      if(p.entered==null&&height>6&&Math.abs(x-p.fromX)>13*s&&
+        Math.abs(dy)>height-.95&&Math.abs(dy)>6)return false;
       if(Math.abs(dx)>(pig?38:34)||Math.abs(dy)>21){
         if(p.entered!=null)return false;
         const vx=p.x-p.fromX,vy=p.y-p.fromY;
@@ -156,8 +163,18 @@
       const free=!this.special&&!this.pinDir;
       const hit=this.motion.update(this,dt,now,free,calm);
       const px=clamp(this.x+hit.dx*s,a.l,a.r),py=clamp(this.y+hit.dy*s,a.t,a.b);
-      this.walk=follow(this.walk,free&&!this.motion.stroke?clamp((speed-9)/105,0,1):0,.071);
-      this.phase=(this.phase+dt*this.walk*(8.1+Math.min(13,speed*.022)))%(2*Math.PI);
+      // The overlay can sample the same mouse position for several frames.
+      // Filter its speed before deriving cadence, never the pointer position.
+      const mobile=free&&!this.motion.stroke&&!this.pet;
+      const previous=this.speed;
+      this.speed=follow(previous,mobile?Math.min(510,speed):0,speed>previous?.039:.031);
+      if(this.speed>12)this.moving=true;
+      if(this.speed<5||!mobile)this.moving=false;
+      this.walk=follow(this.walk,+!!this.moving,this.moving?.052:.092);
+      this.run=follow(this.run,smooth(clamp((this.speed-87)/188,0,1)),.061);
+      const accel=clamp((this.speed-previous)/dt/2850,-1,1);
+      this.drive=follow(this.drive,mobile?accel:0,.059);
+      this.brake=follow(this.brake,mobile?Math.max(0,-accel):0,.086);
       this.velocity=follow(this.velocity,clamp(this.vx/(470*s),-1,1),.054);
       this.sway=follow(this.sway,this.velocity,.116);
       const interact=!this.preview||this.interactivePreview;
@@ -170,9 +187,20 @@
       if(action==='cool')rest=-.28;
       if(action==='console')rest=-.12;
       const contact=(hit.side||1)*(pig?.54:.21)*(1-hit.pair);
-      const target=hit.amount>0?contact:cross?this.side*1.1:free&&this.walk>.135?hit.yaw:rest;
+      const target=hit.amount>0?contact:cross?this.side*1.1:mobile&&this.moving?hit.yaw:rest;
       const diff=wrap(target-this.yaw);
-      this.yaw=wrap(this.yaw+clamp(diff*(1-Math.exp(-dt/(hit.amount?.052:.085))),-15*dt,15*dt));
+      const delta=clamp(diff*(1-Math.exp(-dt/(hit.amount?.052:.068))),-15*dt,15*dt);
+      this.yaw=wrap(this.yaw+delta);
+      this.turnRate=follow(this.turnRate,mobile?delta/dt:0,.046);
+      const turning=smooth(clamp((Math.abs(this.turnRate)-1.5)/9,0,1));
+      const cadence=(pig?.90:1.06)+(pig?1.20:1.38)*Math.tanh(this.speed/74)+.89*this.run;
+      const step=dt*Math.PI*2*(cadence+turning*.46);
+      // Keep the diagonal pair through reversals. Finish the current half
+      // cycle on a stop, so the next start never begins with a hanging paw.
+      const left=(Math.PI-this.phase%Math.PI)%Math.PI;
+      this.phase=(this.phase+(this.moving||turning>.15?step:Math.min(left,step*1.5)))%(2*Math.PI);
+      const walk=Math.max(this.walk*(.24+.76*smooth(clamp(this.speed/49,0,1))),turning*.61);
+      const travel=Math.min((pig?.39:.31)+this.run*.092,this.speed/((pig?111:106)*cadence))*this.walk;
       const stroking=this.pet?.stroking;
       this.rub=follow(this.rub,stroking?1:0,stroking?.086:.13);
       this.nuzzle=follow(this.nuzzle,stroking?this.pet.lean:0,.093);
@@ -180,7 +208,8 @@
       if(state!=='idle'||speed>3||Math.abs(diff)>.015)this.activeAt=now;
       const restLevel=clamp((now-(this.activeAt??this.born)-260)/550,0,1);
       const clock=(now-this.born)*.001;
-      const pose={clock,time:action?time:clock,action,now,hit,calm,walk:this.walk,phase:this.phase,
+      const pose={clock,time:action?time:clock,action,now,hit,calm,walk,phase:this.phase,
+        run:this.run,travel,bank:clamp(this.turnRate/12,-1,1),drive:this.drive,brake:this.brake,
         yaw:this.yaw,sway:this.sway,look:this.look,tilt:this.tilt,
         rub:calm||!free||this.motion.stroke?0:this.rub,nuzzle:this.nuzzle,side:this.side};
       return {x:px,y:py,scale:s,state,rest:restLevel,id:this.id,pose,display:this.display,hotspot:{x:px,y:py+19*s}};
@@ -209,12 +238,14 @@
     cache.last=f.joints;cache.action=v.action;cache.now=v.now;
     ctx.save();ctx.translate(p.x,p.y);ctx.scale(p.scale,p.scale);
     ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
-    PalProps.behind(ctx,f,v);
-    ctx.save();ctx.globalAlpha*=f.opacity;
-    const drawn=PalRenderer.draw(ctx,p.id,f,v);
-    if(!drawn)window.CursorPostures?.draw(ctx,p.id,0,0,1);
-    ctx.restore();
-    if(drawn)PalProps.front(ctx,f,v);
+    const frame=PalRenderer.frameFor(p.id,f,v);
+    if(frame){
+      PalProps.behind(ctx,f,v);
+      ctx.save();ctx.globalAlpha*=f.opacity;
+      PalRenderer.draw(ctx,frame);
+      ctx.restore();
+      PalProps.front(ctx,f,v);
+    }else window.CursorPostures?.draw(ctx,p.id,0,0,1);
     ctx.restore();
   };
 })();

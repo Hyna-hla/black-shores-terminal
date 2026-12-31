@@ -7,7 +7,7 @@
   const hint = document.getElementById('catHint');
   const base = document.currentScript.src;
   const scripts = [
-    'resources', 'motion-sheets', 'cat', 'maodie', 'yarn', 'yaya-tracks', 'yaya-cloth',
+    'resources', 'motion-sheets', 'model-ink', 'cat', 'coats', 'maodie', 'yarn', 'yaya-tracks', 'yaya-cloth',
     'yaya-model', 'yaya-art', 'yaya', 'lucille-clips', 'lucille', 'lucille-model',
     'paper', 'phoebe-light', 'phoebe-games', 'phoebe', 'pals-render', 'pals-props', 'pals', 'scene', 'lesson', 'preview'
   ];

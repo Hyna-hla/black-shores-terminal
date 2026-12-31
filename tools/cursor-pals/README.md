@@ -19,6 +19,8 @@
 
 ## 重建
 
+仅调整动作曲线时，直接运行 `node tools/cursor-pals/build.cjs --repose`。脚本会校验关节顺序，沿用仓库中两份 GLB 的网格、贴图和蒙皮，更新供外部查看器使用的动作轨道。之后运行下方的 Electron 图集命令。更改骨骼结构或蒙皮时需要从原件重建。
+
 保留用户提供的两份 GLB，在仓库根目录执行。准备工作区依赖与 `games/overdrive` 的锁定依赖。离线制作另需 Node 可解析的 `sharp`（本次使用 0.35.6），可以从单独的工具目录通过 NODE_PATH 提供。原始 GLB 不进入仓库。若只调整蒙皮或曲线，并且 `proof/*.mesh` 仍在，可跳过减面。
 
 ```powershell
@@ -32,4 +34,4 @@ foreach ($mode in @('--proof', '')) {
 node --test --test-concurrency=1 tests/cursor-pals.test.mjs tests/cursor-cat.test.mjs tests/companion-motion.test.mjs tests/phoebe-motion.test.mjs
 ```
 
-带 `--proof` 时，检查 `proof/*-poses.png` 中的正面、侧面、背面和关键姿势。不带参数时实际绘制 WebP 备用图集，每格 192 × 192，按 12 列排布。图集中不含道具，失去 WebGL 上下文后按同一帧的关节投影重新绘制道具。
+带 `--proof` 时，检查 `proof/*-poses.png` 中的正面、侧面、背面和关键姿势。不带参数时绘制 WebP 备用图集，每格 192 × 192，按 12 列排布。`PalRig.sheet` 定义基础页和表演页的帧序与时长。`PalRig.atlasPose` 同时供生成器和运行时使用，失去 WebGL 上下文后按同一帧的关节投影重新绘制道具。
