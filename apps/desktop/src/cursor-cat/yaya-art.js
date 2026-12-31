@@ -286,7 +286,7 @@
     for(const time of [1.75,5.81,7.86])splash(167,203,t-time);
     end();
   }
-  window.drawYaya = (ctx,{ x,y,scale,pose:p }) => {
+  window.drawYaya = (ctx,{ x,y,scale,pose:p },actor,now) => {
     c=ctx;
     at(x,y,0,scale*.516,scale*.516);
     c.translate(0,-100);
@@ -319,7 +319,7 @@
     }
     const {rootX,roof,teaY}=p;
     at(0,-p.lift);
-    const drawn=window.paintYayaMesh(c,p);
+    const drawn=window.paintYayaMesh(c,p,actor,now);
     if(drawn && (p.fish?.rod>=.001 || p.grip>=.01 || p.rest>.25 || p.sip>.05)) {
       const paintProps=beginProps(false,p.fish?.dir);
       fishingRod(p);

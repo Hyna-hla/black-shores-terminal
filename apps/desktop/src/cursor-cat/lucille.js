@@ -152,7 +152,11 @@
     }
     setBounds(w,h){this.width=w;this.height=h;this.aim();this.x??=this.tx;this.y??=this.ty;
       if(this.den){
-        const prev=this.den;this.nest(prev.born,prev.manual);this.den.dur=prev.dur;
+        const prev=this.den;
+        this.nest(prev.born,prev.manual,this.denDir);
+        const dx=this.den.tx-prev.tx,dy=this.den.ty-prev.ty;
+        this.den.dur=prev.dur;this.den.x=prev.x+dx;this.den.y=prev.y+dy;
+        this.x+=dx;this.y+=dy;
       }
     }
     setScale(s){this.scale=s;this.aim()}
@@ -170,9 +174,9 @@
       if(this.hissTime>now-2450&&Math.hypot(x-this.px,y-this.py)>6)this.wake(now);
       this.px=x;this.py=y;this.lastTouch=now;this.aim(now,passive);
     }
-    nest(now,manual){
+    nest(now,manual,dir){
       const s=this.scale,area=this.workArea||{x:0,y:0,width:this.width,height:this.height};
-      this.denDir=this.pinDir || (this.x<area.x+area.width/2?1:-1);
+      this.denDir=dir||this.pinDir||(this.x<area.x+area.width/2?1:-1);
       const margin=Math.min(area.width/2,60*s);
       const tx=area.x+(this.denDir>0?margin:area.width-margin);
       const ty=area.y+area.height-Math.min(area.height/2,57*s+(this.preview?14:0));

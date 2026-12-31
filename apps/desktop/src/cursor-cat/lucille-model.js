@@ -595,13 +595,19 @@ void main(){
     return out;
   }
 
-  let gpu,failed=false;
+  let gpu,failed=false,context,recovering=false;
   function init(){
-    const canvas=document.createElement('canvas');
+    const canvas=context?.canvas||document.createElement('canvas');
     canvas.width=canvas.height=side;
     const gl=canvas.getContext('webgl2',{alpha:true,antialias:true,depth:true,premultipliedAlpha:true,preserveDrawingBuffer:false});
     if(!gl)throw Error('No WebGL2');
-    canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();gpu=null});
+    if(!context){
+      context=gl;
+      canvas.addEventListener('webglcontextlost',e=>{if(context===gl)e.preventDefault()});
+      canvas.addEventListener('webglcontextrestored',()=>{
+        if(context===gl){gpu=null;recovering=true}
+      });
+    }
     function program(v,f){
       const p=gl.createProgram();
       for(const [type,str] of [[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){
@@ -646,12 +652,13 @@ void main(){
     const view=get(asset.images[0].bufferView);
     const blobUrl='data:image/webp;base64,'+btoa(raw.slice(view.byteOffset,view.byteOffset+view.length));
     im.onload=()=>{
+      if(context!==gl||gl.isContextLost())return;
       gl.bindTexture(gl.TEXTURE_2D,color);
       gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);
       gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
       ready=true;
     };
-    im.onerror=()=>{failed=true};
+    im.onerror=()=>{if(context===gl)failed=true};
     im.src=blobUrl;
     const target=texture();gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,side,side,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
     const fb=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fb);
@@ -680,8 +687,8 @@ void main(){
     const script=document.createElement('script');
     script.src=dataPath;
     loading=true;
-    script.onload=()=>{fallback.src=window.LucilleStill;};
-    script.onerror=()=>{loading=false;console.warn('Lucille asset unavailable')};
+    script.onload=()=>{script.remove();loading=false;fallback.src=window.LucilleStill;};
+    script.onerror=()=>{script.remove();loading=false;failed=true;console.warn('Lucille asset unavailable')};
     document.head.appendChild(script);
   }
   function accents(ctx,x,y,scale,p){
@@ -740,21 +747,36 @@ void main(){
     }
     ctx.restore();
   }
-  window.drawLucille=(ctx,{x,y,scale,pose})=>{
-    if(!window.LucilleGLB){load();window.CursorPostures?.draw(ctx,'lucille',x,y,scale);return;}
+  window.drawLucille=(ctx,{x,y,scale,pose},actor,now)=>{
+    if(!window.LucilleGLB&&!failed){load();window.CursorPostures?.draw(ctx,'lucille',x,y,scale);return;}
     const size=136*scale;
     if(!failed)try{
       gpu??=init();
       const rendered=gpu(pose);
       if(rendered){
+        if(recovering){recovering=false;window.CursorSheets?.release('lucille')}
         contact(ctx,x,y,scale,pose);
         ctx.drawImage(rendered,x-size/2,y-size/2,size,size);
         accents(ctx,x,y,scale,pose);
         window.LucilleReady=true;
         return;
       }
-    }catch(e){failed=true;console.error('Lucille 3D',e);}
+    }catch(e){failed=true;console.warn('露希尔使用预渲染动作',e.message);}
+    if((failed||recovering||context?.isContextLost())&&window.CursorSheets){
+      contact(ctx,x,y,scale,pose);
+      if(CursorSheets.draw(ctx,'lucille',pose,actor,now,x,y,size)){
+        accents(ctx,x,y,scale,pose);
+        return;
+      }
+    }
     if(fallback.naturalWidth)ctx.drawImage(fallback,x-size/2,y-size/2,size,size);
     else window.CursorPostures?.draw(ctx,'lucille',x,y,scale);
+  };
+  window.drawLucille.release=()=>{
+    const gl=context;
+    gpu=context=null;failed=recovering=false;
+    window.LucilleReady=false;
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
+    window.CursorSheets?.release('lucille');
   };
 })();

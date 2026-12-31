@@ -263,6 +263,7 @@
     }
 
     createActor(x, y, now) {
+      this.useRenderer();
       const props = { x, y, scale: this.scale };
       this.cat = isPal(this.coat) ? new PalController(props,this.preview,this.coat)
         : this.coat === 'phoebe' ? new PhoebeController(props, this.preview) : this.coat === 'lucille' ? new LucilleController(props, this.preview) : this.coat === 'yaya' ? new YayaController(props, this.preview) : CatController.create(props);
@@ -290,6 +291,7 @@
         this.scale = scale;
         this.cat?.setScale(scale);
       }
+      if(this.cat?.motion)this.cat.workArea=this.workArea;
       this.cat?.setBounds(width, height);
       if(this.ball)this.ballBounds(false);
     }
@@ -310,10 +312,22 @@
       this.lastTap=this.hissAt=-Infinity;
       const a=this.workArea||{x:0,y:0,width:this.width,height:this.height};
       const dir=corner==='left'?1:-1;
-      this.pinDir=dir;
       const s=this.scale;
       const x=this.preview?this.width*.5: a.x+(dir>0?92*s:a.width-92*s);
       const y=this.preview?this.height*((this.coat==='phoebe'||isPal(this.coat))?.51:.58): a.y+a.height-(articulated(this.coat)?82:61)*s;
+      // Layout and DPI changes do not constitute a new performance. The
+      // controllers have already repositioned the nest and the fishing seat.
+      if(mode&&mode===was&&this.pinCoat===this.coat&&this.pinDir===dir){
+        const c=this.cat;
+        this.x=x;this.y=y;
+        if(c.motion){
+          c.tx=c.px=x;c.ty=c.py=y;
+          if(!c.den&&!c.trip){c.x=x;c.y=y;c.vx=c.vy=0}
+        }
+        return;
+      }
+      this.pinCoat=this.coat;
+      this.pinDir=dir;
       if(!mode){
         const c=this.cat;
         c.pinDir=0;
@@ -395,8 +409,8 @@
       this.dx=this.dy=0;
       if(!this.cat.motion){
         const a=limits(this,82,105,46);
-        this.dx=clamp(p.x,a.l,a.r)-p.x;
-        this.dy=clamp(p.y,a.t,a.b)-p.y;
+        this.dx=clamp(this.fixed?this.x:p.x,a.l,a.r)-p.x;
+        this.dy=clamp(this.fixed?this.y:p.y,a.t,a.b)-p.y;
       }
       const m=this.menu;
       this.menuOpacity=1;
@@ -621,6 +635,41 @@
       b.vz *= factor;
     }
 
+    suspend(now) {
+      // Mouse-up can occur outside the overlay while a fullscreen app or
+      // the lock screen owns input. Never resume with a held paw or prop.
+      this.endShow(now);
+      this.cancelDrag(now);
+      this.lastTap=-Infinity;
+      this.menu=this.ball=null;
+      this.menuOpacity=1;
+      this.cat?.motion?.clear();
+      if(!this.fixed&&(this.coat==='phoebe'||isPal(this.coat)))this.cat?.cancel(now);
+    }
+
+    restRate(now) {
+      if(this.down||this.ball||this.show||
+        (this.menu&&(this.menu.exit!=null||now-this.menu.start<=150)))return 0;
+      if(this.pose?.rest===1||this.state==='sleep'&&now-this.activity>1000)return 12;
+      if(this.state==='fish_wait')return 24;
+      if(!this.cat.motion&&this.fixed&&now-this.pinAt>450){
+        if(this.state==='sit')return 18;
+        if(this.state==='knead')return 30;
+      }
+      if(this.state==='idle'&&now-this.activity>1600)return 24;
+      return 0;
+    }
+
+    // Both the local playground and the desktop must see the real response.
+    // An action button or a simulated hand in the typing scene cannot pass.
+    practiced() {
+      if(this.fixed||this.show||this.quiet||!this.cat)return false;
+      if(this.coat==='phoebe')return this.state==='wish'&&!!this.cat.special?.gesture;
+      if(isPal(this.coat))return this.state==='pet';
+      if(this.cat.motion)return this.state==='guide'&&!!this.down;
+      return this.state==='push'&&this.grabbed;
+    }
+
     stepBall(pose, dt, now) {
       const yarn = this.ball;
       if (!yarn) return;
@@ -758,14 +807,21 @@
       return this.state;
     }
 
+    useRenderer() {
+      window.CursorResources?.use(this.coat==='lucille'?window.drawLucille:
+        this.coat==='yaya'?window.paintYayaMesh:this.coat==='phoebe'?window.drawPhoebe:
+        isPal(this.coat)?window.PalRenderer:null);
+    }
+
     drawCat(ctx,props=true) {
+      this.useRenderer();
       const p = this.pose;
       if (this.cat.motion) {
         if(this.menu){ctx.save();ctx.translate(this.dx,this.dy)}
         if(isPal(this.coat)) window.drawPal(ctx,p);
         else if(this.coat==='phoebe') window.drawPhoebe(ctx,p);
-        else if(this.coat==='lucille') window.drawLucille(ctx,p);
-        else window.drawYaya(ctx,p);
+        else if(this.coat==='lucille') window.drawLucille(ctx,p,this.cat,this.lastTime);
+        else window.drawYaya(ctx,p,this.cat,this.lastTime);
         if(this.menu)ctx.restore();
         if(!this.show){
           if(this.coat!=='phoebe'&&this.coat!=='pig')mark(ctx,p,this.coat);

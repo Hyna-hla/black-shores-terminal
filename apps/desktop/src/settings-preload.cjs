@@ -51,6 +51,8 @@ contextBridge.exposeInMainWorld('settingsAPI', {
   testLlm: (config) => ipcRenderer.invoke('settings:test-llm', config),
   onChanged: (cb) => ipcRenderer.on('settings:changed', (_e, snapshot) => cb(snapshot)),
   onInputCounts: cb => ipcRenderer.on('pet:input-counts', (_e, data) => cb(data)),
+  watchCursorPractice: coat => ipcRenderer.send('settings:cursor-practice',coat),
+  onCursorPracticed: cb => ipcRenderer.on('settings:cursor-practiced', (_e,coat)=>cb(coat)),
   close: () => ipcRenderer.send('settings:close'),
   flushArcadeStorage: () => ipcRenderer.send('settings:flush-arcade-storage'),
   arcadeFiles: (op, payload) => ipcRenderer.invoke('settings:arcade-files', op, payload),

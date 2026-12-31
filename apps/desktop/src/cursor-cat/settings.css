@@ -139,7 +139,12 @@
   padding:1px 0;text-shadow:0 1px 3px #060d24,0 0 8px #061630;
   pointer-events:none;background:transparent;
 }
-#pointerTools .pointer-panels .paws #catPlayground:is([data-lesson],[data-reaction=true]) #catHint {color:#ffe5a1}
+#pointerTools .pointer-panels .paws #catPlayground:is([data-lesson],[data-practice],[data-reaction=true]) #catHint {color:#ffe5a1}
+#pointerTools .pointer-panels .paws #catPlayground[data-practice=done] #catHint {color:#a7ffec}
+#catPlayground[data-practice=done] #catHint::before {content:"✓";margin-right:5px;font-weight:bold}
+#pointerTools #catPlayground[data-practice=done] #catDemo {color:#a7ffec;border-color:#a7ffec91}
+#catPlayground[data-practice=done] #catDemo svg {display:none}
+#catPlayground[data-practice=try][data-live=false] #catPreview {cursor:crosshair}
 #pointerTools .pointer-panels .paws #catPlayground[data-fixed=true]:not([data-paused=true]) #catHint {display:none}
 #pointerTools .pointer-panels .paws #catPlayground[data-low] #catHint {
   inset:43px 10px auto;text-align:center;

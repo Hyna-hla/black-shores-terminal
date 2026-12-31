@@ -181,13 +181,30 @@
   }`;
   const side=384;
   const fallback=new Image();
-  let gpu,failed=false;
+  const dataPath=new URL('../../vendor/yaya-data.js',document.currentScript.src).href;
+  let gpu,failed=false,pending,context,recovering=false;
+  function load(){
+    if(pending)return;
+    const script=pending=document.createElement('script');
+    script.src=dataPath;
+    script.onload=script.onerror=()=>{
+      script.remove();pending=null;
+      if(!window.YayaGLB)failed=true;
+    };
+    document.head.appendChild(script);
+  }
   function init(){
-    const canvas=document.createElement('canvas');
+    const canvas=context?.canvas||document.createElement('canvas');
     canvas.width=canvas.height=side;
     const gl=canvas.getContext('webgl2',{alpha:true,antialias:true,depth:true,premultipliedAlpha:true,preserveDrawingBuffer:false});
     if(!gl)throw Error('No WebGL2');
-    canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();gpu=null});
+    if(!context){
+      context=gl;
+      canvas.addEventListener('webglcontextlost',e=>{if(context===gl)e.preventDefault()});
+      canvas.addEventListener('webglcontextrestored',()=>{
+        if(context===gl){gpu=null;recovering=true}
+      });
+    }
     function program(v,f){
       const p=gl.createProgram();
       for(const [type,str] of [[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){
@@ -227,12 +244,13 @@
     const view=get(asset.images[0].bufferView);
     const blobUrl='data:image/webp;base64,'+btoa(raw.slice(view.byteOffset,view.byteOffset+view.length));
     im.onload=()=>{
+      if(context!==gl||gl.isContextLost())return;
       gl.bindTexture(gl.TEXTURE_2D,color);
       gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);
       gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
       ready=true;
     };
-    im.onerror=()=>{failed=true};
+    im.onerror=()=>{if(context===gl)failed=true};
     im.src=blobUrl;
     const target=texture();gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,side,side,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
     const fb=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fb);
@@ -286,18 +304,33 @@
       gl.drawArrays(gl.TRIANGLES,0,3);return canvas;
     };
   }
-  window.paintYayaMesh=(ctx,p)=>{
-    if(!fallback.hasAttribute('src') && window.YayaStill)fallback.src=window.YayaStill;
+  window.paintYayaMesh=(ctx,p,actor,now)=>{
+    if(!window.YayaGLB&&!failed){
+      load();
+      window.CursorPostures?.draw(ctx,'yaya',0,100,1/.516);
+      return false;
+    }
     if(!failed)try{
       gpu??=init();
       const canvas=gpu(p);
-      if(canvas){ctx.drawImage(canvas,-132,-32,264,264);return true}
-    }catch(error){failed=true;console.error('Yaya 3D',error)}
+      if(canvas){
+        if(recovering){recovering=false;window.CursorSheets?.release('yaya')}
+        ctx.drawImage(canvas,-132,-32,264,264);return true;
+      }
+    }catch(error){failed=true;console.warn('娅娅使用预渲染动作',error.message)}
+    if((failed||recovering||context?.isContextLost())&&window.CursorSheets?.draw(ctx,'yaya',p,actor,now,0,100,264))return true;
+    if(!fallback.hasAttribute('src') && window.YayaStill)fallback.src=window.YayaStill;
     if(fallback.naturalWidth) {
       ctx.save();
       ctx.translate(p.rootX,p.roof+100);ctx.rotate(p.tilt*.012);
       ctx.drawImage(fallback,-132,-132,264,264);ctx.restore();
     }else window.CursorPostures?.draw(ctx,'yaya',0,100,1/.516);
     return false;
+  };
+  window.paintYayaMesh.release=()=>{
+    const gl=context;
+    gpu=context=null;failed=recovering=false;
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
+    window.CursorSheets?.release('yaya');
   };
 })();

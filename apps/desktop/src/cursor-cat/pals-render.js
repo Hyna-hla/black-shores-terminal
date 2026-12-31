@@ -163,8 +163,12 @@
     if(!canvas){
       canvas=document.createElement('canvas');
       canvas.width=canvas.height=352;
-      canvas.addEventListener('webglcontextlost',e=>{e.preventDefault(); active=program=null});
-      canvas.addEventListener('webglcontextrestored',()=>{pending=null;program=null});
+      canvas.addEventListener('webglcontextlost',e=>{
+        if(canvas===e.target){e.preventDefault();active=program=null}
+      });
+      canvas.addEventListener('webglcontextrestored',e=>{
+        if(canvas===e.target){pending=null;program=null}
+      });
       gl=canvas.getContext('webgl2',{alpha:true,antialias:true,preserveDrawingBuffer:true,powerPreference:'low-power'});
     }
     if(!gl||gl.isContextLost())return false;
@@ -252,7 +256,7 @@
     const img=render(id,f,mat);
     if(img){ctx.drawImage(img,-half,-half,2*half,2*half);return true}
     // A healthy WebGL session never decodes the entire software sheet.
-    if(!pending.fallback&&!gl?.isContextLost())return false;
+    if(!pending.fallback&&!gl?.isContextLost()&&fallback?.id!==id)return false;
     if(fallback?.id!==id)fallback={id,image:Object.assign(new Image(),{src:new URL(id+'-fallback.webp',base).href})};
     const sheet=fallback.image;
     if(!sheet.naturalWidth)return false;
@@ -280,5 +284,12 @@
     ctx.restore();
     return true;
   }
-  window.PalRenderer={load,project,render,frames,draw,release(){pending=fallback=null;free()}};
+  window.PalRenderer={load,project,render,frames,draw,release(){pending=fallback=null;free()},
+    dispose(){
+      this.release();
+      const old=gl;
+      canvas=gl=program=uniform=null;
+      if(old&&!old.isContextLost())old.getExtension('WEBGL_lose_context')?.loseContext();
+    }
+  };
 })();
