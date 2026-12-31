@@ -768,3 +768,728 @@ test('offline replenishment is bounded and never creates launches, credits or re
   assert.equal(G.offline(s, later * 2), 0);
   assert.equal(G.encode(s), snapshot);
 });
+
+// Phase II uses isolated profiles. These tests never depend on the renderer or the wall clock.
+function stocked(seed = 11) {
+  const s = G.fresh(seed);
+  Object.assign(s.hangar.wallet, {
+    ticket: 500, beacon: 80, alloy: 5000, dust: 5000, seal: 40, scrap: 200, orb: 80, module: 70
+  });
+  return s;
+}
+function mountPart(s, slot = 'tower', set = 'freight') {
+  if (!s.hangar.parts[set][slot]) assert.ok(G.printPart(s, slot, set));
+  assert.ok(G.inherit(s, slot, set));
+  return s.hangar.gear[slot];
+}
+function directed(s, slot, set = 'vector', main = 'load', subs = ['crit', 'damage']) {
+  const c = G.customCore(s, set, slot, byId(G.CORE_SLOTS, slot).fixed || main, subs);
+  assert.ok(c, 'directed core for ' + slot);
+  return c;
+}
+function noChange(s, action) {
+  const before = G.encode(s);
+  assert.ok(!action());
+  assert.equal(G.encode(s), before, 'rejected action neither spends nor advances RNG');
+}
+
+test('strict CSP also pins the normalized stylesheet, with no unpinned styles or inline events', () => {
+  const csp = html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/)[1];
+  assert.doesNotMatch(csp, /unsafe-|https?:|data:|blob:/i);
+  assert.doesNotMatch(html, /<[^<>]+\s(?:style|on[a-z]+)\s*=/i);
+  for (const tag of ['script', 'style']) {
+    const bodies = [...html.matchAll(new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`, 'g'))];
+    assert.ok(bodies.length);
+    const hashes = bodies.map(m => "'sha256-" + createHash('sha256').update(m[1], 'utf8').digest('base64') + "'");
+    const directives = csp.split(';').map(x => x.trim()).filter(x => x.startsWith(tag + '-src'));
+    assert.deepEqual(directives, [tag + '-src ' + hashes.join(' ')]);
+  }
+});
+
+test('all 80 wish bands have exact disjoint 5/4/3-star mass, with soft pity starting on draw 70', () => {
+  for (let draw = 1; draw <= 80; draw++) {
+    const bank = { pity: draw - 1, guarantee: false, losses: 0 };
+    const rates = G.wishRates(bank.pity);
+    const gold = draw === 80 ? 1000 : 6 + 60 * Math.max(0, draw - 69);
+    const violet = draw === 80 ? 0 : 51;
+    assert.equal(rates.five, gold / 1000);
+    assert.equal(rates.four, violet / 1000);
+    assert.ok(Math.abs(rates.five + rates.four + rates.three - 1) < 1e-12);
+    const hits = { 3: 0, 4: 0, 5: 0 };
+    for (let i = 0; i < 1000; i++) hits[G.wishStep(bank, true, i / 1000, .5).stars]++;
+    assert.deepEqual(hits, { 3: 1000 - gold - violet, 4: violet, 5: gold }, 'draw ' + draw);
+  }
+  const bank = G.fresh(1).hangar.limited;
+  assert.equal(G.wishStep(bank, true, .00599999, .4999999).reason, 'up');
+  assert.equal(G.wishStep(bank, true, .006, .5).stars, 4);
+  assert.equal(G.wishStep(bank, true, .057, .5).stars, 3);
+  assert.equal(G.wishStep(bank, true, 0, .5).reason, 'lost');
+});
+
+test('the worst roll hits the selected UP at 160, and guaranteed hits preserve the two losses for 捕获明光', () => {
+  let bank = G.fresh(3).hangar.limited;
+  const gold = [];
+  for (let n = 1; n <= 400; n++) {
+    const e = G.wishStep(bank, true, 1 - Number.EPSILON, .999);
+    if (e.stars === 5) gold.push([n, e.reason]);
+    bank = e.next;
+    assert.ok(bank.pity >= 0 && bank.pity < 80);
+  }
+  assert.deepEqual(gold, [[80, 'lost'], [160, 'guarantee'], [240, 'lost'], [320, 'guarantee'], [400, 'capture']]);
+  assert.deepEqual(plain(bank), { pity: 0, guarantee: false, losses: 0 });
+  const s = stocked(5), hits = [];
+  for (let n = 1; n <= 367; n++) {
+    const banner = n < 76 ? 'mars' : 'proxima';
+    const [e] = G.wish(s, 1, banner);
+    if (e.stars === 5) {
+      hits.push([n, e.reason]);
+      assert.equal(e.id === byId(G.BANNERS, banner).up, e.reason !== 'lost');
+    }
+  }
+  assert.deepEqual(hits, [[75, 'lost'], [147, 'guarantee'], [220, 'lost'], [296, 'guarantee'], [367, 'capture']]);
+  assert.deepEqual(plain(s.hangar.limited), plain(bank));
+  assert.equal(s.hangar.history.length, G.HISTORY_LIMIT);
+  assert.equal(G.decode(G.encode(s)).hangar.history[0].reason, 'capture');
+});
+
+test('wish purchases are atomic, spend vouchers first, keep the standard bank separate and supply usable materials', () => {
+  const s = G.fresh(11), h = s.hangar, w = h.wallet;
+  noChange(s, () => G.wish(s, 1));
+  w.ticket = 3; w.crystal = 7 * 160 - 1;
+  noChange(s, () => G.wish(s, 10, 'mars'));
+  noChange(s, () => G.wish(s, 0));
+  noChange(s, () => G.wish(s, 1, 'unknown'));
+  w.crystal++;
+  const pulls = G.wish(s, 10, 'mars');
+  assert.equal(w.crystal + w.ticket, 0);
+  assert.deepEqual([...new Set(pulls.map(e => e.stars))].sort(), [3, 4, 5]);
+  for (const material of G.MATERIALS) {
+    assert.ok(w[material.key] > 0);
+    assert.equal(w[material.key], pulls.filter(e => e.id === material.id).length * material.qty);
+  }
+  assert.equal(h.crew.cen, 0);
+  const before = plain(h.limited);
+  w.ticket = 80;
+  for (let i = 0; i < 8; i++) G.wish(s, 10, 'standard');
+  assert.deepEqual(plain(h.limited), before);
+  assert.ok(h.history.every(e => e.banner === 'standard' && e.reason === 'base'));
+  assert.equal(h.total, 90);
+  assert.ok(G.hangarPower(s).load > 0);
+});
+
+test('every one of the 84 rank unlocks changes a real flight, output, construction or beacon mechanic', () => {
+  assert.equal(G.CREW.filter(u => u.stars === 5).length, 6);
+  assert.equal(G.CREW.filter(u => u.stars === 4).length, 6);
+  const probe = s => {
+    const c = G.conditions(s);
+    const off = G.conditions({ ...s, clock: 33 });
+    return JSON.stringify([c.payout, c.wear, c.lag, c.pad, c.road, c.window.mult, c.critRate, c.power.critMult,
+      c.rates, G.recipe(s), off.wear, c.power.beacon]);
+  };
+  for (const unit of G.CREW) {
+    const s = G.fresh(11), h = s.hangar;
+    s.active = 'proxima'; s.levels.chill = s.levels.ring = s.levels.relay = 1;
+    s.stations.proxima.ports = 1;
+    h.wallet.ember = 1000;
+    let previous = probe(s);
+    for (let rank = 0; rank <= 6; rank++) {
+      for (let j = 0; j < 4; j++) assert.ok(G.exchange(s, 'shard', unit.id));
+      assert.equal(h.crew[unit.id], rank);
+      assert.notEqual(probe(s), previous, unit.id + ' rank ' + rank);
+      previous = probe(s);
+    }
+    noChange(s, () => G.exchange(s, 'shard', unit.id));
+    assert.equal(G.decode(G.encode(s)).hangar.crew[unit.id], 6);
+  }
+});
+
+test('full-rank duplicates yield embers, unused fragments refund once, and every shop item has an exact price', () => {
+  const s = stocked(11), h = s.hangar, w = h.wallet;
+  h.crew.cen = h.crew.yan = 6;
+  const ten = G.wish(s, 10, 'mars');
+  assert.equal(ten.find(e => e.id === 'cen').ember, 40);
+  assert.equal(ten.find(e => e.id === 'yan').ember, 8);
+  assert.equal(w.ember, 48);
+  for (const [key, price] of [['ticket', 5], ['seal', 8], ['module', 22]]) {
+    const before = w[key], balance = w.ember;
+    assert.ok(G.exchange(s, key));
+    assert.equal(w[key], before + 1); assert.equal(w.ember, balance - price);
+  }
+  assert.ok(G.exchange(s, 'shard', 'wen'));
+  assert.equal(h.shards.wen, 1); assert.equal(w.ember, 1);
+  noChange(s, () => G.exchange(s, 'ticket'));
+  noChange(s, () => G.exchange(s, 'shard', 'missing'));
+  noChange(s, () => G.exchange(s, 'credits'));
+  const t = stocked(11);
+  t.hangar.crew.cen = 5; t.hangar.wallet.ember = 24;
+  for (let i = 0; i < 2; i++) assert.ok(G.exchange(t, 'shard', 'cen'));
+  G.wish(t, 10, 'mars');
+  assert.equal(t.hangar.crew.cen, 6);
+  assert.equal(t.hangar.shards.cen, undefined);
+  assert.equal(t.hangar.wallet.ember, 24);
+});
+
+test('missions, contracts, new systems, Heat trials, construction and settlement award only gameplay currency', () => {
+  const s = G.fresh(53), h = s.hangar, w = h.wallet;
+  assert.ok(Object.values(w).every(n => n === 0));
+  assert.ok(G.accept(s, 'launch'));
+  const first = G.launch(s);
+  assert.equal(first.paid, 425);
+  assert.deepEqual(plain(first.loot), { crystal: 40, ticket: 1, signal: 0, beacon: 0 });
+  noChange(s, () => G.launch(s));
+  readyFlight(s); resolve(s);
+  assert.equal(w.ticket, 4, 'first flight, milestone and first local chain step');
+  readyFlight(s);
+  assert.equal(w.ticket, 5, 'commercial contract');
+  assert.equal(w.beacon, 1);
+  s.credits = 50000;
+  s.stations.earth.flights = 12;
+  assert.ok(G.navigate(s, 'moon')); resolve(s);
+  assert.equal(w.ticket, 7);
+  assert.ok(G.navigate(s, 'earth')); assert.ok(G.navigate(s, 'moon'));
+  assert.equal(w.ticket, 7, 'an existing route cannot be farmed');
+  s.active = 'mars'; s.stations.mars.ports = 1; s.stations.mars.flights = 3;
+  s.heat = G.ASCENSION_MUTATORS.map(t => t.id);
+  const tickets = w.ticket;
+  readyFlight(s);
+  assert.deepEqual([...h.trials], ['red']);
+  assert.equal(w.ticket, tickets + 6);
+  assert.equal(w.signal, 1);
+  s.stations.europa.ports = 1; s.levels.chill = 1;
+  s.stations.europa.chain = world('europa').chain.length;
+  readyFlight(s); resolve(s);
+  assert.deepEqual([...h.trials], ['red', 'ice']);
+  assert.equal(w.module, 2);
+  s.stations.proxima.ports = s.levels.relay = s.levels.ring = 1;
+  s.receipts = 8; fullStock(s);
+  const before = w.ticket;
+  for (const part of G.MEGASTRUCTURE) assert.ok(G.build(s), part.name);
+  assert.equal(w.ticket, before + 2 + 3 + 4 + 5 + 10);
+  assert.equal(w.module, 7);
+  assert.equal(w.seal, 6);
+  assert.deepEqual([...h.trials], ['red', 'ice', 'light']);
+  resolve(s);
+  const completed = w.module;
+  readyFlight(s); resolve(s);
+  assert.equal(w.module, completed, 'trials cannot be claimed twice');
+  s.flights = s.meta.lifetime = 24;
+  G.wish(s, 10, 'mars');
+  const quote = G.settlement(s), snapshot = G.encode(s), next = G.ascend(s);
+  assert.equal(quote.tickets, 16);
+  assert.equal(next.hangar.wallet.ticket, w.ticket + 16);
+  assert.deepEqual(plain(next.hangar.trials), plain(h.trials));
+  assert.deepEqual(plain(next.hangar.limited), plain(h.limited));
+  G.wish(next, 1, 'proxima');
+  assert.equal(G.encode(s), snapshot, 'ascended hangar has no aliases to the old run');
+  assert.doesNotThrow(() => G.decode(G.encode(next)));
+});
+
+test('a high flight banks a free pillar before beacons, with a real epic, rare primordial tier and protected capacity', () => {
+  const s = G.fresh(3), h = s.hangar, w = h.wallet;
+  noChange(s, () => G.summon(s));
+  s.active = 'europa'; s.stations.europa.ports = s.levels.chill = 1;
+  readyFlight(s);
+  assert.equal(w.signal, 1);
+  w.beacon = 80;
+  const first = G.summon(s);
+  assert.equal(first.source, 'signal'); assert.equal(first.tier, 2);
+  assert.equal(w.beacon, 80); assert.equal(w.signal, 0); assert.equal(w.seal, 1);
+  assert.equal(h.parts[first.set][first.slot], 2);
+  assert.equal(w.alloy, 14); assert.equal(w.dust, 12); assert.equal(w.orb, 1);
+  assert.equal(first.core.id, 1);
+  let epics = 0, duplicates = 0;
+  for (let n = 1; n < G.CORE_LIMIT; n++) {
+    const drop = G.summon(s);
+    assert.equal(drop.source, 'beacon');
+    assert.ok(byId(G.ASSEMBLIES, drop.set) && byId(G.GEAR_SLOTS, drop.slot));
+    assert.ok(h.parts[drop.set][drop.slot] >= drop.tier);
+    epics += Number(drop.tier === 1);
+    duplicates += Number(drop.duplicate);
+  }
+  assert.ok(epics && duplicates);
+  assert.equal(h.parts[first.set][first.slot], 2, 'an epic never downgrades the primordial chassis');
+  assert.equal(w.scrap, G.CORE_LIMIT + duplicates);
+  noChange(s, () => G.summon(s));
+  w.module = 1;
+  noChange(s, () => G.customCore(s, 'vector', 'clock', 'load', ['damage', 'crit']));
+  assert.ok(G.rebuild(s, [1, 2, 3], 'tide'), 'a full vault can still recycle three into one');
+  assert.ok(G.summon(s));
+});
+
+test('all 20 industrial mounts apply the matching 2/3/5 thresholds cumulatively, including mixed sets', () => {
+  assert.equal(G.GEAR_SLOTS.length, 5); assert.equal(G.ASSEMBLIES.length, 4);
+  for (const set of G.ASSEMBLIES) {
+    const s = stocked();
+    for (const [index, slot] of G.GEAR_SLOTS.entries()) {
+      mountPart(s, slot.id, set.id);
+      const power = G.hangarPower(s), n = index + 1;
+      assert.equal(power.gearCounts[set.id], n);
+      const base = {};
+      for (const used of G.GEAR_SLOTS.slice(0, n)) base[used.stat] = G.gearValue(s.hangar, used);
+      for (const k of [2, 3, 5]) if (n >= k) {
+        for (const [key, value] of Object.entries(set.effects[k])) base[key] = (base[key] || 0) + value;
+      }
+      if (base.damage) base.crit += .05;
+      for (const [key, value] of Object.entries(base)) {
+        assert.ok(Math.abs(power[key] - value) < 1e-9, set.id + '/' + n + '/' + key);
+      }
+    }
+  }
+  const mixed = stocked();
+  for (const [i, slot] of G.GEAR_SLOTS.entries()) mountPart(mixed, slot.id, i < 2 ? 'frost' : 'reactor');
+  const p = G.hangarPower(mixed);
+  assert.deepEqual(plain(p.gearCounts), { frost: 2, reactor: 3 });
+  assert.ok(p.shield >= .1 && p.anti >= .22 && p.mega >= .2);
+  assert.equal(p.lag, 0);
+});
+
+test('+0 to +15 never breaks, protected failure refunds alloy, blessings force success and inscription is lossless', () => {
+  const s = stocked(), h = s.hangar, w = h.wallet;
+  noChange(s, () => G.enhance(s, 'tower'));
+  noChange(s, () => G.inherit(s, 'tower', 'frost'));
+  const g = mountPart(s);
+  noChange(s, () => G.amplify(s, 'tower'));
+  assert.ok(G.enchant(s, 'tower', 'window'));
+  noChange(s, () => G.enchant(s, 'tower', 'window'));
+  const rng = h.rng.forge.seed;
+  for (let i = 1; i <= 10; i++) {
+    const before = G.conditions(s);
+    assert.equal(G.forgeQuote(s, 'tower').chance, 100);
+    assert.equal(G.enhance(s, 'tower').level, i);
+    assert.ok(G.conditions(s).wear < before.wear && G.conditions(s).payout > before.payout);
+  }
+  assert.equal(h.rng.forge.seed, rng);
+  for (let i = 1; i <= 3; i++) {
+    const wear = G.conditions(s).wear;
+    assert.ok(G.amplify(s, 'tower')); assert.equal(g.amp, i);
+    assert.ok(G.conditions(s).wear < wear);
+  }
+  noChange(s, () => G.amplify(s, 'tower'));
+  const start = plain(w);
+  h.rng.forge.seed = 1850;
+  const fail = G.enhance(s, 'tower', true);
+  assert.ok(!fail.success && fail.saved);
+  assert.equal(g.level, 10); assert.equal(w.seal, start.seal - 1);
+  assert.equal(w.alloy, start.alloy); assert.equal(g.bless, 50);
+  assert.equal(G.forgeQuote(s, 'tower').chance, 100);
+  assert.ok(G.printPart(s, 'tower', 'frost'));
+  const saved = plain(g);
+  assert.ok(G.inherit(s, 'tower', 'frost'));
+  assert.deepEqual(plain(h.gear.tower), { ...saved, set: 'frost' });
+  assert.ok(G.enhance(s, 'tower', true).success); assert.equal(w.seal, start.seal - 1);
+  for (let target = 12; target <= 15; target++) {
+    let failures = 0;
+    while (g.level < target) {
+      h.rng.forge.seed = 1850; // Deliberately fail every non-guaranteed attempt.
+      const q = G.forgeQuote(s, 'tower'), balance = w.alloy;
+      const result = G.enhance(s, 'tower');
+      assert.equal(balance - w.alloy, q.cost);
+      assert.equal(result.success, q.chance === 100);
+      if (!result.success) {
+        failures++;
+        assert.equal(g.level, target - 1);
+        assert.equal(g.bless, failures * 25);
+        assert.ok(failures <= 4);
+      }
+      assert.equal(g.set, 'frost'); assert.equal(g.chip, 'window');
+    }
+    assert.equal(g.bless, 0); assert.equal(g.amp, 3);
+    assert.equal(G.hangarPower(s).independent, [1, 1.04, 1.075, 1.12][target - 12]);
+    assert.equal(G.glow(target), ['gold', 'violet', 'violet', 'rose'][target - 12]);
+  }
+  noChange(s, () => G.enhance(s, 'tower'));
+  assert.ok(G.inherit(s, 'tower', 'freight'));
+  assert.equal(h.gear.tower.level, 15); assert.equal(h.gear.tower.chip, 'window');
+  const copy = G.decode(G.encode(s));
+  assert.deepEqual(plain(copy.hangar.gear), plain(h.gear));
+  assert.equal(G.hangarPower(copy).independent, 1.12);
+});
+
+test('five core slots enforce their primaries, stack 2+2 and 4-piece sets, and equipment aliases never multiply effects', () => {
+  const s = stocked(), h = s.hangar;
+  assert.equal(G.CORE_SLOTS.length, 5);
+  const all = G.CORE_SLOTS.map((slot, i) => directed(s, slot.id, i < 2 ? 'vector' : i < 4 ? 'tide' : 'flare', 'window'));
+  assert.deepEqual([...all.map(c => c.main)], ['load', 'supply', 'window', 'window', 'window']);
+  for (const c of all) {
+    assert.equal(new Set([c.main, ...c.subs.map(a => a.key)]).size, 5);
+    assert.ok(G.equipCore(s, c.id));
+  }
+  const mixed = G.hangarPower(s);
+  assert.deepEqual(plain(mixed.coreCounts), { vector: 2, tide: 2, flare: 1 });
+  assert.ok(mixed.load >= .10 && mixed.supply >= .11);
+  const old = plain(h.equipped);
+  for (const slot of ['clock', 'lens']) G.equipCore(s, directed(s, slot, 'vector', 'window').id);
+  const four = G.hangarPower(s);
+  assert.deepEqual(plain(four.coreCounts), { vector: 4, flare: 1 });
+  assert.ok(four.load >= .22 && four.damage > mixed.damage);
+  assert.equal(h.equipped.drive, old.drive);
+  assert.notEqual(h.equipped.lens, old.lens);
+  assert.ok(!G.coreWorn(h, all[3]));
+  assert.ok(G.equipCore(s, h.equipped.lens)); assert.equal(h.equipped.lens, null);
+  assert.ok(G.hangarPower(s).load < four.load);
+  noChange(s, () => G.equipCore(s, 10000));
+});
+
+test('directed modules require an exact set, slot, legal primary and two different affixes without spending on rejection', () => {
+  const s = stocked(), h = s.hangar;
+  for (const args of [
+    ['vector', 'drive', 'anti', ['crit', 'damage']],
+    ['tide', 'bus', 'supply', ['crit', 'crit']],
+    ['tide', 'crown', 'anti', ['anti', 'damage']],
+    ['tide', 'crown', 'unknown', ['crit', 'damage']],
+    ['tide', 'crown', 'mega', ['crit']],
+    ['tide', 'no-slot', 'load', ['crit', 'damage']],
+    ['no-set', 'lens', 'load', ['crit', 'damage']]
+  ]) noChange(s, () => G.customCore(s, ...args));
+  const before = h.wallet.module;
+  for (const main of G.CORE_STATS) {
+    const subs = G.CORE_STATS.filter(k => k !== main).slice(-2);
+    const c = directed(s, 'lens', 'dawn', main, subs);
+    assert.equal(c.main, main);
+    assert.equal(c.set, 'dawn'); assert.equal(c.slot, 'lens'); assert.ok(c.locked);
+    assert.deepEqual([...c.subs.slice(0, 2).map(a => a.key)], [...subs]);
+  }
+  assert.equal(before - h.wallet.module, 8);
+  h.wallet.module = 0;
+  noChange(s, () => G.customCore(s, 'tide', 'lens', 'load', ['crit', 'damage']));
+});
+
+test('exactly five +4/8/12/16/20 jumps, real gold critical hits, live grades C through ACE and all-at-once parity', () => {
+  const s = stocked(), h = s.hangar, c = directed(s, 'drive');
+  assert.ok(G.equipCore(s, c.id));
+  const copy = G.decode(G.encode(s)), jumps = [], before = h.wallet.dust;
+  let prior = G.coreScore(c).score;
+  for (let level = 1; level <= 20; level++) {
+    const load = G.hangarPower(s).load, seed = h.rng.core.seed;
+    const event = G.upgradeCore(s, c.id);
+    assert.equal(c.level, level);
+    assert.ok(G.hangarPower(s).load > load);
+    assert.equal(event.jumps.length, Number(level % 4 === 0));
+    if (level % 4 === 0) {
+      assert.ok(G.coreScore(c).score > prior); jumps.push(...event.jumps);
+    } else {
+      assert.equal(h.rng.core.seed, seed);
+      assert.equal(G.coreScore(c).score, prior);
+    }
+    prior = G.coreScore(c).score;
+  }
+  assert.deepEqual(jumps.map(j => j.at), [4, 8, 12, 16, 20]);
+  assert.ok(jumps.some(j => j.gold));
+  assert.ok(jumps.every(j => j.gold === ['crit', 'damage'].includes(j.key) && j.roll >= 7 && j.roll <= 10));
+  assert.equal(c.subs.reduce((n, a) => n + a.rolls.length, 0), 9);
+  assert.equal(before - h.wallet.dust, 60);
+  assert.deepEqual(plain(G.upgradeCore(copy, c.id, 20).jumps), plain(jumps));
+  assert.equal(G.encode(copy), G.encode(s));
+  noChange(s, () => G.upgradeCore(s, c.id));
+  const poor = directed(s, 'bus');
+  h.wallet.dust = 59;
+  noChange(s, () => G.upgradeCore(s, poor.id, 20));
+  noChange(s, () => G.upgradeCore(s, poor.id, -1));
+  const grades = new Set();
+  for (let seed = 1; seed <= 32; seed++) {
+    const t = stocked(seed), x = G.summon(t).core;
+    for (let jump = 0; jump <= 5; jump++) {
+      if (jump) G.upgradeCore(t, x.id, 4);
+      grades.add(G.coreScore(x).grade);
+    }
+  }
+  assert.deepEqual([...grades].sort(), ['A', 'ACE', 'B', 'C', 'S']);
+});
+
+test('two-lock recasting retains exact rolls, primary, level and equipped position while replacing the other pair', () => {
+  const s = stocked(), h = s.hangar, c = directed(s, 'crown', 'dawn', 'mega');
+  G.upgradeCore(s, c.id, 20); G.equipCore(s, c.id);
+  const locks = ['crit', 'damage'];
+  noChange(s, () => G.recast(s, c.id, locks));
+  G.lockCore(s, c.id);
+  for (const bad of [[], ['damage', 'damage'], ['crit', 'mega'], ['crit', 'damage', 'anti']]) {
+    noChange(s, () => G.recast(s, c.id, bad));
+  }
+  const preserved = plain(c.subs.slice(0, 2));
+  for (let i = 0; i < 20; i++) {
+    const other = c.subs.slice(2).map(a => a.key), dust = h.wallet.dust;
+    assert.ok(G.recast(s, c.id, locks));
+    assert.equal(h.wallet.dust, dust - 18);
+    assert.deepEqual(plain(c.subs.slice(0, 2)), preserved);
+    assert.ok(c.subs.slice(2).every(a => !other.includes(a.key)));
+    assert.equal(c.level, 20); assert.equal(c.main, 'mega'); assert.equal(h.equipped.crown, c.id);
+    assert.doesNotThrow(() => G.decode(G.encode(s)));
+  }
+});
+
+test('one-click fodder and 3:1 rebuilding never consume equipped, locked, duplicate or absent IDs', () => {
+  const s = stocked(), h = s.hangar;
+  for (let i = 0; i < 20; i++) G.summon(s);
+  const [locked, worn, leveled] = h.cores, protectedPair = directed(s, 'drive');
+  G.lockCore(s, locked.id); G.equipCore(s, worn.id); G.upgradeCore(s, leveled.id, 4);
+  G.lockCore(s, protectedPair.id);
+  const ids = G.fodderIds(s);
+  assert.ok(ids.length >= 4);
+  for (const c of [locked, worn, leveled, protectedPair]) assert.ok(!ids.includes(c.id));
+  const [a, b, d] = ids;
+  for (const group of [[a, a, d], [a, b, 20000], [a, b, locked.id], [a, b, worn.id]]) {
+    noChange(s, () => G.rebuild(s, group, 'flare'));
+    noChange(s, () => G.recycleCores(s, group));
+  }
+  noChange(s, () => G.rebuild(s, [a, b], 'vector'));
+  noChange(s, () => G.rebuild(s, [a, b, d], 'not-a-set'));
+  const n = h.cores.length, serial = h.serial;
+  const rebuilt = G.rebuild(s, [a, b, d], 'flare');
+  assert.equal(rebuilt.set, 'flare'); assert.equal(rebuilt.level, 0);
+  assert.equal(rebuilt.id, serial + 1); assert.equal(h.cores.length, n - 2);
+  assert.ok([a, b, d].every(id => !G.coreById(h, id)));
+  const food = G.fodderIds(s), dust = h.wallet.dust;
+  assert.equal(G.recycleCores(s, food), food.length * 6);
+  assert.equal(h.wallet.dust, dust + food.length * 6);
+  assert.equal(G.fodderIds(s).length, 0);
+  assert.ok([locked, worn, leveled, protectedPair].every(c => G.coreById(h, c.id)));
+  assert.equal(G.recycleCores(s, [leveled.id]), 9);
+  noChange(s, () => G.recycleCores(s, food));
+});
+
+test('window-only criticals split their exact payout once, protect streaks, and pay the fourth-launch beacon rebate', () => {
+  const s = G.fresh(92), h = s.hangar;
+  s.active = 'proxima'; s.stations.proxima.ports = s.levels.relay = s.levels.ring = 1;
+  Object.assign(h.crew, { cen: 6, ark: 6, lian: 6, wen: 6 });
+  h.rng.flight.seed = 1972; // Next flight roll is below .005.
+  fullStock(s);
+  const c = G.conditions(s), starting = s.credits, rng = h.rng.flight.seed;
+  assert.ok(c.critRate > 0 && c.power.critMult > 2);
+  assert.equal(h.rng.flight.seed, rng, 'quotes are pure');
+  const flight = G.launch(s);
+  assert.ok(flight.crit);
+  const sum = Math.round(c.payout * c.power.critMult);
+  assert.equal(flight.paid + flight.deferred, sum);
+  assert.equal(flight.deferred, Math.round(.55 * sum));
+  assert.equal(s.credits - starting, flight.paid);
+  const resumed = G.decode(G.encode(s));
+  seconds(resumed, Math.ceil(c.lag) + 1);
+  assert.equal(resumed.receipts, 1);
+  assert.equal(resumed.credits - starting, sum);
+  seconds(resumed, 20);
+  assert.equal(resumed.credits - starting, sum);
+  const b = G.fresh(92);
+  b.hangar.crew.lian = b.hangar.crew.ark = b.hangar.crew.cen = 6;
+  b.clock = 31; b.combo = 3; b.lastWindow = 0;
+  const guard = G.conditions(b), before = b.hangar.rng.flight.seed;
+  assert.equal(guard.critRate, 0);
+  const off = G.launch(b);
+  assert.equal(off.crit, false); assert.equal(b.combo, 3);
+  assert.equal(b.hangar.rng.flight.seed, before);
+  b.clock = guard.window.cycle;
+  assert.equal(G.timing(b).streak, 3);
+  readyFlight(b); resolve(b); readyFlight(b); resolve(b);
+  const fourth = readyFlight(b);
+  assert.equal(fourth.loot.beacon, 1);
+  assert.equal(b.hangar.wallet.beacon, 2);
+});
+
+test('all coefficient families converge, and a maxed Heat 10 build changes production, reserves and real construction debits', t => {
+  const s = stocked(93), h = s.hangar;
+  s.active = 'proxima'; s.stations.proxima.ports = s.stations.europa.ports = 1;
+  s.levels.relay = s.levels.ring = s.levels.chill = s.levels.drill = 1;
+  s.heat = G.ASCENSION_MUTATORS.map(m => m.id);
+  const initial = G.conditions(s);
+  for (const u of G.CREW) h.crew[u.id] = 6;
+  for (const slot of G.GEAR_SLOTS) {
+    const gear = mountPart(s, slot.id, 'reactor');
+    while (gear.level < 15) assert.ok(G.enhance(s, slot.id));
+    for (let n = 0; n < 3; n++) assert.ok(G.amplify(s, slot.id));
+    assert.ok(G.enchant(s, slot.id, 'mega'));
+  }
+  for (const slot of G.CORE_SLOTS) {
+    const core = directed(s, slot.id, 'flare', 'mega');
+    G.upgradeCore(s, core.id, 20); G.equipCore(s, core.id);
+  }
+  const c = G.conditions(s), power = c.power;
+  assert.ok(Math.abs(power.independent - 1.12 ** 5) < 1e-12);
+  for (const [key, cap] of Object.entries(G.CEILINGS)) assert.ok(power[key] > 0 && power[key] < cap, key);
+  assert.ok(c.payout > initial.payout && c.critRate > 0 && c.wear < initial.wear);
+  assert.ok(c.rates.anti > initial.rates.anti && c.rates.cryo > initial.rates.cryo);
+  assert.ok(c.rates.payload > initial.rates.payload && c.lag < initial.lag);
+  assert.ok(c.pad < initial.pad && c.road < initial.road);
+  assert.ok(c.reserve < initial.reserve);
+  for (const w of G.STAR_SYSTEMS) for (const m of G.PROTOCOLS) {
+    const scenario = { ...s, active: w.id, mode: m.id };
+    const quote = G.conditions(scenario);
+    finite(quote); finite(G.readiness(scenario, quote));
+    for (const value of [quote.payout, quote.wear, quote.pad, quote.road, quote.lag, ...Object.values(quote.rates)]) {
+      assert.ok(value >= 0);
+    }
+  }
+  const r = G.recipe(s);
+  for (const k of ['cost', 'anti', 'ore']) assert.ok(r[k] > 0 && r[k] < G.MEGASTRUCTURE[0][k]);
+  assert.equal(c.reserve, r.anti);
+  assert.equal(r.receipts, 1);
+  s.stock.ore = r.ore; s.stock.anti = r.anti; s.credits = r.cost; s.receipts = r.receipts;
+  assert.ok(G.canBuild(s) && G.build(s));
+  assert.equal(r.rebate, 2);
+  assert.deepEqual([s.stock.ore, s.stock.anti, s.credits], [0, 2, 0], 'the reactor five-piece rebate is credited after construction');
+  assert.ok(G.decode(G.encode(s)));
+  t.diagnostic(`Heat 10 reference build · load ×${power.loadMult.toFixed(3)}, wear ${initial.wear.toFixed(2)} → ${c.wear.toFixed(2)}, ` +
+    `anti/s ${initial.rates.anti.toFixed(3)} → ${c.rates.anti.toFixed(3)}, first stage ${r.cost}/${r.ore}/${r.anti}`);
+});
+
+test('wish, drop, core, forge, flight and protocol RNG replay independently across save, preview and batching', () => {
+  const a = stocked(5), b = stocked(5), draft = stocked(5);
+  const ten = G.wish(a, 10, 'proxima');
+  const single = Array.from({ length: 10 }, () => G.wish(b, 1, 'proxima')[0]);
+  assert.deepEqual(plain(ten), plain(single)); assert.equal(G.encode(a), G.encode(b));
+  for (const s of [a, b]) mountPart(s);
+  for (let i = 0; i < 12; i++) {
+    G.summon(a); G.enhance(a, 'tower'); G.wish(a, 10, 'mars');
+    G.conditions(b); G.hangarPower(b); G.recipe(b); G.forgeQuote(b, 'tower');
+    G.wish(b, 10, 'mars'); G.enhance(b, 'tower'); G.summon(b);
+  }
+  assert.equal(G.encode(a), G.encode(b));
+  assert.deepEqual(plain(G.draw(a)), plain(G.draw(draft)));
+  const restored = G.decode(G.encode(a));
+  for (const s of [a, restored]) {
+    G.upgradeCore(s, s.hangar.cores[0].id, 20);
+    G.enhance(s, 'tower'); G.summon(s); G.wish(s, 10, 'standard');
+    G.launch(s);
+  }
+  assert.equal(G.encode(a), G.encode(restored));
+});
+
+test('pre-hangar v4 saves retain their old route, draft RNG, initial quote and empty wallet', () => {
+  const s = G.fresh(108);
+  delete s.hangar;
+  const old = G.encode(s), raw = JSON.parse(old);
+  const restored = G.decode(raw);
+  assert.equal(JSON.stringify(raw), old, 'migration cannot rewrite the host payload');
+  assert.deepEqual(plain(restored), plain(G.fresh(108)));
+  assert.deepEqual(plain(G.draw(restored)), plain(G.draw(G.fresh(108))));
+  assert.equal(G.launch(restored).paid, 425);
+  assert.equal(restored.hangar.wallet.ticket, 1);
+  assert.equal(G.hangarPower(restored).loadMult, 1);
+});
+
+test('malformed hangar contents, impossible gear, references, jumps, currencies and histories are rejected by the host bridge', () => {
+  const valid = stocked(11);
+  G.wish(valid, 10, 'mars'); mountPart(valid);
+  const core = directed(valid, 'drive'); G.equipCore(valid, core.id); G.upgradeCore(valid, core.id, 4);
+  G.summon(valid);
+  for (const damage of [
+    h => { h.wallet.ember = -1; }, h => { h.wallet.dust = 1.5; }, h => { h.wallet.seal = Infinity; },
+    h => { h.crew.cen = 7; }, h => { h.crew.ghost = 1; }, h => { h.shards.lin = 4; },
+    h => { h.limited.pity = 80; }, h => { h.limited.losses = 3; }, h => { h.standard.guarantee = true; },
+    h => { h.banner = 'bad'; }, h => { h.history[0].n++; }, h => { h.history[0].id = '<i>'; },
+    h => { h.rng.core.seed = 2 ** 32; }, h => { delete h.rng.wish; }, h => { h.trials = ['ice', 'ice']; },
+    h => { h.parts.freight.tower = 0; }, h => { h.gear.tower.level = 16; }, h => { h.gear.tower.chip = 'no'; },
+    h => { h.gear.tower.bless = 33; }, h => { h.gear.engine.amp = 2; }, h => { h.cores[0].level = 21; },
+    h => { h.equipped.bus = 1; }, h => { h.equipped.drive = 200; }, h => { h.cores[1].id = 1; },
+    h => { h.cores[0].subs[1].key = 'crit'; }, h => { h.cores[0].main = 'anti'; },
+    h => { h.cores[0].subs[2].rolls.push(10); }, h => { h.cores[0].subs[0].rolls[0] = 777; },
+    h => { h.cores[0].locked = 1; }, h => { h.cores[0].set = '__proto__'; }, h => { h.extra = {}; }
+  ]) {
+    const broken = plain(valid); damage(broken.hangar);
+    const raw = G.encode(broken);
+    assert.throws(() => G.decode(raw), undefined, String(damage));
+    const host = harness(); host.send('init', { data: raw }); host.tick(); host.send('leave');
+    assert.deepEqual(host.kinds(), ['hello', 'failed']);
+    assert.equal(host.reads, 0);
+  }
+});
+
+test('full warehouse plus capped history fits both archive readers, flushes once and survives the embedded round trip', t => {
+  const s = stocked(5);
+  for (let i = 0; i < 50; i++) G.wish(s, 10, 'mars');
+  for (let i = 0; i < G.CORE_LIMIT; i++) {
+    const c = G.summon(s).core;
+    assert.ok(G.upgradeCore(s, c.id, 20)); G.lockCore(s, c.id); G.equipCore(s, c.id);
+  }
+  s.log = Array.from({ length: 32 }, () => ({ at: 0, text: '测'.repeat(240) }));
+  const raw = G.encode(s), bytes = Buffer.byteLength(raw);
+  assert.ok(bytes < 65536 && bytes < G.SAVE_LIMIT);
+  const archiveSource = readFileSync(new URL('../apps/desktop/src/arcade-archive.js', import.meta.url), 'utf8');
+  const archive = new vm.Script(archiveSource + '\n;ArcadeArchive').runInNewContext({}, { timeout: 2000 });
+  assert.equal(archive.validateEntry('spaceport', raw).data.hangar.cores.length, G.CORE_LIMIT);
+  const host = harness(); host.send('init', { data: raw }); host.send('leave');
+  assert.deepEqual(host.kinds(), ['hello', 'ready', 'save', 'left']);
+  const saved = host.events.find(e => e.kind === 'save').data;
+  assert.deepEqual(plain(G.decode(saved).hangar), plain(s.hangar));
+  assert.ok(archive.validateEntry('spaceport', saved));
+  assert.throws(() => G.decode(' '.repeat(G.SAVE_LIMIT + 1) + raw), /过大/);
+  assert.throws(() => G.decode({ ...JSON.parse(raw), padding: 'x'.repeat(G.SAVE_LIMIT) }), /过大/);
+  assert.throws(() => G.encode({ ...s, padding: 'x'.repeat(G.SAVE_LIMIT) }), /过大/);
+  assert.throws(() => archive.validateEntry('spaceport', ' '.repeat(360001) + raw));
+  t.diagnostic(`full save · ${raw.length} UTF-16 units, ${bytes} UTF-8 bytes, ${s.hangar.history.length} wishes, ${G.CORE_LIMIT} max-level cores`);
+});
+
+test('rank six and five-piece breakpoints change windows, logistics, recovery and relay cash flow without bypassing Heat', () => {
+  const s = stocked(11), h = s.hangar;
+  s.heat = G.ASCENSION_MUTATORS.map(m => m.id);
+  const base = G.timing(s);
+  s.clock = base.duration + 1;
+  assert.equal(G.readiness(s).key, 'window');
+  h.crew.wen = h.crew.lin = 6;
+  assert.equal(G.timing(s).duration, base.duration + 9);
+  for (const slot of G.GEAR_SLOTS) mountPart(s, slot.id, 'orbit');
+  assert.equal(G.timing(s).duration, base.duration + 13);
+  assert.ok(G.readiness(s).ok);
+  s.clock = G.timing(s).duration + 1;
+  assert.equal(G.readiness(s).key, 'window', 'strict Heat still forbids a closed window');
+  s.clock = 0;
+  for (const slot of G.GEAR_SLOTS) mountPart(s, slot.id, 'freight');
+  h.crew.lu = h.crew.yan = 6; s.mode = 'heavy'; s.catchMeter = .99;
+  fullStock(s);
+  const quote = G.conditions(s), free = G.conditions({ ...s, catchMeter: 0 });
+  assert.ok(quote.caught && quote.wear < free.wear);
+  assert.equal(quote.returns.payload, 3);
+  assert.ok(G.launch(s));
+  assert.equal(s.stock.payload, G.CAPS.payload - quote.demand.payload + 3);
+
+  const ice = stocked(11);
+  ice.active = 'europa'; ice.stations.europa.ports = ice.levels.chill = 1;
+  ice.hangar.crew.su = 6; ice.pressure = true;
+  for (const slot of G.GEAR_SLOTS) mountPart(ice, slot.id, 'frost');
+  assert.equal(G.production(ice).fuel, G.production({ ...ice, pressure: false }).fuel);
+  readyFlight(ice);
+  assert.equal(ice.stock.cryo, G.CAPS.cryo - 6 + 2);
+
+  const deep = stocked(11);
+  deep.active = 'proxima'; deep.stations.proxima.ports = deep.levels.ring = deep.levels.relay = 1;
+  const channels = G.conditions(deep).channels;
+  Object.assign(deep.hangar.crew, { bridge: 6, nova: 6, qi: 6, yu: 6 });
+  deep.catchMeter = .99;
+  const before = G.conditions(deep);
+  assert.equal(before.channels, channels + 1);
+  assert.equal(before.returns.anti, 2);
+  const event = readyFlight(deep);
+  assert.equal(event.deferred, Math.round((event.paid + event.deferred) * .35));
+  assert.equal(deep.stock.anti, G.CAPS.anti - before.demand.anti + 2);
+});
+
+test('an empty career funds its first ten, a pillar, a real engraving and core upgrades without a grant or clock skip', t => {
+  const s = G.fresh(11), h = s.hangar;
+  let firstTen = 0, pillar = 0;
+  while (s.clock < 600 && s.flights < 12) {
+    resolve(s, 'heavy');
+    if (!s.jobs.length) G.accept(s, 'launch');
+    if (s.wear >= G.OVERHAUL && !s.service) G.repair(s);
+    if (G.readiness(s).ok) {
+      const flight = G.launch(s);
+      assert.ok(flight);
+      resolve(s, 'heavy');
+      if (!firstTen && G.wishesAvailable(h) >= 10) {
+        assert.ok(G.wish(s, 10, 'mars')); firstTen = s.flights;
+      }
+      if (h.wallet.beacon) {
+        const drop = G.summon(s);
+        pillar++;
+        if (!h.gear[drop.slot].set) assert.ok(G.inherit(s, drop.slot, drop.set));
+        if (!h.equipped[drop.core.slot]) assert.ok(G.equipCore(s, drop.core.id));
+      }
+    }
+    G.step(s, 1);
+  }
+  assert.equal(s.flights, 12); assert.ok(firstTen > 0 && firstTen <= 8); assert.equal(pillar, 4);
+  const slot = G.GEAR_SLOTS.find(slot => h.gear[slot.id].set).id;
+  const before = G.hangarPower(s).loadMult;
+  assert.ok(G.enhance(s, slot).success);
+  assert.ok(G.hangarPower(s).loadMult > before);
+  assert.ok(G.upgradeCore(s, h.cores[0].id, 4));
+  assert.doesNotThrow(() => G.decode(G.encode(s)));
+  t.diagnostic('no grants · first ten at flight ' + firstTen + ', pillars ' + pillar + ' by flight 12');
+});

@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IUxMR3FB8zCtV9WnzuJuhaMi3KSbIff0c0nxYiKQ2D8=' 'sha256-yfphGNjHvYnaaJoebOG8ic63P/KTBKKiiw68+oEAqCM=' 'sha256-RVVpCRIKDiOcly26wmB9mT1QdeuNLaxH2LMJ2qcSyDc=' 'sha256-38hgR+cZ/YvdmqzaXVK6T/fKCdQTKuR7+m/U2Zt3vqY='; style-src 'unsafe-inline'; connect-src 'none'; img-src 'none'; media-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nT2ScB4VcCIsKB831kERZ4vwAr+nVejjp2+nC3l+L/w=' 'sha256-yfphGNjHvYnaaJoebOG8ic63P/KTBKKiiw68+oEAqCM=' 'sha256-b4wDmZELsHLMQj63OHK/Fv/AFbRAiNyeCKNwF9JCOIU=' 'sha256-BZE+UGvG9nB3g012wEG7k8Jqwl4xXizP/2dBwvLkp4s='; style-src 'sha256-QunoSEE0+v6EMPQNIECufZst6BlEbsQk+NxxGRKQYKY='; connect-src 'none'; img-src 'none'; media-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <title>星际发射基地：火星计划 · Blueprint Spaceport Tycoon</title>
@@ -134,7 +134,7 @@ code,.num,.micro,time { font-family:var(--mono); font-variant-numeric:tabular-nu
 .launch small { font-size:12px; font-weight:550; margin-top:3px }
 .launch.wait { color:#d1e5fd; background:#1d3550; border:1px solid #46617d; box-shadow:none }
 .launch.warn { background:#ffcb7d; color:#392609 }
-#tools { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); padding:0 var(--pad); background:#0a1324 }
+#tools { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); padding:0 var(--pad); background:#0a1324 }
 .quick { position:relative; justify-content:center; min-height:61px; gap:10px; color:#bed0e7; letter-spacing:.7px; font-weight:500; font-size:14px }
 .quick+.quick::before { content:""; position:absolute; top:31%; bottom:31%; left:0; width:1px; background:var(--fine) }
 .quick svg { color:#8faecc; width:21px; height:21px }
@@ -457,6 +457,234 @@ summary+p { margin-top:8px }
   *,*::before,*::after { transition:none!important; animation:none!important; scroll-behavior:auto!important }
 }
 html.quiet *,html.quiet *::before,html.quiet *::after { animation:none!important; transition:none!important }
+#mission .track { display:block }
+
+/* The hangar uses the same blueprint instruments as the flight deck. */
+.quick[data-do="open:hangar"],.quick[data-do="open:hangar"] svg { color:#ffd392 }
+#drawer.hangar { width:min(884px,100%); background:#0b1628 }
+.hangar .sheet-head { padding:16px 22px; background:linear-gradient(112deg,#162d4c,#0e1d32 70%) }
+.hangar .sheet-head .micro { font-size:10px; letter-spacing:1.55px; margin-bottom:3px }
+.hangar .sheet-head .icon { flex:none }
+.hangar .tabs { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:8px; padding:0 16px }
+.hangar .tabs button { min-width:0; padding:0; font-weight:600; white-space:nowrap; font-size:14px }
+.hangar .tabs [aria-pressed=true] { background:linear-gradient(transparent,#1a403f88) }
+#hangarFunds { margin-left:auto; display:flex; gap:16px; font-size:12px; color:var(--cool) }
+#hangarFunds>span { white-space:nowrap; display:flex; align-items:center; gap:5px }
+#hangarFunds b { font:600 17px var(--mono); color:var(--paper) }
+#hangarFunds svg { width:17px; height:17px; color:var(--ice) }
+#hangarFunds>span:nth-child(2) svg { color:var(--gold) }
+#hangarFunds>span:last-child svg { color:#faab9e }
+.hangar .sheet-foot { flex-wrap:nowrap; justify-content:space-between; gap:10px; padding-block:10px max(10px,env(safe-area-inset-bottom)) }
+.hangar .sheet-foot>span { display:block; min-width:0; overflow-wrap:anywhere; line-height:1.6 }
+.hangar .sheet-foot .action { padding:7px 12px; min-height:34px }
+.hangar .sheet-foot .action svg { margin-right:-4px }
+.hangar .sheet-foot>span>span { white-space:nowrap }
+.hangar .action { white-space:normal; line-height:1.35 }
+.hangar .inline h3 { min-width:0 }
+.hangar .section { margin-top:16px!important }
+.hangar .mini { line-height:1.65 }
+.lab-split { display:grid; grid-template-columns:minmax(0,1.12fr) minmax(0,1fr); gap:15px; align-items:start }
+.lab-split.even { grid-template-columns:repeat(2,minmax(0,1fr)) }
+.lab-side { min-width:0; display:grid; align-content:start; gap:13px }
+.lab-side>.section:first-child { margin-top:0!important }
+.lab-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px }
+.lab-field { display:grid; min-width:0; gap:5px; font-size:12px; color:var(--cool) }
+.lab-field select { width:100%; min-width:0; min-height:38px; padding:6px 7px; background:#0b192e; border:1px solid #395574; border-radius:4px; color:#e3edff; font-size:13px; cursor:pointer }
+.lab-field select:focus-visible { outline:2px solid var(--mint) }
+.lab-hero { position:relative; isolation:isolate; overflow:hidden; background:#101e36; border:1px solid #3b5b80; border-radius:7px; padding:24px; min-height:191px; display:flex; flex-direction:column; justify-content:center; gap:8px }
+.lab-hero canvas { position:absolute; inset:0; height:100%; width:100%; z-index:-2 }
+.lab-hero::before { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(90deg,#09182ddd 0%,#09182db0 35%,#09182d00 68%) }
+.lab-hero h3 { font-size:clamp(24px,3vw,34px); line-height:1.25; letter-spacing:2px; text-shadow:0 2px 10px #061328 }
+.lab-hero .micro { color:#adcef0; letter-spacing:2px }
+.lab-hero .hero-copy { max-width:54%; color:#d7e7fa; font-size:13px; text-shadow:0 1px 3px #081729 }
+.lab-hero .gold { letter-spacing:1.5px; font-weight:600 }
+.lab-hero .action { width:fit-content; min-width:165px; margin-top:8px; min-height:42px }
+.lab-pools { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px }
+.lab-pools button { font-size:13px; padding:8px; min-height:42px; border-radius:4px; border:1px solid var(--hair); background:#11223b; color:var(--cool) }
+.lab-pools button[aria-pressed=true] { background:#203749; border-color:#86d8e8; color:#c8f8ff }
+.lab-pools button[aria-pressed=true]::before { content:"◆"; font-size:9px; vertical-align:2px; color:var(--ice); margin-right:7px }
+.lab-pools button small { color:#ffc16a; font:600 11px var(--mono) }
+.lab-primary { display:grid; grid-template-columns:1fr 1.32fr; gap:8px }
+.lab-primary .action { min-height:47px; padding:9px 6px }
+.lab-primary .action b { font:600 14px var(--mono) }
+.lab-draw strong { font:600 22px var(--mono); color:var(--gold) }
+.lab-draw .track { background:linear-gradient(90deg,#31455e 0 86.25%,#594732 86.25% 100%) }
+.lab-draw .track i { box-shadow:0 0 8px currentColor }
+.lab-links { display:flex; gap:8px; flex-wrap:wrap }
+.lab-links .action { flex:auto; min-width:0; padding:8px 9px }
+.lab-list { display:grid; gap:7px; min-width:0 }
+.lab-card { display:flex; align-items:center; gap:11px; border:1px solid #2f4763; background:#102139; border-radius:5px; padding:10px 12px; text-align:left; min-width:0 }
+.lab-card[aria-pressed=true],.lab-slot[aria-pressed=true] { border-color:#73d8c5; background:#10313b }
+.lab-card>div { min-width:0; flex:1 }
+.lab-card b { font-size:14px }
+.lab-card small,.lab-slot small { display:block; color:var(--cool); font-size:11.5px; line-height:1.55; margin-top:3px }
+.lab-card>svg { color:var(--ice) }
+.lab-card .action { padding-inline:10px }
+.lab-badge { position:relative; flex:none; display:grid; place-content:center; width:42px; height:46px; border:1px solid #395b80; border-radius:4px; background:linear-gradient(150deg,#243c5b,#15304c); color:#9cdfff }
+.lab-badge svg { width:26px; height:26px }
+.tier4,.tier4 .lab-badge { --rarity:#c9a5ff }
+.tier5,.tier5 .lab-badge { --rarity:#ffd080 }
+.tier3 { --rarity:#89d9ff }
+.tier6 { --rarity:#ffa2c4 }
+.tier5 .lab-badge,.tier4 .lab-badge { color:var(--rarity); border-color:color-mix(in srgb,var(--rarity) 40%,transparent); background:linear-gradient(150deg,color-mix(in srgb,var(--rarity) 20%,#11223b),#101d32) }
+.lab-rarity { color:var(--rarity); font:600 12px var(--mono); letter-spacing:.6px }
+.lab-traits { display:grid; gap:0 }
+.lab-traits>div { display:flex; align-items:center; gap:10px; padding:10px 0; border-top:1px solid var(--fine); line-height:1.55; color:#a7bcd5; font-size:13px }
+.lab-traits>div.active { color:var(--mint) }
+.lab-traits b { flex:none; display:grid; place-items:center; width:27px; height:27px; border:1px solid #37516f; border-radius:50%; font:600 13px var(--mono) }
+.lab-traits .active b { border-color:#4d958b; background:#163d42 }
+.lab-slots { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px }
+.lab-slot { display:grid; place-items:center; align-content:center; gap:4px; padding:10px 4px; min-width:0; min-height:95px; border:1px solid #344b67; border-radius:6px; background:linear-gradient(#142a44,#102036); color:var(--paper); font-size:13px }
+.lab-slot svg { color:var(--ice); width:24px; height:24px }
+.lab-slot small { margin-top:0; color:#a8bed8 }
+.lab-slot .num { font-size:14px; font-weight:600 }
+.lab-slot.empty { border-style:dashed; color:#aac0dc }
+.lab-slot.empty svg { color:#617f9f }
+.lab-mount { display:grid; grid-template-columns:106px 1fr; gap:14px; align-items:center; min-width:0 }
+.lab-mount>div { min-width:0 }
+.lab-mount h3 { font-size:18px }
+.lab-mount p { margin-top:5px }
+.lab-mount .plus { font:700 28px var(--mono) }
+.lab-seal { display:grid; width:100%; aspect-ratio:1; place-items:center; position:relative; color:#94dfff; border-radius:50%; background:radial-gradient(circle,#203e5e,#0b1a31 75%); border:1px solid #3e5f7e }
+.lab-seal::before,.lab-seal::after { content:""; position:absolute; inset:8%; border:1px dashed currentColor; border-radius:50%; opacity:.55 }
+.lab-seal::after { inset:16%; border-style:solid; border-width:2px 0; transform:rotate(-38deg) }
+.lab-seal svg { width:47%; height:47%; stroke-width:1.25; filter:drop-shadow(0 0 8px currentColor) }
+.aura-gold { --aura:#ffca62; --shade:#ba662e }
+.aura-violet { --aura:#b6baff; --shade:#7459e8 }
+.aura-rose { --aura:#ffc5d5; --shade:#ed628c }
+[class*="aura-"]:not(.aura-) .lab-seal,[class*="aura-"]:not(.aura-).lab-slot { color:var(--aura); border-color:var(--aura); background:radial-gradient(circle at 50% 65%,color-mix(in srgb,var(--shade) 55%,#101f37),#10192c 75%); box-shadow:inset 0 -9px 22px color-mix(in srgb,var(--shade) 25%,transparent),0 0 12px color-mix(in srgb,var(--shade) 21%,transparent) }
+.lab-mount .plus,.lab-slot:not(.empty) svg { color:var(--aura,var(--ice)); text-shadow:0 0 15px var(--shade,transparent) }
+.aura-rose .lab-seal svg,.aura-rose.lab-slot svg { color:#ffe19e }
+.lab-meter { display:grid; grid-template-columns:repeat(5,1fr); gap:5px }
+.lab-meter i { background:#2b415f; height:4px; border-radius:1px }
+.lab-meter .lit { background:#78e7d0 }
+.lab-meter .hit { background:#ffce73; box-shadow:0 0 8px #faaf4488 }
+.lab-affix { display:flex; justify-content:space-between; width:100%; align-items:center; gap:5px; border:1px solid #304963; border-radius:4px; padding:8px; font-size:12px; background:#0c1c30; color:#c4d7ed }
+.lab-affix[aria-pressed=true] { border-color:#76d9c4; color:#8df3d4; background:#133c41 }
+@keyframes gild { from { box-shadow:inset 0 0 20px #ffd16085,0 0 14px #fdb35670 } }
+.lab-affix.hit { animation:gild .65s ease-out; color:#ffda81; border-color:#d2a658; background:#412e21; box-shadow:0 0 12px #fdb35636 }
+.lab-affix b { font:600 13px var(--mono) }
+.lab-affix small { font-size:10px }
+.lab-empty { background:#0d1d33; padding:20px 16px; border:1px dashed #3a5473; border-radius:6px; display:grid; gap:10px }
+.lab-empty .action { justify-self:start }
+.lab-rules { margin-top:8px; padding:0 }
+.lab-rules summary { color:var(--ice); font-size:12px }
+.lab-rules p { font-size:12px }
+.lab-stat { color:var(--mint) }
+.lab-result { font-size:13px; color:#ffda84; line-height:1.65 }
+.lab-row { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:13px; min-width:0 }
+.lab-row>* { min-width:0 }
+.lab-row>.num { flex:none }
+.lab-line { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px }
+#modal.power { width:min(690px,calc(100% - 28px)) }
+.lab-metrics { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:2px 24px }
+.lab-audit { display:grid; grid-template-columns:1fr auto; gap:8px; border-bottom:1px solid var(--fine); padding:8px 0; font-size:13px }
+.lab-audit b { font:600 14px var(--mono); color:var(--mint) }
+.lab-ledger { display:grid; grid-template-columns:1fr auto; align-items:center; gap:5px; padding:10px 0; border-bottom:1px solid var(--fine); font-size:13px }
+.lab-ledger small { color:var(--cool); font-size:11px }
+.lab-ledger .num { color:var(--rarity) }
+#modal.spectacle { width:min(858px,calc(100% - 28px)); background:#0b182e; border-color:#506585 }
+.spectacle .sheet-head { padding:17px 22px }
+.spectacle #modalBody { padding:0; scrollbar-gutter:auto }
+.spectacle #modalBody>* { margin:0 }
+.lab-show { position:relative; isolation:isolate; overflow:hidden; min-height:315px; display:grid; align-items:center; background:#09152b }
+.lab-show canvas { position:absolute; inset:0; z-index:-1; width:100%; height:100% }
+.lab-reveals { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px; padding:22px }
+.lab-reveals.single { grid-template-columns:minmax(0,200px); justify-content:center }
+.lab-ticket { color:var(--rarity); display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; min-width:0; border:1px solid currentColor; background:linear-gradient(160deg,color-mix(in srgb,var(--rarity) 21%,#0a1e3b),#0a1b32e8 75%); box-shadow:inset 0 0 18px #bce6ff0d,0 0 17px color-mix(in srgb,var(--rarity) 14%,transparent); min-height:153px; border-radius:5px; gap:6px; padding:10px 4px }
+.lab-ticket .lab-badge { width:52px; height:52px; border-radius:50%; border-color:currentColor; color:inherit }
+.lab-ticket b { font-size:15px; color:#fff }
+.lab-ticket small { font-size:12px }
+.lab-ticket .lab-rarity { font-size:13px; letter-spacing:1px }
+.lab-ticket.tier5 { box-shadow:inset 0 0 22px #ffda8122,0 0 19px #ffc25a55 }
+.lab-show-foot { display:flex; justify-content:space-between; align-items:center; padding:15px 22px; gap:10px; background:#11223a; border-top:1px solid #294462 }
+.lab-show-foot .action { flex:none; min-width:96px }
+.lab-show-foot:has(.lab-links) { flex-wrap:wrap }
+.lab-show-foot:has(.lab-links) p { flex-basis:100% }
+.lab-show-foot .lab-links { flex:1 }
+.lab-show-foot .lab-links .action { flex:1; min-width:0; padding-inline:6px }
+.lab-show-foot .lab-links+.action { min-width:68px }
+.lab-show-foot p { font-size:13px; line-height:1.65 }
+.lab-show.pillar { min-height:clamp(270px,43vh,390px); align-items:end }
+.lab-drop { padding:44px 15px 18px; text-align:center; background:linear-gradient(transparent,#061124ea 75%) }
+.lab-drop h3 { font-size:22px; letter-spacing:1px; color:var(--rarity) }
+.lab-drop p { margin-top:5px; color:#d5e3f8 }
+@media(hover:hover) {
+  .lab-slot:hover,.lab-card:is(button):hover,.lab-affix:hover,.lab-pools button:hover { border-color:#7fc3e3; background-color:#19314e }
+}
+@media(max-width:880px) {
+  .quick { gap:5px; font-size:12px }
+  .quick .lamp { left:calc(50% + 38px) }
+  .hangar .sheet-head { padding-inline:17px }
+  .hangar #instruments { padding:16px }
+  .lab-split { gap:12px }
+}
+@media(max-width:700px) {
+  .quick { font-size:11px; gap:4px }
+  .quick .lamp { left:calc(50% + 14px) }
+  .lab-split,.lab-split.even,.lab-metrics { grid-template-columns:minmax(0,1fr) }
+  .lab-metrics .lab-audit { padding:5px 0 }
+  .hangar .tabs { padding:0 8px; gap:2px }
+  .hangar .tabs button { font-size:13px }
+  .hangar .sheet-head { gap:9px; padding:13px 14px }
+  .hangar .sheet-head .micro { font-size:9px; letter-spacing:1px }
+  .hangar .sheet-head h2 { font-size:18px; letter-spacing:0; gap:6px }
+  #hangarFunds { gap:10px }
+  #hangarFunds span>span { display:none }
+  #hangarFunds b { font-size:14px }
+  #hangarFunds svg { width:15px; height:15px }
+  .lab-hero { padding:17px; min-height:172px }
+  .lab-hero .micro { font-size:10px; letter-spacing:1px }
+  .lab-hero .hero-copy { font-size:12px; max-width:58% }
+  .lab-hero h3 { font-size:23px; letter-spacing:1px }
+  .lab-pools { gap:6px }
+  .lab-pools button { font-size:12px; padding:6px 2px; min-height:39px }
+  .lab-pools button[aria-pressed=true]::before { display:none }
+  .hangar #instruments { padding:13px }
+  .hangar .sheet-foot { padding-inline:14px }
+  .lab-slots { gap:5px }
+  .lab-slot { font-size:12px; min-height:86px; padding:8px 1px }
+  .lab-slot small { font-size:10px }
+  .lab-slot svg { width:21px; height:21px }
+  .lab-mount { grid-template-columns:84px 1fr; gap:13px }
+  .lab-reveals { grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; padding:13px }
+  .lab-ticket { min-height:90px; padding:8px 5px; display:grid; grid-template-columns:38px 1fr; grid-template-rows:auto auto auto; column-gap:3px; row-gap:1px }
+  .lab-ticket .lab-badge { grid-row:1/4; grid-column:1; width:34px; height:34px }
+  .lab-ticket svg { width:20px; height:20px }
+  .lab-ticket b { font-size:13px }
+  .lab-ticket .lab-rarity,.lab-ticket small { font-size:11px; letter-spacing:0 }
+  .lab-show-foot { padding:12px 14px }
+  .lab-show-foot .action { min-width:76px; padding-inline:9px }
+  .lab-show-foot p,.lab-drop p { font-size:12px }
+  .lab-drop h3 { font-size:18px }
+  .spectacle .sheet-head { padding:14px }
+  .spectacle .sheet-head .micro { font-size:9px; letter-spacing:1px }
+}
+@media(max-width:405px) {
+  #hangarFunds { gap:7px }
+  #hangarFunds>span { gap:3px }
+  .hangar .sheet-head h2 svg { display:none }
+  .hangar .sheet-head .micro { font-size:8px }
+  .lab-pools button { font-size:11.5px }
+  .lab-field select { padding-inline:4px; font-size:12px }
+  .lab-hero .action { min-width:136px; font-size:12px }
+  .lab-card { padding:9px; gap:8px }
+  .lab-ticket { min-height:82px }
+  .lab-line { gap:5px }
+  .lab-affix { font-size:11px; padding:8px 6px; gap:3px }
+  .lab-affix b { font-size:12px }
+}
+@media(max-width:360px) {
+  .quick { font-size:10px }
+  .hangar .tabs button { font-size:12px }
+  .hangar .sheet-head { padding-inline:10px }
+  .hangar .sheet-head .micro { display:none }
+  .hangar .sheet-head h2 { font-size:16px }
+  .lab-ticket { grid-template-columns:1fr }
+  .lab-ticket .lab-badge { display:none }
+  #hangarFunds b { font-size:12px }
+  .lab-mount { grid-template-columns:67px 1fr }
+}
 </style>
 </head>
 <body>
@@ -501,7 +729,7 @@ html.quiet *,html.quiet *::before,html.quiet *::after { animation:none!important
     <button id="mission" data-do="open:jobs" aria-label="查看当前任务">
       <span class="row"><span class="label"><span data-icon="target"></span><span id="missionLabel"></span></span><span data-icon="right"></span></span>
       <span class="row"><span id="missionTitle"></span><span id="missionCount"></span></span>
-      <span class="track gold" style="display:block"><i id="missionBar"></i></span>
+      <span class="track gold"><i id="missionBar"></i></span>
     </button>
     <button id="call" data-do="open:ops" aria-label="查看发射计划与维护">
       <span class="label"><span data-icon="pulse"></span><span id="shipStatus"></span></span>
@@ -524,7 +752,7 @@ html.quiet *,html.quiet *::before,html.quiet *::after { animation:none!important
   <nav id="tools" aria-label="测控功能"></nav>
 </main>
 <dialog id="drawer" aria-labelledby="sheetTitle">
-  <header class="sheet-head"><div><div class="micro" id="sheetCode"></div><h2 id="sheetTitle"></h2></div><button class="icon" data-do="close" data-icon="x" aria-label="关闭检视"></button></header>
+  <header class="sheet-head"><div><div class="micro" id="sheetCode"></div><h2 id="sheetTitle"></h2></div><div id="hangarFunds" hidden></div><button class="icon" data-do="close" data-icon="x" aria-label="关闭检视"></button></header>
   <nav class="tabs" id="sheetTabs" aria-label="分栏"></nav>
   <div id="instruments"></div>
   <footer class="sheet-foot" id="sheetFoot"></footer>
@@ -738,9 +966,412 @@ const Spaceport = (() => {
   const RATE_KEYS = ['fuel','oxygen','payload'];
   const CAPS = {fuel:180,oxygen:225,payload:60,ore:9999,cryo:65,anti:55};
   const MILESTONES = [2,5,10,16,23,31];
+  // Permanent hangar. Each random stream is saved independently of mission drafts and of the renderer.
+  const STAT_NAMES={load:'载荷收益',supply:'基础产能',anti:'反物质产能',crit:'窗口暴击率',damage:'暴击伤害',
+    window:'窗口倍率',shield:'损耗减免',mega:'巨构效率',cold:'液化剂产能',tempo:'转运整备提速',lag:'中继提速'};
+  const CORE_STATS=['load','supply','anti','crit','damage','window','shield','mega'];
+  const TRAITS={
+    echo:'暴击基础结算从 1.5 倍升至 2 倍',guard:'窗口外保留连击，额外减损 25%',beacon:'每 4 次发射返还 1 张深渊信标票',
+    extend:'窗口延长 6 秒',parallel:'中继通道 +1',inject:'比邻星发射返还 1 反物质',cargoBack:'重载发射返还 2 箱载荷',
+    iceBack:'冰海发射返还 2 液化剂',softCatch:'助推回收时额外减损 40%',catalyst:'约束环投产后，回收助推器得 1 反物质',
+    align:'窗口延长 3 秒',advance:'比邻星即时款从 45% 提至 65%',
+    pallet:'每发返还 1 箱载荷',insulate:'冷冻加压不再降低燃料产能',react:'每段信标建成返还 2 反物质',track:'窗口延长 4 秒'
+  };
+  const CREW=[
+    // One entry per rank, starting with the first copy at rank zero.
+    ['cen','岑烬','运载总师',5,[{load:.08},{supply:.06},{crit:.05},{load:.09},{damage:.16},{tempo:.08},{echo:1}]],
+    ['lian','连霜','冷链总师',5,[{shield:.08},{cold:.15},{supply:.09},{shield:.09},{tempo:.10},{cold:.24},{guard:1}]],
+    ['wen','闻弦','测轨总师',5,[{crit:.06},{window:.06},{damage:.14},{crit:.07},{tempo:.09},{window:.1},{crit:.1,damage:.2,extend:1}]],
+    ['ark','星舟重推','传奇蓝图',5,[{supply:.09},{load:.06},{tempo:.09},{supply:.11},{shield:.08},{load:.12},{beacon:1}]],
+    ['bridge','昼星之桥','传奇蓝图',5,[{mega:.12},{anti:.12},{lag:.15},{mega:.15},{load:.09},{anti:.18},{lag:.25,mega:.25,parallel:1}]],
+    ['nova','零点阵列','传奇蓝图',5,[{anti:.14},{shield:.06},{mega:.1},{anti:.16},{supply:.1},{lag:.17},{anti:.28,window:.12,inject:1}]],
+    ['lu','陆澄','推进工程师',4,[{load:.035},{supply:.03},{load:.04},{tempo:.04},{crit:.025},{load:.045},{load:.07,damage:.09,cargoBack:1}]],
+    ['su','苏槿','冷却工程师',4,[{cold:.08},{shield:.035},{cold:.09},{supply:.04},{tempo:.04},{shield:.045},{cold:.15,supply:.07,iceBack:1}]],
+    ['yan','严拓','结构工程师',4,[{shield:.04},{load:.03},{tempo:.04},{shield:.05},{supply:.04},{load:.05},{shield:.08,tempo:.07,softCatch:1}]],
+    ['yu','余烁','约束工程师',4,[{anti:.07},{supply:.04},{anti:.08},{mega:.06},{shield:.04},{anti:.1},{anti:.14,mega:.09,catalyst:1}]],
+    ['lin','林弧','轨道工程师',4,[{window:.035},{crit:.025},{window:.04},{damage:.08},{crit:.035},{window:.05},{crit:.06,damage:.1,align:1}]],
+    ['qi','齐遥','中继工程师',4,[{mega:.06},{lag:.06},{supply:.035},{mega:.07},{anti:.06},{lag:.08},{mega:.11,load:.06,advance:1}]]
+  ].map(([id,name,role,stars,ranks])=>({id,name,role,stars,ranks}));
+  const MATERIALS=[
+    {id:'alloy',name:'星铸合金',key:'alloy',qty:14,label:'强化合金'},
+    {id:'dust',name:'晶格芯尘',key:'dust',qty:10,label:'核芯芯尘'},
+    {id:'scrap',name:'总成残片',key:'scrap',qty:1,label:'补造残片'}
+  ];
+  const BANNERS=[
+    {id:'standard',name:'先驱总师池',up:null},
+    {id:'mars',name:'火星运载 UP',up:'cen'},
+    {id:'proxima',name:'比邻星跃迁 UP',up:'bridge'}
+  ];
+  const EMBER_SHOP=[
+    {id:'ticket',name:'蓝图祈愿券',price:5},{id:'seal',name:'船坞保护券',price:8},
+    {id:'module',name:'定向核芯模组',price:22},{id:'shard',name:'指定碎片',price:3}
+  ];
+  const GEAR_SLOTS=[
+    {id:'engine',name:'主引擎',stat:'load'},{id:'pump',name:'低温泵',stat:'supply'},
+    {id:'cell',name:'储能舱',stat:'anti'},{id:'radar',name:'导航仪',stat:'crit'},{id:'tower',name:'发射塔',stat:'shield'}
+  ];
+  const ASSEMBLIES=[
+    {id:'freight',name:'重载运载套',effects:{2:{load:.10},3:{supply:.14},5:{load:.22,tempo:.12,pallet:1}}},
+    {id:'frost',name:'冷链物流套',effects:{2:{shield:.10},3:{cold:.32,supply:.10},5:{tempo:.24,shield:.15,insulate:1}}},
+    {id:'reactor',name:'反物质过载套',effects:{2:{anti:.22},3:{mega:.20},5:{anti:.36,lag:.30,react:1}}},
+    {id:'orbit',name:'轨道窗口套',effects:{2:{window:.10},3:{crit:.12},5:{damage:.42,window:.16,track:1}}}
+  ];
+  const CORE_SLOTS=[
+    {id:'drive',name:'推进环',fixed:'load'},{id:'bus',name:'汇流器',fixed:'supply'},
+    {id:'clock',name:'相位钟'},{id:'lens',name:'聚光镜'},{id:'crown',name:'星冕'}
+  ];
+  const CORE_SETS=[
+    {id:'vector',name:'远征矢量',effects:{2:{load:.08},4:{load:.12,damage:.18}}},
+    {id:'tide',name:'极地潮汐',effects:{2:{supply:.09},4:{shield:.15,cold:.20}}},
+    {id:'flare',name:'恒星熔炉',effects:{2:{anti:.16},4:{mega:.22,lag:.15}}},
+    {id:'dawn',name:'破晓引力',effects:{2:{crit:.06},4:{window:.15,damage:.20}}}
+  ];
+  const HEAT_TRIALS=[
+    {id:'red',heat:6,name:'火星完成 4 次发射',met:s=>s.stations.mars.flights>=4},
+    {id:'ice',heat:8,name:'完成木卫冰海连续合同',met:s=>chainDone(s,byId(STAR_SYSTEMS,'europa'))},
+    {id:'light',heat:10,name:'点亮跃迁信标',met:s=>highRank(s)}
+  ];
+  const STREAMS=['wish','pillar','core','forge','flight'];
+  const WALLET=['crystal','ticket','ember','alloy','seal','beacon','signal','orb','dust','module','scrap'];
+  const CORE_LIMIT=60, HISTORY_LIMIT=60, WISH_COST=160, SAVE_LIMIT=262144;
+  function hangar(seed) {
+    return {
+      rng:Object.fromEntries(STREAMS.map((domain,i)=>[domain,{seed:(seed^Math.imul(i+1,2654435761))>>>0}])),
+      wallet:Object.fromEntries(WALLET.map(k=>[k,0])),banner:'standard',total:0,history:[],
+      standard:{pity:0,guarantee:false,losses:0},limited:{pity:0,guarantee:false,losses:0},crew:{},shards:{},
+      parts:zip(ASSEMBLIES,()=>zip(GEAR_SLOTS,()=>0)),
+      gear:zip(GEAR_SLOTS,()=>({set:null,level:0,bless:0,amp:0,chip:null})),
+      cores:[],serial:0,equipped:zip(CORE_SLOTS,()=>null),trials:[]
+    };
+  }
+  const give=(h,key,qty)=>{ h.wallet[key]=int(h.wallet[key]+qty); };
+  const pick=(rng,items)=>items[Math.floor(random(rng)*items.length)];
+  const wishesAvailable=h=>h.wallet.ticket+Math.floor(h.wallet.crystal/WISH_COST);
+  function wishRates(pity) {
+    const n=int(pity,0,79)+1;
+    const five=n===80?1:(6+60*Math.max(0,n-69))/1000;
+    const four=n===80?0:.051;
+    return {five,four,three:1-five-four};
+  }
+  // A guaranteed UP is not a 50/50. It neither spends nor clears the two-lost-50/50 streak.
+  function wishStep(bank,limited,roll,coin) {
+    const {five,four}=wishRates(bank.pity);
+    if (roll>=five) return {stars:roll<(Math.round(five*1000)+Math.round(four*1000))/1000?4:3,
+      reason:'base',next:{...bank,pity:bank.pity+1}};
+    const next={pity:0,guarantee:false,losses:0};
+    if (!limited) return {stars:5,reason:'base',next};
+    if (bank.guarantee) return {stars:5,reason:'guarantee',next:{...next,losses:bank.losses}};
+    if (bank.losses===2) return {stars:5,reason:'capture',next};
+    if (coin<.5) return {stars:5,reason:'up',next};
+    return {stars:5,reason:'lost',next:{pity:0,guarantee:true,losses:bank.losses+1}};
+  }
+  function synchronize(h,unit) {
+    const id=unit.id,rank=h.crew[id];
+    if (rank===6) {
+      const ember=unit.stars===5?40:8;
+      give(h,'ember',ember);
+      return {rank,ember};
+    }
+    h.crew[id]=rank===undefined?0:rank+1;
+    if (h.crew[id]===6&&h.shards[id]) {
+      give(h,'ember',h.shards[id]*shardPrice(unit));
+      delete h.shards[id];
+    }
+    return {rank:h.crew[id],ember:0};
+  }
+  function wish(s,count=1,banner=s.hangar.banner) {
+    const h=s.hangar,b=byId(BANNERS,banner),rng=h.rng.wish;
+    if (!b||![1,10].includes(count)||wishesAvailable(h)<count||h.total+count>1e12) return null;
+    const tickets=Math.min(count,h.wallet.ticket),pool=b.up?'limited':'standard';
+    h.wallet.ticket-=tickets; h.wallet.crystal-=(count-tickets)*WISH_COST;
+    h.banner=banner;
+    const result=[];
+    for (let i=0;i<count;i++) {
+      const bank=h[pool],roll=random(rng),coin=random(rng);
+      const {stars,reason,next}=wishStep(bank,!!b.up,roll,coin);
+      const entry={n:++h.total,banner,stars,reason,draw:bank.pity+1,id:'alloy',rank:null,ember:0};
+      h[pool]=next;
+      if (stars===3) {
+        // The unused 50/50 roll selects a useful stock item without shifting future pity rolls.
+        const material=MATERIALS[Math.floor(coin*MATERIALS.length)];
+        entry.id=material.id;
+        give(h,material.key,material.qty);
+      } else {
+        const featured=stars===5&&b.up&&reason!=='lost';
+        const unit=featured?byId(CREW,b.up):pick(rng,CREW.filter(u=>u.stars===stars&&u.id!==b.up));
+        entry.id=unit.id;
+        Object.assign(entry,synchronize(h,unit));
+      }
+      h.history.unshift(entry);
+      result.push(entry);
+    }
+    h.history.length=Math.min(h.history.length,HISTORY_LIMIT);
+    return result;
+  }
+  const shardPrice=u=>u.stars===5?12:3;
+  function exchange(s,id,target) {
+    const h=s.hangar,product=byId(EMBER_SHOP,id),unit=byId(CREW,target);
+    if (!product||id==='shard'&&(!unit||h.crew[target]===6)) return false;
+    const price=id==='shard'?shardPrice(unit):product.price;
+    if (h.wallet.ember<price||id!=='shard'&&h.wallet[id]>=1e9) return false;
+    h.wallet.ember-=price;
+    if (id!=='shard') give(h,id,1);
+    else {
+      h.shards[target]=(h.shards[target]||0)+1;
+      if (h.shards[target]===4) { delete h.shards[target]; synchronize(h,unit); }
+    }
+    return true;
+  }
+  const statScale=key=>({crit:.6,damage:1.8,anti:1.5,mega:1.4}[key]||1);
+  const chipValue=key=>.04*statScale(key);
+  const independent=level=>level>=15?1.12:level===14?1.075:level===13?1.04:1;
+  const forgeLoad=g=>g.level*.003+g.amp*.004;
+  const glow=level=>level>=15?'rose':level>=13?'violet':level===12?'gold':'';
+  function gearValue(h,slot) {
+    const gear=h.gear[slot.id];
+    if (!gear.set) return 0;
+    return statScale(slot.stat)*((h.parts[gear.set][slot.id]===2?.062:.035)+gear.level*.006+gear.amp*.018);
+  }
+  // The engraving belongs to the mount. Switching assemblies changes only the selected chassis.
+  function inherit(s,slot,set) {
+    const h=s.hangar;
+    if (!byId(GEAR_SLOTS,slot)||!byId(ASSEMBLIES,set)||!h.parts[set][slot]||h.gear[slot].set===set) return false;
+    h.gear[slot].set=set;
+    return true;
+  }
+  function printPart(s,slot,set) {
+    const h=s.hangar;
+    if (!byId(GEAR_SLOTS,slot)||!byId(ASSEMBLIES,set)||h.parts[set][slot]||h.wallet.scrap<6) return false;
+    h.wallet.scrap-=6;
+    h.parts[set][slot]=1;
+    return true;
+  }
+  function forgeQuote(s,slot) {
+    const g=byId(GEAR_SLOTS,slot)&&s.hangar.gear[slot];
+    if (!g?.set||g.level>=15) return null;
+    const base=g.level<10?100:[70,55,40,30,20][g.level-10];
+    return {cost:4+g.level,base,chance:Math.min(100,base+g.bless),next:g.level+1};
+  }
+  function enhance(s,slot,protect=false) {
+    const h=s.hangar,q=forgeQuote(s,slot),g=h.gear[slot];
+    if (!q||h.wallet.alloy<q.cost||typeof protect!=='boolean'||protect&&!h.wallet.seal) return null;
+    const success=q.chance===100||random(h.rng.forge)<q.chance/100;
+    const saved=!success&&protect;
+    if (saved) h.wallet.seal--;
+    else h.wallet.alloy-=q.cost;
+    if (success) { g.level++; g.bless=0; }
+    else g.bless=Math.min(100,g.bless+(saved?50:25));
+    return {success,saved,level:g.level,bless:g.bless,cost:saved?0:q.cost};
+  }
+  function amplify(s,slot) {
+    const h=s.hangar,g=byId(GEAR_SLOTS,slot)&&h.gear[slot];
+    if (!g?.set||g.level<10||g.amp>=3||h.wallet.orb<2) return false;
+    h.wallet.orb-=2; g.amp++;
+    return true;
+  }
+  function enchant(s,slot,stat) {
+    const h=s.hangar,g=byId(GEAR_SLOTS,slot)&&h.gear[slot];
+    if (!g?.set||!CORE_STATS.includes(stat)||g.chip===stat||!h.wallet.orb) return false;
+    h.wallet.orb--; g.chip=stat;
+    return true;
+  }
+  const coreById=(h,id)=>h.cores.find(c=>c.id===id);
+  const coreWorn=(h,c)=>h.equipped[c.slot]===c.id;
+  const coreSpace=h=>h.cores.length<CORE_LIMIT&&h.serial<1e12;
+  const rollValue=rng=>7+Math.floor(4*random(rng));
+  function rollSubs(rng,excluded,count,extra=0) {
+    const pool=CORE_STATS.filter(k=>!excluded.includes(k)),subs=[];
+    while (subs.length<count) {
+      const key=pick(rng,pool);
+      pool.splice(pool.indexOf(key),1);
+      subs.push({key,rolls:[rollValue(rng)]});
+    }
+    for (let i=0;i<extra;i++) pick(rng,subs).rolls.push(rollValue(rng));
+    return subs;
+  }
+  function createCore(h,set,slot,main,favored=[]) {
+    const rng=h.rng.core;
+    set??=pick(rng,CORE_SETS).id;
+    slot??=pick(rng,CORE_SLOTS).id;
+    main??=byId(CORE_SLOTS,slot).fixed||pick(rng,CORE_STATS);
+    const subs=favored.map(key=>({key,rolls:[rollValue(rng)]}));
+    subs.push(...rollSubs(rng,[main,...favored],4-subs.length));
+    const core={id:++h.serial,set,slot,main,level:0,locked:!!favored.length,subs};
+    h.cores.push(core);
+    return core;
+  }
+  function summon(s) {
+    const h=s.hangar,w=h.wallet,rng=h.rng.pillar;
+    if ((!w.signal&&!w.beacon)||!coreSpace(h)) return null;
+    const source=w.signal?'signal':'beacon';
+    w[source]--;
+    const set=pick(rng,ASSEMBLIES).id,slot=pick(rng,GEAR_SLOTS).id;
+    const tier=random(rng)<.08?2:1,old=h.parts[set][slot],duplicate=old>=tier;
+    h.parts[set][slot]=Math.max(old,tier);
+    const scrap=duplicate?2:1;
+    give(h,'scrap',scrap); give(h,'alloy',12); give(h,'dust',12); give(h,'orb',1);
+    if (tier===2) give(h,'seal',1);
+    const core=createCore(h);
+    log(s,'残骸击破 · '+(tier===2?'太初':'史诗')+' '+byId(ASSEMBLIES,set).name+' / '+byId(GEAR_SLOTS,slot).name);
+    return {source,set,slot,tier,duplicate,scrap,core};
+  }
+  function customCore(s,set,slot,main,favored) {
+    const h=s.hangar,part=byId(CORE_SLOTS,slot);
+    if (!h.wallet.module||!coreSpace(h)||!byId(CORE_SETS,set)||!part||!CORE_STATS.includes(main)||
+        part.fixed&&part.fixed!==main||!Array.isArray(favored)||favored.length!==2||
+        new Set([main,...favored]).size!==3||!favored.every(k=>CORE_STATS.includes(k))) return null;
+    h.wallet.module--;
+    return createCore(h,set,slot,main,favored);
+  }
+  function equipCore(s,id) {
+    const h=s.hangar,c=coreById(h,id);
+    if (!c) return false;
+    h.equipped[c.slot]=coreWorn(h,c)?null:id;
+    return true;
+  }
+  function lockCore(s,id) {
+    const c=coreById(s.hangar,id);
+    if (!c) return false;
+    c.locked=!c.locked;
+    return true;
+  }
+  const critical=key=>key==='crit'||key==='damage';
+  const rollSum=sub=>sub.rolls.reduce((a,b)=>a+b,0);
+  const mainValue=c=>(20+3*c.level)*statScale(c.main)/1000;
+  const subValue=sub=>rollSum(sub)*statScale(sub.key)/1000;
+  function coreScore(c) {
+    const crits=c.subs.filter(sub=>critical(sub.key));
+    const score=c.subs.reduce((sum,sub)=>sum+rollSum(sub),0)+(crits.length===2?6:0)+
+      crits.reduce((sum,sub)=>sum+2*(sub.rolls.length-1),0);
+    const grade=score>=88?'ACE':score>=74?'S':score>=53?'A':score>=36?'B':'C';
+    return {score,grade};
+  }
+  const coreCost=level=>1+Math.floor(level/4);
+  const enhanceCost=(c,levels)=>Array.from({length:levels},(_,i)=>coreCost(c.level+i)).reduce((a,b)=>a+b,0);
+  function upgradeCore(s,id,levels=1) {
+    const h=s.hangar,c=coreById(h,id);
+    if (!c||!Number.isInteger(levels)||levels<1||levels>20-c.level) return null;
+    const cost=enhanceCost(c,levels),jumps=[];
+    if (h.wallet.dust<cost) return null;
+    h.wallet.dust-=cost;
+    for (let i=0;i<levels;i++) {
+      if (++c.level%4) continue;
+      const sub=pick(h.rng.core,c.subs),roll=rollValue(h.rng.core);
+      sub.rolls.push(roll);
+      jumps.push({at:c.level,key:sub.key,roll,gold:critical(sub.key)});
+    }
+    return {level:c.level,cost,jumps};
+  }
+  const fodderValue=c=>6+Math.floor(enhanceCost({level:0},c.level)*.8);
+  const freeCore=(h,c)=>!!c&&!c.locked&&!coreWorn(h,c);
+  const fodderIds=(s,cores=s.hangar.cores)=>cores.filter(c=>freeCore(s.hangar,c)&&c.level===0&&
+    ['C','B'].includes(coreScore(c).grade)&&c.subs.filter(sub=>critical(sub.key)).length<2).map(c=>c.id);
+  function materials(h,ids) {
+    if (!Array.isArray(ids)||!ids.length||ids.length>CORE_LIMIT||new Set(ids).size!==ids.length) return null;
+    const items=ids.map(id=>coreById(h,id));
+    return items.every(c=>freeCore(h,c))?items:null;
+  }
+  function recycleCores(s,ids) {
+    const h=s.hangar,items=materials(h,ids);
+    if (!items) return 0;
+    const dust=items.reduce((n,c)=>n+fodderValue(c),0);
+    if (h.wallet.dust+dust>1e9) return 0;
+    h.cores=h.cores.filter(c=>!ids.includes(c.id));
+    give(h,'dust',dust);
+    return dust;
+  }
+  function rebuild(s,ids,set) {
+    const h=s.hangar;
+    if (!byId(CORE_SETS,set)||ids?.length!==3||!materials(h,ids)||h.serial>=1e12) return null;
+    h.cores=h.cores.filter(c=>!ids.includes(c.id));
+    return createCore(h,set);
+  }
+  function recast(s,id,locks) {
+    const h=s.hangar,c=coreById(h,id);
+    if (!c||c.locked||h.wallet.dust<18||!Array.isArray(locks)||locks.length!==2||new Set(locks).size!==2) return false;
+    const kept=c.subs.filter(sub=>locks.includes(sub.key));
+    if (kept.length!==2) return false;
+    const jumps=Math.floor(c.level/4)-kept.reduce((n,sub)=>n+sub.rolls.length-1,0);
+    const fresh=rollSubs(h.rng.core,[c.main,...c.subs.map(sub=>sub.key)],2,jumps);
+    c.subs=c.subs.map(sub=>locks.includes(sub.key)?sub:fresh.shift());
+    h.wallet.dust-=18;
+    return true;
+  }
+  // Bonuses stack at face value up to half of the ceiling, then converge monotonically.
+  const CEILINGS={load:1.6,supply:1.5,anti:2.2,crit:.85,damage:2,window:1,shield:.72,mega:1.4,cold:1.8,tempo:1,lag:1.2};
+  function bounded(raw,cap) {
+    const x=number(raw),k=cap/2;
+    return x<=k?x:cap-k*k/x;
+  }
+  function hangarPower(s) {
+    const h=s.hangar,p={independent:1,gearCounts:{},coreCounts:{}};
+    for (const key of keys(TRAITS)) p[key]=0;
+    function add(stats) {
+      for (const [key,n] of Object.entries(stats)) p[key]=(p[key]||0)+n;
+    }
+    function applySets(sets,counts) {
+      for (const set of sets) if (counts[set.id]) {
+        for (const [threshold,stats] of Object.entries(set.effects)) if (counts[set.id]>=+threshold) add(stats);
+      }
+    }
+    for (const id of keys(h.crew)) {
+      const unit=byId(CREW,id);
+      for (let i=0;i<=h.crew[id];i++) add(unit.ranks[i]);
+    }
+    for (const slot of GEAR_SLOTS) {
+      const g=h.gear[slot.id];
+      if (!g.set) continue;
+      p.gearCounts[g.set]=(p.gearCounts[g.set]||0)+1;
+      add({[slot.stat]:gearValue(h,slot)});
+      add({load:forgeLoad(g)});
+      if (g.chip) add({[g.chip]:chipValue(g.chip)});
+      p.independent*=independent(g.level);
+    }
+    for (const id of Object.values(h.equipped)) {
+      if (!id) continue;
+      const c=coreById(h,id);
+      p.coreCounts[c.set]=(p.coreCounts[c.set]||0)+1;
+      add({[c.main]:mainValue(c)});
+      for (const sub of c.subs) add({[sub.key]:subValue(sub)});
+    }
+    applySets(ASSEMBLIES,p.gearCounts);
+    applySets(CORE_SETS,p.coreCounts);
+    // Damage-only pieces also enable the window critical circuit, even without a rate piece.
+    if (p.damage||p.echo) add({crit:.05});
+    for (const key of keys(CEILINGS)) p[key]=bounded(p[key],CEILINGS[key]);
+    p.duration=6*p.extend+3*p.align+4*p.track;
+    p.loadMult=(1+p.load)*p.independent;
+    p.critMult=(p.echo?2:1.5)+p.damage;
+    return p;
+  }
+  function recipe(s,index=s.mega,power=hangarPower(s)) {
+    const part=MEGASTRUCTURE[index];
+    if (!part) return null;
+    const need=value=>Math.ceil(value/(1+power.mega));
+    return {...part,cost:need(part.cost),ore:need(part.ore),anti:need(part.anti),rebate:2*power.react};
+  }
+  function checkTrials(s) {
+    const h=s.hangar;
+    for (const t of HEAT_TRIALS) {
+      if (s.heat.length<t.heat||h.trials.includes(t.id)||!t.met(s)) continue;
+      h.trials.push(t.id);
+      give(h,'ticket',t.heat); give(h,'module',1); give(h,'seal',2);
+      log(s,'HEAT '+t.heat+' 首通 · 祈愿券 +'+t.heat+' / 定向模组 +1 / 保护券 +2');
+    }
+  }
+  function flightLoot(s,c,milestone) {
+    const h=s.hangar,crystal=c.window.open?40:32;
+    const ticket=(s.flights===1?1:0)+(milestone?2:0);
+    const signal=c.w.cryo||c.w.antimatter||s.heat.length>=6?1:0;
+    const beacon=(s.flights%3===0?1:0)+(c.power.beacon&&s.meta.lifetime%4===0?1:0);
+    give(h,'crystal',crystal); give(h,'ticket',ticket); give(h,'signal',signal);
+    give(h,'beacon',beacon); give(h,'alloy',2);
+    checkTrials(s);
+    return {crystal,ticket,signal,beacon};
+  }
   function fresh(seed=1) {
     return {
-      version:4,seed:int(seed,1,4294967295)||1,clock:0,credits:720,science:0,flights:0,contracts:0,recoveries:0,
+      version:4,seed:int(seed,1,4294967295)||1,hangar:hangar(int(seed,1,4294967295)||1),clock:0,credits:720,science:0,flights:0,contracts:0,recoveries:0,
       active:'earth',mode:'standard',speed:1,auto:'off',sound:true,juice:true,pins:true,pressure:false,reserve:true,
       wear:0,service:0,road:0,roadTotal:0,pad:0,catchMeter:0,combo:0,lastWindow:-1,receipts:0,mega:0,
       stock:{fuel:32,oxygen:42,payload:10,ore:0,cryo:0,anti:0},
@@ -881,10 +1512,11 @@ const Spaceport = (() => {
     if (!gate.isOpen) {
       s.credits-=gate.cost;
       grant(s,w);
+      give(s.hangar,'ticket',2);
       if (w.cryo) s.stock.cryo+=w.cryo;
       if (w.antimatter) s.stock.anti+=w.antimatter;
       queueDraft(s,w.name+' · 新星际窗口');
-      log(s,'航线开通 · '+w.name);
+      log(s,'航线开通 · '+w.name+' / 祈愿券 +2');
     }
     if (s.active!==id) { s.active=id; s.combo=0; s.lastWindow=-1; }
     return true;
@@ -903,36 +1535,39 @@ const Spaceport = (() => {
     st.site=index;
     return navigate(s,id);
   }
-  function production(s,m=mods(s),net=network(s)) {
+  function production(s,m=mods(s),net=network(s),power=hangarPower(s)) {
     const w=location(s), l=s.levels;
-    const common=(net.supply+(m.supply||0))*(1+.12*s.meta.nodes.beacon);
+    const common=(net.supply+(m.supply||0))*(1+.12*s.meta.nodes.beacon)*(1+power.supply);
     const rates={};
     for (const key of RATE_KEYS) {
       const f=byId(FACILITIES,key);
       rates[key]=f.rate*(1+2.8*benefit(l[key],12))*common*(1+(m[key]||0))*(w[key]||1);
     }
-    if (s.pressure&&l.chill) rates.fuel*=.77;
+    if (s.pressure&&l.chill&&!power.insulate) rates.fuel*=.77;
     if (has(s,'boil')) rates.oxygen*=.8;
     rates.payload*=1+.12*s.tech.cargo;
     rates.cryo=l.chill?.30*(1+1.8*benefit(l.chill,5))*(1+(m.chill||0))*(s.pressure?1.65:1)*(w.cryo?1:.34):0;
     rates.anti=l.ring?.155*(1+1.65*benefit(l.ring,5))*(1+(m.ring||0)+(s.mega>=1?.2:0))*(w.antimatter?1:.45):0;
     rates.ore=l.drill?.19*(1+1.8*benefit(l.drill,5))*(has(s,'slag')?.7:1)*(w.cryo?1:.4):0;
+    rates.cryo*=1+power.cold;
+    rates.anti*=1+power.anti;
     return rates;
   }
-  function timing(s,m=mods(s)) {
+  function timing(s,m=mods(s),power=hangarPower(s)) {
     const w=location(s);
     const cycle=w.cycle+(has(s,'static')?9:0);
-    const duration=Math.min(cycle-4,Math.round(w.cycle*.46)+(m.window||0)+s.tech.radar*2-(has(s,'storm')?6:0));
+    const duration=Math.min(cycle-4,Math.round(w.cycle*.46)+(m.window||0)+power.duration+s.tech.radar*2-(has(s,'storm')?6:0));
     const phase=s.clock%cycle,open=phase<duration, index=Math.floor(s.clock/cycle);
     const remaining=(open?duration:cycle)-phase;
-    const bonus=.18+.03*s.tech.radar+(m.bonus||0);
+    const bonus=.18+.03*s.tech.radar+(m.bonus||0)+power.window;
     const streak=open&&s.lastWindow>=index-1&&s.lastWindow>=0?Math.min(4+(m.extra||0),s.combo):0;
     const mult=open?1+bonus+streak*(.035+(m.streak||0)):has(s,'storm')?.82:1;
     return {cycle,phase,duration,remaining,open,bonus,index,streak,mult};
   }
   function conditions(s,m=mods(s)) {
-    const w=location(s), p=activeMode(s), l=s.levels, net=network(s), window=timing(s,m);
-    const rates=production(s,m,net);
+    const power=hangarPower(s);
+    const w=location(s), p=activeMode(s), l=s.levels, net=network(s), window=timing(s,m,power);
+    const rates=production(s,m,net,power);
     const heavy=p.id==='heavy', micro=p.id==='micro', mine=p.id==='mine', relay=p.id==='relay';
     const mass=w.mass*p.factor*(1-.05*s.tech.thrust)*(micro?Math.max(.45,1-(m.pulse||0)):1)*(w.parent&&has(s,'gravity')?1.15:1);
     const demand={
@@ -944,25 +1579,27 @@ const Spaceport = (() => {
     const reuseRate=Math.min(.95,.19+.49*benefit(l.catch,9)+.06*s.meta.nodes.reuse+(m.catch||0));
     const caught=s.catchMeter+reuseRate>=1-1e-9;
     const reuse=caught?Math.max(.32,1-(m.reuse||0)):1;
-    const turn=p.time*(1-(m.cycle||0))*reuse;
+    const turn=p.time*(1-(m.cycle||0))*reuse/(1+power.tempo);
     const pad=Math.max(3.5,15.5*turn*(1-.68*benefit(l.pad,9))*Math.max(.38,1-(m.turn||0))+(heavy&&has(s,'audit')?13:0));
     const road=Math.max(3.5,19*turn*(1-.7*benefit(l.road,10))*Math.max(.38,1-(m.road||0))*(has(s,'deque')?1.28:1)-(window.open?(m.ghost||0):0));
     const radiation=w.cryo&&l.dome?0:(w.wear||0);
     const wear=Math.max(3,(14*p.wear+radiation)*(1-.44*benefit(l.pad,8))*(has(s,'fatigue')?1.45:1)*
-      Math.max(.25,1-(m.wear||0)-.09*s.tech.service)*(w.cryo&&l.dome?1-.3*benefit(l.dome,5):1));
+      Math.max(.25,1-(m.wear||0)-.09*s.tech.service)*(w.cryo&&l.dome?1-.3*benefit(l.dome,5):1))*(1-power.shield)*(power.guard&&!window.open?.75:1)*(caught&&power.softCatch?.6:1);
     const base=360*w.value*(1+1.95*benefit(l.dish,13))*(s.mega>=3?1.12:1);
     const networkFee=.035*(station(s).ports-1)+Math.min(6,net.routes)*((m.network||0)+(relay?.065:0));
     const modifier=1+(heavy?(m.heavy||0):0)+(micro?(m.micro||0):0)+(s.stock.ore>=30?(m.stock||0):0);
     const fee=has(s,'market')?.11-.07*Math.cos(s.clock*Math.PI/30):0;
-    const payout=Math.round(base*(p.value*modifier*window.mult+networkFee-fee+(caught?.22+(m.salvage||0):0)+((s.flights+1)%3===0?(m.prism||0):0)));
+    const payout=Math.round(base*power.loadMult*(p.value*modifier*window.mult+networkFee-fee+(caught?.22+(m.salvage||0):0)+((s.flights+1)%3===0?(m.prism||0):0)));
     const ore=Math.round(10*(5+(m.ore||0))*(1+1.65*benefit(l.mine,9))*(w.ore||1)*(mine?2.6*(1+(m.vein||0)):1)*
       (1+(m.oreBonus||0)+s.tech.mining*.18)*(has(s,'slag')?.7:1))/10;
     const lag=w.delay?Math.max(12,w.delay*(1-.53*benefit(l.relay,4))*(has(s,'static')?1.3:1)*(relay?.75:1)*
-      Math.max(.45,1-(m.lag||0))*(s.mega>=2?.8:1)):0;
-    const reserve=w.antimatter&&s.reserve?(MEGASTRUCTURE[s.mega]?.anti||0):0;
-    const channels=2+Math.floor((l.relay+1)/3)+(station(s).ports>1?1:0);
+      Math.max(.45,1-(m.lag||0))*(s.mega>=2?.8:1)/(1+power.lag)):0;
+    const reserve=w.antimatter&&s.reserve?(recipe(s,s.mega,power)?.anti||0):0;
+    const channels=2+Math.floor((l.relay+1)/3)+(station(s).ports>1?1:0)+power.parallel;
+    const returns={payload:power.pallet+(heavy?2*power.cargoBack:0),cryo:w.cryo?power.iceBack*2:0,
+      anti:(w.antimatter?power.inject:0)+(caught&&l.ring?power.catalyst:0)};
     const refund=caught?Math.round(demand.fuel*Math.min(.88,.16+(m.refund||0))):0;
-    return {w,p,net,rates,demand,reserve,window,reuseRate,caught,pad,road,wear,base,fee,payout,ore,lag,channels,refund,
+    return {w,p,net,power,returns,critRate:window.open?power.crit:0,rates,demand,reserve,window,reuseRate,caught,pad,road,wear,base,fee,payout,ore,lag,channels,refund,
       science:2+(mine?(m.lab||0):0)+(relay?(m.intel||0):0),ice:m.ice||0};
   }
   const RESOURCE_NAMES={fuel:'燃料',oxygen:'氧化剂',payload:'载荷',ore:'矿石',cryo:'液化剂',anti:'反物质'};
@@ -1035,7 +1672,8 @@ const Spaceport = (() => {
     s.credits+=amount;
     s.science+=3;
     s.contracts++;
-    log(s,'完成「'+task.title+'」· +'+amount+' / 科研 +3');
+    give(s.hangar,'ticket',1);
+    log(s,'完成「'+task.title+'」· +'+amount+' / 科研 +3 / 祈愿券 +1');
     if (chainDone(s,w)) queueDraft(s,w.name+' · 连续合同完成');
   }
   function completeJobs(s,events) {
@@ -1048,7 +1686,8 @@ const Spaceport = (() => {
       s.science+=2;
       s.credits+=j.amount;
       s.jobs.splice(i,1);
-      log(s,'交付「'+def.name+'」· +'+j.amount+' / 科研 +2');
+      give(s.hangar,'ticket',1);
+      log(s,'交付「'+def.name+'」· +'+j.amount+' / 科研 +2 / 祈愿券 +1');
     }
   }
   function launch(s) {
@@ -1056,6 +1695,7 @@ const Spaceport = (() => {
     if (!readiness(s,c).ok) return null;
     const w=c.w, st=station(s);
     for (const [id,n] of Object.entries(c.demand)) s.stock[id]=positive(s.stock[id]-n);
+    for (const [id,n] of Object.entries(c.returns)) s.stock[id]=Math.min(CAPS[id],s.stock[id]+n);
     s.stock.fuel=Math.min(CAPS.fuel,s.stock.fuel+c.refund);
     s.stock.oxygen=Math.min(CAPS.oxygen,s.stock.oxygen+c.ice);
     s.stock.ore=Math.min(CAPS.ore,s.stock.ore+c.ore);
@@ -1064,11 +1704,14 @@ const Spaceport = (() => {
     s.road=s.roadTotal=c.road; s.pad=c.pad;
     s.catchMeter=positive(s.catchMeter+c.reuseRate-(c.caught?1:0));
     if (c.caught) s.recoveries++;
-    s.combo=c.window.open?c.window.streak+1:0;
-    s.lastWindow=c.window.open?c.window.index:-1;
-    const deferred=c.lag?Math.round(c.payout*.55):0;
+    const guarded=c.power.guard&&!c.window.open;
+    s.combo=c.window.open?c.window.streak+1:guarded?s.combo:0;
+    s.lastWindow=c.window.open||guarded?c.window.index:-1;
+    const crit=c.critRate>0&&random(s.hangar.rng.flight)<c.critRate;
+    const payout=crit?Math.round(c.payout*c.power.critMult):c.payout;
+    const deferred=c.lag?Math.round(payout*(c.power.advance?.35:.55)):0;
     if (deferred) s.transit.push({world:w.id,left:c.lag,amount:deferred});
-    const paid=c.payout-deferred;
+    const paid=payout-deferred;
     s.credits+=paid;
     s.science+=c.science;
     const events=['launch',s.mode];
@@ -1079,11 +1722,13 @@ const Spaceport = (() => {
       if (s.levels.drill) events.push('dive');
       if (s.levels.dome) events.push('shield');
     }
-    log(s,w.name+' #'+s.flights+' · '+c.p.name+' +'+paid+(deferred?' / 中继 '+deferred:'')+(c.caught?' · 回收成功':''));
+    log(s,w.name+' #'+s.flights+' · '+c.p.name+(crit?' 暴击':'')+' +'+paid+(deferred?' / 中继 '+deferred:'')+(c.caught?' · 回收成功':''));
     completeJobs(s,events);
     advanceChain(s,w,events);
-    if (MILESTONES.includes(s.flights)||(s.flights>31&&(s.flights-31)%9===0)) queueDraft(s,'第 '+s.flights+' 次发射 · 里程碑');
-    return {type:'launch',id:w.id,paid,deferred,caught:c.caught,science:c.science,ore:c.ore,window:c.window.open};
+    const milestone=MILESTONES.includes(s.flights)||(s.flights>31&&(s.flights-31)%9===0);
+    if (milestone) queueDraft(s,'第 '+s.flights+' 次发射 · 里程碑');
+    const loot=flightLoot(s,c,milestone);
+    return {type:'launch',id:w.id,paid,deferred,crit,loot,caught:c.caught,science:c.science,ore:c.ore,window:c.window.open};
   }
   function pump(s,seconds,rates) {
     for (const k of keys(CAPS)) s.stock[k]=Math.min(CAPS[k],s.stock[k]+rates[k]*seconds);
@@ -1125,22 +1770,25 @@ const Spaceport = (() => {
     return seconds;
   }
   function canBuild(s) {
-    const target=MEGASTRUCTURE[s.mega];
+    const target=recipe(s);
     return !!(target && s.stations.proxima.ports && s.credits>=target.cost && s.stock.ore>=target.ore &&
       s.stock.anti>=target.anti && s.receipts>=target.receipts);
   }
   function build(s) {
     if (!canBuild(s)) return false;
-    const target=MEGASTRUCTURE[s.mega];
+    const target=recipe(s);
     s.credits-=target.cost;
     s.stock.ore-=target.ore;
-    s.stock.anti-=target.anti;
+    s.stock.anti=Math.min(CAPS.anti,s.stock.anti-target.anti+target.rebate);
     s.mega++;
+    give(s.hangar,'ticket',s.mega+1);
+    give(s.hangar,'module',1);
+    checkTrials(s);
     if (highRank(s)) {
       s.meta.signal=true;
       queueDraft(s,'跃迁信标 · 首次点亮');
     }
-    log(s,'信标工程 · '+target.name);
+    log(s,'信标工程 · '+target.name+' / 祈愿券 +'+(s.mega+1)+' / 定向模组 +1');
     return true;
   }
   function settlement(s) {
@@ -1149,7 +1797,8 @@ const Spaceport = (() => {
     const multiplier=heatMultiplier(s.heat.length);
     const rank=highRank(s);
     const base=5+Math.min(24,Math.floor(s.flights/12))+complete+s.mega*2+(rank?8:0);
-    return {ready,rank,complete,multiplier,cores:Math.floor(base*multiplier),dust:Math.floor((3+complete+s.mega+(rank?5:0))*(1+s.heat.length*.1))};
+    const tickets=2+s.heat.length+(rank?4:0);
+    return {ready,rank,complete,multiplier,tickets,cores:Math.floor(base*multiplier),dust:Math.floor((3+complete+s.mega+(rank?5:0))*(1+s.heat.length*.1))};
   }
   function toggleHeat(s,id) {
     if (!byId(ASCENSION_MUTATORS,id)) return false;
@@ -1166,11 +1815,13 @@ const Spaceport = (() => {
     next.meta={...s.meta,nodes:{...s.meta.nodes},epoch:s.meta.epoch+1,
       cores:s.meta.cores+result.cores,dust:s.meta.dust+result.dust,
       signal:s.meta.signal||result.rank,bestHeat:Math.max(s.meta.bestHeat,s.heat.length)};
+    next.hangar=JSON.parse(JSON.stringify(s.hangar));
+    give(next.hangar,'ticket',result.tickets);
     next.heat=s.nextHeat.slice(); next.nextHeat=next.heat.slice();
     next.sound=s.sound; next.juice=s.juice; next.pins=s.pins;
     next.credits+=350*next.meta.nodes.capital;
     next.science+=2*next.meta.nodes.capital;
-    log(next,'纪元 '+next.meta.epoch+' · 继承 '+result.cores+' 蓝图核心 / '+result.dust+' 星尘矩阵');
+    log(next,'纪元 '+next.meta.epoch+' · 继承 '+result.cores+' 蓝图核心 / '+result.dust+' 星尘矩阵 / '+result.tickets+' 祈愿券');
     return next;
   }
   function nodeQuote(s,n) {
@@ -1201,7 +1852,9 @@ const Spaceport = (() => {
   function encode(s,now=s.lastSaved) {
     const data={...s,lastSaved:now};
     const bytes=JSON.stringify(data);
-    return JSON.stringify({format:'spaceport-v4',checksum:check(bytes),data});
+    const payload=JSON.stringify({format:'spaceport-v4',checksum:check(bytes),data});
+    if (payload.length>SAVE_LIMIT) throw Error('存档过大');
+    return payload;
   }
   function migrate(raw) {
     if (!record(raw.bases)||!record(raw.bases.earth_1)||![1,2,3,undefined].includes(raw.version)) throw Error('未识别的原型存档');
@@ -1245,6 +1898,78 @@ const Spaceport = (() => {
     log(s,'原型存档已迁移 · 旧技术折算科研点，巨构折算星尘矩阵');
     return s;
   }
+  function verifyHangar(h,require,num,list,flags) {
+    const shape=(value,fields)=>require(record(value)&&keys(value).length===fields.length&&fields.every(k=>Object.hasOwn(value,k)));
+    const ids=list=>list.map(x=>x.id);
+    const whole=(value,max=1e9,min=0)=>num(value,max,true,min);
+    shape(h,['rng','wallet','banner','total','history','standard','limited','crew','shards','parts','gear','cores','serial','equipped','trials']);
+    shape(h.rng,STREAMS);
+    for (const k of STREAMS) { shape(h.rng[k],['seed']); whole(h.rng[k].seed,4294967295); }
+    shape(h.wallet,WALLET);
+    for (const k of WALLET) whole(h.wallet[k]);
+    require(byId(BANNERS,h.banner));
+    whole(h.total,1e12);
+    for (const b of [h.standard,h.limited]) {
+      shape(b,['pity','guarantee','losses']);
+      whole(b.pity,79); whole(b.losses,2);
+      require(typeof b.guarantee==='boolean'&&(!b.guarantee||b.losses>0));
+    }
+    require(!h.standard.losses&&!h.standard.guarantee);
+    require(record(h.crew)&&record(h.shards));
+    for (const id of keys(h.crew)) { require(byId(CREW,id)); whole(h.crew[id],6); }
+    for (const id of keys(h.shards)) { require(byId(CREW,id)&&h.crew[id]!==6); whole(h.shards[id],3,1); }
+    list(h.history,HISTORY_LIMIT);
+    require(h.history.length===Math.min(h.total,HISTORY_LIMIT));
+    for (const [i,e] of h.history.entries()) {
+      shape(e,['n','banner','stars','id','reason','draw','rank','ember']);
+      const b=byId(BANNERS,e.banner),unit=byId(CREW,e.id);
+      require(e.n===h.total-i&&b&&[3,4,5].includes(e.stars));
+      whole(e.draw,e.stars===5?80:79,1);
+      if (e.stars===5&&b.up) {
+        require(['up','lost','guarantee','capture'].includes(e.reason)&&(e.reason==='lost')===(e.id!==b.up));
+      } else require(e.reason==='base');
+      if (e.stars===3) require(byId(MATERIALS,e.id)&&e.rank===null&&e.ember===0);
+      else {
+        require(unit?.stars===e.stars&&h.crew[e.id]>=e.rank);
+        whole(e.rank,6);
+        require(e.ember===0||e.rank===6&&e.ember===(e.stars===5?40:8));
+      }
+    }
+    shape(h.parts,ids(ASSEMBLIES));
+    for (const parts of Object.values(h.parts)) {
+      shape(parts,ids(GEAR_SLOTS));
+      for (const tier of Object.values(parts)) whole(tier,2);
+    }
+    shape(h.gear,ids(GEAR_SLOTS));
+    for (const [slot,g] of Object.entries(h.gear)) {
+      shape(g,['set','level','bless','amp','chip']);
+      whole(g.level,15); whole(g.amp,g.level>=10?3:0);
+      whole(g.bless,g.level>=10&&g.level<15?100:0);
+      require(g.bless%25===0&&(g.chip===null||CORE_STATS.includes(g.chip)));
+      if (g.set===null) require(!g.level&&!g.chip);
+      else require(byId(ASSEMBLIES,g.set)&&h.parts[g.set][slot]>0);
+    }
+    whole(h.serial,1e12); list(h.cores,CORE_LIMIT);
+    require(new Set(ids(h.cores)).size===h.cores.length);
+    for (const c of h.cores) {
+      shape(c,['id','slot','set','level','main','locked','subs']);
+      const slot=byId(CORE_SLOTS,c.slot);
+      require(slot&&byId(CORE_SETS,c.set)&&CORE_STATS.includes(c.main)&&(!slot.fixed||c.main===slot.fixed)&&typeof c.locked==='boolean');
+      whole(c.id,h.serial,1); whole(c.level,20); list(c.subs,4);
+      require(c.subs.length===4&&new Set([c.main,...c.subs.map(sub=>sub.key)]).size===5);
+      let rolls=0;
+      for (const sub of c.subs) {
+        shape(sub,['key','rolls']); require(CORE_STATS.includes(sub.key));
+        list(sub.rolls,6); require(sub.rolls.length>0);
+        for (const roll of sub.rolls) whole(roll,10,7);
+        rolls+=sub.rolls.length;
+      }
+      require(rolls===4+Math.floor(c.level/4));
+    }
+    shape(h.equipped,ids(CORE_SLOTS));
+    for (const [slot,id] of Object.entries(h.equipped)) require(id===null||coreById(h,id)?.slot===slot);
+    flags(h.trials,HEAT_TRIALS,HEAT_TRIALS.length);
+  }
   function verify(s) {
     const fail=()=>{ throw Error('存档字段损坏，未替换当前进度'); };
     const require=(yes)=>{ if (!yes) fail(); };
@@ -1257,6 +1982,7 @@ const Spaceport = (() => {
     };
     require(record(s)&&s.version===4&&record(s.meta)&&record(s.meta.nodes)&&record(s.stations)&&record(s.levels)&&
       record(s.stock)&&record(s.tech)&&record(s.relics)&&byId(STAR_SYSTEMS,s.active)&&byId(PROTOCOLS,s.mode));
+    verifyHangar(s.hangar,require,num,list,flags);
     for (const k of ['sound','juice','pins','pressure','reserve']) require(typeof s[k]==='boolean');
     require([1,2,4].includes(s.speed)&&['off','ready','window'].includes(s.auto)&&typeof s.meta.signal==='boolean');
     for (const k of ['credits','science','flights','contracts','recoveries','receipts','combo']) num(s[k],1e12,true);
@@ -1299,13 +2025,14 @@ const Spaceport = (() => {
     return s;
   }
   function decode(raw) {
-    if (typeof raw==='string'&&raw.length>262144) throw Error('存档过大');
+    if ((typeof raw==='string'?raw:JSON.stringify(raw))?.length>SAVE_LIMIT) throw Error('存档过大');
     const file=typeof raw==='string'?JSON.parse(raw):raw;
     if (!record(file)) throw Error('无法识别存档');
     if (file.format==='spaceport-v4') {
       if (!record(file.data)||file.checksum!==check(JSON.stringify(file.data))) throw Error('存档校验失败，已保留原进度');
       // Add unused registry rows to saves written before an optional expansion was installed.
-      const data=file.data;
+      const data={...file.data};
+      if (!Object.hasOwn(data,'hangar')) data.hangar=hangar(data.seed);
       if (record(data.stations)&&record(data.levels)) {
         for (const w of STAR_SYSTEMS) if (w.parent&&!Object.hasOwn(data.stations,w.id)) {
           data.stations[w.id]={ports:0,site:0,flights:0,chain:0,progress:0};
@@ -1318,6 +2045,11 @@ const Spaceport = (() => {
   }
   return {EXPANSIONS,STAR_SYSTEMS,FACILITIES,RELICS,PROTOCOLS,ASCENSION_MUTATORS,META_NODES,TECHS,CONTRACTS,MEGASTRUCTURE,
     SCHOOLS,MILESTONES,SAVE_KEY,LEGACY_KEYS,OVERHAUL,CAPS,RATE_KEYS,RESOURCE_NAMES,LIMIT,
+    STAT_NAMES,TRAITS,CORE_STATS,CREW,MATERIALS,BANNERS,EMBER_SHOP,GEAR_SLOTS,ASSEMBLIES,CORE_SLOTS,CORE_SETS,HEAT_TRIALS,
+    CORE_LIMIT,HISTORY_LIMIT,WISH_COST,SAVE_LIMIT,CEILINGS,wishesAvailable,wishRates,wishStep,wish,exchange,shardPrice,
+    gearValue,independent,chipValue,glow,forgeLoad,inherit,printPart,forgeQuote,enhance,amplify,enchant,summon,coreById,coreWorn,
+    customCore,equipCore,lockCore,critical,mainValue,subValue,coreScore,enhanceCost,upgradeCore,freeCore,fodderIds,fodderValue,
+    recycleCores,rebuild,recast,hangarPower,recipe,
     byId,clamp,number,int,fresh,location,station,activeMode,has,opened,autoAllowed,highRank,chainDone,heatMultiplier,
     mods,eligible,draw,choose,priceFactor,upgradeCost,benefit,levelCap,price,upgrade,techCost,research,network,chart,
     navigate,portCost,port,production,timing,conditions,readiness,serviceQuote,repair,refineQuote,refine,slots,reward,accept,cancelJob,
@@ -2263,6 +2995,7 @@ const FlightArt = (() => {
     const rise=delta*delta*138+delta*11, u=x+Math.max(0,rise-100)*.105;
     const vy=ground-rise;
     if (state.active==='proxima') beacon(c,L,state.mega,t);
+    towerAura(c,L,state.hangar.gear.tower.level,t);
     if (flying&&age<2.9) {
       plume(c,u,vy,unit,age);
       glow(x,ground+20,165,'#ff954b',Math.max(0,.48-age*.25));
@@ -2483,7 +3216,178 @@ const FlightArt = (() => {
     }
     return {draw,resize,invalidate,ignite(t,caught,mode,duration){flash=t;recover=caught;flightMode=mode;pace=3.1/duration;},reset(){flash=-10;recover=false;invalidate();}};
   }
-  return {create,badge};
+  // Canvas cutaways share the launch vehicle, planet textures and engineering grid with the deck.
+  function fitPlate(canvas) {
+    const {width:W,height:H}=canvas.getBoundingClientRect(),r=Math.min(2,devicePixelRatio||1);
+    const w=Math.round(W*r),h=Math.round(H*r);
+    if (!w||!h) return null;
+    if (canvas.width!==w||canvas.height!==h) { canvas.width=w; canvas.height=h; }
+    const c=canvas.getContext('2d');
+    c.setTransform(w/W,0,0,h/H,0,0);
+    return {c,W,H,...pen(c)};
+  }
+  function debris(c,x,y,size,seed,hot) {
+    const rand=rnd(seed),{poly,line}=pen(c);
+    const pts=Array.from({length:7},(_,i)=>{
+      const a=TAU*(i+.24*rand())/7,r=size*(.55+.45*rand());
+      return [x+Math.cos(a)*r,y+Math.sin(a)*r*.72];
+    });
+    for (let i=0;i<7;i++) {
+      const a=pts[i],b=pts[(i+1)%7];
+      poly([...a,...b,x+size*.22,y-size*.18],['#142238','#1e2b43','#3b435e','#52617d','#7e889d','#45546e','#1a243b'][i]);
+      if (i===4||i===5) line([...a,...b],hot,.85);
+    }
+  }
+  function monolith(c,x,y,k,tint,open) {
+    const {poly,line,circle,glow,grad,box}=pen(c);
+    c.save(); c.translate(x,y); c.scale(k,k);
+    glow(0,-16,115,tint,.27);
+    for (let i=0;i<3;i++) {
+      circle(0,67+4*i,53+i*13,'#0d1931',alpha(tint,.7-i*.18),1.25,11+i*2);
+    }
+    for (const side of [-1,1]) {
+      c.save(); c.scale(side,1); c.translate(5+open*32,0); c.rotate(open*.22);
+      poly([0,-79,26,-54,30,-14,20,58,0,69],grad(0,0,30,0,'#465475','#1c2d46','#111d33'),tint,1);
+      poly([0,-79,23,-53,11,-44,0,-52],'#8794a8');
+      poly([11,-44,23,-53,28,-15,15,9],'#344461','#8396b6',.7);
+      line([2,-50,13,-40,16,-10,6,24,6,57],alpha(tint,.95),1.8);
+      for(let j=0;j<4;j++) box(14,16+j*6,5,2,alpha(tint,.84-j*.12));
+      c.restore();
+    }
+    glow(0,-10,32,tint,.95);
+    poly([0,-38,12,-8,0,18,-12,-8],grad(-12,0,12,0,tint,'#fff7e7',tint),'#fffbe9');
+    line([0,-75,0,62],'#fff7df',1.5);
+    c.restore();
+  }
+  function workshopPlate(canvas,kind) {
+    const a=fitPlate(canvas);
+    if (!a) return;
+    const {c,W,H,box,circle,glow,line,grad,type}=a;
+    const narrow=W<525,k=Math.min(H/192,W/390),x=W*(narrow?.804:.75),y=H*.5;
+    const abyss=kind==='abyss',jump=kind==='proxima',mars=kind==='mars';
+    const tone=abyss?'#ffbf65':jump?'#e398fe':mars?'#ff995e':'#77dfff';
+    box(0,0,W,H,grad(0,0,W,H,'#0c203d','#132b49',abyss?'#3a2535':jump?'#37264e':mars?'#502638':'#163854'));
+    glow(x,y,210*k,tone,.28); stars(c,W,H,777,1.7); grid(c,W,H,22,.075);
+    for (let i=0;i<3;i++) circle(x,y,(89+i*12)*k,null,alpha(tone,.38-i*.09),1);
+    circle(x,y,223*k,null,alpha(tone,.72),1,46*k,-.38);
+    const rand=rnd(314);
+    for (let j=0;j<60;j++) {
+      const angle=j/60*TAU,co=Math.cos(angle),si=Math.sin(angle),r=(j%5?92:96)*k;
+      line([x+co*88*k,y+si*88*k,x+co*r,y+si*r],alpha(tone,.58),j%5?.65:1.4);
+    }
+    if (abyss) {
+      for (let i=0;i<25;i++) {
+        const dx=(rand()-.5)*W*.9;
+        if (Math.abs(dx)>47*k) debris(c,x+dx,rand()*H,(3+rand()**3*20)*k,i+345,tone);
+      }
+      monolith(c,x,y,.96*k,tone,.08);
+    } else {
+      const world=Spaceport.byId(Spaceport.STAR_SYSTEMS,kind==='standard'?'earth':kind);
+      const r=76*k;
+      glow(x,y,108*k,tone,.48);
+      c.drawImage(globe(world,Math.ceil(r*2.5),mars?1.9:-.88,.43),x-r,y-r,r*2,r*2);
+      c.save(); c.translate(x-k*18,y+3*k); c.rotate(.84);
+      const scale=k*(narrow?.49:.64);
+      const trail=grad(0,132*scale,0,255*scale,'#fff6c8',tone,alpha(tone,0));
+      pen(c).poly([-9*scale,132*scale,0,255*scale,9*scale,132*scale],trail);
+      glow(0,149*scale,38*scale,tone,.68);
+      lifter(c,0,140*scale,scale,jump?'relay':mars?'heavy':'micro');
+      c.restore();
+      satellite(c,x+50*k,y+43*k,.58*k,-.39);
+    }
+    if (!narrow) {
+      type(abyss?'D-05  /  SALVAGE':jump?'AC-01  /  4.24 LY':mars?'M-04  /  1.52 AU':'LC-01  /  LEO',W-14,H-14,10,'#e0edffb8','right');
+      line([W-32,15,W-15,15,W-15,32],alpha(tone,.6),1);
+      line([W-25,22,W-8,22],alpha(tone,.6),1);
+    }
+  }
+  function starburst(c,x,y,r,color) {
+    const {glow,poly}=pen(c);
+    glow(x,y,r*1.6,color,.85);
+    poly([x-r,y,x-1.8,y-1.8,x,y-r*.78,x+1.8,y-1.8,x+r,y,x+1.8,y+1.8,x,y+r*.78,x-1.8,y+1.8],'#fffce5');
+  }
+  function revealPlate(canvas,items,t,pillar,shake) {
+    const a=fitPlate(canvas);
+    if (!a) return;
+    const {c,W,H,box,grad,glow,line,circle,poly}=a,x=W/2,y=H*.40;
+    const rand=rnd(9587),polar=pillar?.tier===2,tone=polar?'#ff83bf':'#ffc058';
+    box(0,0,W,H,grad(0,0,W,H,'#071228','#152548','#1e2541','#081526'));
+    stars(c,W,H,3835,1.3); grid(c,W,H,26,.06);
+    c.save();
+    if (pillar) {
+      const blast=clamp((t-.32)/.16,0,1),k=Math.min(1.34,H/260,W/340);
+      const quake=shake?Math.max(0,1-Math.abs(t-.4)*6)*3.6:0;
+      c.translate(Math.sin(t*149)*quake,Math.sin(t*111)*quake*.72);
+      glow(x,y,Math.min(260,W*.5),tone,.18+.25*blast);
+      for (let i=0;i<31;i++) {
+        const dir=i%2?1:-1,dx=dir*(72+rand()*W*.6+blast*rand()*80);
+        debris(c,x+dx,rand()*H,(3+rand()**3*21)*k,25+i,tone);
+      }
+      monolith(c,x,y,k,tone,blast);
+      if (blast) {
+        c.globalAlpha=blast;
+        for (const [radius,col] of polar?[[69,'#ff66b5'],[35,'#ffc45a']]:[[49,'#ffb942']]) {
+          const b=radius*k*(1+.18*Math.sin(t*4));
+          box(x-b*1.7,0,b*3.4,H*.68,grad(x-b*1.7,0,x+b*1.7,0,alpha(col,0),alpha(col,.22),col,alpha(col,.22),alpha(col,0)));
+          poly([x-b*.16,H*.66,x-b*.64,0,x+b*.64,0,x+b*.16,H*.66],grad(x-b*.64,0,x+b*.64,0,alpha(col,0),col,'#fff9ce',col,alpha(col,0)));
+          for (const side of [-1,1]) line([x+side*b*.17,H*.66,x+side*b*.59,0],col,1.5);
+          circle(x,H*.66,b*2.3,null,col,1.7,b*.36);
+        }
+        glow(x,H*.63,80*k,'#ffdb80',.89);
+        for (let i=0;i<100;i++) {
+          const z=rand(),v=(z+t*(.21+rand()*.5))%1,dx=(rand()-.5)*(30+v*270)*k;
+          const col=polar&&i%2?'#ff9aca':'#ffe6a4',cy=H*(.67-v*.8);
+          line([x+dx,cy,x+dx*.97,cy+2+rand()*10],alpha(col,1-v*.68),.65+rand()*1.4);
+          if(i%14===0) starburst(c,x+dx,cy,5+rand()*8,col);
+        }
+        starburst(c,x,H*.51,36*k,'#fff0ba');
+      }
+    } else {
+      const u=clamp(t/.94,0,1),n=items.length;
+      const center=W*.52,originY=H*.17;
+      glow(center,originY,Math.min(180,W*.4),'#9cc8ff',.36);
+      for (let i=0;i<3;i++) circle(center,originY,(45+u*145+i*24),null,alpha('#b6cdff',.34-i*.09),.8,24+u*41+i*8,-.23);
+      for (let i=0;i<n;i++) {
+        const col=['#76caff','#b68aff','#ffc960'][items[i].stars-3];
+        const phase=clamp((t-i*.022)/.68,0,1),ease=1-(1-phase)**2;
+        const endX=W*(i+.5)/n,endY=H*(.7+(i%3)*.09);
+        const angle=Math.atan2(endY-originY,endX-center);
+        const ax=center+(endX-center)*ease,ay=originY+(endY-originY)*ease;
+        c.save(); c.translate(ax,ay); c.rotate(angle);
+        const len=32+ease*Math.hypot(endX-center,endY-originY),r=(W<500?5:8)+(items[i].stars-3)*3;
+        poly([-len,-r*.2,0,-r,0,r,-len,r*.2],grad(-len,0,0,0,alpha(col,0),alpha(col,.12),col));
+        line([-len*.75,0,0,0],alpha('#fff8ed',.83),1.65);
+        glow(0,0,r*5,col,.9); starburst(c,0,0,r*1.76,col);
+        for(let j=0;j<19;j++) {
+          const d=rand()*len*.9,p=(rand()-.5)*r*(1+d/len)*3;
+          box(-d,p,rand()*4+1,1,alpha(col,rand()*.85));
+        }
+        c.restore();
+      }
+    }
+    c.restore();
+  }
+  function towerAura(c,L,level,t) {
+    if (level<12) return;
+    const {line,glow,circle,poly,type}=pen(c),x=L.tx,y=L.ground,u=L.unit;
+    const hot=level===15?'#ff92bd':level>=13?'#9ba4ff':'#ffc356';
+    const ice=level===15?'#ffe49a':level>=13?'#80eaff':'#fff4ba';
+    c.save(); c.translate(x,y); c.scale(u,u);
+    glow(1,-256,72,hot,.19);
+    for (const side of [-1,1]) {
+      line([side*19,-6,side*19,-264,side*9,-279],alpha(hot,.73),1.7);
+      for (let j=0;j<10;j++) {
+        const a=(j/10+t*.17)%1,px=side*(22+5*Math.sin(j*1.8+t*2));
+        line([px,-a*273,px,-a*273-5-j%4],alpha(j%2?hot:ice,Math.sin(a*Math.PI)*.85),1.3);
+      }
+    }
+    circle(0,-280,33,null,alpha(ice,.72),1.3,6.5,-.1);
+    glow(0,-284,26,hot,.48);
+    poly([-18,-298,0,-307,18,-298,18,-281,0,-272,-18,-281],'#182039',hot,1.5);
+    type('+'+level,0,-289,15,ice,'center','Consolas,monospace',700);
+    c.restore();
+  }
+  return {create,badge,workshopPlate,revealPlate};
 })();
 </script>
 <script>
@@ -2493,7 +3397,16 @@ const FlightArt = (() => {
   const $=id=>document.getElementById(id);
   const text=(id,t)=>{ const el=$(id); if (el.textContent!==String(t)) el.textContent=t; };
   const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const put=(el,markup)=>{ if (el._last!==markup) { el.innerHTML=markup; el._last=markup; } };
+  // Only the pinned stylesheet and numeric CSSOM updates are used, including live map pins.
+  function paintValues(root) {
+    for (const el of root.querySelectorAll('[data-fill]')) el.style.width=el.dataset.fill+'%';
+    for (const el of root.querySelectorAll('[data-tint]')) el.style.color=el.dataset.tint;
+    for (const el of root.querySelectorAll('[data-accent]')) el.style.setProperty('--accent',el.dataset.accent);
+    for (const el of root.querySelectorAll('[data-x]')) {
+      el.style.left=el.dataset.x+'%'; el.style.top=el.dataset.y+'%';
+    }
+  }
+  const put=(el,markup)=>{ if (el._last!==markup) { el.innerHTML=markup; paintValues(el); el._last=markup; } };
   const count=v=>G.int(v,0,1e12).toLocaleString('en-US');
   const compact=v=>v>=1e9?(v/1e9).toFixed(2)+'B':v>=1e6?(v/1e6).toFixed(2)+'M':v>=1e5?(v/1e3).toFixed(1)+'K':count(v);
   const pad=(n,k=2)=>String(Math.max(0,Math.floor(n))).padStart(k,'0');
@@ -2503,6 +3416,9 @@ const FlightArt = (() => {
   const clock=n=>pad(n/3600)+':'+pad(n/60%60)+':'+pad(n%60);
   const setBar=(el,ratio)=>{ el.style.width=(100*G.clamp(ratio,0,1)).toFixed(2)+'%'; };
   const paths={
+    hangar:'M12 2 3 7v10l9 5 9-5V7Z M12 5l1.8 5.2L19 12l-5.2 1.8L12 19l-1.8-5.2L5 12l5.2-1.8Z',
+    ticket:'M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4Z M15 5v3 M15 11v2 M15 16v3 M7 12h5 M9.5 9.5v5',
+    ember:'M12 2c1 6-7 7-7 13a7 7 0 0 0 14 0c0-3-1-5-3-7l-1 4q-4-2-3-10Z M12 14q-5 5 0 8 5-3 0-8Z',
     credit:'M12 2 21 7v10l-9 5-9-5V7Z M15.5 9a4 4 0 1 0 0 6 M8 12h6',
     tech:'M12 2v4 M12 18v4 M3 7l3 2 M18 15l3 2 M3 17l3-2 M18 9l3-2 M12 5l6 3.5v7L12 19l-6-3.5v-7z M12 9l3 1.7v3L12 15.5 9 14v-3.3z',
     rocket:'M8 15c1-6 6-12 13-12 0 7-6 12-12 13Z M8 14 3 13l3-4 5-1 M10 16l1 5 4-3 1-5 M7 17l-4 4 M5 16l-2 2 M8 19l-2 2 M16.5 8.5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Z',
@@ -2547,6 +3463,7 @@ const FlightArt = (() => {
   const nav=[
     ['build','设施检视','FACILITIES','base'],['jobs','航天合同','CONTRACTS','jobs'],
     ['tech','科技研发','RESEARCH','tech'],['relic','任务协议','PROTOCOLS','relic'],
+    ['hangar','星港工坊','ORBITAL WORKSHOP','hangar'],
     ['galaxy','星系拓展','EXPANSIONS','orbit'],['epoch','星际纪元','ASCENSION','epoch']
   ];
   const panels=[...nav,['settings','系统与存档','FLIGHT SYSTEM','settings'],['log','飞行记录','TELEMETRY','pulse']];
@@ -2555,6 +3472,7 @@ const FlightArt = (() => {
     jobs:[['chain','连续任务'],['trade','商业合同']],
     tech:[['research','本局技术'],['permanent','永久研发']],
     relic:[['list','本局构筑'],['library','协议图鉴']],
+    hangar:[['wish','祈愿'],['crew','总师'],['abyss','深渊'],['gear','强化'],['cores','核芯'],['rebuild','重构台'],['shop','余烬']],
     galaxy:[['expansion','航线总览'],['special','专属设施'],['beacon','信标工程']],
     epoch:[['score','纪元结算'],['heat','难度词缀'],['permanent','永久研发']],
     settings:[['system','系统偏好'],['save','存档管理'],['guide','飞行手册']]
@@ -2610,6 +3528,15 @@ const FlightArt = (() => {
         src.connect(f).connect(g).connect(master); src.start(t); src.stop(t+2.39);
         note(73,32,1.94,.27); note(118,48,1.6,.095,.06,'triangle');
         note(1050,1030,.13,.085,1.75); note(1330,1310,.16,.065,1.93);
+      } else if (type==='beam') {
+        note(148,890,.62,.095,0,'triangle'); note(293,1320,.75,.06,.11);
+      } else if (type==='impact') {
+        note(165,39,.34,.22,0,'triangle'); note(86,44,.39,.15,.04);
+      } else if (type==='chime') note(880,1190,.19,.046);
+      else if (type==='ding'||type==='prime') {
+        note(1318,1318,.81,.135); note(2638,2636,.39,.054,.006);
+        note(3956,3956,.22,.024,.009);
+        if (type==='prime') { note(1975,1975,1.08,.085,.12); note(2637,2637,.96,.071,.20); }
       } else if (type==='gain') {
         [440,660,880].forEach((f,i)=>note(f,f*1.01,.31,.10,i*.083));
       } else if (type==='draft') {
@@ -2638,7 +3565,7 @@ const FlightArt = (() => {
   const pill=(name,tone='')=>`<span class="pill ${tone}">${name}</span>`;
   const btn=(action,name,cls='',disabled=false)=>`<button class="action ${cls}" data-do="${action}"${disabled?' disabled':''}>${name}</button>`;
   const section=title=>`<h4 class="section">${title}</h4>`;
-  const meter=(value,tone='mint')=>`<div class="track ${tone}"><i style="width:${(G.clamp(value,0,1)*100).toFixed(2)}%"></i></div>`;
+  const meter=(value,tone='mint')=>`<div class="track ${tone}"><i data-fill="${(G.clamp(value,0,1)*100).toFixed(2)}"></i></div>`;
   const metric=(name,n)=>`<div>${name}<b>${n}</b></div>`;
   const metrics=(...items)=>`<div class="metric-grid">${items.map(([a,b])=>metric(a,b)).join('')}</div>`;
   const title=(name,side)=>`<div class="inline"><h3>${name}</h3>${side||''}</div>`;
@@ -2667,7 +3594,7 @@ const FlightArt = (() => {
     const w=G.location(s),st=G.station(s),task=w.chain[st.chain];
     let name,progress,goal,action='open:jobs',label='当前任务';
     if (w.id==='proxima'&&!G.highRank(s)&&(G.canBuild(s)||!task)) {
-      const stage=G.MEGASTRUCTURE[s.mega];
+      const stage=G.recipe(s);
       name=stage.name; label='跃迁信标 · 回执';
       progress=Math.min(s.receipts,stage.receipts); goal=stage.receipts; action='tab:galaxy:beacon';
       const materials=[['矿石',s.stock.ore,stage.ore],['反物质',s.stock.anti,stage.anti],['资金',s.credits,stage.cost]];
@@ -2723,7 +3650,7 @@ const FlightArt = (() => {
     const label=here?'返回发射场':st.ports?'前往基地':gate.ready?'开通航线':'查看条件';
     const action=here?'view:base':st.ports||gate.ready?'travel:'+w.id:'tab:galaxy:expansion:route-'+w.id;
     put($('routeInfo'),`<div><b>${w.name} · ${w.sites[st.site][0]}</b><p>${description}</p></div>${btn(action,label,st.ports||gate.ready?'primary':'')}`);
-    put($('routeList'),G.STAR_SYSTEMS.map(t=>`<button data-do="preview:${t.id}" aria-pressed="${w.id===t.id}">${s.stations[t.id].ports?`<em style="color:${t.tint}"></em>`:icon('lock')}${t.name}</button>`).join(''));
+    put($('routeList'),G.STAR_SYSTEMS.map(t=>`<button data-do="preview:${t.id}" aria-pressed="${w.id===t.id}">${s.stations[t.id].ports?`<em data-tint="${t.tint}"></em>`:icon('lock')}${t.name}</button>`).join(''));
   }
   function draw(hard=false) {
     const out=art.draw(s,view,preview,yaw,time,fx(),hard||artDirty);
@@ -2735,12 +3662,12 @@ const FlightArt = (() => {
     const st=s.stations[preview];
     const markup=out.items.map(p=>{
       const xx=p.px/out.width*100, yy=p.py/out.height*100;
-      const style=`left:${xx.toFixed(3)}%;top:${yy.toFixed(3)}%`;
+      const pos=`data-x="${xx.toFixed(3)}" data-y="${yy.toFixed(3)}"`;
       if (orbit) {
         const unlocked=p.id<st.ports;
-        return `<button class="pin ${unlocked&&p.id===st.site?'selected':''}" style="${style}" data-do="siteInfo:${preview}:${p.id}" title="${p.name}" aria-label="查看${p.name}">${unlocked?'<i class="dot"></i>':icon('lock')}${pad(p.id+1)}</button>`;
+        return `<button class="pin ${unlocked&&p.id===st.site?'selected':''}" ${pos} data-do="siteInfo:${preview}:${p.id}" title="${p.name}" aria-label="查看${p.name}">${unlocked?'<i class="dot"></i>':icon('lock')}${pad(p.id+1)}</button>`;
       }
-      return `<button class="pin" style="${style}" data-do="inspect:${p.id}">${icon(p.icon)}${p.name}<span class="num">${s.levels[p.id]?'LV.'+pad(s.levels[p.id]):'待建'}</span></button>`;
+      return `<button class="pin" ${pos} data-do="inspect:${p.id}">${icon(p.icon)}${p.name}<span class="num">${s.levels[p.id]?'LV.'+pad(s.levels[p.id]):'待建'}</span></button>`;
     }).join('');
     put($('pins'),markup);
   }
@@ -2778,6 +3705,7 @@ const FlightArt = (() => {
     $('dot-galaxy').hidden=!G.STAR_SYSTEMS.some(v=>G.chart(s,v.id).ready)&&!G.canBuild(s);
     $('dot-epoch').hidden=!G.settlement(s).ready;
     $('dot-relic').hidden=!s.drafts.length;
+    $('dot-hangar').hidden=G.wishesAvailable(s.hangar)<1&&!s.hangar.wallet.beacon&&!s.hangar.wallet.signal;
     missionDisplay(); displayLocation();
     if (performance.now()>noticeAt) $('notice').hidden=true;
   }
@@ -2791,6 +3719,9 @@ const FlightArt = (() => {
     if (modalType) return;
     if (id==='ops') { id='build'; sub='ops'; }
     sheet=id; tab=sub||tabs[id]?.[0]?.[0]||''; detail=focus;
+    drawer.classList.toggle('hangar',id==='hangar');
+    $('hangarFunds').hidden=id!=='hangar';
+    bench.until=0;
     if (tab==='expansion') {
       const focusId=focus.replace(/^route-/,'') || s.active;
       shownPack=G.EXPANSIONS.find(p=>p.worlds.includes(focusId))?.id||G.EXPANSIONS[0].id;
@@ -2812,6 +3743,7 @@ const FlightArt = (() => {
     if (node.nodeType!==next.nodeType||node.nodeName!==next.nodeName) { node.replaceWith(next); return; }
     if (node.nodeType===3) { if(node.nodeValue!==next.nodeValue) node.nodeValue=next.nodeValue; return; }
     if (node.nodeType!==1) return;
+    if (node.nodeName==='CANVAS'&&node.dataset.plate&&node.dataset.plate===next.dataset.plate) return;
     for (const a of Array.from(node.attributes)) {
       if (!next.hasAttribute(a.name)&&!(node.nodeName==='DETAILS'&&a.name==='open')) node.removeAttribute(a.name);
     }
@@ -2830,6 +3762,7 @@ const FlightArt = (() => {
     const render={plant:facilityPanel,ops:opsPanel,ore:orePanel,sites:sitesPanel,chain:chainPanel,trade:contractPanel,
       research:researchPanel,permanent:metaPanel,list:relicPanel,library:libraryPanel,
       expansion:expansionPanel,special:specialPanel,beacon:beaconPanel,score:ascensionPanel,heat:heatPanel,
+      wish:wishPanel,crew:crewPanel,abyss:abyssPanel,gear:gearPanel,cores:coresPanel,rebuild:rebuildPanel,shop:shopPanel,
       system:settingsPanel,save:savePanel,guide:guidePanel};
     const markup=sheet==='log'?logPanel():render[tab]();
     if (reset) { instruments.innerHTML=markup; }
@@ -2837,11 +3770,21 @@ const FlightArt = (() => {
       const next=instruments.cloneNode(false); next.innerHTML=markup;
       reconcile(instruments,next);
     }
+    if (reset||instruments._last!==markup) paintValues(instruments);
     instruments._last=markup;
     for (const canvas of instruments.querySelectorAll('canvas[data-world]')) {
       if (canvas._painted!==canvas.dataset.world) {
         FlightArt.badge(canvas,G.byId(G.STAR_SYSTEMS,canvas.dataset.world)); canvas._painted=canvas.dataset.world;
       }
+    }
+    if (sheet==='hangar') {
+      const canvas=instruments.querySelector('canvas[data-plate]');
+      if (canvas) {
+        const key=[canvas.dataset.plate,canvas.offsetWidth,canvas.offsetHeight,devicePixelRatio].join('/');
+        if (canvas._painted!==key) { FlightArt.workshopPlate(canvas,canvas.dataset.plate); canvas._painted=key; }
+      }
+      drawFunds();
+      return;
     }
     put($('sheetFoot'),`<span class="gold">${icon('credit')}<b>${compact(s.credits)}</b></span><span class="ice">${icon('tech')}<b>${compact(s.science)}</b></span><span>${icon('ore')}<b>${compact(s.stock.ore)}</b></span><span>${pageName(s.active)} · ${G.activeMode(s).name}</span>`);
   }
@@ -2850,14 +3793,544 @@ const FlightArt = (() => {
     modal.className=type==='draft'?'draft':'';
     text('modalCode',code); text('modalTitle',heading); $('modalClose').hidden=!cancellable;
     $('modalBody').innerHTML=body;
+    paintValues($('modalBody'));
     if (!modal.open) modal.showModal();
     $('modalBody').scrollTop=0;
     updateAudio();
   }
   function cancelModal() {
     if (modalType==='draft') return;
+    sequence=null;
     modal.close(); modalType=''; pending=null; userPaused=false;
     updateAudio();
+  }
+  // Selection and animation state are local to this view. All paid actions live in Spaceport.
+  const newBench=()=>({
+    officer:'cen',shard:'cen',mount:'tower',chip:'load',protect:false,core:null,locks:[],picks:[],recycle:[],
+    filterSet:'',filterSlot:'',filterGrade:'',filterLock:'',target:'vector',craftSet:'vector',
+    craftSlot:'clock',main:'load',sub1:'crit',sub2:'damage',flash:null,note:'',until:0
+  });
+  let bench=newBench(),sequence=null;
+  const symbols={engine:'heavy',pump:'snow',cell:'tech',radar:'dish',tower:'base',drive:'rocket',bus:'pulse',
+    clock:'clock',lens:'target',crown:'sun',cen:'heavy',lian:'snow',wen:'dish',ark:'rocket',bridge:'orbit',nova:'sun',
+    lu:'base',su:'fuel',yan:'shield',yu:'tech',lin:'target',qi:'relay',alloy:'box',dust:'tech',scrap:'tool'};
+  const reasons={base:'常规',up:'命中 UP',lost:'非 UP',guarantee:'大保底',capture:'捕获明光'};
+  const gradeNames=['C','B','A','S','ACE'];
+  const bonus=n=>fixed(100*n,2)+'%';
+  const describe=effects=>Object.entries(effects).map(([k,v])=>G.TRAITS[k]||(G.STAT_NAMES[k]+' +'+bonus(v))).join(' · ');
+  const emblem=id=>`<span class="lab-badge">${icon(symbols[id])}</span>`;
+  const empty=(body,go='')=>`<div class="lab-empty"><p>${body}</p>${go}</div>`;
+  const catalog=(items,first)=>[...(first?[['',first]]:[]),...items.map(u=>[u.id,u.name])];
+  const statList=stats=>stats.map(k=>[k,G.STAT_NAMES[k]]);
+  const field=(name,key,choices)=>`<label class="lab-field">${name}<select data-lab="${key}">${choices.map(([id,text])=>
+    `<option value="${id}"${id===bench[key]?' selected':''}>${text}</option>`).join('')}</select></label>`;
+  const hero=(kind,copy)=>`<section class="lab-hero"><canvas data-plate="${kind}" aria-hidden="true"></canvas>${copy}</section>`;
+  const banner=()=>G.byId(G.BANNERS,s.hangar.banner);
+  const setName=(list,id)=>G.byId(list,id).name;
+  const unitName=entry=>setName(entry.stars===3?G.MATERIALS:G.CREW,entry.id);
+  function rewardLabel(e) {
+    if (e.stars===3) {
+      const material=G.byId(G.MATERIALS,e.id);
+      return material.label+' +'+material.qty;
+    }
+    return e.ember?'余烬 +'+e.ember:e.rank?'同步 '+e.rank+' 阶':'初次同步 · 0 阶';
+  }
+  const rule=(label,body)=>`<details class="lab-rules"><summary>${label}</summary><p>${body}</p></details>`;
+  function reportLab(message,gold=false) {
+    bench.note=message; bench.until=performance.now()+5200;
+    bench.hot=gold;
+  }
+  function drawFunds() {
+    const h=s.hangar,p=G.hangarPower(s);
+    const money=(key,glyph,name)=>`<span aria-label="${name} ${h.wallet[key]}" title="${name}">${icon(glyph)}<span>${name}</span><b>${compact(h.wallet[key])}</b></span>`;
+    put($('hangarFunds'),money('crystal','ore','星晶')+money('ticket','ticket','祈愿券')+money('ember','ember','余烬'));
+    const feedback=performance.now()<bench.until;
+    const stats=`<span>载荷 ×${p.loadMult.toFixed(3)}</span>　<span>窗口暴击 ${bonus(p.crit)}</span>　<span>减损 ${bonus(p.shield)}</span>`;
+    put($('sheetFoot'),`<span role="status" class="${feedback?bench.hot?'gold':'mint':''}">${feedback?bench.note:stats}</span>`+
+      btn('lab:power','战力总览'+icon('right')));
+  }
+  function showPower() {
+    const p=G.hangarPower(s),c=G.conditions(s);
+    const lines=[['载荷结算（含独立乘区）','×'+p.loadMult.toFixed(3)],['强化独立乘区','×'+p.independent.toFixed(3)],
+      ['窗口内暴击率',bonus(p.crit)],['暴击结算','×'+p.critMult.toFixed(3)],['当前普通结算',count(c.payout)+' 资金'],
+      ...Object.entries(G.STAT_NAMES).filter(([key])=>!['load','crit','damage'].includes(key)).map(([key,name])=>[name,'+'+bonus(p[key])])];
+    showModal('power','星港战力总览','SP  /  FLIGHT METRICS',
+      `<div class="lab-metrics">${lines.map(([k,v])=>`<div class="lab-audit"><span>${k}</span><b>${v}</b></div>`).join('')}</div>
+       <p>已计入同步、总成、附魔与在位核芯。高额同类加成逐渐递减。暴伤词条单独启用时也会开启 5% 基础窗口暴击率。</p>
+       ${Object.entries(G.TRAITS).filter(([k])=>p[k]).map(([,desc])=>`<p class="mint">${desc}</p>`).join('')}
+       ${btn('cancel','返回工坊','big primary')}`);
+    modal.classList.add('power');
+  }
+  function wishPanel() {
+    const h=s.hangar,b=banner(),bank=b.up?h.limited:h.standard,unit=G.byId(G.CREW,b.up),num=G.wishesAvailable(h);
+    const until=80-bank.pity,pass=bank.guarantee?'大保底 · 必中 UP':bank.losses===2?'捕获明光 · 必中 UP':b.up?'小保底 · 50% UP':'常驻 · 独立保底';
+    const pools=G.BANNERS.map(p=>`<button data-do="lab:banner:${p.id}" aria-pressed="${b.id===p.id}">${p.name.replace(' UP',' <small>UP</small>')}</button>`).join('');
+    const copy=unit?`<div class="micro">${b.id==='mars'?'MARS  /  LIFT':'PROXIMA  /  WARP'}</div>
+      <h3>${unit.name}</h3><div class="gold">★★★★★　${unit.role}</div>
+      <div class="hero-copy">0 阶 · ${describe(unit.ranks[0])}<br>6 阶 · ${G.TRAITS[Object.keys(unit.ranks[6]).find(k=>G.TRAITS[k])]}</div>`:
+      `<div class="micro">PIONEER  /  01</div><h3>先驱总师池</h3><div class="gold">★★★★★　常驻招募</div>
+       <div class="hero-copy">6 位总师与传奇蓝图 · 6 位工程师<br>首次同步即生效，跨纪元保留。</div>`;
+    return `<div class="lab-pools">${pools}</div>${hero(b.id,copy)}
+      <div class="lab-split">
+        <section class="slab lab-draw">
+          ${title('五星保底',pill(pass,'hot'))}
+          <div class="lab-row"><span><strong>${pad(bank.pity)}</strong> <span class="muted">/ 80</span></span><span class="mini">下次 5★ ${bonus(G.wishRates(bank.pity).five)} · 至多 ${until} 抽</span></div>
+          ${meter(bank.pity/80,'gold')}
+          <p class="mini">${b.up?'两期 UP 共用进度 · 小保底连续歪池 '+bank.losses+' / 2'+(bank.losses===2?' · 明光就绪':''):'常驻 5★ 六款等概率，不占用 UP 保底。'}</p>
+          <div class="lab-primary">${btn('lab:wish:1','祈愿一次','',num<1)}${btn('lab:wish:10','十连祈愿','warm',num<10)}</div>
+          <p class="mini">可祈愿 <strong>${count(num)}</strong> 次 · 每抽优先用 1 券，不足时用 ${G.WISH_COST} 星港星晶。</p>
+        </section>
+        <section class="slab">
+          ${title('星港补给',pill('本局发射 '+compact(s.flights)+' 次'))}
+          <p>首发得 1 券，每次发射得 32 星晶，窗口内得 40。发射里程碑、航线首通、合同、信标工程和纪元结算另发祈愿券。</p>
+          <div class="lab-links">${btn('lab:history','祈愿历史')}${btn('lab:rates','概率详情')}${btn('tab:hangar:crew','同步图鉴')}</div>
+          <p class="mini">3★ 产出强化合金、核芯芯尘或补造残片。满阶重复转为星港余烬。</p>
+        </section>
+      </div>`;
+  }
+  function showRates() {
+    showModal('rates','祈愿规则','SP  /  PROBABILITY',
+      `<p>第 1–69 抽的 5★ 概率为 0.6%，4★ 为 5.1%。第 70 抽起，5★ 每抽增加 6 个百分点，第 70 抽为 6.6%，第 79 抽为 60.6%。第 80 抽必出 5★。其余结果为 3★ 强化材料，等概率获得 14 合金、10 芯尘或 1 总成残片。</p>
+       <p>先驱池独立计数。两个 UP 池共用保底，每次出 5★ 后重新计数。小保底有 50% 命中所选 UP，歪池只会出其他 5★，下一次 5★ 必定是届时所选 UP。至多 160 抽。</p>
+       <p>连续两次小保底歪池后，先兑现大保底，再由「捕获明光」确保下一次小保底命中 UP。大保底不打断歪池记录，命中小保底或捕获明光后记录清零。</p>
+       <p>4★ 工程师等概率。首次获得为 0 阶，重复升至 6 阶，再获得 5★ / 4★ 分别返还 40 / 8 余烬。</p>${btn('cancel','知道了','big primary')}`);
+  }
+  function showHistory() {
+    const h=s.hangar;
+    showModal('ledger','祈愿历史','SP  /  WISH LOG',`<p>生涯 ${count(h.total)} 抽 · 最近 ${G.HISTORY_LIMIT} 条，按时间倒序</p>`+
+      (h.history.length?`<div>${h.history.map(e=>`<div class="lab-ledger tier${e.stars}"><span><b class="num">${e.stars}★</b>　${unitName(e)}</span>
+       <span class="num">${rewardLabel(e)}</span><small>#${e.n} · ${setName(G.BANNERS,e.banner)}</small>
+       <small>第 ${e.draw} 抽 · ${reasons[e.reason]}</small></div>`).join('')}</div>`:empty('尚无祈愿记录。首次点火即可领取蓝图祈愿券。')));
+  }
+  function crewPanel() {
+    const h=s.hangar,unit=G.byId(G.CREW,bench.officer),rank=h.crew[unit.id],owned=Object.keys(h.crew).length;
+    const card=u=>`<button class="lab-card tier${u.stars}" data-do="lab:officer:${u.id}" aria-pressed="${unit===u}">
+      ${emblem(u.id)}<div><b>${u.name}</b>　<span class="lab-rarity">${u.stars}★</span><small>${u.role} · ${describe(u.ranks[0])}</small></div>
+      ${pill(h.crew[u.id]===undefined?'未同步':h.crew[u.id]+' 阶',h.crew[u.id]===undefined?'':'ok')}</button>`;
+    return `<div class="lab-split even"><div class="lab-side">
+      <section class="slab tier${unit.stars}">${title(unit.name+' · '+unit.role,pill(rank===undefined?'尚未获得':'同步 '+rank+' 阶',rank===undefined?'':'ok'))}
+      <div class="lab-traits">${unit.ranks.map((effect,i)=>`<div class="${i<=rank?'active':''}"><b>${i}</b>${describe(effect)}</div>`).join('')}</div>
+      <p class="mini">每阶效果累加，自动参与发射。已同步 ${owned} / ${G.CREW.length} 款。</p>
+      ${btn('lab:toShop:'+unit.id,'指定碎片 · '+(h.shards[unit.id]||0)+' / 4','big',rank===6)}</section>
+      </div><div class="lab-list">${G.CREW.map(card).join('')}</div></div>`;
+  }
+  function shopPanel() {
+    const h=s.hangar,u=G.byId(G.CREW,bench.shard),price=G.shardPrice(u),w=h.wallet;
+    const offers=G.EMBER_SHOP.filter(x=>x.id!=='shard').map(item=>`<div class="lab-card">
+      <div><b>${item.name}</b><small>持有 ${compact(w[item.id])} · ${item.price} 余烬 / 件</small></div>
+      ${btn('lab:shop:'+item.id,'兑换','primary',w.ember<item.price)}</div>`).join('');
+    return `<section class="brief warm">${title('星港余烬',pill(count(w.ember)+' 可用','hot'))}
+      <p>6 阶后重复同步，5★ 返还 40 余烬，4★ 返还 8 余烬。4 枚同名碎片自动合成一次同步。</p></section>
+      <div class="lab-split even"><div class="lab-list">${offers}</div>
+        <section class="slab">${title('指定碎片',pill((h.shards[u.id]||0)+' / 4'))}
+         ${field('选择总师、蓝图或工程师','shard',G.CREW.map(v=>[v.id,v.stars+'★ '+v.name+' · '+(h.crew[v.id]===undefined?'未获得':h.crew[v.id]+' 阶')]))}
+         <p>${u.name} · ${h.crew[u.id]===6?'已满阶':describe(u.ranks[(h.crew[u.id]??-1)+1])}</p>
+         ${btn('lab:shop:shard','兑换碎片 · '+price+' 余烬','big warm',w.ember<price||h.crew[u.id]===6)}
+         <p class="mini">祈愿直接满阶时，未用碎片按原价退回余烬。</p>
+        </section></div>`;
+  }
+  function setEffects(sets,counts) {
+    return `<div class="lab-list">${sets.map(set=>{
+      const n=counts[set.id]||0;
+      return `<div class="slab">${title(set.name,pill(n+' / 5',n>=2?'ok':''))}
+        ${Object.entries(set.effects).map(([k,effect])=>`<p class="mini ${n>=+k?'lab-stat':''}">${k} 件　${describe(effect)}</p>`).join('')}</div>`;
+    }).join('')}</div>`;
+  }
+  function abyssPanel() {
+    const h=s.hangar,w=h.wallet,full=h.cores.length>=G.CORE_LIMIT;
+    const ready=w.signal||w.beacon;
+    const action=full?btn('tab:hangar:cores','整理核芯仓','warm'):
+      btn('lab:summon',w.signal?'击破 · 高阶残骸':'召唤击破 · 1 信标票','warm',!ready);
+    return hero('abyss',`<div class="micro">DEEP SPACE  /  05</div><h3>深空残骸柱</h3>
+      <div class="hero-copy">高阶残骸 ${compact(w.signal)}　深渊信标票 ${compact(w.beacon)}</div>${action}`)+`
+      <div class="lab-split even"><div class="lab-side">
+        <section class="slab">
+          ${title('打捞清单',pill('太初 8%','hot'))}
+          <p>每柱必出 1 件史诗或太初工业总成、1 枚核芯、1 颗宝珠、12 合金与 12 芯尘。太初追加 1 张保护券。</p>
+          <p class="mini">每 3 发得 1 张深渊信标票。木卫冰海、比邻星或 HEAT 6 以上，每发额外定位 1 柱，优先免费击破。</p>
+          ${metrics(['总成残片',compact(w.scrap)],['核心宝珠',compact(w.orb)],['核芯仓',h.cores.length+'/'+G.CORE_LIMIT])}
+          <div class="lab-links">${btn('tab:hangar:gear','总成强化')}${btn('tab:hangar:cores','核芯仓')}</div>
+          <p class="mini">${full?'核芯仓已满，整理后再击破，不会消耗信标。':'每次打捞获得 1 残片，重复件改为 2 残片。可用 6 残片补造缺件。'}</p>
+        </section>
+        <section class="slab">${title('高阶试炼',pill('生涯首通'))}
+        ${G.HEAT_TRIALS.map(t=>`<div class="lab-row"><span>HEAT ${t.heat} · ${t.name}</span>${pill(h.trials.includes(t.id)?'已领取':'+'+t.heat+' 券',h.trials.includes(t.id)?'ok':'')}</div>`).join('')}
+        <p class="mini">每项另得定向模组 1 个、保护券 2 张。自动领取，可跨纪元完成。</p>${btn('tab:epoch:heat','查看难度词缀','big')}</section>
+      </div><div class="lab-side">${section('工业总成 · 2 / 3 / 5 件累计生效')}${setEffects(G.ASSEMBLIES,G.hangarPower(s).gearCounts)}</div></div>`;
+  }
+  const glowName=level=>level===15?'粉金星焰':level>=13?'蓝紫离子焰':level===12?'金焰徽光':'';
+  function mounts() {
+    const h=s.hangar;
+    return `<div class="lab-slots">${G.GEAR_SLOTS.map(slot=>{
+      const g=h.gear[slot.id];
+      return `<button class="lab-slot ${g.set?'':'empty'} aura-${G.glow(g.level)}" data-do="lab:mount:${slot.id}" aria-pressed="${slot.id===bench.mount}">
+        ${icon(symbols[slot.id])}<b>${slot.name}</b><small>${g.set?setName(G.ASSEMBLIES,g.set).slice(0,2)+' +'+g.level:G.ASSEMBLIES.some(set=>h.parts[set.id][slot.id])?'可装配':'未装配'}</small></button>`;
+    }).join('')}</div>`;
+  }
+  function gearPanel() {
+    const h=s.hangar,w=h.wallet,k=bench.mount,slot=G.byId(G.GEAR_SLOTS,k),g=h.gear[k],q=G.forgeQuote(s,k);
+    const aura=glowName(g.level),rarity=g.set&&h.parts[g.set][k]===2?'太初':'史诗',guard=bench.protect&&w.seal>0;
+    const level=g.level,stat=G.STAT_NAMES[slot.stat],chip=g.chip?G.STAT_NAMES[g.chip]+' +'+bonus(G.chipValue(g.chip)):'空槽';
+    const worn=g.set?`<section class="slab">
+      <div class="lab-mount aura-${G.glow(level)}"><div class="lab-seal">${icon(symbols[k])}</div><div>
+        <div class="lab-row"><b class="plus">+${level}</b>${pill(aura||rarity,'hot')}</div>
+        <h3>${setName(G.ASSEMBLIES,g.set)} · ${slot.name}</h3>
+        <p class="mini">${rarity} · ${stat} +${bonus(G.gearValue(h,slot))}<br>载荷额外 +${bonus(G.forgeLoad(g))} · 独立 ×${G.independent(level).toFixed(3)}</p></div></div>
+      ${q?`<div class="lab-row"><span>成功率 <b class="gold">${q.chance}%</b></span><span class="mini">基础 ${q.base}%　祝福 +${g.bless}%</span></div>
+      ${meter(q.chance/100,'gold')}
+      <div class="lab-primary">${btn('lab:protect',guard?q.chance===100?'必成 · 不扣券':'保护已开 · '+w.seal:'保护券 · '+w.seal,guard?'active':'',!w.seal||q.chance===100&&!guard)}
+      ${btn('lab:enhance','强化 +'+q.next+' · '+q.cost+' 合金','warm',w.alloy<q.cost)}</div>`:
+      `<p class="lab-result">已达 +15 · 该部位独立乘区 ×1.120</p>`}
+      <p class="mini">持有 ${compact(w.alloy)} 合金 · 至 +10 必成。失败不掉级、不碎装，祝福 +25%。开保护只在失败时扣 1 券，返还全部合金，祝福改为 +50%。</p>
+      ${rule('徽光与独立乘区','+12 点亮金焰，+13 / +14 / +15 各为 ×1.04 / ×1.075 / ×1.12，五部位相乘。强化和增幅同时提高部位主属性与载荷收益。')}
+    </section>
+    <section class="slab">${title('核心宝珠 · 附魔',pill('持有 '+compact(w.orb)))}
+      <p>当前芯片 · ${chip}</p>${field('选择附魔属性','chip',statList(G.CORE_STATS))}
+      <div class="lab-links">${btn('lab:enchant','镶嵌 +'+bonus(G.chipValue(bench.chip))+' · 1 宝珠','',!w.orb||g.chip===bench.chip)}
+      ${btn('lab:amp','增幅 '+g.amp+'/3 · 2 宝珠','',g.level<10||g.amp===3||w.orb<2)}</div>
+      <p class="mini">+10 解锁三段增幅。再次镶嵌会替换当前芯片。</p></section>`:
+      empty('当前'+slot.name+'未装配。先击破深空残骸柱，再从总成库装配或用残片补造。',btn('tab:hangar:abyss','前往深渊','warm'));
+    const rack=G.ASSEMBLIES.map(set=>{
+      const tier=h.parts[set.id][k],on=g.set===set.id,kind=on?'已装配':tier?g.set?'铭刻继承':'装配':'补造 · 6';
+      return `<div class="lab-card tier${tier===2?6:5}"><div><b>${set.name}</b>
+        <small>${tier?`<span class="lab-rarity">${tier===2?'太初':'史诗'}</span> · ${stat} +${bonus(G.gearValue({...h,gear:{...h.gear,[k]:{...g,set:set.id}}},slot))}`:'未收录 · 6 残片'}</small></div>
+        ${btn('lab:'+(tier?'inherit':'print')+':'+set.id,kind,on?'active':tier?'primary':'',on||!tier&&w.scrap<6)}</div>`;
+    }).join('');
+    return mounts()+`<div class="lab-split even"><div class="lab-side">${worn}</div>
+      <div class="lab-side"><div class="lab-row"><h3>${slot.name}总成库</h3>${pill('残片 '+compact(w.scrap))}</div>
+      <div class="lab-list">${rack}</div><p class="mini">同部位一键无损继承强化、增幅、失败祝福与附魔芯片。太初自动替换同款史诗底材。</p>
+      ${btn('tab:hangar:abyss','深渊柱与套装效果','big')}</div></div>`;
+  }
+  const coreName=c=>setName(G.CORE_SETS,c.set)+' · '+setName(G.CORE_SLOTS,c.slot);
+  const coreSummary=c=>G.STAT_NAMES[c.main]+' +'+bonus(G.mainValue(c));
+  function selectedCore() {
+    const h=s.hangar,shown=G.coreById(h,bench.core);
+    if (bench.filterSlot&&shown?.slot!==bench.filterSlot) return filterCores()[0];
+    return shown||filterCores()[0];
+  }
+  function selectCore(id) {
+    bench.core=id; bench.locks=[]; bench.flash=null;
+  }
+  function filterCores() {
+    const h=s.hangar;
+    return h.cores.filter(c=>(!bench.filterSet||bench.filterSet===c.set)&&(!bench.filterSlot||bench.filterSlot===c.slot)&&
+      (!bench.filterGrade||bench.filterGrade===G.coreScore(c).grade)&&(!bench.filterLock||
+        (bench.filterLock==='locked'?c.locked:bench.filterLock==='worn'?G.coreWorn(h,c):G.freeCore(h,c)))).reverse();
+  }
+  function coreSlots() {
+    const h=s.hangar;
+    return `<div class="lab-slots">${G.CORE_SLOTS.map(slot=>{
+      const c=G.coreById(h,h.equipped[slot.id]);
+      return `<button data-do="lab:socket:${slot.id}" class="lab-slot ${c?'':'empty'}" aria-pressed="${(bench.filterSlot||selectedCore()?.slot)===slot.id}">
+       ${icon(symbols[slot.id])}<b>${slot.name}</b><small>${c?setName(G.CORE_SETS,c.set).slice(0,2)+' +'+c.level:'未装配'}</small></button>`;
+    }).join('')}</div>`;
+  }
+  function coreInventory(craft) {
+    const h=s.hangar,items=filterCores(),selected=selectedCore(),food=G.fodderIds(s,items);
+    const pages=Math.max(1,Math.ceil(items.length/6)),page=Math.min(pages-1,bench.page||0);
+    const filters=`<div class="lab-fields">
+      ${field('套装','filterSet',catalog(G.CORE_SETS,'所有套装'))}${field('部位','filterSlot',catalog(G.CORE_SLOTS,'所有部位'))}
+      ${field('评级','filterGrade',[['','全部评级'],...gradeNames.map(g=>[g,g])])}
+      ${field('状态','filterLock',[['','全部状态'],['free','可消耗'],['locked','已锁定'],['worn','已装配']])}
+      </div>`;
+    const cards=items.slice(page*6,page*6+6).map(c=>{
+      const g=G.coreScore(c),worn=G.coreWorn(h,c),on=craft?bench.picks.includes(c.id):c.id===selected?.id;
+      const disabled=craft&&(!G.freeCore(h,c)||!on&&bench.picks.length===3);
+      return `<button class="lab-card" data-do="lab:${craft?'pick':'core'}:${c.id}" aria-pressed="${on}"${disabled?' disabled':''}>
+        ${emblem(c.slot)}<div><b>${coreName(c)}</b> <span class="mini">+${c.level}</span>
+        <small>${coreSummary(c)} · #${c.id}${worn?' · 在装':''}${c.locked?' · 已锁':''}</small></div>
+        ${pill((on&&craft?'已选 · ':'')+g.grade+' '+g.score,g.score>=74?'hot':on?'ok':'')}</button>`;
+    }).join('');
+    return `<section class="slab">${title(craft?'重构选材':'核芯仓',pill(h.cores.length+' / '+G.CORE_LIMIT))}
+      ${filters}<div class="lab-list">${cards||empty('当前筛选下没有核芯。',btn('lab:clearFilter','重置筛选'))}</div>
+      ${pages>1?`<div class="lab-row">${btn('lab:page:'+(page-1),'上一页','',page===0)}<span class="mini">${page+1} / ${pages}</span>${btn('lab:page:'+(page+1),'下一页','',page+1===pages)}</div>`:''}
+      ${craft?'<p class="mini">选择 3 枚闲置核芯。锁定和在装核芯无法添加。</p>':
+      `${btn('lab:fodder','一键转狗粮 · '+food.length+' 枚 / +'+food.length*6+' 芯尘','big',!food.length)}
+       <p class="mini">仅拆解筛选结果中 +0、未锁、未装且不含双暴的 C / B 胚子，含其他页。</p>`}
+    </section>`;
+  }
+  function coreDetail(c) {
+    const h=s.hangar,w=h.wallet,score=G.coreScore(c),worn=G.coreWorn(h,c),next=4-c.level%4,max=c.level===20;
+    const flash=bench.flash?.id===c.id?bench.flash.jump:null;
+    const subs=c.subs.map(sub=>{
+      const locked=bench.locks.includes(sub.key),hit=flash?.gold&&sub.key===flash.key;
+      return `<button class="lab-affix ${hit?'hit':''}" data-do="lab:lockStat:${sub.key}" aria-pressed="${locked}"${c.locked?' disabled':''}>
+        <span>${locked?'◆ ':''}${G.STAT_NAMES[sub.key]}${sub.rolls.length>1?` <small>×${sub.rolls.length}</small>`:''}</span><b>${bonus(G.subValue(sub))}</b></button>`;
+    }).join('');
+    const meter=Array.from({length:5},(_,i)=>`<i class="${flash?.gold&&flash.at===(i+1)*4?'hit':c.level>=(i+1)*4?'lit':''}"></i>`).join('');
+    return `<section class="slab">
+      <div class="lab-mount"><div class="lab-seal">${icon(symbols[c.slot])}</div><div>
+      <div class="lab-row"><b class="plus">+${c.level}</b>${pill(score.grade+' · '+score.score+' 分',score.score>=74?'hot':'ok')}</div>
+      <h3>${coreName(c)}</h3><p class="mint">${coreSummary(c)}</p></div></div>
+      <div class="lab-links">${btn('lab:equipCore',worn?'卸下核芯':'装配到'+setName(G.CORE_SLOTS,c.slot),worn?'':'primary')}
+      ${btn('lab:lockCore',c.locked?'已锁定 · 解锁':'锁定',c.locked?'active':'')}${btn('lab:recycle','拆解','',!G.freeCore(h,c))}</div>
+      <div class="lab-line">${subs}</div>
+      <div class="lab-meter">${meter}</div>
+      ${flash?`<p role="status" class="${flash.gold?'lab-result':'mint'}">${flash.gold?'★ 双暴跳点':'强化跳点'} · +${flash.at}　${G.STAT_NAMES[flash.key]} +${bonus(G.subValue({key:flash.key,rolls:[flash.roll]}))}</p>`:''}
+      <div class="lab-row"><span class="mini">${max?'五次跳点已完成':'下次跳点 +'+(c.level+next)+' · 随机强化一条副词条'}</span>${pill('芯尘 '+compact(w.dust))}</div>
+      ${max?'':`<div class="lab-primary">${btn('lab:upgrade:1','强化 1 级 · '+G.enhanceCost(c,1),'',w.dust<G.enhanceCost(c,1))}
+      ${btn('lab:upgrade:'+next,'升至 +'+(c.level+next)+' · '+G.enhanceCost(c,next)+' 芯尘','warm',w.dust<G.enhanceCost(c,next))}</div>`}
+      <p class="mini">${c.locked?'已锁定，解锁后可重铸。':'点选两条副词条锁定，保留其数值与跳点，重铸另外两条。'}</p>
+      ${btn('lab:recast','双锁重铸 '+bench.locks.length+'/2 · 18 芯尘','big',c.locked||w.dust<18||bench.locks.length!==2)}
+      ${rule('评级与跳点规则','副词条每次掷出 7–10 点，每 4 级追加一次。双暴齐全 +6 分，每次暴击率或暴击伤害跳点再 +2 分。36 / 53 / 74 / 88 分分别升为 B / A / S / ACE。')}
+    </section>`;
+  }
+  function coresPanel() {
+    const h=s.hangar,c=selectedCore();
+    const prompt=h.cores.length&&!bench.filterSlot?empty('没有符合筛选条件的核芯。',btn('lab:clearFilter','重置筛选')):bench.filterSlot?empty('没有符合筛选的'+setName(G.CORE_SLOTS,bench.filterSlot)+'。可在重构台指定这个部位。',btn('lab:craftSlot','定向制造','warm')):
+      empty('深空残骸柱每次掉落 1 枚核芯。推进环固定载荷，汇流器固定产能，其他 3 槽可获得 8 种主词条。',btn('tab:hangar:abyss','前往深渊','warm'));
+    return coreSlots()+`<div class="lab-split">
+      <div class="lab-side">${c?coreDetail(c):prompt}
+      <div class="lab-links">${btn('tab:hangar:rebuild','核芯重构台')}${btn('lab:sets','查看套装 · 2 + 2 / 4')}</div>
+      </div><div class="lab-side">${h.cores.length?coreInventory(false):setEffects(G.CORE_SETS,G.hangarPower(s).coreCounts)}</div>
+    </div>`;
+  }
+  function validMain() {
+    const fixed=G.byId(G.CORE_SLOTS,bench.craftSlot).fixed;
+    if (fixed) bench.main=fixed;
+    const used=[bench.main];
+    for (const id of ['sub1','sub2']) {
+      if (used.includes(bench[id])) bench[id]=G.CORE_STATS.find(key=>!used.includes(key));
+      used.push(bench[id]);
+    }
+    return fixed;
+  }
+  function rebuildPanel() {
+    const h=s.hangar,w=h.wallet,main=validMain(),full=h.cores.length>=G.CORE_LIMIT;
+    const chosen=bench.picks.map(id=>G.coreById(h,id)).filter(c=>G.freeCore(h,c));
+    const options=other=>statList(G.CORE_STATS.filter(k=>k!==bench.main&&k!==other));
+    return `<div class="lab-split"><div class="lab-side">
+      <section class="slab">${title('核芯重构台',pill('三合一 · '+chosen.length+' / 3','hot'))}
+        ${field('重构目标套装','target',catalog(G.CORE_SETS))}
+        <div class="lab-list">${chosen.map(c=>`<div class="lab-row"><span>#${c.id} ${coreName(c)} +${c.level}</span>${btn('lab:pick:'+c.id,'撤下')}</div>`).join('')||'<p class="mini">从选材区挑选 3 枚闲置核芯，合成指定套装的全新 +0 核芯。部位和词条随机。</p>'}</div>
+        ${btn('lab:rebuild','消耗 3 枚 · 重构'+setName(G.CORE_SETS,bench.target),'big warm',chosen.length!==3)}
+      </section>
+      <section class="slab">${title('定向自选核芯',pill('模组 '+compact(w.module)))}
+        <div class="lab-fields">${field('套装','craftSet',catalog(G.CORE_SETS))}${field('部位','craftSlot',catalog(G.CORE_SLOTS))}</div>
+        ${field(main?'主词条 · 部位固定':'主词条','main',statList(main?[main]:G.CORE_STATS))}
+        <div class="lab-fields">${field('指定副词条 Ⅰ','sub1',options(bench.sub2))}${field('指定副词条 Ⅱ','sub2',options(bench.sub1))}</div>
+        ${btn('lab:custom',full?'核芯仓已满':'制造并锁定 · 1 定向模组','big primary',full||!w.module)}
+        <p class="mini">另两条副词条随机生成。信标工程每阶段、高阶试炼首通或余烬商店可获得模组。</p>
+        <div class="lab-links">${btn('tab:hangar:cores','核芯仓')}${btn('tab:hangar:shop','余烬商店')}</div>
+      </section></div>
+      <div class="lab-side">${h.cores.length?coreInventory(true):empty('尚无可重构的核芯。',btn('tab:hangar:abyss','前往深渊'))}</div></div>`;
+  }
+  function presentLoot(items,pillar=null) {
+    const hot=items.filter(e=>e.stars===5),violet=items.filter(e=>e.stars===4);
+    const choice=hot.find(e=>e.reason==='capture')||hot[0]||violet[0];
+    const details=choice&&!choice.ember?describe(G.byId(G.CREW,choice.id).ranks[choice.rank]):'';
+    const heading=pillar?'深空残骸 · 击破':items.length===10?'蓝图祈愿 · 十连':'蓝图祈愿';
+    const cards=items.map(e=>`<div class="lab-ticket tier${e.stars}">
+        <span class="lab-rarity">${'★'.repeat(e.stars)}</span>${emblem(e.id)}<b>${unitName(e)}</b><small>${rewardLabel(e)}</small></div>`).join('');
+    const result=pillar?`<div class="lab-drop tier${pillar.tier===2?6:5}">
+        <h3>${pillar.tier===2?'太初':'史诗'} · ${setName(G.ASSEMBLIES,pillar.set)} · ${setName(G.GEAR_SLOTS,pillar.slot)}</h3>
+        <p>核芯 · ${coreName(pillar.core)}　${coreSummary(pillar.core)}</p></div>`:
+      `<div class="lab-reveals ${items.length===1?'single':''}">${cards}</div>`;
+    const summary=pillar?`${pillar.duplicate?'重复件已回收 · ':''}残片 +${pillar.scrap} · 合金 +12 · 芯尘 +12 · 宝珠 +1${pillar.tier===2?' · 保护券 +1':''}`:
+      `${choice?(choice.stars===5?reasons[choice.reason]+' · ':'')+unitName(choice)+'　'+(details||rewardLabel(choice))+'　':''}5★ ${hot.length}　4★ ${violet.length}　3★ ${items.length-hot.length-violet.length}`;
+    showModal('reveal',heading,pillar?'D-05  /  DEEP SALVAGE':'SP  /  '+banner().name,
+      `<div class="lab-show ${pillar?'pillar':''}"><canvas id="labCanvas" aria-hidden="true"></canvas>${result}</div>
+       <div class="lab-show-foot"><p id="labSummary" role="status">正在解码蓝图…</p>${btn('lab:skip','跳过','primary')}</div>`);
+    modal.classList.add('spectacle');
+    sequence={items,pillar,choice,summary,elapsed:0,done:false,fired:false,shown:0,
+      cards:[...modal.querySelectorAll('.lab-ticket,.lab-drop')],canvas:$('labCanvas')};
+    if (fx()) audio.cue(pillar?'impact':'beam');
+    paintSequence(0,!fx());
+  }
+  function paintSequence(dt,skip=false) {
+    const a=sequence;
+    if (!a||a.done) return;
+    const {items,pillar,cards,canvas}=a;
+    const limit=pillar?1.35:1.16+.105*cards.length;
+    a.elapsed=skip?limit:Math.min(limit,a.elapsed+dt);
+    const t=a.elapsed;
+    FlightArt.revealPlate(canvas,items,t,pillar,fx()&&!skip);
+    if (pillar&&t>=.32&&!a.fired) { a.fired=true; audio.cue(pillar.tier===2?'prime':'ding'); }
+    const shown=a.shown;
+    for (let i=0;i<cards.length;i++) {
+      const v=G.clamp((t-(pillar?.46:.72+.105*i))/.29,0,1);
+      const el=cards[i];
+      el.style.opacity=String(v);
+      el.style.transform=v===1?'none':`translateY(${(1-v)**2*20}px) scale(${.89+v*.11})`;
+      if (v>0) a.shown=i+1;
+    }
+    if (!pillar&&a.shown>shown&&!skip) {
+      const stars=items[a.shown-1].stars;
+      audio.cue(stars===5?'prime':stars===4?'ding':'chime');
+    }
+    if (t<limit) return;
+    a.done=true;
+    if (!pillar&&skip) audio.cue(items.some(e=>e.stars===5)?'prime':'gain');
+    text('labSummary',a.summary);
+    const button=modal.querySelector('[data-do="lab:skip"]');
+    button.textContent='收下';
+    if (a.choice) button.insertAdjacentHTML('beforebegin',`<div class="lab-links">${btn('lab:lootCrew','查看'+unitName(a.choice)+'同步')}</div>`);
+    if (pillar) {
+      const g=s.hangar.gear[pillar.slot];
+      button.insertAdjacentHTML('beforebegin',`<div class="lab-links">${btn('lab:lootCore','核芯详情')}${btn('lab:lootGear',g.set===pillar.set?'总成详情':g.set?'铭刻继承':'装配总成','warm')}</div>`);
+    }
+  }
+  function resetFilter() {
+    for (const key of ['filterSet','filterSlot','filterGrade','filterLock']) bench[key]='';
+    bench.page=0;
+  }
+  function openCore(c) {
+    resetFilter(); selectCore(c.id); openDrawer('hangar','cores');
+  }
+  function pruneSelection() {
+    bench.picks=bench.picks.filter(id=>G.freeCore(s.hangar,G.coreById(s.hangar,id)));
+    if (!G.coreById(s.hangar,bench.core)) selectCore(s.hangar.cores.at(-1)?.id||null);
+  }
+  function labAction(op,arg) {
+    const h=s.hangar,w=h.wallet,k=bench.mount,c=selectedCore();
+    const failed=()=>{ audio.cue('alert'); reportLab('条件未满足，未消耗材料。'); return false; };
+    switch(op) {
+      case 'banner':
+        if (!G.byId(G.BANNERS,arg)||h.banner===arg) return false;
+        h.banner=arg; return true;
+      case 'wish': {
+        const rows=G.wish(s,+arg);
+        if (!rows) return failed();
+        presentLoot(rows); return true;
+      }
+      case 'history': showHistory(); return false;
+      case 'rates': showRates(); return false;
+      case 'power': showPower(); return false;
+      case 'skip':
+        if (sequence?.done) cancelModal();
+        else paintSequence(0,true);
+        return false;
+      case 'officer':
+        bench.officer=arg; instruments.scrollTop=0; return false;
+      case 'toShop':
+        bench.shard=arg; openDrawer('hangar','shop'); return false;
+      case 'shop': {
+        if (!G.exchange(s,arg,bench.shard)) return failed();
+        const label=arg==='shard'?setName(G.CREW,bench.shard)+(h.shards[bench.shard]?' · 碎片 '+h.shards[bench.shard]+' / 4':' · 已合成并同步'):setName(G.EMBER_SHOP,arg)+' +1';
+        reportLab(label); audio.cue('gain'); return true;
+      }
+      case 'summon': {
+        const drop=G.summon(s);
+        if (!drop) return failed();
+        presentLoot([],drop); return true;
+      }
+      case 'lootCrew':
+        if (!sequence?.choice||!sequence.done) return false;
+        bench.officer=sequence.choice.id; cancelModal(); openDrawer('hangar','crew'); return false;
+      case 'lootGear': case 'lootCore': {
+        const drop=sequence?.pillar;
+        if (!drop||!sequence.done) return false;
+        cancelModal();
+        if (op==='lootCore') { openCore(drop.core); return false; }
+        bench.mount=drop.slot;
+        const equipped=G.inherit(s,drop.slot,drop.set);
+        openDrawer('hangar','gear');
+        if (equipped) reportLab('装配完成 · 强化、增幅、祝福与芯片全部保留。');
+        return equipped;
+      }
+      case 'mount': bench.mount=arg; bench.until=0; return false;
+      case 'inherit':
+        if (!G.inherit(s,k,arg)) return failed();
+        reportLab('铭刻完成 · '+setName(G.ASSEMBLIES,arg)+'，强化、增幅、祝福与芯片已继承。'); break;
+      case 'print':
+        if (!G.printPart(s,k,arg)) return failed();
+        reportLab('补造完成 · '+setName(G.ASSEMBLIES,arg)+'已入库。'); break;
+      case 'protect': bench.protect=!bench.protect; return false;
+      case 'enhance': {
+        const q=G.forgeQuote(s,k),result=G.enhance(s,k,!!(bench.protect&&w.seal&&q?.chance<100));
+        if (!result) return failed();
+        if (!w.seal) bench.protect=false;
+        if (result.success) {
+          const glow=glowName(result.level);
+          reportLab(setName(G.GEAR_SLOTS,k)+' 强化成功 · +'+result.level+(glow?' '+glow:''),!!glow);
+          audio.cue(glow?'prime':'gain');
+        } else {
+          audio.cue('alert');
+          reportLab('强化未成功 · 等级保留，祝福 +'+result.bless+'%'+(result.saved?'，合金已返还。':'。'));
+        }
+        return true;
+      }
+      case 'amp':
+        if (!G.amplify(s,k)) return failed();
+        reportLab('增幅成功 · '+h.gear[k].amp+' / 3'); break;
+      case 'enchant':
+        if (!G.enchant(s,k,bench.chip)) return failed();
+        reportLab('附魔完成 · '+G.STAT_NAMES[bench.chip]+' +'+bonus(G.chipValue(bench.chip))); break;
+      case 'sets':
+        showModal('sets','核芯套装','SP  /  CORE RESONANCE',`<p>五槽独立装配。两套各 2 件可同时生效，单套 4 件同时保留 2 件效果。</p>`+
+          setEffects(G.CORE_SETS,G.hangarPower(s).coreCounts)); return false;
+      case 'socket': {
+        resetFilter(); bench.filterSlot=arg;
+        const match=h.equipped[arg]||filterCores()[0]?.id;
+        selectCore(match||null); instruments.scrollTop=0;
+        return false;
+      }
+      case 'craftSlot':
+        bench.craftSlot=bench.filterSlot; resetFilter(); openDrawer('hangar','rebuild'); return false;
+      case 'core': selectCore(+arg); instruments.scrollTop=0; return false;
+      case 'equipCore':
+        if (!c||!G.equipCore(s,c.id)) return failed();
+        pruneSelection(); reportLab(coreName(c)+(G.coreWorn(h,c)?' · 已装配':' · 已卸下')); break;
+      case 'lockCore':
+        if (!c||!G.lockCore(s,c.id)) return failed();
+        bench.locks=[]; pruneSelection(); reportLab(c.locked?'核芯已锁定，不能拆解、重铸或重构。':'已解锁核芯。'); return true;
+      case 'lockStat':
+        if (!c||c.locked) return false;
+        if (bench.locks.includes(arg)) bench.locks=bench.locks.filter(key=>key!==arg);
+        else if (bench.locks.length<2) bench.locks.push(arg);
+        else reportLab('已选择两条，请先取消一条再更换。');
+        return false;
+      case 'upgrade': {
+        const r=c&&G.upgradeCore(s,c.id,+arg);
+        if (!r) return failed();
+        const jump=r.jumps.at(-1);
+        bench.flash=jump?{id:c.id,jump}:null;
+        const info=jump?(jump.gold?'★ 双暴跳点 · ':'跳点 · ')+G.STAT_NAMES[jump.key]+' +'+bonus(G.subValue({key:jump.key,rolls:[jump.roll]})):'主词条提升 · '+coreSummary(c);
+        reportLab('+'+r.level+'　'+info,jump?.gold); audio.cue(jump?.gold?'prime':'gain'); return true;
+      }
+      case 'recast':
+        if (!c||!G.recast(s,c.id,bench.locks)) return failed();
+        bench.flash=null; reportLab('双锁重铸完成 · 等级与已锁词条原值保留。'); break;
+      case 'recycle':
+        if (G.freeCore(h,c)) {
+          bench.recycle=[c.id];
+          confirmAction('拆解核芯',coreName(c)+' +'+c.level+' 将转为 '+G.fodderValue(c)+' 芯尘。','lab:consume','确认拆解');
+        }
+        return false;
+      case 'fodder': case 'consume': {
+        if (op==='consume'&&modalType!=='confirm') return false;
+        const ids=op==='fodder'?G.fodderIds(s,filterCores()):bench.recycle;
+        if (op==='consume') cancelModal();
+        const dust=G.recycleCores(s,ids);
+        if (!dust) return failed();
+        pruneSelection(); reportLab('拆解 '+ids.length+' 枚核芯 · 芯尘 +'+dust); break;
+      }
+      case 'page': bench.page=+arg; return false;
+      case 'clearFilter': resetFilter(); return false;
+      case 'pick':
+        if (bench.picks.includes(+arg)) bench.picks=bench.picks.filter(id=>id!==+arg);
+        else if (bench.picks.length<3&&G.freeCore(h,G.coreById(h,+arg))) bench.picks.push(+arg);
+        return false;
+      case 'rebuild':
+        if (bench.picks.length===3) confirmAction('三合一重构',bench.picks.map(id=>{
+          const item=G.coreById(h,id);
+          return '#'+id+' '+coreName(item)+' +'+item.level;
+        }).join('<br>')+'<br>将消耗以上核芯，获得 1 枚「'+setName(G.CORE_SETS,bench.target)+'」+0 核芯。','lab:fuse','确认重构');
+        return false;
+      case 'fuse': {
+        if (modalType!=='confirm') return false;
+        const made=G.rebuild(s,bench.picks,bench.target);
+        cancelModal();
+        if (!made) return failed();
+        bench.picks=[]; openCore(made); reportLab('重构完成 · '+coreName(made)); break;
+      }
+      case 'custom': {
+        const made=G.customCore(s,bench.craftSet,bench.craftSlot,bench.main,[bench.sub1,bench.sub2]);
+        if (!made) return failed();
+        openCore(made); reportLab('定向制造完成 · 新核芯已自动锁定。',true); break;
+      }
+      default:return false;
+    }
+    audio.cue('gain'); return true;
   }
   function facilityValue(f,src) {
     const c=G.conditions(src),l=src.levels[f.id];
@@ -2910,10 +4383,12 @@ const FlightArt = (() => {
     return statusCard()+section('本次发射清单')+`<div class="slab">
       ${metrics(...G.RATE_KEYS.map(k=>[G.RESOURCE_NAMES[k]+' 需求',c.demand[k]+(k==='payload'?' 箱':' t')]))}
       <p>${w.open?'窗口内收益 +'+pct(w.mult-1):'距窗口 '+Math.ceil(w.remaining)+' 秒'} · 连击 ${w.streak} · 回收率 ${pct(c.reuseRate)}</p>
+      <p>载荷 ×${c.power.loadMult.toFixed(3)} · 窗口暴击 ${bonus(c.power.crit)} · 暴击结算 ×${c.power.critMult.toFixed(2)}</p>
       <p>回收进度 ${pct(s.catchMeter)}，${c.caught?'本次可回收助推器，返还 '+c.refund+' t 燃料':'累计至 100% 时回收助推器'}。</p>
+      ${Object.entries(c.returns).filter(([,n])=>n).map(([k,n])=>`<p class="mint">发射返还 · ${G.RESOURCE_NAMES[k]} +${n}</p>`).join('')}
       ${c.fee?`<p class="gold">推进剂采购费 ${pct(c.fee)}，已计入预计收益。</p>`:''}
       ${c.w.cryo?`<p>液化剂 ${fixed(s.stock.cryo)} / ${c.w.cryo} · ${s.levels.dome?'穹顶已屏蔽辐射':'未屏蔽辐射，额外磨损 11%'}</p>`:''}
-      ${c.lag?`<p>反物质 ${fixed(s.stock.anti)} / ${c.w.antimatter}，工程预留 ${c.reserve} · 55% 尾款将在 ${Math.ceil(c.lag)} 秒后到账。</p>`:''}
+      ${c.lag?`<p>反物质 ${fixed(s.stock.anti)} / ${c.w.antimatter}，工程预留 ${c.reserve} · ${c.power.advance?35:55}% 尾款将在 ${Math.ceil(c.lag)} 秒后到账。</p>`:''}
       ${btn('launch','返回测控台并点火','big primary',!G.readiness(s,c).ok||time<flightUntil)}
     </div>`+section('自动调度')+`<div class="slab">
       <div class="choice-row">${[['off','手动'],['ready','就绪即发'],['window','只发窗口']].map(([id,name])=>btn('auto:'+id,name,s.auto===id?'active':'',!auto&&id!=='off')).join('')}</div>
@@ -3022,7 +4497,7 @@ const FlightArt = (() => {
       G.SCHOOLS.map(school=>{
         const levels=m.schools[school.id];
         const list=G.RELICS.filter(r=>r.school===school.id&&s.relics[r.id]);
-        return `<section class="slab"><div class="inline"><h3 style="color:${school.color}">${icon(school.id)} ${school.name}</h3>
+        return `<section class="slab"><div class="inline"><h3 data-tint="${school.color}">${icon(school.id)} ${school.name}</h3>
           ${pill(levels+' 件',levels>=2?'ok':'')}</div>
           <p><span class="${levels>=2?'mint':''}">2 件 · ${school.bonus}</span><br><span class="${levels>=4?'mint':''}">4 件 · ${school.master}</span></p>
           ${list.map(r=>`<p><strong>${r.name} ×${s.relics[r.id]}</strong>　${r.desc}</p>`).join('')}</section>`;
@@ -3089,7 +4564,7 @@ const FlightArt = (() => {
     }).join('');
   }
   function reserveControl() {
-    const next=G.MEGASTRUCTURE[s.mega];
+    const next=G.recipe(s);
     if (!s.stations.proxima.ports||!next) return '';
     return option('reserve','shield','工程预留 · '+next.anti+' 反物质',
       '开启后先留足本阶段用量，再允许飞船消耗。关闭可优先发射。',s.reserve);
@@ -3100,14 +4575,15 @@ const FlightArt = (() => {
       ${title('戴森跃迁信标',pill(complete?'已点亮':'阶段 '+s.mega+' / '+G.MEGASTRUCTURE.length,complete?'ok':''))}
       ${meter(s.mega/G.MEGASTRUCTURE.length)}
       ${metrics(['反物质',fixed(s.stock.anti)],['矿石',count(s.stock.ore)],['回执',count(s.receipts)])}
-      <p>${complete?'已解锁高阶纪元结算和永久节点「跃迁先驱」。':'开通比邻星后分段建造。每段消耗资金、矿石和反物质，回执只需累计达标。'}</p>
+      <p>${complete?'已解锁高阶纪元结算和永久节点「跃迁先驱」。':'下列用量已计入巨构效率。回执只需累计达标。每段奖励 1 个定向模组和祈愿券。'}</p>
       ${reserveControl()}
       ${complete?btn('open:epoch','查看高阶结算','big primary'):btn('preview:proxima','定位比邻星','big')}
-    </div>`+G.MEGASTRUCTURE.map((part,i)=>{
+    </div>`+G.MEGASTRUCTURE.map((_,i)=>{
+      const part=G.recipe(s,i);
       const active=i===s.mega,done=i<s.mega;
       return `<div class="slab ${active?'selected':''}">
         ${title(pad(i+1)+' · '+part.name,pill(done?'已建成':active?'当前阶段':'待建',done?'ok':''))}
-        <p>${part.desc}</p><p class="mini">${count(part.cost)} 资金 · ${part.ore} 矿石 · ${part.anti} 反物质 · ${part.receipts} 回执</p>
+        <p>${part.desc}</p><p class="mini">${count(part.cost)} 资金 · ${part.ore} 矿石 · ${part.anti} 反物质 · ${part.receipts} 回执${part.rebate?' · 建成返还 '+part.rebate+' 反物质':''}</p>
         ${active?btn('buildBeacon','建造本阶段','big primary',!G.canBuild(s)):''}</div>`;
     }).join('');
   }
@@ -3127,7 +4603,7 @@ const FlightArt = (() => {
     </section>
     <section class="slab">
       ${title('继承清单',pill('永久'))}
-      <p>蓝图核心、星尘矩阵、永久研发、信标权限与生涯记录会保留。航站、物资、局内科技、协议、合同和未到账回执会重置。</p>
+      <p>星港工坊全部保留，结算另得 ${a.tickets} 张祈愿券。蓝图核心、星尘矩阵、永久研发、信标权限与生涯记录保留。航站、物资、局内科技、协议、合同和未到账回执重置。</p>
       ${btn('ascend',a.ready?'结算并重生':'尚未达到纪元目标','big primary',!a.ready)}
     </section>
     <div class="slab">${title('高阶纪元',pill(a.rank?'已达成':s.mega+' / '+G.MEGASTRUCTURE.length,a.rank?'ok':''))}
@@ -3227,7 +4703,7 @@ const FlightArt = (() => {
     const cards=draft.options.map((id,i)=>{
       const r=G.byId(G.RELICS,id), school=G.byId(G.SCHOOLS,r.school),n=m.schools[r.school],held=s.relics[id]||0;
       const bonus=n===1?school.bonus:n===3?school.master:'';
-      return `<button class="card" data-do="choose:${id}" style="--accent:${school.color}">
+      return `<button class="card" data-do="choose:${id}" data-accent="${school.color}">
         <span class="card-class">${pad(i+1)}　${school.name} · ${r.gate==='rare'?'稀有蓝图':r.kind}</span>
         <span class="art">${schematic(r)}</span>
         <b>${r.name}${held&&held<3?' ×'+(held+1):''}</b>
@@ -3283,7 +4759,10 @@ const FlightArt = (() => {
     if (view==='base') art.ignite(time,event.caught,s.mode,duration);
     flightUntil=time+duration;
     audio.cue('launch');
-    notice('发射成功　+'+count(event.paid)+' 资金 · +'+event.science+' 科研'+(event.caught?' · 助推回收':'')+(event.deferred?' · 尾款在途':''),2.85);
+    const loot=event.loot;
+    notice((event.crit?'窗口暴击':'发射成功')+'　+'+count(event.paid)+' 资金 · +'+event.science+' 科研'+
+      (event.caught?' · 助推回收':'')+(event.deferred?' · 尾款在途':'')+' · 星晶 +'+loot.crystal+
+      (loot.ticket?' · 祈愿券 +'+loot.ticket:'')+(loot.signal?' · 残骸 +1':'')+(loot.beacon?' · 信标票 +'+loot.beacon:''),3.4);
     link.progress('launch'); link.save();
     artDirty=true;
   }
@@ -3309,7 +4788,7 @@ const FlightArt = (() => {
     openDrawer(f.world?'galaxy':'build',f.world?'special':'plant',id);
   }
   function replaceState(next) {
-    s=next; cancelModal(); closeDrawer();
+    s=next; bench=newBench(); cancelModal(); closeDrawer();
     flightUntil=0; importInfo=''; terminalStatus=''; art.reset(); goView('base',s.active); updateAudio();
   }
   function action(command) {
@@ -3321,6 +4800,7 @@ const FlightArt = (() => {
     audio.arm();
     if (!['launch','sound','choose','confirmAscend','back'].includes(op)) audio.cue('tap');
     switch(op) {
+      case 'lab': changed=labAction(a,b); break;
       case 'open': openDrawer(a); break;
       case 'close': closeDrawer(); break;
       case 'tab': openDrawer(a,b,d||''); break;
@@ -3381,7 +4861,7 @@ const FlightArt = (() => {
       case 'ascend': {
         const q=G.settlement(s);
         if (q.ready) confirmAction('进入纪元 '+pad(s.meta.epoch+1),
-          '本局结算 <strong>'+q.cores+' 蓝图核心、'+q.dust+' 星尘矩阵</strong>。永久研发保留，清空局内设施、科技、协议和未到账回执。下一局 HEAT '+s.nextHeat.length+'。','confirmAscend','确认重生');
+          '本局结算 <strong>'+q.cores+' 蓝图核心、'+q.dust+' 星尘矩阵、'+q.tickets+' 祈愿券</strong>。星港工坊与永久研发保留，清空局内设施、科技、协议和未到账回执。下一局 HEAT '+s.nextHeat.length+'。','confirmAscend','确认重生');
         break;
       }
       case 'confirmAscend': {
@@ -3436,6 +4916,17 @@ const FlightArt = (() => {
     }
     hud(); paintPanel(); draw(); showDraft();
   }
+  instruments.addEventListener('change',event=>{
+    const select=event.target;
+    if (sheet!=='hangar'||modalType||hostPaused||!select.matches('select[data-lab]')) return;
+    const key=select.dataset.lab;
+    bench[key]=select.value;
+    if (key.startsWith('filter')) {
+      bench.page=0;
+      if (tab==='cores') selectCore(filterCores()[0]?.id||null);
+    }
+    paintPanel();
+  });
   document.addEventListener('click',event=>{
     const button=event.target.closest('button[data-do]');
     if (button&&!button.disabled) action(button.dataset.do);
@@ -3462,7 +4953,7 @@ const FlightArt = (() => {
     if (modalType==='draft'&&['1','2','3'].includes(e.key)) {
       e.preventDefault(); action('choose:'+s.drafts[0].options[Number(e.key)-1]); return;
     }
-    if (e.target.tagName==='TEXTAREA') return;
+    if (['TEXTAREA','SELECT'].includes(e.target.tagName)) return;
     if (e.code==='KeyP'&&(!modalType||modalType==='pause')) { e.preventDefault(); action('pause'); return; }
     if (modalType||sheet) return;
     if (e.code==='Space'&&e.target.tagName!=='BUTTON') { e.preventDefault(); action('launch'); }
@@ -3487,6 +4978,7 @@ const FlightArt = (() => {
     const dt=last?Math.min(.25,Math.max(0,(now-last)/1000)):0;
     last=now;
     if (s&&!paused()) {
+      if (sequence&&!sequence.done) paintSequence(dt,!fx());
       if (!modalType) {
         time+=dt;
         if (!s.drafts.length) {
