@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; connect-src 'none'; img-src data:; style-src 'sha256-AQILeLX7ONzPG5B9+turjuok4VxodbyYZMByJRRZv5E='; script-src 'sha256-XxxtzdTA8TD6PKRfIn2u0Bb1Q9yWRKcrtXMpSIZiDpw=' 'sha256-B4J8A6wnNQZN30NPXdAq+DdgiC8NHOOVM10nm6puroE=' 'sha256-+2ptQHDl1hjvFUZZWOwjymZmw1L5xnull9fLNHHHLS4=' 'sha256-HJ6tBfhY+Aa9m8c+B6xhKr3J4USUzZdf1+9uL/8BxO0='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; connect-src 'none'; img-src data:; style-src 'sha256-AkLzAD/xTVsn0cRg532D4jAVJ7pKLrYLUkSmPbrKbeI='; script-src 'sha256-pBomuhroIEe5NXsRpTZKpXZZhahJP2C4IDxATAVtrFg=' 'sha256-yMtAG2ylEOzVPhKF/Qq57olXjq59YixjQXzieVeu1Tw=' 'sha256-TMEyc2BkLMZ+7hu2+ZyyptSWIc+6AxbpWmN9PWRHBa0=' 'sha256-85nruhhlnilzRl4M0FRitKL7cw9HxpTJEyJqki6t3OQ='">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#121116">
 <title>推石复仇记 · 征服山神 | Sisyphus Myth Ascension</title>
@@ -676,6 +676,348 @@ h4{font-size:20px}
   #intro #embark{bottom:calc(var(--foot) + 40px);height:48px}
   #controls button,#controls button[data-act=push]{height:65px}
 }
+/* The three new sanctuaries share the camp's bronze, ink and parchment. */
+#rail{grid-template-columns:repeat(9,minmax(0,1fr))}
+#rail button:nth-child(n+7){color:var(--bright);background:linear-gradient(0deg,#8f471e1f,transparent)}
+#rail button:nth-child(n+7):hover{background:#bd783421}
+#rail .sigil{position:relative}
+#rail .ready .sigil:after{content:"";position:absolute;right:-7px;top:0;width:6px;height:6px;transform:rotate(45deg);background:#ffe5a9;box-shadow:0 0 7px #fbaf62}
+#sheet[data-size=divine]{width:min(1100px,95vw);height:min(794px,94dvh);padding:0 clamp(19px,2.55vw,40px) clamp(18px,2.4vw,34px)}
+#sheet[data-size=divine] #sheetTop{min-height:82px;padding-block:11px}
+#sheet[data-size=divine] #sheetBody{padding-top:15px;scrollbar-gutter:stable}
+#sheet[data-size=divine] #panelTitle{font-size:clamp(25px,2.35vw,34px)}
+#sheet[data-size=divine] .kicker{letter-spacing:.22em}
+#sheet[data-size=divine] p{line-height:1.65}
+#sheet[data-size=divine] button:not(.tool){white-space:normal}
+#sheet[data-size=divine] select{border:1px solid var(--line);border-radius:0;background:#1e1919;color:var(--paper);padding:8px 9px;
+  min-width:0;width:100%;min-height:40px;font:14px var(--body);cursor:pointer}
+#sheet select:focus-visible,#sheet summary:focus-visible{outline:2px solid var(--bright);outline-offset:1px}
+#sheet[data-size=divine] .step{padding:8px 13px;min-height:40px;line-height:1.4}
+#sheet[data-size=divine] .primary:disabled{color:#bbaa93;background:#3c2a24;border-color:#806342;box-shadow:none}
+#sheet[data-size=divine] .primary:disabled:before{opacity:.4}
+#sheet[data-size=divine] .primary,#sheet[data-size=divine] .secondary{padding:10px 18px;min-height:46px;font-size:17px;letter-spacing:.04em;line-height:1.35}
+.vault-nav,.coffers,.actions,.bronze-line,.pity-row,.switches,.trade,.oath-row{display:flex;align-items:center}
+.vault-nav,.bronze-line,.pity-row,.trade,.oath-row{justify-content:space-between;gap:10px}
+.vault-nav{margin-bottom:14px;flex-wrap:wrap}
+.vault-nav .tabs{margin:0;flex-wrap:nowrap;padding:0}
+.vault-nav .tab{font-size:16px;padding:8px 16px;min-height:40px}
+.vault-nav .tab:last-child{color:var(--bright)}
+.coffers{flex-wrap:wrap;gap:7px 16px;color:var(--soft);font-size:12px;font-variant-numeric:tabular-nums}
+.coffers span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.coffers b{font:600 18px var(--western);color:var(--bright)}
+.coffers .sigil{width:18px;height:18px;color:var(--gold)}
+.actions{gap:9px;flex-wrap:wrap}
+.actions>*{flex:auto}
+.actions .sigil{width:18px;height:18px}
+.vstack{display:flex;flex-direction:column;gap:13px;min-width:0}
+.split-vault{display:grid;grid-template-columns:minmax(0,1.07fr) minmax(0,1fr);gap:18px;align-items:start}
+.plinth,.scroll-vault{padding:18px;border:1px solid var(--line);background:linear-gradient(126deg,#31251f77,#1512169c)}
+.plinth h4,.scroll-vault h4{color:var(--bright)}
+.plinth>*+*,.scroll-vault>*+*{margin-top:12px}
+.inset-title,.seal-caption{font:600 14px var(--serif);color:var(--gold);letter-spacing:.11em}
+.brass{color:var(--bright)}
+.etched{font-size:12px;line-height:1.65;color:var(--soft)}
+#sheet .etched,#sheet .vstack .etched{font-size:12px;line-height:1.65}
+#sheet .unlit{color:var(--muted)}
+.etched strong,.vstack small strong{color:var(--gold)}
+.switches{gap:0;border:1px solid var(--line)}
+.switches .step{flex:1;border:0;border-right:1px solid var(--line);background:#100d0f7d}
+.switches .step:last-child{border-right:0}
+.switches .selected{background:linear-gradient(95deg,#53331f,#3f231c);color:#ffe3a6;box-shadow:inset 0 -2px var(--gold)}
+.switches .step:hover{background:#55331f}
+.boon-hero,.anvil-art,.pillar-view,.vision{position:relative;isolation:isolate;overflow:hidden;border:1px solid #b38950a1;background:#100d13}
+.boon-hero,.anvil-art{display:flex;align-items:center;justify-content:space-between;padding:clamp(18px,2.6vw,42px);gap:14px}
+.boon-hero{min-height:clamp(228px,32vh,315px)}
+.boon-hero>canvas,.anvil-art>canvas,.pillar-view>canvas,.vision>canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.boon-hero:before,.anvil-art:before,.pillar-view:before{content:"";position:absolute;inset:0;z-index:-1;
+  background:linear-gradient(90deg,#0d0b11fa 0%,#180f18df 27%,#1a101b5c 65%,#150f180a),linear-gradient(0deg,#120d13a6,transparent 50%)}
+.boon-hero:after,.anvil-art:after,.pillar-view:after,.reveal:after{content:"";position:absolute;inset:5px;border:1px solid #efca8054;pointer-events:none}
+.boon-hero .legend{width:57%;text-shadow:0 2px 6px #060407}
+#sheet .legend h3{font-size:clamp(26px,3vw,44px);letter-spacing:.06em;color:#ffe8b2;line-height:1.3;margin:4px 0 8px}
+#sheet .legend p{color:#f2ddba;font-size:15px}
+.legend .kicker,.star-line{color:#ffcd6b;font-size:15px;letter-spacing:.14em}
+.legend .etched{display:block;margin-top:9px;color:#dec69f}
+.orbit{width:clamp(142px,18vw,216px);aspect-ratio:1;position:relative;margin-right:6%;display:grid;place-items:center;flex:none;
+  border:1px solid #f5cb81c9;border-radius:50%;background:radial-gradient(#fedb8c77,#d39a3833 50%,transparent 70%);box-shadow:0 0 50px #ffbb5530}
+.orbit:before,.orbit:after{content:"";position:absolute;inset:15%;border:1px solid #ffe4a299;transform:rotate(45deg)}
+.orbit:after{inset:4%;border-radius:50%;border-style:dotted;transform:none}
+.orbit canvas{width:85%;height:85%;filter:drop-shadow(0 8px 9px #0007)}
+.pity-row{align-items:stretch;gap:23px}
+.pity-row>div{flex:1;min-width:0}
+.pity-row small{color:var(--soft)}
+.pity-row b{color:var(--gold);font:600 18px var(--western)}
+.meter{width:100%;height:7px;display:block;border:0;background:#09080c;margin-top:6px;appearance:none}
+.meter::-webkit-progress-bar{background:#0d0a0a;box-shadow:inset 0 0 0 1px #ae895539}
+.meter::-webkit-progress-value{background:linear-gradient(90deg,#a96932,#ffdb85)}
+.meter.violet::-webkit-progress-value{background:linear-gradient(90deg,#72548b,#d3b4ef)}
+.ritual-pay{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:14px;padding-top:13px;border-top:1px solid var(--line)}
+#sheet .ritual-pay button{min-width:138px;min-height:53px}
+.ritual-pay .etched{padding-top:3px}
+.rules{border-top:1px solid var(--thin);padding:8px 0;color:var(--soft);font-size:13px}
+.rules summary{color:var(--gold);cursor:pointer;line-height:2.1}
+.rules p+p{margin-top:6px}
+.core-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.core-grid button,.reveal,.slot-bank button{flex-direction:column;position:relative;text-align:center;min-width:0;gap:5px}
+.core-grid button{border:1px solid var(--thin);padding:9px 4px;background:#110f12;font-size:13px}
+.core-grid button.selected,.slot-bank button.selected,.item-line.selected,.vault-list button.selected{border-color:var(--gold);background:linear-gradient(135deg,#52361e77,#241918);color:var(--bright)}
+.core-grid button:hover,.slot-bank button:hover,.item-line:hover,.vault-list button:hover{border-color:var(--gold)}
+.core-grid canvas{width:53px;height:53px}
+.core-grid small{font-size:11px}
+.boon-head{display:flex;align-items:center;gap:16px}
+.boon-head canvas{width:68px;height:68px}
+.chain-line,.tier-line{border-top:1px solid var(--thin);padding:9px 0 0;display:flex;gap:12px;align-items:center;font-size:13px;color:var(--soft)}
+.chain-line b,.tier-line b{flex:none;color:var(--muted);font:600 15px var(--serif)}
+.chain-line.on,.tier-line.on,.chain-line.on b,.tier-line.on b{color:var(--bright)}
+.trade{min-height:65px;padding:10px 0;border-top:1px solid var(--thin);margin:0}
+.trade small{color:var(--soft);display:block}
+.trade button{flex:none}
+.log-line{display:grid;grid-template-columns:72px 1.1fr 1.1fr 1fr;align-items:center;gap:10px;font-size:14px;padding:11px 6px;color:var(--soft);border-bottom:1px solid var(--thin)}
+.rank3{--foil:#a1c8e9}.rank4{--foil:#dbb5f1}.rank5{--foil:#ffcf6e}
+.log-line b,.reveal b,.reveal em,.core-grid small{color:var(--foil)}
+#sheet[data-page=omen] #sheetBody{display:flex;flex-direction:column;gap:14px}
+.vision{flex:1;min-height:290px}
+.vision button{position:absolute;right:16px;bottom:16px}
+.vision.tremor{animation:shatter .22s ease-out}
+@keyframes shatter{15%{transform:translate(3px,-2px)}36%{transform:translate(-3px,1px)}58%{transform:translate(2px,1px)}80%{transform:translate(-1px,0)}}
+.vision .seal-caption{position:absolute;left:20px;top:16px;color:#ffe6ac;text-shadow:0 2px 4px #10080a}
+.draw-cards{flex:1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;min-height:0}
+.draw-cards.single{grid-template-columns:minmax(0,300px);justify-content:center;max-height:460px}
+.reveal{display:flex;align-items:center;justify-content:center;padding:12px 7px;border:1px solid color-mix(in srgb,var(--foil) 62%,transparent);
+  background:radial-gradient(ellipse at 50% 35%,color-mix(in srgb,var(--foil) 15%,transparent),transparent 75%),#141116;overflow:hidden}
+.reveal.rank5{background:radial-gradient(ellipse at 50% 32%,#a46230,#412117 55%,#271418);box-shadow:inset 0 0 25px #ffcf622f}
+.reveal:before{content:"";position:absolute;inset:-30% -110%;background:linear-gradient(105deg,transparent 40%,#fff0b440,transparent 60%);transform:translateX(60%);animation:leaf-glint 1.05s ease-out both}
+@keyframes leaf-glint{from{transform:translateX(-60%)}to{transform:translateX(60%)}}
+.reveal canvas{width:min(70%,14vh);height:auto;max-height:54%;object-fit:contain;min-height:0;filter:drop-shadow(0 4px 6px #0006)}
+.reveal b{font:600 clamp(15px,1.45vw,22px) var(--serif)}
+.reveal em{font-size:12px;letter-spacing:.12em}
+.reveal small{font-size:12px;color:var(--paper)}
+.single .reveal canvas{width:74%}
+.pillar-view{min-height:clamp(300px,49vh,445px);background:#171419}
+.pillar-view:before{background:linear-gradient(#09060b77,transparent 30%,transparent 70%,#0a070baa)}
+.pillar-view .seal-caption{position:absolute;top:17px;left:20px;color:#ffdf97}
+.pillar-view .seal-caption.end{top:auto;bottom:14px;right:15px;left:auto}
+.pillar-view .drop-seal{position:absolute;left:50%;top:51%;transform:translate(-50%,-50%);width:118px;height:118px}
+.slot-bank{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px}
+.slot-bank button{padding:9px 4px;border:1px solid var(--line);background:linear-gradient(135deg,#2a221f,#151216);gap:4px}
+.slot-bank b{font:600 16px var(--serif)}
+.slot-bank small{color:var(--soft);font-size:12px}
+.medal{display:grid;place-items:center;position:relative;flex:none;width:49px;height:49px;border-radius:50%;border:1px solid #c39257;
+ background:radial-gradient(#613e26,#35201b 65%,#ba8b4f 67%,#100d11 71%);color:#f0c57f;box-shadow:inset 0 0 0 3px #201415,0 3px 8px #0004}
+.medal .sigil{width:68%;height:68%}
+.medal .glyph{stroke-width:1.25}
+.medal.dim{filter:grayscale(.8);opacity:.65}
+.medal.mythic{border-color:#ffbdcd;color:#ffdaab;background:radial-gradient(#954139,#501925 62%,#ffb596 67%,#180e14 71%);box-shadow:0 0 19px #ff86ac42}
+.flame-gold{--aura:#ffbf4e;--rim:#ffdf84}.flame-red{--aura:#ff4628;--rim:#ffbd56}.flame-violet{--aura:#ef403a;--rim:#e4a1ff}
+.slot-bank [class*=flame-] .medal{border-color:var(--rim);box-shadow:0 0 12px var(--aura),inset 0 0 11px var(--aura)}
+.anvil-art{padding:17px 21px;min-height:175px}
+.anvil-art .smith-seal{position:relative;flex:none;width:39%;max-width:162px;display:grid;place-items:center}
+.smith-seal canvas{width:100%;height:auto;position:relative;filter:drop-shadow(0 0 10px var(--aura,#f98c4042))}
+.smith-seal:before{content:"";position:absolute;inset:2%;border:2px solid var(--rim,#ecc07877);border-radius:50%;
+  box-shadow:0 0 14px var(--aura,#98663766),inset 0 0 36px var(--aura,#98663766);animation:smith-breath 1.7s ease-in-out infinite alternate}
+@keyframes smith-breath{to{opacity:.65;transform:scale(1.06)}}
+.anvil-art .plus{font:700 46px/1.05 var(--western);color:var(--rim,var(--bright));text-shadow:0 0 11px var(--aura,#000)}
+.anvil-art small{color:#ffe0aa;display:block;margin-top:6px}
+.set-tomes,.stat-table{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.set-tomes .plinth{padding:14px 18px}
+.set-tomes .tier-line{margin-top:8px;padding-top:8px}
+.stat-table{grid-template-columns:repeat(6,minmax(0,1fr));gap:1px;background:var(--thin);border:1px solid var(--thin)}
+.stat-table>div{padding:10px 6px;text-align:center;background:#191518}
+.stat-table small{color:var(--soft);display:block}
+.stat-table b{display:block;font:600 23px/1.4 var(--western);color:var(--bright)}
+.filters,.select-pair,.substats,.gear-picks{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.filters{grid-template-columns:1fr 1.2fr 1fr}
+.select-pair label{display:grid;gap:3px;font-size:12px;color:var(--soft)}
+.vault-list{display:flex;flex-direction:column;gap:6px;max-height:clamp(201px,36vh,385px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#a38454 #161518;padding:2px}
+.item-line{display:grid;align-items:center;grid-template-columns:42px 1fr auto;gap:10px;text-align:left;padding:8px 10px;min-height:59px;
+  border:1px solid var(--thin);background:#141114;color:#ead7b9;flex:none;font-size:14px}
+.item-line .medal{width:40px;height:40px}
+.item-line small{font-size:12px;display:block;color:var(--soft);margin-top:3px}
+.item-line .grade{font:600 18px var(--western);color:var(--gold);text-align:right}
+.substats>*{font-size:13px;padding:8px 10px;background:#100e1187;border-left:2px solid #a7824f70;color:#e4d6bf}
+.substats .crit{color:var(--bright)}
+.substats small{color:var(--soft);margin-left:4px}
+.score{color:var(--bright);font:600 23px var(--western);white-space:nowrap}
+.hit-gold,#sheet .hit-gold{animation:strike-leaf .8s ease-out;color:#ffe296;border-color:var(--gold);text-shadow:0 0 8px #ffbc4070}
+@keyframes strike-leaf{from{background:#a25b17;box-shadow:0 0 15px #ffc85377}to{background:transparent;box-shadow:none}}
+.empty-urn{min-height:195px;text-align:center;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:11px;padding:18px;border:1px solid var(--thin)}
+.empty-urn canvas{width:83px;height:83px}
+.oath-row{flex-wrap:wrap;border-top:1px solid var(--thin);padding-block:7px}
+#sheet[data-page=fury]{height:min(790px,95dvh);padding-bottom:20px}
+#sheet[data-page=fury] #sheetTop{min-height:74px;padding-block:10px}
+#sheet[data-page=fury] #sheetBody{padding-top:12px}
+#sheet[data-page=fury] .bank{padding-top:9px;margin-top:8px}
+#sheet[data-page=fury] .sentence{padding-block:5px}
+#sheet[data-page=fury] .brief{margin:6px 0 9px}
+.oath-row .step{font-size:13px;min-height:35px;padding:6px 10px}
+#sheet[data-page=choice] .spoils{display:inline-block;font-size:12px;color:var(--bright)}
+@media(max-width:1000px){
+  #rail button{font-size:clamp(13px,1.7vw,16px);letter-spacing:0}
+  #rail button .sigil{width:28px;height:28px}
+  .vault-nav{gap:11px}
+  .vault-nav .tab{font-size:15px;padding:8px 11px}
+  .split-vault{gap:12px}
+  .plinth,.scroll-vault{padding:13px}
+  .slot-bank b{font-size:15px}
+  .slot-bank small{font-size:11px}
+  #sheet[data-size=divine] .step{font-size:13px;padding:7px 9px}
+  .ritual-pay{gap:10px}
+  #sheet .ritual-pay button{min-width:105px}
+  .core-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .core-grid button{padding:6px 4px}
+  .core-grid canvas{width:36px;height:36px}
+  .log-line{grid-template-columns:46px 1fr 1fr 1fr;font-size:13px}
+  .substats>*{padding:7px;font-size:12px}
+  .coffers{gap:5px 13px}
+  .draw-cards{gap:6px}
+  .reveal small{font-size:11px}
+}
+@media(max-width:675px){
+  :root{--foot:156px}
+  #rail{grid-template-columns:repeat(3,minmax(0,1fr));padding:4px 7px max(5px,env(safe-area-inset-bottom))}
+  #rail button{font-size:14px;flex-direction:row;gap:6px;min-height:43px}
+  #rail button .sigil{width:23px;height:23px}
+  #rail button:nth-child(3n+1):after{display:none}
+  #rail button:nth-child(n+4){border-top:1px solid var(--thin)}
+  #sheet[data-size=divine]{padding:0 15px 14px;height:95dvh;width:96vw}
+  #sheet[data-size=divine] #sheetTop{min-height:65px;padding-block:10px}
+  #sheet[data-size=divine] #panelTitle{font-size:22px}
+  #sheet[data-size=divine] #sheetBody{padding-top:11px;scrollbar-gutter:auto}
+  #sheet[data-size=divine] .kicker{letter-spacing:.12em}
+  #sheet[data-size=divine] .primary,#sheet[data-size=divine] .secondary{padding:9px 12px;font-size:16px}
+  #sheet[data-size=divine] select{font-size:13px;padding:6px}
+  .vault-nav .tabs{width:100%;gap:4px}
+  .vault-nav .tab{padding:7px 5px;font-size:14px;letter-spacing:0;min-height:39px}
+  .vault-nav{gap:9px;margin-bottom:10px}
+  .vault-nav .coffers{gap:3px 12px}
+  .coffers b{font-size:16px}
+  .coffers .sigil{width:15px;height:15px}
+  .split-vault,.set-tomes{grid-template-columns:minmax(0,1fr)}
+  .vstack{gap:10px}
+  .plinth,.scroll-vault{padding:12px}
+  .boon-hero{min-height:230px;padding:18px 13px;gap:5px}
+  .boon-hero .legend{width:60%}
+  #sheet .legend h3{font-size:22px;letter-spacing:0}
+  #sheet .legend p{font-size:13px}
+  .legend .etched{font-size:12px;margin-top:6px}
+  .legend .kicker,.star-line{font-size:12px}
+  .orbit{width:32%;margin-right:4%}
+  .switches .step{flex:1;padding:6px 4px!important;font-size:12px!important}
+  .pity-row{flex-direction:column;gap:9px}
+  .pity-row b{font-size:16px}
+  .ritual-pay{grid-template-columns:1fr 1fr;padding-top:10px}
+  .ritual-pay>div{grid-column:1/-1}
+  #sheet .ritual-pay button{min-height:47px}
+  .core-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+  .core-grid button{font-size:12px;min-height:78px}
+  .core-grid canvas{width:31px;height:31px}
+  .log-line{grid-template-columns:40px 1fr 1fr;gap:5px;font-size:12px}
+  .log-line span:last-child{grid-column:2/4}
+  .pillar-view{min-height:274px}
+  .draw-cards:not(.single){grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(5,minmax(79px,1fr));min-height:430px}
+  .draw-cards:not(.single) .reveal{display:grid;grid-template-columns:32% 1fr;gap:3px;padding:8px;text-align:left;align-content:center}
+  .draw-cards:not(.single) .reveal canvas{grid-row:1/4;width:100%;max-height:none}
+  .draw-cards:not(.single) .reveal b{font-size:13px;letter-spacing:0}
+  .draw-cards:not(.single) .reveal em{font-size:10px;letter-spacing:.04em}
+  .draw-cards:not(.single) .reveal small{font-size:11px;line-height:1.45}
+  .slot-bank{gap:4px}
+  .slot-bank button{padding:8px 2px}
+  .slot-bank .medal{width:34px;height:34px}
+  .slot-bank b{font-size:13px;letter-spacing:0}
+  .slot-bank small{font-size:10px}
+  .stat-table{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .stat-table>div{padding:7px 4px}
+  .stat-table b{font-size:19px}
+  .anvil-art{min-height:142px;padding:12px 16px}
+  .anvil-art .plus{font-size:37px}
+  .vault-list{max-height:268px}
+  .filters,.select-pair,.substats,.gear-picks{gap:6px}
+  .filters{grid-template-columns:1fr 1.14fr 1fr}
+  .detail-first>div:last-child{grid-row:1}
+  .etched{font-size:12px}
+  .actions{gap:7px}
+  .boon-head canvas{width:47px;height:47px}
+  .oath-row{gap:6px}
+}
+@media(max-height:710px) and (max-width:675px){
+  :root{--foot:140px}
+  .draw-cards:not(.single){min-height:410px}
+}
+
+.pillar-view .drop-seal{display:grid;place-items:center}
+.drop-seal .medal{width:98px;height:98px;box-shadow:0 0 0 4px #211614,0 0 0 5px #f7cc74,0 0 40px #ffe2969c}
+.small-only,[data-field=core]{display:none}
+.gem-pair{display:grid;grid-template-columns:minmax(0,1fr) auto}
+.vault-list{max-height:262px;scroll-snap-type:y proximity}
+.item-line{height:60px;padding-block:5px;scroll-snap-align:start}
+.vault-list:empty{display:none}
+#sheet[data-size=divine] .vault-nav .tab.selected{border-color:var(--gold);color:#ffe0a0}
+@media(min-width:676px) and (max-width:850px){
+ .core-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .core-grid button{min-height:96px;font-size:12px}
+ .core-grid canvas{width:47px;height:47px}
+ .gem-pair{grid-template-columns:minmax(0,1fr)}
+ .coffers{width:100%}
+}
+@media(max-width:675px){
+ .core-grid,.craft-grid.fuse>div:last-child,.craft-grid.frost>div:first-child,.bag-open>div:last-child,.bag-closed>div:first-child{display:none}
+ .small-only{display:flex}
+ [data-field=core]{display:block}
+ .drop-seal .medal{width:68px;height:68px}
+ .pillar-view{min-height:234px}
+ .anvil-art{min-height:112px;padding:9px 15px;gap:8px}
+ .anvil-art .smith-seal{max-width:96px}
+ .anvil-art .plus{font-size:28px}
+ .anvil-art small{margin-top:2px}
+ #sheet .anvil-art h3{font-size:18px}
+ .plinth>*+*,.forge-controls>*+*{margin-top:8px}
+ .forge-controls{padding:10px 12px}
+ .actions.gem-pair{gap:6px}
+ .substats .step{font-size:12px!important;gap:2px}
+ #sheet[data-size=divine] .gear-picks .step{font-size:12px;padding:6px 3px;min-height:35px}
+ #sheet[data-size=divine] .gem-pair select{padding-inline:4px}
+ .vault-list{max-height:328px}
+ .craft-grid .vault-list{max-height:262px}
+ .item-line{padding:5px 9px}
+ .boon-hero .legend{width:62%}
+ .boon-hero .legend small{text-wrap:pretty}
+ .slot-bank button{padding:6px 2px}
+ .detail-first .plinth>*+*{margin-top:10px}
+ .stat-table + .etched{margin:0}
+ #sheet[data-size=divine] .set-tomes{gap:7px}
+ #sheet[data-size=divine] .set-tomes .plinth{padding:9px 12px}
+ #sheet[data-size=divine] .tier-line{line-height:1.45;margin-top:5px;padding-top:5px;font-size:12px;gap:8px}
+ #sheet[data-size=divine] .tier-line b{font-size:13px}
+ #sheet[data-size=divine] .set-tomes+.note{margin-top:8px}
+ #sheet[data-page=smith] .forge-controls>*+*{margin-top:6px}
+ #sheet[data-page=fury]{padding-bottom:12px}
+ #sheet[data-page=fury] #sheetTop{min-height:60px;padding-block:8px}
+ #sheet[data-page=fury] #sheetBody{padding-top:8px}
+ #sheet[data-page=fury] .sentence{padding-block:4px}
+ #sheet[data-page=fury] .rank{min-height:36px;height:36px}
+ #sheet[data-page=fury] .ranks-line{margin:6px 0}
+ #sheet[data-page=fury] .brief{margin:4px 0 7px}
+ #sheet[data-page=fury] .bank{padding-top:5px;margin-top:4px;gap:5px}
+ #sheet[data-page=fury] .bank h4{display:none}
+ #sheet[data-page=fury] .bank .primary{min-height:40px;padding-block:7px}
+ .oath-row small{font-size:11px}
+ .oath-row .actions{order:3;width:100%}
+ .oath-row .step{padding:6px 4px}
+ .oath-row>span{font-size:12px}
+ .oath-row{padding:6px 0}
+}
+@media(min-width:851px) and (max-height:760px){
+ #sheet[data-size=divine] #sheetTop{min-height:72px}
+ #sheet[data-size=divine] #sheetBody{padding-top:12px}
+ .slot-bank button{padding-block:6px}
+ .detail-first .plinth>*+*{margin-top:8px}
+ .detail-first .vault-list{max-height:196px}
+ #sheet[data-page=fury] .sentence{padding-block:4px}
+ #sheet[data-page=fury] .ranks-line{margin:7px 0}
+ .vstack{gap:10px}
+ .vault-nav{margin-bottom:10px}
+ .boon-hero{min-height:220px;padding-block:20px}
+ .orbit{width:174px}
+}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 .gentle *,.gentle *:before,.gentle *:after{transition:none!important;animation:none!important;scroll-behavior:auto!important}
 </style>
@@ -740,7 +1082,7 @@ h4{font-size:20px}
     <div id="deck">
       <div class="meters">
         <div><span data-icon="leaf"></span>耐力<div class="gauge"><i id="life"></i></div><b id="lifeN"></b></div>
-        <div><span data-icon="stone"></span>石魂<div class="gauge"><i id="charge"></i></div><b id="chargeN"></b></div>
+        <div><span data-icon="stone"></span><span id="rageLabel">石魂</span><div class="gauge"><i id="charge"></i></div><b id="chargeN"></b></div>
         <div id="integrity" hidden><span data-icon="shield"></span>石体<div class="gauge"><i id="stoneBar"></i></div><b id="stoneN"></b></div>
       </div>
       <div id="tempo">
@@ -948,7 +1290,8 @@ const Myth = (() => {
   const summitHeight=c=>c.route.reduce((acc,id)=>acc+gods[id].metres,0);
   const isPlaying=r=>!!r&&(r.phase==='climb'||r.phase==='boss');
   const available=(s,c)=>!c.endless||s.cleared.includes('storm');
-  const stageHP=r=>Math.round((target(r).hp+Math.min(185,depth(r)*14))*(1+.035*fury(r))*(penalties(r).bloodmoon?1.18:1));
+  const challenge=r=>chapters[r.chapter].endless?1+Math.min(4,Math.max(0,depth(r)-6)*.18):TRIALS[r.trial||0].hp;
+  const stageHP=r=>Math.round((target(r).hp+Math.min(185,depth(r)*14))*(1+.035*fury(r))*(penalties(r).bloodmoon?1.18:1)*challenge(r));
   const shieldHP=r=>Math.round((30+stageHP(r)*.055)*(r.second&&penalties(r).wrath?1.55:1));
   const timeLimit=r=>Math.round((44+target(r).metres*.105)*(penalties(r).eclipse?.80:1));
   const parryWindow=(r,a)=>clamp((.44+a.parry)*(penalties(r).seal?.84:1),.29,.84);
@@ -963,6 +1306,453 @@ const Myth = (() => {
     return [0,.12,.22,.4][Math.max(0,...pieces)];
   };
   const activeSet=(s,set)=>set.reqs.every(id=>s.equipped.includes(id));
+  // Permanent growth lives outside the expedition. A draw, a drop and a critical
+  // strike advance separate saved streams, never the three-card oracle stream.
+  const DIVINE_CORES = [
+    ['ares','阿瑞斯裂山核',5,3,{slam:.18,rage:.09},[
+      ['击破神盾，免费追击一记重锤。',{hammer:1}],['暴怒就绪期间失拍、受击不断连。',{steadfast:1}],
+      ['斩神返还 24 石魂。',{refund:24}],['破盾重锤再落一击，斩神返 1 张深渊票。',{hammer:1,spoils:1}]]],
+    ['apollo','阿波罗金琴核',5,8,{tempo:.12,crit:.045},[
+      ['完美推击追加 6 点穿盾余震。',{pulse:6}],['完美余震触发两次。',{twinPulse:1}],
+      ['每三连额外蓄能 10。',{trio:10}],['完美推击的暴伤加成翻倍。',{goldBeat:1}]]],
+    ['athena','雅典娜圣盾核',5,9,{guard:.085,echo:.2},[
+      ['普通格挡释放 14 点反震波。',{wave:14}],['精准反震修复 5 石体。',{repair:5}],
+      ['神盾碎裂释放 26 点震波。',{fracture:26}],['借势后蓄雷两击。',{surge:2}]]],
+    ['zeus','宙斯霆击核',5,10,{crit:.055,cd:.12},[
+      ['每三连追加 12 点天雷。',{chorus:12}],['精准反震蓄雷一击。',{surge:1}],
+      ['引雷推击再增 18 点穿盾伤害。',{arc:18}],['暴击返还 8 石魂。',{critSoul:8}]]],
+    ['hades','哈迪斯冥火核',5,7,{pen:.1,fire:3},[
+      ['重锤点燃 6 点神火。',{flameSlam:6}],['每三连引爆 16 点余烬。',{blast:16}],
+      ['反震点燃 8 点神火。',{flameEcho:8}],['二阶段生命低于 12% 时直接斩杀。',{execute:.12}]]],
+    ['hermes','赫尔墨斯疾风核',5,1,{might:.1,haste:.045},[
+      ['冲刺额外加速 6。',{boost:6}],['每三连回复 4 耐力。',{flow:4}],
+      ['借势额外反推 9。',{kick:9}],['重砸少耗 10 石魂，冲刺冷却缩短 0.3 秒。',{discount:10,quick:.3}]]],
+    ['hera','赫拉誓约',4,4,{life:8},[
+      ['借势回气 2。',{healing:2}],['斩神回气 6。',{revive:6}],['三连回气 2。',{flow:2}],['三连蓄能 6。',{trio:6}]]],
+    ['poseidon','波塞冬潮誓',4,6,{echo:.1},[
+      ['借势额外蓄能 5。',{reflect:5}],['普通格挡反震 8。',{wave:8}],['反震修复 3 石体。',{repair:3}],['破盾追击 14 点震波。',{fracture:14}]]],
+    ['hephaestus','赫菲斯托斯炉契',4,8,{pierce:.09},[
+      ['重砸附加 4 点震伤。',{quake:4}],['重砸点燃 3 点神火。',{flameSlam:3}],['重砸少耗 4 石魂。',{discount:4}],['破盾追击 18 点震波。',{fracture:18}]]],
+    ['artemis','阿尔忒弥斯猎誓',4,1,{crit:.025},[
+      ['暴击返还 3 石魂。',{critSoul:3}],['每三连追加 6 点穿盾伤害。',{chorus:6}],['斩神返 10 石魂。',{refund:10}],['二阶段生命低于 6% 时斩杀。',{execute:.06}]]],
+    ['demeter','德墨忒尔穗契',4,2,{might:.05},[
+      ['借势反推 4。',{kick:4}],['暴怒重砸额外加速 4。',{boost:4}],['三连回气 2。',{flow:2}],['三连额外蓄能 8。',{trio:8}]]],
+    ['hestia','赫斯提亚火誓',4,3,{rage:.06},[
+      ['完美推击附 1 点神火。',{fire:1}],['反震点燃 3 点神火。',{flameEcho:3}],['三连引爆 8 点余烬。',{blast:8}],['完美推击追加 4 点余震。',{pulse:4}]]]
+  ].map(([id,name,stars,art,fx,chain])=>({id,name,stars,art,fx,chain}));
+  const WHETSTONES = [
+    ['grit','泰坦砥石',1,'might',.12,'ore',5],['edge','破甲砥石',6,'pierce',.2,'ore',5],
+    ['spark','怒焰砥石',3,'rage',.18,'dust',8]
+  ].map(([id,name,art,stat,cap,material,amount])=>({id,name,art,stars:3,stat,cap,material,amount}));
+  const WISH_BANNERS = [
+    {id:'standard',name:'万神基石池',pool:'standard',up:''},
+    {id:'war',name:'暴怒斩神',pool:'theme',up:'ares'},
+    {id:'song',name:'节拍共振',pool:'theme',up:'apollo'}
+  ];
+  const cores=indexById(DIVINE_CORES), banners=indexById(WISH_BANNERS), gifts=indexById([...DIVINE_CORES,...WHETSTONES]);
+  const CHAIN_LEVELS=[1,3,5,6], WISH_COST=160, HISTORY_LIMIT=60, ARTIFACT_LIMIT=96;
+  const ASH_SHOP=[
+    {id:'tickets',name:'祈愿券',cost:5},{id:'wards',name:'铁匠保护券',cost:4},{id:'frost',name:'祝圣之霜',cost:18}
+  ];
+  const EPIC_SLOTS=[
+    ['泰坦护腕',{might:.055}],['冥河腰带',{guard:.045}],['疾风战靴',{rage:.075}],
+    ['太阳神徽',{crit:.035}],['命运锁链',{pierce:.085}]
+  ].map(([name,fx],id)=>({id,name,fx}));
+  const ABYSS_SETS=[
+    ['meteor','陨星连爆',[
+      ['连击伤害 +15%',{chain:.15}],['每三连穿盾连爆 18 点',{chorus:18}],['三连时按连击叠爆，每层 5 点，至多 9 层',{detonate:5}]]],
+    ['tide','冥潮反震',[
+      ['减伤 +8%，反震 +20%',{guard:.08,echo:.2}],['普通格挡触发 22 点震波',{wave:22}],['借势蓄雷两击，破盾震波 42 点',{surge:2,fracture:42}]]],
+    ['lyre','金律共振',[
+      ['节拍倍率 +14%',{tempo:.14}],['完美追加 10 点余震，暴击率 +7%',{pulse:10,crit:.07}],['完美暴伤加成翻倍，余震双响',{goldBeat:1,twinPulse:1}]]],
+    ['execution','断岳处刑',[
+      ['破甲 +24%',{pierce:.24}],['破盾追加 30 点震伤',{fracture:30}],['破盾免费重锤，二阶段 15% 血线斩杀',{hammer:1,execute:.15}]]]
+  ].map(([id,name,tiers])=>({id,name,tiers}));
+  const JEWELS=[
+    ['lion','狮心',{might:.04}],['fang','碎锋',{pierce:.08}],['sun','曜光',{cd:.09}],['drum','战鼓',{rage:.06}],['song','琴音',{tempo:.05}]
+  ].map(([id,name,fx])=>({id,name,fx}));
+  const ARTIFACT_SETS=[
+    ['atlas','负天之誓',[['推力 +12%',{might:.12}],['重砸伤害 +32%，破盾免费重锤',{slam:.32,hammer:1}]]],
+    ['brine','渡魂遗歌',[['护盾强度 +10%',{ward:.1}],['格挡震波 20 点，反震修复 8 石体',{wave:20,repair:8}]]],
+    ['laurel','桂冠颂诗',[['暴击率 +8%',{crit:.08}],['节拍倍率 +24%，完美追加 8 点余震',{tempo:.24,pulse:8}]]],
+    ['pyre','不熄薪火',[['暴怒充能 +16%',{rage:.16}],['神焰穿透 +16%，满怒不断连，重砸点燃 8 点神火',{pen:.16,steadfast:1,flameSlam:8}]]]
+  ].map(([id,name,tiers])=>({id,name,tiers}));
+  // Main at +0 and +20, maximum substat roll, then score weight per full roll.
+  const AFFIXES={
+    flat:['推力',1.8,6,.75,6],life:['气血上限',10,30,4,4],might:['推力%',.05,.17,.034,8],
+    rage:['暴怒充能',.08,.26,.05,7],pierce:['破甲',.07,.25,.047,7],crit:['暴击率',.04,.16,.031,12],
+    cd:['暴击伤害',.08,.32,.062,12],tempo:['节拍倍率',.055,.215,.042,8],damage:['全伤',.04,.16,.031,9],
+    pen:['神焰穿透',.05,.21,.04,7],ward:['护盾强度',.05,.17,.035,4]
+  };
+  const ARTIFACT_SLOTS=[
+    ['日冕',['flat']],['圣杯',['life']],['沙漏',['might','rage','pierce']],
+    ['羽冠',['crit','cd','tempo']],['印戒',['damage','pen','ward']]
+  ].map(([name,mains],id)=>({id,name,mains}));
+  const epicSets=indexById(ABYSS_SETS), artifactSets=indexById(ARTIFACT_SETS), jewels=indexById(JEWELS);
+  const TRIALS=[
+    {name:'常规',fury:0,hp:1},{name:'铜誓',fury:8,hp:1.75},
+    {name:'金誓',fury:9,hp:2.65},{name:'弑神',fury:10,hp:4}
+  ];
+  const LADDER_GOALS=[10,25,40,60,80,100,150,200];
+  const streamKeys=['wish','abyss','forge','artifact','battle'];
+  const fiveSlots=fn=>Array.from({length:5},(_,i)=>fn(i));
+  function divinity(seed){
+    const pity=()=>({five:0,four:0});
+    return {
+      rng:Object.fromEntries(streamKeys.map((k,i)=>[k,(seed^Math.imul(i+1,0x9e3779b9))>>>0])),
+      crystals:0,tickets:0,ash:0,seals:0,passes:0,ore:0,wards:0,orbs:0,dust:0,frost:0,
+      banner:'war',standard:pity(),theme:pity(),guarantee:false,losses:0,pulls:0,history:[],
+      copies:zeros(DIVINE_CORES),bits:zeros(DIVINE_CORES),stones:zeros(WHETSTONES),
+      pillars:0,gear:[],forge:fiveSlots(()=>({set:'',level:0,gem:'',bless:[0,0,0,0,0]})),
+      serial:0,artifacts:[],worn:fiveSlots(()=>0),feats:[],trial:0
+    };
+  }
+  const pick=(d,key,list)=>list[Math.floor(draw(d.rng,key)*list.length)];
+  const fiveRate=n=>n>=80?1:n<70?.006:(6+60*(n-69))/1000;
+  function wishOdds(pity){
+    const five=fiveRate(pity.five+1);
+    return {five,four:pity.four>=9?1-five:Math.min(.051,1-five)};
+  }
+  const wishFunds=d=>d.tickets+Math.floor(d.crystals/WISH_COST);
+  const stoneBonus=(d,o)=>o.cap*d.stones[o.id]/(20+d.stones[o.id]);
+  const coreScale=n=>1+(n>=3?.35:0)+(n>=5?.35:0);
+  const fragmentCost=id=>cores[id].stars===5?24:8;
+  function grantCore(d,o){
+    if(d.copies[o.id]===7){bump(d,'ash',o.stars===5?40:8);return 7}
+    const rank=d.copies[o.id]++;
+    // A pulled final copy must not strand partially purchased fragments.
+    if(rank===6&&d.bits[o.id]){
+      bump(d,'ash',d.bits[o.id]*fragmentCost(o.id));
+      d.bits[o.id]=0;
+    }
+    return rank;
+  }
+  function drawWish(d,banner){
+    const pity=d[banner.pool],odds=wishOdds(pity),roll=draw(d.rng,'wish');
+    const stars=roll<odds.five?5:roll<odds.five+odds.four?4:3;
+    let pool=stars===3?WHETSTONES:DIVINE_CORES.filter(o=>o.stars===stars),tag='';
+    pity.five=stars===5?0:pity.five+1;
+    pity.four=stars>=4?0:pity.four+1;
+    if(stars===5&&banner.up){
+      // A guaranteed win is not a 50/50. Carry consecutive losses across it,
+      // so Radiance protects the next real 50/50 instead of wasting a guarantee.
+      if(d.guarantee){tag='guaranteed';d.guarantee=false}
+      else if(d.losses===2){tag='capture';d.losses=0}
+      else if(draw(d.rng,'wish')<.5){tag='up';d.losses=0}
+      else{tag='miss';d.losses++;d.guarantee=true}
+      pool=tag==='miss'?pool.filter(o=>o.id!==banner.up):[cores[banner.up]];
+    }
+    const item=pick(d,'wish',pool);
+    let rank=0;
+    if(stars===3){
+      bump(d.stones,item.id);
+      bump(d,item.material,item.amount);
+    }else rank=grantCore(d,item);
+    const entry={banner:banner.id,id:item.id,rank,tag};
+    bump(d,'pulls');
+    d.history.unshift(entry);
+    if(d.history.length>HISTORY_LIMIT)d.history.pop();
+    return entry;
+  }
+  const equippedEpic=(d,slot)=>d.gear.find(e=>e.slot===slot&&e.set===d.forge[slot].set);
+  const forgeAmp=level=>1+.07*level;
+  const independent=level=>1+Math.max(0,level-12)*.025;
+  function forgeInfo(f){
+    const i=f.level-10,bless=f.bless[i]||0;
+    return {cost:4+f.level,bless,chance:f.level===15?0:i<0||bless===100?1:[.7,.55,.42,.28,.18][i]};
+  }
+  const wornArtifacts=d=>d.artifacts.filter(o=>d.worn[o.slot]===o.id);
+  const availableFood=(d,o)=>!o.locked&&d.worn[o.slot]!==o.id;
+  const mainValue=o=>{
+    const [,low,high]=AFFIXES[o.main];
+    return low+(high-low)*o.level/20;
+  };
+  const subValue=sub=>AFFIXES[sub.key][3]*sub.value/10;
+  const isCrit=k=>k==='crit'||k==='cd';
+  function rating(o){
+    const score=round(o.subs.reduce((n,sub)=>n+AFFIXES[sub.key][4]*sub.value/10,0));
+    return {score,grade:score>=76?'ACE':score>=60?'S':score>=44?'A':score>=30?'B':'C'};
+  }
+  const rollSub=d=>7+Math.floor(draw(d.rng,'artifact')*4);
+  function newSub(d,exclude,n=1){
+    const key=pick(d,'artifact',Object.keys(AFFIXES).filter(k=>!exclude.includes(k)));
+    let value=0;
+    for(let i=0;i<n;i++)value+=rollSub(d);
+    return {key,n,value};
+  }
+  function makeArtifact(d,set,slot,main,fixed=[]){
+    const type=slot??pick(d,'artifact',ARTIFACT_SLOTS).id;
+    const o={id:++d.serial,slot:type,set:set||pick(d,'artifact',ARTIFACT_SETS).id,
+      main:main||pick(d,'artifact',ARTIFACT_SLOTS[type].mains),level:0,locked:fixed.length>0,
+      subs:fixed.map(key=>({key,n:1,value:rollSub(d)}))};
+    while(o.subs.length<4)o.subs.push(newSub(d,[o.main,...o.subs.map(sub=>sub.key)]));
+    d.artifacts.push(o);
+    return o;
+  }
+  function dustCost(from,to){
+    let total=0;
+    for(let i=from;i<to;i++)total+=2+Math.floor(i/4);
+    return total;
+  }
+  const foodValue=o=>12+Math.floor(dustCost(0,o.level)*.8);
+  const fodder=(d,id)=>d.artifacts.filter(o=>o.id!==id&&availableFood(d,o)&&o.level===0&&rating(o).score<30)
+    .sort((a,b)=>rating(a).score-rating(b).score);
+  function rankArtifact(d,o,to){
+    const hits=[];
+    while(o.level<to){
+      if(++o.level%4===0){
+        const sub=pick(d,'artifact',o.subs);
+        sub.n++;
+        sub.value+=rollSub(d);
+        hits.push({level:o.level,key:sub.key});
+      }
+    }
+    return hits;
+  }
+  function setPieces(d,epic,set){
+    return (epic?d.forge:wornArtifacts(d)).filter(o=>o.set===set.id).length;
+  }
+  const thresholds=epic=>epic?[2,3,5]:[2,4];
+  const hasSpace=d=>d.artifacts.length<ARTIFACT_LIMIT;
+  class Pantheon {
+    constructor(game){this.game=game}
+    get d(){return this.game.s.divine}
+    switchBanner(id){
+      if(!Object.hasOwn(banners,id))return false;
+      this.d.banner=id;
+      return true;
+    }
+    wish(n){
+      const d=this.d;
+      if(![1,10].includes(n)||wishFunds(d)<n)return false;
+      const paid=Math.min(n,d.tickets);
+      d.tickets-=paid;
+      d.crystals-=(n-paid)*WISH_COST;
+      const results=Array.from({length:n},()=>drawWish(d,banners[d.banner]));
+      this.game.refresh();
+      return results;
+    }
+    exchange(id){
+      const d=this.d,goods=ASH_SHOP.find(o=>o.id===id);
+      if(goods){
+        if(d.ash<goods.cost||d[id]>=9999999)return false;
+        d.ash-=goods.cost;
+        bump(d,id);
+      }else{
+        if(!Object.hasOwn(cores,id)||d.copies[id]===7||d.ash<fragmentCost(id))return false;
+        d.ash-=fragmentCost(id);
+        if(++d.bits[id]===3){
+          d.bits[id]=0;
+          grantCore(d,cores[id]);
+          this.game.refresh();
+        }
+      }
+      return true;
+    }
+    pillar(){
+      const d=this.d;
+      if(!(d.seals||d.passes)||!hasSpace(d))return false;
+      d[d.seals?'seals':'passes']--;
+      bump(d,'pillars');
+      const slot=pick(d,'abyss',EPIC_SLOTS).id,set=pick(d,'abyss',ABYSS_SETS).id;
+      const tier=draw(d.rng,'abyss')<.08||d.pillars%10===0?2:1;
+      const old=d.gear.find(o=>o.slot===slot&&o.set===set);
+      const salvage=!!old&&old.tier>=tier;
+      if(old)old.tier=Math.max(old.tier,tier);
+      else d.gear.push({slot,set,tier});
+      const loot={ore:12+(salvage?12*tier:0),dust:10,orbs:1,wards:+(d.pillars%4===0),frost:+(d.pillars%12===0)};
+      for(const [k,n] of Object.entries(loot))bump(d,k,n);
+      const artifact=makeArtifact(d);
+      this.game.refresh();
+      return {slot,set,tier,salvage,loot,artifact};
+    }
+    // The engraving belongs to the slot. Swapping sets never copies or destroys an upgrade.
+    inherit(slot,set){
+      const d=this.d;
+      if(!d.gear.some(o=>o.slot===slot&&o.set===set)||d.forge[slot].set===set)return false;
+      d.forge[slot].set=set;
+      this.game.refresh();
+      return true;
+    }
+    enhance(slot,protect=false){
+      const d=this.d,f=d.forge[slot];
+      if(!Number.isInteger(slot)||!f?.set||f.level>=15)return false;
+      const {chance,cost}=forgeInfo(f),from=f.level;
+      if(d.ore<cost||protect&&!d.wards&&from>10&&chance<1)return false;
+      d.ore-=cost;
+      const success=chance===1||draw(d.rng,'forge')<chance;
+      // Pity is per target level. Restoring a lost level cannot reset the higher attempt.
+      if(success){
+        if(from>=10)f.bless[from-10]=0;
+        f.level++;
+      }else{
+        f.bless[from-10]=Math.min(100,f.bless[from-10]+25);
+        if(from>10){
+          if(protect)d.wards--;
+          else f.level--;
+        }
+      }
+      this.game.refresh();
+      return {success,from,level:f.level,protected:!success&&from>10&&protect};
+    }
+    enchant(slot,id){
+      const d=this.d,f=d.forge[slot];
+      if(!Number.isInteger(slot)||!f?.set||!Object.hasOwn(jewels,id)||f.gem===id||!d.orbs)return false;
+      d.orbs--;
+      f.gem=id;
+      this.game.refresh();
+      return true;
+    }
+    artifact(id){return this.d.artifacts.find(o=>o.id===id)}
+    equip(id){
+      const o=this.artifact(id);
+      if(!o)return false;
+      const w=this.d.worn;
+      w[o.slot]=w[o.slot]===id?0:id;
+      this.game.refresh();
+      return true;
+    }
+    lock(id){
+      const o=this.artifact(id);
+      if(!o)return false;
+      o.locked=!o.locked;
+      return true;
+    }
+    refine(id,to){
+      const d=this.d,o=this.artifact(id);
+      if(!o||!Number.isInteger(to)||to<=o.level||to>20)return false;
+      const cost=dustCost(o.level,to);
+      if(cost>d.dust)return false;
+      d.dust-=cost;
+      const hits=rankArtifact(d,o,to);
+      this.game.refresh();
+      return hits;
+    }
+    feed(id){
+      const d=this.d,o=this.artifact(id);
+      if(!o||o.level===20)return false;
+      const food=fodder(d,id).slice(0,Math.ceil(dustCost(o.level,20)/12));
+      if(!food.length)return false;
+      const budget=food.reduce((v,item)=>v+foodValue(item),0);
+      let to=o.level;
+      while(to<20&&dustCost(o.level,to+1)<=budget)to++;
+      d.artifacts=d.artifacts.filter(item=>!food.includes(item));
+      bump(d,'dust',budget-dustCost(o.level,to));
+      const hits=rankArtifact(d,o,to);
+      this.game.refresh();
+      return {count:food.length,hits};
+    }
+    recycle(id){
+      const d=this.d,o=this.artifact(id);
+      if(!o||!availableFood(d,o))return false;
+      d.artifacts=d.artifacts.filter(item=>item!==o);
+      bump(d,'dust',foodValue(o));
+      return true;
+    }
+    fuse(ids,set){
+      const d=this.d;
+      if(!Array.isArray(ids)||ids.length!==3||new Set(ids).size!==3||!Object.hasOwn(artifactSets,set))return false;
+      const list=ids.map(id=>this.artifact(id));
+      if(list.some(o=>!o||!availableFood(d,o)))return false;
+      d.artifacts=d.artifacts.filter(o=>!list.includes(o));
+      return makeArtifact(d,set);
+    }
+    consecrate(set,slot,main,subs){
+      const d=this.d;
+      if(!hasSpace(d)||d.frost<2||!Object.hasOwn(artifactSets,set)||!Number.isInteger(slot)||
+        !ARTIFACT_SLOTS[slot]?.mains.includes(main)||!Array.isArray(subs)||subs.length!==2||
+        new Set(subs).size!==2||subs.some(k=>k===main||!Object.hasOwn(AFFIXES,k)))return false;
+      d.frost-=2;
+      return makeArtifact(d,set,slot,main,subs);
+    }
+    reforge(id,locks){
+      const d=this.d,o=this.artifact(id);
+      if(!o||o.locked||!Array.isArray(locks)||![1,2].includes(locks.length)||d.frost<locks.length||
+        new Set(locks).size!==locks.length||locks.some(k=>!o.subs.some(sub=>sub.key===k)))return false;
+      const exclude=[o.main,...o.subs.map(sub=>sub.key)];
+      d.frost-=locks.length;
+      o.subs=o.subs.map(sub=>{
+        if(locks.includes(sub.key))return sub;
+        const next=newSub(d,exclude,sub.n);
+        exclude.push(next.key);
+        return next;
+      });
+      this.game.refresh();
+      return true;
+    }
+  }
+  function applyDivinity(s,a,add){
+    const d=s.divine;
+    Object.assign(a,{flat:0,might:0,rage:0,crit:0,cd:.5,tempo:0,damage:0,pen:0,ward:0,independent:1,
+      hammer:0,steadfast:0,refund:0,spoils:0,pulse:0,twinPulse:0,trio:0,goldBeat:0,wave:0,fracture:0,
+      arc:0,critSoul:0,execute:0,revive:0,detonate:0,flame:0});
+    for(const o of DIVINE_CORES){
+      const n=d.copies[o.id];
+      if(!n)continue;
+      add(o.fx,coreScale(n));
+      o.chain.forEach(([,fx],i)=>{if(n>CHAIN_LEVELS[i])add(fx)});
+    }
+    for(const o of WHETSTONES)a[o.stat]+=stoneBonus(d,o);
+    d.forge.forEach((f,i)=>{
+      if(!f.set)return;
+      const tier=equippedEpic(d,i).tier;
+      add(EPIC_SLOTS[i].fx,forgeAmp(f.level)*(tier===2?1.35:1));
+      if(f.gem)add(jewels[f.gem].fx);
+      a.independent*=independent(f.level);
+      a.flame=Math.max(a.flame,f.level);
+    });
+    const worn=wornArtifacts(d);
+    for(const o of worn){
+      a[o.main]+=mainValue(o);
+      for(const sub of o.subs)a[sub.key]+=subValue(sub);
+    }
+    for(const [epic,sets] of [[true,ABYSS_SETS],[false,ARTIFACT_SETS]]){
+      for(const set of sets){
+        const n=setPieces(d,epic,set);
+        set.tiers.forEach(([,fx],i)=>{if(n>=thresholds(epic)[i])add(fx)});
+      }
+    }
+    // An uninvested profile keeps its original (non-random) cadence. Even a
+    // lone crit-damage jewel or substat has a base critical chance to work on.
+    if(worn.length||d.forge.some(f=>f.set)||Object.values(d.copies).some(Boolean))a.crit+=.05;
+    a.guard=1-(1-a.guard)*(1-a.ward);
+    for(const [key,cap] of Object.entries({might:1.2,flat:18,rage:1.5,crit:.88,cd:2.6,tempo:1.2,damage:1,
+      guard:.72,ward:.7,pen:.66,independent:1.5,execute:.32,pierce:3.25,life:320,slam:3.5,echo:3.8,
+      haste:.42,quick:1.45,discount:32,fire:32,flameSlam:44,blast:90,chain:1.65})){
+      a[key]=clamp(a[key],0,cap);
+    }
+  }
+  const impetus=(a,perfect=false)=>((perfect?10.65:7.15)*(1+a.drive-a.drag)+a.flat)*(1+a.might)*(perfect?1+a.tempo*.5:1);
+  const damageScale=a=>(1+a.damage)*a.independent;
+  function powerPanel(a){
+    return {push:impetus(a),crit:a.crit,cd:a.cd,pierce:a.pierce,tempo:1+a.tempo,guard:a.guard,
+      life:a.life,rage:1+a.rage,damage:damageScale(a),pen:a.pen,independent:a.independent};
+  }
+  const rewardNames={crystals:'星晶',tickets:'祈愿券',passes:'深渊票',seals:'碎柱',wards:'保护券',
+    ore:'炉矿',dust:'圣砂',orbs:'宝珠',frost:'祝圣之霜',ash:'余烬'};
+  function grants(d,loot){
+    for(const [k,n] of Object.entries(loot))bump(d,k,n);
+  }
+  function victorySpoils(s,a){
+    const r=s.run,d=s.divine,ladder=chapters[r.chapter].endless,rank=fury(r);
+    const loot={crystals:40+rank*4,tickets:1,passes:a.spoils,seals:1,ore:8,dust:6,frost:0,wards:0};
+    const first=(id,tickets,frost)=>{
+      if(d.feats.includes(id))return;
+      d.feats.push(id);
+      loot.tickets+=tickets;loot.frost+=frost;loot.wards+=2;loot.crystals+=160;
+    };
+    if(ladder){
+      loot.passes++;
+      if(r.wins%5===0){loot.tickets+=3;loot.crystals+=80;loot.frost++}
+      if(LADDER_GOALS.includes(r.wins))first('stair'+r.wins,5+Math.floor(r.wins/10),2);
+    }else if(isFinal(r)){
+      first(r.chapter,6,2);
+      for(const t of TRIALS.slice(1))if(rank>=t.fury)first(r.chapter+'F'+t.fury,4,1);
+      if(r.trial)first(r.chapter+'T'+r.trial,6*r.trial,2*r.trial);
+    }
+    grants(d,loot);
+    return loot;
+  }
   function traits(s){
     const a={power:0,life:100,drive:0,charge:0,ease:0,loot:0,slam:0,window:0,pierce:0,regen:2.5,
       fire:0,echo:0,healing:0,guard:0,chain:0,parry:0,start:0,ghost:0,bolt:0,flameSlam:0,storm:0,
@@ -986,15 +1776,16 @@ const Myth = (() => {
       ease:.4,charge:16,discount:24,fire:19,pierce:1.45,flameSlam:28,blast:55,gravity:.48,fragile:.6})){
       a[k]=Math.min(a[k],cap);
     }
+    applyDivinity(s,a,add);
     a.life=Math.round(a.life);
     return a;
   }
-  function profile(){
+  function profile(seed=0x51f54a31){
     return {chapter:'myth',fury:0,cycles:0,embers:0,shards:0,sweat:24,trophies:0,best:0,oldHeight:0,
       stats:{pushes:0,perfect:0,parries:0,camps:0,combo:0,upgrades:0,wins:0,ladder:0,attempts:0},
       marks:zeros(EXPANSIONS),records:zeros(EXPANSIONS),levels:zeros(MODULES),temple:zeros(TEMPLE_NODES),
       gods:[],cleared:[],unlocked:[],equipped:[],owned:[0],boulder:0,heir:'',muted:false,reduced:false,
-      tales:[],run:null};
+      tales:[],run:null,divine:divinity(seed)};
   }
   function awaken(s){
     const found=[];
@@ -1009,15 +1800,16 @@ const Myth = (() => {
   }
   function freshRun(s,seed){
     return {chapter:s.chapter,fury:s.fury,stage:0,phase:'climb',seed:seed>>>0,build:{},choices:[],reason:'',
+      trial:s.divine.trial,spoils:null,
       metres:0,alt:0,high:0,paid:0,wins:0,camps:0,bonuses:0,passedCamp:false,
       stamina:0,soul:0,stone:100,speed:0,roll:0,combo:0,pushes:0,perfect:0,parries:0,
       elapsed:0,segmentTime:0,beatTime:2,dashCD:0,guardCD:0,block:0,dodge:0,lightning:0,
       hp:0,shield:0,second:false,burn:0,burnTime:0,danger:4.6,twin:false,wind:0,
       sweat:0,trophies:0};
   }
-  function draw(r){
-    r.seed=(Math.imul(1664525,r.seed)+1013904223)>>>0;
-    return r.seed/4294967296;
+  function draw(r,key='seed'){
+    r[key]=(Math.imul(1664525,r[key])+1013904223)>>>0;
+    return r[key]/4294967296;
   }
   function deal(s){
     const r=s.run;
@@ -1068,6 +1860,7 @@ const Myth = (() => {
   class Expedition {
     constructor(state=profile(),emit=()=>{}){
       this.s=state;
+      this.pantheon=new Pantheon(this);
       this.emit=emit;
       this.refresh();
     }
@@ -1083,12 +1876,21 @@ const Myth = (() => {
     select(id){
       const c=chapters[id];
       if(this.r||!c||!available(this.s,c))return false;
+      if(c.id!==this.s.chapter)this.s.divine.trial=0;
       this.s.chapter=c.id;
       return true;
     }
     setFury(n){
       if(this.r||!Number.isInteger(n)||n<0||n>furyMax(this.s))return false;
       this.s.fury=n;
+      if(n<TRIALS[this.s.divine.trial].fury)this.s.divine.trial=0;
+      return true;
+    }
+    setTrial(n){
+      const s=this.s;
+      if(this.r||!Number.isInteger(n)||!TRIALS[n]||n&&(!s.cleared.includes(s.chapter)||
+        chapters[s.chapter].endless||s.fury<TRIALS[n].fury))return false;
+      s.divine.trial=n;
       return true;
     }
     improve(id){
@@ -1149,7 +1951,8 @@ const Myth = (() => {
       this.emit('start');
       return true;
     }
-    energy(delta){this.r.soul=clamp(this.r.soul+delta,0,100)}
+    energy(delta){this.r.soul=clamp(this.r.soul+(delta>0?delta*(1+this.a.rage):delta),0,100)}
+    sustained(){return this.a.steadfast&&this.r.soul>=60-this.a.discount}
     heal(delta){this.r.stamina=clamp(this.r.stamina+delta,0,this.a.life)}
     repair(delta){this.r.stone=clamp(this.r.stone+delta,0,100)}
     accelerate(delta){this.r.speed=clamp(this.r.speed+delta,-6,31)}
@@ -1160,10 +1963,11 @@ const Myth = (() => {
       if(r.beatTime<beat*.59)return false;
       const perfect=!assisted&&Math.abs(r.beatTime-beat)<=window;
       r.beatTime=0;
-      r.combo=perfect?Math.min(99,r.combo+1):0;
+      r.combo=perfect?Math.min(99,r.combo+1):this.sustained()?r.combo:0;
       bump(r,'pushes');bump(s.stats,'pushes');
       if(perfect){
         bump(r,'perfect');bump(s.stats,'perfect');
+        if(s.stats.perfect%20===0)bump(s.divine,'passes');
         s.stats.combo=Math.max(s.stats.combo,r.combo);
         if(r.combo>=2)r.wind=0;
         if(a.storm&&r.perfect%4===0)r.lightning=Math.max(1,r.lightning);
@@ -1172,11 +1976,12 @@ const Myth = (() => {
       if(charged)r.lightning--;
       const drain=(perfect?2.05:3.55)*(1-a.ease+a.toll+(penalties(r).weight?.16:0));
       this.heal(-drain+(third?a.flow:0));
-      this.energy(perfect?13+a.charge:6);
-      const impetus=(perfect?10.65:7.15)*(1+a.drive-a.drag)+(charged?5:0);
-      this.accelerate(impetus);
-      const damage=(perfect?18.5:10.5)*(1+a.power)*(1+Math.min(8,r.combo)*.025+(r.combo>1?a.chain:0));
-      const explosion=(third?a.chorus+a.blast:0)+(charged?19:0);
+      this.energy(perfect?13+a.charge+(third?a.trio:0):6);
+      this.accelerate(impetus(a,perfect)+(charged?5:0));
+      const damage=((perfect?18.5:10.5)*(1+a.power)+a.flat)*(1+a.might)*(perfect?1+a.tempo:1)*
+        (1+Math.min(8,r.combo)*.025+(r.combo>1?a.chain:0));
+      const explosion=(third?a.chorus+a.blast+a.detonate*Math.min(9,r.combo):0)+
+        (charged?19+a.arc:0)+(perfect?a.pulse*(1+a.twinPulse):0);
       this.emit(perfect?'perfect':'push',charged?'引雷':third&&a.blast?'余烬引爆':'');
       this.strike(perfect?'beat':'push',damage,explosion,perfect?a.fire:0);
       if(s.stats.pushes===30||s.stats.perfect===15||r.combo===5)this.discover();
@@ -1212,21 +2017,32 @@ const Myth = (() => {
       if(r.phase!=='boss')return;
       if(burn>0){r.burn=Math.min(38,r.burn+burn);r.burnTime=3.4}
       const boss=target(r);
-      let hit=power;
+      const critical=a.crit>0&&draw(this.s.divine.rng,'battle')<a.crit;
+      if(critical)this.energy(a.critSoul);
+      let hit=power*(critical?1+a.cd*(kind==='beat'?1+a.goldBeat:1):1);
+      let proc=critical?'暴击':'';
       if(r.shield>0){
         const match=kind===boss.ward;
         const pierce=match?(kind==='beat'?.53:1)*shieldHP(r):
           ({push:2.4,beat:7,echo:21,ram:26,dash:5}[kind]||0);
         r.shield=Math.max(0,r.shield-pierce*(1+a.pierce));
-        hit*=r.shield>0?.12:1.25;
-        if(!r.shield)this.emit('break',boss.name);
+        hit*=r.shield>0?.12+a.pen:1.25;
+        if(!r.shield){
+          // Resolve follow-ups as a single packet. Never recurse into the replacement shield.
+          pure+=a.fracture+a.hammer*43*(1+a.slam);
+          if(a.hammer)proc='破盾追锤 ×'+a.hammer;
+          else if(a.fracture)proc='碎盾震波';
+          this.emit('break',boss.name);
+        }
       }
-      this.hurtBoss(hit+pure);
+      if(proc)this.emit('proc',proc);
+      this.hurtBoss((hit+pure)*damageScale(a));
     }
     hurtBoss(hit){
       const {r}=this;
       if(r.phase!=='boss')return;
-      r.hp=Math.max(0,r.hp-hit);
+      r.hp=Math.max(0,r.hp-clamp(hit,0,1000000));
+      if(r.second&&this.a.execute&&r.hp<=stageHP(r)*this.a.execute){r.hp=0;this.emit('proc','断岳斩杀')}
       if(!r.second&&r.hp<=stageHP(r)/2){
         r.second=true;
         r.hp=stageHP(r)/2;
@@ -1245,6 +2061,7 @@ const Myth = (() => {
         r.guardCD=.63;
         r.block=0;
         bump(r,'parries');bump(s.stats,'parries');
+        if(s.stats.parries%8===0)bump(s.divine,'passes');
         this.energy((bolt?50:23)+a.reflect);
         this.heal(4+a.healing);
         this.repair(a.repair);
@@ -1260,9 +2077,10 @@ const Myth = (() => {
         this.heal(-2);
         this.energy(8);
         this.emit('block');
+        if(a.wave){this.emit('proc','格挡震波');this.strike('echo',a.wave*(1+a.echo),a.wave*.5)}
       }else{
         const force=(1-a.guard+a.fragile)*(p.bloodmoon?1.22:1);
-        r.combo=0;
+        if(!this.sustained())r.combo=0;
         this.heal(-(r.phase==='boss'?14:10)*force);
         if(p.crack)this.repair(-(p.eclipse?21:15)*force);
         if(kind==='wind')r.wind=3.5;
@@ -1288,7 +2106,7 @@ const Myth = (() => {
       r.elapsed+=dt;
       r.segmentTime+=dt;
       r.beatTime=Math.min(2,r.beatTime+dt);
-      if(r.beatTime>rhythm(r,a).beat+rhythm(r,a).window)r.combo=0;
+      if(r.beatTime>rhythm(r,a).beat+rhythm(r,a).window&&!this.sustained())r.combo=0;
       for(const k of ['guardCD','block','dashCD','dodge','wind'])r[k]=Math.max(0,r[k]-dt);
       r.danger-=dt;
       if(r.danger<=0)this.resolveHazard(r.dodge>0?'dodge':r.block>0?'block':'hit');
@@ -1300,7 +2118,7 @@ const Myth = (() => {
         r.roll+=r.speed*dt*.06;
         if(r.burnTime>0){
           r.burnTime=Math.max(0,r.burnTime-dt);
-          this.hurtBoss(r.burn*dt);
+          this.hurtBoss(r.burn*dt*(1+a.pen)*damageScale(a));
           if(!r.burnTime)r.burn=0;
         }
         return;
@@ -1320,6 +2138,7 @@ const Myth = (() => {
       const paid=Math.floor(r.high/45);
       if(paid>r.paid){
         reward(s,a,4*(paid-r.paid),paid-r.paid);
+        if(r.paid<2&&paid>=2)bump(s.divine,'passes');
         r.paid=paid;
       }
       if(!r.passedCamp&&hasCamp(r)&&r.metres>=g.metres/2){
@@ -1343,6 +2162,7 @@ const Myth = (() => {
       }
     }
     win(){
+      if(this.r?.phase!=='boss')return false;
       const {s,r,a}=this, g=target(r);
       r.hp=0;
       r.shield=0;
@@ -1355,6 +2175,9 @@ const Myth = (() => {
       if(chapters[r.chapter].endless)s.stats.ladder=Math.max(s.stats.ladder,r.wins);
       if(isFinal(r))unique(s.cleared,r.chapter);
       reward(s,a,12+Math.round(g.metres/26),6+Math.round(g.metres/42));
+      r.spoils=victorySpoils(s,a);
+      this.energy(a.refund);
+      this.heal(a.revive);
       this.offer('victory');
     }
     offer(reason){
@@ -1402,6 +2225,7 @@ const Myth = (() => {
         r.phase='climb';
       }
       r.reason='';
+      r.spoils=null;
       r.beatTime=2;
       r.combo=0;
       r.guardCD=r.block=r.dodge=0;
@@ -1490,6 +2314,59 @@ const Myth = (() => {
       if(Array.isArray(defaultValue))valid(Array.isArray(v)&&v.length===new Set(v).size);
     }
   }
+  const known=(map,id)=>typeof id==='string'&&Object.hasOwn(map,id);
+  const shape=(o,keys)=>object(o)&&Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k));
+  const validTrial=(s,n)=>whole(n,3)&&(!n||s.cleared.includes(s.chapter)&&s.chapter!=='endless'&&s.fury>=TRIALS[n].fury);
+  function validateDivinity(s,base){
+    const d=s.divine;
+    valid(shape(d,Object.keys(base))&&known(banners,d.banner)&&validTrial(s,d.trial));
+    for(const k of [...Object.keys(rewardNames),'pillars','pulls'])valid(whole(d[k]));
+    valid(whole(d.serial,Number.MAX_SAFE_INTEGER-1)&&whole(d.losses,2)&&typeof d.guarantee==='boolean');
+    for(const [key,max] of [['rng',4294967295],['copies',7],['bits',2],['stones',9999999]]){
+      valid(shape(d[key],Object.keys(base[key]))&&Object.values(d[key]).every(n=>whole(n,max)));
+    }
+    for(const p of [d.standard,d.theme])valid(shape(p,['five','four'])&&whole(p.five,79)&&whole(p.four,9));
+    valid(Array.isArray(d.history)&&d.history.length===Math.min(d.pulls,HISTORY_LIMIT));
+    for(const h of d.history){
+      valid(shape(h,['banner','id','tag','rank'])&&known(banners,h.banner)&&known(gifts,h.id)&&whole(h.rank,7));
+      const up=banners[h.banner].up;
+      if(up&&gifts[h.id].stars===5)valid(h.id===up?['guaranteed','capture','up'].includes(h.tag):h.tag==='miss');
+      else valid(h.tag===''&&(gifts[h.id].stars!==3||h.rank===0));
+    }
+    const feats=LADDER_GOALS.map(n=>'stair'+n);
+    for(const c of EXPANSIONS.filter(c=>!c.endless)){
+      feats.push(c.id,...TRIALS.slice(1).map(t=>c.id+'F'+t.fury),...[1,2,3].map(t=>c.id+'T'+t));
+    }
+    valid(Array.isArray(d.feats)&&new Set(d.feats).size===d.feats.length&&d.feats.every(id=>feats.includes(id)));
+    valid(Array.isArray(d.gear)&&d.gear.length<=20&&Array.isArray(d.forge)&&d.forge.length===5);
+    const owned=new Set();
+    for(const e of d.gear){
+      valid(shape(e,['slot','set','tier'])&&whole(e.slot,4)&&known(epicSets,e.set)&&[1,2].includes(e.tier));
+      valid(!owned.has(e.slot+e.set));owned.add(e.slot+e.set);
+    }
+    d.forge.forEach((f,i)=>{
+      valid(shape(f,['set','gem','level','bless'])&&whole(f.level,15)&&(f.gem===''||known(jewels,f.gem)));
+      valid(Array.isArray(f.bless)&&f.bless.length===5&&f.bless.every(n=>whole(n,100)&&n%25===0));
+      valid(f.set===''?!f.level&&!f.gem&&!f.bless.some(Boolean):known(epicSets,f.set)&&!!equippedEpic(d,i));
+    });
+    valid(Array.isArray(d.artifacts)&&d.artifacts.length<=ARTIFACT_LIMIT&&Array.isArray(d.worn)&&d.worn.length===5);
+    const ids=new Set();
+    for(const o of d.artifacts){
+      valid(shape(o,['id','slot','set','main','level','locked','subs'])&&whole(o.id,d.serial)&&o.id>0&&!ids.has(o.id));
+      ids.add(o.id);
+      valid(whole(o.slot,4)&&known(artifactSets,o.set)&&ARTIFACT_SLOTS[o.slot].mains.includes(o.main)&&
+        whole(o.level,20)&&typeof o.locked==='boolean'&&Array.isArray(o.subs)&&o.subs.length===4);
+      const keys=new Set([o.main]);
+      let rolls=0;
+      for(const sub of o.subs){
+        valid(shape(sub,['key','n','value'])&&known(AFFIXES,sub.key)&&!keys.has(sub.key)&&
+          whole(sub.n,6)&&sub.n>0&&whole(sub.value,sub.n*10)&&sub.value>=sub.n*7);
+        rolls+=sub.n;keys.add(sub.key);
+      }
+      valid(rolls===4+Math.floor(o.level/4));
+    }
+    valid(d.worn.every((id,i)=>id===0||d.artifacts.some(o=>o.id===id&&o.slot===i)));
+  }
   function validate(s){
     const base=profile();
     structure(s,base);
@@ -1507,9 +2384,13 @@ const Myth = (() => {
     valid(s.equipped.length<=slots(s)&&s.equipped.every(id=>s.unlocked.includes(id)));
     valid(s.tales.every(id=>EXPANSIONS.some(c=>c.tales.some((_,i)=>c.id+'-'+i===id))));
     valid(s.heir===''||Object.hasOwn(oracles,s.heir));
+    validateDivinity(s,base.divine);
     const r=s.run;
     if(r===null)return s;
     structure(r,freshRun(s,0));
+    valid(r.trial===s.divine.trial);
+    if(r.spoils!==null)valid(r.phase==='choice'&&r.reason==='victory'&&
+      shape(r.spoils,['crystals','tickets','passes','seals','ore','dust','frost','wards'])&&Object.values(r.spoils).every(v=>whole(v)));
     valid(r.chapter===s.chapter&&r.fury===s.fury&&whole(r.stage,9999999)&&whole(r.seed,4294967295));
     valid(chapters[r.chapter].endless||r.stage<chapters[r.chapter].route.length);
     valid(['climb','boss','choice','summit','failed'].includes(r.phase));
@@ -1531,9 +2412,23 @@ const Myth = (() => {
     if(pack?.game===undefined&&pack?.v===undefined)return validate(migrate(pack));
     valid(pack?.game==='sisyphus'&&pack.v===1&&object(pack.data));
     if(pack.checksum!==checksum(JSON.stringify(pack.data)))throw new Error('存档校验失败，原记录未被替换');
-    return validate(pack.data);
+    // Version 1 predates permanent equipment. Verify its original checksum first.
+    const s=pack.data;
+    if(!Object.hasOwn(s,'divine')){
+      s.divine=divinity(parseInt(pack.checksum,16));
+      if(s.run!==null){
+        valid(object(s.run)&&!Object.hasOwn(s.run,'trial')&&!Object.hasOwn(s.run,'spoils'));
+        Object.assign(s.run,{trial:0,spoils:null});
+      }
+    }
+    return validate(s);
   }
   return {EXPANSIONS,BIOME_ATLAS,MOUNTAIN_GODS,BOULDERS,STONE_RELICS,RELIC_SETS,ORACLES,
+    DIVINE_CORES,WHETSTONES,WISH_BANNERS,cores,banners,gifts,CHAIN_LEVELS,WISH_COST,HISTORY_LIMIT,ARTIFACT_LIMIT,
+    ASH_SHOP,EPIC_SLOTS,ABYSS_SETS,JEWELS,ARTIFACT_SETS,ARTIFACT_SLOTS,AFFIXES,epicSets,artifactSets,jewels,
+    TRIALS,LADDER_GOALS,challenge,fiveRate,wishOdds,wishFunds,stoneBonus,coreScale,fragmentCost,equippedEpic,
+    forgeAmp,independent,forgeInfo,wornArtifacts,availableFood,mainValue,subValue,isCrit,rating,dustCost,foodValue,
+    fodder,setPieces,thresholds,hasSpace,impetus,damageScale,powerPanel,rewardNames,
     TEMPLE_NODES,FURY_MUTATORS,CONDITIONING_MODULES,FORGE_MODULES,MODULES,SCHOOLS,KINDS,
     chapters,biomes,gods,relics,oracles,nodes,clamp,round,progress,price,research,slots,furyMax,
     multiplier,depth,fury,penalties,target,hasCamp,isFinal,summitHeight,isPlaying,available,
@@ -1590,7 +2485,7 @@ const Myth = (() => {
           }
         }
       }
-      callbacks.load(state||Myth.profile(),options);
+      callbacks.load(state||Myth.profile(Math.floor(Math.random()*4294967296)),options);
       ready=true;
       send('ready');
       if(message)callbacks.notice(message);
@@ -1690,6 +2585,17 @@ const Myth = (() => {
       ctx.clearRect(0,0,canvas.width,canvas.height);
       if(sheet==='god')deity(ctx,n,0,0,canvas.width);
       if(sheet==='stone')ctx.drawImage(boulder(n),0,0,canvas.width,canvas.height);
+      if(sheet==='whet'){
+        ctx.save();ctx.scale(canvas.width/180,canvas.height/180);
+        const face=[17,122,104,24,146,32,159,59,72,161,30,151];
+        poly(ctx,face,'#1b1315','#e4b967',3);ctx.clip();
+        ctx.drawImage(boulder(n),-21,-16,217,217);
+        poly(ctx,[17,122,61,131,146,32,159,59,72,161,30,151],'#130d13a4','#f2c57c',1.5);
+        poly(ctx,[17,122,104,24,145,32,105,39],'#ffdda95e');
+        poly(ctx,[61,131,72,161],null,'#cda45c',2);
+        for(let j=0;j<3;j++)poly(ctx,[88+j*8,70-j*9,99+j*8,73-j*9,94+j*8,79-j*9,107+j*8,82-j*9],null,'#ffe3ab',3);
+        ctx.restore();
+      }
       if(sheet==='icon'&&n<8)stamp(ctx,'icons',n,4,2,0,0,canvas.width,canvas.height,.018);
       if(sheet==='icon'&&n>=8){
         const [x,y,w,h]=[[0,68,626,469],[630,0,624,579],[94,541,470,710],[640,598,586,656]][n-8];
@@ -1853,7 +2759,7 @@ const Myth = (() => {
           }
         }
         const words={perfect:text||'完美',guard:'架势',block:'稳守',dash:'冲刺',slam:'石魂重砸',
-          counter:text,break:'神盾破碎',rage:'二阶段',evade:'闪避',hit:'受击',boss:'神门角力'};
+          proc:text,counter:text,break:'神盾破碎',rage:'二阶段',evade:'闪避',hit:'受击',boss:'神门角力'};
         if(words[type]&&(type!=='perfect'||labelLife<.24||mark==='完美')){
           mark=words[type];labelLife=heavy?.79:.43;
         }
@@ -2028,6 +2934,17 @@ const Myth = (() => {
         g.restore();
         g.save();g.translate(0,-rad);g.rotate(m+shift/rad);
         g.drawImage(boulder(s.boulder),-rad,-rad,rad*2,rad*2);
+        if(game.a.flame>=10){
+          const level=game.a.flame,red=level>=13,tint=red?'#ff5836':'#ffd06e';
+          ring(g,0,0,rad*1.015,tint,2);
+          for(let i=0;i<18;i++){
+            const phase=i*tau/18+time*.24,c=level===15&&i%2?'#dc9bff':tint;
+            const h=rad*(.055+(red?.14:.075)*(.5+.5*Math.sin(i*17+time*6)));
+            g.save();g.rotate(phase);
+            poly(g,[-rad*.076,-rad,rad*.045,-rad-h,rad*.028,-rad-h*.28,rad*.086,-rad],c+'ab');
+            g.restore();
+          }
+        }
         if(r&&Myth.penalties(r).crack&&r.stone<100){
           for(let i=0;i<Math.ceil((100-r.stone)/20);i++){
             g.rotate(2.4);
@@ -2075,7 +2992,122 @@ const Myth = (() => {
       resize();
       return {paint,resize,feedback};
     }
-    return {ready,screen,thumbnail};
+    // Black-figure pediment, fractured basalt and leaf-gold rays. No simulation
+    // state is sampled here, including when an animation is interrupted.
+    function ritual(canvas,kind,ranks,t){
+      const w=canvas.clientWidth,h=canvas.clientHeight;
+      if(!w||!h)return;
+      const scale=Math.min(devicePixelRatio||1,1.6,1500/w);
+      if(canvas.width!==Math.round(w*scale)||canvas.height!==Math.round(h*scale)){
+        canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale);
+      }
+      const g=canvas.getContext('2d'),wish=kind==='wish',top=Math.max(...ranks);
+      const scene=landscape(wish?'abyss':'styx'),u=Math.min(h/430,w/460);
+      const sw=Math.min(scene.w,scene.h*w/h),sh=sw*h/w;
+      const x=w*.5,y=h*.81,gold='#e8bc72',ink='#120e16',myth=top===2;
+      const color=n=>n===5?'#ffca57':n===4?'#d8a1ff':'#86caff';
+      const glow=(cx,cy,r,c)=>{
+        const v=g.createRadialGradient(cx,cy,0,cx,cy,r);
+        v.addColorStop(0,c);v.addColorStop(1,c.slice(0,7)+'00');disc(g,cx,cy,r,v);
+      };
+      const star=(cx,cy,r,c)=>poly(g,[cx-r,cy,cx-r*.16,cy-r*.16,cx,cy-r*1.65,cx+r*.16,cy-r*.16,
+        cx+r,cy,cx+r*.16,cy+r*.16,cx,cy+r*1.65,cx-r*.16,cy+r*.16],c);
+      g.setTransform(scale,0,0,scale,0,0);
+      g.drawImage(scene.im,(scene.w-sw)*.5,scene.y0+(scene.h-sh)*.32,sw,sh,0,0,w,h);
+      const veil=g.createLinearGradient(0,0,0,h);
+      veil.addColorStop(0,wish?'#0b0b21e0':'#150d18b0');veil.addColorStop(.7,wish?'#210f258c':'#1c111557');veil.addColorStop(1,'#0e0b11fe');
+      g.fillStyle=veil;g.fillRect(0,0,w,h);
+      for(let i=0;i<114;i++){
+        const px=(i*.6180339%1)*w,py=(i*31.57%73)*h/100;
+        if(i%11===0)star(px,py,2.7*u,'#ffe8ba');
+        else disc(g,px,py,.6+(i%5)*.13,'#ffdea09c');
+      }
+      const burst=Myth.clamp((t-(wish?.7:.25))/(wish?.3:.75),0,1);
+      if(wish){
+        // The temple sits below the trajectories, lit from behind on impact.
+        g.save();g.translate(x,h*.94);g.scale(u,u);
+        glow(0,-100,196,'#ffa84a72');
+        for(const radius of [141,148,189])ring(g,0,-69,radius,'#e8bd785c');
+        for(let i=0;i<5;i++){
+          g.fillStyle=ink;g.fillRect(-167+i*6,-i*6,334-i*12,7);
+          g.fillStyle='#b78d58';g.fillRect(-167+i*6,-i*6,334-i*12,1);
+        }
+        for(let i=-3;i<=3;i++){
+          const dx=i*40;
+          poly(g,[dx-9,-25,dx-7,-96,dx+7,-96,dx+9,-25],ink,gold);
+          g.fillStyle=ink;g.fillRect(dx-12,-100,24,8);g.fillRect(dx-12,-30,24,5);
+          for(let j=-1;j<=1;j++)poly(g,[dx+j*4,-90,dx+j*5,-32],null,'#9e754157',2);
+        }
+        poly(g,[-151,-96,151,-96,151,-105,0,-151,-151,-105],ink,gold,1.7);
+        poly(g,[-123,-106,0,-143,123,-106,-123,-106],null,gold);
+        star(0,-122,9,gold);g.restore();
+        for(let i=0;i<ranks.length;i++){
+          const v=Myth.clamp((t-i*.018)/.67,0,1),q=v*(1.52-.52*v);
+          const px=x+w*(.67-q*.69)+(i%5-2)*(1-q*.72)*w*.074,py=h*(-.18+.77*q)+(i%3)*7;
+          const len=(i%2?.4:.62)*w,dy=len*h/w*.87,c=color(ranks[i]);
+          const ray=g.createLinearGradient(px,py,px+len,py-dy);
+          ray.addColorStop(0,'#fff5d1');ray.addColorStop(.1,c);ray.addColorStop(1,c+'00');
+          g.globalAlpha=1-burst;
+          poly(g,[px-4,py-2,px+len,py-dy,px+2,py+4],ray);
+          glow(px,py,(ranks[i]===5?54:22)*u,c+'d0');star(px,py,(ranks[i]===5?15:6)*u,'#fff6df');
+        }
+        g.globalAlpha=1;
+        if(burst)glow(x,h*.59,Math.max(w,h)*burst,color(top)+'d9');
+      }else{
+        const kick=burst>0&&burst<.26?(1-burst/.26)*4:0;
+        g.save();g.translate(x+kick*Math.sin(129*t),y+kick*Math.cos(99*t));g.scale(u,u);
+        const pink='#ff84ab';
+        for(const r of [120,129,161])ring(g,0,-133,r,'#ffe5ae62');
+        for(let i=0;i<36;i++){
+          const a=i*tau/36;star(Math.cos(a)*146,-133+Math.sin(a)*146,i%3===0?4:1.5,gold);
+        }
+        for(let i=0;i<4;i++){
+          const ww=244-i*28;
+          poly(g,[-ww/2,18-i*10,ww/2,18-i*10,ww/2-6,9-i*10,-ww/2+6,9-i*10],ink,gold);
+        }
+        if(!burst){
+          const rock=g.createLinearGradient(-54,0,54,0);
+          for(const [a,c] of [[0,'#130f16'],[.21,'#443335'],[.24,'#181419'],[.66,'#2c2425'],[.7,'#100d12'],[1,'#4e3729']])rock.addColorStop(a,c);
+          poly(g,[-58,-13,-49,-245,0,-284,49,-245,58,-13],rock,gold,2);
+          for(const yy of [-237,-219,-52,-36]){
+            poly(g,[-61,yy,61,yy,61,yy-7,-61,yy-7],ink,gold);
+            for(let j=-5;j<=5;j++)disc(g,j*10,yy-3,1.5,gold);
+          }
+          for(let j=-1;j<=1;j++){
+            const sign=j||1;
+            poly(g,[0,-147,34*j,-179,23*j+4,-198,48*j,-230],null,gold,1.4);
+            poly(g,[4*j,-138,-36*sign,-101,-25*sign,-85,-54*sign,-64],null,'#ffbe54',2);
+          }
+          glow(0,-143,86,'#ff7b355e');disc(g,0,-143,42,ink);
+          for(const r of [36,40,48])ring(g,0,-143,r,gold,1.5);
+          star(0,-143,20,'#ffdc85');
+        }else{
+          const length=h/u*1.3;
+          for(const [radius,c] of [[myth?144:105,myth?pink:gold],[60,'#ffbd44'],[19,'#fff5b7']]){
+            const beam=g.createLinearGradient(-radius,0,radius,0);
+            beam.addColorStop(0,c+'00');beam.addColorStop(.5,c+'ed');beam.addColorStop(1,c+'00');
+            g.fillStyle=beam;g.fillRect(-radius,-length,radius*2,length-10);
+          }
+          if(myth)for(const dx of [-76,76])poly(g,[dx,-length,dx*.7,-10],null,'#ffb4cd',3);
+          for(let i=0;i<76;i++){
+            const p=(i*.618+burst)%1,dx=Math.sin(i*11)*(.35+p*.65)*154;
+            const yy=-14-p*length;
+            if(i<24&&burst<.8){
+              const speed=185+(i*71)%243,side=i%2?1:-1;
+              const sx=side*(22+speed*burst),sy=-40-(i*137)%182-(i*37%220)*burst+450*burst*burst;
+              const r=5+(i*29)%17;
+              g.save();g.translate(sx,sy);g.rotate(i*2.37+side*burst*(4+i%8));
+              poly(g,[-r,0,-r*.35,-r*1.4,r*.65,-r*.4,r,r*.65,-r*.55,r],ink,'#deb571',.9);
+              poly(g,[-r,0,-r*.35,-r*1.4,0,-r*.1,r,r*.65],'#754c39');
+              g.restore();
+            }else star(dx,yy,1.3+(i%5)*1.3,i%3===0&&myth?pink:'#fff5a9');
+          }
+          glow(0,-22,137,'#ffb949ee');star(0,-31,61,'#fffedb');
+        }
+        g.restore();
+      }
+    }
+    return {ready,screen,thumbnail,ritual};
   })();
 </script>
 <script>
@@ -2084,6 +3116,19 @@ const Myth = (() => {
   const M=Myth,$=id=>document.getElementById(id), all=(selector,root=document)=>[...root.querySelectorAll(selector)];
   const panel=$('sheet'), body=$('sheetBody'), stage=$('stage'), reducedQuery=matchMedia('(prefers-reduced-motion: reduce)');
   const paths={
+    comet:'M19 1l2 8 8 2-8 2-2 8-2-8-8-2 8-2ZM4 26l9-10M9 30l7-10m-14 0 7-6M26 20l1 3 3 1-3 1-1 3-1-3-3-1 3-1Z',
+    kiln:'M5 30v-6l4-5h14l4 5v6M2 30h28M11 30v-4a5 5 0 0 1 10 0v4M4 15h24l-4 4H8ZM10 14c-4-7 6-7 4-13 6 3 3 9 7 8l1-4q5 6 0 9',
+    oracle:'M16 1l6 8-6 12-6-12Zm-9 7-4 4 2 11 11 8 11-8 2-11-4-4M5 14l4 6 7 5 7-5 4-6M16 25v5M10 9h12',
+    cuff:'M9 3l18 5-3 5-2 11v5L3 24l3-4 3-12ZM9 8l15 5M6 20l16 4M5 22l16 4M13 12l5 5-5 3-3-5ZM10 5l15 5',
+    belt:'M2 10q14 5 28 0v13q-14 4-28 0ZM2 13l9 2m10 0 9-2M2 20l8 2m12 0 8-2M10 13l6-4 6 4v9l-6 4-6-4Zm6 0 3 4-3 5-3-5Z',
+    boot:'M9 3h12l-1 13 3 5 6 3-1 4H5l1-5 3-6ZM7 7h14M9 11l10 5m-9 1 9-6M6 24l17 1M20 14q7-2 10-9l-2 9-7 4',
+    sun:'M16 1v5m0 20v5M1 16h5m20 0h5M5 5l4 4m14 14 4 4M5 27l4-4M23 9l4-4M16 7a9 9 0 1 0 .1 0M16 10l2 4 4 2-4 2-2 4-2-4-4-2Z',
+    chain:'M9 14l-4 4a6 6 0 1 0 9 9l5-5a6 6 0 0 0-2-10M23 18l4-4a6 6 0 1 0-9-9l-5 5a6 6 0 0 0 2 10M10 22l12-12',
+    dial:'M16 2v5M5 6l3 3m16 0 3-3M2 16h4m20 0h4M6 21a11 11 0 0 1 20 0M3 22h26l-4 4H7ZM16 21l5-11 1 11M10 29h12M9 16h2',
+    chalice:'M7 4h18v5q0 10-9 11-9-1-9-11ZM7 7H2q0 9 9 9m14-9h5q0 9-9 9M16 20v6M9 29l7-4 7 4ZM8 9h16M16 11l2 3-2 3-2-3Z',
+    glass:'M6 3h20M6 29h20M9 4q0 8 7 12-7 4-7 12m14-24q0 8-7 12 7 4 7 12M7 5v22M25 5v22M12 9h8l-4 5ZM11 26l5-5 5 5Z',
+    crown:'M4 24l-2-13 8 6 6-13 6 13 8-6-2 13Zm2 3h20M16 13l3 5-3 4-3-4ZM5 10l3 1-2-6m21 5-3 1 2-6',
+    ring:'M9 12a10 10 0 1 0 14 0M11 14a7 7 0 1 0 10 0M7 7l5-5h8l5 5-9 9ZM7 7h18M12 2l4 14 4-14',
     mountain:'M1 26 12 8l5 8 4-7 10 17H1ZM7 17l5-2 4 4 3-1 5 8M16 6V2m-5 4-2-2m12 2 2-2M5 29h22',
     home:'M3 15 16 4l13 11M7 13v15h18V13M13 28V18h6v10',
     book:'M16 9Q10 4 3 6v20q7-2 13 2 6-4 13-2V6q-7-2-13 3v19M7 11l5 1m-5 4 5 1m-5 4 5 1m8-10 5-1m-5 6 5-1m-5 6 5-1',
@@ -2123,12 +3168,16 @@ const Myth = (() => {
   const gauge=(id,n)=>$(id).style.transform='scaleX('+M.clamp(n,0,1)+')';
   const text=(id,str)=>{if($(id).textContent!==str)$(id).textContent=str};
   const names={echo:'借势反震',ram:'蓄魂重砸',beat:'完美推石'};
-  const nav=[['atlas','mountain','山域图志'],['work','anvil','训练锻造'],['relic','shrine','圣物祭坛'],['temple','stars','神殿星图'],['fury','cycle','轮回神罚'],['book','book','神话典籍']];
+  const nav=[['atlas','mountain','山域图志'],['work','anvil','训练锻造'],['relic','shrine','圣物祭坛'],['temple','stars','神殿星图'],['fury','cycle','轮回神罚'],['book','book','神话典籍'],
+    ['div:wish:pray','comet','神殿祈愿'],['div:smith:pillar','kiln','深渊铁匠'],['div:oracle:wear','oracle','神谕圣遗物']];
   const rules=[
     ['push','推石 · 空格 / D','点按画面或推石键起步。白针进入金区时再按，完美推击更快、更省力。长按可稳定推行。'],
     ['shield','借势 · A / J','落石或山神来袭时，等预警变成「现在借势」再按。精准反震能回气、加速、破盾。按早了只能格挡。'],
     ['bolt','冲刺 · K / Shift','冲刺的前 0.62 秒能闪避。石魂达到 60 会变为重砸，推得越快伤害越高。'],
     ['laurel','神门与篝火','照护盾下的提示破盾。到达篝火或征服山神后选一项神谕，选择时计时暂停。'],
+    ['comet','神殿祈愿','每次击败山神得祈愿券与神谕星晶。神石、契约和砥石自动生效，重复神格提升命座。'],
+    ['kiln','深渊铁匠','每关推至 90 米得深渊票，击败山神再得一次免费碎柱。铁匠炉内选择部位与套装，强化和附魔随部位保留。'],
+    ['oracle','神谕圣遗物','每柱附赠一件金色圣遗物。锁定心仪词条，精炼到 +20，或交付三件余料在合成台定向换取新胚。'],
     ['cycle','回营与轮回','按 P 暂停，可暂回山麓强化。轮回会清除本次高度与神谕，保留货币、装备和成长。登顶时可传承最后一道神谕。']
   ];
   let game,scene,port,loaded=false,playing=false,blocked=false,popup='',returnTo='',lastFocus=null;
@@ -2187,7 +3236,10 @@ const Myth = (() => {
     $('camp').hidden=false;
     $('play').hidden=true;
     $('wallet').innerHTML=wallet(Object.keys(money));
-    $('cycles').textContent='轮回 '+s.cycles+' · 神罚 '+s.fury;
+    const d=s.divine;
+    all('#rail button').slice(6).forEach((b,i)=>b.classList.toggle('ready',!![M.wishFunds(d),d.passes+d.seals,
+      d.artifacts.some(o=>!d.worn[o.slot])][i]));
+    $('cycles').textContent='轮回 '+s.cycles+' · 神罚 '+s.fury+(d.trial?' · '+M.TRIALS[d.trial].name:'');
     $('where').innerHTML=icon('mountain')+c.name+'<span class="arrow">›</span>';
     $('where').title='切换山域';
     $('campRecord').innerHTML=r?
@@ -2227,6 +3279,7 @@ const Myth = (() => {
   }
   function closePanel(){
     if(!popup||popup==='choice'||popup==='result')return;
+    if(popup==='omen'){if(show)finishShow();else vault(desk.page,desk.tab);return}
     if(returnTo){
       const to=returnTo;
       returnTo='';
@@ -2236,6 +3289,452 @@ const Myth = (() => {
     }
     hidePanel();
     if(!playing)campView();
+  }
+  const shrinePages={
+    wish:['神殿祈愿','OLYMPUS · THE WISHING TEMPLE','comet',[['pray','祈愿'],['cores','共鸣链'],['shop','余烬商店'],['log','记录']]],
+    smith:['深渊铁匠','THE FORGE OF HEPHAESTUS','kiln',[['pillar','深渊柱'],['forge','铁匠炉'],['sets','史诗套装']]],
+    oracle:['神谕圣遗物','THE ORACULAR RELICS','oracle',[['wear','配装'],['craft','合成台'],['reroll','洗练'],['sets','套装']]]
+  };
+  const resetDesk=()=>({page:'wish',tab:'pray',core:'ares',buy:'ares',slot:0,gem:'lion',protect:true,drop:null,
+    item:0,part:'all',set:'all',lock:'all',target:'atlas',craftSlot:0,main:'flat',sub1:'crit',sub2:'cd',
+    feed:[],locks:[],hits:[],confirm:0,report:'',bag:false,recipe:'fuse'});
+  let desk=resetDesk(),show=null;
+  const divBtn=(key,label,cls='step',off=false,aria='')=>btn('div:'+key,label,cls,off,aria);
+  const pct=n=>M.round(n*100)+'%';
+  const affixName=k=>M.AFFIXES[k][0].replace('%','');
+  const statName={slam:'重砸',guard:'减伤',echo:'反震',haste:'攻速',fire:'神火'};
+  const plusStat=(key,n)=>(statName[key]||affixName(key))+' +'+(['life','flat','fire'].includes(key)?M.round(n):pct(n));
+  const fxLine=(fx,scale=1)=>Object.entries(fx).map(([k,v])=>plusStat(k,v*scale)).join(' · ');
+  const selectBox=(key,options,active,label)=>`<select data-field="${key}" aria-label="${label}">${options.map(([id,name])=>
+    `<option value="${id}"${String(id)===String(active)?' selected':''}>${name}</option>`).join('')}</select>`;
+  const progressBar=(n,max,cls='')=>`<progress class="meter ${cls}" value="${n}" max="${max}"></progress>`;
+  const cofferIcons={tickets:'comet',crystals:'shard',ash:'ember',seals:'laurel',passes:'cycle',ore:'stone',wards:'shield',orbs:'sun',frost:'stars',dust:'glass'};
+  const coffers=(d,keys)=>`<div class="coffers">${keys.map(k=>`<span>${icon(cofferIcons[k])}${M.rewardNames[k]} <b>${num(d[k])}</b></span>`).join('')}</div>`;
+  const lootText=loot=>Object.entries(loot).filter(([,n])=>n).map(([k,n])=>M.rewardNames[k]+' +'+n).join(' · ');
+  const details=(title,copy)=>`<details class="rules"><summary>${title}</summary>${copy}</details>`;
+  const emptiness=(title,copy,action='')=>`<div class="empty-urn">${art('icon',4,174)}<h4>${title}</h4><p>${copy}</p>${action}</div>`;
+  const medal=(epic,i,cls='')=>`<span class="medal ${cls}">${icon((epic?['cuff','belt','boot','sun','chain']:['dial','chalice','glass','crown','ring'])[i])}</span>`;
+  const quality=n=>n===2?'神话太初':'史诗';
+  const flame=lv=>lv===15?'flame-violet':lv>=13?'flame-red':lv>=10?'flame-gold':'';
+  function statTable(){
+    const v=M.powerPanel(game.a);
+    return `<div class="stat-table">${[['总推力',M.round(v.push)],['暴击率',pct(v.crit)],['暴击伤害','+'+pct(v.cd)],
+      ['破甲',pct(v.pierce)],['节拍倍率','×'+M.round(v.tempo)],['减伤',pct(v.guard)],['气血上限',v.life],
+      ['暴怒充能',pct(v.rage)],['神焰穿透',pct(v.pen)],['全伤',pct(game.a.damage)],['强化乘区','×'+v.independent.toFixed(3)],
+      ['重砸倍率','×'+M.round(1+game.a.slam)]].map(([k,n])=>`<div><small>${k}</small><b>${n}</b></div>`).join('')}</div>`;
+  }
+  function activeTiers(epic){
+    const rows=[];
+    for(const set of epic?M.ABYSS_SETS:M.ARTIFACT_SETS){
+      const n=M.setPieces(game.s.divine,epic,set);
+      set.tiers.forEach(([desc],i)=>{
+        const need=M.thresholds(epic)[i];
+        if(n>=need)rows.push(`<div class="tier-line on"><b>${set.name} · ${need}</b>${desc}</div>`);
+      });
+    }
+    return rows.join('')||'<p class="etched">尚未集齐两件套。</p>';
+  }
+  function setTomes(epic){
+    return `<div class="set-tomes">${(epic?M.ABYSS_SETS:M.ARTIFACT_SETS).map(set=>{
+      const n=M.setPieces(game.s.divine,epic,set);
+      return `<div class="plinth"><div class="bronze-line"><h4>${set.name}</h4><span class="gold">${n} / 5</span></div>
+        ${set.tiers.map(([desc],i)=>{
+          const need=M.thresholds(epic)[i];
+          return `<div class="tier-line ${n>=need?'on':''}"><b>${n>=need?'◆':'◇'} ${need} 件</b>${desc}</div>`;
+        }).join('')}</div>`;
+    }).join('')}</div><p class="note">${epic?'同部位可自由切换已获得的套装。太初与史诗可混搭，强化与宝珠永久跟随部位。':'两件效果可以叠搭，四件时同时激活本套两件效果。空余部位可自由选用其他套装。'}</p>`;
+  }
+  function powerBody(){
+    const {s,a}=game,d=s.divine,goals=M.LADDER_GOALS.filter(n=>!d.feats.includes('stair'+n));
+    return `<div class="vstack">${statTable()}
+      <p class="etched">总推力为一次普通推石的动能。完美推石 +${M.round(M.impetus(a,true))} 动能。气血对应耐力，石魂蓄至 ${60-a.discount} 点进入暴怒，可释放重砸。</p>
+      <div class="split-vault"><div class="plinth"><h4>史诗神装</h4>${activeTiers(true)}</div>
+      <div class="plinth"><h4>神谕圣遗物</h4>${activeTiers(false)}</div></div>
+      <details class="rules"><summary>砥石淬炼与深渊票源</summary><div class="coffers">${M.WHETSTONES.map(o=>
+        `<span>${o.name} ×${num(d.stones[o.id])}　${plusStat(o.stat,M.stoneBonus(d,o))}</span>`).join('')}</div>
+      <p class="etched">每关首次登上 90 米、累计每 20 次完美或 8 次借势，各得冥府深渊票 ×1。完美 ${s.stats.perfect%20}/20 · 借势 ${s.stats.parries%8}/8。</p></details>
+      <details class="rules"><summary>天梯与神罚 · 里程碑</summary><p>天梯最高 ${s.stats.ladder} 关 · ${goals.length?'下个里程碑 '+goals[0]+' 关':'里程碑已全部征服'}。每五关额外获得祈愿券与祝圣之霜，第 36 关起山神生命每五关增加 18%，最高 5 倍。</p>
+      <p>章节首通后，神罚 8 / 9 / 10 可选铜誓、金誓、弑神试炼。首次完成可得额外祈愿券、星晶与祝圣之霜。</p></details></div>`;
+  }
+  function vault(page,tab,keep=false){
+    const [title,en,symbol,items]=shrinePages[page],d=game.s.divine;
+    const prev=keep?body.querySelector('.vault-list')?.scrollTop:0;
+    const focus=keep?document.activeElement?.dataset.cmd:'';
+    desk.page=page;desk.tab=tab;
+    const keys=page==='wish'?['tickets','crystals','ash']:page==='oracle'?['dust','frost']:
+      tab==='pillar'?['seals','passes','frost']:['ore','wards','orbs'];
+    const head=`<div class="vault-nav">${tabs([...items,['power','战力']].map(([key,name])=>['div:'+page+':'+key,name]),
+      'div:'+page+':'+tab)}${coffers(d,keys)}</div>`;
+    const content=tab==='power'?powerBody():tab==='sets'?setTomes(page==='smith'):
+      page==='wish'?wishBody(tab):page==='smith'?smithBody(tab):oracleBody(tab);
+    sheet(page,title,en,symbol,head+content,{size:'divine',keep,focus});
+    const list=body.querySelector('.vault-list');
+    if(list&&prev)list.scrollTop=prev;
+    staticPillar();
+  }
+  function staticPillar(){
+    const canvas=$('pillarArt');
+    if(canvas)Art.ritual(canvas,'pillar',[desk.drop?.tier||1],desk.drop?1:0);
+  }
+  const wishTags={guaranteed:'大保底',capture:'捕获明光',miss:'偏离 UP',up:'命中 UP','':''};
+  const wishArt=o=>art(o.stars===4?'icon':o.stars===3?'whet':'stone',o.art,300);
+  function wishLabel(entry){
+    const o=M.gifts[entry.id];
+    if(o.stars===3)return M.rewardNames[o.material]+' +'+o.amount+' · '+affixName(o.stat)+'↑';
+    if(entry.rank===7)return '神火余烬 +'+(o.stars===5?40:8);
+    return (entry.tag?wishTags[entry.tag]+' · ':'')+(entry.rank===0?'初获 0 命':entry.rank+' 命');
+  }
+  function wishBody(tab){
+    const d=game.s.divine,b=M.banners[d.banner],p=d[b.pool],up=M.cores[b.up];
+    if(tab==='log'){
+      return `<div class="bronze-line"><h4>神殿刻录</h4><small class="gold">共 ${num(d.pulls)} 抽 · 留存最近 ${M.HISTORY_LIMIT} 抽</small></div>`+
+        (d.history.map((h,i)=>{
+          const o=M.gifts[h.id];
+          return `<div class="log-line rank${o.stars}"><small>#${d.pulls-i}</small><b>${o.stars}★ ${o.name}</b><span>${M.banners[h.banner].name}</span><span>${wishLabel(h)}</span></div>`;
+        }).join('')||emptiness('尚无刻录','击败山神可得神谕星晶和祈愿券。'));
+    }
+    if(tab==='shop'){
+      const buy=M.cores[desk.buy],price=M.fragmentCost(buy.id),full=d.copies[buy.id]>=7;
+      return `<div class="split-vault"><div class="plinth"><div class="boon-head">${art('icon',5,152)}<div><h3>神火余烬</h3>
+        <p class="etched">满命后再获同名神格，五星返 40，四星返 8。</p></div></div>
+        ${M.ASH_SHOP.map(o=>`<div class="trade"><b>${o.name} ×1</b>${divBtn('shop:'+o.id,o.cost+' 余烬兑换','step',d.ash<o.cost)}</div>`).join('')}</div>
+        <div class="plinth"><h4>指定神格碎片</h4><p>集齐 3 枚自动缔约或提升一命。祈愿满命时，剩余碎片原价退回余烬。</p>
+        ${selectBox('buy',M.DIVINE_CORES.map(o=>[o.id,o.stars+'★ '+o.name+'　'+d.bits[o.id]+'/3']),buy.id,'指定神格')}
+        <div class="boon-head">${wishArt(buy)}<div><h4>${buy.name}</h4><p>${d.bits[buy.id]} / 3 · ${full?'已满命':fxLine(buy.fx)}</p></div></div>
+        <div class="actions">${divBtn('shop:'+buy.id,price+' 余烬 · 兑换 1 枚','primary',full||d.ash<price)}</div></div></div>`;
+    }
+    if(tab==='cores'){
+      const chosen=M.cores[desk.core],n=d.copies[chosen.id];
+      const rows=Array.from({length:7},(_,i)=>i===0?'缔约 · '+fxLine(chosen.fx):[2,4].includes(i)?
+        '初始属性提升 35%':chosen.chain[M.CHAIN_LEVELS.indexOf(i)][0]);
+      return `<div class="split-vault">${selectBox('core',M.DIVINE_CORES.map(o=>[o.id,o.stars+'★ '+o.name+' · '+(d.copies[o.id]?d.copies[o.id]-1+' 命':'未缔约')]),desk.core,'选择神格')}<div class="core-grid">${M.DIVINE_CORES.map(o=>divBtn('core:'+o.id,wishArt(o)+
+        `<span>${o.name}</span><small>${o.stars}★ · ${d.copies[o.id]?d.copies[o.id]-1+' 命':'未缔约'}</small>`,
+        'rank'+o.stars+(chosen===o?' selected':''))).join('')}</div>
+        <div class="plinth"><div class="boon-head">${wishArt(chosen)}<div><h3>${chosen.name}</h3>
+        <p class="gold">${chosen.stars}★ ${chosen.stars===5?'神石核心':'助战契约'} · ${n?n-1+' 命':'未缔约'}</p></div></div>
+        <p class="etched">缔约后自动生效，可与其他神格并存。${n?'当前基础 · '+fxLine(chosen.fx,M.coreScale(n)):''}</p>
+        ${rows.map((desc,i)=>`<div class="chain-line ${n>i?'on':''}"><b>${n>i?'◆':'◇'} ${i} 命</b>${desc}</div>`).join('')}</div></div>`;
+    }
+    const guarantee=!up?'常驻独立计数':d.guarantee?'下个五星必为 UP':d.losses===2?'捕获明光 · 必为 UP':'小保底 · 50% UP';
+    const bar=(label,value,max,tip,cls='')=>`<div><div class="bronze-line"><span>${label} <b>${value} / ${max}</b></span><small>${tip}</small></div>${progressBar(value,max,cls)}</div>`;
+    return `<div class="vstack"><div class="switches">${M.WISH_BANNERS.map(o=>divBtn('banner:'+o.id,o.name+(o.up?' UP':''),'step'+(b===o?' selected':''))).join('')}</div>
+      <div class="boon-hero">${art('plate',b.id==='war'?'magma':up?'abyss':'stair',1030,352)}
+        <div class="legend"><span class="star-line">★★★★★　${up?'主题祈愿池 · UP':'常驻祈愿'}</span>
+          <h3>${up?up.name:b.name}</h3><p>${up?fxLine(up.fx):'六枚神石核心 · 六份助战契约'}</p>
+          <small class="etched">${up?'一命 · '+up.chain[0][0]:'所有神格均可缔约。砥石永久提升推力、破甲或暴怒充能。'}</small></div>
+        <div class="orbit">${up?wishArt(up):art('stone',0,390)}</div>
+      </div>
+      <div class="pity-row">${bar('五星',p.five,80,'下一抽 '+pct(M.wishOdds(p).five))}${bar('四星及以上',p.four,10,guarantee,'violet')}</div>
+      <div class="ritual-pay"><div><h4>可祈愿 ${num(M.wishFunds(d))} 次</h4>
+      <p class="etched">${M.wishFunds(d)?'优先用券，不足时每抽扣除 160 星晶。':'击败山神获得祈愿券与神谕星晶。'}${up?' 明光 '+d.losses+'/2。':''}</p></div>
+        ${divBtn('pull:1','祈愿一次','secondary',!M.wishFunds(d))}${divBtn('pull:10','祈愿十次','primary',M.wishFunds(d)<10)}</div>
+      ${details('祈愿规则与票源',`<p>五星基础 0.6%，四星基础 5.1%。第 70 抽起，五星概率每抽增加 6 个百分点，第 80 抽必出。十抽内至少一件四星或以上。</p>
+        <p>双主题共享计数。小保底 50% 命中当前 UP，偏离后下一枚五星必为所选 UP。连续两次小保底偏离时，先兑现大保底，再由捕获明光保护下一次小保底。常驻池独立。</p>
+        <p>每次征服山神得一券及星晶。章节首通、高神罚试炼与天梯里程碑另赠券、星晶和祝圣之霜。三星砥石自动淬炼，另赠强化材料。</p>`)}</div>`;
+  }
+  function slotBank(epic){
+    const d=game.s.divine;
+    return `<div class="slot-bank">${(epic?M.EPIC_SLOTS:M.ARTIFACT_SLOTS).map(({id,name})=>{
+      const f=d.forge[id],o=epic?M.equippedEpic(d,id):game.pantheon.artifact(d.worn[id]);
+      const active=epic?desk.slot===id:desk.part===String(id);
+      const sub=epic?o?'+'+f.level+' '+(o.tier===2?'太初':'史诗'):d.gear.some(v=>v.slot===id)?'待铭刻':'空位':
+        o?'+'+o.level+' '+M.rating(o).grade:'空位';
+      return divBtn((epic?'slot:':'part:')+id,medal(epic,id,!o?'dim':epic&&o.tier===2?'mythic':'')+`<b>${name}</b><small>${sub}</small>`,
+        (active?'selected ':'')+(epic?flame(f.level):''),false,name+' '+sub);
+    }).join('')}</div>`;
+  }
+  function smithBody(tab){
+    const d=game.s.divine,drop=desk.drop;
+    if(tab==='pillar'){
+      const full=!M.hasSpace(d),available=d.seals||d.passes;
+      const taken=drop&&d.forge[drop.slot].set===drop.set;
+      const found=drop?`<div class="plinth"><div class="bronze-line"><h4>${M.epicSets[drop.set].name} · ${M.EPIC_SLOTS[drop.slot].name}</h4>
+        <b class="gold">${quality(drop.tier)}</b></div>
+        <p>${drop.salvage?'已收录，重复神装熔为炉矿。':fxLine(M.EPIC_SLOTS[drop.slot].fx,drop.tier===2?1.35:1)}</p>
+        <p class="etched">${lootText(drop.loot)}</p><p class="etched">金色圣遗物 · ${M.artifactSets[drop.artifact.set].name} ${M.ARTIFACT_SLOTS[drop.artifact.slot].name}</p>
+        <div class="actions">${divBtn('inherit:'+drop.set+':'+drop.slot,taken?'已铭刻':'装备并继承 +'+d.forge[drop.slot].level,'step selected',taken)}
+        ${divBtn('toForge:'+drop.slot,'前往铁匠炉')}${game.pantheon.artifact(drop.artifact.id)?divBtn('inspect:'+drop.artifact.id,'查看圣遗物'):''}</div></div>`:
+        `<div class="plinth"><h3>冥府深渊柱</h3><p>斩神后可免费碎柱一次，也可交付一张冥府深渊票。每柱掉落一件神装、一件金色圣遗物及锻造材料。</p>
+        <p class="etched">每关首次登上 90 米、每 20 次完美推击或 8 次精准借势均可得票。每 4 柱赠保护券，每 12 柱赠祝圣之霜。</p></div>`;
+      return `<div class="split-vault"><div class="pillar-view"><canvas id="pillarArt" aria-label="${drop?quality(drop.tier)+'闪光柱':'冥府深渊柱'}"></canvas>
+        <span class="seal-caption">冥府 · ${num(d.pillars)} 柱</span>${drop?`<div class="drop-seal">${medal(true,drop.slot,drop.tier===2?'mythic':'')}</div>`:''}
+        <span class="seal-caption end">${drop?quality(drop.tier)+'降临':'玄岩封印'}</span></div>
+        <div class="vstack">${found}<div class="bronze-line"><span>太初机率 8%</span><small class="gold">每十柱必中 · ${d.pillars%10} / 10</small></div>
+        ${progressBar(d.pillars%10,10)}
+        <div class="actions">${full?divBtn('oracle:wear','背包已满 · 整理圣遗物','secondary'):
+          divBtn('smash',d.seals?'免费碎柱 ×'+d.seals:available?'击碎深渊柱 · 1 票':'尚无深渊票','primary',!available)}</div>
+        <p class="etched">图鉴 ${d.gear.length} / 20　·　圣遗物 ${d.artifacts.length} / ${M.ARTIFACT_LIMIT}　·　太初基础属性提高 35%。同部位套装保留最高品级。</p></div></div>`;
+    }
+    const i=desk.slot,slot=M.EPIC_SLOTS[i],f=d.forge[i],owned=d.gear.filter(o=>o.slot===i),o=M.equippedEpic(d,i);
+    const {cost,bless,chance}=M.forgeInfo(f),max=f.level===15,canGuard=f.level>10&&chance<1&&!max;
+    const gem=M.jewels[f.gem],amp=M.forgeAmp(f.level)*(o?.tier===2?1.35:1);
+    const artBlock=`<div class="anvil-art ${flame(f.level)}">${art('plate','magma',640,260)}
+      <div><span class="kicker">${o?quality(o.tier):'HEPHAESTUS'}</span><h3>${slot.name}</h3><b class="plus">+${f.level}</b>
+      <small>${o?M.epicSets[f.set].name+' · '+fxLine(slot.fx,amp):'尚未铭刻'}</small></div><div class="smith-seal">${art('icon',8,300)}</div></div>`;
+    const sets=`<div class="gear-picks">${M.ABYSS_SETS.map(set=>{
+      const item=owned.find(e=>e.set===set.id);
+      return divBtn('inherit:'+set.id+':'+i,`${set.name} · ${!item?'未获':item===o?'已装备':item.tier===2?'太初':'史诗'}`,
+        'step'+(item===o?' selected':''),!item||item===o);
+    }).join('')}</div>`;
+    const forge=o?`<div class="plinth forge-controls"><div class="bronze-line"><h4>赫菲斯托斯铁匠炉</h4><b class="gold">${max?'神焰已满':pct(chance)}</b></div>
+      <div class="bronze-line"><span>${max?'猩红金紫神焰':'强化至 +'+(f.level+1)}</span><small class="gold">独立乘区 ×${M.independent(f.level).toFixed(3)}</small></div>
+      ${max?'':`<div><div class="bronze-line"><small>该级失败祝福</small><small>${bless} / 100</small></div>${progressBar(bless,100)}</div>`}
+      <div class="actions">${canGuard?divBtn('protect',desk.protect&&d.wards?'◆ 保护锁级':d.wards?'◇ 不用保护券':'无保护券','step'+(desk.protect&&d.wards?' selected':''),!d.wards):''}
+        ${divBtn('enhance',max?'强化 +15':`强化 · ${cost} 炉矿`,'primary',max||d.ore<cost)}</div>
+      <p class="etched">${desk.report||(!max&&f.level>=10?'失败 +25，满值必成。'+(canGuard?(desk.protect&&d.wards?'失败耗 1 券锁级。':'失败降 1 级。'):'失败不降级。'):'前十级必成，+10 金焰，+13 起独立增伤。')}</p>
+      <div class="bronze-line"><h4>神力宝珠</h4><small class="gold">${gem?gem.name+' · '+fxLine(gem.fx):'未附魔'}</small></div>
+      <div class="actions gem-pair">${selectBox('gem',M.JEWELS.map(j=>[j.id,j.name+' · '+fxLine(j.fx)]),desk.gem,'宝珠效果')}
+        ${divBtn('enchant',f.gem===desk.gem?'已附魔':'附魔 · 1 宝珠','step',!d.orbs||f.gem===desk.gem)}</div></div>`:
+      emptiness('等待神装',owned.length?'选择左侧或上方套装，铭刻后即可强化。':'击碎冥府深渊柱获得这个部位的神装。',divBtn('smith:pillar','前往深渊柱'));
+    return `<div class="vstack">${slotBank(true)}<div class="split-vault"><div class="vstack">${artBlock}${sets}
+      <p class="etched">切换套装无损继承强化、祝福和宝珠。</p></div>${forge}</div></div>`;
+  }
+  const artifactTitle=o=>M.artifactSets[o.set].name+' · '+M.ARTIFACT_SLOTS[o.slot].name;
+  function artifactRow(o,material=false){
+    const d=game.s.divine,selected=material?desk.feed.includes(o.id):desk.item===o.id;
+    const state=d.worn[o.slot]===o.id?'已装备':material?selected?'已投入':'备选':'';
+    return divBtn((material?'material:':'inspect:')+o.id,medal(false,o.slot)+
+      `<span>${artifactTitle(o)} <small>+${o.level}　${plusStat(o.main,M.mainValue(o))}</small></span>
+      <span class="grade">${M.rating(o).grade}<small>${o.locked?'锁 ':''}${state}</small></span>`,'item-line'+(selected?' selected':''));
+  }
+  const artifactOptions=()=>M.ARTIFACT_SETS.map(o=>[o.id,o.name]);
+  function craftBody(){
+    const d=game.s.divine,slot=M.ARTIFACT_SLOTS[desk.craftSlot],set=M.artifactSets[desk.target];
+    const opts=ex=>Object.keys(M.AFFIXES).filter(k=>k!==desk.main&&k!==ex).map(k=>[k,affixName(k)]);
+    const spare=d.artifacts.filter(o=>M.availableFood(d,o)).sort((a,b)=>M.rating(a).score-M.rating(b).score);
+    const field=(label,key,values)=>`<label>${label}${selectBox(key,values,desk[key],label)}</label>`;
+    return `<div class="vstack"><div class="bronze-line"><h4>定向套装</h4><div>${selectBox('target',artifactOptions(),desk.target,'定向套装')}</div></div>
+      <div class="switches small-only">${divBtn('recipe:fuse','还圣奥迹','step'+(desk.recipe==='fuse'?' selected':''))}${divBtn('recipe:frost','祝圣之霜','step'+(desk.recipe==='frost'?' selected':''))}</div>
+      <div class="split-vault craft-grid ${desk.recipe}"><div class="plinth"><div class="bronze-line"><h4>还圣奥迹</h4><span class="gold">${desk.feed.length} / 3</span></div>
+      <p class="etched">选择 3 件未锁定、未装备的金色圣遗物，合成一件「${set.name}」。部位与词条随机，投入材料将消耗。</p>
+      <div class="vault-list">${spare.map(o=>artifactRow(o,true)).join('')||'<p>尚无可用材料。击碎冥府深渊柱可得金色圣遗物。</p>'}</div>
+      <div class="actions">${divBtn('clear','清空','step',!desk.feed.length)}${divBtn('fuse','三合一 · '+set.name,'primary',desk.feed.length!==3)}</div></div>
+      <div class="plinth"><div class="boon-head">${medal(false,slot.id)}<div><h4>祝圣之霜</h4><p class="etched">${set.name} · 自选 1 主 2 副</p></div></div>
+      <div class="select-pair">${field('部位','craftSlot',M.ARTIFACT_SLOTS.map(o=>[o.id,o.name]))}
+        ${field('主词条','main',slot.mains.map(k=>[k,affixName(k)]))}
+        ${field('副词条一','sub1',opts(desk.sub2))}${field('副词条二','sub2',opts(desk.sub1))}</div>
+      <p class="etched">另两条副词条随机，成品自动锁定。章节首通、天梯、高神罚试炼、每 12 次碎柱及余烬商店均可获得祝圣之霜。</p>
+      <div class="actions">${divBtn('consecrate',M.hasSpace(d)?'定向合成 · 2 霜':'背包已满','primary',!M.hasSpace(d)||d.frost<2)}</div></div></div></div>`;
+  }
+  function artifactDetail(o,reroll){
+    const d=game.s.divine,wear=d.worn[o.slot]===o.id;
+    const next=Math.min(20,4*(1+Math.floor(o.level/4))),cost=M.dustCost(o.level,next);
+    const grade=M.rating(o),food=M.fodder(d,o.id),toFeed=Math.min(food.length,Math.ceil(M.dustCost(o.level,20)/12));
+    const button=(key,label,off=false,cls='step')=>divBtn(key+':'+o.id,label,cls,off);
+    const hits=desk.hits,crit=hits.some(hit=>M.isCrit(hit.key));
+    const lines=o.subs.map(sub=>{
+      const keep=desk.locks.includes(sub.key),gold=M.isCrit(sub.key)&&hits.some(hit=>hit.key===sub.key);
+      const label=plusStat(sub.key,M.subValue(sub))+(sub.n>1?` <small>↑${sub.n-1}</small>`:'');
+      return reroll?divBtn('pin:'+sub.key,(keep?'◆ ':'◇ ')+label,'step'+(keep?' selected':''),!keep&&desk.locks.length===2):
+        `<span class="${M.isCrit(sub.key)?'crit':''}${gold?' hit-gold':''}">${label}</span>`;
+    }).join('');
+    const reforge=`<p class="etched">选择 1 至 2 条副词条保留，重铸其余词条。原强化等级与跳点次数保留。${o.locked?'请先解除整件锁定。':''}</p>
+      <div class="actions">${button('reroll','重铸 · '+desk.locks.length+' 霜',o.locked||!desk.locks.length||d.frost<desk.locks.length,'primary')}</div>`;
+    const refine=`${o.level<20?`<div class="actions">${button('one','+1 · '+M.dustCost(o.level,o.level+1)+' 砂',d.dust<M.dustCost(o.level,o.level+1))}
+      ${button('refine','升至 +'+next+' · '+cost+' 砂',d.dust<cost,'primary')}</div>`:''}
+      <div class="actions">${button('feed','一键吞噬 · '+toFeed+' 件',!toFeed)}
+      ${button('recycle',desk.confirm===o.id?'确认分解？':'分解 +'+M.foodValue(o)+' 砂',o.locked||wear)}</div>
+      <p class="etched">每 4 级随机一跳。吞噬只用未锁定、未装备的 +0 C 级余件，剩余经验返还圣砂。</p>`;
+    return `<div class="plinth"><div class="bronze-line"><h4>${artifactTitle(o)} +${o.level}</h4><span class="score">${grade.grade} ${grade.score}</span></div>
+      <div class="bronze-line"><b class="gold">${plusStat(o.main,M.mainValue(o))}</b><small>副词条强化 ${Math.floor(o.level/4)} / 5</small></div>
+      <div class="substats">${lines}</div>
+      ${hits.length?`<p role="status" class="etched ${crit?'hit-gold':''}">${crit?'双暴跳点 · ':''}${hits.map(hit=>'+'+hit.level+' '+affixName(hit.key)).join(' · ')}</p>`:''}
+      <div class="actions">${button('wear',wear?'卸下':'装备',false,'step selected')}${button('lock',icon('lock')+(o.locked?'解锁':'锁定'))}
+      ${divBtn(reroll?'oracle:wear':'oracle:reroll',reroll?'返回配装':'洗练锁')}</div>
+      ${reroll?reforge:refine}</div>`;
+  }
+  function oracleBody(tab){
+    if(tab==='craft')return craftBody();
+    const d=game.s.divine,reroll=tab==='reroll';
+    const visible=d.artifacts.filter(o=>(desk.part==='all'||String(o.slot)===desk.part)&&
+      (desk.set==='all'||o.set===desk.set)&&(desk.lock==='all'||o.locked===(desk.lock==='yes'))).reverse();
+    const selected=visible.find(o=>o.id===desk.item)||visible.find(o=>o.id===d.worn[o.slot])||visible[0];
+    if(desk.item!==selected?.id){desk.locks=[];desk.hits=[];desk.item=selected?.id||0}
+    const filters=selectBox('part',[['all','全部部位'],...M.ARTIFACT_SLOTS.map(o=>[o.id,o.name])],desk.part,'筛选部位')+
+      selectBox('set',[['all','全部套装'],...artifactOptions()],desk.set,'筛选套装')+
+      selectBox('lock',[['all','锁定状态'],['yes','已锁定'],['no','未锁定']],desk.lock,'筛选锁定');
+    const empty=d.artifacts.length?emptiness('没有符合条件的圣遗物','调整部位、套装或锁定筛选。',divBtn('reset','清空筛选')):
+      emptiness('神谕尚未降临','每次碎柱必得一件金色圣遗物。',divBtn('smith:pillar','前往深渊柱'));
+    return `<div class="vstack">${slotBank(false)}
+      <div class="small-only actions">${divBtn('bag',desk.bag?'返回详情':'浏览与筛选 · 背包 '+d.artifacts.length+' / '+M.ARTIFACT_LIMIT,'step')}</div>
+      <div class="split-vault detail-first ${desk.bag?'bag-open':'bag-closed'}"><div class="vstack"><div class="bronze-line"><h4>金色圣遗物</h4><small>${visible.length} 件符合 · 背包 ${d.artifacts.length} / ${M.ARTIFACT_LIMIT}</small></div>
+      <div class="filters">${filters}</div><div class="vault-list">${visible.map(o=>artifactRow(o)).join('')}</div>
+      ${details('评分与属性说明','<p>评分按副词条的实际数值折算。每次满值双暴计 12 分，全伤 9 分，推力百分比、节拍 8 分，暴怒、破甲、穿透 7 分，固定推力 6 分，气血、护盾 4 分。30 / 44 / 60 / 76 分分别进入 B / A / S / ACE。</p><p>气血增加耐力上限。护盾降低受击损失，神焰穿透同时提高带盾伤害与持续灼烧。</p>')}</div>
+      ${selected?artifactDetail(selected,reroll):empty}</div></div>`;
+  }
+  // Short plucked-string and struck-bronze chords, sharing the host mute bus.
+  function chime(gold,metal=false){
+    if(!soundOn()||blocked||!soundContext)return;
+    const ctx=soundContext,tones=metal?[1040,1625,2496,3651]:gold?[294,440,587,740,1175]:[330,494,659];
+    tones.forEach((hz,i)=>{
+      const osc=ctx.createOscillator(),env=ctx.createGain(),t=ctx.currentTime+(metal?0:i*.043),end=t+(metal?.8:1.15)-i*.07;
+      osc.type=!metal&&i===0?'triangle':'sine';
+      osc.frequency.setValueAtTime(hz,t);
+      env.gain.setValueAtTime(.0001,t);
+      env.gain.exponentialRampToValueAtTime(.1/(1+i*.6),t+.006);
+      env.gain.exponentialRampToValueAtTime(.0001,end);
+      osc.connect(env);env.connect(soundGain);osc.start(t);osc.stop(end+.01);
+    });
+  }
+  function startShow(kind,results){
+    // Commit the whole transaction before the first frame, including ten-pulls.
+    port.save();
+    const wish=kind==='wish',ranks=wish?results.map(h=>M.gifts[h.id].stars):[results.tier];
+    show={kind,ranks,results,time:0,rang:false,duration:wish?2.05:1.63};
+    if(reduced()){finishShow();return}
+    sheet('omen',wish?'神殿祈愿':'冥府深渊柱',wish?'THE SKY ANSWERS':'THE SEAL BREAKS',wish?'comet':'kiln',
+      `<div class="vision"><canvas id="visionArt" aria-hidden="true"></canvas><span class="seal-caption">${wish?'星轨降临':'冥河之下'}</span>
+        ${divBtn('skip','跳过演出','step')}</div>`,{size:'divine',close:false,focus:'div:skip'});
+    Art.ritual($('visionArt'),kind,ranks,0);
+    if(wish)chime(ranks.includes(5));
+    else sound('slam');
+  }
+  function stepShow(dt){
+    const v=show;
+    v.time+=dt;
+    const t=Math.min(1,v.time/v.duration);
+    if(!v.rang&&t>=(v.kind==='wish'?.7:.25)){
+      v.rang=true;
+      if(v.kind==='pillar'&&!reduced())$('visionArt').parentElement.classList.add('tremor');
+      chime(v.ranks.includes(5),true);
+    }
+    if(t===1||reduced())finishShow();
+    else Art.ritual($('visionArt'),v.kind,v.ranks,t);
+  }
+  function finishShow(){
+    if(!show)return;
+    const {kind,ranks,results,rang}=show;
+    show=null;
+    if(!rang)chime(ranks.includes(5),true);
+    if(kind==='pillar'){
+      desk.drop=results;
+      vault('smith','pillar');
+      return;
+    }
+    const cards=results.map(h=>{
+      const o=M.gifts[h.id];
+      return `<div class="reveal rank${o.stars}">${wishArt(o)}<em>${'★'.repeat(o.stars)}</em><b>${o.name}</b><small>${wishLabel(h)}</small></div>`;
+    }).join('');
+    const rare=results.find(h=>M.gifts[h.id].stars===Math.max(...ranks)),d=game.s.divine;
+    if(M.cores[rare.id])desk.core=rare.id;
+    sheet('omen',ranks.includes(5)?'金星降临':'祈愿回响','GIFTS OF OLYMPUS','comet',
+      `<div class="draw-cards ${results.length===1?'single':''}">${cards}</div>
+       <div class="actions">${divBtn('wish:pray','返回祈愿')}${divBtn('wish:cores','共鸣链')}
+       ${divBtn('pull:'+results.length,results.length===1?'再抽一次':'再抽十次','primary',M.wishFunds(d)<results.length)}</div>`,
+      {size:'divine',focus:'div:wish:pray'});
+  }
+  function chooseArtifact(id,reset=true){
+    if(reset)Object.assign(desk,{part:'all',set:'all',lock:'all'});
+    Object.assign(desk,{item:id,locks:[],hits:[],confirm:0,bag:false});
+  }
+  function changeField(event){
+    const el=event.target,k=el.dataset.field;
+    if(blocked||!k||!Object.hasOwn(desk,k))return;
+    desk[k]=k==='craftSlot'?Number(el.value):el.value;
+    if(k==='craftSlot')desk.main=M.ARTIFACT_SLOTS[desk.craftSlot].mains[0];
+    if(['main','craftSlot'].includes(k)){
+      for(const sub of ['sub1','sub2'])if(desk[sub]===desk.main){
+        desk[sub]=Object.keys(M.AFFIXES).find(key=>![desk.main,desk.sub1,desk.sub2].includes(key));
+      }
+    }
+    if(['part','set','lock'].includes(k)){chooseArtifact(0,false);desk.bag=true}
+    vault(desk.page,desk.tab,true);
+    body.querySelector(`[data-field="${k}"]`)?.focus({preventScroll:true});
+  }
+  function divineCommand(cmd,id,arg){
+    const p=game.pantheon,d=p.d,n=Number(id),slot=desk.slot,oldConfirm=desk.confirm;
+    let result,noticeText='',keep=true;
+    desk.confirm=0;
+    if(cmd==='skip'){finishShow();return}
+    if(show)return;
+    if(Object.hasOwn(shrinePages,cmd)){
+      desk.hits=[];desk.locks=[];desk.report='';desk.feed=[];
+      if(cmd==='smith'&&id==='forge'&&!d.gear.some(o=>o.slot===slot))desk.slot=d.gear[0]?.slot??0;
+      vault(cmd,id);return;
+    }
+    if(cmd!=='pull'&&cmd!=='smash')sound('menu');
+    switch(cmd){
+      case 'banner':result=p.switchBanner(id);break;
+      case 'core':desk.core=id;vault('wish','cores',true);return;
+      case 'shop':
+        result=p.exchange(id);
+        noticeText=M.cores[id]?M.cores[id].name+(d.bits[id]?' · 碎片 '+d.bits[id]+'/3':' · 共鸣 '+(d.copies[id]-1)+' 命'):'已兑换 · '+M.ASH_SHOP.find(o=>o.id===id).name;
+        break;
+      case 'pull':result=p.wish(n);if(result)startShow('wish',result);return;
+      case 'smash':result=p.pillar();if(result)startShow('pillar',result);return;
+      case 'toForge':case 'slot':
+        desk.slot=n;desk.report='';desk.gem=d.forge[n].gem||'lion';
+        vault('smith','forge',cmd==='slot');return;
+      case 'inherit':{
+        const i=Number(arg),f=d.forge[i];
+        result=p.inherit(i,id);
+        desk.slot=i;desk.report='';
+        noticeText=M.epicSets[id].name+' · 已继承 +'+f.level+(f.gem?' 与'+M.jewels[f.gem].name+'宝珠':'');
+        break;
+      }
+      case 'protect':desk.protect=!desk.protect;vault('smith','forge',true);return;
+      case 'enhance':
+        result=p.enhance(slot,desk.protect&&d.wards>0);
+        if(result){
+          const f=d.forge[slot];
+          desk.report=result.success?'强化成功 · +'+f.level+(f.level>=13?' 神焰独立增伤':f.level>=10?' 金焰徽光':''):
+            (result.protected?'保护券锁级':f.level<result.from?'回落到 +'+f.level:'未降级')+' · +'+(result.from+1)+' 祝福 '+f.bless[result.from-10]+'/100';
+          if(result.success)chime(f.level>=10,true);else sound('hit');
+        }
+        break;
+      case 'enchant':result=p.enchant(slot,desk.gem);noticeText='已附魔 · '+M.jewels[desk.gem].name;break;
+      case 'part':
+        chooseArtifact(d.worn[n]);desk.part=id;vault('oracle',desk.tab,true);return;
+      case 'inspect':{
+        const jump=desk.page!=='oracle';
+        chooseArtifact(n,jump);
+        vault('oracle',jump?'wear':desk.tab,!jump);
+        if(innerWidth<=675)body.scrollTop=0;
+        return;
+      }
+      case 'bag':desk.bag=!desk.bag;vault('oracle',desk.tab);return;
+      case 'recipe':desk.recipe=id;vault('oracle','craft');return;
+      case 'reset':chooseArtifact(0);vault('oracle',desk.tab);return;
+      case 'wear':result=p.equip(n);noticeText=d.worn[p.artifact(n).slot]===n?'已装备 · 战力已更新':'已卸下';break;
+      case 'lock':result=p.lock(n);break;
+      case 'refine':case 'one':case 'feed':{
+        const o=p.artifact(n);
+        result=cmd==='feed'?p.feed(n):p.refine(n,cmd==='one'?o.level+1:Math.min(20,4*(1+Math.floor(o.level/4))));
+        if(result){
+          desk.hits=result.hits||result;
+          const crit=desk.hits.filter(hit=>M.isCrit(hit.key));
+          if(crit.length){
+            chime(true);
+            noticeText='双暴跳点 · '+crit.map(hit=>'+'+hit.level+' '+affixName(hit.key)).join(' · ');
+          }else if(cmd==='feed')noticeText='已吞噬 '+result.count+' 件 · 强化至 +'+o.level;
+        }
+        break;
+      }
+      case 'recycle':
+        if(oldConfirm!==n){desk.confirm=n;vault('oracle',desk.tab,true);return}
+        result=p.recycle(n);noticeText='已分解为圣砂';break;
+      case 'material':case 'pin':{
+        const material=cmd==='material',list=material?desk.feed:desk.locks,value=material?n:id;
+        if(list.includes(value))list.splice(list.indexOf(value),1);
+        else if(list.length<(material?3:2))list.push(value);
+        vault('oracle',desk.tab,true);return;
+      }
+      case 'clear':desk.feed=[];vault('oracle','craft',true);return;
+      case 'fuse':case 'consecrate':
+        result=cmd==='fuse'?p.fuse(desk.feed,desk.target):p.consecrate(desk.target,desk.craftSlot,desk.main,[desk.sub1,desk.sub2]);
+        if(result){
+          desk.tab='wear';desk.feed=[];chooseArtifact(result.id);
+          keep=false;noticeText='合成成功 · '+artifactTitle(result);chime(true);
+        }
+        break;
+      case 'reroll':
+        result=p.reforge(n,desk.locks);desk.hits=[];noticeText='重铸完成 · 已保留 '+desk.locks.length+' 条';break;
+      default:return;
+    }
+    if(!result){notice('材料不足或条件未满足');return}
+    port.save();
+    vault(desk.page,desk.tab,keep);
+    if(noticeText)notice(noticeText);
   }
   function atlasPanel(){
     const s=game.s,c=M.chapters[s.chapter],r=game.r;
@@ -2363,12 +3862,18 @@ const Myth = (() => {
     const action=M.isPlaying(r)?btn('retire',pay.embers?'轮回献祭':'放弃本次','primary'):
       btn('embark',r?(r.phase==='choice'?'聆听神谕':'结算轮回'):'推石登山','primary');
     const steps=Array.from({length:11},(_,i)=>btn('rank:'+i,i,'rank'+(rank===i?' selected':'')+(i>M.furyMax(s)?' locked':''),!!r||i>M.furyMax(s),'神罚 '+i)).join('');
+    const d=s.divine;
+    const trial=s.chapter==='endless'?`<p class="brief">无尽里程碑 · ${M.LADDER_GOALS.map(n=>(d.feats.includes('stair'+n)?'◆':'◇')+n).join('　')} 关</p>`:
+      s.cleared.includes(s.chapter)&&rank>=8?`<div class="oath-row"><span>试炼 · 首通赠券与霜</span><div class="actions">${M.TRIALS.map((o,i)=>
+        btn('trial:'+i,(d.feats.includes(s.chapter+'T'+i)?'◆ ':'')+o.name+' ×'+o.hp,'step'+(d.trial===i?' selected':''),!!r||rank<o.fury)).join('')}</div>
+        <small>山神生命 ×${M.TRIALS[d.trial].hp} · 需神罚 8 / 9 / 10</small></div>`:
+      '<p class="brief">通关当前章节后，神罚 8 至 10 可挑战铜誓、金誓与弑神试炼。</p>';
     const rows=M.FURY_MUTATORS.map(m=>`<div class="sentence ${m.level<=rank?'on':''}">
       <b>${String(m.level).padStart(2,'0')}</b><div><h4>${m.name}</h4><p>${m.desc}</p></div></div>`).join('');
     sheet('fury','轮回神罚','THE OLYMPIAN OATH','cycle',
       `<div class="row fury-head"><h3>神罚 <em>${rank}</em>　<span>FURY</span></h3><div>轮回收益 <b>×${M.multiplier(rank).toFixed(2)}</b></div></div>
-       <div class="ranks-line">${steps}</div><p class="brief">${r?'本次难度已锁定。神罚按阶累加，天梯每五关再升一阶。':`已解锁至 ${M.furyMax(s)} 阶。每次获得火种的轮回解锁两阶，效果逐层累加。`}</p>
-       <div class="sentences">${rows}</div>
+       <div class="ranks-line">${steps}</div><p class="brief">${r?'本次难度已锁定。神罚按阶累加，天梯每五关再升一阶。':`已解锁至 ${M.furyMax(s)} 阶。获得火种的轮回解锁两阶，神罚累加。`}</p>
+       <div class="sentences">${rows}</div>${trial}
        <div class="bank"><div><h4>${r?'本次可结算':'轮回 '+s.cycles+' 次'}</h4><p>${r?'本次高度与神谕将重置，已获得的成长永久保留。':'抵达篝火、征服山神或登顶，积累永久火种。'}</p></div>
        ${r?`<div class="inline">${amount('embers',pay.embers)}${amount('shards',pay.shards)}</div>`:''}
        ${action}</div>`,
@@ -2416,7 +3921,8 @@ const Myth = (() => {
       `<div class="story"><b>${camp?'篝火秘闻':'已征服 · '+M.target(r).name}</b><p>${story}</p></div>
        <div class="oracles">${cards}</div><div class="row choice-foot">
        <span>耐力 ${Math.ceil(r.stamina)} / ${game.a.life}　·　石魂 ${Math.floor(r.soul)}${M.penalties(r).crack?'　·　石体 '+Math.ceil(r.stone):''}</span>
-       <span>${last?'选一道神谕传给来世，或献祭换取火种。':M.penalties(r).famine?'三选一 · 此轮营地回复减半':'三选一 · 选定后继续攀登'}</span></div>`,
+        ${r.spoils?`<span class="spoils">祈愿券 +${r.spoils.tickets} · 星晶 +${r.spoils.crystals} · 免费碎柱 +1${r.spoils.frost?' · 祝圣之霜 +'+r.spoils.frost:''}</span>`:
+          `<span>${M.penalties(r).famine?'三选一 · 此轮营地回复减半':'三选一 · 选定后继续攀登'}</span>`}</div>`,
        {close:false});
   }
   function buildPanel(){
@@ -2429,6 +3935,7 @@ const Myth = (() => {
     sheet('build','本次构筑','BOONS & CURSES','lotus',
       `<div class="row"><h3>${M.BOULDERS[s.boulder].name}</h3><span class="gold">神罚 ${M.fury(r)} · ×${M.multiplier(M.fury(r)).toFixed(2)}</span></div>
       <p class="brief">完美间隔 ${M.rhythm(r,a).beat.toFixed(2)} 秒　·　借势窗口 ${M.parryWindow(r,a).toFixed(2)} 秒　·　重砸消耗 ${Math.ceil(60-a.discount)} 石魂</p>
+      ${statTable()}
       <p>圣物　${s.equipped.map(id=>M.relics[id].name).join(' · ')||'未镶嵌'}</p>
       <div class="section-head"><h3>神谕与献祭</h3><small>共 ${entries.length} 种</small></div>
       <div class="build-list">${cards||'<p>抵达篝火或征服山神后，可从三项神谕中选择一项。</p>'}</div>
@@ -2514,7 +4021,7 @@ const Myth = (() => {
     const route=c.endless?'天梯 '+(r.stage+1):'神门 '+(r.stage+1)+' / '+c.route.length;
     text('routeName',innerWidth<=570?(boss?route:g.name)+' · '+num(upper)+' m':route+'　·　'+g.name+'　'+num(upper)+' m');
     gauge('distance',r.metres/g.metres);
-    const oath=(M.fury(r)>0?`<span>神罚 ${M.fury(r)}</span>`:'')+(p.clock?`<span class="${M.timeLimit(r)-r.segmentTime<10?'urgent':''}">誓约 ${Math.max(0,Math.ceil(M.timeLimit(r)-r.segmentTime))} s</span>`:'')+
+    const oath=(M.fury(r)>0?`<span>神罚 ${M.fury(r)}${r.trial?' · '+M.TRIALS[r.trial].name:''}</span>`:'')+(p.clock?`<span class="${M.timeLimit(r)-r.segmentTime<10?'urgent':''}">誓约 ${Math.max(0,Math.ceil(M.timeLimit(r)-r.segmentTime))} s</span>`:'')+
       (M.reversal(r)?'<span>魂火上升 · 重力反转</span>':r.wind>0?'<span>逆风 · 连续完美两次</span>':r.lightning>0?`<span>引雷 × ${r.lightning}</span>`:'');
     if($('oath').innerHTML!==oath)$('oath').innerHTML=oath;
     $('enemy').hidden=!boss;
@@ -2546,6 +4053,7 @@ const Myth = (() => {
     text('combo',r.combo?'连击 × '+r.combo:'节奏');
     text('lifeN',String(Math.ceil(r.stamina)));gauge('life',r.stamina/a.life);
     text('chargeN',String(Math.floor(r.soul)));gauge('charge',r.soul/100);
+    text('rageLabel',charged?'暴怒':'石魂');
     $('integrity').hidden=!p.crack;
     text('stoneN',String(Math.ceil(r.stone)));gauge('stoneBar',r.stone/100);
     text('dashLabel',charged?'重砸':'冲刺');
@@ -2602,6 +4110,7 @@ const Myth = (() => {
   function command(key){
     if(blocked||!game)return;
     prepareSound();
+    if(key.startsWith('div:'))return divineCommand(...key.slice(4).split(':'));
     const [cmd,id]=key.split(':'),n=Number(id);
     const from=popup;
     if(cmd!=='sound')sound('menu');
@@ -2624,6 +4133,7 @@ const Myth = (() => {
       case 'learn':if(game.learn(id)){templePanel(true);notice('星辰已点亮 · '+M.nodes[id].name)}break;
       case 'fury':furyPanel();return;
       case 'rank':if(game.setFury(n))furyPanel(true);break;
+      case 'trial':if(game.setTrial(n))furyPanel(true);break;
       case 'build':if(from==='pause')returnTo='pause';buildPanel();return;
       case 'guide':if(from==='pause')returnTo='pause';bookPanel('guide');return;
       case 'book':bookPanel(id);return;
@@ -2651,6 +4161,7 @@ const Myth = (() => {
       case 'confirmImport':
         if(!importState)return;
         game=new M.Expedition(importState,signal);importState=null;
+        desk=resetDesk();
         port.unlock();home();notice('已恢复存档');return;
       case 'unlockConfirm':returnTo='settings';unlockConfirm();return;
       case 'unlock':port.unlock();returnTo=playing?'pause':'';settingsPanel();return;
@@ -2694,6 +4205,7 @@ const Myth = (() => {
   function frame(now){
     const delta=Math.min(.15,Math.max(0,(now-lastFrame)/1000));
     lastFrame=now;
+    if(!blocked&&show)stepShow(delta);
     if(!blocked&&!popup){
       if(canAct()){
         acc+=delta;
@@ -2731,7 +4243,7 @@ const Myth = (() => {
     }
     if(popup){
       if(e.code==='Tab'){
-        const items=all('button:not(:disabled),textarea',panel).filter(el=>el.offsetParent);
+        const items=all('button:not(:disabled),textarea,select,summary',panel).filter(el=>el.offsetParent);
         if(!items.length)return;
         const i=items.indexOf(document.activeElement);
         e.preventDefault();items[(i<0?(e.shiftKey?items.length-1:0):(i+(e.shiftKey?-1:1)+items.length)%items.length)].focus();
@@ -2764,6 +4276,7 @@ const Myth = (() => {
       else if(el?.dataset.act&&!e.detail)action(el.dataset.act);
       else if(e.target===$('backdrop'))closePanel();
     });
+    body.addEventListener('change',changeField);
     $('play').addEventListener('pointerdown',e=>{
       if(!canAct()||e.button!==0||e.target.closest('button[data-cmd]'))return;
       e.preventDefault();
@@ -2787,6 +4300,7 @@ const Myth = (() => {
     window.addEventListener('blur',release);
     window.addEventListener('resize',()=>{
       scene.resize();scene.paint(game,playing,reduced());paintStars();
+      staticPillar();
     });
     reducedQuery.addEventListener('change',soundBadge);
   }
