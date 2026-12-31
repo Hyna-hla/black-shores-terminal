@@ -55,6 +55,8 @@ test('Android unified UI: Direction A+, 4-tab drawer, gacha, custom pack delete,
 
       await navigate('/index.html');
       await sleep(700);
+      // Finish the first-run intro before sending gestures to the home surface underneath it.
+      await evaluate("document.querySelector('#starStudio:not([hidden]) .capeEnd')?.click()");
 
       // 1. Dark Home + safe areas + 43-name voice roster + tap gesture
       const boot = await evaluate(`({
@@ -71,6 +73,17 @@ test('Android unified UI: Direction A+, 4-tab drawer, gacha, custom pack delete,
       assert.equal(boot.voiceRosterLen, 43);
       assert.equal(boot.motes, 6);
       assert.equal(boot.voiceBars, 5);
+
+      const checkSceneTools = async () => {
+        const bounds = await evaluate(`(() => {
+          const row = document.getElementById('sceneTools');
+          const buttons = [...row.querySelectorAll('button')].map(b => b.getBoundingClientRect());
+          return { count: buttons.length, overflow: row.scrollWidth - row.clientWidth,
+            usable: buttons.every((b, i) => b.width >= 40 && b.height >= 40 && (!i || b.left >= buttons[i-1].right)) };
+        })()`);
+        assert.deepEqual(bounds, { count: 3, overflow: 0, usable: true });
+      };
+      await checkSceneTools();
 
       const tapStage = () => evaluate(`(() => {
         const stage = document.getElementById('stage');
@@ -127,6 +140,7 @@ test('Android unified UI: Direction A+, 4-tab drawer, gacha, custom pack delete,
       await sleep(200);
       await evaluate(`document.getElementById('toolbox').click()`);
       await sleep(250);
+      assert.equal(await evaluate("document.getElementById('mask').hidden"), true, 'framing must release the drawer');
       const miniRelease = await evaluate(`(() => {
         const stage = document.getElementById('stage');
         const r = stage.getBoundingClientRect();
@@ -176,6 +190,9 @@ test('Android unified UI: Direction A+, 4-tab drawer, gacha, custom pack delete,
       await sleep(120);
       const commBg = await evaluate(`getComputedStyle(document.querySelector('#noteList .comm-card')).backgroundColor`);
       assert.equal(commBg, 'rgb(252, 251, 248)');
+      await evaluate(`document.getElementById('calibVal').value = ''; document.getElementById('btnCalib').click()`);
+      assert.equal(await evaluate("document.querySelector('#noteList .note-value').textContent"), '186/240',
+        'empty calibration must not replace a saved note with zero');
 
       // 7. Landscape drawer pet height shrinks cleanly (no 36vh specificity leak) + home safe-area non-overlap
       await setViewport(844, 390, 2);
@@ -194,6 +211,7 @@ test('Android unified UI: Direction A+, 4-tab drawer, gacha, custom pack delete,
                                    dock.top-sum.bottom, sum.top-dock.bottom));
       })()`);
       assert.ok(landGap >= 8, `landscape stage-summary and dock must not overlap, gap=${landGap}`);
+      await checkSceneTools();
 
       // A real touch starts on a nested cover and transfers capture to the shelf on move.
       await setViewport(390, 844, 2);
@@ -223,4 +241,49 @@ test('Android unified UI: Direction A+, 4-tab drawer, gacha, custom pack delete,
     },
     { rootDir: ASSETS_ROOT, width: 390, height: 844, deviceScaleFactor: 2 },
   );
+});
+
+test('Compact Android drawer, studio and floating menu preserve touch targets and safe edges', async () => {
+  await withHeadlessPage(async ({ send, navigate, evaluate, setViewport, logs }) => {
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+    await navigate('/index.html');
+    const compact = await evaluate(`(async () => {
+      const $ = id => document.getElementById(id);
+      window.__applySafeInsets(24, 18, 0, 0);
+      $('toolbox').click();
+      const fits = b => b.offsetHeight >= 40 && b.offsetWidth >= 40;
+      const tabs = [...$('drawerTabs').querySelectorAll('button')].every(fits);
+      const panes = [];
+      for (const tab of $('drawerTabs').querySelectorAll('[role=tab]')) {
+        tab.click();
+        await new Promise(requestAnimationFrame);
+        const pane = $(tab.getAttribute('aria-controls'));
+        panes.push(pane.childElementCount > 0 && pane.clientWidth > 0 && pane.scrollWidth <= pane.clientWidth &&
+          pane.getBoundingClientRect().bottom <= innerHeight - 18);
+      }
+      window.dismissPanel();
+      const closed = !document.body.classList.contains('toolsOpen');
+      $('studioLaunch').click();
+      const scroll = document.querySelector('.studioScroll');
+      const area = scroll.getBoundingClientRect();
+      return { tabs, panes, closed, studio: area.top >= 24 && area.bottom <= innerHeight - 18 &&
+        scroll.scrollWidth <= scroll.clientWidth,
+        switches: [...scroll.querySelectorAll('.friendSwitch button')].every(fits) };
+    })()`);
+    assert.deepEqual(compact, { tabs: true, panes: [true, true, true, true], closed: true, studio: true, switches: true });
+    await setViewport(272, 261);
+    await navigate('/overlay.html');
+    for (const above of [false, true]) {
+      const fits = await evaluate(`(() => {
+        window.__menu(${above}, 115);
+        const menu = document.getElementById('miniMenu');
+        const rect = menu.getBoundingClientRect();
+        return (${above} ? rect.bottom <= 72 : rect.top >= innerHeight - 72) &&
+          rect.left >= 0 && rect.right <= innerWidth && menu.children.length === 4 &&
+          [...menu.children].every(b => b.offsetHeight >= 44 && b.offsetWidth >= 40);
+      })()`);
+      assert.ok(fits, 'floating menu must fit the native 72dp extension');
+    }
+    assert.deepEqual(logs, []);
+  }, { rootDir: ASSETS_ROOT, width: 320, height: 568, deviceScaleFactor: 1 });
 });

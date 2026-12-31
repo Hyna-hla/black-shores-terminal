@@ -5,44 +5,62 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
   <title>黑海岸终端悬浮窗</title>
   <style>
-    * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; outline: none !important; border: none !important; }
-    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: transparent !important; font-family: system-ui, -apple-system, sans-serif; }
-    #wrap { position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
-    bot-avatar#pet { display: block; width: 150px; max-width: 72vh; flex: none; transition: transform .31s cubic-bezier(.22,1.35,.44,1); transform-origin: 50% 60%; }
-    #bubble {
-      position: absolute; top: 4px; left: 50%; transform: translateX(-50%); padding: 4px 10px; border-radius: 999px;
-      background: rgba(16, 22, 36, 0.86); border: 1px solid rgba(135, 228, 255, 0.42) !important;
-      color: #f4f9ff; font-size: 11px; max-width: 98%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-      opacity: 0; transition: opacity 0.18s ease; pointer-events: none; z-index: 10;
+    :root{
+      --tray:#102238f7;--ink:#f6f7fb;--sub:#c3d1e2;--gold:#f4d79e;
+      --live:#8ae0d2;--line:#cfe7ff38;--press:#ffffff1a
     }
-    #bubble.visible { opacity: 1; }
-    #bubble {background:linear-gradient(110deg,#0f233cee,#152e47f8);border-color:#ffdfa883!important;
-      padding:5px 10px;color:#fff5dd;font-weight:500;letter-spacing:.04em;transform:translate(-50%,4px);
-      transition:opacity .18s ease,transform .23s cubic-bezier(.2,.8,.19,1)}
-    #bubble.visible {transform:translate(-50%,0)}
-    @media(prefers-reduced-motion:reduce){#bubble,bot-avatar#pet{transition:none}}
-    #miniMenu {position:absolute;left:50%;bottom:5px;transform:translateX(-50%);z-index:81;
-      display:grid;grid-template-columns:1fr 1fr 1.32fr .94fr;align-items:stretch;width:min(268px,calc(100% - 6px));
-      height:61px;padding:4px;border-radius:19px;background:#171a2bf5;color:#fff9ef;
-      box-shadow:inset 0 0 0 1px #d0bfef42,0 2px 4px #19172930}
-    #miniMenu[hidden],.peeking #smallClock,.choosing #smallClock,.choosing #bubble{display:none}
+    :root[data-theme=light]{
+      --tray:#fcfbf8fa;--ink:#162941;--sub:#46576c;--gold:#80561a;
+      --live:#086b61;--line:#24375633;--press:#15314c14
+    }
+    *{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}
+    html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent;font-family:system-ui,sans-serif;font-variant-numeric:tabular-nums}
+    #wrap{position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center;overflow:hidden}
+    bot-avatar#pet{display:block;width:150px;max-width:72vh;flex:none;transition:transform .26s cubic-bezier(.22,1,.36,1);transform-origin:50% 60%}
+    html #wrap #bubble,#smallClock:not(:empty),#miniMenu{
+      position:absolute;left:50%;transform:translateX(-50%);color:var(--ink);background:var(--tray);
+      border:1px solid var(--line)!important;box-shadow:0 2px 5px #07132326
+    }
+    html #wrap #bubble{
+      top:4px;z-index:10;width:max-content;max-width:calc(100% - 8px);padding:5px 9px;border-radius:14px;
+      text-align:center;font-size:clamp(12px,6.5vmin,15px);font-weight:500;line-height:1.4;
+      overflow-wrap:anywhere;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;
+      opacity:0;transform:translate(-50%,4px);transition:opacity .16s ease,transform .2s ease-out;pointer-events:none
+    }
+    html #wrap #bubble.visible{opacity:1;transform:translate(-50%,0)}
+    #smallClock:not(:empty){
+      bottom:4px;z-index:7;pointer-events:none;padding:3px 9px;border-radius:14px;white-space:nowrap;
+      color:var(--live);font:600 clamp(12px,6vmin,14px)/1.4 ui-monospace,monospace
+    }
+    #miniMenu{
+      bottom:5px;z-index:81;display:grid;grid-template-columns:1fr 1fr 1.32fr .94fr;
+      width:min(268px,calc(100% - 8px));height:62px;padding:4px;border-radius:19px
+    }
+    #miniMenu[hidden],.peeking #smallClock,.choosing #smallClock,html #wrap.choosing #bubble{display:none}
+    /* FloatingPetService reserves exactly 72dp on the chosen side for the menu. */
     #wrap.choosing #pet{position:absolute;left:var(--pet-x,50%);top:calc(50% - 36px);
       transform:translate(-50%,-50%)!important;transition:none;max-width:calc((100vh - 72px) * .795)}
     #wrap.choosing.above #pet{top:calc(50% + 36px)}
+    #wrap.choosing canvas#miniFriend{top:36px!important;max-height:calc(100% - 72px)}
     #wrap.above #miniMenu{top:5px;bottom:auto}
-    #miniMenu button{font:500 12px/1.25 system-ui;color:inherit;background:transparent;border-radius:14px;
-      padding:0 1px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;white-space:nowrap}
-    #miniMenu svg{width:20px;height:20px;fill:none;stroke:#e6d3f9;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-    #miniMenu button:active,#miniMenu button:focus-visible{background:#49415b}
-    #miniMenu button:last-child{color:#c7c6d6}
+    #miniMenu button{
+      min-width:40px;min-height:44px;display:flex;flex-direction:column;justify-content:center;align-items:center;
+      padding:0 1px;gap:4px;border:none;border-radius:14px;color:inherit;background:none;touch-action:manipulation;
+      font:550 12px/1.3 system-ui;font-variant-numeric:tabular-nums;white-space:nowrap
+    }
+    #miniMenu svg{width:20px;height:20px;fill:none;stroke:var(--gold);stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+    #miniMenu button:active,#miniMenu button:focus-visible{background:var(--press)}
+    #miniMenu button:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+    #miniMenu button:last-child{color:var(--sub)}
     #miniMenu button:last-child svg{stroke:currentColor}
-    #smallClock:not(:empty){position:absolute;bottom:3px;left:50%;transform:translateX(-50%);color:#ccf6ff;background:#0b1b34e0;font:600 clamp(10px,6vmin,14px) monospace;z-index:7;letter-spacing:.03em;border-radius:13px;padding:3px 9px;pointer-events:none}
-    #wrap #bubble{max-height:50%;text-align:center;white-space:normal;width:max-content;font-size:clamp(10px,6.4vmin,15px)}
+    @media(prefers-reduced-motion:reduce){
+      html #wrap #bubble,html #wrap #bubble:not(.visible),bot-avatar#pet{transition:none}
+    }
   </style>
 </head>
 <body>
   <div id="wrap">
-    <div id="bubble"></div>
+    <div id="bubble" role="status" aria-live="polite"></div>
     <bot-avatar id="pet" blink="auto"></bot-avatar>
     <div id="smallClock"></div>
     <section id="miniMenu" hidden aria-label="桌宠快捷菜单">
@@ -63,6 +81,12 @@
       const pet = document.getElementById('pet');
       const bubble = document.getElementById('bubble');
       pet.unbindTracking?.();
+      const syncTheme = () => {
+        document.documentElement.dataset.theme = localStorage.getItem('omni-theme') === 'light' ? 'light' : 'dark';
+      };
+      window.addEventListener('storage', e => {
+        if (e.key === 'omni-theme' || !e.key) syncTheme();
+      });
 
       const avatar = createMobileAvatar(pet, window.AndroidOverlay);
       let requestedId = '';
@@ -105,7 +129,7 @@
         bubble.textContent = text;
         bubble.classList.add('visible');
         clearTimeout(timer);
-        timer = setTimeout(() => {bubble.classList.remove('visible');}, 1700);
+        timer = setTimeout(() => bubble.classList.remove('visible'), Math.min(5000, 1600 + bubble.textContent.length * 70));
       }
 
       const menu=document.getElementById('miniMenu');
@@ -174,7 +198,13 @@
       const rosterReady = loadRoster();
 
       window.__applyOverlayConfig = (charId, sizeDp, edge = 0) => {
-        window.MobileStudio.syncOverlay();
+        syncTheme();
+        window.MobileStudio.syncOverlay().catch(() => {
+          if (window.MobileStudio.active()) return;
+          pet.style.visibility = '';
+          pet.setSuspended(wrap.classList.contains('paused') || document.hidden);
+          say('3D 伴侣未能载入，已切回主宠');
+        });
         if (sizeDp) pet.style.width = `${sizeDp}px`;
         if (charId && charId.startsWith('custom-')) avatar.invalidate(charId);
         rosterReady.then(() => setChar(charId));
