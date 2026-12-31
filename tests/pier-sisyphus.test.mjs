@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { Script, createContext, runInContext } from 'node:vm';
 
 const source = readFileSync(new URL('../assets/atlas/pier/sisyphus.html', import.meta.url), 'utf8')
@@ -683,4 +684,832 @@ test('standalone saving, legacy import, rotating backup and corruption protectio
   guest.send('leave');
   assert.deepEqual(guest.kinds(), ['hello', 'ready', 'left']);
   assert.equal(guest.localAccess, 0);
+});
+
+function growth(seed = 42) {
+  const x = new M.Expedition(M.profile(seed));
+  return { x, p: x.pantheon, d: x.s.divine };
+}
+
+function unchanged(x, action) {
+  const before = M.encode(x.s);
+  assert.equal(action(), false);
+  assert.equal(M.encode(x.s), before, 'rejected transaction changed inventory, counters or RNG');
+}
+
+test('the complete original WebP atlas and exact per-block CSP survive the extension', () => {
+  const atlas = Array.from(source.matchAll(/<img id="art-([^"]+)" alt="" src="data:image\/webp;base64,([^"]+)"/g),
+    m => m[1] + ':' + createHash('sha256').update(m[2]).digest('base64'));
+  assert.equal(atlas.length, 13);
+  assert.equal(createHash('sha256').update(atlas.join('|')).digest('base64'), 'feIIDPph0e9yHOeIKsHkT+UIfjnHJYqMTdkXiJuiOyQ=');
+  assert.doesNotMatch(source, /<[^>]+\son[a-z]+\s*=/i);
+  const policy = source.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/)[1];
+  for (const tag of ['script', 'style']) {
+    const blocks = Array.from(source.matchAll(new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`, 'g')), m => hash(m[1]));
+    assert.deepEqual(policy.split('; ').filter(part => part.startsWith(tag + '-src ')), [`${tag}-src ${blocks.join(' ')}`]);
+  }
+});
+
+test('base 0.6% and 5.1% occupy disjoint intervals, soft pity starts on 70 and hard pity on 80', () => {
+  for (let n = 1; n < 70; n++) assert.equal(M.fiveRate(n), .006);
+  for (let n = 70; n < 80; n++) assert.equal(M.fiveRate(n), (6 + 60 * (n - 69)) / 1000);
+  assert.equal(M.fiveRate(80), 1);
+  assert.deepEqual(clone(M.wishOdds({ five: 0, four: 0 })), { five: .006, four: .051 });
+  // Seeds bracket the edges at .006, .057 and .066 within 0.00001.
+  for (const [seed, misses, stars] of [[22629, 0, 5], [48432, 0, 4], [17600, 0, 4], [113071, 0, 3],
+    [33105, 68, 3], [33105, 69, 5], [58908, 69, 4], [66476, 78, 3], [66476, 79, 5]]) {
+    const { p, d } = growth();
+    d.rng.wish = seed;
+    d.theme.five = misses;
+    d.tickets = 1;
+    const h = p.wish(1)[0];
+    assert.equal(M.gifts[h.id].stars, stars, `seed ${seed}, pull ${misses + 1}`);
+    assert.equal(d.theme.five, stars === 5 ? 0 : misses + 1);
+    assert.equal(d.theme.four, stars >= 4 ? 0 : 1);
+  }
+  const { p, d } = growth();
+  d.theme.four = 9;
+  d.rng.wish = 66476;
+  d.tickets = 1;
+  assert.equal(M.gifts[p.wish(1)[0].id].stars, 4);
+});
+
+test('a real 160-pull tail misses the featured core on 80 and guarantees it on 160', () => {
+  const { p, d } = growth();
+  d.rng.wish = 50;
+  d.tickets = 160;
+  const gold = [];
+  let sinceFour = 0;
+  for (let i = 1; i <= 160; i++) {
+    const h = p.wish(1)[0], stars = M.gifts[h.id].stars;
+    sinceFour = stars >= 4 ? 0 : sinceFour + 1;
+    assert.ok(sinceFour < 10);
+    if (stars === 5) gold.push([i, h.id, h.tag]);
+    assert.equal(d.guarantee, i >= 80 && i < 160);
+  }
+  assert.deepEqual(gold, [[80, 'apollo', 'miss'], [160, 'ares', 'guaranteed']]);
+  assert.equal(d.history.length, M.HISTORY_LIMIT);
+  assert.equal(d.pulls, 160);
+  assert.equal(d.tickets, 0);
+  assert.equal(d.theme.five, 0);
+});
+
+test('50/50, two shared UP banners, independent standard pity and Radiance across guarantees and reloads', () => {
+  let { x, p, d } = growth();
+  d.tickets = 10;
+  function golden(seed) {
+    d.rng.wish = seed;
+    d[M.banners[d.banner].pool].five = 79;
+    return p.wish(1)[0];
+  }
+  assert.equal(golden(2).tag, 'up');
+  assert.equal(golden(3).tag, 'miss');
+  assert.equal(d.losses, 1);
+  assert.ok(p.switchBanner('standard'));
+  assert.equal(golden(3).tag, '');
+  assert.ok(d.guarantee);
+  p.wish(1);
+  assert.equal(d.standard.five, 1);
+  assert.ok(p.switchBanner('song'));
+  const up = golden(3);
+  assert.deepEqual([up.id, up.tag, d.losses], ['apollo', 'guaranteed', 1]);
+  assert.equal(golden(3).tag, 'miss');
+  assert.equal(d.losses, 2);
+  x = new M.Expedition(M.decode(M.encode(x.s)));
+  p = x.pantheon;
+  d = p.d;
+  assert.ok(p.switchBanner('war'));
+  assert.equal(golden(3).tag, 'guaranteed');
+  assert.equal(d.losses, 2);
+  const light = golden(3);
+  assert.deepEqual([light.id, light.tag, d.losses, d.guarantee], ['ares', 'capture', 0, false]);
+  assert.equal(golden(3).tag, 'miss');
+  assert.equal(d.standard.five, 1);
+});
+
+test('ten-pull payment is atomic and identical to ten singles, all standard drops are combat resources', () => {
+  const { x, p, d } = growth(784);
+  assert.ok(p.switchBanner('standard'));
+  unchanged(x, () => p.switchBanner('__proto__'));
+  d.tickets = 4;
+  d.crystals = 6 * 160 - 1;
+  unchanged(x, () => p.wish(10));
+  for (const bad of [-1, 0, 2, NaN, '10']) unchanged(x, () => p.wish(bad));
+  d.crystals++;
+  const copy = new M.Expedition(M.decode(M.encode(x.s)));
+  assert.deepEqual(clone(p.wish(10)), Array.from({ length: 10 }, () => clone(copy.pantheon.wish(1)[0])));
+  assert.equal(M.encode(x.s), M.encode(copy.s));
+  assert.deepEqual([d.crystals, d.tickets], [0, 0]);
+  d.tickets = 5000;
+  const found = new Set();
+  for (let n = 0; n < 500; n++) for (const h of p.wish(10)) found.add(h.id);
+  assert.equal(M.DIVINE_CORES.filter(o => o.stars === 5).length, 6);
+  assert.equal(M.DIVINE_CORES.filter(o => o.stars === 4).length, 6);
+  assert.deepEqual(found, new Set(Object.keys(M.gifts)));
+  for (const o of M.WHETSTONES) {
+    assert.ok(M.stoneBonus(d, o) > 0 && M.stoneBonus(d, o) < o.cap);
+    assert.ok(d[o.material] >= d.stones[o.id] * o.amount);
+  }
+  assert.equal(d.theme.five, 0);
+  assert.ok(x.a.might > 0 && x.a.pierce > 0 && x.a.rage > 0);
+});
+
+test('duplicate ranks 0–6 grant every core milestone, overflow and targeted ember exchanges cannot mint free copies', () => {
+  const { x, p, d } = growth();
+  d.tickets = 8;
+  for (let rank = 0; rank <= 7; rank++) {
+    d.theme.five = 79;
+    d.rng.wish = 2;
+    const entry = p.wish(1)[0];
+    assert.equal(entry.id, 'ares');
+    assert.equal(entry.rank, rank);
+    assert.equal(d.copies.ares, Math.min(7, rank + 1));
+    assert.equal(d.ash, rank === 7 ? 40 : 0);
+    assert.equal(x.a.hammer, rank < 1 ? 0 : rank < 6 ? 1 : 2);
+    assert.equal(x.a.steadfast, +(rank >= 3));
+    assert.equal(x.a.refund, rank >= 5 ? 24 : 0);
+    assert.equal(x.a.spoils, +(rank >= 6));
+  }
+  unchanged(x, () => p.exchange('ares'));
+  unchanged(x, () => p.exchange('not-for-sale'));
+  for (const o of M.ASH_SHOP) {
+    const before = d.ash, amount = d[o.id];
+    assert.ok(p.exchange(o.id));
+    assert.equal(d.ash, before - o.cost);
+    assert.equal(d[o.id], amount + 1);
+  }
+  d.ash = 3 * M.fragmentCost('hera');
+  for (let i = 0; i < 3; i++) assert.ok(p.exchange('hera'));
+  assert.deepEqual([d.bits.hera, d.copies.hera, d.ash, x.a.life], [0, 1, 0, 108]);
+  unchanged(x, () => p.exchange('tickets'));
+  for (const o of M.DIVINE_CORES) {
+    const trial = growth();
+    for (let n = 1; n <= 7; n++) {
+      const before = clone(trial.x.a);
+      trial.d.copies[o.id] = n;
+      trial.x.refresh();
+      assert.notDeepEqual(clone(trial.x.a), before, `${o.name} C${n - 1} has no effect`);
+    }
+  }
+});
+
+function wearEpic(x, slot, set, tier = 1) {
+  const d = x.s.divine;
+  if (!d.gear.some(e => e.set === set && e.slot === slot)) d.gear.push({ slot, set, tier });
+  assert.ok(x.pantheon.inherit(slot, set));
+}
+
+test('victory, once-only height bands, perfect and counter tasks fund pillars without a restart exploit', () => {
+  const { x, d } = growth();
+  x.begin(714);
+  assert.equal(x.win(), false);
+  x.ascend();
+  assert.deepEqual([d.passes, d.seals, d.tickets, d.crystals], [0, 0, 0, 0]);
+  x.begin(765);
+  const r = x.r;
+  Object.assign(r, { passedCamp: true, high: 89.98, metres: 89.98, paid: 1, speed: 11 });
+  x.step(tick);
+  assert.equal(d.passes, 1);
+  r.metres = 89.98;
+  x.step(tick);
+  assert.equal(d.passes, 1);
+  x.s.stats.perfect = 19;
+  x.s.stats.parries = 7;
+  r.beatTime = .76;
+  x.push();
+  r.danger = .1;
+  x.counter();
+  assert.equal(d.passes, 3);
+  const boss = combat(0);
+  const bank = boss.s.divine;
+  boss.hurtBoss(1000);
+  boss.hurtBoss(1000);
+  assert.deepEqual([bank.seals, bank.tickets, bank.crystals], [1, 1, 40]);
+  assert.equal(boss.r.reason, 'victory');
+  unchanged(boss, () => boss.win());
+  const again = new M.Expedition(M.decode(M.encode(boss.s)));
+  assert.ok(again.choose(again.r.choices[0]));
+  assert.equal(again.s.divine.seals, 1);
+  assert.equal(again.r.spoils, null);
+});
+
+test('pillar rolls one of five epics plus a gold artifact, deduplicates, upgrades to primordial and respects bag capacity', () => {
+  const { x, p, d } = growth();
+  unchanged(x, () => p.pillar());
+  d.seals = 1;
+  d.passes = M.ARTIFACT_LIMIT;
+  let mythical = 0, duplicates = 0;
+  for (let i = 1; i <= M.ARTIFACT_LIMIT; i++) {
+    const ore = d.ore, drop = p.pillar();
+    assert.equal(d.seals, 0);
+    assert.equal(d.passes, M.ARTIFACT_LIMIT - i + 1);
+    assert.equal(d.artifacts.length, i);
+    assert.equal(d.artifacts.at(-1), drop.artifact);
+    assert.equal(drop.artifact.subs.length, 4);
+    assert.ok(M.EPIC_SLOTS[drop.slot] && M.epicSets[drop.set]);
+    if (i % 10 === 0) assert.equal(drop.tier, 2);
+    if (drop.tier === 2) mythical++;
+    if (drop.salvage) duplicates++;
+    assert.ok(d.gear.find(o => o.slot === drop.slot && o.set === drop.set).tier >= drop.tier);
+    assert.equal(d.ore - ore, drop.salvage ? 12 + 12 * drop.tier : 12);
+  }
+  assert.ok(mythical >= 9 && duplicates > 30);
+  assert.equal(d.gear.length, 20);
+  assert.deepEqual([d.orbs, d.wards, d.frost], [96, 24, 8]);
+  unchanged(x, () => p.pillar());
+  unchanged(x, () => p.consecrate('atlas', 0, 'flat', ['crit', 'cd']));
+  assert.ok(p.recycle(d.artifacts[0].id));
+  assert.ok(p.pillar());
+  assert.equal(d.passes, 0);
+});
+
+test('all four 2/3/5 epic tiers activate at the correct piece count and switch off on inheritance', () => {
+  for (const set of M.ABYSS_SETS) {
+    const { x, d } = growth();
+    for (let i = 0; i < 5; i++) {
+      const before = clone(x.a);
+      wearEpic(x, i, set.id);
+      assert.equal(M.setPieces(d, true, set), i + 1);
+      const tier = [2, 3, 5].indexOf(i + 1);
+      if (tier !== -1) for (const k of Object.keys(set.tiers[tier][1])) {
+        assert.ok(x.a[k] > before[k], `${set.name}, ${i + 1} pieces, ${k}`);
+      }
+    }
+    const key = Object.keys(set.tiers[2][1])[0];
+    assert.ok(x.a[key] > 0);
+    wearEpic(x, 4, set.id === 'tide' ? 'lyre' : 'tide');
+    assert.equal(M.setPieces(d, true, set), 4);
+    assert.equal(x.a[key], 0);
+  }
+});
+
+test('the forge reaches +15 even on a full failure tail, locks levels only on failure and preserves every engraving', () => {
+  const { x, p, d } = growth();
+  unchanged(x, () => p.enhance(0));
+  wearEpic(x, 0, 'lyre');
+  unchanged(x, () => p.enhance(0));
+  unchanged(x, () => p.enchant(0, 'lion'));
+  d.orbs = 3;
+  d.ore = 2000;
+  d.wards = 20;
+  const f = d.forge[0], initial = x.a.might;
+  assert.ok(p.enchant(0, 'lion'));
+  assert.equal(d.orbs, 2);
+  assert.ok(x.a.might > initial);
+  unchanged(x, () => p.enchant(0, 'lion'));
+  unchanged(x, () => p.enchant(0, 'unknown'));
+  for (let i = 1; i <= 10; i++) {
+    const before = x.a.might, ore = d.ore, price = M.forgeInfo(f).cost;
+    assert.ok(p.enhance(0, true).success);
+    assert.equal(f.level, i);
+    assert.ok(x.a.might > before);
+    assert.equal(ore - d.ore, price);
+    assert.equal(d.wards, 20);
+  }
+  for (let level = 10; level < 15; level++) {
+    for (let attempt = 1; attempt <= 4; attempt++) {
+      const wards = d.wards;
+      d.rng.forge = 66476;
+      const result = p.enhance(0, true);
+      assert.equal(result.success, false);
+      assert.equal(f.level, level);
+      assert.equal(f.bless[level - 10], attempt * 25);
+      assert.equal(d.wards, wards - +(level > 10));
+      assert.equal(d.gear.length, level < 12 ? 1 : 2);
+      assert.equal(f.gem, 'lion');
+    }
+    assert.equal(M.forgeInfo(f).chance, 1);
+    const before = d.wards;
+    assert.ok(p.enhance(0, true).success);
+    assert.equal(d.wards, before);
+    assert.equal(f.level, level + 1);
+    assert.equal(x.a.independent, level < 12 ? 1 : 1 + .025 * (level - 11));
+    if (f.level === 12 || f.level === 15) {
+      const snapshot = clone(f);
+      const next = level === 11 ? 'tide' : 'meteor';
+      wearEpic(x, 0, next, 2);
+      assert.deepEqual(clone(f), { ...snapshot, set: next });
+      assert.equal(M.equippedEpic(d, 0).tier, 2);
+      assert.equal(x.a.flame, f.level);
+    }
+  }
+  unchanged(x, () => p.enhance(0));
+  unchanged(x, () => p.inherit(1, 'meteor'));
+  assert.equal(M.encode(M.decode(M.encode(x.s))), M.encode(x.s));
+});
+
+test('a downgrade and recovery cannot erase pity for the higher level or consume a nonexistent protection ticket', () => {
+  const { x, p, d } = growth();
+  wearEpic(x, 4, 'execution');
+  d.ore = 500;
+  const f = d.forge[4];
+  f.level = 14;
+  d.rng.forge = 66476;
+  unchanged(x, () => p.enhance(4, true));
+  assert.equal(p.enhance(4).level, 13);
+  assert.equal(f.bless[4], 25);
+  d.rng.forge = 146468;
+  assert.equal(p.enhance(4).level, 14);
+  assert.equal(M.forgeInfo(f).bless, 25);
+  wearEpic(x, 4, 'tide');
+  assert.equal(f.bless[4], 25);
+  assert.equal(f.level, 14);
+});
+
+function craft(p, slot, set = 'atlas', main = M.ARTIFACT_SLOTS[slot].mains[0]) {
+  const fixed = ['crit', 'cd', 'tempo'].filter(k => k !== main).slice(0, 2);
+  const o = p.consecrate(set, slot, main, fixed);
+  assert.ok(o);
+  assert.equal(o.locked, true);
+  assert.deepEqual(Array.from(o.subs.slice(0, 2), sub => sub.key), fixed);
+  return o;
+}
+
+test('five artifact main distributions, targeted double subs and both 2+2 and four-piece resonance', () => {
+  const { x, p, d } = growth();
+  const allowed = [['flat'], ['life'], ['might', 'rage', 'pierce'], ['crit', 'cd', 'tempo'], ['damage', 'pen', 'ward']];
+  assert.deepEqual(clone(M.ARTIFACT_SLOTS.map(o => o.mains)), allowed);
+  unchanged(x, () => p.consecrate('atlas', 0, 'flat', ['crit', 'cd']));
+  d.frost = 200;
+  for (const action of [
+    () => p.consecrate('bogus', 0, 'flat', ['crit', 'cd']),
+    () => p.consecrate('atlas', 1, 'flat', ['crit', 'cd']),
+    () => p.consecrate('atlas', 2, 'rage', ['rage', 'cd']),
+    () => p.consecrate('atlas', 2, 'rage', ['crit', 'crit']),
+    () => p.consecrate('atlas', 2, 'rage', ['crit', 'missing'])
+  ]) unchanged(x, action);
+  for (const [i, list] of allowed.entries()) {
+    for (const key of list) {
+      const before = d.frost, o = craft(p, i, 'atlas', key);
+      assert.equal(o.main, key);
+      assert.equal(d.frost, before - 2);
+      assert.equal(new Set([key, ...o.subs.map(v => v.key)]).size, 5);
+      assert.ok(M.mainValue(o) > 0);
+    }
+    assert.ok(p.equip(d.artifacts.at(-1).id));
+  }
+  assert.equal(M.wornArtifacts(d).length, 5);
+  assert.equal(x.a.hammer, 1);
+  assert.ok(x.a.flat > 0 && x.a.life > 100);
+  for (let i = 2; i < 5; i++) assert.ok(p.equip(craft(p, i, i === 4 ? 'brine' : 'pyre').id));
+  assert.deepEqual(M.ARTIFACT_SETS.map(set => M.setPieces(d, false, set)).join(','), '2,1,0,2');
+  assert.equal(x.a.hammer, 0);
+  assert.ok(x.a.might >= .12 && x.a.rage >= .16);
+  for (const set of M.ARTIFACT_SETS) {
+    for (let i = 0; i < 4; i++) assert.ok(p.equip(craft(p, i, set.id).id));
+    for (const [, fx] of set.tiers) for (const [key, amount] of Object.entries(fx)) {
+      assert.ok(x.a[key] >= amount, `${set.name} ${key} must enter traits`);
+    }
+  }
+  assert.equal(M.wornArtifacts(d).length, 5);
+  assert.equal(M.encode(M.decode(M.encode(x.s))), M.encode(x.s));
+});
+
+test('five independent jumps at +4/8/12/16/20, crit highlights and the C–ACE scoring scale', () => {
+  const { x, d, p } = growth(124);
+  d.frost = 2;
+  const o = craft(p, 0);
+  assert.ok(p.equip(o.id));
+  const start = M.mainValue(o), scores = new Set(), hits = [];
+  unchanged(x, () => p.refine(o.id, 1));
+  d.dust = M.dustCost(0, 20);
+  for (let i = 1; i <= 20; i++) {
+    const before = clone(o.subs), score = M.rating(o).score;
+    const jumps = p.refine(o.id, i);
+    assert.equal(jumps.length, +(i % 4 === 0));
+    assert.equal(o.level, i);
+    assert.equal(o.subs.reduce((n, s) => n + s.n, 0), 4 + Math.floor(i / 4));
+    assert.equal(o.subs.filter((s, index) => s.n !== before[index].n).length, jumps.length);
+    if (jumps.length) {
+      assert.ok(M.rating(o).score > score);
+      hits.push([jumps[0].level, jumps[0].key]);
+    } else assert.equal(M.rating(o).score, score);
+    assert.equal(x.a.flat, M.mainValue(o));
+    scores.add(M.rating(o).grade);
+  }
+  assert.deepEqual(hits, [[4, 'pierce'], [8, 'cd'], [12, 'cd'], [16, 'crit'], [20, 'cd']]);
+  assert.equal(d.dust, 0);
+  assert.ok(M.mainValue(o) > start && M.isCrit(hits[1][1]));
+  assert.deepEqual(clone(M.rating(o)), { grade: 'ACE', score: 83.4 });
+  assert.deepEqual([...scores], ['B', 'A', 'S', 'ACE']);
+  assert.equal(M.rating({ subs: ['life', 'ward', 'flat', 'rage'].map(key => ({ key, value: 10 })) }).grade, 'C');
+  unchanged(x, () => p.refine(o.id, 21));
+  unchanged(x, () => p.refine(o.id, 20));
+  assert.equal(M.encode(M.decode(M.encode(x.s))), M.encode(x.s));
+});
+
+test('bulk feeding spends only surplus +0 C artifacts and returns excess as dust, never a lock or equipped item', () => {
+  const { x, p, d } = growth();
+  d.passes = 30;
+  for (let i = 0; i < 30; i++) p.pillar();
+  const [target, locked, worn, trained] = M.fodder(d, 0);
+  p.lock(locked.id);
+  p.equip(worn.id);
+  p.refine(trained.id, 1);
+  const keep = d.artifacts.filter(o => M.rating(o).grade !== 'C').map(o => o.id);
+  keep.push(locked.id, worn.id, trained.id, target.id);
+  const before = d.artifacts.length, dust = d.dust;
+  const fed = p.feed(target.id);
+  assert.equal(fed.count, 7);
+  assert.deepEqual(Array.from(fed.hits, h => h.level), [4, 8, 12, 16, 20]);
+  assert.equal(d.artifacts.length, before - fed.count);
+  assert.equal(target.level, 20);
+  assert.equal(d.dust, dust + 7 * 12 - M.dustCost(0, 20));
+  for (const id of keep) assert.ok(p.artifact(id));
+  unchanged(x, () => p.feed(target.id));
+  unchanged(x, () => p.recycle(locked.id));
+  unchanged(x, () => p.recycle(worn.id));
+});
+
+test('three-for-one rejects duplicate, equipped, missing and locked material before making a new gold piece', () => {
+  const { x, p, d } = growth();
+  d.passes = 5;
+  const ids = Array.from({ length: 5 }, () => p.pillar().artifact.id);
+  p.equip(ids[0]);
+  p.lock(ids[1]);
+  for (const list of [[3, 4], [3, 3, 4], [3, 4, 99], [1, 3, 4], [2, 3, 4]]) unchanged(x, () => p.fuse(list, 'atlas'));
+  unchanged(x, () => p.fuse(ids.slice(2), 'bogus'));
+  const fresh = p.fuse(ids.slice(2), 'pyre');
+  assert.equal(fresh.set, 'pyre');
+  assert.equal(fresh.level, 0);
+  assert.ok(M.ARTIFACT_SLOTS[fresh.slot].mains.includes(fresh.main));
+  assert.deepEqual(Array.from(d.artifacts, o => o.id), [1, 2, 6]);
+  unchanged(x, () => p.fuse(ids.slice(2), 'pyre'));
+});
+
+test('one or two reforge locks preserve exact roll values, redistribute only unlocked keys, and never reroll on load', () => {
+  const { x, p, d } = growth(124);
+  d.frost = 5;
+  d.dust = 80;
+  const o = craft(p, 0);
+  p.refine(o.id, 20);
+  p.equip(o.id);
+  unchanged(x, () => p.reforge(o.id, ['crit']));
+  p.lock(o.id);
+  for (const list of [[], ['crit', 'crit'], ['flat'], ['constructor'], ['crit', 'cd', 'pierce']]) {
+    unchanged(x, () => p.reforge(o.id, list));
+  }
+  for (const pins of [['crit', 'cd'], ['cd']]) {
+    const before = clone(o.subs), frost = d.frost;
+    const restored = new M.Expedition(M.decode(M.encode(x.s)));
+    assert.ok(p.reforge(o.id, pins));
+    assert.ok(restored.pantheon.reforge(o.id, pins));
+    assert.equal(M.encode(restored.s), M.encode(x.s));
+    assert.equal(d.frost, frost - pins.length);
+    for (const [i, sub] of o.subs.entries()) {
+      assert.equal(sub.n, before[i].n);
+      if (pins.includes(sub.key)) assert.deepEqual(clone(sub), before[i]);
+      else assert.ok(!before.some(old => old.key === sub.key));
+    }
+    assert.equal(new Set(o.subs.map(sub => sub.key)).size, 4);
+    assert.equal(o.level, 20);
+  }
+  unchanged(x, () => p.reforge(o.id, ['cd']));
+});
+
+test('actual push, break, rage, beat crit, block, burn and execution resolve through expedition damage', () => {
+  const normal = combat(8), trained = combat(8);
+  const p = trained.pantheon, d = p.d;
+  d.frost = 10;
+  d.dust = 400;
+  for (const [slot, main] of ['flat', 'life', 'rage', 'tempo', 'pen'].entries()) {
+    const o = craft(p, slot, 'laurel', main);
+    p.refine(o.id, 20);
+    p.equip(o.id);
+  }
+  for (const x of [normal, trained]) {
+    x.r.soul = x.r.speed = 0;
+    x.r.beatTime = M.rhythm(x.r, x.a).beat;
+    x.s.divine.rng.battle = 146468;
+    x.push();
+  }
+  assert.ok(trained.r.speed > normal.r.speed && trained.r.soul > normal.r.soul);
+  assert.ok(trained.a.life > normal.a.life && trained.r.hp < normal.r.hp);
+  const base = combat(8), hammer = combat(8), echo = combat(8);
+  hammer.s.divine.copies.ares = 7;
+  echo.s.divine.copies.athena = 7;
+  for (const x of [base, hammer, echo]) {
+    x.refresh();
+    x.s.divine.rng.battle = 66476;
+    x.r.soul = 90;
+    x.r.shield = 10;
+    x.strike('ram', 2);
+    assert.equal(x.r.shield, 0);
+    assert.equal(x.r.soul, 90, 'free slam must not consume soul');
+  }
+  assert.ok(base.r.hp - hammer.r.hp >= 86);
+  assert.equal(base.r.hp - echo.r.hp, 26);
+  const before = echo.r.hp;
+  echo.resolveHazard('block');
+  assert.ok(echo.r.hp < before, 'block wave hits the god');
+  hammer.r.combo = 4;
+  hammer.r.beatTime = 1.5;
+  hammer.step(tick);
+  hammer.resolveHazard('hit');
+  assert.equal(hammer.r.combo, 4);
+  hammer.r.soul = 0;
+  hammer.step(tick);
+  assert.equal(hammer.r.combo, 0);
+  const passes = hammer.s.divine.passes;
+  hammer.hurtBoss(10000);
+  hammer.hurtBoss(10000);
+  assert.equal(hammer.s.divine.passes, passes + 1);
+  assert.ok(hammer.r.soul >= 24);
+  const crit = combat(8);
+  crit.s.divine.copies.apollo = 7;
+  crit.refresh();
+  crit.r.shield = 0;
+  crit.s.divine.rng.battle = 146468;
+  const hp = crit.r.hp;
+  crit.strike('beat', 10);
+  assert.equal(hp - crit.r.hp, 20, 'double perfect crit bonus');
+  crit.s.divine.rng.battle = 66476;
+  crit.r.beatTime = .76;
+  const beforeBeat = crit.r.hp;
+  crit.push();
+  assert.ok(Math.abs(beforeBeat - crit.r.hp - (18.5 * (1 + crit.a.tempo) * 1.025 + 12)) < 1e-6);
+  const burn = combat(8);
+  burn.s.divine.copies.hades = 7;
+  burn.refresh();
+  burn.r.burn = 10;
+  burn.r.burnTime = 2;
+  const oldHP = burn.r.hp;
+  burn.step(.05);
+  assert.ok(oldHP - burn.r.hp > .5);
+  burn.r.second = true;
+  burn.r.hp = M.stageHP(burn.r) * .11;
+  burn.hurtBoss(1);
+  assert.equal(burn.r.phase, 'choice');
+});
+
+test('independent +13–15 bonuses multiply actual damage, jewel pierce and defensive affixes act in combat', () => {
+  const hits = [];
+  for (const level of [12, 13, 14, 15]) {
+    const x = combat(8);
+    wearEpic(x, 0, 'tide');
+    x.s.divine.forge[0].level = level;
+    x.s.divine.rng.battle = 66476;
+    x.refresh();
+    x.r.shield = 0;
+    const hp = x.r.hp;
+    x.strike('push', 40);
+    hits.push(hp - x.r.hp);
+  }
+  assert.deepEqual(hits, [40, 41, 42, 43]);
+  const plain = combat(8, 10), gear = combat(8, 10);
+  wearEpic(gear, 1, 'tide');
+  gear.s.divine.orbs = 1;
+  assert.ok(gear.pantheon.enchant(1, 'fang'));
+  gear.s.divine.frost = 2;
+  const ring = craft(gear.pantheon, 4, 'brine', 'ward');
+  gear.pantheon.equip(ring.id);
+  for (const x of [plain, gear]) {
+    x.r.stamina = 80;
+    x.strike('push', 10);
+    x.resolveHazard('hit');
+  }
+  assert.ok(gear.r.shield < plain.r.shield);
+  assert.ok(gear.r.stamina > plain.r.stamina && gear.r.stone > plain.r.stone);
+  const run = new M.Expedition();
+  run.s.divine.stones.grit = 20;
+  run.begin(4);
+  run.push();
+  assert.equal(run.r.speed, M.powerPanel(run.a).push);
+  assert.ok(run.r.speed > 7.15);
+});
+
+test('endless milestones and optional high Fury challenges pay once and preserve the original early curve', () => {
+  const { x, d } = growth();
+  x.s.cycles = 5;
+  x.setFury(10);
+  assert.equal(x.setTrial(1), false);
+  x.s.cleared.push('myth', 'storm');
+  x.setFury(8);
+  assert.ok(x.setTrial(1));
+  assert.equal(x.setTrial(2), false);
+  x.setFury(10);
+  assert.ok(x.setTrial(3));
+  function summit() {
+    assert.ok(x.begin(4));
+    assert.equal(x.setTrial(0), false);
+    Object.assign(x.r, { phase: 'boss', stage: 8, wins: 8, hp: 1, second: true });
+    const baseline = { ...x.r, trial: 0 };
+    assert.ok(Math.abs(M.stageHP(x.r) / M.stageHP(baseline) - 4) < .01);
+    x.hurtBoss(2);
+    assert.equal(x.r.phase, 'choice');
+    assert.ok(x.choose(x.r.choices[0]));
+    assert.ok(x.ascend());
+  }
+  summit();
+  assert.ok(['myth', 'mythF8', 'mythF9', 'mythF10', 'mythT3'].every(id => d.feats.includes(id)));
+  const first = d.tickets, frost = d.frost;
+  summit();
+  assert.equal(d.tickets, first + 1);
+  assert.equal(d.frost, frost);
+  assert.ok(x.select('endless'));
+  assert.equal(d.trial, 0);
+  assert.ok(x.begin(124));
+  const r = x.r;
+  for (const stage of [0, 1, 15, 34]) {
+    r.stage = stage;
+    assert.equal(M.challenge(r), 1);
+  }
+  r.stage = 35;
+  assert.equal(M.challenge(r), 1.18);
+  r.stage = 999999;
+  assert.equal(M.challenge(r), 5);
+  function milestone() {
+    Object.assign(r, { stage: 39, wins: 39, phase: 'boss', reason: '', choices: [], hp: 1, second: true });
+    const before = d.tickets;
+    x.hurtBoss(2);
+    return d.tickets - before;
+  }
+  assert.equal(milestone(), 13);
+  assert.equal(milestone(), 4);
+  assert.ok(d.feats.includes('stair40'));
+  assert.ok(M.LADDER_GOALS.at(-1) >= 100);
+});
+
+test('maximum gear, six-link pantheon, +20 affixes and all oracle stacks remain finite and bounded', () => {
+  const { x, p, d } = growth();
+  Object.assign(d, { dust: 500, frost: 10, orbs: 5 });
+  for (const o of M.DIVINE_CORES) d.copies[o.id] = 7;
+  for (const o of M.WHETSTONES) d.stones[o.id] = 9999999;
+  for (const m of M.MODULES) x.s.levels[m.id] = m.max;
+  for (const m of M.TEMPLE_NODES) x.s.temple[m.id] = m.max;
+  for (let i = 0; i < 5; i++) {
+    wearEpic(x, i, 'lyre', 2);
+    d.forge[i].level = 15;
+    p.enchant(i, 'sun');
+    const o = craft(p, i, 'laurel');
+    p.refine(o.id, 20);
+    p.equip(o.id);
+  }
+  x.s.cycles = 5;
+  x.s.cleared.push('storm');
+  x.select('endless');
+  x.setFury(10);
+  x.begin(42);
+  for (const o of M.ORACLES) x.r.build[o.id] = 3;
+  x.refresh();
+  for (const [key, value] of Object.entries({ ...x.a, ...M.powerPanel(x.a) })) {
+    assert.ok(Number.isFinite(value) && value >= 0, key);
+  }
+  assert.ok(x.a.crit <= .88 && x.a.guard <= .72 && x.a.independent <= 1.5 && x.a.execute <= .32);
+  assert.ok(x.a.pierce <= 3.25 && x.a.life <= 320 && x.a.tempo <= 1.2 && x.a.rage <= 1.5);
+  x.r.stage = 199;
+  x.r.phase = 'boss';
+  x.r.hp = M.stageHP(x.r);
+  x.r.shield = M.shieldHP(x.r);
+  for (let frame = 0; frame < 3600 && M.isPlaying(x.r); frame++) {
+    if (x.r.beatTime >= M.rhythm(x.r, x.a).beat) x.push();
+    if (x.r.soul >= 60 - x.a.discount) x.dash();
+    if (x.r.danger <= .24) x.counter();
+    x.step(tick);
+  }
+  assert.equal(x.r.reason, 'victory');
+  assert.equal(M.encode(M.decode(M.encode(x.s))), M.encode(x.s));
+});
+
+test('original v1 mid-journey and legacy v4 archives migrate once without recompensating or rerolling choices', () => {
+  const old = combat(5, 4);
+  old.offer('camp');
+  const legacy = clone(old.s);
+  delete legacy.divine;
+  delete legacy.run.trial;
+  delete legacy.run.spoils;
+  const original = M.encode(legacy), migrated = M.decode(original);
+  assert.deepEqual(clone(migrated.run), { ...legacy.run, trial: 0, spoils: null });
+  for (const [key, value] of Object.entries(legacy)) if (key !== 'run') assert.deepEqual(clone(migrated[key]), value);
+  assert.equal(migrated.divine.tickets, 0);
+  assert.equal(M.encode(migrated), M.encode(M.decode(original)));
+  const host = fakePier(true);
+  host.send('init', { data: original });
+  assert.deepEqual(host.kinds(), ['hello', 'ready', 'save']);
+  assert.equal(host.messages.at(-1).data, M.encode(migrated));
+  for (const raw of [legacySave(), original, M.encode(migrated)]) {
+    const state = M.decode(raw), now = M.encode(state);
+    assert.equal(M.encode(M.decode(now)), now);
+    assert.equal(JSON.parse(now).v, 1);
+    assert.equal(state.divine.artifacts.length, 0);
+  }
+  const broken = JSON.parse(original);
+  broken.data.sweat++;
+  assert.throws(() => M.decode(JSON.stringify(broken)), /校验/);
+});
+
+test('round-trip does not advance independent prayer, loot, enhancement, affix, critical or oracle RNG', () => {
+  const { x, d } = growth(1617);
+  Object.assign(d, { tickets: 100, ore: 3000, wards: 50, passes: 99, frost: 50, dust: 900 });
+  wearEpic(x, 0, 'execution');
+  d.forge[0].level = 12;
+  x.begin(780);
+  x.refresh();
+  const branch = () => new M.Expedition(M.decode(M.encode(x.s)));
+  const checkStream = (action, changed) => {
+    const restored = branch(), rng = clone(d.rng), seed = x.r.seed;
+    assert.deepEqual(clone(action(x)), clone(action(restored)));
+    assert.equal(M.encode(restored.s), M.encode(x.s));
+    for (const k of Object.keys(rng)) {
+      if (changed.includes(k)) assert.notEqual(d.rng[k], rng[k], k);
+      else assert.equal(d.rng[k], rng[k], k);
+    }
+    assert.equal(x.r.seed, seed, 'permanent actions must not reroll the next camp');
+  };
+  checkStream(g => g.pantheon.wish(10), ['wish']);
+  checkStream(g => g.pantheon.pillar(), ['abyss', 'artifact']);
+  checkStream(g => g.pantheon.enhance(0, true), ['forge']);
+  checkStream(g => g.pantheon.refine(1, 20), ['artifact']);
+  checkStream(g => g.pantheon.reforge(1, [g.pantheon.artifact(1).subs[0].key]), ['artifact']);
+  Object.assign(x.r, { phase: 'boss', hp: M.stageHP(x.r), shield: M.shieldHP(x.r) });
+  checkStream(g => { g.strike('push', 14); return g.r.hp }, ['battle']);
+  const copy = branch();
+  x.offer('camp');
+  copy.offer('camp');
+  assert.equal(M.encode(x.s), M.encode(copy.s));
+});
+
+test('bounded full inventory and 60-draw history pass the real host validator and black-shores.pier.v1 leave flush', t => {
+  const archive = createRequire(import.meta.url)('../apps/desktop/src/arcade-archive.js');
+  const { x, p, d } = growth();
+  Object.assign(d, { tickets: 300, passes: M.ARTIFACT_LIMIT, dust: 100000 });
+  for (let i = 0; i < 30; i++) p.wish(10);
+  for (let i = 0; i < M.ARTIFACT_LIMIT; i++) {
+    const o = p.pillar().artifact;
+    p.refine(o.id, 20);
+    p.lock(o.id);
+    p.equip(o.id);
+  }
+  for (let i = 0; i < 5; i++) {
+    assert.ok(p.inherit(i, 'meteor'));
+    assert.ok(p.enchant(i, 'drum'));
+    d.forge[i].level = 15;
+  }
+  x.begin(19);
+  x.offer('camp');
+  const raw = M.encode(x.s);
+  assert.equal(M.SAVE_KEY, archive.keys.sisyphus);
+  assert.equal(d.gear.length, 20);
+  assert.equal(d.history.length, 60);
+  assert.equal(d.artifacts.length, M.ARTIFACT_LIMIT);
+  assert.ok(Buffer.byteLength(raw) < 120000 && raw.length < 120000);
+  assert.equal(archive.validateEntry('sisyphus', raw).game, 'sisyphus');
+  assert.equal(M.encode(M.decode(raw)), raw);
+  const host = fakePier(true);
+  host.send('init', { data: raw });
+  assert.deepEqual(host.kinds(), ['hello', 'ready']);
+  host.send('pause');
+  host.send('resume');
+  host.send('leave');
+  assert.deepEqual(host.kinds().slice(-2), ['save', 'left']);
+  const flush = host.messages.at(-2);
+  assert.deepEqual(Object.keys(flush).sort(), ['channel', 'data', 'game', 'kind']);
+  assert.equal(flush.channel, 'black-shores.pier.v1');
+  assert.equal(flush.game, 'sisyphus');
+  assert.equal(flush.data, raw);
+  assert.equal(host.localAccess, 0);
+  t.diagnostic(`96 gold artifacts at +20, 20 epics, 60 draws, live camp: ${Buffer.byteLength(raw)} bytes`);
+});
+
+test('malformed growth snapshots cannot forge materials, invalid pity, duplicate gear, illegal rolls or active trials', () => {
+  const { x, d, p } = growth();
+  Object.assign(d, { passes: 1, tickets: 1 });
+  p.pillar();
+  p.wish(1);
+  x.begin(1);
+  const bad = [
+    a => { a.crystals = -1 }, a => { a.ore = '90' }, a => { a.rng.artifact = 2 ** 32 },
+    a => { a.losses = 3 }, a => { a.guarantee = 1 }, a => { a.theme.five = 80 },
+    a => { a.standard.four = 10 }, a => { a.copies.ares = 8 }, a => { a.bits.hera = 3 },
+    a => { a.history[0].id = '<svg>' }, a => { a.banner = 'toString' }, a => { a.trial = 3 },
+    a => { a.feats = ['stair999'] }, a => { a.gear.push(clone(a.gear[0])) },
+    a => { a.gear[0].slot = 5 }, a => { a.forge[0].level = 16 }, a => { a.forge[0].bless[0] = 99 },
+    a => { a.forge[0].gem = 'sun' }, a => { a.worn[0] = 100 }, a => { a.artifacts.push(clone(a.artifacts[0])) },
+    a => { a.artifacts[0].level = 21 }, a => { a.artifacts[0].main = 'prototype' },
+    a => { a.artifacts[0].locked = 1 }, a => { a.artifacts[0].subs[0].value = 600 },
+    a => { a.artifacts[0].subs[0] = a.artifacts[0].subs[1] }, a => { a.artifacts[0].subs.pop() },
+    a => { a.artifacts[0].level = 20 }, a => { a.artifacts[0].extra = true }
+  ];
+  for (const change of bad) {
+    const state = clone(x.s);
+    change(state.divine);
+    assert.throws(() => M.decode(M.encode(state)), String(change));
+  }
+});
+
+test('a pulled C6 refunds incomplete shop fragments, a crafted C6 spends them, and 4-star overflow returns ash', () => {
+  const { p, d } = growth(55);
+  d.copies.ares = 6;
+  d.tickets = 11;
+  d.ash = 48;
+  assert.ok(p.exchange('ares') && p.exchange('ares'));
+  assert.equal(d.ash, 0);
+  d.copies.hestia = 7;
+  const batch = p.wish(10);
+  assert.equal(batch.find(h => h.id === 'ares').rank, 6);
+  assert.equal(batch.find(h => h.id === 'hestia').rank, 7);
+  assert.deepEqual([d.copies.ares, d.bits.ares, d.ash], [7, 0, 56]);
+  d.copies.hera = 6;
+  for (let i = 0; i < 3; i++) assert.ok(p.exchange('hera'));
+  assert.deepEqual([d.copies.hera, d.bits.hera, d.ash], [7, 0, 32]);
 });
