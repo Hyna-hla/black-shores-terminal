@@ -2,7 +2,6 @@
 // iMouse.xy: camera position along the floor in metres, yaw in radians.
 // iMouse.zw: highlighted book centre (world z, signed height), zero for no hover.
 #define DEBUG_MODE 0
-#define QUALITY 2
 
 // Library code below is bundled from shader-skills (MIT): https://github.com/gokayfem/shader-skills
 // ---- shader-skills library: hash ----
@@ -36,113 +35,148 @@ vec3 ditherTPDF(vec2 fragCoord, int frame) {
     return vec3((r.x + r.y - 1.0) / 255.0);
 }
 
+// ---- shader-skills library: coverage ----
+float fillAA(float d, float px) { return clamp(0.5 - d / px, 0.0, 1.0); }
+
 // ---- shader ----
-// @variant QUALITY=1
-const float HALF_ROOM=2.5, HEIGHT=4.4, EYE=1.68, PITCH=4.55, START=3.36, END=34.6;
-const float FOCUS=.70, HORIZON=.528, ROUGHNESS=.064;
-const vec3 AMBER=vec3(1.,.67,.30), HAZE=vec3(.272,.325,.404);
-const float BEAM=2.42, SOFT=.013;
-float panel(vec2 dist,vec2 wh,float feather){
-  vec2 d=abs(dist)-wh;
-  return 1.-smoothstep(-feather,feather,max(d.x,d.y));
+// Keep the projection and end wall in sync with HallArt.units and hall.js pick().
+const float HALF_ROOM=2.5, HEIGHT=4.4, EYE=1.68, PITCH=4.55, START=3.36, END=21.56;
+const float FOCUS=.70, HORIZON=.528, BEAM=2.42;
+const vec3 AMBER=vec3(1.,.644,.29), HAZE=vec3(.155,.217,.345);
+const vec3 SKY=vec3(.32,.61,1.), BRASS=vec3(.98,.744,.404);
+
+// The difference of two filtered edges conserves the coverage of a subpixel inlay.
+// All footprints are explicit: derivatives are undefined across the room-face branches.
+float lineAA(float d,float halfWidth,float px){
+  return fillAA(d-halfWidth,px)-fillAA(d+halfWidth,px);
+}
+float boxDistance(vec2 d,vec2 radii){
+  vec2 q=abs(d)-radii;
+  return max(q.x,q.y);
 }
 vec3 ink(vec2 q,float mip){return textureLod(iChannel3,q,mip).rgb;}
-vec3 ceiling(vec2 xz,float lod){
+
+vec3 ceiling(vec2 xz,float px){
   vec2 q=vec2(abs(xz.x),mod(xz.y-1.,BEAM)-BEAM*.5);
   float edge=min(abs(q.x-1.27),BEAM*.5-abs(q.y));
-  float grain=ink(xz*vec2(.24,.024),lod).r;
-  vec3 c=vec3(.137,.081,.077)+.13*grain*vec3(1.,.75,.7);
-  c*=.71+.28*smoothstep(.10,.33,edge);
-  c+=vec3(.033,.021,.008)*step(.22,edge);
-  c=mix(c,vec3(.152,.086,.070),1.-smoothstep(.078,.096,edge));
-  c+=vec3(.12,.068,.038)*exp(-abs(edge-.102)*113.);
-  c*=1.-.55*exp(-abs(edge-.15)*31.);
-  c+=AMBER*(.065*exp(-length(q)*1.25)+.12*exp(-length(q)*3.));
-  c*=1.-.64*panel(q,vec2(.242,.32),.027);
-  c+=.20*AMBER*exp(-abs(max(q.x-.235,abs(q.y)-.31))*55.);
-  c+=AMBER*1.42*panel(q,vec2(.158,.155),SOFT+.004*lod);
-  c+=vec3(.54,.54,.5)*panel(q,vec2(.095,.105),.04);
-  c+=AMBER*.15*exp(-abs(q.x-2.45)*6.);
-  c+=vec3(.052,.041,.033)*exp(-abs(edge-.205)*150.);
-  c+=AMBER*.044*exp(-abs(q.x-1.33)*72.);
-  c+=.39*AMBER*exp(-length(q*vec2(2.5,1.6))*5.);
+  float grain=ink(xz*vec2(.24,.024),max(0.,log2(px*108.))).r;
+  vec3 wood=vec3(.144,.084,.069)+vec3(.12,.09,.085)*grain;
+  vec3 c=wood*(.69+.32*smoothstep(.105,.31,edge));
+  c=mix(c,wood*.60,fillAA(edge-.081,px));
+  c*=1.-.43*exp(-abs(edge-.155)*32.);
+  c+=BRASS*(.148*lineAA(edge-.098,.009,px)+.074*lineAA(edge-.204,.005,px));
+  c+=AMBER*.18*exp(-abs(q.x-2.47)*6.);
+  float ring=boxDistance(q,vec2(.238,.295));
+  c*=1.-.59*fillAA(ring,px);
+  c+=BRASS*.42*lineAA(ring,.012,px);
+  float lamp=boxDistance(q,vec2(.152,.166));
+  c+=AMBER*(.18*exp(-2.7*length(q))+.28*exp(-max(lamp,0.)*13.));
+  c+=vec3(.82,.76,.58)*fillAA(lamp,px+.014);
   return c;
 }
-vec3 wall(vec3 pos,float lod){
+
+vec3 wall(vec3 pos,vec2 px,float lod){
   bool left=pos.x<0.;
   float zc=(pos.z-START)/(PITCH*2.);
   vec2 st=vec2(left?zc:.5-zc,1.-pos.y/HEIGHT);
   vec3 color=left?textureLod(iChannel0,st,lod).rgb:textureLod(iChannel1,st,lod).rgb;
   float u=fract(zc*2.),v=st.y*1100.;
-  float f=abs(fract((v-458.)/155.+.5)-.5)*155.;
-  float row=step(448.,v)*(1.-step(916.,v));
-  float faces=row*smoothstep(.03,.055,min(u,1.-u));
-  color*=.94+.15*row+.046*cos(st.x*17.);
-  color*=1.-.24*smoothstep(.62,.96,abs(u-.5)*2.);
-  color+=AMBER*(exp(-f*.08)*.23*faces+.12*exp(-abs(v-404.)*.085)+.09*exp(-abs(v-26.)*.09));
-  color+=AMBER*.068*exp(-abs(v-450.)*.014);
-  color+=vec3(.015,.011,.01)*row;
-  color+=AMBER*.125*exp(-abs(v-25.)*.022);
-  color+=AMBER*.034*(1.-row)*exp(-abs(u-.47)*2.);
+  float edge=min(u,1.-u)*PITCH;
+  float inside=smoothstep(.155,.206+px.x,edge);
+  float bay=abs(u-.5)*2.;
+  float row=smoothstep(442.,461.,v)*(1.-smoothstep(904.,922.,v));
+  float strip=abs(fract((v-455.)/155.+.5)-.5)*155.;
+  float lights=inside*smoothstep(415.,440.,v)*(1.-smoothstep(807.,848.,v));
+  float ypx=px.y*250.;
+  float bloom=exp(-strip*.079)*.205+exp(-strip*.021)*.077;
+  float trim=exp(-abs(v-403.)*.068)+exp(-abs(v-26.)*.059);
+  // Occlusion at each upright, a wide diffuse wash and a narrow, filtered brass glint.
+  color*=.94+.086*row-.22*bay*bay;
+  color*=1.-.36*exp(-abs(edge-.183)*15.)-.34*exp(-pos.y*6.);
+  color+=AMBER*(lights*bloom+.133*trim+.04*inside*exp(-abs(v-450.)*.009));
+  color+=BRASS*(.19*lights*lineAA(strip,2.4,ypx)+.23*lineAA(edge-.151,.009,px.x));
+  color+=vec3(.057,.032,.015)*exp(-abs(edge-.094)*13.);
+  color+=SKY*.082*smoothstep(14.,END,pos.z)*(.35+.65*row);
   if(iMouse.w*pos.x>0.){
-    vec2 dist=vec2(pos.z-iMouse.z,pos.y-abs(iMouse.w));
-    vec2 area=vec2(.326,.274);
-    color+=vec3(.98,.84,.48)*(panel(dist,area+.008,.009)-panel(dist,area-.007,.008))+.112*panel(dist,area,.04);
+    vec2 d=abs(vec2(pos.z-iMouse.z,pos.y-abs(iMouse.w)));
+    vec2 border=d-vec2(.327,.274);
+    float edgeDist=max(border.x,border.y);
+    float aa=border.x>border.y?px.x:px.y;
+    float corner=smoothstep(-.116,-.045,min(border.x,border.y));
+    float glow=exp(-abs(edgeDist)*20.);
+    float frame=lineAA(edgeDist,.007+.005*corner,aa);
+    float inner=lineAA(edgeDist+.025,.0035,aa)*corner;
+    color+=AMBER*(.25*glow+.105*exp(-max(edgeDist,0.)*7.));
+    color=mix(color,vec3(1.22,1.01,.64),clamp(frame+inner,0.,1.));
   }
   return color;
 }
-// Analytical room faces followed by one rough mip-filtered floor reflection.
+
+// Analytical intersections. One mip-filtered reflection, no history buffer or time input.
 vec3 room(vec3 ro,vec3 rd,float bias,float path){
-  vec3 t=vec3(HALF_ROOM-sign(rd.x)*ro.x,HEIGHT-ro.y,END-ro.z)/max(vec3(abs(rd.x),rd.y,rd.z),vec3(.00001));
+  vec3 t=vec3(HALF_ROOM-sign(rd.x)*ro.x,HEIGHT-ro.y,END-ro.z)
+        /max(vec3(abs(rd.x),rd.y,rd.z),vec3(.00001));
   float dist=min(t.x,min(t.y,t.z));
   vec3 pos=ro+dist*rd;
-  float lengthToEye=dist+path;
-  float lod=max(0.,log2(max(.001,lengthToEye*254./(FOCUS*iResolution.x*max(.24,sqrt(abs(rd.x))))))+bias);
-  vec3 c;
-  if(t.z<=min(t.x,t.y)){
-    vec2 st=vec2(.5+pos.x*.2,1.-pos.y/HEIGHT);
-    c=textureLod(iChannel2,st,max(0.,log2(max(.001,lengthToEye*205./(FOCUS*iResolution.x)))+bias-.45)).rgb;
-    c+=vec3(.19,.25,.32)*exp(-length((st-vec2(.5,.46))*3.2));
-  }else if(t.x<t.y)c=wall(pos,lod);
-  else c=ceiling(pos.xz,max(0.,lod-1.));
+  float travel=dist+path;
+  float px=max(.0001,travel/(FOCUS*iResolution.x));
+  bool windowHit=t.z<=min(t.x,t.y);
 #if DEBUG_MODE==1
-  return t.z<=min(t.x,t.y)?vec3(.2,.45,1.):t.x<t.y?vec3(.3,.95,.35):vec3(1.,.5,.2);
+  return windowHit?vec3(.2,.45,1.):t.x<t.y?vec3(.3,.95,.35):vec3(1.,.5,.2);
 #elif DEBUG_MODE==2
   return vec3(fract((pos.z-START)/PITCH),pos.y/HEIGHT,pos.x<0.?.4:.8);
 #endif
-  float density=1.-exp(-max(0.,lengthToEye-4.3)*.022);
-  c=mix(c,HAZE,density);
-  c+=vec3(.06,.095,.146)*smoothstep(13.,33.,pos.z);
+  vec3 c;
+  if(windowHit){
+    vec2 st=vec2(.5+pos.x*.2,1.-pos.y/HEIGHT);
+    c=textureLod(iChannel2,st,max(0.,log2(px*205.)+bias)).rgb;
+    float center=length((st-vec2(.5,.605))*vec2(3.7,4.2));
+    c+=SKY*.23*exp(-center*center);
+  }else if(t.x<t.y){
+    float invX=1./max(abs(rd.x),.055);
+    vec2 fp=px*vec2(invX,length(vec2(1.,rd.y*invX)));
+    float lod=max(0.,log2(px*265.*sqrt(invX))+bias);
+    c=wall(pos,fp,lod);
+  }else{
+    c=ceiling(pos.xz,px/max(rd.y,.08));
+  }
+  float haze=1.-exp(-max(0.,travel-4.3)*(windowHit?.006:.021));
+  c=mix(c,HAZE,haze);
+  c+=SKY*.105*smoothstep(10.,END,pos.z);
   return c;
 }
+
 vec3 marble(vec3 foot,vec3 rd,float dist){
   vec2 uv=foot.xz;
-  float depth=smoothstep(4.,16.,dist);
-  vec3 n=ink(uv*.24,depth*3.);
-  vec3 g=ink(uv*vec2(.57,.92),.48+depth*3.);
-  vec3 m=(n-.5)+.46*(g-.5);
-  float vein=abs(sin(12.*n.x+7.*n.y+4.*n.z+.72*uv.x));
+  float depth=smoothstep(3.5,18.,dist);
+  float px=dist/(FOCUS*iResolution.x);
+  vec2 fp=px*sqrt(1.+pow(abs((uv-vec2(0.,iMouse.x))/EYE),vec2(2.)));
+  float mip=max(.0,log2(max(.001,fp.y*136.)));
+  vec3 n=ink(uv*vec2(.185,.114),mip+1.05)-.5;
+  vec3 g=ink(uv*vec2(.59,.52),mip+1.38)-.5;
+  vec3 m=n+.32*g;
   float a=abs(uv.x);
-  float fine=1.-smoothstep(.002,.013+depth*.019,abs(a-1.837));
-  vec2 tile=(uv+vec2(.675,.25))/vec2(1.35,2.05);
-  vec2 border=abs(fract(tile)-.5);
-  float grout=smoothstep(.494-depth*.008,.5,max(border.x,border.y));
-  float rough=ROUGHNESS*(.9+.58*g.z);
-  vec3 ref=normalize(vec3(rd.x,-rd.y,rd.z)+vec3(m.x,m.y,m.z)*rough);
-  vec3 reflected=room(foot,ref,.91,dist);
-#if QUALITY>1
-  vec3 wobble=vec3(.003,.009,.0017)*(1.+m.x);
-  reflected=.54*reflected+.23*(room(foot,normalize(ref+wobble),1.0,dist)+room(foot,normalize(ref-wobble),1.0,dist));
-#endif
-  vec3 c=vec3(.071,.061,.067)+.155*m.y+vec3(.054,.057,.083)*n;
-  c+=.072*vec3(.83,.66,.52)*pow(1.-vein,3.);
-  c+=.09*vec3(.54,.76,1.)*exp(-a*1.3)*(.7+m.z);
-  c+=reflected*mix(.42,.65,depth)*vec3(.88,.94,1.)*(1.+1.45*m.y);
-  c+=AMBER*(.42*fine+.16*(1.-smoothstep(.004,.018,abs(a-1.917))));
-  c*=1.-.41*grout*(1.-depth);
-  c*=1.-.52*smoothstep(1.93,2.5,a);
+  // A polished centre with a slightly rougher verge. Filter the normal before tracing.
+  float verge=smoothstep(1.66,2.48,a);
+  float rough=.012+.011*verge+.005*(1.-depth);
+  vec3 ref=normalize(vec3(rd.x,-rd.y,rd.z)+rough*m);
+  vec3 reflected=room(foot,ref,1.16+.85*verge+.55*(1.-depth),dist);
+  float bend=uv.x*1.3+.44*uv.y+5.3*n.x+2.2*n.y+1.4*g.x;
+  float vein=1.-smoothstep(.01,.135+depth*.14,abs(sin(bend)));
+  vec3 c=vec3(.071,.069,.092)+.098*m.y+.037*g;
+  c+=vec3(.098,.089,.077)*vein*(.66+.8*n.z)*(1.-.65*depth);
+  c+=reflected*mix(.39,.69,depth)*vec3(.86,.94,1.)*(1.+.41*m.y);
+  c+=SKY*(.045+.073*depth)*exp(-a*1.2);
+  vec2 tile=vec2(1.35,2.05);
+  vec2 joint=abs(fract((uv+vec2(.675,.25))/tile+.5)-.5)*tile;
+  float grout=max(lineAA(joint.x,.004,fp.x),lineAA(joint.y,.005,fp.y));
+  c*=1.-.38*grout;
+  c*=1.-.56*smoothstep(1.93,2.5,a);
+  float inlay=lineAA(a-1.837,.009,fp.x)+.57*lineAA(a-1.914,.004,fp.x);
+  c+=BRASS*(.46+.1*n.x)*inlay+AMBER*.043*exp(-abs(a-1.842)*26.);
   return c;
 }
+
 void mainImage(out vec4 fragColor, in vec2 fragCoord){
   vec2 nd=fragCoord/iResolution.xy;
   vec2 uv=(fragCoord-iResolution.xy*vec2(.5,HORIZON))/iResolution.x;
@@ -153,12 +187,15 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord){
   bool floorHit=abs(foot.x)<HALF_ROOM&&foot.z<END&&rd.y<0.;
   vec3 col;
   if(floorHit)col=marble(foot,rd,floorT);
-  else col=room(ro,rd,-.64,0.);
+  else col=room(ro,rd,-.48,0.);
 #if DEBUG_MODE>0
   if(floorHit)col=vec3(.25,.25,.25);
 #else
-  col+=.075*vec3(.64,.83,1.)*exp(-12.*length(rd.xy));
-  col*=1.-.34*dot(nd-.5,nd-.5);
+  col+=SKY*.084*exp(-10.*length(rd.xy));
+  col*=1.-.27*dot(nd-.5,nd-.5);
+  // A soft shoulder only on the brightest values of the authored sRGB textures.
+  vec3 excess=max(col-.78,vec3(0.));
+  col=min(col,vec3(.78))+.22*excess/(.22+excess);
   col+=ditherTPDF(fragCoord,0);
 #endif
   fragColor=vec4(col,1.);
