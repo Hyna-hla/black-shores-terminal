@@ -3,8 +3,11 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#10131C" />
-  <script>document.documentElement.dataset.theme=localStorage.getItem('omni-theme')==='light'?'light':'dark';</script>
+  <meta name="theme-color" content="#202225" />
+  <script>
+    document.documentElement.dataset.theme=localStorage.getItem('omni-theme')==='light'?'light':'dark';
+    if (localStorage.getItem('omni-ui-motion') === 'off') document.documentElement.dataset.motion = 'off';
+  </script>
   <title>黑海岸终端</title>
   <link rel="stylesheet" href="vendor/theme.css" />
   <link rel="stylesheet" href="vendor/terminal.css" />
@@ -101,7 +104,7 @@
             <button type="button" id="findCurrent">当前</button>
             <button type="button" id="rosterFloat">开启悬浮窗</button>
           </div>
-          <div class="game-filters" id="gameFilters"></div>
+          <div class="game-filters" id="gameFilters" role="group" aria-label="角色分类"></div>
           <div id="rosterEmpty" role="status" hidden>没有匹配的角色，试试其他名字或分类</div>
           <div class="chips-grid" id="charList"></div>
           <input type="file" id="packFileInput" accept=".json,application/json" hidden />
@@ -215,7 +218,7 @@
           <span class="sub-label">社区账号</span>
           <div class="comm-list" id="communityCards"></div>
           <span class="sub-label">执行日志</span>
-          <div class="comm-log" id="communityLog">暂无执行记录</div>
+          <div class="comm-log" id="communityLog" role="log" aria-label="执行日志" tabindex="0">暂无执行记录</div>
         </div>
       </div>
     </main>
@@ -280,10 +283,18 @@
       const audioSourceLabel = document.getElementById('audioSourceLabel');
       const tiltMetaLabel = document.getElementById('tiltMetaLabel');
       const touchZone = document.getElementById('hero');
-      const motionOff = matchMedia('(prefers-reduced-motion: reduce)');
+      const systemMotion = matchMedia('(prefers-reduced-motion: reduce)');
+      const reduceMotion = () => systemMotion.matches || document.documentElement.dataset.motion === 'off';
+      let motionOff = document.documentElement.dataset.motion === 'off';
+      // Shared kinetics also republishes desktop theme names on a media change.
+      // Leave Atlas's shadow hosts alone and keep the native two-state theme here.
+      window.addEventListener('v37-prefs', ({ detail }) => {
+        document.documentElement.dataset.theme = localStorage.getItem('omni-theme') === 'light' ? 'light' : 'dark';
+        if (motionOff && !detail?.hasExplicitMotion) document.documentElement.dataset.motion = 'off';
+      });
 
       pet.unbindTracking?.();
-      const gestures = createPetGestures(pet);
+      const gestures = createPetGestures(pet, { get matches() { return reduceMotion(); } });
 
       let rosterGames = [];
       let rosterChars = [];
@@ -297,6 +308,10 @@
       let floatSizeDp = Number(localStorage.getItem('omni_mobile_size') || 150);
       let speechTimer = 0;
       let toastTimer = 0;
+      function setCaption(node, text, dir) {
+        if (reduceMotion()) node.textContent = text;
+        else ShoreInk.replace(node, text, dir);
+      }
 
       sizeRange.value = String(floatSizeDp);
       sizeVal.textContent = floatSizeDp + 'dp';
@@ -304,6 +319,11 @@
       /* ---------- Smooth Toast + Companion Whisper ---------- */
       function showToast(msg, ms = 3000) {
         if (!msg) return;
+        // Keep short acknowledgements off the record or control just edited.
+        if (document.body.classList.contains('toolsOpen') && (mask.hidden || closing) && bubble.offsetHeight && msg.length <= 40) {
+          hideToast();
+          return showWhisper(msg, ms);
+        }
         clearTimeout(toastTimer);
         toastEl.textContent = msg;
         toastEl.classList.add('show');
@@ -318,14 +338,14 @@
         const on = Boolean(window.AndroidPet?.voiceOn?.());
         const greeting = on ? ('叫我“嗨，' + (window.wakeName?.() || '小灵') + '”吧。') : '今天也一起出发吧！';
         const line = on ? greeting : currentGreeting || (rosterChars.find(c => c.id === activeId)?.greet || greeting);
-        if (bubble.textContent !== line) ShoreInk.replace(bubble,line);
+        if (bubble.textContent !== line) setCaption(bubble, line);
       }
       window.updateGreeting = updateGreeting;
 
       function showWhisper(msg, ms = 2400) {
         if (!msg) return;
         clearTimeout(speechTimer);
-        ShoreInk.replace(bubble,msg);
+        setCaption(bubble, msg);
         speechTimer = setTimeout(() => { speechTimer = 0; updateGreeting(); }, ms);
       }
       function toast(msg, ms = 2600) {
@@ -365,7 +385,8 @@
         sheet.style.removeProperty('transform');
         document.body.classList.remove('sheet-up');
         shell.inert = false;
-        if (sheetOrigin?.isConnected) sheetOrigin.focus({ preventScroll: true });
+        const origin = sheetOrigin?.isConnected ? sheetOrigin : drawerTabs.querySelector('[aria-selected=true]');
+        origin?.focus({ preventScroll: true });
         sheetOrigin = null;
       }
 
@@ -375,7 +396,7 @@
         sheetDrag = null;
         sheet.classList.remove('tracking');
         clearTimeout(closing);
-        if (immediate === true || motionOff.matches) return detachSheet();
+        if (immediate === true || reduceMotion()) return detachSheet();
         mask.classList.remove('open');
         sheet.style.removeProperty('transform');
         document.body.classList.remove('sheet-up');
@@ -448,8 +469,7 @@
         document.body.classList.toggle('sheet-up', kind === 'scenes');
         if (first) void sheet.offsetHeight;
         mask.classList.add('open');
-        sheet.setAttribute('tabindex', '-1');
-        sheet.focus({ preventScroll: true });
+        titleBar.querySelector('button').focus({ preventScroll: true });
       }
 
       function positionScene(position) {
@@ -608,6 +628,18 @@
       sheet.addEventListener('lostpointercapture', releaseSheet);
 
       window.OmniUI = {
+        reduceMotion,
+        // A sheet can still be closing when its triggering list is rebuilt.
+        redraw(root, paint) {
+          const source = sheetOrigin || document.activeElement;
+          const key = root.contains(source) && source.dataset.focusKey;
+          paint();
+          if (!key) return;
+          const next = root.querySelector('[data-focus-key="' + CSS.escape(key) + '"]');
+          if (!next) return;
+          if (sheetOrigin) sheetOrigin = next;
+          else next.focus({ preventScroll: true });
+        },
         toast: showToast,
         hideToast,
         modal,
@@ -854,7 +886,7 @@
 
       /* ---------- 4-Tab Drawer & Sliding Thumb ---------- */
       const drawer = drawerTabs.parentElement;
-      let drawerExit;
+      let drawerExit, drawerOrigin;
       function syncDrawerThumb() {
         const activeBtn = drawerTabs.querySelector('.tab-btn.active');
         if (activeBtn && activeBtn.offsetWidth) window.syncSegThumb?.(drawerTabs, activeBtn);
@@ -872,6 +904,7 @@
           const isCur = b === tabBtn;
           b.classList.toggle('active', isCur);
           b.setAttribute('aria-selected', String(isCur));
+          b.tabIndex = isCur ? 0 : -1;
         }
         for (const p of document.querySelectorAll('.tab-pane')) {
           p.classList.toggle('active', p.id === 'pane-' + target);
@@ -895,27 +928,86 @@
         tb.addEventListener('click', () => selectDrawerTab(tb.getAttribute('data-tab'), true));
       }
 
+      // Both tab strips support the same keyboard gestures. The studio rebuilds
+      // its strip when changing friends, so find the selected tab after click.
+      function navigateTabs(event) {
+        const tab = event.target.closest('[role=tab]');
+        if (!tab || event.altKey || event.ctrlKey || event.metaKey) return;
+        const tabs = [...tab.closest('[role=tablist]').querySelectorAll('[role=tab]')];
+        const i = tabs.indexOf(tab);
+        let next;
+        switch (event.key) {
+          case 'ArrowLeft': next = (i + tabs.length - 1) % tabs.length; break;
+          case 'ArrowRight': next = (i + 1) % tabs.length; break;
+          case 'Home': next = 0; break;
+          case 'End': next = tabs.length - 1; break;
+          default: return;
+        }
+        event.preventDefault();
+        tabs[next].click();
+        event.currentTarget.querySelector('[role=tab][aria-selected=true]')?.focus({ preventScroll: true });
+      }
+      drawerTabs.addEventListener('keydown', navigateTabs);
+      const studio = document.getElementById('starStudio');
+      let studioReturn = '';
+      studio.addEventListener('keydown', navigateTabs);
+      studio.addEventListener('click', event => {
+        const button = event.target.closest('button');
+        if (button?.dataset.game) studioReturn = '[data-game="' + CSS.escape(button.dataset.game) + '"]';
+        else if (button?.matches('.studioReplay')) studioReturn = '.studioReplay';
+        else if (button?.dataset.friend) studioReturn = '[role=tab][aria-selected=true]';
+      }, true);
+      new MutationObserver(() => {
+        if (studio.hidden) {
+          studioReturn = '';
+          return;
+        }
+        if (studio.dataset.view === 'intro' && reduceMotion()) {
+          const end = studio.querySelector('.capeEnd');
+          // Skip autoplay, but keep a still view available for an explicit replay.
+          if (studioReturn !== '.studioReplay') return end?.click();
+          end.textContent = '返回';
+        }
+        for (const tab of studio.querySelectorAll('.friendSwitch [role=tab]')) {
+          tab.tabIndex = tab.getAttribute('aria-selected') === 'true' ? 0 : -1;
+        }
+        const origin = studioReturn && studio.querySelector(studioReturn);
+        if (origin) {
+          studioReturn = '';
+          origin.focus({ preventScroll: true });
+        } else if (!studio.contains(document.activeElement)) {
+          studio.querySelector('.studioClose, .capeEnd, .arcBack')?.focus({ preventScroll: true });
+        }
+      }).observe(studio, { childList: true });
+
       const openTools = (tab) => {
         if (!mask.hidden) closeSheet(true);
+        hideToast();
+        if (!document.body.classList.contains('toolsOpen')) drawerOrigin = document.activeElement;
         clearTimeout(drawerExit);
         drawerExit = 0;
         drawer.inert = false;
         document.body.classList.add('toolsOpen');
         selectDrawerTab(tab, false);
+        drawerTabs.querySelector('[aria-selected=true]')?.focus({ preventScroll: true });
         requestAnimationFrame(() => pet.resize?.());
       };
 
       function closeTools() {
         if (drawerExit) return;
+        hideToast();
         const pane = drawer.querySelector('.tab-pane.active');
         pane.dataset.offset = String(pane.scrollTop);
         const finish = () => {
           drawerExit = 0;
           document.body.classList.remove('toolsOpen');
           drawer.inert = false;
+          const origin = drawerOrigin?.matches('button') ? drawerOrigin : document.getElementById('toolbox');
+          origin.focus({ preventScroll: true });
+          drawerOrigin = null;
           requestAnimationFrame(() => pet.resize?.());
         };
-        if (motionOff.matches || document.hidden) return finish();
+        if (reduceMotion() || document.hidden) return finish();
         drawer.inert = true;
         drawerExit = setTimeout(finish, 140);
       }
@@ -1009,7 +1101,6 @@
         findPet.value = '';
         activeFilter = 'all';
         renderRoster();
-        gameFilters.scrollLeft = 0;
         // scrollIntoView can also move the hidden-overflow main column and crop the preview.
         const selected = charList.querySelector('.chip.active');
         if (!selected) return;
@@ -1029,7 +1120,7 @@
           const controls = document.getElementById('voiceControls');
           pane.scrollTo({
             top: pane.scrollTop + controls.getBoundingClientRect().top - pane.getBoundingClientRect().top,
-            behavior: motionOff.matches ? 'auto' : 'smooth',
+            behavior: reduceMotion() ? 'auto' : 'smooth',
           });
         });
       };
@@ -1090,8 +1181,14 @@
         if (meta) {
           const label = document.getElementById('petLabel');
           if(label.textContent==='加载中') { label.textContent=meta.name; bubble.textContent=meta.greet; }
-          else ShoreInk.replace(label,meta.name,dir);
+          else setCaption(label, meta.name, dir);
           coast.identify(id, rosterChars.find(c => c.id === id)?.nameEn, direction);
+          if (reduceMotion()) {
+            pet.setBreathing(false, id);
+            for (const node of [pet, document.getElementById('petRoman')]) {
+              for (const animation of node.getAnimations()) if (animation.id === 'arrival') animation.cancel();
+            }
+          }
           book.identify(id,meta.name);
           showWhisper(meta.greet);
         }
@@ -1150,30 +1247,42 @@
         const counts = { all: list.length, recent: list.filter(c => c.recent).length };
         for (const c of list) counts[c.gameId] = (counts[c.gameId] || 0) + 1;
 
-        const filterScroll = gameFilters.scrollLeft;
+        const restoreFilter = gameFilters.contains(document.activeElement);
         gameFilters.textContent = '';
         const pills = [
-          { id: 'all', label: `全部 (${counts.all})` },
-          ...(counts.recent ? [{ id: 'recent', label: '新增 (' + counts.recent + ')' }] : []),
-          ...rosterGames.map((g) => ({ id: g.id, label: `${g.nameZh} (${counts[g.id] || 0})` })),
+          { id: 'all', label: `全部 ${counts.all}` },
+          ...(counts.recent ? [{ id: 'recent', label: '新增 ' + counts.recent }] : []),
         ];
-        if (counts.custom) pills.push({ id: 'custom', label: `自定义 (${counts.custom})` });
+        const filter = id => {
+          activeFilter = id;
+          rosterPane.scrollTop = 0;
+          window.petHaptic?.('tick');
+          renderRoster();
+        };
         for (const p of pills) {
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'game-pill' + (activeFilter === p.id ? ' active' : '');
           btn.setAttribute('aria-pressed', String(activeFilter === p.id));
           btn.textContent = p.label;
-          btn.onclick = () => {
-            activeFilter = p.id;
-            rosterPane.scrollTop = 0;
-            window.petHaptic?.('tick');
-            renderRoster();
-          };
+          btn.onclick = () => filter(p.id);
           gameFilters.appendChild(btn);
         }
 
-        gameFilters.scrollLeft = filterScroll;
+        // A native picker keeps every game reachable without a clipped chip rail.
+        const games = document.createElement('select');
+        games.className = 'game-pill native-select';
+        games.setAttribute('aria-label', '按游戏筛选角色');
+        games.add(new Option('按游戏筛选', 'all'));
+        for (const game of rosterGames) games.add(new Option(`${game.nameZh} ${counts[game.id] || 0}`, game.id));
+        if (counts.custom) games.add(new Option(`自定义 ${counts.custom}`, 'custom'));
+        if (!pills.some(p => p.id === activeFilter)) {
+          games.value = activeFilter;
+          games.classList.add('active');
+        }
+        games.onchange = () => filter(games.value);
+        gameFilters.appendChild(games);
+        if (restoreFilter) gameFilters.querySelector('.active')?.focus({ preventScroll: true });
         charList.textContent = '';
         const query = findPet.value.trim().toLowerCase();
         const visible = list.filter(c => {
@@ -1302,8 +1411,12 @@
       document.getElementById('btnActSnack').onclick = () => stageCtrl.triggerGesture('snack', { speech: false });
 
       for (const btn of document.querySelectorAll('[data-expr]')) {
+        btn.setAttribute('aria-pressed', String(btn.classList.contains('active')));
         btn.addEventListener('click', () => {
-          for (const b of document.querySelectorAll('[data-expr]')) b.classList.toggle('active', b === btn);
+          for (const b of document.querySelectorAll('[data-expr]')) {
+            b.classList.toggle('active', b === btn);
+            b.setAttribute('aria-pressed', String(b === btn));
+          }
           pet.setAttribute('expression', btn.getAttribute('data-expr'));
           window.petHaptic?.('tick');
         });
@@ -1328,11 +1441,11 @@
         btnResetAudio.hidden = !customName;
 
         const tiltOn = window.petTilt ? window.petTilt.isEnabled() : true;
-        const reduced = motionOff.matches;
+        const reduced = reduceMotion();
         btnGyro.setAttribute('aria-checked', String(tiltOn && !reduced));
         btnGyro.disabled = reduced;
         tiltMetaLabel.textContent = reduced
-          ? '已随系统「减少动态效果」自动关闭'
+          ? '减少动态效果时暂停倾斜视差'
           : '首页随手机微倾产生轻度 2.5D 视差';
       }
 
@@ -1378,12 +1491,43 @@
       window.__onCustomAudioError = (msg) => showToast(msg || '导入音频失败，请选择 6 秒以内的短音频');
 
       btnGyro.addEventListener('click', () => {
-        if (!window.petTilt || motionOff.matches) return;
+        if (!window.petTilt || reduceMotion()) return;
         window.petTilt.setEnabled(!window.petTilt.isEnabled());
         window.petHaptic?.('tick');
         syncAudioAndTiltUI();
       });
-      motionOff.addEventListener?.('change', syncAudioAndTiltUI);
+      // The native controller already observes the system preference. Also
+      // honor the page override without changing the saved gyro preference.
+      const nativeTilt = window.__onNativeTilt;
+      window.__onNativeTilt = (gx, gy) => {
+        if (!reduceMotion()) nativeTilt(gx, gy);
+      };
+      function syncMotion() {
+        motionOff = document.documentElement.dataset.motion === 'off';
+        syncAudioAndTiltUI();
+        if (activeId) pet.setBreathing(!reduceMotion(), activeId);
+        if (!reduceMotion()) return;
+        if (document.body.classList.contains('tilt-active')) {
+          const backdrop = shell.querySelector('.backdrop');
+          backdrop.style.removeProperty('--tilt-x');
+          backdrop.style.removeProperty('--tilt-y');
+          document.body.classList.remove('tilt-active');
+          pet.rest?.();
+        }
+        if (closing) closeSheet(true);
+        if (drawerExit) {
+          clearTimeout(drawerExit);
+          drawerExit = 0;
+          closeTools();
+        }
+        if (studio.dataset.view === 'intro') studio.querySelector('.capeEnd')?.click();
+        ShoreInk.clear();
+        for (const effect of shell.getAnimations({ subtree: true })) {
+          if (effect.effect?.getTiming().iterations !== Infinity) effect.finish();
+        }
+      }
+      systemMotion.addEventListener?.('change', syncMotion);
+      new MutationObserver(syncMotion).observe(document.documentElement, { attributes: true, attributeFilter: ['data-motion'] });
 
       btnPomo.onclick=()=>book.open(1);
 
@@ -1487,6 +1631,8 @@
           }
           if (chips.childElementCount > 0) card.appendChild(chips);
           noteList.appendChild(card);
+          // Web Animations only appear in getAnimations() once connected.
+          if (reduceMotion()) for (const effect of bar.getAnimations({ subtree: true })) effect.finish();
         }
         if (nearCap.length > 0) {
           handlePetNotifications({ shouldCelebrate: false, nearCapGames: nearCap });

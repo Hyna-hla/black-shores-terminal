@@ -95,8 +95,10 @@
   function fail(err) {
     const msg = err?.message || String(err || '操作失败');
     const errBox = document.getElementById('err');
-    if (UI.isSheetOpen() && errBox) errBox.textContent = msg;
-    else UI.toast(msg);
+    if (UI.isSheetOpen() && errBox) {
+      errBox.textContent = msg;
+      errBox.scrollIntoView({ block: 'nearest' });
+    } else UI.toast(msg);
     UI.reactPet(2);
   }
 
@@ -320,6 +322,7 @@
           {
             type: 'button',
             class: 'wide' + (!example && i === db.active ? ' selected' : ''),
+            'aria-pressed': String(!example && i === db.active),
             onclick: () => {
               try {
                 persist({ ...db, active: i });
@@ -675,7 +678,7 @@
         : !g.cap
           ? '该卡池单独统计，暂无保底估算。'
           : '还未记录到五星，暂时无法估算保底。';
-      return el('div', { class: 'unknown' }, svgUse('star'), el('p', null, why));
+      return el('div', { class: 'unknown' + (g.invalid ? ' gacha-alert' : ''), role: 'status' }, svgUse('star'), el('p', null, why));
     }
     const pct = (g.tail / g.cap) * 100;
     const ticks =
@@ -691,6 +694,7 @@
         'aria-valuemin': '0',
         'aria-valuemax': g.cap,
         'aria-label': '已垫抽数',
+        'aria-valuetext': `已垫 ${g.tail} 抽，距五星保底至多 ${g.left} 抽`,
       },
       el(
         'div',
@@ -722,7 +726,7 @@
       'span',
       { class: 'hit-info' },
       el('span', null, el('strong', { class: 'name' }, h.name), tag),
-      el('small', null, h.time.slice(0, 10)),
+      el('time', { datetime: h.time.replace(' ', 'T'), title: h.time }, h.time.slice(0, 16)),
     );
     const bar =
       g.cap && h.cost <= g.cap && !g.invalid
@@ -739,7 +743,8 @@
           {
             type: 'button',
             class: 'hit-body',
-            'aria-label': `${h.name}，标记当期 UP`,
+            'aria-label': `${h.name}，${h.time}，${h.partial ? '至少' : ''}${h.cost} 抽，${tag.textContent}，编辑当期 UP 标记`,
+            'aria-haspopup': 'dialog',
             onclick: () => openEditHitSheet(h.index),
           },
           info,
@@ -747,10 +752,17 @@
           total,
         )
       : el('div', { class: 'hit-body' }, info, bar, total);
-    return el('div', { class: 'hit' }, buildHitArt(h.name, g.pool), body);
+    const art = buildHitArt(h.name, g.pool);
+    art.dataset.focusKey = 'art-' + h.index;
+    body.dataset.focusKey = 'hit-' + h.index;
+    return el('div', { class: 'hit', role: 'listitem' }, art, body);
   }
 
   function render() {
+    UI.redraw(pane, renderReport);
+  }
+
+  function renderReport() {
     const book = current();
     const d = R.analyze(book.records);
     const oldMeter = pane.querySelector('.meter-fill');
@@ -771,6 +783,7 @@
         {
           type: 'button',
           class: 'gacha-book-btn',
+          'data-focus-key': 'book',
           'aria-label': `切换档案，当前为 ${book.name} · ${book.channel}`,
           'aria-haspopup': 'dialog',
           onclick: openAccountsSheet,
@@ -782,7 +795,7 @@
         'div',
         { class: 'gacha-quick' },
         example
-          ? el('button', { type: 'button', class: 'gacha-pill accent', onclick: leaveExample }, svgUse('back'), '退出示例')
+          ? el('button', { type: 'button', class: 'gacha-pill accent', 'data-focus-key': 'example', onclick: leaveExample }, svgUse('back'), '退出示例')
           : [
               el('button', { type: 'button', class: 'gacha-pill accent', onclick: openImportSheet }, svgUse('import'), '导入'),
               el('button', { type: 'button', class: 'gacha-pill', disabled: !d.total, onclick: exportCurrent }, svgUse('save'), '导出'),
@@ -797,11 +810,11 @@
         el(
           'section',
           { class: 'empty' },
-          el('div', { class: 'empty-art', 'aria-hidden': 'true' }),
+          el('div', { class: 'empty-art', 'aria-hidden': 'true' }, svgUse('history')),
           el('h2', null, '还没有唤取记录'),
-          el('p', null, '导入鸣潮 JSON 唤取明细后，即可离线查看保底进度、五星历程与出金均值。'),
+          el('p', null, '导入鸣潮唤取明细，离线查看保底进度、五星历程和平均抽数。'),
           el('button', { type: 'button', class: 'primary', onclick: openImportSheet }, svgUse('import'), '导入 JSON 记录'),
-          el('button', { type: 'button', class: 'link', onclick: enterExample }, '查看示例数据', svgUse('next')),
+          el('button', { type: 'button', class: 'link', 'data-focus-key': 'example', onclick: enterExample }, '查看示例数据', svgUse('next')),
         ),
       );
       pane.appendChild(
@@ -822,7 +835,7 @@
         { class: 'chart-head' },
         el(
           'button',
-          { type: 'button', class: 'pool-name', 'aria-haspopup': 'dialog', onclick: openPoolPicker },
+          { type: 'button', class: 'pool-name', 'data-focus-key': 'pool', 'aria-haspopup': 'dialog', onclick: openPoolPicker },
           el('span', { class: 'name' }, g.pool),
           svgUse('down'),
         ),
@@ -832,12 +845,12 @@
       ),
       buildProgressSection(g),
     );
-    const summary = el('div', null, chartScene);
-    const journal = el('div');
+    const summary = el('section', { class: 'gacha-summary', 'aria-label': '卡池统计' }, chartScene);
+    const journal = el('section', { class: 'gacha-journal', 'aria-label': '五星历程' });
     pane.appendChild(el('div', { class: 'gacha-report' }, summary, journal));
     if (revCls) pane.scrollTop = 0;
     const fill = chartScene.querySelector('.meter-fill');
-    if (fill && revCls && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
+    if (fill && revCls && !UI.reduceMotion()) {
       fill.animate([{transform:previous || 'translateX(-100%)'}, {transform:fill.style.transform}],
         {duration:360,easing:'cubic-bezier(.2,.76,.24,1)'});
     }
@@ -865,12 +878,13 @@
             'button',
             {
               type: 'button',
-              class: 'plain',
-              'aria-label': '切换五星历程顺序',
+              class: 'plain history-sort',
+              'aria-label': `五星历程，当前${oldest ? '最早' : '最新'}在前，切换排序`,
               onclick: () => {
                 oldest = !oldest;
                 more = 12;
                 render();
+                pane.querySelector('.history-sort').focus({ preventScroll: true });
               },
             },
             oldest ? '最早在前' : '最新在前',
@@ -882,7 +896,9 @@
 
     const hist = el('section', { class: 'history' + revCls });
     if (hits.length) {
-      for (const h of hits.slice(0, more)) hist.appendChild(buildHitRow(h, g));
+      const list = el('div', { role: 'list', 'aria-label': '五星唤取记录' });
+      for (const h of hits.slice(0, more)) list.appendChild(buildHitRow(h, g));
+      hist.appendChild(list);
       if (hits.length > more) {
         hist.appendChild(
           el(
@@ -891,8 +907,13 @@
               type: 'button',
               class: 'wide plain',
               onclick: () => {
+                const start = more;
                 more += 30;
                 render();
+                const firstNew = pane.querySelectorAll('.hit')[start];
+                firstNew.tabIndex = -1;
+                firstNew.focus({ preventScroll: true });
+                firstNew.scrollIntoView({ block: 'nearest' });
               },
             },
             '显示更多',
