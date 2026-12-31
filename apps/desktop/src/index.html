@@ -17,56 +17,104 @@
     }
     #stage {
       --pet-size: 220px;
-      --glow: 146 220 255;
-      --deep: 18 44 69;
-      --accent: #ffda99;
-      --aqua: #92e3e5;
-      --rim: rgb(var(--glow) / .44);
-      --wash: rgb(var(--glow) / .11);
-      --light: rgb(var(--glow));
-      --muted-text: #b4c9df;
-      --glass:
-        radial-gradient(ellipse at 14% -25%, rgb(var(--glow) / .24), transparent 60%),
-        linear-gradient(125deg, rgb(var(--deep) / .96), #0a182cf0 80%);
-      --shade: inset 0 1px #ffffff14, inset 0 -1px #020c1b55, 0 4px 11px -3px #030c20a6;
+      --ui-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI Variable Text", var(--sans);
+      --surface: #262628;
+      --ink: #f5f5f7;
+      --secondary: #c4c4c9;
+      --muted-text: #b5b5bc;
+      --rim: rgb(255 255 255 / .15);
+      --rule: rgb(255 255 255 / .11);
+      --specular: rgb(255 255 255 / .07);
+      --wash: rgb(255 255 255 / .075);
+      --raised: #39393c;
+      --inverse: #f5f5f3;
+      --on-inverse: #1d1d1f;
+      --disabled: #929298;
+      --shadow: 0 3px 10px -3px rgb(0 0 0 / .34), 0 1px 3px rgb(0 0 0 / .18);
+      --shade: inset 0 1px var(--specular), var(--shadow);
+      --halo: #dbc6a4;
+      --running: #91d4a2;
+      --paused: #e6b574;
+      --error: #ffc2bd;
       position: relative;
       width: 100%;
       height: 100%;
       display: flex;
       align-items: center;
       justify-content: center;
-      color: #f4f9ff;
+      color: var(--ink);
       transition: opacity 180ms var(--ease-out);
     }
-    #stage[data-halo="qinglan"] {
-      --glow: 103 198 255;
-      --deep: 13 52 94;
-      --accent: #ffdfa7;
-      --aqua: #83edff;
+    #stage[data-halo="qinglan"] { --halo: #9dbfdb; }
+    #stage[data-halo="crimson"] { --halo: #e4a2a7; }
+    #stage[data-halo="butterfly"] { --halo: #93cbb9; }
+
+    /* The same paper preference as the dial. Only small marks carry the halo colour. */
+    html[data-theme="paper"] #stage {
+      --surface: #f8f6f1;
+      --ink: #1d1d1f;
+      --secondary: #4b4b50;
+      --muted-text: #646368;
+      --rim: rgb(29 29 31 / .15);
+      --rule: rgb(29 29 31 / .11);
+      --specular: rgb(255 255 255 / .9);
+      --wash: rgb(29 29 31 / .055);
+      --raised: #fffefa;
+      --inverse: #242426;
+      --on-inverse: #faf8f5;
+      --disabled: #78777a;
+      --shadow: 0 3px 10px -3px rgb(30 26 21 / .19), 0 1px 3px rgb(30 26 21 / .09);
+      --halo: #846335;
+      --running: #3c7951;
+      --paused: #9a5f15;
+      --error: #933a36;
     }
-    #stage[data-halo="crimson"] {
-      --glow: 255 141 155;
-      --deep: 78 32 56;
-      --accent: #ffd09d;
-      --aqua: #ffb7bc;
-    }
-    #stage[data-halo="butterfly"] {
-      --glow: 102 235 207;
-      --deep: 10 63 70;
-      --accent: #f8e2a3;
-      --aqua: #a4f5da;
-    }
+    html[data-theme="paper"] #stage[data-halo="qinglan"] { --halo: #446d91; }
+    html[data-theme="paper"] #stage[data-halo="crimson"] { --halo: #9b4b55; }
+    html[data-theme="paper"] #stage[data-halo="butterfly"] { --halo: #36725f; }
     #stage.ghost { opacity: .36; }
     #stage.ghost.auto-game { opacity: .24; }
     #pet { display: block; width: var(--pet-size); cursor: grab; touch-action: none; }
     #pet canvas { transition: transform 180ms var(--ease-out); outline: none; border: none; }
     #pet.dragging { cursor: grabbing; }
     #stage.peeking #pet { cursor: pointer; }
-    #stage button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-    #stage :is(.bubble-act-btn, .chat-tool, .chip, .chat-capsule button) { transition: transform var(--press); }
-    #stage :is(.bubble-act-btn, .chat-tool, .chip, .chat-capsule button):enabled:active { transform: scale(.95); }
 
-    /* These outer boxes belong to updateZones(). Only the glass inside moves. */
+    /* The grip follows the scaled avatar at all four edges, outside its alpha mask. */
+    #stage.peeking:not(.dial,.ghost,.dragging) #pet::after {
+      content: "";
+      position: absolute;
+      width: 5%;
+      height: 23%;
+      top: 38.5%;
+      left: 102%;
+      background: var(--surface);
+      border-radius: 99px;
+      box-shadow: 0 0 0 1px var(--rim), var(--shadow);
+      pointer-events: none;
+    }
+    #stage.peeking[data-edge="right"] #pet::after { left: -7%; }
+    #stage.peeking:is([data-edge="top"],[data-edge="bottom"]) #pet::after {
+      width: 23%;
+      height: 5%;
+      left: 38.5%;
+      top: 102%;
+    }
+    #stage.peeking[data-edge="bottom"] #pet::after { top: -7%; }
+    #stage.dragging:not(.ghost,.peeking,.history)::after {
+      content: "松开定位";
+      position: absolute;
+      top: clamp(6px, 4%, 16px);
+      padding: 5px 12px;
+      border: 1px solid var(--rim);
+      border-radius: 99px;
+      color: var(--ink);
+      background: var(--surface);
+      box-shadow: var(--shade);
+      font: 500 12px/16px var(--ui-font);
+      pointer-events: none;
+    }
+
+    /* These outer boxes belong to updateZones(). Animate only their contents. */
     #stage #bubble.speech, #stage .chat-capsule, #stage .chat-panel {
       position: absolute;
       inset-inline: 0;
@@ -78,11 +126,11 @@
       visibility: hidden;
       pointer-events: none;
       animation: none;
-      transition: visibility 0s 200ms;
+      transition: visibility 0s 160ms;
     }
-    /* The shared floating.js skin injects a second rim and exit rule after page load. */
+    /* floating.js appends a legacy border and exit transition after page load. */
     #stage #bubble.speech { border: 0 !important; }
-    #stage #bubble.speech:not(.visible) { transition: visibility 0s 200ms; }
+    #stage #bubble.speech:not(.visible) { transition: visibility 0s 160ms; }
     #stage #bubble.speech.visible, #stage .chat-capsule.open, #stage .chat-panel.open {
       visibility: visible;
       transition-delay: 0s;
@@ -90,28 +138,17 @@
     #stage #bubble.visible.actionable, #stage .chat-capsule.open, #stage .chat-panel.open { pointer-events: auto; }
     .glass {
       position: relative;
-      color: #f3f8ff;
+      color: var(--ink);
       border: 1px solid var(--rim);
-      background: var(--glass);
+      background: var(--surface);
       box-shadow: var(--shade);
-      backdrop-filter: blur(11px);
       opacity: 0;
-      transform-origin: 50% 100%;
-      transform: translateY(6px) scale(.97);
-      transition: opacity var(--slide), transform var(--slide);
-    }
-    .glass::before {
-      content: "";
-      position: absolute;
-      inset: -1px 10% auto;
-      height: 1px;
-      background: linear-gradient(90deg, transparent, var(--light) 24%, #fff 39%, var(--rim) 68%, transparent);
-      opacity: .94;
-      pointer-events: none;
+      transform: translateY(3px);
+      transition: opacity 140ms ease, transform 160ms var(--ease-out);
     }
     #bubble.visible > .glass, .open > .glass { opacity: 1; transform: none; }
 
-    /* Speech and reminders */
+    /* Preserve the speech metrics: actionable bubbles use their intrinsic size for hit testing. */
     #bubble {
       anchor-name: --speech;
       top: 9px;
@@ -130,22 +167,18 @@
       gap: 8px;
       align-items: center;
       padding: 8px 15px;
-      border-radius: 16px 16px 16px 7px;
-      background:
-        radial-gradient(circle at calc(100% - 12px) 7px, var(--aqua) .6px, transparent 1.2px),
-        radial-gradient(circle at calc(100% - 8px) 11px, #ffffff85 .5px, transparent 1px),
-        linear-gradient(112deg, transparent 45%, #ffffff09 45.3%, transparent 65%),
-        var(--glass);
+      border-radius: 17px;
     }
     .bubble-glass::after {
       content: "";
       position: absolute;
       left: 50%;
-      bottom: -6px;
-      width: 10px;
-      height: 10px;
+      bottom: -5px;
+      width: 9px;
+      height: 9px;
       transform: translateX(-50%) rotate(45deg);
-      background: color-mix(in srgb, rgb(var(--deep)) 42%, #0a192e);
+      clip-path: polygon(0 100%, 100% 0, 100% 100%);
+      background: var(--surface);
       border: solid var(--rim);
       border-width: 0 1px 1px 0;
       border-bottom-right-radius: 3px;
@@ -159,9 +192,7 @@
       text-wrap: balance;
     }
     .bubble-glass > span:only-child {
-      display: -webkit-box;
-      -webkit-line-clamp: 4;
-      -webkit-box-orient: vertical;
+      max-height: 4lh;
       overflow: hidden;
     }
     .bubble-glass > span:only-child::before {
@@ -171,7 +202,7 @@
       height: .92em;
       vertical-align: -.04em;
       margin-right: 7px;
-      background: linear-gradient(125deg, #fff, var(--accent) 54%, var(--aqua));
+      background: var(--halo);
       clip-path: polygon(50% 0, 61% 35%, 100% 50%, 61% 62%, 50% 100%, 39% 62%, 0 50%, 39% 35%);
     }
     .bubble-glass > span:not(:only-child), .chat-log {
@@ -189,29 +220,30 @@
       display: inline-block;
       margin-right: 7px;
       padding: 0 6px;
-      border: 1px solid #ffda944d;
-      border-radius: 7px 3px;
-      background: linear-gradient(120deg, #ffcf7329, #ffc66a0d);
-      color: var(--accent);
+      border: 1px solid var(--rule);
+      border-radius: 6px;
+      background: var(--wash);
+      color: var(--halo);
       font: 600 11px/1.5 var(--sans);
       letter-spacing: .08em;
       vertical-align: 1px;
     }
     .haven-buttons { display: flex; gap: 6px; align-items: center; justify-content: center; }
-    .bubble-act-btn {
-      border: 1px solid rgb(var(--glow) / .26);
+    .bubble-act-btn, .chat-tool, .chip {
+      border: 1px solid var(--rule);
       border-radius: 99px;
       background: var(--wash);
-      color: #e1efff;
-      font: 500 11.5px/1.45 var(--sans);
-      padding: 4px 12px;
+      color: var(--ink);
       white-space: nowrap;
     }
+    .bubble-act-btn {
+      font: 500 11.5px/1.45 var(--sans);
+      padding: 4px 12px;
+    }
     .bubble-act-btn.primary {
-      color: #34240d;
-      background: linear-gradient(145deg, #fff0c9, var(--accent) 58%, #edb96d);
-      border-color: #fff3d2be;
-      box-shadow: inset 0 1px #ffffff80, 0 2px 9px #eeb95726;
+      background: var(--inverse);
+      color: var(--on-inverse);
+      border-color: transparent;
       font-weight: 700;
     }
 
@@ -225,10 +257,10 @@
       align-items: center;
       border: 1px solid var(--rim);
       border-radius: 99px;
-      background: var(--glass);
+      background: var(--surface);
       box-shadow: var(--shade);
-      color: #f2f8ff;
-      font: 600 11.5px/16px var(--sans);
+      color: var(--ink);
+      font: 500 12px/16px var(--ui-font);
       font-variant-numeric: tabular-nums;
       pointer-events: none;
       white-space: nowrap;
@@ -244,28 +276,34 @@
       height: 6px;
       transform: none;
       border-radius: 50%;
-      background: var(--aqua);
-      box-shadow: 0 0 0 3px var(--wash), 0 0 8px var(--light);
+      background: var(--halo);
     }
-    #stage #hud[data-clock="paused"]::before { background: var(--accent); box-shadow: 0 0 6px #f0bc708c; }
+    #stage #hud[data-clock="running"]::before { background: var(--running); }
+    #stage #hud[data-clock="paused"]::before {
+      height: 8px;
+      border-radius: 1px;
+      background: transparent;
+      box-sizing: border-box;
+      border-inline: 2px solid var(--paused);
+    }
     #hudText { display: flex; min-width: 0; gap: 7px; align-items: center; }
     #hudText span { overflow: hidden; text-overflow: ellipsis; }
+    #hudText .stamina { font-variant-emoji: text; }
     #hudText span:empty, #hudText:has(span:empty) i { display: none; }
-    #hudText .focus-time { flex: none; color: var(--accent); }
-    #hudText i { color: var(--aqua); font-style: normal; font-size: 15px; }
+    #hudText .focus-time { flex: none; font-weight: 600; }
+    #hudText i { width: 1px; height: 11px; background: var(--rim); font-size: 0; }
     #input-tally {
       display: flex;
       bottom: max(6px, calc(22% - 34px));
       padding: 4px 10px;
       gap: 9px;
-      font: 600 12px/15px var(--mono);
-      color: #f3f9ff;
+      line-height: 15px;
     }
     #input-tally span { display: flex; align-items: center; min-width: 0; gap: 5px; }
     #input-tally span + span { border-left: 1px solid var(--rim); padding-left: 9px; }
-    #input-tally b { overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
-    #input-tally svg { flex: none; color: var(--aqua); width: 17px; height: 15px; }
-    #input-tally span + span svg { width: 12px; color: var(--accent); }
+    #input-tally b { overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+    #input-tally svg { flex: none; color: var(--secondary); width: 17px; height: 15px; }
+    #input-tally span + span svg { width: 12px; }
     #hud.visible + #input-tally { bottom: 44px; }
     #input-tally[hidden],
     #stage:is(.chat-open,.peeking,.dragging,.dial,.history,.auto-game,.paused) #input-tally,
@@ -281,11 +319,10 @@
       gap: 4px;
       border-radius: 24px;
       padding: 4px 6px;
-      transform: translateY(5px) scale(.985);
     }
-    .capsule-glass:focus-within {
-      border-color: var(--light);
-      box-shadow: var(--shade), inset 0 0 12px var(--wash), 0 0 0 2px var(--wash);
+    .capsule-glass:has(input:focus-visible) {
+      border-color: var(--secondary);
+      box-shadow: var(--shade), 0 0 0 1px var(--secondary);
     }
     .chat-capsule input {
       flex: 1;
@@ -293,13 +330,16 @@
       border: 0;
       outline: none;
       background: transparent;
-      color: #f4f9ff;
-      font-size: 12.5px;
+      color: var(--ink);
+      font: 400 13px/18px var(--ui-font);
       padding: 4px;
-      caret-color: var(--aqua);
+      caret-color: var(--ink);
       user-select: text;
     }
     .chat-capsule input::placeholder { color: var(--muted-text); }
+    @media (forced-colors: active) {
+      .chat-capsule input:focus-visible { outline: 2px solid Highlight; border-radius: 6px; }
+    }
     .chat-capsule button {
       display: grid;
       place-items: center;
@@ -307,17 +347,13 @@
       width: 27px;
       height: 27px;
       border-radius: 50%;
-      color: #cde2f2;
+      color: var(--secondary);
+      background: transparent;
     }
-    #chatHistory[aria-expanded="true"] { color: var(--aqua); background: var(--wash); }
-    #chatSend { opacity: 1; background: var(--wash); color: var(--muted-text); }
+    #chatHistory[aria-expanded="true"] { color: var(--ink); background: var(--wash); }
     #chatSend .symbol { width: 15px; height: 15px; }
-    #chatSend:enabled {
-      background: linear-gradient(145deg, #f8ffff, var(--light) 75%);
-      box-shadow: inset 0 1px #fff, 0 0 10px rgb(var(--glow) / .28);
-      color: #0c233e;
-    }
-    .chat-capsule[aria-busy="true"] #chatSend { background: #ffce7a1c; color: var(--accent); }
+    #chatSend:enabled { background: var(--inverse); color: var(--on-inverse); }
+    .chat-capsule[aria-busy="true"] #chatSend { color: var(--secondary); }
     .chat-capsule[aria-busy="true"] #chatSend .symbol { display: none; }
     .chat-capsule[aria-busy="true"] #chatSend::before {
       content: "";
@@ -337,12 +373,8 @@
       display: flex;
       flex-direction: column;
       height: 100%;
-      border-radius: 18px;
-      transform-origin: 12% 100%;
-      transform: translateY(8px) scale(.975);
-      background:
-        radial-gradient(ellipse at 10% -12%, rgb(var(--glow) / .17), transparent 54%),
-        linear-gradient(145deg, rgb(var(--deep) / .95), #08182cf5 73%);
+      border-radius: 19px;
+      font-family: var(--ui-font);
     }
     .chat-head {
       display: flex;
@@ -351,12 +383,10 @@
       flex: none;
       gap: 6px;
       padding: 7px 10px 7px 14px;
-      border-radius: 17px 17px 0 0;
-      border-bottom: 1px solid rgb(var(--glow) / .16);
-      background: linear-gradient(110deg, var(--wash), transparent);
+      border-bottom: 1px solid var(--rule);
     }
     .chat-who, .chat-tools { display: flex; align-items: center; gap: 7px; }
-    .chat-who { min-width: 0; font-size: 12.5px; font-weight: 700; }
+    .chat-who { min-width: 0; font-size: 13px; font-weight: 600; }
     .chat-tools { flex: none; gap: 4px; }
     #chatTitle, #chatProvider {
       min-width: 0;
@@ -364,17 +394,12 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    #chatProvider { max-width: 58%; font-size: 10.5px; font-weight: 400; color: var(--muted-text); }
+    #chatProvider { max-width: 58%; font-size: 11px; font-weight: 400; color: var(--muted-text); }
     .chat-tool, .chip {
-      border: 1px solid rgb(var(--glow) / .23);
-      background: var(--wash);
-      color: #e3f3ff;
-      font: 500 11px/1.45 var(--sans);
+      font: 500 11.5px/1.45 var(--ui-font);
       padding: 3px 8px;
-      border-radius: 99px;
-      white-space: nowrap;
     }
-    .chat-tool { background: #04152b38; padding: 3px 7px; }
+    .chat-tool { background: transparent; border-color: transparent; padding: 3px 7px; color: var(--secondary); }
     .chat-log {
       display: flex;
       flex: 1;
@@ -382,15 +407,14 @@
       min-height: 0;
       gap: 7px;
       padding: 9px 11px;
-      mask-image: linear-gradient(transparent, black 6px, black calc(100% - 3px), transparent);
     }
     .chat-empty {
       margin: auto;
       padding: 2px 6px;
       text-align: center;
       color: var(--muted-text);
-      font-size: 11px;
-      line-height: 1.6;
+      font-size: 11.5px;
+      line-height: 1.55;
       text-wrap: balance;
     }
     .chat-empty svg {
@@ -398,17 +422,16 @@
       width: 78px;
       height: 40px;
       margin: 0 auto 6px;
-      color: var(--aqua);
+      color: var(--secondary);
     }
-    .chat-empty strong { display: block; font-size: 13px; color: #edf7ff; margin-bottom: 2px; }
+    .chat-empty strong { display: block; font-size: 14px; font-weight: 600; color: var(--ink); margin-bottom: 3px; }
     .msg {
       flex: none;
       max-width: 88%;
       padding: 7px 11px;
-      font-size: 12.5px;
+      font-size: 13px;
       line-height: 1.55;
       border-radius: 14px;
-      box-shadow: inset 0 1px #ffffff0d, 0 2px 4px #04112838;
       white-space: pre-wrap;
       text-wrap: pretty;
       overflow-wrap: anywhere;
@@ -416,35 +439,31 @@
     }
     .msg.pet {
       align-self: flex-start;
-      color: #f1fbff;
-      border: 1px solid rgb(var(--glow) / .28);
-      border-top-left-radius: 4px;
-      background: linear-gradient(120deg, var(--wash), transparent 70%), linear-gradient(145deg, #194561ec, #143449eb);
+      color: var(--ink);
+      border: 1px solid var(--rule);
+      border-top-left-radius: 5px;
+      background: var(--raised);
     }
     .msg.user {
       align-self: flex-end;
-      color: #352410;
-      border: 1px solid #ffefcdcc;
-      border-top-right-radius: 4px;
-      background: linear-gradient(135deg, #ffedc9, var(--accent));
+      color: var(--on-inverse);
+      border-top-right-radius: 5px;
+      background: var(--inverse);
     }
     .msg.sys {
       align-self: center;
-      color: #ffe1dc;
-      background: #6e222c9c;
-      border: 1px solid #ff938659;
-      font-size: 11px;
+      color: var(--error);
+      text-align: center;
+      font-size: 12px;
     }
-    .msg.thinking { display: flex; gap: 4px; color: var(--aqua); padding: 11px 13px; }
+    .msg.thinking { display: flex; gap: 4px; color: var(--secondary); padding: 11px 13px; }
     .msg.thinking i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
-    .msg.thinking i:nth-child(2) { color: var(--accent); }
-    .chat-panel[aria-busy="true"] .chat-dot { background: var(--accent); }
     .chat-panel[aria-busy="true"] .chat-dot::after {
       content: "";
       position: absolute;
       inset: -3px;
       border-radius: 50%;
-      border: 1px solid var(--accent);
+      border: 1px solid var(--halo);
     }
     .chat-chips {
       flex: none;
@@ -452,18 +471,40 @@
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 5px;
       padding: 6px 10px 8px;
-      border-top: 1px solid rgb(var(--glow) / .14);
+      border-top: 1px solid var(--rule);
     }
     .chat-chips .chip { padding-inline: 0; }
-    .chip svg { display: inline-block; vertical-align: -2px; width: 13px; height: 13px; margin-right: 4px; color: var(--aqua); }
-    .msg .chip { margin-top: 5px; color: var(--accent); }
+    .chip svg { display: inline-block; vertical-align: -2px; width: 13px; height: 13px; margin-right: 4px; }
+    .msg .chip { margin-top: 5px; }
+    :is(.bubble-act-btn, .chat-tool, .chip, .chat-capsule button) {
+      transition: color 120ms ease, background-color 120ms ease, border-color 120ms ease;
+    }
+    :is(.bubble-act-btn, .chat-tool, .chip, .chat-capsule button):disabled {
+      opacity: 1;
+      color: var(--disabled);
+      background: var(--wash);
+      border-color: transparent;
+      cursor: default;
+    }
+    #stage :is(.bubble-act-btn, .chat-tool, .chip, .chat-capsule button, .chat-log, .bubble-glass > span):focus-visible {
+      outline: 2px solid var(--ink);
+      outline-offset: 1px;
+    }
+    #stage .chat-log:focus-visible { outline-offset: -3px; }
     @media (hover: hover) and (pointer: fine) {
-      :is(.chip, .chat-tool, .bubble-act-btn:not(.primary), #chatHistory, #chatClose):enabled:hover {
-        color: white;
-        background: rgb(var(--glow) / .23);
-        border-color: var(--rim);
+      #stage :is(.chip, .chat-tool, .bubble-act-btn, #chatHistory, #chatClose):enabled:hover {
+        color: var(--on-inverse);
+        background: var(--inverse);
+        border-color: transparent;
       }
-      :is(.bubble-act-btn.primary, #chatSend):enabled:hover { background: #fff1cd; color: #30240e; }
+      #stage :is(.bubble-act-btn.primary, #chatSend):enabled:hover {
+        color: var(--ink);
+        background: var(--raised);
+        box-shadow: inset 0 0 0 1px var(--secondary);
+      }
+    }
+    #stage :is(.chip, .chat-tool, .bubble-act-btn, .chat-capsule button):enabled:active {
+      box-shadow: inset 0 0 0 20px var(--rim);
     }
 
     /* A pinned crown with a separate, compositor-only floating jewel. */
@@ -517,18 +558,21 @@
     #stage:is(.paused,.peeking,.ghost,.page-hidden),
     #stage:is(.paused,.peeking,.ghost,.page-hidden) *,
     #stage:is(.paused,.peeking,.ghost,.page-hidden) .chat-dot::after,
-    [data-motion="off"], [data-motion="off"] *, [data-motion="off"] *::before, [data-motion="off"] *::after {
+    html[data-motion="off"] #stage, html[data-motion="reduced"] #stage,
+    html:is([data-motion="off"], [data-motion="reduced"]) #stage *,
+    html:is([data-motion="off"], [data-motion="reduced"]) #stage *::before,
+    html:is([data-motion="off"], [data-motion="reduced"]) #stage *::after {
       animation: none !important;
       transition: none !important;
     }
     @media (prefers-reduced-motion: reduce) {
-      #stage, #stage *, #stage *::before, #stage *::after { animation: none !important; transition: none !important; }
+      #stage, #stage *, #stage::after, #stage *::before, #stage *::after { animation: none !important; transition: none !important; }
     }
 
     @media (max-height: 330px), (max-width: 285px) {
       #bubble { top: 4px; font-size: 11.5px; line-height: 1.45; }
-      .bubble-glass { padding: 4px 10px; gap: 4px; border-radius: 13px 13px 13px 5px; }
-      .bubble-glass > span:only-child { -webkit-line-clamp: 3; }
+      .bubble-glass { padding: 4px 10px; gap: 4px; border-radius: 13px; }
+      .bubble-glass > span:only-child { max-height: 3lh; }
       .bubble-glass > .pet-note-text { line-height: 1.5; }
       .pet-note-text::before { padding: 0 4px; margin-right: 5px; font-size: 10px; }
       .bubble-act-btn { padding: 2px 9px; font-size: 11px; }
@@ -555,7 +599,8 @@
     }
     @media (max-height: 265px) {
       .chat-empty svg { display: none; }
-      .bubble-glass > span:only-child { -webkit-line-clamp: 2; }
+      .bubble-glass::after { display: none; }
+      .bubble-glass > span:only-child { max-height: 2lh; }
       .bubble-glass > span:not(:only-child) { max-height: 1lh; }
     }
   </style>
@@ -563,7 +608,7 @@
 </head>
 <body>
   <div id="stage">
-    <div id="bubble" class="speech" inert><div class="glass bubble-glass"></div></div>
+    <div id="bubble" class="speech" inert aria-live="polite" aria-atomic="true"><div class="glass bubble-glass"></div></div>
     <span id="pet-crown" aria-hidden="true">
       <svg viewBox="0 0 40 34" fill="none">
         <defs>
@@ -575,7 +620,7 @@
         <path d="M4 12 13 18 20 6 27 18 36 12 31 27Q20 24 9 27Z" fill="url(#crown-gold)" stroke="#875226" stroke-width="1.5" stroke-linejoin="round"/>
         <path d="m5 13 8 5 7-12 7 12 8-5M10 28Q20 25 30 28" stroke="#fff3bb" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>
         <path d="M20 12 23.4 18 20 23 16.6 18Z" fill="#173650" stroke="#fff3c8"/>
-        <path d="m20 14 1.6 4-1.6 2-1.6-2Z" fill="var(--aqua)"/>
+        <path d="m20 14 1.6 4-1.6 2-1.6-2Z" fill="var(--halo)"/>
         <path d="M20 0Q21 5 26 6Q21 7 20 12Q19 7 14 6Q19 5 20 0Z" fill="#fff4c0" stroke="#cb9040" stroke-width=".7"/>
         <g fill="#ffe399" stroke="#875226" stroke-width=".8"><circle cx="4" cy="12" r="2"/><circle cx="36" cy="12" r="2"/></g>
       </svg>
@@ -591,7 +636,7 @@
       <div class="glass panel-glass">
         <header class="chat-head">
           <div class="chat-who">
-            <span class="chat-dot"></span>
+            <span class="chat-dot" aria-hidden="true"></span>
             <span id="chatTitle">共鸣者</span>
             <small id="chatProvider"></small>
           </div>
@@ -600,7 +645,7 @@
             <button type="button" id="chatClear" class="chat-tool" title="清空对话与上下文">清空</button>
           </div>
         </header>
-        <div id="chatLog" class="chat-log" role="log"></div>
+        <div id="chatLog" class="chat-log" role="log" aria-label="对话内容" tabindex="0"></div>
         <div id="chatChips" class="chat-chips">
           <button type="button" class="chip" data-say="看看我现在的游戏体力"><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 10-13h-8Z"/></svg>查体力</button>
           <button type="button" class="chip" data-say="今天陪我聊聊天吧！"><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v12H10l-5 4v-4H3V4ZM7 9h10M7 12h5"/></svg>聊聊天</button>
@@ -611,14 +656,14 @@
     </section>
     <form id="chat-capsule" class="chat-capsule" inert>
       <div class="glass capsule-glass">
-        <button type="button" id="chatHistory" aria-controls="chatPanel" aria-expanded="false" title="对话记录与设置">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <button type="button" id="chatHistory" aria-controls="chatPanel" aria-expanded="false" aria-label="对话记录与设置" title="对话记录与设置">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <path d="M3 10a9 9 0 1 1 1.4 7M3 4v6h6M12 7v5l3 2"/>
           </svg>
         </button>
         <input type="text" id="chatInput" aria-label="对话内容" placeholder="和我聊聊…" autocomplete="off" maxlength="4000" />
         <button type="submit" id="chatSend" title="发送" aria-label="发送" disabled>
-          <svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 18-8-7 18-3-7-8-3Z M11 14 21 3"/></svg>
+          <svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7"/></svg>
         </button>
         <button type="button" id="chatClose" title="关闭对话 (Esc)" aria-label="关闭对话">
           <svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
@@ -630,10 +675,10 @@
         <svg viewBox="0 0 78 40" fill="none" aria-hidden="true">
           <ellipse cx="39" cy="21" rx="32" ry="8" transform="rotate(-16 39 21)" stroke="currentColor" opacity=".65"/>
           <circle cx="39" cy="20" r="17" stroke="currentColor" stroke-dasharray="1 5" opacity=".64"/>
-          <path d="M39 4Q40 18 53 20Q40 22 39 36Q37 22 25 20Q37 18 39 4" fill="var(--accent)"/>
-          <path d="M39 10 41 20 39 28 37 20Z" fill="#fffbe7"/>
+          <path d="M39 4Q40 18 53 20Q40 22 39 36Q37 22 25 20Q37 18 39 4" fill="var(--halo)"/>
+          <path d="M39 10 41 20 39 28 37 20Z" fill="var(--surface)"/>
           <path d="m15 6 1.3 4.7L21 12l-4.7 1.3L15 18l-1.3-4.7L9 12l4.7-1.3Z" fill="currentColor"/>
-          <circle cx="65" cy="18.6" r="2.2" fill="var(--accent)"/>
+          <circle cx="65" cy="18.6" r="2.2" fill="var(--halo)"/>
         </svg>
         <strong>想和我聊点什么？</strong>
         <span></span>
