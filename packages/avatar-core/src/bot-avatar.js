@@ -185,18 +185,18 @@
 
   // Avatar packs registered with BotAvatar.define(): id → layer URLs { backExtra, back, face, hair, eyes, frontExtra, flat }.
   const packs = {};
-  const packFetches = {};
+  const packFetches = new Map();
 
   // Springs (per-second units). The eyes are quick, the head lags behind them.
-  const HEAD_SPRING = { stiffness: 112, damping: 0.9 };
-  const PITCH_SPRING = { stiffness: 98, damping: 0.94 };
+  const HEAD_SPRING = { stiffness: 121, damping: 1 };
+  const PITCH_SPRING = { stiffness: 105, damping: 1 };
   const REST_SPRING = { stiffness: 72, damping: 1 };
-  const EYE_SPRING = { stiffness: 660, damping: 0.94 };
-  const LOCK_SPRING = { stiffness: 68, damping: 0.56 };
+  const EYE_SPRING = { stiffness: 729, damping: 1 };
+  const LOCK_SPRING = { stiffness: 74, damping: 0.76 };
   const NAPE_SPRING = { stiffness: 390, damping: 0.94 }; // a short delay along the hanging length
-  const BACK_EXTRA_SPRING = { stiffness: 85, damping: 0.75 }; // rear ornaments / floating ponytail lag
-  const AHOGE_SPRING = { stiffness: 135, damping: 0.43 };
-  const AHOGE_BOB_SPRING = { stiffness: 165, damping: 0.48 };
+  const BACK_EXTRA_SPRING = { stiffness: 90, damping: 0.84 }; // rear ornaments / floating ponytail lag
+  const AHOGE_SPRING = { stiffness: 148, damping: 0.68 };
+  const AHOGE_BOB_SPRING = { stiffness: 182, damping: 0.73 };
   const JELLY_SPRING = { stiffness: 360, damping: 0.46 };
   const DRAG_SPRING = { stiffness: 210, damping: 0.72 };
   const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -204,16 +204,38 @@
   const finite = (v, fallback = 0) => Number.isFinite(v) ? v : fallback;
   const root = document.documentElement;
   const reduced = () => reduceMotion?.matches || root.dataset.motion === 'off' || root.dataset.motion === 'reduced';
-  const hidden = () => document.hidden || root.hasAttribute('data-window-hidden') || root.hasAttribute('data-game-paused');
+  // A floating pet may start with showInactive(). Pause on an actual loss of focus.
+  let blurred = false, pageHidden = false;
+  const hidden = () => blurred || pageHidden || document.hidden ||
+    root.hasAttribute('data-window-hidden') || root.hasAttribute('data-game-paused');
 
   // One observer also covers embedded avatars whose host never calls setBreathing().
   const mounted = new Set();
-  const syncActivity = () => { for (const av of mounted) av.syncActivity(); };
-  document.addEventListener('visibilitychange', syncActivity);
-  reduceMotion?.addEventListener?.('change', syncActivity);
-  new MutationObserver(syncActivity).observe(root, {
-    attributes: true, attributeFilter: ['data-motion', 'data-window-hidden', 'data-game-paused'],
-  });
+  function syncActivity(event) {
+    if (event?.type === 'blur') blurred = true;
+    if (event?.type === 'focus') blurred = false;
+    if (event?.type === 'pagehide') pageHidden = true;
+    if (event?.type === 'pageshow') pageHidden = blurred = false;
+    if (hidden() || reduced()) pagePointer = null;
+    for (const av of mounted) av.syncActivity();
+    if (event?.type === 'pagehide' && !event.persisted) {
+      for (const av of mounted) av.disconnectedCallback();
+    }
+  }
+  const activityObserver = new MutationObserver(syncActivity);
+  function watchActivity(on) {
+    const listen = on ? 'addEventListener' : 'removeEventListener';
+    for (const name of ['blur', 'focus', 'pagehide', 'pageshow']) window[listen](name, syncActivity);
+    document[listen]('visibilitychange', syncActivity);
+    reduceMotion?.[listen]?.('change', syncActivity);
+    if (on) activityObserver.observe(root, {
+      attributes: true, attributeFilter: ['data-motion', 'data-window-hidden', 'data-game-paused'],
+    });
+    else {
+      activityObserver.disconnect();
+      blurred = pageHidden = false;
+    }
+  }
 
   // ---------------------------------------------------------------------------
   // Geometry
@@ -1355,21 +1377,55 @@
       this.floatMaps = new Map();
       this.shellMaps = new Map();
       this.active = new Set();
+      this.owners = new Map();
       this.frame = 0;
       this.last = 0;
-
-      const sh = (type, src) => {
-        const s = gl.createShader(type);
-        gl.shaderSource(s, src);
-        gl.compileShader(s);
-        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
-        return s;
+      this.tick = this.tick.bind(this);
+      this.lost = gl.isContextLost();
+      this.onLoss = event => {
+        event.preventDefault();
+        this.lost = true;
+        for (const av of mounted) {
+          if (currentRenderer(av) !== this) continue;
+          av.syncActivity();
+          // The shared surface already has a 2D copy. A direct drawing buffer
+          // is empty until the layers have been uploaded to the restored GL.
+          if (this.direct) av.showPoster();
+        }
       };
+      this.onRestore = () => {
+        this.lost = false;
+        for (const av of mounted) if (currentRenderer(av) === this) av.syncActivity();
+      };
+      this.canvas.addEventListener('webglcontextlost', this.onLoss);
+      this.canvas.addEventListener('webglcontextrestored', this.onRestore);
+    }
+
+    prepare() {
+      const gl = this.gl;
+      if (this.program) return;
       const prog = gl.createProgram();
-      gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS));
-      gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
-      gl.linkProgram(prog);
-      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+      const compile = (type, src) => {
+        const s = gl.createShader(type);
+        try {
+          gl.shaderSource(s, src);
+          gl.compileShader(s);
+          if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+          gl.attachShader(prog, s);
+        } finally {
+          gl.deleteShader(s);
+        }
+      };
+      try {
+        compile(gl.VERTEX_SHADER, VS);
+        compile(gl.FRAGMENT_SHADER, FS);
+        gl.linkProgram(prog);
+        if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+      } catch (error) {
+        gl.deleteProgram(prog);
+        throw error;
+      }
+      this.program = prog;
       gl.useProgram(prog);
       const U = (name) => gl.getUniformLocation(prog, name);
       this.loc = {
@@ -1478,8 +1534,6 @@
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       gl.enable(gl.SCISSOR_TEST);
-
-      this.tick = this.tick.bind(this);
     }
 
     mesh(rigName, back = false) {
@@ -1512,39 +1566,84 @@
       for (const key of [rigName, `${rigName}|back`]) {
         const m = this.meshes.get(key);
         if (!m) continue;
-        for (const b of [m.pos, m.uv, m.nrm, m.hang, m.root, m.idx]) this.gl.deleteBuffer(b);
+        if (!this.lost) for (const b of [m.pos, m.uv, m.nrm, m.hang, m.root, m.idx]) this.gl.deleteBuffer(b);
         this.meshes.delete(key);
       }
     }
 
     // Geometry and texture upload share a single decode per layer.
     async withImage(src, consume) {
-      let ready = this.decoding.get(src);
-      if (!ready) {
-        ready = new Promise((resolve, reject) => {
-          const img = new Image();
+      let job = this.decoding.get(src);
+      if (!job) {
+        job = {};
+        const img = new Image();
+        job.ready = new Promise((resolve, reject) => {
           img.crossOrigin = 'anonymous';
           img.onload = () => resolve(img);
           img.onerror = () => reject(new Error('bot-avatar: failed to load ' + src.slice(0, 64)));
+          job.cancel = () => {
+            job.retired = true;
+            img.onload = img.onerror = null;
+            img.removeAttribute('src');
+            resolve(null);
+          };
           img.src = src;
         });
-        this.decoding.set(src, ready);
+        this.decoding.set(src, job);
       }
       try {
-        return consume(await ready);
+        const image = await job.ready;
+        // A late decode must never upload to a replacement context or rig.
+        if (job.retired || !this.program || this.lost || this.gl.isContextLost()) return null;
+        return consume(image);
       } finally {
-        if (this.decoding.get(src) === ready) this.decoding.delete(src);
+        if (this.decoding.get(src) === job) this.decoding.delete(src);
       }
     }
 
-    // The directly displayed canvas never draws a list of avatars. Keep the
-    // previous frame alive until the new layers are ready, then retire its GPU data.
-    retainFrame(id, layers) {
-      const used = new Set(layers);
-      for (const url of this.textures.keys()) if (!used.has(url)) this.dropTexture(url);
-      for (const key of this.meshes.keys()) {
-        if (key !== id && key !== id + '|back') this.forget(key);
+    // Only mounted, visible consumers own GPU data. The pack registry can
+    // outlive them. Count pending uploads too, including shared derived maps.
+    retain(av, resources) {
+      const previous = this.owners.get(av);
+      if (resources) this.owners.set(av, { id: av.rigName, resources });
+      else this.owners.delete(av);
+      if (!previous) return;
+      const used = new Set();
+      let keepMesh = false;
+      for (const owner of this.owners.values()) {
+        if (owner.id === previous.id) keepMesh = true;
+        for (const item of owner.resources) used.add(item);
       }
+      if (!keepMesh) this.forget(previous.id);
+      for (const cache of [this.textures, this.shellMaps, this.floatMaps, this.eyeGeos]) {
+        for (const [key, item] of cache) {
+          if (used.has(item)) continue;
+          cache.delete(key);
+          if (cache === this.textures && this.decoding.has(key)) {
+            this.decoding.get(key).cancel();
+            this.decoding.delete(key);
+          }
+          if (cache !== this.eyeGeos && !this.lost) {
+            item.then(tex => { if (tex && !this.gl.isContextLost()) this.gl.deleteTexture(tex); }, () => {});
+          }
+        }
+      }
+      if (!this.owners.size && this.program) {
+        if (!this.lost) {
+          this.gl.useProgram(null);
+          this.gl.deleteProgram(this.program);
+        }
+        this.program = this.loc = null;
+      }
+    }
+
+    dispose() {
+      this.canvas.removeEventListener('webglcontextlost', this.onLoss);
+      this.canvas.removeEventListener('webglcontextrestored', this.onRestore);
+      // A direct canvas can be reattached and the host listens for real GPU
+      // failures on it. Only explicitly lose our private offscreen context.
+      this.canvas.width = this.canvas.height = 1;
+      if (!this.direct && !this.lost) this.gl.getExtension('WEBGL_lose_context')?.loseContext();
     }
 
     // Resolves to a GL texture; shared between avatars with the same src.
@@ -1574,22 +1673,6 @@
         if (this.textures.get(src) === t) this.textures.delete(src);
       });
       return t;
-    }
-
-    dropTexture(src) {
-      const t = this.textures.get(src);
-      if (!t) return;
-      this.textures.delete(src);
-      this.eyeGeos.delete(`1|${src}`);
-      this.eyeGeos.delete(`2|${src}`);
-      t.then((tex) => this.gl.deleteTexture(tex)).catch(() => {});
-      for (const maps of [this.shellMaps, this.floatMaps]) {
-        for (const [key, map] of maps) {
-          if (!key.endsWith(`|${src}`)) continue;
-          maps.delete(key);
-          map.then(tex => tex && this.gl.deleteTexture(tex));
-        }
-      }
     }
 
     // The back shell's outline map for this back layer and head (see measureShellMap), as a
@@ -1693,7 +1776,7 @@
       const { gl, loc } = this;
       const w = av.canvas.width;
       const h = av.canvas.height;
-      if (!w || !h || !av.tex) return;
+      if (!w || !h || !av.tex || av.inactive || !this.program || this.lost || gl.isContextLost()) return;
       if (this.canvas.width < w || this.canvas.height < h) {
         this.canvas.width = Math.max(this.canvas.width, w);
         this.canvas.height = Math.max(this.canvas.height, h);
@@ -2032,7 +2115,7 @@
         // Compress the last few degrees instead of pinning the tip against a hard stop.
         const sway = (yaw - av.ahogeYaw) * DEG * (ah.sway ?? 1.85) - fx.roll * DEG * 0.45;
         const angle = maxAng > 0 ? maxAng * Math.tanh(sway / maxAng) : 0;
-        const lift = (motionPitch - av.ahogePitch) * DEG * (ah.bob ?? 1.5) + jelly * 1.4;
+        const lift = (motionPitch - av.ahogePitch) * DEG * (ah.bob ?? 1.5) + jelly * 1.4 + av.breeze * .36;
         const bob = 0.32 * Math.tanh(lift / 0.32);
         gl.disable(gl.DEPTH_TEST);
         gl.depthMask(false);
@@ -2163,7 +2246,7 @@
     }
 
     wake(av) {
-      if (!av.canAnimate() || !av.tex) return;
+      if (!av.canAnimate() || !av.tex || this.lost || !this.program) return;
       this.active.add(av);
       if (!this.frame) {
         this.last = performance.now();
@@ -2181,6 +2264,7 @@
     }
 
     tick(now) {
+      if (this.lost || !this.active.size) return;
       // Keep the physics clock in elapsed seconds. Carry the deadline across refresh
       // boundaries so non-divisible rates (e.g. 144 Hz -> 60 fps) don't drift.
       const limit = finite(this.direct?.maxFps);
@@ -2219,29 +2303,35 @@
   // ---------------------------------------------------------------------------
   const pageAvatars = new Set();
   let pagePointer = null;
-  addEventListener(
-    'pointermove',
-    (e) => {
-      pagePointer = { x: e.clientX, y: e.clientY };
-      for (const av of pageAvatars) av.lookAt(pagePointer.x, pagePointer.y);
-    },
-    { passive: true },
-  );
+  const pageMove = e => {
+    pagePointer = { x: e.clientX, y: e.clientY };
+    for (const av of pageAvatars) av.lookAt(pagePointer.x, pagePointer.y);
+  };
   const pageRest = () => {
     pagePointer = null;
     for (const av of pageAvatars) av.rest();
   };
-  document.documentElement.addEventListener('pointerleave', pageRest);
-  addEventListener('blur', () => {
-    pagePointer = null;
-    for (const av of mounted) if (av.following) av.rest();
-  });
 
-  // Critically-ish damped spring step on one value; returns [value, velocity].
-  function spring(x, v, target, cfg, h) {
-    const c = 2 * cfg.damping * Math.sqrt(cfg.stiffness);
-    v += (cfg.stiffness * (target - x) - c * v) * h;
-    return [x + v * h, v];
+  // Exact damped oscillator for a held target. Reuse the four coefficients for
+  // both axes and all substeps of the same size, including critical damping.
+  function spring(x, v, target, cfg, h, limits) {
+    if (cfg.h !== h) {
+      const decay = cfg.damping * Math.sqrt(cfg.stiffness);
+      const freq = Math.sqrt(Math.max(0, cfg.stiffness - decay * decay));
+      const envelope = Math.exp(-decay * h);
+      const cos = envelope * Math.cos(freq * h);
+      const sin = envelope * (freq ? Math.sin(freq * h) / freq : h);
+      cfg.h = h;
+      cfg.xx = cos + decay * sin;
+      cfg.xv = sin;
+      cfg.vx = -cfg.stiffness * sin;
+      cfg.vv = cos - decay * sin;
+    }
+    const error = x - target;
+    const next = target + error * cfg.xx + v * cfg.xv;
+    // Don't accumulate outward velocity behind a clipped eye or head angle.
+    if (limits && (next < limits[0] || next > limits[1])) return [clamp(next, limits), 0];
+    return [next, error * cfg.vx + v * cfg.vv];
   }
 
   // ---------------------------------------------------------------------------
@@ -2551,28 +2641,23 @@
       packs[id] = pack.layers;
       renderer?.forget(id);
       directRenderer()?.forget(id);
-      const loads = [];
-      for (const el of document.querySelectorAll('bot-avatar')) if (el.rigName === id) loads.push(el.reset(!!old));
-      // Free the textures of replaced layers once nothing draws with them anymore (another
-      // id may share the same layers, e.g. a draft that was just saved under its own id).
-      if (old && (renderer || directRenderer())) Promise.all(loads).then(() => dropUnused(old));
+      for (const el of mounted) if (el.rigName === id) el.reset(!!old);
     }
 
     // Forget a pack registered with define() and free its GPU memory. Safe to call while an
     // element still shows it (e.g. from a framework's unmount hook, before the element is
     // removed): the cleanup waits a tick and skips ids that are still on the page.
     static undefine(id) {
-      if (!packs[id]) return;
+      const old = packs[id];
+      if (!old) return;
       setTimeout(() => {
-        const old = packs[id];
-        if (!old) return;
-        for (const el of document.querySelectorAll('bot-avatar'))
+        if (old !== packs[id]) return;
+        for (const el of mounted)
           if ((el.getAttribute('pack') || el.getAttribute('rig')) === id) return;
         delete packs[id];
         delete rigs[id];
         renderer?.forget(id);
         directRenderer()?.forget(id);
-        dropUnused(old);
       });
     }
 
@@ -2626,17 +2711,7 @@
       this.agentState = 'idle'; // 'idle' | 'thinking' | 'speaking'
       this.grooveBpm = 0; // optional BPM groove mode (0 = fully off → zero idle RAF)
       this.groovePhase = 0;
-      this.tex = null;
-      this.eyesTex = null;
-      this.eyeGeo = null;
-      this.hairTex = null;
-      this.floatTex = null;
-      this.shellMap = null;
-      this.shellMapFor = null;
-      this.backTex = null;
-      this.backExtraTex = null;
-      this.frontExtraTex = null;
-      this.ahogeTex = null;
+      this.clearTextures();
       this.onEnter = (e) => this.lookAt(e.clientX, e.clientY);
       this.onMove = (e) => this.lookAt(e.clientX, e.clientY);
       this.onLeave = () => this.rest();
@@ -2660,18 +2735,53 @@
           delete this[name];
           this[name] = v;
         }
+      if (!mounted.size) watchActivity(true);
+      mounted.add(this);
+      if (this.direct) directOwner = new WeakRef(this);
       if (!this.canvas.isConnected) this.append(this.canvas);
       this.ro = new ResizeObserver(() => this.resize());
-      this.ro.observe(this);
-      addEventListener('resize', this.onWindowResize); // zoom / DPR changes
-      this.bindTracking();
-      mounted.add(this);
       this.still = reduced();
       this.inactive = hidden() || !!this.suspended;
+      this.watchSize(!this.inactive);
+      this.bindTracking();
       this.expr = EXPRESSIONS[this.getAttribute('expression')] || EXPRESSIONS.neutral;
       this.fx = this.computeFx();
       this.reset();
-      this.scheduleBlink();
+    }
+
+    watchSize(on) {
+      if (on) {
+        this.ro.observe(this);
+        addEventListener('resize', this.onWindowResize); // zoom / DPR changes
+      } else {
+        this.ro?.disconnect();
+        removeEventListener('resize', this.onWindowResize);
+      }
+    }
+
+    clearTextures() {
+      this.tex = this.eyesTex = this.eyeGeo = this.hairTex = this.floatTex = null;
+      this.shellMap = this.shellMapFor = this.backTex = null;
+      this.backExtraTex = this.frontExtraTex = this.ahogeTex = null;
+    }
+
+    stopFrames() {
+      currentRenderer(this)?.sleep(this);
+      clearTimeout(this.breathTimer);
+      clearTimeout(this.blinkTimer);
+      this.breathTimer = this.blinkTimer = 0;
+      const request = this.loading?.request;
+      this.loading = null;
+      if (request && --request.readers === 0 && packFetches.get(request.url) === request) {
+        packFetches.delete(request.url);
+        request.controller.abort();
+      }
+    }
+
+    releaseGraphics() {
+      this.stopFrames();
+      currentRenderer(this)?.retain(this, null);
+      this.clearTextures();
     }
 
     // (Re)start from the rig's idle pose and load the layers. keepPose: only pick up a
@@ -2687,23 +2797,30 @@
       this.clearEnergy();
       this.agentState = 'idle';
       this.style.setProperty('--bot-avatar-bleed', `${(bleedOf(r) * 100).toFixed(2)}%`);
-      this.resize();
-      const loaded = this.load();
-      return loaded;
+      return this.load();
     }
 
     disconnectedCallback() {
-      mounted.delete(this);
-      this.loading = null;
-      this.ro?.disconnect();
-      removeEventListener('resize', this.onWindowResize);
+      if (!mounted.delete(this)) return;
+      if (!mounted.size) watchActivity(false);
+      this.watchSize(false);
       this.unbindTracking();
-      currentRenderer(this)?.sleep(this);
-      clearTimeout(this.breathTimer);
-      this.breathTimer = 0;
-      clearTimeout(this.blinkTimer);
-      this.blinkTimer = 0;
+      this.releaseGraphics();
       this.clearActions();
+      this.clearEnergy();
+      this.relay?.clear();
+      if (this.direct) {
+        this.surface?.dispose();
+        this.surface = null;
+        if (directOwner?.deref() === this) directOwner = null;
+      } else {
+        this.canvas.width = this.canvas.height = 1;
+        if (renderer && !renderer.owners.size) {
+          renderer.dispose();
+          renderer = null;
+        }
+      }
+      this.dispatchEvent(new Event('avatar-disconnect'));
     }
 
     clearActions() {
@@ -2744,7 +2861,13 @@
     }
 
     bindTracking() {
+      this.tracking = true;
+      if (!this.canAnimate() || this.zone || pageAvatars.has(this)) return;
       if (this.getAttribute('track') === 'page') {
+        if (!pageAvatars.size) {
+          addEventListener('pointermove', pageMove, { passive: true });
+          root.addEventListener('pointerleave', pageRest);
+        }
         pageAvatars.add(this);
         if (pagePointer) this.lookAt(pagePointer.x, pagePointer.y);
         return;
@@ -2756,7 +2879,16 @@
     }
 
     unbindTracking() {
-      pageAvatars.delete(this);
+      this.tracking = false;
+      this.detachTracking();
+    }
+
+    detachTracking() {
+      if (pageAvatars.delete(this) && !pageAvatars.size) {
+        removeEventListener('pointermove', pageMove);
+        root.removeEventListener('pointerleave', pageRest);
+        pagePointer = null;
+      }
       if (!this.zone) return;
       this.zone.removeEventListener('pointerenter', this.onEnter);
       this.zone.removeEventListener('pointermove', this.onMove);
@@ -2765,13 +2897,41 @@
     }
 
     async load() {
+      this.stopFrames();
+      // The canvas retains its last composite until the entire new frame is
+      // ready. Never draw the outgoing textures using the incoming geometry.
+      this.clearTextures();
+      if (!mounted.has(this) || hidden() || this.suspended || currentRenderer(this)?.lost) {
+        currentRenderer(this)?.retain(this, null);
+        if (currentRenderer(this)?.lost && this.direct) this.showPoster();
+        return;
+      }
       const packUrl = this.getAttribute('pack');
       if (packUrl && !packs[packUrl]) {
-        // <bot-avatar pack="my-avatar.json">: fetch it once, then every element using it resets
-        packFetches[packUrl] ??= fetch(packUrl)
-          .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`bot-avatar: ${packUrl}: ${r.status}`))))
-          .then((pack) => BotAvatar.define(packUrl, pack))
-          .catch((err) => console.error(err));
+        currentRenderer(this)?.retain(this, null);
+        // One request per URL, canceled only when its last reader leaves.
+        let request = packFetches.get(packUrl);
+        if (!request) {
+          const controller = new AbortController();
+          request = { url: packUrl, controller, readers: 0 };
+          request.ready = fetch(packUrl, { signal: controller.signal })
+            .then(r => {
+              if (!r.ok) throw new Error(`bot-avatar: ${packUrl}: ${r.status}`);
+              return r.json();
+            })
+            .finally(() => {
+              if (packFetches.get(packUrl) === request) packFetches.delete(packUrl);
+            });
+          packFetches.set(packUrl, request);
+        }
+        request.readers++;
+        const token = this.loading = { request };
+        try {
+          const pack = await request.ready;
+          if (this.loading === token && !packs[packUrl]) BotAvatar.define(packUrl, pack);
+        } catch {
+          if (this.loading === token) this.showPoster(true);
+        }
         return;
       }
       const pk = packs[this.rigName];
@@ -2783,24 +2943,35 @@
       const backExtra = attr('back-extra', 'backExtra');
       const frontExtra = attr('front-extra', 'frontExtra');
       const ahoge = attr('ahoge', 'ahoge');
-      if (!src) return;
+      if (!src) {
+        currentRenderer(this)?.retain(this, null);
+        this.canvas.width = this.canvas.height = 1;
+        return;
+      }
       const token = (this.loading = {});
       try {
         const r = getRenderer(this);
-        const optional = (url) => (url ? r.texture(url).catch(() => null) : null);
+        if (r.lost || r.gl.isContextLost()) return this.syncActivity();
+        r.prepare();
         const rig = this.config;
         const layers = [src, eyes, hair, back, backExtra, frontExtra, ahoge];
-        const [tex, floatTex, shellMap, eyeGeo] = await Promise.all([
-          Promise.all([r.texture(src), ...layers.slice(1).map(optional)]),
+        const textures = layers.map(url => url && r.texture(url));
+        const maps = [
           rig.hairFloat && hair ? r.floatMap(src, rig.hairFloat[0]) : null,
           rig.backShell && back ? r.shellMap(back, rig) : null,
           eyes && rig.eyes ? r.eyeGeometry(eyes, rig.eyes.mode === 'sprite' ? 2 : 1) : null,
+        ];
+        r.retain(this, [...textures, ...maps]);
+        const [tex, floatTex, shellMap, eyeGeo] = await Promise.all([
+          Promise.all(textures.map((item, i) => i && item ? item.catch(() => null) : item)),
+          ...maps,
         ]);
-        if (token !== this.loading) return; // superseded by a newer load
-        if (this.isConnected && !this.canvas.isConnected) {
-          this.style.removeProperty('background');
+        if (token !== this.loading || r.lost || r.gl.isContextLost()) return;
+        if (!this.canvas.isConnected) {
           this.append(this.canvas);
-          this.syncActivity();
+          this.inactive = false;
+          this.watchSize(true);
+          if (this.tracking) this.bindTracking();
         }
         [this.tex, this.eyesTex, this.hairTex, this.backTex, this.backExtraTex, this.frontExtraTex, this.ahogeTex] = tex;
         // Liner wings increase the bounding box, but blinking, gaze, orbit
@@ -2813,26 +2984,40 @@
         this.floatTex = floatTex;
         this.shellMap = shellMap;
         this.shellMapFor = rig.head; // measured for this head; a redefined rig waits for its own
-        [this.ex, this.ey] = this.eyeTarget();
+        if (!this.following) [this.ex, this.ey] = this.eyeTarget();
+        this.resize(false);
         r.draw(this);
-        if (this.direct) r.retainFrame(this.rigName, layers);
+        this.loading = null;
+        if (this.poster) {
+          this.style.removeProperty('background');
+          this.poster = false;
+        }
+        this.scheduleBlink();
         const [hy, hp] = this.headTarget();
-        if (this.busy() || this.breathEnabled || hy !== this.yaw || hp !== this.pitch) r.wake(this);
+        if (this.busy() || this.breathEnabled || this.following || hy !== this.yaw || hp !== this.pitch) r.wake(this);
         this.dispatchEvent(new Event('load'));
-      } catch (err) {
-        if (token !== this.loading) return;
-        console.error(err);
-        // No WebGL (or a tainted image): show the flat drawing instead.
-        this.canvas.remove();
-        this.tex = null;
-        this.syncActivity();
-        const flat = this.getAttribute('fallback') || pk?.flat || src;
-        this.dispatchEvent(new CustomEvent('avatar-fallback', { detail: { flat, zoom: zoomOf(this.config) } }));
-        this.style.background = `center / ${(zoomOf(this.config) * 100).toFixed(1)}% no-repeat url("${flat}")`;
+      } catch {
+        if (token !== this.loading || currentRenderer(this)?.gl.isContextLost()) return;
+        this.showPoster(true);
       }
     }
 
-    resize() {
+    showPoster(fallback = false) {
+      const pk = packs[this.rigName];
+      const flat = this.getAttribute('fallback') || pk?.flat || this.getAttribute('src') || pk?.face;
+      if (flat) {
+        this.poster = true;
+        this.style.background = `center / ${(zoomOf(this.config) * 100).toFixed(1)}% no-repeat url("${flat}")`;
+      }
+      if (fallback) {
+        this.canvas.remove();
+        this.syncActivity();
+        if (flat) this.dispatchEvent(new CustomEvent('avatar-fallback', { detail: { flat, zoom: zoomOf(this.config) } }));
+      }
+    }
+
+    resize(draw = true) {
+      if (this.inactive || (draw && this.loading)) return;
       const ss = this.config.supersample ?? 1;
       const dpr = Math.min((window.devicePixelRatio || 1) * ss, 4);
       const box = this.getBoundingClientRect();
@@ -2844,7 +3029,7 @@
           this.ctx.imageSmoothingEnabled = true;
           if ('imageSmoothingQuality' in this.ctx) this.ctx.imageSmoothingQuality = 'high';
         }
-        currentRenderer(this)?.draw(this);
+        if (draw) currentRenderer(this)?.draw(this);
       }
     }
 
@@ -2962,16 +3147,19 @@
     // workshop previews can still sleep indefinitely. Waking during the rest
     // timer uses the regular high-frequency renderer immediately.
     setBreathing(enabled, identity = '') {
-      if (identity && identity !== this.breathId) {
+      const changed = identity && identity !== this.breathId;
+      if (changed) {
         this.breathId = identity;
         let hash = 0;
         for (const letter of identity) hash = (hash * 31 + letter.charCodeAt(0)) >>> 0;
         this.breathPeriod = 4300 + hash % 1040;
       }
-      if (!!enabled === this.breathEnabled) return;
+      if (!changed && !!enabled === this.breathEnabled) return;
+      if (changed || (enabled && !this.breathWeight)) {
+        this.breathStart = this.breathSample = performance.now();
+        this.breathWeight = this.breathFocus = 0;
+      }
       this.breathEnabled = !!enabled;
-      this.breathStart = this.breathSample = performance.now();
-      this.breathWeight = 0;
       this.resumeBreath();
     }
 
@@ -2987,18 +3175,24 @@
         this.breathTimer = 0;
       }
       this.breeze = 0;
-      if (!this.breathEnabled || this.hasAttribute('pose')) return false;
+      if ((!this.breathEnabled && !this.breathWeight) || this.hasAttribute('pose')) return false;
       // Follow changes in attention without stepping the whole head vertically
       // when a gesture starts or ends. Ambient sampling does not hold the RAF.
       const now = performance.now();
       // The renderer resets its frame clock when waking from an idle timer.
-      dt = Math.max(dt, Math.min(.1, (now - (this.breathSample ?? now)) / 1000));
+      const elapsedMs = Math.max(0, now - (this.breathSample ?? now));
+      // A throttled timer or a long decode must not skip a whole inhale.
+      this.breathStart += Math.max(0, elapsedMs - Math.max(100, (this.breathDelay || 40) + 40));
+      dt = Math.max(dt, Math.min(.1, elapsedMs / 1000));
       this.breathSample = now;
-      const quiet = this.grooveBpm || this.agentState !== 'idle';
+      const quiet = !this.breathEnabled || this.grooveBpm || this.agentState !== 'idle';
       const target = quiet ? 0 : this.layers.action || this.drag ? .34 : 1;
       this.breathWeight += (target - this.breathWeight) * -Math.expm1(-dt / (target === 1 ? .22 : .11));
       this.breathFocus += (Number(this.following) - this.breathFocus) * -Math.expm1(-dt / .16);
-      if (quiet && this.breathWeight < .001) return false;
+      if (quiet && this.breathWeight < .001) {
+        this.breathWeight = 0;
+        return false;
+      }
       // Faster inhalation, longer exhalation and a short rest. The fringe
       // follows the head with phase lag instead of scaling the canvas.
       const elapsed = (now - this.breathStart) / (this.breathPeriod || 4800);
@@ -3032,9 +3226,12 @@
     step(dt) {
       if (!this.canAnimate()) return true;
       dt = clamp(finite(dt), [0, .1]);
+      const previous = this.fx;
       this.contact = Math.max(0, this.contact - 1.4 * dt);
       this.advance(dt);
       const breathing = this.breathe(dt);
+      // Keep the keyframe clock distinct from the maximum physical impulse.
+      dt = Math.min(dt, .05);
       const steps = Math.max(1, Math.ceil(dt / (1 / 240)));
       const h = dt / steps;
       const [hy, hp] = this.headTarget();
@@ -3044,12 +3241,13 @@
       const rig = this.config;
       const drag = this.drag;
       if (drag) {
+        const decay = Math.exp(-h * 15);
         for (let i = 0; i < steps; i++) {
           [drag.x, drag.vx] = spring(drag.x, drag.vx, drag.tx, DRAG_SPRING, h);
           [drag.y, drag.vy] = spring(drag.y, drag.vy, drag.ty, DRAG_SPRING, h);
+          drag.tx *= decay;
+          drag.ty *= decay;
         }
-        drag.tx *= Math.exp(-dt * 15);
-        drag.ty *= Math.exp(-dt * 15);
         this.fx.roll -= 4.2 * drag.x;
         this.fx.x -= .009 * drag.x;
         this.fx.pitch -= 1.6 * drag.y;
@@ -3057,18 +3255,17 @@
         if (Math.hypot(drag.tx, drag.ty, drag.x, drag.y, drag.vx / 12, drag.vy / 12) < .002) this.drag = null;
       }
       for (let i = 0; i < steps; i++) {
-        [this.yaw, this.vy] = spring(this.yaw, this.vy, hy, this.returning ? REST_SPRING : HEAD_SPRING, h);
-        [this.pitch, this.vp] = spring(this.pitch, this.vp, hp, this.returning ? REST_SPRING : PITCH_SPRING, h);
-        this.yaw = clamp(this.yaw, rig.headYaw);
-        this.pitch = clamp(this.pitch, rig.headPitch);
+        [this.yaw, this.vy] = spring(this.yaw, this.vy, hy, this.returning ? REST_SPRING : HEAD_SPRING, h, rig.headYaw);
+        [this.pitch, this.vp] = spring(this.pitch, this.vp, hp, this.returning ? REST_SPRING : PITCH_SPRING, h, rig.headPitch);
         const [ex, ey] = this.eyeTarget();
-        [this.ex, this.vex] = spring(this.ex, this.vex, ex, EYE_SPRING, h);
-        [this.ey, this.vey] = spring(this.ey, this.vey, ey, EYE_SPRING, h);
-        if (this.eyesTex && rig.eyes) {
-          this.ex = clamp(this.ex, rig.eyes.x);
-          this.ey = clamp(this.ey, rig.eyes.y);
-        }
-        const [headYawNow, headPitchNow] = this.headPose();
+        [this.ex, this.vex] = spring(this.ex, this.vex, ex, EYE_SPRING, h, rig.eyes?.x);
+        [this.ey, this.vey] = spring(this.ey, this.vey, ey, EYE_SPRING, h, rig.eyes?.y);
+        // Hair follows the path through this frame, not its final pose for
+        // every substep. This keeps accessory lag consistent at 24 and 120 Hz.
+        const t = (i + .5) / steps;
+        const [headYawNow, headPitchNow] = this.headPose(
+          previous.yaw + (this.fx.yaw - previous.yaw) * t,
+          previous.pitch + (this.fx.pitch - previous.pitch) * t);
         [this.lockYaw, this.vLock] = spring(this.lockYaw, this.vLock, headYawNow, LOCK_SPRING, h);
         if (hasNape) {
           [this.napeYaw, this.vNapeYaw] = spring(this.napeYaw, this.vNapeYaw, this.lockYaw, NAPE_SPRING, h);
@@ -3328,8 +3525,7 @@
     }
 
     // Head direction with the action's motion added (allowed a little past the follow limits).
-    headPose() {
-      const { yaw, pitch } = this.fx;
+    headPose(yaw = this.fx.yaw, pitch = this.fx.pitch) {
       if (!yaw && !pitch) return [this.yaw, this.pitch];
       const r = this.config;
       const m = ACTION_MARGIN;
@@ -3384,25 +3580,34 @@
     }
 
     canAnimate() {
-      return this.isConnected && !this.inactive && !this.still;
+      return mounted.has(this) && this.isConnected && !this.inactive && !this.still;
     }
 
     syncActivity() {
-      const inactive = hidden() || !!this.suspended || !this.canvas.isConnected, still = reduced();
+      if (!mounted.has(this)) return;
+      const r = currentRenderer(this);
+      const inactive = hidden() || !!this.suspended || !this.canvas.isConnected || !!r?.lost || !!r?.gl.isContextLost();
+      const still = reduced();
       if (this.inactive === inactive && this.still === still) return;
+      const wasInactive = this.inactive;
       this.inactive = inactive;
       this.still = still;
-      clearTimeout(this.breathTimer);
-      this.breathTimer = 0;
-      this.scheduleBlink();
-      const r = currentRenderer(this);
+      if (inactive !== wasInactive) this.watchSize(!inactive);
       if (!this.canAnimate()) {
+        this.detachTracking();
         r?.sleep(this);
+        clearTimeout(this.breathTimer);
+        this.breathTimer = 0;
         this.clearActions();
         this.clearEnergy();
         this.resetLook();
-        if (!inactive && this.isConnected) r?.draw(this);
-      } else r?.wake(this);
+        if (still || hidden() || r?.lost) this.relay?.clear();
+      } else if (this.tracking) this.bindTracking();
+      if (inactive) return this.releaseGraphics();
+      if (wasInactive) return this.load();
+      this.scheduleBlink();
+      if (still) r?.draw(this);
+      else r?.wake(this);
     }
 
     // Blink now and then (not with `pose` — static —, blink="off", or reduced motion), only
@@ -3411,7 +3616,7 @@
       clearTimeout(this.blinkTimer);
       this.blinkTimer = 0;
       const off = ['off', 'false', 'none'].includes(this.getAttribute('blink'));
-      if (!this.canAnimate() || off || this.hasAttribute('pose')) return;
+      if (!this.canAnimate() || !this.tex || off || this.hasAttribute('pose')) return;
       this.blinkTimer = setTimeout(() => {
         const b = this.getBoundingClientRect();
         const onScreen = b.width > 0 && b.bottom > 0 && b.right > 0 && b.top < innerHeight && b.left < innerWidth;
@@ -3470,16 +3675,6 @@
         else this.setAttribute(attr, Array.isArray(v) ? v.join(' ') : String(v));
       },
     });
-  }
-
-  function dropUnused(layers) {
-    if (!renderer && !directRenderer()) return;
-    const inUse = new Set(Object.values(packs).flatMap((l) => Object.values(l)));
-    for (const url of Object.values(layers)) {
-      if (!url || inUse.has(url)) continue;
-      renderer?.dropTexture(url);
-      directRenderer()?.dropTexture(url);
-    }
   }
 
   // Base styles: the element is the layout box; the canvas bleeds past it.
