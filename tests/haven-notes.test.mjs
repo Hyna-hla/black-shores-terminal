@@ -5,6 +5,52 @@ import path from 'node:path';
 import test from 'node:test';
 import {createHaven, decode, empty, filename, nextDue} from '../apps/desktop/src/haven.cjs';
 
+const renderer=name=>fs.readFileSync(new URL('../apps/desktop/src/'+name,import.meta.url),'utf8');
+
+test('Haven keeps three readable palettes, numeric alignment, keyboard focus and motion opt-outs',()=>{
+  const css=renderer('haven.css');
+  const luminance=hex=>{
+    const [r,g,b]=hex.replace(/^#(.)(.)(.)$/,'#$1$1$2$2$3$3').slice(1).match(/../g).map(value=>{
+      const c=parseInt(value,16)/255;
+      return c<=.04045?c/12.92:((c+.055)/1.055)**2.4;
+    });
+    return .2126*r+.7152*g+.0722*b;
+  };
+  const surfaces=new Set();
+  for(const [name,selector] of [
+    ['qinglan','#tab-haven,#havenDialog'],
+    ['paper',':root[data-theme=paper] :is(#tab-haven,#havenDialog)'],
+    ['low',':root[data-tone=low]:not([data-theme=paper]) :is(#tab-haven,#havenDialog)']
+  ]){
+    const block=css.split(selector+' {')[1]?.split('}')[0];
+    assert.ok(block,name+' palette');
+    const colors=Object.fromEntries([...block.matchAll(/--hv-([\w-]+):\s*(#[\da-f]+);/gi)].map(([,key,value])=>[key,luminance(value)]));
+    surfaces.add(colors.surface);
+    assert.equal(colors.surface<colors.ink,name==='low');
+    for(const bg of ['base','surface','soft','hover'])for(const fg of ['ink','sub']){
+      const ratio=(Math.max(colors[bg],colors[fg])+.05)/(Math.min(colors[bg],colors[fg])+.05);
+      assert.ok(ratio>=4.5,name+' '+fg+' on '+bg+' contrast '+ratio);
+    }
+  }
+  assert.equal(surfaces.size,3);
+  for(const target of ['#hvRemain','.hv-ritual b','#hvTaskCount','#hvNoteCount','#hvWeekText','#hvTokenTotal']){
+    assert.ok(css.split('}').some(rule=>rule.includes(target)&&/font-variant-numeric:\s*tabular-nums/.test(rule)),target);
+  }
+  assert.match(css,/:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--hv-ink\)/);
+  assert.match(css,/html\[data-motion=off\][^{]*#havenDialog[^{]*\{[^}]*animation:none[^}]*transition:none/);
+  assert.match(css,/@media\s*\(prefers-reduced-motion:\s*reduce\)[^}]*#tab-haven[^}]*transition:none/);
+});
+
+test('Haven keeps the Token summary mount and its detail button in the application card',()=>{
+  const ui=renderer('haven-ui.js');
+  assert.match(ui,/getElementById\('tab-haven'\)/);
+  assert.equal(ui.match(/class="hv-tokens"/g)?.length,1);
+  const card=ui.match(/<section class="hv-card hv-apps">([\s\S]*?)<\/section>/)?.[1];
+  assert.match(card,/<div class="hv-tokens">\s*<span>今日 Token<\/span>\s*<strong id="hvTokenTotal">[^<]*<\/strong>\s*<button [^>]*data-token-usage[^>]*aria-haspopup="dialog"/);
+  assert.match(ui,/window\.refreshHavenTokens\?\.\(\)/);
+  assert.match(renderer('haven.css'),/#tab-haven \.hv-apps \.hv-tokens\s*\{[^}]*border-top:1px solid var\(--hv-line\)/);
+});
+
 const minute=60_000;
 const local=(hour,minutes=0,day=19)=>new Date(2026,9,day,hour,minutes,0,0).getTime();
 function fixture(t,now=local(9)){

@@ -40,13 +40,16 @@
     built=true;
     root.innerHTML=`<div class="hv-wrap">
       <section class="hv-cove">
-        <button type="button" class="hv-report" data-open-report aria-haspopup="dialog">${icon('chart')}数字生活报告</button>
-        <div class="hv-art" aria-hidden="true"><span class="hv-beam"></span><i></i></div>
+        <div class="hv-art" aria-hidden="true"></div>
         <div class="hv-welcome">
           <div class="hv-date" id="hvDate"></div>
           <h2 id="hvHello"></h2>
           <p id="hvSub"></p>
-          <div class="hv-hero-buttons"><button class="hv-break" data-hv="rest">${icon('wind')}远眺 20 秒</button><button class="hv-set" data-hv="scene" title="把灯塔湾设为陪伴主页的昼夜场景">${icon('image')}设为主页场景</button></div>
+          <div class="hv-hero-buttons">
+            <button class="hv-break" data-hv="rest">${icon('wind')}远眺 20 秒</button>
+            <button class="hv-set" data-hv="scene" title="把灯塔湾设为陪伴主页的昼夜场景">${icon('image')}设为主页场景</button>
+            <button type="button" class="hv-report" data-open-report aria-haspopup="dialog">${icon('chart')}数字生活报告</button>
+          </div>
         </div>
       </section>
       <div class="hv-alert" id="hvWarning" role="alert" hidden></div>
@@ -54,23 +57,21 @@
         <div class="hv-col">
           <section class="hv-card hv-care">
             <header><h3>今日小憩</h3><button class="hv-link" id="hvPlan" data-hv="plan">${icon('bell')}设置提醒</button></header>
-            <div class="hv-habits">${Object.entries(rituals).map(([key,[title,unit]])=>`<button data-hv="log" data-kind="${key}" title="记录一次${title}" class="hv-ritual"><span class="hv-sign">${icon(key)}</span><span>${title}<strong><b id="hv-${key}">0</b> ${unit}</strong></span><i aria-hidden="true">${icon('add')}</i></button>`).join('')}</div>
-            <div class="hv-footnote"><span id="hvLast" role="status"></span><button id="hvUndo" data-hv="undo" hidden>撤销</button></div>
+            <div class="hv-habits">${Object.entries(rituals).map(([key,[title,unit]])=>`<button data-hv="log" data-kind="${key}" title="记录一次${title}" class="hv-ritual">
+              <span class="hv-sign">${icon(key)}${title}</span><strong><b id="hv-${key}">0</b> ${unit}</strong><i aria-hidden="true">${icon('add')}${icon('check')}</i>
+            </button>`).join('')}</div>
+            <div class="hv-footnote"><span id="hvLast" role="status" aria-atomic="true"></span><button id="hvUndo" data-hv="undo" hidden>撤销</button></div>
           </section>
           <section class="hv-card hv-tasks">
-            <header><div class="hv-tabs" id="hvTabs"><button data-hv="today" aria-pressed="true">待办 <b id="hvTaskCount">0</b></button><button data-hv="finished" aria-pressed="false">已完成</button></div>
+            <header><div class="hv-tabs" id="hvTabs" role="group" aria-label="待办筛选"><button data-hv="today" aria-pressed="true">待办 <b id="hvTaskCount">0</b></button><button data-hv="finished" aria-pressed="false">已完成</button></div>
               <div class="hv-task-tools"><button class="hv-link" data-hv="notes" aria-haspopup="dialog" title="写便签，让桌宠隔一段时间提醒你">${icon('sticky')}便签<span id="hvNoteCount"></span></button><button class="hv-link" data-hv="add" title="添加待办并设置提醒时间">${icon('add')}添加待办</button></div>
             </header>
-            <label class="hv-quick">${icon('add')}<input id="hvQuick" maxlength="40" autocomplete="off" placeholder="写下今天要做的小事，按回车记下…" aria-label="速记待办，按回车记下"><kbd>↵</kbd></label>
+            <div class="hv-quick">${icon('add')}<input id="hvQuick" maxlength="40" autocomplete="off" placeholder="写下待办，按回车保存" aria-label="速记待办，按回车保存"><button type="button" data-hv="quick" aria-label="保存速记待办" title="保存待办（Enter）" disabled>↵</button></div>
             <div id="hvList"></div>
           </section>
         </div>
         <div class="hv-col">
           <section class="hv-card hv-apps">
-            <svg class="hv-tide" viewBox="0 0 460 190" preserveAspectRatio="none" aria-hidden="true">
-              <path d="M157 48 Q222 -8 298 22 T484 22M156 54 Q222 -1 298 29 T484 29M170 54 Q222 8 298 36 T484 36"/>
-              <path d="M-10 168 Q80 143 191 181 T472 150 M-10 176 Q80 151 191 189 T472 158 M-10 184 Q80 159 191 197 T472 166"/>
-            </svg>
             <header><h3>${icon('clock')}今日应用时长</h3><button type="button" class="hv-link" data-open-report="apps" aria-haspopup="dialog">查看全部 ${icon('next')}</button></header>
             <div id="hvAppTotal">读取中…</div><div id="hvAppRows"></div>
             <div class="hv-tokens"><span>今日 Token</span><strong id="hvTokenTotal">读取中…</strong>
@@ -85,20 +86,25 @@
     root.addEventListener('click',e=>dispatch(e.target.closest('[data-hv]')));
     $('hvWeek').addEventListener('keydown',browseWeek);
     const quick=$('hvQuick');
-    quick.addEventListener('keydown',async e=>{
+    const save=root.querySelector('[data-hv="quick"]');
+    quick.addEventListener('input',()=>{save.disabled=!quick.value.trim()});
+    quick.addEventListener('keydown',e=>{
       if(e.key!=='Enter'||e.isComposing||e.keyCode===229)return;
       e.preventDefault();e.stopPropagation();
-      const title=quick.value.trim();
-      if(!title||e.repeat||quick.readOnly)return;
-      quick.readOnly=true;
-      try{
-        if(await change('add',{title,at:0})){
-          quick.value='';
-          if(taskMode!=='today'){taskMode='today';paintTasks()}
-          note('已记下 · '+title);
-        }
-      }finally{quick.readOnly=false}
+      if(!e.repeat)save.click();
     });
+  }
+  async function quickAdd(button){
+    const quick=$('hvQuick'),title=quick.value.trim();
+    if(!title||quick.readOnly)return;
+    quick.focus();
+    quick.readOnly=true;button.disabled=true;
+    try{
+      if(await change('add',{title,at:0})){
+        quick.value='';
+        note('已记下 · '+title);
+      }
+    }finally{quick.readOnly=false;button.disabled=!quick.value.trim()}
   }
   function paintGreeting(){
     const d=new Date(),hr=d.getHours(),night=hr<6||hr>=18;
@@ -117,13 +123,13 @@
     row.dataset.id=t.id;
     row.innerHTML=`<button data-hv="${done?'undo':'finish'}" class="hv-tick" aria-label="${done?'恢复这条待办':'标记完成'}">${icon('check')}</button><button class="hv-item" data-hv="${done?'undo':'edit'}"><span></span><small></small></button><button class="hv-mini" data-hv="${done?'undo':'edit'}">${done?'恢复':icon('edit')}</button>`;
     row.querySelector('span').textContent=t.title;
-    row.querySelector('.hv-item').title=t.title;
+    row.querySelector('.hv-item').title=(done?'恢复待办 · ':'编辑待办 · ')+t.title;
     row.querySelector('.hv-tick').setAttribute('aria-label',(done?'恢复待办，':'标记完成，')+t.title);
     row.querySelector('.hv-mini').setAttribute('aria-label',(done?'恢复，':'编辑，')+t.title);
     if(!done){
       const focus=document.createElement('button');
       focus.className='hv-focus';focus.dataset.hv='focus';
-      focus.innerHTML=icon('clock')+'<span>专注 25m</span>';
+      focus.innerHTML=icon('clock')+'<span>专注 25 分钟</span>';
       focus.title='专注 25 分钟 · '+t.title;focus.setAttribute('aria-label',focus.title);
       row.querySelector('.hv-mini').before(focus);
     }
@@ -194,9 +200,14 @@
     if(!shown||!built||!current)return;
     paintGreeting();
     $('hvWarning').hidden=!current.warning;$('hvWarning').textContent=current.warning;
-    for(const k of Object.keys(rituals))$('hv-'+k).textContent=current.counts[k];
+    for(const [k,[title,unit]] of Object.entries(rituals)){
+      const count=$('hv-'+k);
+      count.textContent=current.counts[k];
+      count.closest('button').setAttribute('aria-label',`记录一次${title}，今天已记录 ${current.counts[k]} ${unit}`);
+    }
     const latest=current.today.find(e=>e.kind in rituals);
-    $('hvLast').textContent=latest?'上次 · '+time(latest.at)+' '+latest.title:'每次休息后，点一下就能记下来。';
+    const last=latest?`${time(latest.at)}  ${latest.title} · 今天 ${current.counts[latest.kind]} ${rituals[latest.kind][1]}`:'点一下，记下这次小憩。';
+    if($('hvLast').textContent!==last)$('hvLast').textContent=last;
     $('hvUndo').hidden=!latest;$('hvUndo').dataset.id=latest?.id||'';
     const next=Object.entries(current.plans).filter(([,p])=>p.minutes).sort((a,b)=>a[1].due-b[1].due)[0];
     $('hvPlan').innerHTML=icon('bell')+(next?'提醒已开启':'设置提醒');
@@ -251,7 +262,7 @@
     dialog.scrollTop=0;
   }
   const noteChoices=[[0,'只记录，不提醒'],[15,'每 15 分钟'],[30,'每 30 分钟'],[60,'每 1 小时'],[120,'每 2 小时'],[180,'每 3 小时'],[240,'每 4 小时']];
-  let editingNote=0;
+  let editingNote=0,noteDraft,taskAnchor;
   function noteRow(n){
     const row=document.createElement('div');
     row.className='hv-memo'+(n.done?' finished':'');
@@ -263,6 +274,7 @@
     const check=row.firstElementChild;
     check.title=n.done?'恢复便签和原提醒':'完成并停止提醒';
     check.setAttribute('aria-label',check.title+'，'+n.text);
+    row.lastElementChild.setAttribute('aria-label','删除便签，'+n.text);
     const copy=row.querySelector('.hv-memo-text');
     copy.title=n.done?'恢复这条便签':'编辑内容与提醒间隔';
     copy.querySelector('span').textContent=n.text;
@@ -281,7 +293,9 @@
     if(!current||!$('hvNoteList'))return;
     const list=$('hvNoteList'),completed=$('hvNoteDone');
     const open=current.notes.filter(n=>!n.done),done=current.notes.filter(n=>n.done);
-    const focused=list.contains(document.activeElement)?[document.activeElement.closest('[data-id]')?.dataset.id,document.activeElement.dataset.hv]:null;
+    const focused=list.contains(document.activeElement)?document.activeElement:null;
+    const before=focused?.closest('.hv-memo'),group=before?.parentElement;
+    const index=group?Array.from(group.children).indexOf(before):-1;
     $('hvNoteActive').textContent=open.length?'便签 · '+open.length:'便签';
     $('hvNoteRows').replaceChildren(...open.map(noteRow));
     completed.hidden=!done.length;
@@ -289,22 +303,27 @@
     completed.querySelector('div').replaceChildren(...done.map(noteRow));
     list.hidden=!current.notes.length;
     if(current.warning)dialog.querySelector('.hv-d-error').textContent=current.warning;
-    if(focused){
-      if(document.activeElement===completed.querySelector('summary'))return;
-      const row=Array.from(list.querySelectorAll('[data-id]')).find(r=>r.dataset.id===focused[0]);
-      const folded=completed.contains(row)&&!completed.open;
-      const next=folded?completed.querySelector('summary'):row?.querySelector('[data-hv="'+focused[1]+'"]')||$('hvNoteText');
-      next.focus();
-    }
+    if(!before)return;
+    // A completed or deleted row can disappear into the collapsed section.
+    const same=Array.from(list.querySelectorAll('.hv-memo')).find(r=>r.dataset.id===before.dataset.id);
+    const neighbor=group.children[Math.min(index,group.childElementCount-1)];
+    const row=group.contains(same)?same:neighbor||same;
+    const fallback=done.length?completed.querySelector('summary'):$('hvNoteText');
+    const next=row&&(!completed.contains(row)||completed.open)?row.querySelector('[data-hv="'+focused.dataset.hv+'"]'):null;
+    (next||fallback).focus();
   }
   function noteComposer(n){
+    const input=$('hvNoteText'),interval=$('hvNoteInterval');
+    if(n&&!editingNote)noteDraft={text:input.value,minutes:interval.value};
+    const content=n||noteDraft;
     editingNote=n?.id||0;
-    $('hvNoteText').value=n?.text||'';
-    $('hvNoteInterval').value=String(n?.minutes??60);
+    input.value=content?.text||'';
+    interval.value=String(content?.minutes??60);
+    if(!n)noteDraft=null;
     $('hvNoteSave').textContent=editingNote?'保存修改':'记下';
     $('hvNoteCancel').hidden=!editingNote;
-    $('hvNoteText').oninput();
-    $('hvNoteText').focus({preventScroll:true});
+    input.oninput();
+    input.focus({preventScroll:true});
     dialog.querySelector('.hv-d-error').textContent='';
     paintNotes();
   }
@@ -312,9 +331,11 @@
     const form=$('hvNoteForm');
     if(!form||form.ariaBusy==='true')return;
     form.setAttribute('aria-busy','true');
+    $('hvNoteText').readOnly=true;$('hvNoteInterval').disabled=true;
     const result=await api.haven(op,payload).catch(()=>({error:'暂时无法保存便签'}));
     form.removeAttribute('aria-busy');
     if(!form.isConnected||!dialog.open)return;
+    $('hvNoteText').readOnly=false;$('hvNoteInterval').disabled=false;
     const error=dialog.querySelector('.hv-d-error');
     error.textContent=result?.error||(!result?'暂时无法保存便签':'');
     if(error.textContent)return;
@@ -323,6 +344,8 @@
       noteComposer();
       $('hvNoteList').scrollTop=0;
     }
+    $('hvNoteFeedback').textContent=({'note-add':'已记下','note-edit':'修改已保存','note-remove':'已删除',
+      'note-toggle':payload.done?'已完成':'已恢复'})[op];
   }
   async function openNotes(){
     if(dialog.open&&dialogType==='notes'){$('hvNoteText').focus();return}
@@ -331,13 +354,13 @@
     show('notes',`<span class="hv-note-emblem">${icon('sticky')}</span>桌宠便签`,`
       <form id="hvNoteForm">
         <div class="hv-note-paper">
-          <textarea id="hvNoteText" required rows="4" maxlength="96" aria-label="便签内容" placeholder="写下想让桌宠提醒你的事…" spellcheck="false"></textarea>
+          <textarea id="hvNoteText" required rows="4" maxlength="96" aria-label="便签内容" aria-keyshortcuts="Control+Enter Meta+Enter" placeholder="写下想让桌宠提醒你的事…" spellcheck="false"></textarea>
+          <div class="hv-note-meta"><span id="hvNoteFeedback" role="status"></span><span id="hvNoteLength" aria-hidden="true"></span></div>
         </div>
         <div class="hv-note-actions">
           <label>${icon('bell')}<select id="hvNoteInterval" aria-label="便签提醒间隔">${noteChoices.map(([v,label])=>`<option value="${v}">${label}</option>`).join('')}</select></label>
-          <span id="hvNoteLength" aria-hidden="true"></span>
           <button type="button" class="hv-link" id="hvNoteCancel" data-hv="note-cancel" hidden>取消编辑</button>
-          <button id="hvNoteSave" class="hv-primary" type="submit">记下</button>
+          <button id="hvNoteSave" class="hv-primary" type="submit" title="保存便签（Ctrl + Enter）">记下</button>
         </div>
       </form>
       <p class="hv-note-quiet">${icon('moon')}桌宠在 7:00 至 23:00 提醒，专注或隐藏时顺延。</p>
@@ -347,6 +370,7 @@
       </section>`);
     const input=$('hvNoteText'),form=$('hvNoteForm');
     input.oninput=()=>{
+      $('hvNoteFeedback').textContent='';
       $('hvNoteLength').textContent=input.value.length+' / 96';
       $('hvNoteSave').disabled=!input.value.trim();
     };
@@ -383,7 +407,20 @@
     if(!result||result.error){dialog.querySelector('.hv-d-error').textContent=result?.error||'记录未保存';return}
     dialog.close();if(msg)note(msg);
   }
+  function confirmDelete(button){
+    if(button.dataset.confirm)return true;
+    const label=button.getAttribute('aria-label'),content=button.innerHTML;
+    button.dataset.confirm='yes';button.textContent='确认删除';
+    button.setAttribute('aria-label','确认'+(label||'删除待办'));
+    button.addEventListener('blur',()=>{
+      delete button.dataset.confirm;button.innerHTML=content;
+      if(label)button.setAttribute('aria-label',label);else button.removeAttribute('aria-label');
+    },{once:true});
+    return false;
+  }
   function taskEditor(task){
+    const row=document.activeElement.closest('.hv-task');
+    taskAnchor=task?{id:task.id,index:Array.from($('hvList').children).indexOf(row)}:null;
     const at=task?.at>Date.now()?task.at:0;
     show('task',task?'编辑待办':'添加待办',`<form id="hvEditor">
       <label>要记得做什么<input id="hvTitle" maxlength="40" placeholder="例如，傍晚去取快递" required autocomplete="off"></label>
@@ -405,9 +442,7 @@
       await submit(task?'edit':'add',{id:task?.id,title:$('hvTitle').value,at:due},due?'到点时，桌宠会提醒你。':'已放进待办');
     };
     if(task)$('hvRemove').onclick=()=>{
-      const b=$('hvRemove');
-      if(!b.dataset.confirm){b.dataset.confirm='yes';b.textContent='确认删除';return}
-      submit('remove',{id:task.id},'已移除待办');
+      if(confirmDelete($('hvRemove')))submit('remove',{id:task.id},'已移除待办');
     };
   }
   function history(){
@@ -452,20 +487,23 @@
         <div><strong id="hvRemain"></strong><small id="hvRestUnit">秒</small></div>
       </div>
       <div class="hv-guide"><b id="hvBreath" role="status"></b><p id="hvRestCopy">望向远处，放松双眼。</p></div>
-      <span class="hv-rest-track"><i id="hvRestMeter"></i></span>
+      <span class="hv-rest-track" aria-hidden="true"><i id="hvRestMeter"></i></span>
     </div><footer><button class="hv-muted" id="hvRestCancel" data-hv="close">提前结束</button><button id="hvSaveRest" class="hv-primary" data-hv="confirm-rest" hidden>记下这次远眺</button></footer>`);
     breakTick();
   }
+  const feedbackTimers=new WeakMap();
   function pulse(b){
-    if(lowMotion()||hidden()||!shown||!b)return;
-    b.querySelector('.hv-plus')?.remove();
-    const n=document.createElement('span');n.className='hv-plus';n.textContent='+1';n.setAttribute('aria-hidden','true');b.append(n);
-    n.onanimationend=n.onanimationcancel=()=>n.remove();
+    if(hidden()||!shown||!b)return;
+    clearTimeout(feedbackTimers.get(b));
+    b.setAttribute('data-logged','');
+    feedbackTimers.set(b,setTimeout(()=>b.removeAttribute('data-logged'),1200));
   }
   async function dispatch(b){
-    if(!b||b.disabled||!current)return;
+    if(!b||b.disabled||!current||b.ariaBusy==='true')return;
     const op=b.dataset.hv,id=Number(b.closest('[data-id]')?.dataset.id);
+    if(op.startsWith('note-')&&$('hvNoteForm')?.ariaBusy==='true')return;
     switch(op){
+      case 'quick':return quickAdd(b);
       case 'today':case 'finished':taskMode=op;paintTasks();return;
       case 'notes':return openNotes();
       case 'note-edit':return noteComposer(current.notes.find(n=>n.id===id));
@@ -476,12 +514,8 @@
         return;
       }
       case 'note-remove':{
-        if(!b.dataset.confirm){
-          b.dataset.confirm='yes';b.textContent='确认删除';
-          b.onblur=()=>{delete b.dataset.confirm;b.innerHTML=icon('bin')};
-          return;
-        }
-        return saveNote(op,{id});
+        if(confirmDelete(b))return saveNote(op,{id});
+        return;
       }
       case 'scene':window.dispatchEvent(new Event('haven-scene'));return;
       case 'plan':return setPlans();
@@ -514,7 +548,10 @@
       case 'undo':if(await change('undo',{id})){if(dialog.open&&dialogType==='history')history();else note('已撤销')}return;
       case 'log':{
         const k=b.dataset.kind;
-        if(await change('log',{kind:k})){pulse(b);if(!hidden())window.ShorePlanet?.react?.(k==='water'?'snack':'cuddle')}
+        b.setAttribute('aria-busy','true');
+        try{
+          if(await change('log',{kind:k})){pulse(b);if(!hidden())window.ShorePlanet?.react?.(k==='water'?'snack':'cuddle')}
+        }finally{b.removeAttribute('aria-busy')}
         return;
       }
       case 'history':return history();
@@ -527,7 +564,16 @@
       if(e.clientX<b.x||e.clientX>b.right||e.clientY<b.y||e.clientY>b.bottom)dialog.close();
     }else dispatch(e.target.closest('[data-hv]'));
   });
-  dialog.addEventListener('close',()=>{if(!dialog.open){clearTimeout(restTimer);rest=0;dialogType='';editingNote=0}});
+  dialog.addEventListener('close',()=>{
+    if(dialog.open)return;
+    // Edge can still report the closing dialog's submit button as focused.
+    if(dialogType==='task'&&shown&&(document.activeElement===document.body||dialog.contains(document.activeElement))){
+      const rows=Array.from($('hvList').querySelectorAll('.hv-task'));
+      const next=taskAnchor&&(rows.find(row=>+row.dataset.id===taskAnchor.id)||rows[Math.min(taskAnchor.index,rows.length-1)]);
+      (next?.querySelector('.hv-item')||$('hvQuick')).focus();
+    }
+    clearTimeout(restTimer);rest=0;dialogType='';editingNote=0;noteDraft=null;taskAnchor=null;
+  });
   function visibility(){
     if(hidden()){clearTimeout(wakeTimer);clearTimeout(restTimer);return}
     refresh();if(shown)window.refreshHavenUsage?.();
