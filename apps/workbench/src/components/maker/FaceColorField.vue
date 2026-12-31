@@ -15,7 +15,7 @@ const pick = (ev: Event) => m.setFaceHex((ev.target as HTMLInputElement).value);
     :status="m.facePicked.value ? t('maker.step3.faceManual') : t('maker.step3.faceAuto')"
   >
     <UiButton label size="sm" icon="palette" class="pickFace">
-      {{ t('maker.step3.facePick') }}<input id="faceColor" type="color" :value="toHex(m.faceShown.value)" @input="pick" />
+      {{ t('maker.step3.facePick') }}<input id="faceColor" type="color" :aria-label="t('maker.step3.faceColor')" :value="toHex(m.faceShown.value)" @input="pick" />
     </UiButton>
     <UiButton v-if="m.facePicked.value" id="autoFace" size="sm" variant="ghost" @click="m.faceTint.value = null">{{ t('maker.step3.reset') }}</UiButton>
   </ColorRow>

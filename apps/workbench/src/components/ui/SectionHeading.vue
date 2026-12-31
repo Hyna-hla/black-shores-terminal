@@ -13,11 +13,11 @@ withDefaults(defineProps<{ eyebrow?: string; title: string; lead?: string; cente
 </template>
 
 <style scoped>
-.sh { display: grid; gap: 12px; max-width: 680px; }
+.sh { display: grid; gap: 8px; min-width: 0; }
 .center { margin: 0 auto; text-align: center; justify-items: center; }
-.eyebrow { font-size: 13px; font-weight: 650; letter-spacing: 0.04em; color: var(--brand-text); text-transform: uppercase; }
-.title { font-size: clamp(24px, 2.8vw, 30px); font-weight: 680; letter-spacing: -0.02em; color: var(--text); }
+.eyebrow { font-size: 12px; font-weight: 650; letter-spacing: .1em; color: var(--brand-text); text-transform: uppercase; }
+.title { font-size: clamp(23px, 2.5vw, 30px); font-weight: 680; letter-spacing: -0.02em; color: var(--text); }
 :lang(zh-CN) .title { letter-spacing: -0.005em; }
-h1.title { font-size: clamp(28px, 4vw, 42px); font-weight: 720; }
-.lead { font-size: 16.5px; line-height: 1.7; color: var(--text-2); }
+h1.title { font-size: clamp(28px, 3vw, 36px); font-weight: 720; }
+.lead { font-size: 15px; line-height: 1.7; color: var(--text-2); }
 </style>

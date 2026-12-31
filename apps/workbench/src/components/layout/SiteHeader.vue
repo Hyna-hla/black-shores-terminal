@@ -13,25 +13,24 @@ const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 
 <template>
   <header class="header">
-    <div class="inner">
+    <div class="container inner">
       <SiteLogo />
-      <nav class="nav" aria-label="Main">
-        <RouterLink to="/docs" :class="{ on: route.path.startsWith('/docs') }">{{ t('nav.docs') }}</RouterLink>
-        <RouterLink to="/maker" :class="{ on: route.path === '/maker' }">{{ t('nav.maker') }}</RouterLink>
+      <nav class="nav" :aria-label="t('nav.menu')">
+        <RouterLink to="/" :class="{ on: route.name === 'home' }">{{ t('nav.home') }}</RouterLink>
+        <RouterLink to="/maker" :class="{ on: route.name === 'maker' }">{{ t('nav.maker') }}</RouterLink>
+        <RouterLink to="/docs" :class="{ on: route.name === 'docs' }" :aria-current="route.name === 'docs' ? 'page' : undefined">{{ t('nav.docs') }}</RouterLink>
       </nav>
       <div class="tools">
-        <button type="button" class="search" :aria-label="t('nav.search')" @click="searchOpen = true">
-          <Icon name="search" :size="15" />
+        <button type="button" class="search tool-btn" :aria-label="t('nav.search')" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k /" @click="searchOpen = true">
+          <Icon name="search" :size="16" />
           <span class="label">{{ t('nav.search') }}</span>
           <kbd class="keys">{{ isMac ? '⌘' : 'Ctrl' }} K</kbd>
         </button>
         <LangSwitch />
         <ThemeToggle />
-        <a
-          class="icon-btn" href="https://github.com/Jaciezyt/bot-avatar" target="_blank" rel="noopener noreferrer"
-          aria-label="GitHub" title="GitHub"
-        >
-          <Icon name="github" :size="17" />
+        <a class="icon-btn tool-btn github" href="https://github.com/Hyna-hla/black-shores-terminal" target="_blank" rel="noopener noreferrer"
+          aria-label="GitHub" title="GitHub">
+          <Icon name="github" :size="18" />
         </a>
       </div>
     </div>
@@ -41,40 +40,41 @@ const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 <style scoped>
 .header {
   position: sticky; top: 0; z-index: 50; height: var(--header-h);
-  background: var(--header-bg); backdrop-filter: saturate(1.6) blur(14px); -webkit-backdrop-filter: saturate(1.6) blur(14px);
-  border-bottom: 1px solid var(--border);
+  background: var(--header-bg); backdrop-filter: saturate(1.4) blur(20px);
+  border-bottom: 1px solid var(--border); box-shadow: inset 0 1px var(--glint);
 }
-.inner { height: 100%; max-width: var(--page-w); margin: 0 auto; padding: 0 var(--gutter); display: flex; align-items: center; gap: 28px; }
-.nav { display: flex; align-items: center; gap: 4px; }
+.inner { display: flex; height: 100%; align-items: center; gap: clamp(24px, 4vw, 56px); }
+.nav { display: flex; height: 100%; gap: clamp(12px, 2vw, 28px); }
 .nav a {
-  white-space: nowrap; padding: 6px 10px; border-radius: var(--radius-sm); font-size: 14px; font-weight: 550; color: var(--text-2);
-  transition: color 0.15s, background-color 0.15s;
+  display: inline-flex; align-items: center; position: relative; padding: 0 4px; white-space: nowrap;
+  font-size: 14px; font-weight: 600; color: var(--text-2); transition: color var(--press);
 }
-.nav a:hover { color: var(--text); background: var(--surface-2); }
-.nav a.on { color: var(--text); }
-.tools { margin-left: auto; display: flex; align-items: center; gap: 4px; }
+.nav a:hover, .nav a.on { color: var(--brand-text); }
+.nav a.on::after { content: ""; position: absolute; bottom: -1px; left: 4px; right: 4px; height: 3px; border-radius: 2px; background: var(--brand); }
+.tools { display: flex; align-items: center; gap: 4px; margin-left: auto; }
 .search {
-  display: inline-flex; align-items: center; gap: 8px; height: 34px; min-width: 210px; padding: 0 8px 0 11px; margin-right: 6px;
-  border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-soft); color: var(--text-3);
-  font: inherit; font-size: 13.5px; cursor: pointer; transition: border-color 0.15s, color 0.15s;
+  background: color-mix(in srgb, var(--surface-2) 66%, transparent);
+  color: var(--text-3); border-color: var(--border); padding: 0 7px 0 11px; font-weight: 450;
+  gap: 8px; margin-right: 12px; min-width: clamp(182px, 16.8vw, 240px);
 }
-.search:hover { border-color: var(--border-strong); color: var(--text-2); }
-.search .keys { margin-left: auto; }
-.icon-btn {
-  width: 36px; height: 36px; display: grid; place-items: center; border-radius: var(--radius-sm);
-  color: var(--text-2); transition: background-color 0.15s, color 0.15s;
-}
-.icon-btn:hover { background: var(--surface-2); color: var(--text); }
+.search:hover { background: var(--surface); border-color: var(--border-strong); }
+.keys { margin-left: auto; }
 @media (max-width: 860px) {
-  .search { min-width: 0; padding: 0; width: 36px; justify-content: center; border-color: transparent; background: none; margin: 0; }
-  .search .label, .search .keys { display: none; }
-  .inner { gap: 14px; }
+  .inner { gap: 20px; }
+  .search { min-width: 36px; padding: 0; background: none; margin: 0; border-color: transparent; }
+  .search .label, .keys { display: none; }
 }
-@media (max-width: 440px) {
-  .inner { gap: 8px; }
-  .nav { gap: 0; }
-  .nav a { padding: 6px 7px; }
-  .tools :deep(.lang span) { display: none; }
-  .tools :deep(.lang) { width: 36px; padding: 0; justify-content: center; }
+@media (max-width: 620px) {
+  .inner { gap: 12px; }
+  .nav { gap: 9px; }
+  .nav a { font-size: 13px; padding: 0 2px; }
+  .tools { gap: 0; }
+  .github { display: none; }
+  .tools :deep(.tool-btn) { padding: 0; min-width: 34px; }
+}
+@media (max-width: 370px) {
+  .inner { gap: 8px; padding-inline: 10px; }
+  .nav { gap: 6px; }
+  .tools :deep(.tool-btn) { min-width: 30px; }
 }
 </style>

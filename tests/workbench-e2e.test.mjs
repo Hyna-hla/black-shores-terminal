@@ -104,3 +104,87 @@ test('workbench dist renders 9 filter pills, all 43 unified characters, and live
     { rootDir: DIST_DIR, width: 1280, height: 900 },
   );
 });
+
+async function waitFor(evaluate, condition) {
+  const ready = await evaluate(`(async () => {
+    const deadline = Date.now() + 20000;
+    while (Date.now() < deadline) {
+      if (${condition}) return true;
+      await new Promise(resolve => setTimeout(resolve, 60));
+    }
+    return false;
+  })()`);
+  assert.ok(ready, 'Timed out waiting for ' + condition);
+}
+
+test('workbench keyboard search opens a bundled guide and keeps its heading below the mobile navigation', async () => {
+  await withHeadlessPage(async ({ navigate, evaluate, send, logs }) => {
+    await send('Page.addScriptToEvaluateOnNewDocument', { source: "localStorage.setItem('bot-avatar:lang', 'zh')" });
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+    await navigate('/#/maker');
+    await waitFor(evaluate, "document.querySelector('#svgInput')");
+    const key = async (key, code, modifiers = 0) => {
+      for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key, code, modifiers });
+    };
+    await evaluate("document.querySelector('.header .search').focus()");
+    await key('k', 'KeyK', 2);
+    await waitFor(evaluate, "document.activeElement.matches('dialog[open] [role=combobox]')");
+    await key('ArrowDown', 'ArrowDown');
+    assert.equal(await evaluate("document.activeElement.getAttribute('aria-activedescendant')"), 'doc-hit-1');
+    await key('Escape', 'Escape');
+    await waitFor(evaluate, "!document.querySelector('dialog[open]') && document.activeElement.matches('.header .search')");
+    await key('k', 'KeyK', 2);
+    await send('Input.insertText', { text: '核对六层归属' });
+    await waitFor(evaluate, "document.querySelectorAll('#doc-hits [role=option]').length === 1");
+    await key('Enter', 'Enter');
+    await waitFor(evaluate, "location.hash.startsWith('#/docs/maker#') && document.querySelector('.prose h3') && scrollY > 0");
+    assert.equal(await evaluate(`(() => {
+      const top = document.querySelector('.prose h3').getBoundingClientRect().top;
+      return top >= document.querySelector('.mobilebar').getBoundingClientRect().bottom && top < innerHeight;
+    })()`), true);
+    await evaluate("document.querySelector('.header .lang').click()");
+    await waitFor(evaluate, "document.querySelector('article h1')?.textContent === 'Six-layer avatar guide'");
+    assert.equal(await evaluate("document.querySelector('.prose a')?.getAttribute('href')"), '#/maker');
+    assert.equal(await evaluate("document.querySelector('.prose [data-copy]')?.getAttribute('aria-label')"), 'Copy');
+    assert.equal(await evaluate('document.documentElement.scrollWidth'), 768);
+    assert.deepEqual(logs.filter(line => /^\[(exception|console\.error)\]/.test(line)), []);
+  }, { rootDir: DIST_DIR, width: 768, height: 900 });
+});
+
+test('workbench saves and reopens a six-layer SVG with custom colors, name and rig settings', async () => {
+  const source = listCharacters().find(c => c.id === 'shorekeeper');
+  const { layers } = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, source.packRelPath), 'utf8'));
+  const roles = ['backExtra', 'back', 'face', 'eyes', 'hair', 'frontExtra'];
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="768" height="768" viewBox="0 0 768 768">' +
+    roles.map(id => `<image id="${id}" width="768" height="768" href="${layers[id]}"/>`).join('') + '</svg>';
+  await withHeadlessPage(async ({ navigate, evaluate, logs }) => {
+    await navigate('/#/maker');
+    await waitFor(evaluate, "document.querySelector('#svgInput')");
+    await evaluate(`(() => {
+      const transfer = new DataTransfer();
+      transfer.items.add(new File([${JSON.stringify(svg)}], 'sample.svg', { type: 'image/svg+xml' }));
+      document.querySelector('.svg-drop').dispatchEvent(new DragEvent('drop', { dataTransfer: transfer, cancelable: true }));
+    })()`);
+    await waitFor(evaluate, "document.querySelectorAll('[data-layer-key]').length === 6 && document.querySelector('#eyeColor')");
+    assert.deepEqual(await evaluate("[...document.querySelectorAll('[data-layer-key]')].map(el => el.dataset.layerKey)"), roles);
+    await evaluate(`(() => {
+      for (const [selector, value] of Object.entries({ '#name': 'Sea Study', '#tw-depth': 1.2, '#eyeColor': '#2a669c', '#faceColor': '#f5dabe' })) {
+        const el = document.querySelector(selector);
+        el.value = value;
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      document.querySelector('#save').click();
+    })()`);
+    await waitFor(evaluate, "document.querySelector('#savedList .nm') && document.querySelector('#saveStatus:not(.error)')");
+    await evaluate("location.hash = '#/docs/maker'");
+    await waitFor(evaluate, "document.querySelector('.prose')");
+    await evaluate("document.querySelector('.prose a[href=\"#/maker\"]').click()");
+    await waitFor(evaluate, "document.querySelector('#savedList button')");
+    await evaluate("document.querySelector('#savedList button').click()");
+    await waitFor(evaluate, "document.querySelectorAll('[data-layer-id]').length === 6 && document.querySelector('#tune')");
+    const values = await evaluate("['name', 'tw-depth', 'eyeColor', 'faceColor'].map(id => document.getElementById(id).value)");
+    assert.deepEqual(values, ['Sea Study', '1.2', '#2a669c', '#f5dabe']);
+    assert.ok(await evaluate("document.querySelector('#embedCode code').textContent.includes('Sea-Study.json')"));
+    assert.deepEqual(logs.filter(line => /^\[(exception|console\.error)\]/.test(line)), []);
+  }, { rootDir: DIST_DIR, width: 1280, height: 800 });
+});

@@ -1,4 +1,4 @@
-// The docs: Markdown files in /docs/<lang>/, rendered at build time (plugins/markdown.ts).
+// Render Markdown at build time. Prefer repository guides when present, with local pages for offline builds.
 // Titles and headings (`?meta`) are bundled for the sidebar and search; the page bodies are
 // loaded when opened.
 import type { Lang, MsgKey } from '../i18n';
@@ -17,9 +17,10 @@ export interface DocPage extends DocMeta {
 }
 
 const DIR = '../../../../docs/';
+const LOCAL = '../content/docs/';
 // (each folder's README.md is the index for browsing on GitHub; the site has its sidebar)
-const bodies = import.meta.glob<DocPage>(['../../../../docs/*/*.md', '!**/README.md'], { import: 'default' });
-const metas = import.meta.glob<DocMeta>(['../../../../docs/*/*.md', '!**/README.md'], { import: 'default', query: '?meta', eager: true });
+const bodies = import.meta.glob<DocPage>(['../../../../docs/*/*.md', '../content/docs/*/*.md', '!**/README.md'], { import: 'default' });
+const metas = import.meta.glob<DocMeta>(['../../../../docs/*/*.md', '../content/docs/*/*.md', '!**/README.md'], { import: 'default', query: '?meta', eager: true });
 
 export const DOC_GROUPS: { title: MsgKey; pages: string[] }[] = [
   { title: 'docs.groups.guide', pages: ['getting-started', 'api', 'expressions', 'maker'] },
@@ -28,9 +29,10 @@ export const DOC_GROUPS: { title: MsgKey; pages: string[] }[] = [
 ];
 export const DOC_PAGES = DOC_GROUPS.flatMap((g) => g.pages);
 
-export const docMeta = (lang: Lang, page: string): DocMeta | undefined => metas[`${DIR}${lang}/${page}.md`];
+export const docMeta = (lang: Lang, page: string): DocMeta | undefined =>
+  metas[`${DIR}${lang}/${page}.md`] ?? metas[`${LOCAL}${lang}/${page}.md`];
 
 export function loadDoc(lang: Lang, page: string): Promise<DocPage> | null {
-  const load = bodies[`${DIR}${lang}/${page}.md`];
+  const load = bodies[`${DIR}${lang}/${page}.md`] ?? bodies[`${LOCAL}${lang}/${page}.md`];
   return load ? load() : null;
 }

@@ -20,10 +20,10 @@ defineProps<{ search: string }>();
   padding: 10px; box-shadow: var(--shadow); min-width: 0;
 }
 .search {
-  height: 42px; margin: 2px 2px 10px; border-radius: 999px; background: var(--surface-2);
+  height: 42px; margin: 2px 2px 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2);
   display: flex; align-items: center; gap: 8px; padding: 0 16px; color: var(--text-3); font-size: 14px;
 }
 .search svg { width: 16px; height: 16px; }
-.rows { display: grid; gap: 2px; }
+.rows { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; max-height: 374px; overflow-y: auto; padding: 3px; }
 .footer { padding: 10px 14px 6px; border-top: 1px solid var(--border); margin-top: 8px; }
 </style>

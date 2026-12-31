@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import { prompts } from '@omni-bot-pet/maker';
 import type { AvatarPresetId } from '@omni-bot-pet/roster';
+import { moveChoice } from '../../composables/choice';
 import MakerStep from './MakerStep.vue';
 import PromptBox from './PromptBox.vue';
 import { lang, t } from '../../i18n';
@@ -17,6 +18,18 @@ const PRESET_OPTIONS: { id: AvatarPresetId; zh: string; en: string; noteZh: stri
   { id: 'beast-ears', zh: '兽耳 / 龙角', en: 'Beast Ears / Horns', noteZh: '头顶兽耳与角饰置于 frontExtra，确保正侧视角遮挡自然。', noteEn: 'Animal ears and horns isolated on frontExtra for natural occlusion.' },
 ];
 
+// Silhouettes show which part of the head the prompt is designed for.
+const marks: Record<AvatarPresetId, string> = {
+  'veil-drape': 'M4 23c3-7 0-18 10-18s7 11 10 18l-4-1m-12 0-4 1M9 11q5-5 10 0',
+  'short-no-locks': 'M6 19v-6a8 8 0 1 1 16 0v6l-3-2M7 13q5 0 7-5 2 5 7 5',
+  'spiral-locks': 'M8 12a6 6 0 1 1 12 0M8 11q-7 5-1 7t-1 5m14-12q7 5 1 7t1 5M9 12l5-4 5 4',
+  'tall-ponytail': 'M7 14q0-8 7-8t7 8M10 8q-5-6-7 0c-2 5 3 8 0 12 5-1 5-7 4-9M11 3h8',
+  'tall-bun': 'M7 14q0-6 7-6t7 6M10 8a4 4 0 1 1 8 0M5 6l18-3M20 4v5',
+  'hat-crown': 'M3 12q11-3 22 0M8 10l1-6q5 2 10 0l1 6m-11-2h10M19 8l4-5',
+  'twin-tails': 'M8 12a6 6 0 0 1 12 0M7 10C1 4 1 13 3 21q4-2 3-8m15-3c6-6 6 3 4 11q-4-2-3-8',
+  'beast-ears': 'M7 14 6 4l6 4q2-1 4 0l6-4-1 10M9 13l5-3 5 3',
+};
+
 const selectedPreset = ref<AvatarPresetId>('spiral-locks');
 const activePreset = computed(() => PRESET_OPTIONS.find((p) => p.id === selectedPreset.value) ?? PRESET_OPTIONS[0]);
 
@@ -31,8 +44,8 @@ const frontPrompt = computed(() => {
   <MakerStep :n="1" :title="t('newMaker.step1.title')">
     <div class="substeps">
       <div class="substep">
-        <h3>{{ lang === 'zh' ? '选择 6 层绑定预设（全部 8 套）' : 'Choose 6-layer Rig Preset (all 8 presets)' }}</h3>
-        <div class="preset-pills" role="radiogroup" aria-label="Rig preset">
+        <h3>{{ t('newMaker.step1.presets') }}</h3>
+        <div class="preset-pills" role="radiogroup" :aria-label="t('newMaker.step1.presets')" @keydown="moveChoice">
           <button
             v-for="p in PRESET_OPTIONS"
             :key="p.id"
@@ -41,13 +54,18 @@ const frontPrompt = computed(() => {
             class="preset-pill"
             :class="{ on: selectedPreset === p.id }"
             :data-preset-id="p.id"
-            :aria-checked="selectedPreset === p.id"
+            :aria-checked="selectedPreset === p.id" :tabindex="selectedPreset === p.id ? 0 : -1"
             @click="selectedPreset = p.id"
           >
-            {{ lang === 'zh' ? p.zh : p.en }}
+            <svg aria-hidden="true" width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6">
+              <path d="M8 13v3a6 6 0 0 0 12 0v-3" opacity=".65" />
+              <path d="M12 15v1m4-1v1" stroke-width="2" />
+              <path :d="marks[p.id]" />
+            </svg>
+            <span>{{ lang === 'zh' ? p.zh : p.en }}</span>
           </button>
         </div>
-        <p class="preset-note">{{ lang === 'zh' ? activePreset.noteZh : activePreset.noteEn }}</p>
+        <p class="preset-note" aria-live="polite">{{ lang === 'zh' ? activePreset.noteZh : activePreset.noteEn }}</p>
       </div>
 
       <div class="substep">
@@ -66,25 +84,18 @@ const frontPrompt = computed(() => {
 </template>
 
 <style scoped>
-.substeps { display: grid; gap: 12px; }
-.substep {
-  display: grid; gap: 10px; padding: 16px 18px;
-  border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface);
-}
-h3 { font-size: 15px; font-weight: 650; color: var(--text); letter-spacing: -0.01em; }
-.substep p { font-size: 13.5px; line-height: 1.6; color: var(--text-2); margin: 0; }
-.preset-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.preset-pills { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 5px; }
 .preset-pill {
-  padding: 5px 11px; border-radius: 999px;
-  border: 1px solid var(--border); background: var(--surface-2);
-  color: var(--text-2); font: inherit; font-size: 12px; font-weight: 560;
-  cursor: pointer; transition: border-color 0.15s, background-color 0.15s, color 0.15s;
+  min-height: 58px; padding: 8px; display: flex; align-items: center; gap: 7px; text-align: left;
+  border: 1px solid var(--border); border-radius: 10px; background: var(--bg-soft);
+  color: var(--text-2); font-size: 12.5px; line-height: 1.45; font-weight: 550;
+  transition: border-color var(--press), background-color var(--press);
 }
-.preset-pill:hover { border-color: var(--border-strong); color: var(--text); }
-.preset-pill.on { border-color: var(--brand); background: var(--brand-soft); color: var(--text); }
-.preset-note { font-size: 12px; color: var(--text-3); }
-
-@media (max-width: 480px) {
-  .substep { padding: 14px; }
-}
+.preset-pill svg { flex: none; color: var(--text-3); }
+.preset-pill:hover { border-color: var(--brand-line); color: var(--text); }
+.preset-pill.on { border-color: var(--brand); background: var(--brand-soft); color: var(--brand-text); font-weight: 650; }
+.preset-pill.on svg { color: inherit; }
+.substep .preset-note { font-size: 12.5px; margin-top: 2px; color: var(--text-3); }
+@container (max-width: 620px) { .preset-pills { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container (max-width: 360px) { .preset-pill { padding: 6px; gap: 4px; font-size: 12px; } }
 </style>

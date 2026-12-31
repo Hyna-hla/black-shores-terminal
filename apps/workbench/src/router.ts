@@ -29,9 +29,13 @@ export const router = createRouter({
     if (saved) return saved;
     if (to.hash) {
       const el = await findId(decodeURIComponent(to.hash.slice(1)));
-      if (el) return { el, top: 72, behavior: to.path === from.path ? 'smooth' : 'auto' };
+      if (el) {
+        const header = document.querySelector('.header')?.clientHeight ?? 60;
+        const nav = document.querySelector('.mobilebar')?.clientHeight ?? 0;
+        const smooth = to.path === from.path && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+        return { el, top: header + nav + 12, behavior: smooth ? 'smooth' : 'auto' };
+      }
     }
-    if (to.path === from.path) return false;
     return { top: 0 };
   },
 });

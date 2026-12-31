@@ -1,142 +1,78 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { onBeforeUnmount, ref, watch } from 'vue';
 import type { AvatarAction } from '@omni-bot-pet/avatar-core';
 import { ACTIONS } from '../../lib/avatars';
 import { t } from '../../i18n';
 
-/** Expressive action bar with tactile glyph badges & active playing state. */
 const props = defineProps<{ target: { play(a: AvatarAction): unknown } | null; center?: boolean }>();
 
-const GLYPHS: Partial<Record<AvatarAction, string>> = {
-  wink: '😉',
-  starry: '✦',
-  happy: '^^',
-  cheer: '♪',
-  greet: '👋',
-  curious: '?',
-  shy: '//',
-  surprised: '!',
-  dizzy: '><',
-  doze: 'zZ',
-  nod: '↓',
-  shake: '↔',
-  angry: '💢',
-  blink: '◡',
+// One stroke style keeps small expressions legible across platforms and both backdrops.
+const marks: Partial<Record<AvatarAction, string>> = {
+  wink: 'M4 10h3m5 0 1.5-1.5L15 10M7 14q2 2 5 0',
+  starry: 'm10 2 2 6 6 2-6 2-2 6-2-6-6-2 6-2Z',
+  happy: 'M4 9q2-4 4 0m4 0q2-4 4 0M6 13q4 5 8 0',
+  cheer: 'M8 14V5l9-2v9M8 14a3 2.5 0 1 1-6 0 3 2.5 0 0 1 6 0Zm9-2a3 2.5 0 1 1-6 0 3 2.5 0 1 1 6 0Z',
+  greet: 'm5 11-1-5a1 1 0 0 1 2-.5L8 10 7 3a1 1 0 0 1 2 0l1.5 6 .5-6a1 1 0 0 1 2 .3v6l1-4a1 1 0 0 1 2 .6l-1 7a5.5 5.5 0 0 1-10 2l-3-4a1.2 1.2 0 0 1 1.5-1.6L6 12',
+  curious: 'M6 6a4 4 0 1 1 6 3.5Q10 10.5 10 13m0 3v.5',
+  shy: 'M5 6v2m10-2v2M4 12l-1 3m4-3-1 3m8-3-1 3m4-3-1 3',
+  surprised: 'M10 3v9m0 4v.5M4 5l1 3m11-3-1 3',
+  dizzy: 'm4 6 4 4-4 4m12-8-4 4 4 4',
+  doze: 'M3 10h6l-6 6h6m2-12h6l-6 6h6',
+  nod: 'M10 3v13m-5-5 5 5 5-5',
+  shake: 'M2 10h16M6 6l-4 4 4 4m8-8 4 4-4 4',
+  angry: 'm3 6 5 3m9-3-5 3M5 10v1m10-1v1m-8 5q3-3 6 0',
+  blink: 'M3 8q7 8 14 0M6 11l-2 3m6-2v4m4-5 2 3',
 };
-
 const active = ref<AvatarAction | null>(null);
-let clearTimer = 0;
+let sequence = 0;
+let timer = 0;
+function reset() {
+  sequence++;
+  clearTimeout(timer);
+  active.value = null;
+}
+watch(() => props.target, reset);
+onBeforeUnmount(reset);
 
 function trigger(a: AvatarAction) {
+  if (!props.target) return;
+  reset();
+  const id = sequence;
   active.value = a;
-  clearTimeout(clearTimer);
-  const p = props.target?.play(a);
-  if (p && typeof (p as Promise<void>).finally === 'function') {
-    (p as Promise<void>).finally(() => {
-      if (active.value === a) active.value = null;
-    });
-  } else {
-    clearTimer = window.setTimeout(() => {
-      if (active.value === a) active.value = null;
-    }, 1200);
-  }
+  const finish = () => { if (id === sequence) active.value = null; };
+  const play = props.target.play(a);
+  if (play instanceof Promise) play.then(finish, finish);
+  else timer = window.setTimeout(finish, 1200);
 }
+defineExpose({ trigger });
 </script>
 
 <template>
   <div class="acts" :class="{ center }" role="group" :aria-label="t('common.actions')">
-    <button
-      v-for="a in ACTIONS"
-      :key="a"
-      type="button"
-      class="act-chip"
-      :class="{ playing: active === a }"
-      @click="trigger(a)"
-    >
-      <span v-if="GLYPHS[a]" class="glyph" aria-hidden="true">{{ GLYPHS[a] }}</span>
+    <button v-for="a in ACTIONS" :key="a" type="button" class="act-chip"
+      :class="{ playing: active === a }" :aria-pressed="active === a" @click="trigger(a)">
+      <svg class="glyph" width="16" height="16" viewBox="0 0 20 20" aria-hidden="true" fill="none"
+        stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path :d="marks[a]" /></svg>
       <span>{{ t(`common.action.${a}`) }}</span>
     </button>
   </div>
 </template>
 
 <style scoped>
-.acts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  max-width: 560px;
-}
-.center {
-  justify-content: center;
-}
+.acts { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; width: 100%; max-width: 590px; }
+.center { justify-content: center; }
 .act-chip {
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 30px;
-  padding: 0 11px;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text-2);
-  font: inherit;
-  font-size: 12.5px;
-  font-weight: 560;
-  cursor: pointer;
-  transition:
-    transform 140ms var(--ease-out),
-    border-color 140ms var(--ease-out),
-    background-color 140ms var(--ease-out),
-    color 140ms var(--ease-out);
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 5px 10px;
+  min-height: 33px; border-radius: var(--radius-sm); border: 1px solid var(--stage-stroke);
+  background: var(--stage-chip); color: var(--stage-ink); font-size: 12.5px; font-weight: 550;
+  transition: transform var(--press), border-color var(--press), background-color var(--press);
 }
-:global(.bg-dark) .act-chip {
-  background: rgba(255, 255, 255, 0.06);
-  border-color: rgba(255, 255, 255, 0.12);
-  color: rgba(242, 245, 255, 0.86);
-}
-:global(.bg-light) .act-chip {
-  background: rgba(255, 255, 255, 0.82);
-  border-color: rgba(20, 24, 38, 0.12);
-  color: #252936;
-}
+.glyph { color: var(--stage-accent); flex: none; }
+.act-chip:focus-visible { outline-color: var(--stage-accent); }
 @media (hover: hover) and (pointer: fine) {
-  .act-chip:hover {
-    border-color: var(--brand);
-    color: var(--text);
-    transform: translateY(-1px);
-  }
-  :global(.bg-dark) .act-chip:hover {
-    border-color: rgba(165, 150, 255, 0.72);
-    background: rgba(149, 131, 255, 0.18);
-    color: #ffffff;
-  }
+  .act-chip:hover { background: var(--stage-active); border-color: var(--stage-accent); }
 }
-.act-chip:active {
-  transform: scale(0.96);
-}
-.act-chip.playing {
-  border-color: var(--brand);
-  background: var(--brand-soft);
-  color: var(--text);
-}
-:global(.bg-dark) .act-chip.playing {
-  border-color: #a796ff;
-  background: rgba(149, 131, 255, 0.28);
-  color: #ffffff;
-}
-.glyph {
-  font-size: 11px;
-  opacity: 0.82;
-  font-weight: 700;
-}
-@media (prefers-reduced-motion: reduce) {
-  .act-chip {
-    transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
-  }
-  .act-chip:hover,
-  .act-chip:active {
-    transform: none;
-  }
-}
+.act-chip.playing, .act-chip:active { background: var(--stage-accent); color: var(--stage-bg); border-color: transparent; }
+.act-chip.playing .glyph, .act-chip:active .glyph { color: inherit; }
+@media (prefers-reduced-motion: no-preference) { .act-chip:active { transform: scale(.96); } }
 </style>

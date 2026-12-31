@@ -27,31 +27,20 @@ import { t } from '../../i18n';
       </div>
     </div>
 
-    <ul class="tips">
-      <li v-html="t('maker.step1.tip1')" />
-      <li v-html="t('maker.step1.tip2')" />
-      <li v-html="t('maker.step1.tip3')" />
-    </ul>
+    <details>
+      <summary>{{ t('maker.step1.tips') }}</summary>
+      <ul class="tips">
+        <li v-html="t('maker.step1.tip1')" />
+        <li v-html="t('maker.step1.tip2')" />
+        <li v-html="t('maker.step1.tip3')" />
+      </ul>
+    </details>
   </MakerStep>
 </template>
 
 <style scoped>
-.substeps { display: grid; gap: 12px; }
-.substep {
-  display: grid; gap: 10px; padding: 16px 18px;
-  border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface);
-}
-.substep.optional { background: var(--bg-soft); border-style: dashed; }
-h3 { font-size: 15px; font-weight: 650; color: var(--text); letter-spacing: -0.01em; }
-.substep p { font-size: 13.5px; line-height: 1.6; color: var(--text-2); margin: 0; }
-
-.tips {
-  margin: 0; padding: 13px 16px 13px 34px; display: grid; gap: 6px; font-size: 13px; color: var(--text-2);
-  background: var(--bg-soft); border: 1px solid var(--border); border-radius: var(--radius);
-}
+details { padding-top: 12px; border-top: 1px solid var(--border); color: var(--text-2); font-size: 13px; }
+summary { cursor: pointer; font-weight: 600; color: var(--brand-text); }
+.tips { margin: 10px 0 0; padding-left: 20px; display: grid; gap: 8px; line-height: 1.8; }
 .tips li::marker { color: var(--brand-text); }
-
-@media (max-width: 480px) {
-  .substep { padding: 14px; }
-}
 </style>

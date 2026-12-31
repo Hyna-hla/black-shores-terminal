@@ -3,6 +3,19 @@ import type { PropType } from 'vue';
 
 // Line icons (24×24, stroked), drawn in the style of Lucide.
 const ICONS = {
+  pointer: '<path d="m4 3 17 9-8 1-4 8z"/>',
+  grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  sliders: '<path d="M3 6h4m5 0h9M3 12h10m5 0h3M3 18h4m5 0h9"/><circle cx="9.5" cy="6" r="2.5"/><circle cx="15.5" cy="12" r="2.5"/><circle cx="9.5" cy="18" r="2.5"/>',
+  code: '<path d="m8 6-6 6 6 6m8-12 6 6-6 6M14 4l-4 16"/>',
+  'arrow-down': '<path d="M12 4v16M5 13l7 7 7-7"/>',
+  'arrow-up': '<path d="M12 20V4m-7 7 7-7 7 7"/>',
+  'corner-down-left': '<path d="M20 5v8H4m6-6-6 6 6 6"/>',
+  undo: '<path d="M3 10a9 9 0 1 1 1 7M3 4v6h6"/>',
+  folder: '<path d="M3 6a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>',
+  monitor: '<rect x="2" y="3.5" width="20" height="14" rx="2"/><path d="M8 21h8m-4-3v3"/>',
+  target: '<circle cx="12" cy="12" r="7"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/><circle cx="12" cy="12" r="1"/>',
+  enter: '<path d="M20 5v9H4m5-5-5 5 5 5"/>',
+  file: '<path d="M6 3h8l4 4v14H6zm7 0v5h5M9 12h6m-6 4h5"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   moon: '<path d="M20.5 14.1A8.5 8.5 0 1 1 9.9 3.5a6.6 6.6 0 0 0 10.6 10.6z"/>',

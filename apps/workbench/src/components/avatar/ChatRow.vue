@@ -30,13 +30,13 @@ defineEmits<{ select: [] }>();
 <style scoped>
 .row {
   display: flex; align-items: center; gap: 14px; padding: 11px 14px 11px 12px; border-radius: var(--radius-lg);
-  cursor: default; transition: background-color 0.15s; outline: none;
+  cursor: default; min-width: 0; transition: background-color var(--press);
 }
-.row:hover, .row:focus-visible { background: var(--surface-2); }
+.row:hover, .row:focus-visible { background: var(--brand-soft); }
 .av { flex: none; width: 50px; display: grid; }
 .av :deep(bot-avatar), .av :deep(.emoji) { width: 50px; }
 .sm .av, .sm .av :deep(bot-avatar), .sm .av :deep(.emoji) { width: 40px; }
-.meta { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.meta { grid-template-columns: minmax(0, 1fr); flex: 1; min-width: 0; display: grid; gap: 2px; }
 .line { display: flex; align-items: center; gap: 7px; min-width: 0; }
 .name { font-weight: 650; font-size: 16px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sm .name { font-size: 15px; }

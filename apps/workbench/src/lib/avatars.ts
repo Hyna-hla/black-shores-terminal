@@ -2,7 +2,8 @@
 // example Nadeshiko pack, and browser-saved Maker packs (IndexedDB).
 import { computed } from 'vue';
 import type { AvatarAction, AvatarExpression } from '@omni-bot-pet/avatar-core';
-import { GAMES, listCharacters, listGames, type GameId, type GameSpec } from '@omni-bot-pet/roster';
+import type { GameId } from '@omni-bot-pet/roster';
+import { characters, games, nadeshikoPortrait } from 'virtual:studio-roster';
 import { rinProps } from './rin';
 import { saved } from './saved';
 import { lang, t } from '../i18n';
@@ -21,12 +22,13 @@ export interface DemoAvatar {
   gameLabel: string;
   accentColor: string;
   preset?: string;
+  portrait?: string;
   /** Props for <BotAvatar>. */
   bind: Record<string, unknown>;
 }
 
-export const ROSTER_GAMES: GameSpec[] = listGames();
-export const ROSTER_CHARACTERS = listCharacters();
+export const ROSTER_GAMES = games;
+export const ROSTER_CHARACTERS = characters;
 
 export function resolveCharacterPackUrl(packRelPath: string): string {
   const key = `../../../../${packRelPath}`;
@@ -38,7 +40,7 @@ export const nadeshiko = { pack: nadeshikoUrl };
 export const demoAvatars = computed<DemoAvatar[]>(() => {
   const isZh = lang.value === 'zh';
   const rosterEntries: DemoAvatar[] = ROSTER_CHARACTERS.map((spec) => {
-    const game = GAMES[spec.gameId];
+    const game = games.find((g) => g.id === spec.gameId)!;
     return {
       id: spec.id,
       name: isZh ? spec.nameZh : spec.nameEn,
@@ -46,6 +48,7 @@ export const demoAvatars = computed<DemoAvatar[]>(() => {
       gameLabel: isZh ? game.nameZh : game.nameEn,
       accentColor: game.accentColor,
       preset: spec.preset,
+      portrait: spec.portrait,
       bind: { pack: resolveCharacterPackUrl(spec.packRelPath) },
     };
   });
@@ -57,7 +60,8 @@ export const demoAvatars = computed<DemoAvatar[]>(() => {
       name: 'Rin',
       gameId: 'builtin',
       gameLabel: isZh ? '内置示例' : 'Built-in',
-      accentColor: '#6a55e0',
+      portrait: rinProps.fallback,
+      accentColor: '#5484b5',
       bind: rinProps,
     },
     {
@@ -66,6 +70,7 @@ export const demoAvatars = computed<DemoAvatar[]>(() => {
       gameId: 'builtin',
       gameLabel: isZh ? '内置示例' : 'Built-in',
       accentColor: '#f48fb1',
+      portrait: nadeshikoPortrait,
       bind: nadeshiko,
     },
     ...saved.value.map((r) => ({
@@ -74,6 +79,7 @@ export const demoAvatars = computed<DemoAvatar[]>(() => {
       gameId: 'custom' as const,
       gameLabel: isZh ? '本地自制' : 'Saved',
       accentColor: '#f5b041',
+      portrait: r.pack.layers.flat,
       bind: { pack: r.pack },
     })),
   ];

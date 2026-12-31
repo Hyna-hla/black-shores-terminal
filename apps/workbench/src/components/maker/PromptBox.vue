@@ -1,69 +1,49 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, useId } from 'vue';
 import CopyButton from '../ui/CopyButton.vue';
 import Icon from '../ui/Icon.vue';
 import { t } from '../../i18n';
 
-/** A prompt to copy, with a smooth animated drawer to peek at its text without shifting the button. */
 withDefaults(
   defineProps<{ text: string; label: string; size?: 'sm' | 'md'; variant?: 'primary' | 'secondary' | 'soft'; spread?: boolean }>(),
-  { size: 'md', variant: 'primary', spread: false },
+  { size: 'md', variant: 'secondary', spread: false },
 );
-
 const open = ref(false);
+const id = useId();
 </script>
 
 <template>
   <div class="prompt">
     <div class="bar" :class="{ spread }">
-      <CopyButton :text="text" :label="label" :variant="variant" :size="size" />
-      <button type="button" class="toggle" :aria-expanded="open" @click="open = !open">
-        <Icon name="chevron-right" :size="14" class="chev" :class="{ open }" />
-        <span>{{ t('maker.step1.view') }}</span>
+      <button type="button" class="toggle" :aria-expanded="open" :aria-controls="id" @click="open = !open">
+        <Icon name="chevron-right" :size="15" class="chev" :class="{ open }" />
+        <span>{{ t(open ? 'maker.step1.hide' : 'maker.step1.view') }}</span>
       </button>
+      <CopyButton :text="text" :label="label" :variant="variant" :size="size" />
     </div>
-    <div class="drawer" :class="{ open }" :aria-hidden="!open">
-      <div class="drawer-inner">
-        <pre>{{ text }}</pre>
-      </div>
+    <div v-show="open" :id="id" class="drawer" :class="{ open }" :aria-hidden="!open">
+      <pre tabindex="0">{{ text }}</pre>
     </div>
   </div>
 </template>
 
 <style scoped>
-.prompt { display: grid; }
-.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.prompt { min-width: 0; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-soft); }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 8px; padding: 6px 8px 6px 10px; }
 .bar.spread { justify-content: space-between; }
 .toggle {
-  display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 10px;
-  border: 1px solid transparent; border-radius: var(--radius-sm); background: transparent;
-  color: var(--text-3); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer;
-  user-select: none; white-space: nowrap;
-  transition: color 0.15s, background-color 0.15s, border-color 0.15s;
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 2px;
+  border: 0; background: transparent; color: var(--text-2); font-size: 13px; font-weight: 550;
 }
-.toggle:hover { color: var(--text); background: var(--surface-2); border-color: var(--border); }
-.toggle[aria-expanded='true'] { color: var(--text-2); background: var(--surface-2); }
-.chev {
-  opacity: 0; transform: translateX(-2px);
-  transition: opacity 0.16s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.toggle:hover .chev, .toggle:focus-visible .chev { opacity: 1; transform: translateX(0); }
-.chev.open, .toggle:hover .chev.open, .toggle:focus-visible .chev.open { opacity: 1; transform: rotate(90deg); }
-
-.drawer {
-  display: grid; grid-template-rows: 0fr; opacity: 0;
-  transition: grid-template-rows 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
-}
-.drawer.open { grid-template-rows: 1fr; opacity: 1; }
-.drawer-inner { overflow: hidden; }
-
+.toggle:hover, .toggle[aria-expanded="true"] { color: var(--brand-text); }
+.chev { transition: transform 160ms var(--ease); }
+.chev.open { transform: rotate(90deg); }
+.bar :deep(.btn) { color: var(--brand-text); border-color: var(--border); }
+.bar :deep(.btn.copied) { color: var(--success); }
+.drawer { padding: 10px 0; background: var(--code-bg); border-top: 1px solid var(--border); border-radius: 0 0 10px 10px; }
 pre {
-  margin: 10px 0 0; padding: 14px 16px; max-height: 280px; overflow: auto; white-space: pre-wrap;
-  background: var(--code-bg); border: 1px solid var(--border); border-radius: var(--radius);
-  font-size: 12.5px; line-height: 1.6; color: var(--code-text);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .chev, .drawer { transition: none; }
+  margin: 0; padding: 0 16px; max-height: min(14lh, 46dvh); overflow: auto; white-space: pre-wrap;
+  overflow-wrap: anywhere; color: var(--code-text);
+  font-size: 12.5px; line-height: 1.7; outline-offset: -3px;
 }
 </style>

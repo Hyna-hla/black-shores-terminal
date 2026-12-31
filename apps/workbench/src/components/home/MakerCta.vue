@@ -38,7 +38,7 @@ const LAYERS = [
             </div>
             <div class="svg-grid">
               <figure v-for="l in LAYERS" :key="l.key">
-                <img :src="l.src" alt="" width="72" height="72" />
+                <img class="checker" :src="l.src" alt="" width="72" height="72" />
               </figure>
             </div>
           </div>
@@ -51,11 +51,11 @@ const LAYERS = [
 </template>
 
 <style scoped>
-.section { padding: 48px 0 72px; }
+.section { padding: 0 0 clamp(40px, 6vw, 84px); }
 .band {
   position: relative; overflow: hidden; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr) auto;
-  gap: 40px; align-items: center; padding: 44px; border-radius: 28px; border: 1px solid var(--brand-line);
-  background: linear-gradient(135deg, var(--brand-soft), transparent 60%), var(--surface);
+  gap: 40px; align-items: center; padding: clamp(28px, 4vw, 54px); border-radius: var(--radius-xl); border: 1px solid var(--border); box-shadow: var(--shadow);
+  background: radial-gradient(ellipse at 96% 100%, var(--glow-2), transparent 50%), linear-gradient(115deg, var(--surface), var(--brand-soft));
 }
 .band::after {
   content: ""; position: absolute; right: -10%; top: -40%; width: 60%; aspect-ratio: 1; z-index: -1;
@@ -71,7 +71,7 @@ h2 { font-size: clamp(24px, 2.8vw, 30px); font-weight: 680; letter-spacing: -0.0
   flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700;
   background: var(--surface); color: var(--brand-text); border: 1px solid var(--brand-line);
 }
-.flow { display: flex; align-items: center; gap: 18px; }
+.flow { position: relative; min-width: 0; display: flex; align-items: center; gap: 18px; }
 .svg-card {
   display: grid; gap: 8px; padding: 10px; border-radius: var(--radius-lg);
   background: var(--surface); border: 1px solid var(--border-strong); box-shadow: var(--shadow);
@@ -85,20 +85,23 @@ h2 { font-size: clamp(24px, 2.8vw, 30px); font-weight: 680; letter-spacing: -0.0
 .svg-grid figure { margin: 0; }
 .svg-grid img {
   width: 68px; height: 68px; border-radius: var(--radius-sm); border: 1px solid var(--border); object-fit: contain;
-  background: repeating-conic-gradient(var(--checker-a) 0 25%, var(--checker-b) 0 50%) 0 0 / 10px 10px;
+  --tile: 10px;
 }
 .arrow { color: var(--brand-text); flex: none; }
-.out { width: 132px; display: grid; }
+.out { width: 156px; aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--brand-line); background: var(--glass); box-shadow: var(--shadow), 0 0 0 9px var(--glint); }
 .out :deep(bot-avatar) { width: 132px; }
 @media (max-width: 1020px) {
   .band { grid-template-columns: minmax(0, 1fr); }
   .flow { justify-content: center; }
 }
 @media (max-width: 560px) {
-  .band { padding: 28px 20px; }
+  .band { padding: 28px 14px; }
   .svg-grid { grid-template-columns: repeat(2, 54px); gap: 5px; }
   .svg-grid img { width: 54px; height: 54px; }
-  .out, .out :deep(bot-avatar) { width: 96px; }
-  .flow { gap: 12px; }
+  .out { width: min(22vw, 106px); }
+  .out :deep(bot-avatar) { width: min(20vw, 92px); }
+  .flow { gap: 8px; }
+  .svg-card { padding: 7px; }
+  .svg-head { font-size: 10px; }
 }
 </style>
