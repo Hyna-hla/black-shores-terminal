@@ -12,8 +12,19 @@ const { keyDay } = require('./local-day.js');
 
 const ranges = ['today', '7d', '30d', 'all'];
 const filename = 'token-usage-cache.json';
+// Budget projected records, not source bytes. A single skipped message can be
+// gigabytes long. Keep the disposable app cache and deduplication sets bounded.
+const CACHE_VERSION = 2, MAX_CACHE_BYTES = 32 * 1024 * 1024;
+const MAX_ROWS = 250000, MAX_FILES = 30000;
+const limit = new Error('projection limit');
+function retain(rows, row) {
+  if (rows.length >= MAX_ROWS) throw limit;
+  rows.push(row);
+}
 const digest = value => createHash('sha256').update(value).digest('hex').slice(0, 32);
-const count = n => Number.isSafeInteger(n) && n >= 0 ? n : 0;
+const observed = n => Number.isSafeInteger(n) && n >= 0 ? n : null;
+const count = n => observed(n) ?? 0;
+const combined = (a, b) => a == null && b == null ? null : observed(count(a) + count(b));
 const money = n => Number.isFinite(n) && n >= 0 ? n : null;
 const dateKey = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && keyDay(new Date(s + 'T12:00')) === s;
 function timestamp(value) {
@@ -26,7 +37,7 @@ function modelName(value) {
   // address, key, or free-form metadata.
   return typeof value === 'string' && value.length <= 96 &&
     /^(?:[a-z0-9][\w.-]{0,31}\/)?[a-z0-9][\w.:-]*$/i.test(value) &&
-    !/(?:^|\/)(?:sk-|gh[pousr]_|github_pat_|AIza|eyJ|api[_-]?key|oauth|bearer|[a-f\d]{32})/i.test(value) ? value : '';
+    !/(?:sk-|gh[pousr]_|github_pat_|AIza|eyJ|xox[baprs]-|AKIA|api[_-]?key|oauth|bearer|cookie|password|secret|token\b|token_|[a-z\d]{32}|\.\.|^(?:users?|home|private|tmp|var|etc|root|documents|desktop|appdata)\/|\.(?:jsonl?|db|sqlite|log|txt|pem|key)$)/i.test(value) ? value : '';
 }
 
 // A byte cursor projects JSON onto a fixed schema. Never decode a whole log
@@ -37,11 +48,13 @@ const numbers = (...keys) => Object.fromEntries(keys.map(key => [key, NUM]));
 function project(file, schema, onLine, types) {
   const fd = fs.openSync(file, 'r');
   const block = Buffer.allocUnsafe(256 * 1024);
-  let bytes = block.subarray(0, 0), pos = 0, end = 0, bad = 0;
+  let bytes = block.subarray(0, 0), pos = 0, end = 0, bad = 0, remaining;
   const invalid = new Error('invalid record');
   const skip = new Error('unrelated record');
   function fill() {
-    const n = fs.readSync(fd, block, 0, block.length, null);
+    // A writer can keep appending while we scan. Stop at the original EOF.
+    const n = remaining ? fs.readSync(fd, block, 0, Math.min(block.length, remaining), null) : 0;
+    remaining -= n;
     bytes = block.subarray(0, n);
     pos = 0;
     boundary();
@@ -102,14 +115,18 @@ function project(file, schema, onLine, types) {
         }
         const part = value(child, depth + 1);
         if (child && part != null) {
-          if (array) out.push(part);
+          if (array) {
+            // Retain only projected usage, never the raw message array.
+            const row = shape[1](part);
+            if (row) retain(out, row);
+          }
           else out[key] = part;
           if (!depth && types && key === 'type' && !types.includes(part)) throw skip;
         }
         const sep = space();
+        if (sep !== close && sep !== 44) throw invalid;
         pos++;
         if (sep === close) return out;
-        if (sep !== 44) throw invalid;
       }
     }
     if (c < 0) throw invalid;
@@ -125,6 +142,7 @@ function project(file, schema, onLine, types) {
     if (shape === NUM || shape === TIME) return Number(literal);
   }
   try {
+    remaining = fs.fstatSync(fd).size;
     if (fill() && bytes[0] === 239 && bytes[1] === 187 && bytes[2] === 191) pos = 3;
     if (!onLine) {
       const result = value(typeof schema === 'function' ? schema(space()) : schema, 0);
@@ -176,9 +194,9 @@ function readOverview(file) {
   const { day, offset_seconds, kpi } = project(file, {
     day: STR, offset_seconds: NUM, kpi: { exact: exactFields, estimated: estimatedFields, ...kpiFields }
   });
-  if (!dateKey(day) || !kpi || ![kpi.exact, kpi.estimated].some(m => Number.isSafeInteger(m?.totalTokens))) throw Error();
+  if (!dateKey(day) || !kpi || ![kpi.exact, kpi.estimated].some(m => observed(m?.totalTokens) != null)) throw Error();
   function projectCounts(keys, data) {
-    return Object.fromEntries(Object.keys(keys).map(k => [k, count(data?.[k])]));
+    return Object.fromEntries(Object.keys(keys).map(k => [k, observed(data?.[k])]));
   }
   return {
     day, offset_seconds: Number.isInteger(offset_seconds) && Math.abs(offset_seconds) <= 50400 ? offset_seconds : null,
@@ -189,8 +207,8 @@ function readOverview(file) {
 }
 
 function usage(input, output, cacheRead, cacheWrite, reasoning, total) {
-  return { input: count(input), output: count(output), cacheRead: count(cacheRead),
-    cacheWrite: count(cacheWrite), reasoning: count(reasoning), total: count(total) };
+  return { input: observed(input), output: observed(output), cacheRead: observed(cacheRead),
+    cacheWrite: observed(cacheWrite), reasoning: observed(reasoning), total: count(total) };
 }
 function codexUsage(u) {
   // Codex cached input and reasoning output are subsets of input and output.
@@ -216,7 +234,7 @@ function readCodex(file, fallback) {
     const u = cumulative ? snapshot : p.info.last_token_usage && codexUsage(p.info.last_token_usage);
     if (!at || !u?.total || (cumulative && u.total === previous)) return;
     if (cumulative) previous = u.total;
-    rows.push({ at, model: modelName(p.info.model || p.model || record.model) || model, cumulative, ...u });
+    retain(rows, { at, model: modelName(p.info.model || p.model || record.model) || model, cumulative, ...u });
   }, ['session_meta', 'turn_context', 'event_msg']);
   const alias = session === fallback ? digest(path.basename(file, '.jsonl')) : '';
   return { session, alias, rows, bad };
@@ -227,25 +245,33 @@ function readClaude(file, fallback) {
     const m = record.message, u = m?.usage, at = timestamp(record.timestamp);
     if (!at || !u || (record.type !== 'assistant' && m.role !== 'assistant') || (m.role && m.role !== 'assistant')) return;
     const total = count(u.input_tokens) + count(u.output_tokens) + count(u.cache_read_input_tokens) + count(u.cache_creation_input_tokens);
-    if (!total) return;
-    rows.push({
+    if (!count(total)) return;
+    retain(rows, {
       at, model: modelName(m.model), session: record.sessionId ? digest(record.sessionId) : fallback,
       message: m.id ? digest(m.id) : '', request: record.requestId ? digest(record.requestId) : '',
-      ...usage(u.input_tokens, u.output_tokens, u.cache_read_input_tokens, u.cache_creation_input_tokens, 0, total)
+      ...usage(u.input_tokens, u.output_tokens, u.cache_read_input_tokens, u.cache_creation_input_tokens, null, total)
     });
   }, ['assistant']);
   return { rows, bad };
 }
 function readGemini(file, fallback) {
-  const root = project(file, first => first === 91 ? [geminiShape] :
-    { ...geminiShape, sessionId: STR, messages: [geminiShape], records: [geminiShape] });
-  const rows = [], session = root.sessionId ? digest(root.sessionId) : fallback;
-  for (const m of Array.isArray(root) ? root : root.messages || root.records || [root]) {
+  function message(m) {
     const t = m.tokens, at = timestamp(m.timestamp);
-    if (!at || !t) continue;
+    if (!at || !t) return;
     const total = count(t.total ?? count(t.input) + count(t.output) + count(t.thoughts));
-    if (total) rows.push({ at, model: modelName(m.model || root.model), session,
-      message: m.id ? digest(session + m.id) : '', ...usage(t.input, t.output, t.cached, 0, t.thoughts, total) });
+    if (total) return { at, model: modelName(m.model), message: m.id ? digest(m.id) : '',
+      ...usage(t.input, t.output, t.cached, null, t.thoughts, total) };
+  }
+  const stream = [geminiShape, message];
+  const root = project(file, first => first === 91 ? stream :
+    { ...geminiShape, sessionId: STR, messages: stream, records: stream });
+  const rows = Array.isArray(root) ? root : root.messages || root.records || [message(root)].filter(Boolean);
+  // Session metadata can follow the messages in a JSON object.
+  const session = root.sessionId ? digest(root.sessionId) : fallback;
+  for (const row of rows) {
+    row.session = session;
+    if (row.message) row.message = digest(session + row.message);
+    if (!row.model) row.model = modelName(root.model);
   }
   return { rows };
 }
@@ -278,6 +304,7 @@ function walPages(file, pageSize, handles) {
     const frame = readAt(wal, at, 24);
     if (!frame.subarray(8, 16).equals(header.subarray(16, 24))) throw Error();
     pages.set(frame.readUInt32BE(0), at + 24);
+    if (pages.size > MAX_ROWS) throw limit;
   }
   pages.wal = wal;
   pages.verify = () => {
@@ -299,6 +326,7 @@ function projectWal(file, fd, header, table, fields, visit, handles) {
   function walk(n, callback, level = 0) {
     if (!n || seen.has(n) || level > 32) throw Error();
     seen.add(n);
+    if (seen.size > MAX_ROWS) throw limit;
     const b = page(n), start = n === 1 ? 100 : 0, kind = b[start], cells = b.readUInt16BE(start + 3);
     if (kind !== 5 && kind !== 13) throw Error();
     for (let i = 0; i < cells; i++) {
@@ -394,7 +422,8 @@ function select(file, table, fields, visit) {
     db.exec('PRAGMA query_only=ON; PRAGMA trusted_schema=OFF; PRAGMA temp_store=MEMORY');
     if (!db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name=?").get(table)) throw Error();
     // Only hard-coded table/column names. Do not select account or credential columns.
-    for (const row of db.prepare('SELECT ' + fields.join(',') + ' FROM ' + table).iterate()) visit(row);
+    const columns = fields.map(k => 'CASE WHEN octet_length(' + k + ') <= 256 THEN ' + k + ' END AS ' + k);
+    for (const row of db.prepare('SELECT ' + columns.join(',') + ' FROM ' + table).iterate()) visit(row);
   } finally {
     db?.close();
     for (const handle of handles) fs.closeSync(handle);
@@ -405,7 +434,7 @@ function readState(file) {
   const rows = [];
   select(file, 'threads', ['id', 'model', 'tokens_used', 'created_at_ms', 'updated_at_ms'], r => {
     const at = timestamp(r.updated_at_ms) || timestamp(r.created_at_ms);
-    if (at && r.id && count(r.tokens_used)) rows.push({ session: digest(String(r.id)), at,
+    if (at && r.id && count(r.tokens_used)) retain(rows, { session: digest(String(r.id)), at,
       model: modelName(r.model), total: r.tokens_used, fallback: true });
   });
   return { rows };
@@ -418,8 +447,8 @@ function readProxy(file) {
     const total = count(r.total_tokens ?? count(r.input_tokens) + count(r.output_tokens));
     if (!at || !total || (r.request_id && seen.has(r.request_id))) return;
     if (r.request_id) seen.add(r.request_id);
-    rows.push({ at, model: modelName(r.model_id) || modelName(r.requested_model),
-      ...usage(r.input_tokens, r.output_tokens, r.cached_tokens, 0, r.reasoning_tokens, total),
+    retain(rows, { at, model: modelName(r.model_id) || modelName(r.requested_model),
+      ...usage(r.input_tokens, r.output_tokens, r.cached_tokens, null, r.reasoning_tokens, total),
       costUsd: money(r.estimated_cost_usd) });
   });
   return { rows };
@@ -431,9 +460,9 @@ function readOpenCode(file) {
     const at = timestamp(r.time_updated) || timestamp(r.time_created);
     const total = ['tokens_input', 'tokens_output', 'tokens_reasoning', 'tokens_cache_read', 'tokens_cache_write']
       .reduce((sum, k) => sum + count(r[k]), 0);
-    if (!at || !total) return;
+    if (!at || !count(total)) return;
     const model = modelName(r.model) || modelName(r.model?.match?.(/"modelI[dD]"\s*:\s*"([\w.:-]+)"/)?.[1]);
-    rows.push({ at, session: digest(String(r.id)), model, costUsd: money(r.cost),
+    retain(rows, { at, session: digest(String(r.id)), model, costUsd: money(r.cost),
       ...usage(r.tokens_input, r.tokens_output, r.tokens_cache_read, r.tokens_cache_write, r.tokens_reasoning, total) });
   });
   return { rows };
@@ -471,7 +500,7 @@ function usableCache(id, data) {
   if (!data || typeof data !== 'object') return false;
   if (id === 'antigravity') {
     const validGroup = (group, shape) => group && Object.keys(group).length === Object.keys(shape).length &&
-      Object.keys(shape).every(k => safeCount(group[k]));
+      Object.keys(shape).every(k => group[k] === null || safeCount(group[k]));
     return dateKey(data.day) && (data.offset_seconds === null ||
       (Number.isInteger(data.offset_seconds) && Math.abs(data.offset_seconds) <= 50400)) &&
       validGroup(data.exact, exactFields) && validGroup(data.estimated, estimatedFields) &&
@@ -483,7 +512,8 @@ function usableCache(id, data) {
       (k === 'session' && isDigest(data.session)) || (k === 'alias' && (!data.alias || isDigest(data.alias))))) return false;
   return data.rows.every(row => row && timestamp(row.at) === row.at && row.total > 0 &&
     Object.entries(row).every(([key, value]) => {
-      if (key === 'at' || tokenFields.includes(key)) return safeCount(value);
+      if (key === 'at' || key === 'total') return safeCount(value);
+      if (tokenFields.includes(key)) return value === null || safeCount(value);
       if (key === 'model') return value === modelName(value);
       if (key === 'costUsd') return value === null || money(value) != null;
       if (key === 'cumulative' || key === 'fallback') return typeof value === 'boolean';
@@ -491,22 +521,95 @@ function usableCache(id, data) {
     }));
 }
 
+// The only writable location is the terminal's own storage. Never follow a
+// redirected storage path back into a monitored root, even after migration.
+function cacheLocation(directory, home, roots) {
+  if (!directory) return;
+  const target = path.resolve(directory);
+  if (/^[\\/]{2}/.test(target)) return;
+  const protectedRoots = ['.codex', '.cockpit_tools', '.claude', '.config/claude', '.gemini',
+    '.local/share/opencode', '.cursor', '.windsurf', '.trae', '.codebuddy', '.kiro',
+    ...['Cursor', 'Windsurf', 'Trae', 'CodeBuddy', 'Kiro'].map(name => 'AppData/Roaming/' + name)];
+  for (const root of [...protectedRoots.map(p => path.join(home, p)), ...Object.values(roots)]) {
+    if (!root) continue;
+    const rel = path.relative(root, target);
+    if (!path.isAbsolute(rel) && rel !== '..' && !rel.startsWith('..' + path.sep)) return;
+  }
+  for (let dir = target; ; dir = path.dirname(dir)) {
+    const stat = fs.lstatSync(dir, { throwIfNoEntry: false });
+    if (stat && !stat.isDirectory()) return;
+    if (dir === path.dirname(dir)) break;
+  }
+  return path.join(target, filename);
+}
+
+function saveCache(file, files) {
+  const tmp = file + '.' + randomUUID() + '.tmp';
+  let fd, created = false, size = 0;
+  function write(text) {
+    size += Buffer.byteLength(text);
+    if (size > MAX_CACHE_BYTES) throw limit;
+    fs.writeFileSync(fd, text);
+  }
+  try {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fd = fs.openSync(tmp, 'wx', 0o600);
+    created = true;
+    write('{"version":' + CACHE_VERSION + ',"files":{');
+    let comma = '';
+    for (const [key, { stamp, data }] of Object.entries(files)) {
+      const { rows, ...metadata } = data;
+      write(comma + '"' + key + '":{"stamp":' + JSON.stringify(stamp) + ',"data":');
+      if (!rows) write(JSON.stringify(metadata));
+      else {
+        const prefix = JSON.stringify(metadata).slice(0, -1);
+        write(prefix + (prefix === '{' ? '' : ',') + '"rows":[');
+        for (let i = 0; i < rows.length; i += 512) {
+          write((i ? ',' : '') + JSON.stringify(rows.slice(i, i + 512)).slice(1, -1));
+        }
+        write(']}');
+      }
+      write('}');
+      comma = ',';
+    }
+    write('}}');
+    fs.closeSync(fd);
+    fd = undefined;
+    fs.renameSync(tmp, file);
+  } catch (err) {
+    if (fd !== undefined) try { fs.closeSync(fd); } catch {}
+    if (created) try { fs.unlinkSync(tmp); } catch {}
+    throw err;
+  }
+}
+
 function collect({ home, directory, roots }) {
-  const cachePath = path.join(directory, filename);
   const sources = [], cache = { hits: 0, parsed: 0, saved: true };
   const next = Object.create(null);
-  let prior = {};
+  let prior = {}, cachePath, rowCount = 0, fileCount = 0;
   try {
-    if (statFile(cachePath)) {
-      const saved = JSON.parse(fs.readFileSync(cachePath, 'utf8'));
-      if (saved.version === 1 && saved.files && typeof saved.files === 'object') prior = saved.files;
+    cachePath = cacheLocation(directory, home, roots);
+    const size = cachePath && statFile(cachePath)?.size;
+    if (size && size <= MAX_CACHE_BYTES) {
+      const fd = fs.openSync(cachePath, 'r');
+      try {
+        const saved = JSON.parse(readAt(fd, 0, size).toString('utf8'));
+        if (saved.version === CACHE_VERSION && saved.files && typeof saved.files === 'object') prior = saved.files;
+      } finally { fs.closeSync(fd); }
     }
   } catch { /* An invalid local cache can always be rebuilt. */ }
+  if (!cachePath) cache.saved = false;
 
   function source(id, name) {
     const entry = { id, name, status: 'empty', files: 0, failed: 0, records: 0 };
     sources.push(entry);
     return entry;
+  }
+  function failed(src, error) {
+    src.failed++;
+    if (error === limit) src.problem = 'limit';
+    else if (['EACCES', 'EPERM'].includes(error?.code)) src.problem = 'permission';
+    else src.problem ??= 'invalid';
   }
   // Refuse links/junctions and UNC paths, including intermediate directories.
   const checked = new Set();
@@ -527,6 +630,7 @@ function collect({ home, directory, roots }) {
       const st = statFile(file);
       if (!st) return;
       src.files++;
+      if (++fileCount > MAX_FILES || rowCount >= MAX_ROWS) throw limit;
       const key = digest(src.id + '\0' + file), stamp = fingerprint(file, st);
       const old = prior[key];
       let data;
@@ -539,24 +643,29 @@ function collect({ home, directory, roots }) {
         data = parse(file, key);
         cache.parsed++;
       }
+      const records = data.rows?.length ?? 1;
+      if (rowCount + records > MAX_ROWS) throw limit;
+      rowCount += records;
       next[key] = { stamp, data };
-      src.records += data.rows?.length ?? 1;
-      if (data.bad) src.failed++;
+      src.records += records;
+      if (data.bad) failed(src);
       return data;
-    } catch {
-      src.failed++;
-    }
+    } catch (error) { failed(src, error); }
   }
-  function walk(src, dir, match, visit, recursive = true) {
+  function walk(src, dir, match, visit, recursive = true, depth = 0) {
+    let handle;
     try {
+      if (depth > 64) throw limit;
       if (!directoryExists(dir)) return;
-      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-        if (entry.isSymbolicLink() || /(?:^|[._-])(?:auth|oauth|credentials?|secrets?|key|keychain|passwords?|vault|accounts?)(?:[._-]|$)/i.test(entry.name)) continue;
+      handle = fs.opendirSync(dir);
+      for (let entry; (entry = handle.readSync());) {
+        if (entry.isSymbolicLink() || /(?:^|[._-])(?:auth|oauth|credentials?|secrets?|(?:api[_-]?)?keys?|keychain|passwords?|cookies?|tokens?|vault|accounts?)(?:[._-]|$)/i.test(entry.name)) continue;
         const file = path.join(dir, entry.name);
-        if (entry.isDirectory() && recursive) walk(src, file, match, visit);
+        if (entry.isDirectory() && recursive) walk(src, file, match, visit, true, depth + 1);
         if (entry.isFile() && match(entry.name, dir)) visit(file);
       }
-    } catch { src.failed++; }
+    } catch (error) { failed(src, error); }
+    finally { try { handle?.closeSync(); } catch (error) { failed(src, error); } }
   }
   const root = (id, relative) => path.resolve(roots[id] || path.join(home, relative));
   const codex = root('codex', '.codex'), cockpit = root('cockpit', '.cockpit_tools');
@@ -607,22 +716,15 @@ function collect({ home, directory, roots }) {
           probe.note = '已检测到日志，暂无 Token 统计';
           break;
         }
-      } catch { probe.failed++; }
+      } catch (error) { failed(probe, error); }
     }
   }
   for (const s of sources) {
     s.status = s.records ? 'connected' : s.failed || s.note ? 'unavailable' : 'empty';
   }
-  if (cache.parsed || Object.keys(prior).length !== Object.keys(next).length) {
-    const tmp = cachePath + '.' + randomUUID() + '.tmp';
-    try {
-      fs.mkdirSync(directory, { recursive: true });
-      fs.writeFileSync(tmp, JSON.stringify({ version: 1, files: next }), { flag: 'wx', mode: 0o600 });
-      fs.renameSync(tmp, cachePath);
-    } catch {
-      cache.saved = false;
-      try { fs.unlinkSync(tmp); } catch {}
-    }
+  if (cachePath && (cache.parsed || Object.keys(prior).length !== Object.keys(next).length)) {
+    try { saveCache(cachePath, next); }
+    catch { cache.saved = false; }
   }
   return { sources, cache, overviews, ledger, rows: {
     codex: reconcileCodex(sessions, threads), claude: uniqueMessages(claudeLogs.flat(), true),
@@ -643,16 +745,25 @@ function reconcileCodex(sessions, threads) {
   for (const [session, events] of grouped) {
     const model = fallback.get(session)?.model;
     fallback.delete(session); // Never add a lifetime thread snapshot on top of its log.
-    const high = usage(), seen = new Set();
+    const high = usage(0, 0, 0, 0, 0, 0), seen = new Set();
     events.sort((a, b) => a.at - b.at || Number(b.cumulative) - Number(a.cumulative));
     for (const event of events) {
       const row = { session, at: event.at, model: event.model || model || '' };
       if (event.cumulative && event.total <= high.total) continue;
-      for (const key of tokenFields) row[key] = Math.max(0, event[key] - (event.cumulative ? high[key] : 0));
+      for (const key of tokenFields) {
+        const current = observed(event[key]);
+        // A newly available cumulative component has no trustworthy baseline
+        // if the preceding snapshot omitted it. Resume at the next sample.
+        row[key] = !event.cumulative ? current : current == null || high[key] == null || current < high[key]
+          ? null : current - high[key];
+      }
       const mark = row.at + '/' + row.total;
       if (!event.cumulative && seen.has(mark)) continue;
       seen.add(mark);
-      for (const key of tokenFields) high[key] += row[key];
+      for (const key of tokenFields) {
+        high[key] = event.cumulative ? observed(event[key]) :
+          high[key] == null || row[key] == null ? null : high[key] + row[key];
+      }
       rows.push(row);
     }
   }
@@ -678,8 +789,8 @@ function uniqueMessages(rows, streaming = false) {
     if (streaming && prior) {
       const merged = { ...prior, model: row.model || prior.model, total: 0 };
       for (const field of ['input', 'output', 'cacheRead', 'cacheWrite']) {
-        merged[field] = Math.max(prior[field], row[field]);
-        merged.total += merged[field];
+        merged[field] = prior[field] == null && row[field] == null ? null : Math.max(count(prior[field]), count(row[field]));
+        merged.total += count(merged[field]);
       }
       result.set(key, merged);
     } else if (!prior || row.total >= prior.total) result.set(key, row);
@@ -691,42 +802,91 @@ function totals() {
   return { total: 0, input: null, output: null, cacheRead: null, cacheWrite: null,
     reasoning: null, costUsd: null, savingsUsd: null, pricedTokens: 0 };
 }
+const additiveFields = [...tokenFields, 'costUsd', 'savingsUsd'];
 function add(target, row) {
-  for (const key of [...tokenFields, 'costUsd', 'savingsUsd']) {
+  for (const key of additiveFields) {
     if (money(row[key]) != null) target[key] = (target[key] ?? 0) + row[key];
   }
   target.pricedTokens += row.pricedTokens ?? (row.costUsd != null ? row.total : 0);
 }
 const names = { codex: 'Codex', claude: 'Claude Code', opencode: 'OpenCode', gemini: 'Gemini CLI', antigravity: 'Antigravity' };
+function increment(map, key, n) {
+  if (key) map.set(key, (map.get(key) || 0) + n);
+}
+function leading(map) {
+  let best = null, max = 0;
+  for (const [name, n] of map) {
+    if (n > max || (n === max && name < best)) { best = name; max = n; }
+  }
+  return best;
+}
+
+// Use pairs from the same observations. Missing reasoning in one provider
+// must not silently dilute another provider's reported reasoning share.
+function ratios() {
+  let cached = 0, input = 0, reasoning = 0, output = 0;
+  const divide = (part, whole) => safeCount(part) && safeCount(whole) && whole > 0 && part <= whole ? part / whole : null;
+  return {
+    observe(id, row) {
+      if (row.cacheRead != null && row.input != null) {
+        cached += row.cacheRead;
+        input += row.input;
+      }
+      if (row.reasoning != null && row.output != null) {
+        reasoning += row.reasoning;
+        // Gemini and OpenCode bill thoughts separately. Codex includes them in output.
+        output += row.output + (id === 'opencode' || id === 'gemini' ? row.reasoning : 0);
+      }
+    },
+    result() { return { cacheHitRate: divide(cached, input), reasoningShare: divide(reasoning, output) }; }
+  };
+}
 function view(data, range, now) {
   const end = keyDay(now), from = new Date(now);
   from.setDate(from.getDate() - ({ today: 0, '7d': 6, '30d': 29, all: 0 })[range]);
   let start = range === 'all' ? '' : keyDay(from);
   const includes = day => day >= start && day <= end;
-  const total = totals(), days = new Map(), models = new Map(), harnesses = [];
+  const total = totals(), days = new Map(), models = new Map(), harnesses = [], rates = ratios();
   const hourly = range === 'today' ? Array.from({ length: new Date(now).getHours() + 1 },
     (_, hour) => ({ hour: String(hour).padStart(2, '0') + ':00', total: 0 })) : null;
   const connected = id => data.sources.some(s => s.status === 'connected' && (s.id === id || (id === 'codex' && s.id === 'codex-state')));
-  const dayTotal = (day, n) => days.set(day, (days.get(day) || 0) + n);
+  // Keep the public daily/hourly [{day|hour,total}] contract unchanged.
+  // Only the two leaders, never individual events or IDs, cross IPC.
+  const buckets = new Map();
+  function observe(key, id, row) {
+    if (!buckets.has(key)) buckets.set(key, { sum: totals(), byModel: new Map(), byHarness: new Map() });
+    const b = buckets.get(key);
+    add(b.sum, row);
+    increment(b.byModel, row.model, row.total);
+    increment(b.byHarness, names[id], row.total);
+  }
   for (const [id, rows] of Object.entries(data.rows)) {
     const line = { id, name: names[id], ...totals(), sessions: 0, fallbackSessions: 0 };
-    const sessions = new Set();
+    const sessions = new Set(), byModel = new Map();
     for (const row of rows) {
       const day = keyDay(row.at);
       if (!includes(day)) continue;
       add(line, row);
-      dayTotal(day, row.total);
+      rates.observe(id, row);
+      increment(days, day, row.total);
+      observe(day, id, row);
       if (hourly && id !== 'opencode' && !row.fallback && row.at <= now) {
-        hourly[new Date(row.at).getHours()].total += row.total;
+        const slot = hourly[new Date(row.at).getHours()];
+        if (slot) {
+          slot.total += row.total;
+          observe(slot.hour, id, row);
+        }
       }
       sessions.add(row.session);
       if (row.fallback) line.fallbackSessions++;
       const model = modelName(row.model);
       if (model) {
+        increment(byModel, model, row.total);
         if (!models.has(model)) models.set(model, { name: model, ...totals() });
         add(models.get(model), row);
       }
     }
+    line.topModel = leading(byModel);
     line.sessions = sessions.size;
     line.coverage = line.total ? (line.fallbackSessions ? 'fallback' : 'exact') : connected(id) ? 'inactive' : 'empty';
     harnesses.push(line);
@@ -744,12 +904,17 @@ function view(data, range, now) {
     const sourceDay = snapshot.offset_seconds == null ? end : new Date(now + snapshot.offset_seconds * 1000).toISOString().slice(0, 10);
     if (range === 'all' || day === sourceDay) {
       const approximate = estimated.totalTokens;
-      Object.assign(ag, usage(exact.inputTokens + estimated.inputTokens, exact.outputTokens + estimated.outputTokens,
-        exact.cacheReadTokens, exact.cacheWriteTokens, exact.thinkingTokens, exact.totalTokens + approximate),
+      Object.assign(ag, usage(combined(exact.inputTokens, estimated.inputTokens), combined(exact.outputTokens, estimated.outputTokens),
+        exact.cacheReadTokens, exact.cacheWriteTokens, exact.thinkingTokens, combined(exact.totalTokens, approximate)),
       { sessions: snapshot.totalConversations, costUsd: snapshot.estimatedCostUsd, savingsUsd: snapshot.cacheSavingsUsd,
         coverage: approximate ? (exact.totalTokens ? 'mixed' : 'estimated') : 'exact' });
       if (ag.costUsd != null) ag.pricedTokens = ag.total;
-      if (range === 'today') dayTotal(end, ag.total);
+      rates.observe(ag.id, { input: exact.inputTokens, output: exact.outputTokens,
+        cacheRead: exact.cacheReadTokens, reasoning: exact.thinkingTokens });
+      if (range === 'today') {
+        increment(days, end, ag.total);
+        observe(end, ag.id, ag);
+      }
       else undated = ag.total;
     } else ag.coverage = 'stale';
   }
@@ -767,16 +932,27 @@ function view(data, range, now) {
     const day = keyDay(d);
     daily.push({ day, total: days.get(day) || 0 });
   }
+  const breakdown = {};
+  for (const [key, { sum, byModel, byHarness }] of buckets) {
+    const { input, cacheRead, cacheWrite, output, reasoning } = sum;
+    breakdown[key] = { input, cacheRead, cacheWrite, output, reasoning,
+      topModel: leading(byModel), topHarness: leading(byHarness) };
+  }
   const descending = (a, b) => b.total - a.total;
-  return { total, daily, hourly, undated, harnesses: harnesses.sort(descending), proxy,
+  return { total, daily, hourly, undated, breakdown, metrics: rates.result(), harnesses: harnesses.sort(descending), proxy,
     models: [...models.values()].sort(descending).slice(0, 10), antigravity: snapshot || null };
 }
 
 function scan(options) {
   const data = collect(options);
   const now = options.now ?? Date.now();
-  return { scannedAt: now, cache: data.cache, sources: data.sources,
-    ranges: Object.fromEntries(ranges.map(range => [range, view(data, range, now)])) };
+  const views = Object.fromEntries(ranges.map(range => [range, view(data, range, now)]));
+  const today = views.today.total.total, week = views['7d'].total.total;
+  const incomplete = [views.today, views['7d']].some(v => v.harnesses.some(h => ['stale', 'missing'].includes(h.coverage))) ||
+    data.sources.some(s => s.failed && s.id !== 'codex-proxy');
+  const todayVsWeek = !incomplete && safeCount(today) && safeCount(week) && week > 0 && today <= week
+    ? today * 7 / week - 1 : null;
+  return { scannedAt: now, cache: data.cache, sources: data.sources, ranges: views, todayVsWeek };
 }
 
 // Work on demand, outside the Electron event loop. The two entry points share
