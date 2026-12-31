@@ -78,7 +78,17 @@ button.campaign-map{text-align:left;align-items:flex-start}
 #hud #run-kills:not(.hot){border-left:0;background:#071a2b8c}
 #hud:has(#order-call:not([hidden])) #feed{top:174px}
 #hud:has(#order-call:not([hidden])) #radio-line{visibility:hidden}
-#last-hit{color:#ffdbb2;background:#291c1def;border-left:2px solid #ff955d;font-size:14px;padding:7px 14px}
+#match-alert:has(#last-hit:not([hidden])){background:radial-gradient(ellipse,#06111fbd,#08142055 65%,#260d1255);text-shadow:none}
+#last-hit{display:grid;grid-template-columns:auto 1fr;gap:11px 18px;align-items:center;width:min(91vw,460px);font-size:14px;color:#d9e5ed;background:linear-gradient(115deg,#271e26f7,#091c2bf7);border:1px solid #916353;border-top:3px solid #ff9768;padding:16px 20px 12px;box-shadow:0 10px 38px #02071340;font-variant-numeric:tabular-nums}
+.fall-dial{width:59px;aspect-ratio:1;border-radius:50%;border:1px solid #657685;background:radial-gradient(circle,#101f2b 0 47%,#415866 48% 50%,transparent 51%),conic-gradient(from calc(var(--source) - 23deg),#ff9461 46deg,#182a37 46deg);position:relative}
+.fall-dial::after{content:"";position:absolute;inset:30% 35%;background:var(--lime);clip-path:polygon(50% 0,96% 91%,50% 72%,4% 91%)}
+.fall-dial i{position:absolute;inset:-2px;transform:rotate(var(--source))}
+.fall-dial i:before{content:"";position:absolute;top:0;left:calc(50% - 4px);border:4px solid transparent;border-top:6px solid #fff1cc}
+.fall-detail strong{color:#ffd0ae;font-size:18px}.fall-hits{margin-top:6px;color:#b8c9d5;font-size:13px}
+.fall-hits em{color:#ffad84;font:700 15px var(--digits)}.fall-hits small{margin-left:11px;border-left:1px solid #647381;padding-left:11px;font-size:inherit}
+.fall-tip{grid-column:1/-1;border-top:1px solid #adcbe238;padding-top:10px;text-align:center;color:#c1e4ee}
+#match-alert:has(#last-hit:not([hidden])) #alert-timer{font-size:15px;color:#d6f7ff}
+@media(max-width:540px){#last-hit{gap:9px;padding:10px}.fall-dial{width:46px}.fall-hits small{display:block;margin:2px 0 0;border:0;padding:0}}
 #hud:has(#match-alert:not([hidden])) :is(#hint,#damage-arcs,#chain-readout){visibility:hidden}
 #field-boost{bottom:clamp(98px,12vh,145px)}
 #hud:not([data-mode=range]) #gadget-readout{bottom:clamp(100px,12vh,145px)}

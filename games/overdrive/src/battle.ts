@@ -10,7 +10,7 @@ import {Calibration} from './calibration'
 import {makeWorld} from './art/world'
 import {createViewWeapon,createBlade} from './art/actorView'
 import {specs} from './art/actorGuns'
-import {Slash,bladeContact} from './engagement'
+import {Slash,bladeContact,IncomingDamage} from './engagement'
 import {createBot} from './art/actorBots'
 import {Space,Nav,type Body,clamp,distance,flatDist,yawTo,pitchTo,turn} from './space'
 import {arena} from './maps'
@@ -53,6 +53,10 @@ type Enemy={
 const rarity=[0x95a6b3,0x42ff73,0x45a9ff,0xffc83d,0xff4350]
 const health=[1.16,1.38,1.72,2.35,3.2]
 const tracerLife=.09
+// Only continuous, non-combat holds can cross a respawn. These are action
+// IDs after remapping, so custom physical keys work exactly like WASD.
+const respawnHolds=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight',
+  'ShiftLeft','ShiftRight','KeyC','ControlLeft','ControlRight','Tab'])
 type Tracer={line:T.Line<T.BufferGeometry,T.LineBasicMaterial>;until:number;life:number;velocity?:T.Vector3}
 const vec=new T.Vector3(),axis=new T.Vector3(),assist=new T.Vector3()
 const right=new T.Vector3(),up=new T.Vector3()
@@ -73,6 +77,7 @@ export class Battle {
   private readonly guide?:Guidance
   private readonly arrows?:Waymarks
   private readonly fieldMap?:FieldMap
+  private mapOpen=false
   private readonly world:ReturnType<typeof makeWorld>
   private readonly contacts:ContactShadows
   private readonly marks=new ImpactMarks()
@@ -93,6 +98,7 @@ export class Battle {
   private ammo=0
   private savedTenths=0
   private loading?:ReloadCycle
+  private reloadIntent?:{gun:WeaponId;until:number}
   private fireAt=0
   private chamber:Partial<Record<WeaponId,number>>={}
   private tap=new InputWindow(.115)
@@ -119,6 +125,7 @@ export class Battle {
   private counterBoost=false
   private site:Vec={x:0,y:0,z:0}
   private respawnAt=0
+  private incoming=new IncomingDamage()
   private immunity=0
   private interval=0
   private aimStart=-99
@@ -221,9 +228,9 @@ export class Battle {
       this.guide=new Guidance(this.nav)
       this.arrows=new Waymarks()
       this.scene.add(this.arrows.mesh)
-      this.fieldMap=new FieldMap(this.map,this.guide)
     }
-    this.status=new MatchHUD(this.op,this.map.name,this.bench,this.fieldMap)
+    if(!this.training)this.fieldMap=new FieldMap(this.map,this.guide)
+    this.status=new MatchHUD(this.op,this.map.name,this.bench)
     this.hud.tally(0,p.money)
     if(this.op.campaign||this.training){
       this.orderMark=new OrderMark();this.scene.add(this.orderMark.root)
@@ -417,7 +424,7 @@ export class Battle {
         (rank?' · '+penetrationLabel(rank/10,this.gun):'')+(this.op.drill?'　T 自由试枪':'　Tab 对比　'+hintFor(keys,'KeyF')+' 检视')
       if(this.comparing)this.status.table(true)
     }else $('hint').textContent=
-      this.op.mode==='relay'?'自动换枪　'+hintFor(keys,'KeyG')+' 投掷　'+hintFor(keys,'KeyR')+' 装填　Tab 进度':
+      this.op.mode==='relay'?'自动换枪　'+hintFor(keys,'KeyG')+' 投掷　'+hintFor(keys,'KeyR')+' 装填　Tab 计分板':
       hintFor(keys,'Aim')+' 瞄准　'+hintFor(keys,'KeyR')+' 换弹　'+hintFor(keys,'KeyV')+' 近战　B 强化'+
       ((this.level('lock')||this.level('trigger'))&&this.level('scan')<boneTier?'　自动辅助暂停 · 需透视 Lv.30':keys.AimHead?'　'+hintFor(keys,'AimHead')+' 锁头':this.level('clock')?'　'+hintFor(keys,'KeyE')+' 子弹时间':'')
     this.hud.tally(this.op.streak,p.money,this.level('combo'))
@@ -430,6 +437,7 @@ export class Battle {
     if(!to)return
     // Coalesce a wheel burst into the last valid selection. Redirection
     // always pays the final weapon's draw time and its own chamber lock.
+    if(this.reloadIntent?.gun!==to)this.reloadIntent=undefined
     this.pendingGun=to===p.gun?undefined:to
     this.drawPending()
   }
@@ -447,16 +455,22 @@ export class Battle {
     this.controls.right=value
     if(!value&&this.level('trigger')<3)this.trigger=undefined
   }
-  clear(){
+  clear(respawning=false){
+    this.mapOpen=false;this.fieldMap?.hide()
     this.scanner.clear();this.lockHead=false
-    this.pendingGun=undefined;this.redirectAt=0
-    this.controls.keys.clear();this.controls.left=this.controls.right=false
+    this.pendingGun=undefined;this.reloadIntent=undefined;this.redirectAt=0
+    const keys=this.controls.keys
+    if(respawning){
+      for(const key of keys)if(!respawnHolds.has(key))keys.delete(key)
+    }else keys.clear()
+    this.controls.left=this.controls.right=false
     this.tap.clear();this.jump.clear();this.groundGrace=-1
     this.travel.clear();this.lookX=this.lookY=this.landing=this.pace=this.stepDistance=0;this.freshPointer=true
     this.throwing=false;this.gadgets.hide()
     this.swing=this.bladePose=undefined
     if(this.blade)this.blade.root.visible=false
-    this.burst=0;this.trigger=this.lockTarget=undefined;this.gesture.length=0;this.status.table(false)
+    this.burst=0;this.trigger=this.lockTarget=undefined;this.gesture.length=0
+    if(!keys.has('Tab'))this.status.table(false)
   }
   look(dx:number,dy:number){
     if(this.inBreak||this.finished||this.comparing||!Number.isFinite(dx)||!Number.isFinite(dy))return
@@ -489,7 +503,15 @@ export class Battle {
     }
     if(this.training&&(code==='KeyT'||code==='Digit0')){this.resetRange(code==='Digit0');return}
     if(this.op.drill?.done)return
+    if(code==='KeyM'){
+      if(this.fieldMap&&!this.finished){
+        this.mapOpen=!this.mapOpen
+        if(!this.mapOpen)this.fieldMap.hide()
+      }
+      return
+    }
     if(code==='Tab'){
+      this.fieldMap?.hide()
       if(this.comparing){this.tap.clear();this.trigger=undefined}
       this.status.table(true);return
     }
@@ -528,7 +550,12 @@ export class Battle {
     if(/^Digit[1-8]$/.test(code)){this.switchWeapon(Number(code.slice(-1))-1);return}
     if(code==='KeyF'&&!this.loading&&!this.controls.right&&!this.controls.left&&!this.swing)this.inspectUntil=this.time+1.3
     if(code==='KeyR'&&!this.throwing){
-      if(!this.loading)this.reload()
+      if(this.swing||this.pendingGun){
+        // A quick wheel flick may still be resolving its last detent. Only
+        // reload the requested gun, and never carry a press across a long wind-up.
+        this.reloadIntent={gun:this.pendingGun??this.gun,until:this.time+.14}
+        this.tap.clear()
+      }else if(!this.loading)this.reload()
       else if(this.loading.tap(this.time)){
         this.fireAt=this.loading.end
         this.audio.snapLoad()
@@ -729,18 +756,20 @@ export class Battle {
     const leader=this.enemies[5]
     this.front.refresh(this.op,this.gear,t,this.deviceReady,this.throwing,leader,this.boss,this.enemyTime,this.player)
     const tab=this.controls.keys.has('Tab')
+    const site=this.beacon?.root.visible&&!this.inBreak?this.site:undefined
+    const inside=!!site&&this.player.ground&&this.inSite(this.player)
     if(this.guide){
-      const site=this.beacon?.root.visible&&!this.inBreak?this.site:undefined
-      const inside=!!site&&this.player.ground&&this.inSite(this.player)
       const label=!site?'':this.op.run.locked?'破盾点':'ABC'[this.op.campaign?.site??this.op.round-1]??'目标'
-      this.guide.update(t,this.player,site,label,tab,inside)
+      this.guide.update(t,this.player,site,label,this.mapOpen,inside)
       this.arrows!.update(this.guide.path,this.space,this.player,this.guide.until-t,this.ads)
-      this.status.guide(this.guide,this.player,this.yaw,tab||this.ads>.55||this.hp<=0)
-      if(tab){
-        const level=this.level('scan')
-        const contacts=level<boneTier?[]:this.enemies.filter(e=>this.scanner.ready(e,'body',this.camera.position,level,t)).map(e=>e.body)
-        this.fieldMap!.refresh(t,this.player,this.yaw,inside,this.supplies?.stations,contacts)
-      }
+      this.status.guide(this.guide,this.player,this.yaw,this.mapOpen||tab||this.ads>.55||this.hp<=0)
+    }
+    // Tab temporarily covers a pinned map. Releasing it restores the live
+    // position without treating a scoreboard check as a route request.
+    if(this.mapOpen&&!tab&&this.fieldMap?.due(t)){
+      const level=this.level('scan')
+      const contacts=level<boneTier?[]:this.enemies.filter(e=>this.scanner.ready(e,'body',this.camera.position,level,t)).map(e=>e.body)
+      this.fieldMap.show(this.op,t,this.player,this.yaw,inside,this.supplies?.stations,contacts)
     }
     if(this.bench)this.status.paper(this.aimingAtPaper?wallZ-this.camera.position.z:0)
     this.status.refresh(this.time,this.respawnAt,this.immunity,this.interval,tab,this.enemyTime,this.enemies)
@@ -823,7 +852,7 @@ export class Battle {
   pressFire(){
     // Buffer a tap in the final recovery of a slash, reload or draw animation.
     if(this.hp>0&&!this.inBreak&&!this.finished&&!this.throwing&&!this.comparing){
-      this.trigger=undefined
+      this.trigger=this.reloadIntent=undefined
       this.tap.press(this.time);this.shoot()
     }
   }
@@ -1178,11 +1207,12 @@ export class Battle {
     this.hp=Math.max(0,before-Math.max(1,amount*(this.op.run.has('shell')?.7:1)))
     this.op.damaged=true
     this.shake=Math.min(1,this.shake+.21)
+    if(this.op.returns)this.incoming.record(this.time,e.id,before,this.hp)
     this.hud.hurt(this.time,before,this.hp)
     this.audio.hurt(this.pan(origin))
     this.hud.damageDirection(this.time,origin,this.camera,this.yaw,this.juice,before-this.hp)
     if(!this.hp&&this.op.run.has('rescue')&&!this.op.run.rescued){
-      this.op.run.rescued=true;this.hp=60;this.immunity=this.time+2
+      this.op.run.rescued=true;this.hp=60;this.immunity=this.time+2;this.incoming.clear()
       if(this.op.campaign?.frontier){this.op.campaign.state.rescued=true;this.save()}
       this.audio.promotion();this.status.notice('应急电源已消耗　·　恢复 60 HP',this.time,2)
       return
@@ -1190,12 +1220,12 @@ export class Battle {
     if(this.hp<=0){
       this.history.deaths++
       this.op.frag(e.id,0)
-      this.clear();this.save()
+      this.clear(this.op.returns);this.save()
       if(this.op.returns){
         this.respawnAt=this.time+(this.op.mode==='duel'?1.65:2.3)
         const boss=e.id===6&&this.op.bossStage
         const advice={scout:'后撤拉开距离，贴身可用近战',soldier:'利用掩体，换侧探头',heavy:'绕开正面火力，优先瞄头',sniper:'红线锁定时横移或打头'}
-        this.status.fall(boss?'首领':troops[e.kind].name,origin,this.camera,this.yaw,boss?'离开红区，进蓝圈破盾':advice[e.kind])
+        this.status.fall(boss?'首领':troops[e.kind].name,origin,this.camera,this.yaw,boss?'离开红区，进蓝圈破盾':advice[e.kind],this.incoming.recap(e.id))
         this.status.feed(e.id,0,false,this.time)
         this.hud.tally(0,this.profile.money,this.level('combo'))
         this.weapon.root.visible=false
@@ -1510,6 +1540,7 @@ export class Battle {
     if(this.time<this.deviceReady){
       this.status.notice('投掷冷却　'+(this.deviceReady-this.time).toFixed(1)+' 秒',this.time,.75);return
     }
+    this.reloadIntent=undefined
     this.throwing=true;this.controls.right=false;this.inspectUntil=this.burst=0
   }
   releaseThrow(){
@@ -1728,8 +1759,9 @@ export class Battle {
     this.waveStart()
   }
   private resetPlayer(){
-    this.clear();this.hp=100;this.immunity=this.time+1.35;this.respawnAt=0
-    this.ammo=this.capacity();this.rounds={};this.boostUntil=0;this.counterBoost=false
+    this.clear(this.respawnAt>0);this.incoming.clear()
+    this.hp=100;this.immunity=this.time+1.35;this.respawnAt=0
+    this.ammo=this.capacity();this.rounds={};this.chamber={};this.boostUntil=0;this.counterBoost=false
     this.loading=undefined
     this.fireAt=this.swapUntil=this.inspectUntil=this.slowUntil=this.dashUntil=0
     this.weaponKick=this.fireWarmup=this.recoilYaw=this.recoilPitch=this.ads=this.crouch=this.shake=this.f=this.r=this.focusPulse=this.tuck=0
@@ -1742,7 +1774,7 @@ export class Battle {
     // never inherit a queued burst, lock or cooldown from the previous kit.
     this.loading=undefined;this.rounds={};this.chamber={};this.tap.clear()
     this.serial=this.savedTenths=this.burst=this.fireAt=this.swapUntil=this.redirectAt=0
-    this.pendingGun=undefined
+    this.pendingGun=this.reloadIntent=undefined
     this.lastHeld=-1;this.ammo=this.capacity()
     this.fireWarmup=this.weaponKick=this.recoilYaw=this.recoilPitch=0
     this.dashReady=this.slowReady=this.dashUntil=this.slowUntil=0
@@ -1854,7 +1886,12 @@ export class Battle {
     this.ai(step)
     if(this.boss&&this.hp>0)this.tickBoss(dt)
     if(!this.respawnAt&&this.hp>0&&this.swing)this.slash()
+    if(this.reloadIntent&&this.time>this.reloadIntent.until)this.reloadIntent=undefined
     if(!this.respawnAt&&this.hp>0&&!this.swing&&!op.drill?.done){
+      if(this.reloadIntent&&!this.pendingGun){
+        if(this.reloadIntent.gun===this.gun)this.reload()
+        this.reloadIntent=undefined
+      }
       for(let n=0;n<2;n++){
         // A queued tap expires against the instant the chamber became ready,
         // even when a long frame straddles both readiness and expiry.
@@ -1885,7 +1922,7 @@ export class Battle {
     }
     this.front.dispose();this.boss?.dispose();this.gadgets.dispose()
     this.beacon?.dispose();this.orderMark?.dispose();this.supplies?.dispose();this.blade?.dispose();this.status.dispose();this.hud.dispose()
-    this.arrows?.dispose();this.contacts.dispose();this.marks.dispose();this.weapon.dispose();this.world.dispose();this.scene.clear()
+    this.fieldMap?.dispose();this.arrows?.dispose();this.contacts.dispose();this.marks.dispose();this.weapon.dispose();this.world.dispose();this.scene.clear()
     this.audio.dispose()
   }
 }

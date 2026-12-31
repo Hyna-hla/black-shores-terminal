@@ -11,6 +11,7 @@ async function load(){
  try{
    await build({stdin:{resolveDir:root,contents:`
      export * from './src/handling'
+     export {IncomingDamage} from './src/engagement'
      export * from './src/sensors'
      export * from './src/catalog'
      export {Battle} from './src/battle'
@@ -21,7 +22,7 @@ async function load(){
    return await import(pathToFileURL(file).href)
  }finally{rmSync(dir,{recursive:true,force:true})}
 }
-const {Battle,Space,BoneScanner,InputWindow,ReloadCycle,Travel,Mesh,BoxGeometry,PerspectiveCamera,Vector3,Group,
+const {Battle,Space,BoneScanner,InputWindow,ReloadCycle,Travel,IncomingDamage,Mesh,BoxGeometry,PerspectiveCamera,Vector3,Group,
  guns,handling,weapons,fresh,capacity,cone,lookScale,delayAt}=await load()
 const rates=[24,30,45,60,90,144,240]
 const near=(a,b,e=1e-6)=>assert.ok(Math.abs(a-b)<e,`${a} vs ${b}, tolerance ${e}`)
@@ -43,7 +44,7 @@ function scene(gun='pistol',levels={}){
   op:{mode:'range',run:{offer:[],has:()=>false},spec:{},shots:0,hits:0,totalDamage:0,quickLoads:0,step:noop},
   controls:{keys:new Set(),left:false,right:false},player:{x:0,y:0,z:0,vy:0,ground:true},
   audio:silent,hud:silent,status:silent,ai:noop,updateView:noop,tickGadget:noop,routes:{braced:()=>false},
-  hp:100,scanner:new BoneScanner(),travel:new Travel(),freshPointer:true,lockRolls:new WeakMap(),chamber:{},gesture:[],tracers:[],spareTracers:[],
+  hp:100,incoming:new IncomingDamage(),scanner:new BoneScanner(),travel:new Travel(),freshPointer:true,lockRolls:new WeakMap(),chamber:{},gesture:[],tracers:[],spareTracers:[],
   tap:new InputWindow(.115),jump:new InputWindow(.12),lastHeld:-1,groundGrace:-1,
   ammo:capacity(gun,(levels.clip??0)/10),time:0,enemyTime:0,fireAt:0,swapUntil:0,slowUntil:0,boostUntil:0,
   serial:0,burst:0,savedTenths:0,crouch:0,ads:0,yaw:0,pitch:0,recoilYaw:0,recoilPitch:0,shake:0,
@@ -95,6 +96,53 @@ function advance(b,seconds,hz){
    }while(dt>.00001)
  }
 }
+test('recent hits report actual HP, group crossfire and discard damage before rescue or respawn',()=>{
+ const b=scene(),origin={x:4,y:1,z:-5},hit=(time,id,n)=>{
+   b.time=time;b.wound({id,kind:'scout'},n,origin)
+ }
+ let recap
+ Object.assign(b,{immunity:0,history:{deaths:0},weapon:{root:new Group()},gadgets:silent,save:noop,
+   status:{notice:noop,table:noop,feed:noop,fall:(...args)=>{recap=args.at(-1)}}})
+ Object.assign(b.op,{returns:true,frag:noop})
+ b.op.run.has=key=>key==='shell'||key==='rescue'
+ hit(0,5,200);assert.equal(b.hp,60)
+ hit(1,4,40);assert.equal(b.hp,60)
+ hit(3,1,10);hit(10,2,10.5);hit(11,3,11);hit(12,2,13);hit(13,3,400)
+ assert.deepEqual(recap,{hits:2,loss:37,others:1,otherLoss:16})
+ b.resetPlayer()
+ hit(15,1,200)
+ assert.deepEqual(recap,{hits:1,loss:100,others:0,otherLoss:0})
+})
+test('respawn carries live movement and scoreboard holds without replaying attacks, aim or queued taps',()=>{
+ for(const hz of [24,60,144]){
+   const b=scene('rifle')
+   const origin={x:0,y:0,z:-9},target={id:1,kind:'soldier'}
+   Object.assign(b,{time:3,immunity:0,history:{deaths:0},weapon:{root:new Group()},gadgets:silent,save:noop,
+     respawnPoint:()=>({x:0,y:0,z:0}),faceCenter:noop,mapOpen:true})
+   Object.assign(b.op,{mode:'clash',returns:true,remaining:33,frag:noop})
+   const input=b.controls
+   input.keys=new Set(['KeyW','ShiftLeft','Tab','KeyV','Enter','KeyR','KeyG','Space'])
+   input.left=input.right=true
+   b.wound(target,200,origin)
+   assert.equal(b.mapOpen,false)
+   assert.deepEqual([...input.keys],['KeyW','ShiftLeft','Tab'])
+   advance(b,2,hz)
+   // A changed direction during the countdown must also take effect.
+   input.keys.delete('KeyW');input.keys.add('KeyD')
+   input.keys.add('Enter');input.left=true
+   b.pressFire()
+   advance(b,.5,hz)
+   assert.equal(b.hp,100)
+   assert.deepEqual([...input.keys],['ShiftLeft','Tab','KeyD'])
+   assert.ok(b.player.x>.6);near(b.player.z,0)
+   assert.equal(input.left||input.right,false)
+   assert.equal(b.op.shots,0)
+   b.clear()
+   const x=b.player.x
+   advance(b,.25,hz)
+   near(b.player.x,x);assert.equal(input.keys.size,0)
+ }
+})
 test('sprint slides coast along the approach vector across frame rates and keep the weapon live',()=>{
  for(const hz of rates){
    const b=scene()
@@ -171,6 +219,35 @@ test('dash distance, diagonal speed, air steering, jumping and partial slow-time
    b.key('Space')
    advance(b,1/3,hz)
    assert.ok(b.player.y>.55&&b.player.vy>0,'jump buffered 114 ms before contact, '+hz+' Hz')
+ }
+})
+test('a late reload follows a slash or final wheel selection, while a later shot wins the buffer',()=>{
+ for(const hz of [24,60,144]){
+   const slash=()=>{
+     const b=scene()
+     b.ammo=4;b.enemies=[];b.blade={root:new Group()}
+     b.key('KeyV')
+     return b
+   }
+   const late=slash()
+   advance(late,.34,hz);late.key('KeyR')
+   assert.equal(late.loading,undefined)
+   advance(late,.2,hz)
+   assert.ok(late.loading);assert.equal(late.ammo,4);assert.equal(late.op.quickLoads,0)
+   const early=slash()
+   advance(early,.12,hz);early.key('KeyR');advance(early,.52,hz)
+   assert.equal(early.loading,undefined)
+   const attack=slash()
+   advance(attack,.36,hz);attack.key('KeyR');attack.pressFire();advance(attack,.25,hz)
+   assert.equal(attack.op.shots,1);assert.equal(attack.loading,undefined)
+   const wheel=scene()
+   wheel.syncEquipment=()=>{wheel.ammo=3;wheel.fireAt=wheel.swapUntil=wheel.time+.22}
+   wheel.switchWeapon(1,true);wheel.switchWeapon(1,true)
+   const final=wheel.pendingGun
+   assert.ok(final);wheel.key('KeyR');assert.equal(wheel.loading,undefined)
+   advance(wheel,.15,hz)
+   assert.equal(wheel.profile.gun,final);assert.ok(wheel.loading)
+   assert.ok(wheel.loading.fireFloor>=wheel.swapUntil)
  }
 })
 test('short taps queue once at the end of a reload, expire early, and three-round groups complete on release',()=>{

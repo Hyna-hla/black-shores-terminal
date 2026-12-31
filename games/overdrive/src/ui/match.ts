@@ -3,11 +3,10 @@ import {type Vec,distance,relativeBearing,clamp} from '../space'
 import {guns,money,playTime,qualityGainAt,weapons,type WeaponId} from '../catalog'
 import {aliases,modes,order,place,type Operation,type Result,type Round,type Row,writeTime} from '../operations'
 import {$} from './lobby'
-import {Radio} from '../engagement'
+import {Radio,recapSeconds,type IncomingDamage} from '../engagement'
 import {silhouette} from './icons'
 import type {Calibration} from '../calibration'
 import {comparison} from './calibration'
-import type {FieldMap} from './fieldMap'
 import type {Guidance} from '../guidance'
 import {tactic,offSight,sniperHold,callTime,orderTime,type Order} from '../tactics'
 import {clockLabel,stageCount,supportLimit,supportRate} from '../campaign'
@@ -108,10 +107,18 @@ export class MatchHUD {
  private speed=$('field-boost')
  private order=threat('order-call')
  private sight=threat('sniper-alert')
- private fatal=''
- fall(kind:string,source:Vec,camera:PerspectiveCamera,yaw:number,tip:string){
-   const eye=camera.position
-   this.fatal=kind+'　·　'+bearing(source,eye,yaw)+'　'+Math.round(distance(source,eye))+' m　　'+tip
+ private fatal=$('last-hit')
+ fall(kind:string,source:Vec,camera:PerspectiveCamera,yaw:number,tip:string,damage:ReturnType<IncomingDamage['recap']>){
+   const eye=camera.position,angle=relativeBearing(source,eye,yaw)
+   const {hits,loss,others,otherLoss}=damage
+   const crossfire=others?'另有 '+others+' 人　−'+otherLoss+' HP':''
+   this.fatal.style.setProperty('--source',angle+'rad')
+   this.fatal.innerHTML=`<div class="fall-dial" aria-hidden="true"><i></i></div>
+     <div class="fall-detail">
+       <div><strong>${kind}</strong>　${bearing(source,eye,yaw)}　${Math.round(distance(source,eye))} m</div>
+       <div class="fall-hits">近 ${recapSeconds} 秒　${hits} 次命中　<em>−${loss} HP</em>${crossfire?'<small>'+crossfire+'</small>':''}</div>
+     </div>
+     <div class="fall-tip">${tip}</div>`
  }
  threats(camera:PerspectiveCamera,yaw:number,t:number,enemies:Attacker[],rally:Order<Unit>|undefined,hidden:boolean){
    const eye=camera.position,order=this.order,sight=this.sight
@@ -152,13 +159,13 @@ export class MatchHUD {
    this.radioLine.innerHTML=`<b>${script(id)}</b>　${line}`
    this.radioUntil=time+3.55
  }
- constructor(private op:Operation,map:string,private bench?:Calibration,private field?:FieldMap){
+ constructor(private op:Operation,map:string,private bench?:Calibration){
    this.map=map
    this.grid.hidden=this.way.hidden=this.radioLine.hidden=true
    $('hud').dataset.mode=op.mode
    $('sector-name').textContent=map
    $('mode-tag').textContent=op.spec.name
-   $('status').textContent=op.mode==='range'?'0 抢断练习　T 重置　Esc 返回':this.field?'Tab 战术图　P 暂停':'Tab 战报　P 暂停'
+   $('status').textContent=op.mode==='range'?'0 抢断练习　T 重置　Esc 返回':'Tab 计分板　M 地图　P 暂停'
    $('match-alert').hidden=$('field-ranking').hidden=this.marker.hidden=this.enemyPin.hidden=this.info.hidden=true
    $('defend-meter').hidden=op.mode!=='guard'&&!op.campaign
    $('kill-rewards').replaceChildren();this.feedRoot.replaceChildren()
@@ -189,7 +196,7 @@ export class MatchHUD {
  }
  table(on:boolean){
    // A press can land between simulation frames. Never expose the old gun,
-   // map or target sheet while waiting for this frame's data.
+   // score or target sheet while waiting for this frame's data.
    this.roster=on;this.lastDraw=-10
    if(!on)this.overlay.hidden=true
  }
@@ -205,17 +212,23 @@ export class MatchHUD {
    const detail=c?`<div class="badge-row"><span>本段支援 ${c.support}　·　任务奖 +${Math.round(Math.min(supportLimit,c.support)*supportRate*100)}%</span>${o.run.chosen.map(v=>'<span>'+v.name+(v.code==='rescue'&&o.run.rescued?' · 已用':'')+'</span>').join('')}</div>`:''
    const paired=this.bench&&!o.drill,paper=paired&&this.bench!.sheet>=0
    const table=paired?comparison(this.bench!,o.profile.gun):o.timed?board(o.rows,death):o.mode==='guard'?rounds(o.rounds):o.mode==='relay'?`<div class="leg-grid">${weapons.map((id,i)=>`<div class="${o.run.splits[i]!==undefined?'cleared':''}"><span>0${i+1}　${guns[id].name}</span><b>${o.run.splits[i]!==undefined?'已完成':i===o.run.splits.length?'进行中':'—'}</b></div>`).join('')}</div>`:o.mode==='siege'?`<div class="badge-row">${o.run.chosen.map(c=>'<span>'+c.name+'</span>').join('')}</div>`:''
-   const sheet=this.field?.render(o)
    const title=c?c.spec.code+'　'+c.spec.name:o.spec.name
-   const route=this.field?.notes(o.profile.bindings)??''
    const phase=c?`<div class="phase-track">${c.spec.plan.map((v,i)=>`<span class="${i===c.leg?'active':i<c.leg?'complete':''}">${v}</span>`).join('')}</div><b class="mission-line">${c.objective}</b>`:
      o.mode==='guard'?`<b class="mission-line">第 ${o.round} / 3 轮　·　${o.contested?'争夺中':o.writer?'敌方写入　'+fmt(writeTime-o.writing)+' 秒':'已守住 '+o.wins+' 个信标'}</b>`:
      o.mode==='siege'?`<b class="mission-line">第 ${Math.min(5,o.run.cleared+1)} / 5 波　·　${o.run.wave.name}　剩余 ${enemies.filter(e=>e.alive).length} 人</b>`:''
-   this.overlay.innerHTML=`<div class="${sheet?'with-map':''}"><div class="table-head"><h2>${paired?'实射对比':title}</h2><span>${this.map}　/　${playTime(Math.round(o.elapsed))}</span></div>${sheet?'<div class="field-columns"><section class="field-brief">':''}${phase}${table}${route}
-   ${paper?'':`<div class="field-data">${metric('击杀',o.player.kills)}${metric('命中',o.hits+' / '+o.shots)}${metric('爆头',o.player.heads)}${metric('命中率',formatRate(o.hits,o.shots))}${o.mode==='range'?metric('直击伤害',Number(o.totalDamage.toFixed(1))):metric('已获赏金',money(o.cash+o.objective))}</div>`}
-   ${detail}${techniques.length?'<div class="badge-row">'+badges(techniques)+'</div>':''}
-   <p>${paper?'按靶纸记录最近 10 发，霰弹逐颗统计。墙距变化超过 25 cm 另起一组。试射不计入机兵命中率。':paired?'B 切换配装　·　T 清空记录　·　按枪械分别统计。弹着图记录最近 10 发，转向超过 10° 另起一组。':o.spec.rule}</p>${sheet?'</section></div>':''}</div>`
-   if(sheet)this.overlay.querySelector('.field-columns')!.prepend(sheet)
+   const me=o.player,range=o.mode==='range'
+   const player=!range&&!o.timed?`<div class="solo-score">
+     ${metric('击杀',me.kills)}${metric('阵亡',me.deaths)}${metric('爆头',me.heads)}${metric('最高连杀',o.top)}${metric('已获赏金',money(o.cash+o.objective))}
+   </div>`:''
+   const stats=range?metric('击杀',me.kills)+metric('爆头',me.heads):o.timed?metric('最高连杀',o.top)+metric('已获赏金',money(o.cash+o.objective)):''
+   const clock=o.spec.seconds?'剩余 '+playTime(Math.ceil(o.remaining)):playTime(Math.floor(o.elapsed))
+   this.overlay.innerHTML=`<div class="${range?'range-score':'score-sheet'}">
+     <div class="table-head"><h2>${paired?'实射对比':'计分板'}${range?'':'<span>'+title+'</span>'}</h2><span>${this.map}　/　${clock}</span></div>
+     ${phase}${player}${table}
+     ${paper?'':`<div class="field-data">${stats}${metric('命中 / 开火',o.hits+' / '+o.shots)}${metric('命中率',formatRate(o.hits,o.shots))}${metric(range?'直击伤害':'枪械伤害',Number(o.totalDamage.toFixed(1)))}</div>`}
+     ${detail}${techniques.length?'<div class="badge-row">'+badges(techniques)+'</div>':''}
+     ${range?`<p>${paper?'按靶纸记录最近 10 发，霰弹逐颗统计。墙距变化超过 25 cm 另起一组。试射不计入机兵命中率。':paired?'B 切换配装　·　T 清空记录　·　按枪械分别统计。弹着图记录最近 10 发，转向超过 10° 另起一组。':o.spec.rule}</p>`:''}
+   </div>`
    this.overlay.hidden=false
  }
  feed(killer:number,victim:number,head:boolean,t:number){
@@ -283,8 +296,7 @@ export class MatchHUD {
    this.radioLine.hidden=!o.profile.opts.chat||t>=this.radioUntil||!!respawn||!!interval||!!o.writer
    const alert=$('match-alert'),drill=o.drill
    alert.hidden=!respawn&&!interval&&!drill?.done
-   $('last-hit').hidden=!respawn||!this.fatal
-   if(respawn&&this.fatal)set($('last-hit'),this.fatal)
+   this.fatal.hidden=!respawn
    if(drill?.done){
      if(this.review.hidden){
        this.review.hidden=false

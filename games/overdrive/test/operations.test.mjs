@@ -8,7 +8,7 @@ const {outputFiles:[bundle]}=await build({
     export * from './src/operations'
     export * from './src/profile'
     export * from './src/engagement'
-    export {locations,collect} from './src/art/supplies'
+    export {locations,collect,nearestSupply} from './src/art/supplies'
     export {sectors} from './src/catalog'
     export * from './src/routes'
     export * from './src/space'
@@ -18,7 +18,7 @@ const {outputFiles:[bundle]}=await build({
 })
 const {Operation,modes,stats,fresh,decode,settleKill,creditKill,newCareer,contractAward,
   buyGun,buyPerk,spent,grantCase,unseal,caseLimit,skins,place,order,Space,Nav,maps,
-  Routes,duelPoint,openSpawn,flatDist,above,Slash,bladeContact,Radio,locations,collect,sectors}=await import('data:text/javascript;base64,'+Buffer.from(bundle.contents).toString('base64'))
+  Routes,duelPoint,openSpawn,flatDist,above,Slash,bladeContact,Radio,locations,collect,nearestSupply,sectors}=await import('data:text/javascript;base64,'+Buffer.from(bundle.contents).toString('base64'))
 const make=mode=>{const p=fresh();p.ops.mode=mode;return new Operation(p,modes[mode].count||1)}
 const save=p=>decode(JSON.stringify(p))
 const direct={gun:'rail',direct:true,aimSeconds:.2,ads:true,distance:20,flick:0}
@@ -170,6 +170,16 @@ test('reaction cooldown suppresses repeated chatter',()=>{
  const r=new Radio()
  assert.ok(r.react(1,['爆头'],1,1));assert.equal(r.react(2,['穿墙'],2,2),undefined)
  assert.ok(r.react(7,['穿墙'],3,1))
+})
+test('map locates a ready supply before a nearer depleted one and tracks the next restock',()=>{
+ const player={x:0,y:0,z:0}
+ const a={pos:{x:1,y:0,z:0},ready:10,heal:true},b={pos:{x:5,y:0,z:0},ready:7,heal:true}
+ const c={pos:player,ready:0,heal:false},all=[a,b,c]
+ assert.equal(nearestSupply(all,player,1,true),b)
+ assert.equal(nearestSupply(all,player,7,true),b)
+ assert.equal(nearestSupply(all,player,10,true),a)
+ assert.equal(nearestSupply(all,player,1,false),c)
+ assert.equal(nearestSupply([c],player,0,true),undefined)
 })
 test('shared field supplies cannot be consumed at full health, through a wall or twice in one cooldown',()=>{
  const s=new Space(maps[0]),items=locations(s),[med,boost]=items

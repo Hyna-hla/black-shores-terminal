@@ -1,10 +1,21 @@
 import * as T from 'three'
-import {type Space,type Vec,flatDist,above} from '../space'
+import {type Space,type Vec,distance,flatDist,above} from '../space'
 import {releaseTree} from './world'
 
 export const restock=13
 export type Station={pos:Vec;heal:boolean;ready:number}
 export const locations=(s:Space):Station[]=>s.map.pickups.map((p,i)=>({pos:s.point(p),heal:i%2===0,ready:0}))
+// A depleted pad must not displace a usable one. When a whole category
+// is empty, show the first pad to return instead of an unreachable pickup.
+export function nearestSupply(stations:Station[],pos:Vec,time:number,heal:boolean){
+ let best:Station|undefined,wait=Infinity,metres=Infinity
+ for(const item of stations){
+   if(item.heal!==heal)continue
+   const delay=Math.max(0,item.ready-time),d=distance(pos,item.pos)
+   if(delay<wait||delay===wait&&d<metres){best=item;wait=delay;metres=d}
+ }
+ return best
+}
 export function collect(stations:Station[],s:Space,pos:Vec,time:number,hp:number,max:number,boost:number){
  if(hp<=0)return
  const item=stations.find(d=>d.ready<=time&&(d.heal?hp<max:boost<=time)&&Math.abs(pos.y-d.pos.y)<1.1&&

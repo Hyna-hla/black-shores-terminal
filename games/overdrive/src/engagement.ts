@@ -43,6 +43,26 @@ export class Slash {
   }
 }
 
+// Count health actually removed on the HUD, after mitigation and overkill.
+export const recapSeconds=6
+export class IncomingDamage {
+  private recent:{at:number;id:number;loss:number}[]=[]
+  record(at:number,id:number,before:number,after:number){
+    while(this.recent.length&&this.recent[0].at<at-recapSeconds)this.recent.shift()
+    this.recent.push({at,id,loss:Math.ceil(before)-Math.ceil(after)})
+  }
+  recap(killer:number){
+    const others=new Set<number>()
+    let hits=0,loss=0,otherLoss=0
+    for(const hit of this.recent){
+      if(hit.id===killer){hits++;loss+=hit.loss}
+      else{others.add(hit.id);otherLoss+=hit.loss}
+    }
+    return {hits,loss,others:others.size,otherLoss}
+  }
+  clear(){this.recent.length=0}
+}
+
 // Offline radio chatter responds to events only. It never changes target
 // selection, reward rolls or the player's progression.
 export class Radio {

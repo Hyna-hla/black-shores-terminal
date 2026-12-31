@@ -1,7 +1,8 @@
 import type {Arena} from '../maps/schema'
-import {flatDist,type Vec} from '../space'
-import {restock,type Station} from '../art/supplies'
-import {hintFor,type Bindings} from '../bindings'
+import {distance,flatDist,relativeBearing,type Vec} from '../space'
+import {nearestSupply,restock,type Station} from '../art/supplies'
+import {hintFor} from '../bindings'
+import {$} from './lobby'
 import type {Guidance} from '../guidance'
 import {siteRadius,type Operation} from '../operations'
 
@@ -14,6 +15,15 @@ const symbols={
 }
 const icon=(x:number,z:number,kind:keyof typeof symbols,color:string)=>
   `<g transform="translate(${x} ${z})"><circle r=".98" fill="#071a29" stroke="${color}" stroke-width=".12"/><path fill="${color}" d="${symbols[kind]}"/></g>`
+
+const bearings=['↑ 正前','↗ 右前','→ 右侧','↘ 右后','↓ 身后','↙ 左后','← 左侧','↖ 左前']
+function nearby(item:Station,player:Vec,yaw:number,time:number){
+  const {heal,ready,pos}=item
+  const dir=bearings[(Math.round(relativeBearing(pos,player,yaw)*4/Math.PI)+8)%8]
+  const where=flatDist(pos,player)<1.19?Math.abs(pos.y-player.y)<1.1?'脚下':pos.y>player.y?'上方':'下方':dir
+  const status=ready>time?Math.ceil(ready-time)+' 秒刷新':where+'　'+Math.round(distance(pos,player))+' m'
+  return `<div class="${heal?'repair':'rapid'}"><b>${heal?'✚ 修复':'» 射速'}</b><span>${status}</span></div>`
+}
 
 function base(map:Arena){
   const [w,h]=map.size
@@ -35,61 +45,73 @@ function base(map:Arena){
 }
 
 export class FieldMap {
+  private panel=$('field-map-panel')
   private layer?:SVGGElement
-  private sheet?:HTMLElement
-  private time=0
-  private player!:Vec
-  private yaw=0
-  private stations?:Station[]
-  private contacts:Vec[]=[]
-  private inside=false
-  constructor(private map:Arena,private guide:Guidance){}
-  refresh(t:number,player:Vec,yaw:number,inside:boolean,stations:Station[]|undefined,contacts:Vec[]){
-    this.time=t;this.player=player;this.yaw=yaw;this.inside=inside
-    this.stations=stations;this.contacts=contacts
-  }
-  render(op:Operation){
-    if(!this.sheet){
-      this.sheet=document.createElement('section')
-      this.sheet.className='field-map'
-      this.sheet.innerHTML=base(this.map)+'<b class="north">↑ N</b><small>每格 5 m</small>'
-      this.layer=this.sheet.querySelector<SVGGElement>('.live-track')!
+  private brief?:HTMLElement
+  private next=0
+  private lastDetail=''
+  constructor(private map:Arena,private guide?:Guidance){}
+  hide(){this.panel.hidden=true}
+  dispose(){this.hide();this.panel.replaceChildren()}
+  due(t:number){return this.panel.hidden||t>=this.next}
+  show(op:Operation,time:number,player:Vec,yaw:number,inside:boolean,stations:Station[]|undefined,contacts:Vec[]){
+    this.next=time+.1
+    const {map,guide}=this
+    if(!this.layer){
+      this.panel.innerHTML=`<div class="with-map">
+        <div class="table-head"><h2>战术地图　<span>${map.name}</span></h2><span><kbd>M</kbd> 收起地图</span></div>
+        <div class="field-columns"><section class="field-map">${base(map)}<b class="north">↑ N</b><small>每格 5 m</small></section>
+          <section class="field-brief"></section></div></div>`
+      this.layer=this.panel.querySelector<SVGGElement>('.live-track')!
+      this.brief=this.panel.querySelector<HTMLElement>('.field-brief')!
     }
-    const {player,yaw,guide,stations,time,map}=this
-    const site=guide.target
-    const lines=guide.path?.points.map(p=>coord(p)).join(' ')
+    const site=guide?.target
+    const lines=guide?.path?.points.map(p=>coord(p)).join(' ')
     const path=lines?`<g fill="none" stroke-linecap="round" stroke-linejoin="round"><polyline points="${lines}" stroke="#092d3a" stroke-width=".59"/><polyline points="${lines}" stroke="#76fff4" stroke-width=".31" stroke-dasharray=".68 .45"/></g>`:''
-    const stores=(stations??[]).map(({pos,ready,heal})=>{
+    const nearest=stations?[true,false].map(heal=>nearestSupply(stations,player,time,heal)).filter((v):v is Station=>!!v):[]
+    const supplies=nearest.length?`<div class="map-supplies">${nearest.map(item=>nearby(item,player,yaw,time)).join('')}</div>`:''
+    const stores=(stations??[]).map(item=>{
+      const {pos,ready,heal}=item
       const color=heal?'#68f9d4':'#ffb254'
-      if(time>=ready)return icon(pos.x,pos.z,heal?'heal':'boost',color)
-      return `<g transform="translate(${coord(pos)})"><circle r=".9" fill="#081925" stroke="#678293" stroke-width=".11"/>
+      const ring=nearest.includes(item)?`<circle cx="${pos.x}" cy="${pos.z}" r="1.34" fill="none" stroke="${color}" stroke-width=".1" opacity=".8"/>`:''
+      if(time>=ready)return ring+icon(pos.x,pos.z,heal?'heal':'boost',color)
+      return ring+`<g transform="translate(${coord(pos)})"><circle r=".9" fill="#081925" stroke="#678293" stroke-width=".11"/>
         <circle r=".9" fill="none" stroke="${color}" stroke-width=".15" pathLength="${restock}" stroke-dasharray="${restock-ready+time} ${restock}" transform="rotate(-90)"/>
         <text y=".37" font-size="1.08" fill="#b6d7db">${Math.ceil(ready-time)}</text></g>`
     }).join('')
-    const pins=op.mode==='siege'?'':map.sites.slice(0,3).map(([x,z],i)=>{
+    const pins=!guide||op.mode==='siege'?'':map.sites.slice(0,3).map(([x,z],i)=>{
       if(site&&flatDist({x,y:0,z},site)<.01)return ''
       return `<g transform="translate(${x} ${z})"><circle r="1.14" fill="#092533" stroke="#6694ab" stroke-width=".1"/><text y=".55" font-size="1.5" fill="#a4c8da">${'ABC'[i]}</text></g>`
     }).join('')
     const color=op.writer&&!op.contested?'#ff9d72':'#73fff8'
-    const focus=site?`<g transform="translate(${coord(site)})">
+    const focus=site&&guide?`<g transform="translate(${coord(site)})">
       <circle r="${siteRadius}" fill="${color}" fill-opacity=".13" stroke="${color}" stroke-width=".14" stroke-dasharray=".53 .22"/>
       <circle r="1.38" fill="${color}"/><text y=".65" font-size="1.87" fill="#061c2b">${guide.label.length>1?'◆':guide.label}</text></g>`:''
-    const enemy=this.contacts.map(p=>`<circle cx="${p.x}" cy="${p.z}" r=".51" stroke="#3a1720" stroke-width=".12" fill="#ff896e"/>`).join('')
-    this.layer!.innerHTML=path+pins+stores+focus+enemy+`<g transform="translate(${coord(player)}) rotate(${-yaw*180/Math.PI})">
+    const enemy=contacts.map(p=>`<circle cx="${p.x}" cy="${p.z}" r=".51" stroke="#3a1720" stroke-width=".12" fill="#ff896e"/>`).join('')
+    this.layer.innerHTML=path+pins+stores+focus+enemy+`<g transform="translate(${coord(player)}) rotate(${-yaw*180/Math.PI})">
       <path d="M0 0L-3.7-5.2Q0-7.5 3.7-5.2Z" fill="#d4ff36" opacity=".21"/>
       <circle r="1.54" fill="none" stroke="#e1ff79" stroke-width=".09"/>
       <path d="M0-1.48 1.08 1.1 0 .64-1.08 1.1Z" fill="#ddff3f" stroke="#071822" stroke-width=".18"/></g>`
-    return this.sheet
-  }
-  notes(keys:Bindings){
-    const {target,path,destination}=this.guide
-    const info=!target?'':this.inside?'已进入 '+destination:path?'前往 '+destination+'　约 '+Math.round(path.metres)+' m':'前往 '+destination+'　留意高差'
+    const {campaign:c,profile:{bindings:keys}}=op
+    const route=guide?.path,destination=guide?.destination
+    const info=!site?'':inside?'已进入 '+destination:route?'前往 '+destination+'　步行约 '+Math.round(route.metres)+' m':'前往 '+destination+'　留意高差'
     const key=['<i>▲ 自己</i>']
-    if(target)key.push('<i class="target">◉ 目标</i>')
-    if(this.stations)key.push('<i class="repair">✚ 修复</i>','<i class="rapid">» 射速</i>')
+    if(site)key.push('<i class="target">◉ 目标</i>')
     if(this.map.gates?.length)key.push('<i class="gate">◆ 传送 '+hintFor(keys,'KeyQ')+'</i>')
     if(this.map.pads?.length)key.push('<i class="pad"><svg viewBox="-.82 -.82 1.64 1.64" width="15" height="15"><path fill="currentColor" d="'+symbols.rest+'"/></svg> 架枪 '+hintFor(keys,'KeyC')+'</i>')
-    if(this.contacts.length)key.push('<i class="return">● 已扫描</i>')
-    return `<div class="map-route">${info||'当前位置与周边地形'}<small>${path?'松开 Tab 后沿青色箭头行进，指引持续 5 秒':'战斗仍在继续'}</small></div><div class="field-key">${key.join('')}</div>`
+    if(contacts.length)key.push('<i class="return">● 已扫描</i>')
+    const heading=Math.round((-yaw*180/Math.PI+360)%360)%360
+    const compass=['北','东北','东','东南','南','西南','西','西北'][Math.round(heading/45)%8]
+    const objective=c?c.objective:op.mode==='guard'?(op.contested?'争夺中':op.writer?'敌方正在写入':'防守 '+('ABC'[op.round-1]??'')+' 点'):
+      op.mode==='siege'?(op.run.locked?'进入蓝圈破盾':op.run.wave.name):op.spec.name
+    const detail=`<div class="map-heading">${c?c.spec.code+'　'+c.spec.name:op.spec.short}　/　朝向 ${compass} ${heading}°</div>
+      <b class="mission-line">${objective}</b>
+      ${info?`<div class="map-route">${info}${route?'<small>收起地图后，青色箭头会指路 5 秒</small>':''}</div>`:''}
+      ${supplies}
+      <div class="field-key">${key.join('')}</div>
+      <p>${supplies?'双圈对应上方补给。箭头以你的朝向为准，距离按直线计算。':'斜线表示坡道。'+map.tip}</p>
+      <small class="map-live">战斗进行中　·　按住 Tab 查看计分板</small>`
+    if(this.lastDetail!==detail){this.brief!.innerHTML=detail;this.lastDetail=detail}
+    this.panel.hidden=false
   }
 }

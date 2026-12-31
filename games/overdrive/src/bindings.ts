@@ -11,17 +11,30 @@ export const actions={
 export type Action=keyof typeof actions
 export type Bindings=Record<Action,string>
 export const actionIds=Object.keys(actions) as Action[]
-export const validCode=(code:string)=>/^(Key[A-Z]|Control(Left|Right)|Shift(Left|Right)|Alt(Left|Right)|Mouse[0-4]|Space|Backquote|Minus|Equal|BracketLeft|BracketRight|Backslash|Semicolon|Quote|Comma|Period|Slash|Numpad[0-9])$/.test(code)&&!['KeyB','KeyP','KeyT'].includes(code)
+export const validCode=(code:string)=>/^(Key[A-Z]|Control(Left|Right)|Shift(Left|Right)|Alt(Left|Right)|Mouse[0-4]|Space|Backquote|Minus|Equal|BracketLeft|BracketRight|Backslash|Semicolon|Quote|Comma|Period|Slash|Numpad[0-9])$/.test(code)&&!['KeyB','KeyP','KeyT','KeyM'].includes(code)
 export const defaultKeys=()=>Object.fromEntries(actionIds.map(id=>[id,actions[id][1]])) as Bindings
 export function readKeys(v?:Partial<Bindings>){
  const result=defaultKeys()
  if(!v)return result
  const used=new Set<string>()
+ let previousM:Action|undefined
  for(const id of actionIds){
    const code=v[id]??result[id]
+   if(code==='KeyM'&&!previousM){previousM=id;continue}
    if(typeof code!=='string'||(!code&&actions[id][1])||code&&(!validCode(code)||used.has(code)))return defaultKeys()
    if(code)used.add(code)
    result[id]=code
+ }
+ // M used to be assignable. Recover just that action, preserving other
+ // custom bindings even if they form a chain of swapped defaults.
+ if(previousM){
+   let free:string=actions[previousM][1]
+   while(free&&used.has(free)){
+     const owner=actionIds.find(a=>a!==previousM&&result[a]===free)!
+     free=actions[owner][1]
+   }
+   if(!free&&actions[previousM][1])free=Array.from({length:26},(_,i)=>'Key'+String.fromCharCode(65+i)).find(code=>validCode(code)&&!used.has(code))!
+   result[previousM]=free
  }
  return result
 }
@@ -36,7 +49,7 @@ export function actionFor(bindings:Bindings,code:string){
  if(id)return id
  if((code==='ControlLeft'||code==='ControlRight')&&bindings.KeyC==='KeyC')return code
  if(code==='ShiftRight'&&bindings.ShiftLeft==='ShiftLeft')return code
- if(/^(Arrow(Up|Down|Right|Left)|Digit[0-9]|Enter|Tab|KeyT)$/.test(code))return code
+ if(/^(Arrow(Up|Down|Right|Left)|Digit[0-9]|Enter|Tab|KeyT|KeyM)$/.test(code))return code
  return ''
 }
 export const hintFor=(keys:Bindings,id:Action)=>keyLabel(keys[id])||(id==='AimHead'?'跟随自瞄':'按等级触发')

@@ -32,14 +32,14 @@ export class Guidance {
   private next=0
   constructor(readonly nav:Nav){}
   get destination(){return this.label.length===1?this.label+' 点':this.label}
-  update(time:number,player:Vec,site:Vec|undefined,label:string,held:boolean,inside:boolean){
+  update(time:number,player:Vec,site:Vec|undefined,label:string,mapOpen:boolean,inside:boolean){
     const changed=this.label!==label||!!site!==!!this.target||!!site&&!!this.target&&distance(site,this.target)>.01
     if(changed){
       this.target=site&&copy(site);this.label=label;this.path=undefined
       this.origin=undefined;this.until=time+5
     }
     if(!site||inside){this.path=undefined;this.origin=undefined;return}
-    if(held)this.until=time+5
+    if(mapOpen)this.until=time+5
     if(time>this.until){this.path=undefined;this.origin=undefined;return}
     const delta=this.origin?distance(player,this.origin):Infinity
     if(delta<.34||time<this.next&&delta<2.8)return

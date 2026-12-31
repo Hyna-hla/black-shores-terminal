@@ -160,6 +160,13 @@ test('legacy bindings, modifier aliases, side buttons, key conflicts and reloads
  assert.equal(r.remap(keys,'KeyR','KeyJ'),'');assert.equal(r.actionFor(keys,'KeyR'),'')
  assert.equal(r.actionFor(keys,'KeyJ'),'KeyR')
  assert.deepEqual(reload(q).bindings,keys)
+ assert.ok(r.remap(keys,'KeyV','KeyM'))
+ const old=r.readKeys({...keys,KeyR:'KeyM',KeyV:'KeyR',KeyH:'KeyV'})
+ assert.deepEqual(old,{...keys,KeyR:'KeyH',KeyV:'KeyR',KeyH:'KeyV'})
+ assert.equal(r.actionFor(old,'KeyM'),'KeyM');assert.equal(r.actionFor(old,'Tab'),'Tab')
+ const migrated=r.readKeys({...keys,KeyR:'KeyM',AutoTrigger:'KeyR'})
+ assert.equal(migrated.AutoTrigger,'KeyR');assert.equal(r.actionFor(migrated,migrated.KeyR),'KeyR')
+ assert.deepEqual(r.readKeys(migrated),migrated)
  assert.deepEqual(r.readKeys({...keys,Fire:'Mouse3'}),r.defaultKeys())
 })
 test('only a new clear or a patrol pays the active income invoice once, at historical prices',()=>{

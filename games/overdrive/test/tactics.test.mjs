@@ -71,7 +71,7 @@ test('the routes shown on the tactical map can actually be walked from spawn, a 
   }
 })
 
-test('waymarks expire, reopen on Tab, reroute across a gate immediately and clear on arrival',()=>{
+test('waymarks expire, reopen with the map, reroute across a gate immediately and clear on arrival',()=>{
   const map=maps.find(m=>m.id==='sakura'),space=new Space(map),guide=new Guidance(new Nav(space))
   const [start,exit]=map.gates[0].map(p=>space.point(p)),goal=space.point(map.sites[2])
   guide.update(0,start,goal,'C',false,false)

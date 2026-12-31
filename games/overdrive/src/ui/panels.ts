@@ -25,7 +25,7 @@ export function options(p:Profile,save:()=>void){
     <div id="aim-controls" hidden>
       <div class="sliders">${sliders.map(([id,label,min,max,step])=>`<label>${label}<output>${format(id)}</output><input type="range" data-slider="${id}" min="${min}" max="${max}" step="${step}" value="${o[id]}"></label>`).join('')}</div>
       <div class="switch-list">${flags.map(([id,label])=>`<label><input type="checkbox" data-opt="${id}" ${o[id]?'checked':''}>${label}</label>`).join('')}</div>
-      <div class="key-hints">疾跑后按蹲下滑铲，跳跃或后退可中断。换弹条进入绿区时再按换弹键可加速，每次装填有一次机会。按住近战重击，背刺伤害 ×3。<br>数字键 / 滚轮切枪　Tab 战报　B 强化　P 暂停　远征和突围按 1–3 选强化</div>
+      <div class="key-hints">疾跑后按蹲下滑铲，跳跃或后退可中断。换弹条进入绿区时再按换弹键可加速，每次装填有一次机会。按住近战重击，背刺伤害 ×3。<br>数字键 / 滚轮切枪　按住 Tab 查看计分板　M 开关地图　B 强化　P 暂停　远征和突围按 1–3 选强化</div>
     </div>
     <div class="panel-actions"><button id="defaults"></button><button id="done-settings" class="primary">完成</button></div>`
  close(dlg)
