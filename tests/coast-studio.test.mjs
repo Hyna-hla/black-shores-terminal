@@ -7,6 +7,58 @@ import { createCommunityIpcController } from '../apps/desktop/src/community-ipc.
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
+import { runInNewContext } from 'node:vm';
+
+const desktopSource = name => fs.readFileSync(new URL('../apps/desktop/src/'+name,import.meta.url),'utf8');
+
+test('hall shader mirror and all shelf coordinates agree with the picker',()=>{
+  const window={};
+  runInNewContext(desktopSource('hall-light.js'),{window});
+  runInNewContext(desktopSource('hall-art.js'),{window});
+  // Git can convert physical line endings independently of the escaped string in the bundle.
+  const source=desktopSource('hall-light.glsl').replaceAll('\r\n','\n');
+  assert.equal(window.HallLight.replaceAll('\r\n','\n'),source);
+  const {units,slot,indexFor}=window.HallArt;
+  const room={HALF_ROOM:'width',HEIGHT:'height',EYE:'eye',PITCH:'pitch',START:'origin',END:'end',FOCUS:'focal'};
+  for(const [name,key] of Object.entries(room)){
+    const match=source.match(new RegExp('\\b'+name+'\\s*=\\s*([.\\d]+)'));
+    assert.equal(Number(match?.[1]),units[key],name);
+  }
+  for(let i=0;i<units.bays*units.cols*3*2;i++){
+    const p=slot(i);
+    assert.equal(indexFor(p.bay,p.side,p.col,p.row),i);
+    assert.ok(p.x>=units.margin && p.x+p.w<=units.size-units.margin);
+    assert.ok(p.y>=0 && p.y+p.h<=units.tall);
+  }
+});
+
+test('coast radio restores both original songs and shuffles without repeats before a full pass',()=>{
+  const prefs=new Map(),window={};
+  runInNewContext(desktopSource('coast-radio.js'),{window,localStorage:{getItem:key=>prefs.get(key)??null}});
+  const radio=window.CoastRadio;
+  const tracks=[{id:'dusk'},{id:'harbor'},...radio.added];
+  for(const [index,track] of tracks.entries()){
+    prefs.set('omni-shore-song',track.id);
+    assert.equal(radio.restore(tracks),index);
+    assert.ok(radio.duration(index)>0);
+  }
+  prefs.set('omni-shore-song','harbor');
+  prefs.set('omni-shore-play-mode','shuffle');
+  const seen=new Set([1]);
+  for(let i=1;i<tracks.length;i++){
+    radio.advance((op,index)=>{
+      assert.equal(op,'select');
+      assert.ok(tracks[index] && !seen.has(index));
+      prefs.set('omni-shore-song',tracks[index].id);
+      seen.add(index);
+    },assert.fail);
+  }
+  assert.equal(seen.size,tracks.length);
+  prefs.set('omni-shore-play-mode','one');
+  assert.equal(radio.advance(assert.fail,()=>'replayed'),'replayed');
+  prefs.set('omni-shore-play-mode','all');
+  assert.equal(radio.advance(op=>op,assert.fail),'next');
+});
 
 test('web session requires a current user from the official profile, never a guest cookie or redirect', async () => {
   const snapshot={currentUrl:'https://www.tajiduo.com/bbs/index.html#/home?id=2',
