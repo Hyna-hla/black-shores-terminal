@@ -9,6 +9,92 @@ import { extractVideoLink } from '../apps/desktop/src/video-links.cjs';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 const SRC = path.join(ROOT, 'apps/desktop/src');
+const source = name => fs.readFileSync(path.join(SRC, name), 'utf8');
+
+test('account and video surfaces use shell materials, tabular figures and visible keyboard rings in all three themes', () => {
+  for (const [name, id, prefix] of [['account-view','accounts','ac'], ['video-view','videos','vd']]) {
+    const css = source(name + '.css');
+    const scope = '#tab-' + id;
+    assert.match(css, new RegExp(scope + '\\s*\\{[^}]*--' + prefix + '-panel:\\s*var\\(--tide-panel'));
+    assert.match(css, new RegExp('\\[data-theme=paper\\] ' + scope + '\\s*\\{[^}]*--' + prefix + '-solid:'));
+    assert.match(css, new RegExp('\\[data-tone=low\\][^{]*' + scope + '\\s*\\{[^}]*color-scheme:\\s*dark'));
+    assert.match(css, new RegExp(scope + ' \\*\\s*\\{[^}]*font-variant-numeric:\\s*tabular-nums'));
+    assert.match(css, /:focus-visible\s*\{[^}]*outline:\s*2px solid/);
+    assert.match(css, /prefers-reduced-motion:\s*reduce\)[^{]*\{[^}]*animation:\s*none/);
+    assert.match(css, /html:is\(\[data-motion=off\][^{]*\{[^}]*transition:\s*none/);
+    assert.doesNotMatch(css, /(?:linear|radial)-gradient\(/);
+    assert.doesNotMatch(css, /(?:prefers-reduced-motion|data-motion=off)[^}]*transform:\s*none/,
+      'motion preferences must not reset the meter fill');
+  }
+});
+
+test('account header keeps the Token dialog hook, keyboard entry and local account bridge', () => {
+  const js = source('account-view.js'), css = source('account-view.css');
+  new Function(js);
+  assert.match(source('settings.html'), /class="ac-title">\s*<h2>[^<]*<\/h2><span id="ac-summary">/);
+  assert.match(js, /tokens\.setAttribute\('data-token-usage',''\)/);
+  assert.match(js, /tokens\.setAttribute\('aria-haspopup','dialog'\)/);
+  assert.match(js, /\$\('summary'\)\.after\(tokens\)/);
+  assert.match(css, /#tab-accounts \.ac-title:has\(> button\[data-token-usage\]\)\s*\{[^}]*flex-wrap:\s*nowrap/);
+  assert.match(css, /#ac-summary\s*\{[^}]*min-width:\s*0;[^}]*text-overflow:\s*ellipsis/);
+  assert.match(js, /await api\.accounts\(op,payload\)/);
+  assert.match(js, /api\.onAccountChange\(/);
+  assert.match(js, /setAttribute\('role','meter'\)/);
+  assert.doesNotMatch(js, /(?:\.innerHTML|\.outerHTML|insertAdjacentHTML)\b/);
+});
+
+test('video enqueue keeps single-link IPC payloads and blocks only matching live downloads and in-flight clicks', async () => {
+  const js = source('video-view.js');
+  const entry = {
+    episode:2, quality:'hd',
+    item:{ site:'bilibili', title:'示例视频', url:'https://example.invalid/demo',
+      episodes:[{index:1, title:'第一节'}, {index:2, title:'第二节', url:'https://example.invalid/demo?p=2'}],
+      qualities:[{id:'hd', label:'高清', mode:'video', formatSelector:'v+a', needsFfmpeg:true}, {id:'audio', mode:'audio'}] },
+  };
+  const snap = {prefs:{saveDir:'demo'}, tasks:[]};
+  const calls = [], timers = [], submissions = new Map();
+  let resolve;
+  const start = js.indexOf('  function downloadOptions('), end = js.indexOf('  async function queueAction(');
+  const working = js.match(/const working = task => [^;]+;/)[0];
+  const helpers = runInNewContext(working + js.slice(start, end) + '\n({doStartDownload, downloadOptions, downloadState, downloadKey})', {
+    snap, submissions, current:() => entry, $:() => ({querySelector:() => null}),
+    call:(op, payload) => new Promise(done => { calls.push([op, {...payload}]); resolve = done; }),
+    renderSwitcher() {}, showNotice() {}, renderPreview() {}, setTimeout:fn => timers.push(fn),
+  });
+  const { doStartDownload, downloadOptions, downloadState, downloadKey } = helpers;
+  const status = target => {
+    const option = downloadOptions(target);
+    return downloadState(option, downloadKey(option));
+  };
+  const first = doStartDownload();
+  await doStartDownload();
+  assert.equal(status(entry), 'adding');
+  assert.deepEqual(calls, [['download', {
+    url:'https://example.invalid/demo?p=2', site:'bilibili', title:'示例视频',
+    qualityId:'hd', qualityLabel:'高清', formatSelector:'v+a', mode:'video', needsFfmpeg:true,
+    episodeIndex:2, episodeTitle:'第二节',
+  }]]);
+  resolve({ok:false, error:'模拟失败'});
+  await first;
+  assert.equal(entry.enqueueError.error, '模拟失败');
+  assert.equal(status(entry), 'ready');
+  const retry = doStartDownload();
+  resolve({ok:true, taskId:'test'});
+  await retry;
+  await doStartDownload();
+  assert.equal(calls.length, 2);
+  assert.equal(status(entry), 'queued');
+  assert.equal(status({...entry, episode:1}), 'ready');
+  assert.equal(status({...entry, quality:'audio'}), 'ready');
+  snap.tasks.push({...calls[1][1], status:'downloading', saveDir:'demo'});
+  for (const expire of timers) expire();
+  assert.equal(status(entry), 'queued');
+  snap.prefs.saveDir = 'alternate';
+  assert.equal(status(entry), 'ready');
+  snap.prefs.saveDir = 'demo';
+  snap.tasks[0].status = 'canceled';
+  assert.equal(status(entry), 'ready');
+});
 
 test('video-view.js enforces zero innerHTML and parses as valid JS', () => {
   const jsPath = path.join(SRC, 'video-view.js');
