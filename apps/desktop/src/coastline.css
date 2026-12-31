@@ -133,11 +133,53 @@
   :is(#tab-home,#info) .eyebrow #castQuick:hover{background:var(--c-deep);color:#fff}
   #charGrid .char-card .shore-preview:hover .nm>span{color:var(--c-blue) !important}
 }
+/* Desktop-only tide mark. The title is still measured by Lettering.
+   Tall details live in the two margins, clear of the central glyphs. */
+#tab-home .v38-name-head:has(.shore-horizon) { padding-bottom: clamp(15px, 2.5vh, 22px); }
+#tab-home .v38-name-head .shore-horizon {
+  position: absolute;
+  z-index: -1;
+  left: calc(-1 * var(--hero-padding));
+  bottom: -1px;
+  width: calc(100% + 2 * var(--hero-padding));
+  height: auto;
+  stroke: none;
+  color: var(--shell-accent);
+  pointer-events: none;
+}
+.app #tab-home .hero-l #castQuick {
+  margin: 0;
+  font: 600 12px/1.3 var(--cn);
+  color: var(--shell-ink);
+  border-radius: 10px;
+  border-color: var(--shell-line);
+  background: #ffffff66;
+}
+.app #tab-home .hero-l #castQuick:is(:hover, :focus-visible, [aria-expanded="true"]) {
+  background: var(--shell-hover);
+  color: var(--shell-accent);
+}
+#tab-home #castQuick[data-favorite="true"] svg { fill: #ffd57b; stroke: #834807; }
+.app ~ #castShelf {
+  --c-ink: var(--shell-ink);
+  --c-note: var(--shell-note);
+  --c-soft: color-mix(in srgb, var(--shell-accent) 9%, transparent);
+  --c-blue: var(--shell-accent);
+  background: var(--shell-float);
+  box-shadow: var(--shell-shadow);
+  border-color: var(--shell-stroke);
+}
+.app ~ #castShelf .shelf-all { background: var(--shell-solid); }
+.app ~ #castShelf .shelf-all:hover { background: var(--shell-accent); }
+.app ~ #castShelf .shelf-current .cast-pin:hover { box-shadow: inset 0 0 0 1px currentColor; }
+
 @media (prefers-reduced-motion:no-preference) {
   .cast-pin,.shelf-pick,#castQuick{transition:background-color .16s,transform .18s}
   .cast-pin:active,.shelf-pick:active,#castQuick:active{transform:scale(.94)}
-  #castShelf[open]{animation:shelf-in .22s cubic-bezier(.2,.78,.21,1) both}
-  @keyframes shelf-in{from{opacity:0;translate:0 9px}to{opacity:1;translate:0 0}}
+  :root:not([data-motion="off"], [data-motion="reduced"], [data-window-hidden]) #castShelf[open] {
+    transition: opacity 145ms ease-out, translate 165ms cubic-bezier(.22,.77,.18,1);
+    @starting-style { opacity: 0; translate: 0 4px; }
+  }
 }
 @media(max-height:490px){
   #castShelf[open]{gap:5px;padding:8px 14px;max-height:96vh}
@@ -192,6 +234,9 @@
 #gardenPeek small{font:600 11px/1.3 "Microsoft YaHei UI",sans-serif;opacity:.8}
 #gardenPeek b{font:650 12px/1.3 "Microsoft YaHei UI",sans-serif;font-variant-numeric:tabular-nums}
 #gardenPeek>i{width:6px;height:6px;border:solid currentColor;border-width:1.7px 1.7px 0 0;transform:rotate(45deg);margin-left:auto;margin-right:5px;flex:none}
+.app .rail #gardenPeek { margin: 0; min-height: 48px; padding: 6px; }
+.app .rail #gardenPeek small { opacity: 1; }
+.app .rail #gardenPeek svg { width: 27px; height: 27px; }
 #gardenPeek:focus-visible{outline:2px solid var(--c-blue);outline-offset:2px}
 @media(hover:hover) and (pointer:fine){#gardenPeek:hover{border-color:currentColor}}
 @media(max-height:595px),(max-width:805px){#gardenPeek{display:none!important}}

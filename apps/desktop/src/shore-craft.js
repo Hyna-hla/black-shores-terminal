@@ -1,34 +1,21 @@
 'use strict';
-/* =========================================================================
-   Black Shores Terminal — Shore Craft Kinetics & Spatial Exhibition Layer
-   - Compositor-only leaf pointer glaze (zero child style recalc / zero layout thrash)
-   - Non-uniform choreographed view & deck waves (<= 320ms, interruptible)
-   - Sliding compositor tab beacon & 3D Space Studio spatial emergence + parallax
-   - Respects prefers-reduced-motion, data-motion="off|reduced" & pointer: fine
-   ========================================================================= */
+// Desktop frame interactions. The page router and character renderer retain
+// ownership of their own state, focus, scrolling and painting.
 (() => {
   const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)';
   const reducedMQ = matchMedia('(prefers-reduced-motion: reduce)');
   const fineHoverMQ = matchMedia('(hover: hover) and (pointer: fine)');
-
-  const motionLevel = () => document.documentElement.dataset.motion || 'full';
-  const isReduced = () =>
-    reducedMQ.matches ||
-    motionLevel() === 'off' ||
-    motionLevel() === 'reduced' ||
-    Boolean(window.ShoreKinetics?.isReduced?.());
-  const isOff = () =>
-    reducedMQ.matches ||
-    motionLevel() === 'off' ||
-    Boolean(window.ShoreKinetics?.isOff?.());
+  const root = document.documentElement;
+  const isOff = () => document.hidden || root.hasAttribute('data-window-hidden') ||
+    reducedMQ.matches || root.dataset.motion === 'off' || window.ShoreKinetics?.isOff?.();
+  const isReduced = () => isOff() || root.dataset.motion === 'reduced' || window.ShoreKinetics?.isReduced?.();
   const canGlaze = () => !isReduced() && fineHoverMQ.matches;
 
+  const effects = new WeakMap();
   function cancelAndPlay(el, frames, opts) {
-    if (!el || typeof el.animate !== 'function') return;
-    try {
-      for (const a of el.getAnimations()) a.cancel();
-      el.animate(frames, opts);
-    } catch {}
+    if (!el?.animate) return;
+    effects.get(el)?.cancel();
+    effects.set(el, el.animate(frames, opts));
   }
 
   /* -----------------------------------------------------------------------
@@ -123,11 +110,7 @@
     if (activeHost) activeRect = activeHost.getBoundingClientRect();
   }, { passive: true });
 
-  /* -----------------------------------------------------------------------
-     2. NON-UNIFORM CHOREOGRAPHED PAGE SWITCH WAVES (<= 320ms, Interruptible)
-     Lead travels most (10px), Support follows with shrinking gaps,
-     Decoration fades gently without movement.
-     ----------------------------------------------------------------------- */
+  // The arcade deck retains its own local wave.
   const NON_UNIFORM_GAPS = [0, 26, 48, 66, 82, 96, 108, 118];
 
   function animateWave(elements, { distance = 10, duration = 220, scale = 0.985 } = {}) {
@@ -152,37 +135,169 @@
     });
   }
 
-  function runPageChoreography(tab) {
-    if (!tab || isOff()) return;
-    if (tab === 'home') {
-      const card = document.querySelector('#tab-home .hero-l');
-      if (card) animateWave([card], { distance: 10, duration: 240, scale: 0.986 });
-    } else if (tab === 'roster') {
-      const cards = [...document.querySelectorAll('#tab-roster #charGrid .char-card')].slice(0, 12);
-      if (cards.length) animateWave(cards, { distance: 10, duration: 220, scale: 0.984 });
-    } else if (tab === 'community') {
-      const cols = [...document.querySelectorAll('#tab-community .v38-comm-col, #tab-community #notesBody > .section:last-child')];
-      if (cols.length) animateWave(cols, { distance: 10, duration: 230, scale: 0.988 });
-    } else if (tab === 'appearance') {
-      const secs = [...document.querySelectorAll('#tab-appearance .section')].slice(0, 3);
-      if (secs.length) animateWave(secs, { distance: 9, duration: 220, scale: 0.99 });
-      const idx = document.getElementById('appearanceIndex');
-      if (idx && !isReduced()) {
-        cancelAndPlay(idx, [{ opacity: 0 }, { opacity: 1 }], { duration: 190, easing: EASE_OUT });
-      }
+  function bindNavigation() {
+    const nav = document.getElementById('mainNav');
+    const more = document.getElementById('shoreMorePanel');
+    const icons = {
+      accounts: 'M3 20v-2a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5v2M13 7a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0ZM16 4a3.5 3.5 0 0 1 0 6.5M17 13.5q4 1 4 6',
+      videos: 'M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4',
+      github: 'M6 14V8m0 6q0-3 5-3t6-3M9 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm0 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM20 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',
+      btnStreakPill: 'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM7 3v4m10-4v4M3 10h18m-13 5 3 3 5-5',
+      btnCrystalsPill: 'M3 9l4-5h10l4 5-9 12ZM3 9h18M9 9l3-5 3 5-3 12Z',
+      cmdBtn: 'M9 9H6a3 3 0 1 1 3-3v12a3 3 0 1 1-3-3h12a3 3 0 1 1-3 3V6a3 3 0 1 1 3 3Z',
+    };
+    for (const btn of more.querySelectorAll('button')) {
+      const d = icons[btn.dataset.extra || btn.id];
+      if (!d || btn.querySelector('svg')) continue;
+      const ns = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(ns, 'svg');
+      const path = document.createElementNS(ns, 'path');
+      svg.setAttribute('class', 'shore-ico');
+      svg.setAttribute('aria-hidden', 'true');
+      svg.setAttribute('viewBox', '0 0 24 24');
+      path.setAttribute('d', d);
+      svg.append(path);
+      btn.prepend(svg);
     }
+    document.getElementById('findAnything')?.setAttribute('aria-keyshortcuts', 'Control+k');
+
+    // Arrow keys move focus; Enter/Space retain the router's native click.
+    // settings.js already owns Up/Down, Escape and focusout in the menu.
+    function navigate(e) {
+      if (e.isComposing || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      const inRail = e.currentTarget === nav;
+      if (!inRail && more.hidden) return;
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        e.stopPropagation(); // Do not switch the companion behind the menu.
+        return;
+      }
+      const step = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
+      if (e.key !== 'Home' && e.key !== 'End' && !(inRail && step)) return;
+      const items = [...(inRail ? nav : more).querySelectorAll('button:enabled:not([hidden])')];
+      const index = e.key === 'Home' ? 0 : e.key === 'End' ? -1
+        : (items.indexOf(e.target) + step + items.length) % items.length;
+      e.preventDefault();
+      e.stopPropagation();
+      items.at(index)?.focus();
+    }
+    nav.addEventListener('keydown', navigate);
+    document.getElementById('shoreTools').addEventListener('keydown', navigate);
   }
 
-  function bindAppTabObserver() {
+  function bindShellMotion() {
     const app = document.querySelector('.app');
-    if (!app) return;
-    let lastTab = app.dataset.active || 'home';
-    new MutationObserver(() => {
-      const cur = app.dataset.active;
-      if (!cur || cur === lastTab) return;
-      lastTab = cur;
-      requestAnimationFrame(() => runPageChoreography(cur));
-    }).observe(app, { attributes: true, attributeFilter: ['data-active'] });
+    const extras = document.querySelectorAll('#shoreMorePanel [data-extra]');
+    const pet = document.querySelector('#petbox .breathe');
+    const dial = document.getElementById('astroSvg');
+    const title = document.getElementById('partnerName');
+    function settleLettering() {
+      const strokes = title.getAnimations({ subtree: true });
+      if (isReduced()) {
+        for (const stroke of strokes) {
+          if (stroke.effect.getTiming().iterations === 1) stroke.finish();
+        }
+      }
+      // Lettering leaves invisible tracing strokes with fill:both/forwards.
+      // Retaining their blend layers softens the final SVG at fractional DPI.
+      const traces = strokes.filter(({ effect }) =>
+        ['both', 'forwards'].includes(effect.getTiming().fill) &&
+        effect.getKeyframes().at(-1)?.opacity === '0');
+      if (!traces.length) return;
+      Promise.allSettled(traces.map(stroke => stroke.finished)).then(() => {
+        for (const stroke of traces) {
+          if (stroke.playState !== 'finished' || !stroke.effect.target.isConnected) continue;
+          stroke.effect.target.style.display = 'none';
+          stroke.cancel();
+        }
+      });
+    }
+    new MutationObserver(settleLettering).observe(title, { childList: true });
+    settleLettering();
+
+    let entry, before;
+    function stopFlight() {
+      effects.get(pet)?.cancel();
+      effects.get(dial)?.cancel();
+    }
+    function syncMotion() {
+      if (!isReduced()) return;
+      before = null;
+      entry?.cancel();
+      settleLettering();
+      stopFlight();
+      releaseGlaze();
+    }
+    reducedMQ.addEventListener('change', syncMotion);
+    document.addEventListener('visibilitychange', syncMotion);
+    new MutationObserver(syncMotion).observe(root, {
+      attributes: true, attributeFilter: ['data-window-hidden', 'data-motion'],
+    });
+
+    function syncRoute() {
+      releaseGlaze();
+      stopFlight();
+      const tab = app.dataset.active;
+      for (const button of extras) {
+        if (button.dataset.extra === tab) button.setAttribute('aria-current', 'page');
+        else button.removeAttribute('aria-current');
+      }
+      // Retune ShoreKinetics.enterPage's own effect. No second animation on
+      // the cards, no delayed callbacks and no edits to a page's descendants.
+      const page = document.getElementById('tab-' + tab);
+      if (!page?.classList.contains('active')) return;
+      for (const animation of page.getAnimations()) {
+        const frames = animation.effect?.getKeyframes();
+        if (frames?.length !== 2 || frames[0].opacity !== '0.42' || frames[1].opacity !== '1') continue;
+        entry = animation;
+        if (isReduced()) {
+          animation.cancel();
+          continue;
+        }
+        const up = frames[0].translate?.includes('-');
+        animation.effect.setKeyframes([
+          { opacity: .68, translate: up ? '0 -3px' : '0 3px' },
+          { opacity: 1, translate: 'none' },
+        ]);
+        animation.effect.updateTiming({ duration: 165, easing: EASE_OUT });
+      }
+    }
+    syncRoute();
+    new MutationObserver(syncRoute).observe(app, { attributes: true, attributeFilter: ['data-active'] });
+
+    // Read only at a mode switch. Move the painted child, never the box
+    // measured by the particle field. A reversal starts at the current pixels.
+    function capturePet() {
+      if (!isReduced()) {
+        before = [pet, dial].map(el => el?.getBoundingClientRect());
+      }
+    }
+    app.addEventListener('click', e => {
+      if (e.target.closest('#immerse, #imExit')) capturePet();
+    }, true);
+    window.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && app.classList.contains('immersive')) capturePet();
+    }, true);
+    window.addEventListener('v37-immersive', ({ detail }) => {
+      releaseGlaze();
+      stopFlight();
+      if (!detail.on) document.getElementById('immerse')?.focus({ preventScroll: true });
+      const start = before;
+      before = null;
+      if (isReduced() || !start) return;
+      const layers = [pet, dial];
+      const end = layers.map(el => el?.getBoundingClientRect());
+      layers.forEach((el, i) => {
+        const from = start[i], to = end[i];
+        if (!from?.width || !to?.width) return;
+        const x = from.left - to.left + (from.width - to.width) / 2;
+        const y = from.top - to.top + (from.height - to.height) / 2;
+        // Compose after the dial's intrinsic centering transform.
+        cancelAndPlay(el, [
+          { transform: `translate(${x}px, ${y}px) scale(${from.width / to.width})` },
+          { transform: 'none' },
+        ], { duration: 215, easing: 'cubic-bezier(.2,.72,.23,1)', composite: 'add' });
+      });
+    });
   }
 
   /* -----------------------------------------------------------------------
@@ -375,7 +490,8 @@
   }
 
   function init() {
-    bindAppTabObserver();
+    bindNavigation();
+    bindShellMotion();
     watchArcadeMount();
   }
 
