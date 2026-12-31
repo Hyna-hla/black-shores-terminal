@@ -8,6 +8,7 @@ import { usageView, reportView } from '../apps/desktop/src/digital-report.cjs';
 import { createGameWatch } from '../apps/desktop/src/game-watch.cjs';
 import { normalizeSettings } from '../apps/desktop/src/settings.cjs';
 import { sanitizeSettingsPatch } from '../apps/desktop/src/control.cjs';
+import { withHeadlessPage } from '../tools/lib/chrome-cdp.mjs';
 
 const midnight = +new Date(2027,0,1);
 function setup(t) {
@@ -95,4 +96,73 @@ test('damaged usage file is never overwritten and normal history expires after 4
   assert.equal(fs.readFileSync(file,'utf8'),'invalid');
   fs.writeFileSync(file,JSON.stringify({version:1,days:{'2020-01-01':{'old.exe':77},'2026-12-30':{'app.exe':2}}}));
   assert.deepEqual(create().snapshot().days,{'2026-12-30':{'app.exe':2}});
+});
+
+const desktopSource = file => fs.readFileSync(new URL('../apps/desktop/src/' + file, import.meta.url), 'utf8');
+const edge = ['PROGRAMFILES(X86)', 'PROGRAMFILES', 'LOCALAPPDATA']
+  .map(key => path.join(process.env[key] || '', 'Microsoft/Edge/Application/msedge.exe')).find(fs.existsSync);
+
+test('usage controls stay local, scoped and legible in all three themes', () => {
+  const css = desktopSource('app-usage.css');
+  for (const rule of ['#usageDialog', 'data-theme=paper', 'data-tone=low', 'color-scheme:dark',
+    'font-variant-numeric:tabular-nums', 'prefers-reduced-motion:reduce', 'html[data-motion=off]', ':focus-visible'])
+    assert.ok(css.includes(rule), rule);
+  assert.doesNotMatch(css, /url\(|gradient\(/i);
+  assert.doesNotMatch(desktopSource('app-usage.js'), /https?:\/\/|\.windowTitle\b|\.filePath\b/);
+});
+
+test('usage formats precise times and fractions, filters, sorts and navigates without losing the global rank', async () => {
+  if (process.platform === 'win32') assert.ok(edge, 'Microsoft Edge is required for Windows UI checks');
+  await withHeadlessPage(async ({evaluate, send, logs}) => {
+    await evaluate("document.body.innerHTML = '<button id=trigger>Open</button>'");
+    await evaluate('window.settingsAPI = {report:() => new Promise(resolve => window.reply = resolve), update:async patch => (window.patch = patch, {ok:false})}');
+    await evaluate(desktopSource('local-day.js'));
+    await evaluate(desktopSource('app-usage.js'));
+    const run = fn => evaluate('(' + fn + ')()');
+    const press = async (key, keyCode) => {
+      for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', {type, key, windowsVirtualKeyCode:keyCode});
+    };
+    assert.deepEqual(await run(() => [undefined, null, -1, NaN, Infinity, '12', 0, .01, 1, 60, 61, 3600, 3601, 3661.999]
+      .map(v => ShoreUsage.duration(v))), ['—','—','—','—','—','—','0 秒','< 1 秒','1 秒','1 分','1 分 1 秒','1 小时','1 小时 1 秒','1 小时 1 分 1 秒']);
+    assert.deepEqual(await run(() => [0, .5, 86399.9, 604800, 3600000000, Number.MAX_SAFE_INTEGER, Number.MAX_VALUE]
+      .map(v => ShoreUsage.duration(v, true))), ['00:00:00','< 1 秒','23:59:59','168:00:00','1000000:00:00','2501999792983:36:31','—']);
+    assert.deepEqual(await run(() => [0, .0002, .5, .9999, 1].map(ShoreUsage.percent)), ['0%','<0.1%','50.0%','>99.9%','100%']);
+    assert.deepEqual(await run(() => [ShoreUsage.ratio(1, 0), ShoreUsage.ratio(NaN, 1), ShoreUsage.ratio(2, 1)]), [0, 0, 1]);
+    const view = usageView({enabled:true, days:{'2027-01-01':{
+      'code.exe':3601, '黑海岸终端.exe':3600, 'msedge.exe':2400, 'black-shores-arcade.exe':.4, 'empty.exe':0,
+    }}}, {}, midnight);
+    await evaluate('window.view = ' + JSON.stringify(view));
+    await run(() => ShoreUsage.open(view));
+    assert.deepEqual(await run(() => [...uaList.querySelectorAll('b')].map(el => el.textContent)),
+      ['Visual Studio Code','黑海岸终端','Microsoft Edge','内置游乐场','empty']);
+    assert.equal(await run(() => uaList.lastChild.querySelector('em').style.width), '0%');
+    await run(() => { uaSort.click(); uaSearch.focus(); uaSearch.value = 'EDGE'; uaSearch.dispatchEvent(new Event('input')); });
+    assert.deepEqual(await run(() => [uaList.childElementCount, uaList.firstChild.firstChild.textContent,
+      uaList.querySelector('.ua-part span').textContent, uaMatches.textContent]), [1, '03', '25.0%', '应用 · 匹配 1 款']);
+    await press('Escape', 27);
+    assert.equal(await run(() => usageDialog.open && uaList.firstChild.firstChild.textContent), '05');
+    await press('ArrowDown', 40);
+    await press('ArrowDown', 40);
+    assert.equal(await run(() => document.activeElement.dataset.exe), 'black-shores-arcade.exe');
+    await press('End', 35);
+    assert.equal(await run(() => document.activeElement.dataset.exe), 'code.exe');
+    await press('Home', 36);
+    assert.equal(await run(() => document.activeElement.dataset.exe), 'empty.exe');
+    await run(() => { uaEnabled.click(); });
+    assert.deepEqual(await run(() => [patch, uaEnabled.checked, uaEnabled.disabled]), [{trackAppUsage:false},true,false]);
+    // Two out-of-order IPC replies must not revert the last selection.
+    await run(() => {
+      document.querySelector('[data-range=week]').click();
+      window.slow = reply;
+      document.querySelector('[data-range=day]').click();
+      reply(view);
+    });
+    await run(() => slow({...view, period:'week', rows:[]}));
+    assert.equal(await run(() => uaList.children.length), 5);
+    assert.equal(await run(() => uaList.hasAttribute('aria-busy')), false);
+    await run(() => { uaPrev.click(); reply(null); });
+    assert.deepEqual(await run(() => [uaDay.value, uaList.children.length]), [view.date, 5]);
+    assert.match(await run(() => uaStatus.textContent), /读取失败/);
+    assert.deepEqual(logs.filter(s => s.startsWith('[exception]')), []);
+  }, {executablePath:edge});
 });
