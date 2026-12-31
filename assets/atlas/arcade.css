@@ -1,4 +1,4 @@
-#chartTools [data-arcade],#tab-trial .tryHead [data-arcade]{background:linear-gradient(127deg,#e8b96f,#ffefbf 53%,#ecb966);color:#152139;border-bottom:2px solid #b17b3f;font-weight:700}
+/* Shared expedition hooks. The lobby styles below do not enter the game frames. */
 #tab-trial .tryHead [data-arcade]{padding:8px 13px;white-space:nowrap}
 #tab-trial [hidden]{display:none!important}
 #tab-trial #tryModes [data-do=fresh],#tab-trial #tryModes [data-do=exitBrawl]{color:#ffe4aa;border:1px solid #f0d8a661}
@@ -14,150 +14,6 @@
 .heroDisc canvas,.battler canvas{position:absolute;inset:0;display:none;pointer-events:none;height:100%;width:100%}
 .heroDisc.hasBody canvas,.battler.hasBody canvas{display:block}
 .battler.hasBody canvas{width:145%;height:145%;inset:-22.5%}
-#islePlay{--haze:#b4cadd;--ice:#93edeb;--mist:#92bbd642;--shine:#ffe1a2;--wash:#132841;--trim:1px solid var(--mist);--ser:"Source Han Serif SC","Noto Serif CJK SC",SimSun,serif;position:fixed;inset:0;z-index:86;background:radial-gradient(ellipse at 14% 25%,#1e3b55,transparent 58%),linear-gradient(153deg,#112940,#0b1628 75%);color:#eff8ff;isolation:isolate;font:clamp(14px,1.16vw,18px)/1.55 var(--sans);font-variant-numeric:tabular-nums;user-select:none;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;display:grid;grid-template-rows:auto 1fr auto}
-#islePlay[hidden],#islePlay [hidden]{display:none!important}
-#islePlay h2,#islePlay h3,#islePlay p{margin:0}
-#islePlay p{line-height:1.75;color:#daebf8}
-#islePlay small{font-size:clamp(12px,1vw,15px);color:var(--haze)}
-#islePlay button{touch-action:manipulation;cursor:pointer;padding:9px 17px;min-height:41px;font-size:1em;line-height:1.3;background:#87bee811;border:var(--trim);color:#e9f5fd;transition:background .14s}
-#islePlay button:hover:not(:disabled){background-color:#92d2ff2e}
-#islePlay button:active:not(:disabled){translate:0 1px}
-#islePlay button:focus-visible{outline:2px solid var(--ice);outline-offset:-2px}
-#islePlay button:disabled{opacity:.54;cursor:default}
-#islePlay button.arcPrimary{color:#222538;background:linear-gradient(115deg,#deb269,#fff1c7 47%,#efc780);min-width:8em;font-size:1.1em;letter-spacing:.09em;font-weight:700;min-height:47px;clip-path:polygon(0 9px,10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%)}
-#islePlay button.arcPrimary:hover{filter:brightness(1.09)}
-#islePlay[data-screen=run],#islePlay[data-screen=demo]{overflow:hidden}
-@media(max-width:800px) and (orientation:portrait){#islePlay .arcFoot{position:sticky;bottom:0;padding-block:10px;background:#0e2036;z-index:2}}
-#islePlay button.linkPlay,#islePlay button.arcBack{color:var(--shine);border:none;background:transparent;padding-inline:5px}
-#islePlay button.on,#islePlay button.breakNow{background:#9af3e6;color:#0c2f35;border-color:var(--ice)}
-#islePlay button.on:hover,#islePlay button.breakNow:hover{background:#c3fff7}
-#islePlay button.breakNow small{color:#195355}
-.arcLobby,.arcMatch{grid-row:1/-1;display:flex;flex-direction:column;width:100%;min-width:0;margin:auto;min-height:100%}
-.arcHead{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:clamp(7px,1.5vh,19px) 3.6vw;border-bottom:var(--trim);background:linear-gradient(0deg,#19314c66,#05162be6);white-space:nowrap}
-.arcHead h2{font:600 clamp(20px,2vw,30px)/1.2 var(--ser);letter-spacing:.12em}
-.arcLobby .arcHead h2{margin-right:auto}
-.arcLobby .arcHead .arcBack{order:3}
-.arcHead .arcNav,.arcMoves{display:flex;align-items:stretch;justify-content:center}
-#islePlay .arcNav button{padding:10px 1.35vw;color:var(--haze);background:none;border:0;border-bottom:2px solid transparent;font-weight:600}
-#islePlay .arcNav .here{color:var(--shine);border-color:#f8d584;background:linear-gradient(transparent,#ffd58617)}
-.arcColumns{max-width:1480px;display:grid;margin:auto;width:100%;grid-template-columns:minmax(0,1.33fr) minmax(354px,1fr);padding:clamp(16px,3.9vh,61px) 4.5vw;gap:4.1vw;align-items:center}
-.arcCast{min-width:0;isolation:isolate}
-.arcIllustration{height:clamp(222px,47vh,544px);position:relative;border-block:1px solid #f4cf8770;clip-path:polygon(0 0,96.5% 0,100% 5%,100% 100%,3.5% 100%,0 95%)}
-.arcLetter{position:absolute;inset:5% auto auto 4%;letter-spacing:.15em;color:var(--shine);font-size:.84em}
-.arcIllustration canvas,#arenaCanvas{display:block;width:100%;height:100%}
-.arcActors{display:flex;gap:6%;padding-top:2.1vh;text-align:left}
-.arcSlot{flex:1;min-width:0}
-.arcSlot label,.arcTitle,.arcFoot,.arcGear>div{display:flex;align-items:center;gap:8px;justify-content:space-between}
-.arcSlot label{border-bottom:var(--trim);padding-bottom:5px}
-.arcSlot label b{font:600 14px var(--ser);color:#efcd8b}
-.arcSlot select{background:#10233aeb;color:white;border:none;min-width:0;width:100%;height:39px;font-weight:600;padding-inline:7px;border-radius:0;font-size:1.07em}
-#islePlay .arcSlot p{margin-top:8px;font-size:.9em}
-#islePlay .arcSlot button{min-height:30px;font-size:.94em;padding:3px 0}
-.arcRules{display:grid;gap:clamp(9px,2.05vh,28px)}
-.arcTag{color:var(--ice);letter-spacing:.15em;font-size:.86em}
-#islePlay h3{font:700 clamp(29px,3.2vw,52px)/1.1 var(--ser);letter-spacing:.09em}
-.armory{display:grid;grid-template-columns:minmax(119px,41%) auto;align-items:center;gap:1.5vw;margin:5px 0}
-.arcGrid{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:4px;aspect-ratio:1;width:100%;max-width:230px}
-#islePlay .arcGrid button{padding:0;touch-action:none;min-height:0;min-width:0;color:#9eb9cc}
-#islePlay .arcGrid .lit{background:#82f8ce12;color:#77dad0;border-color:#7accca80}
-#islePlay .arcGrid .unit{font:600 1.2em var(--ser);color:white;background:#283f60}
-#islePlay .arcGrid .unit.lit{background:linear-gradient(130deg,#34646e,#18475c);color:#bbfff2;border-color:#80eadb}
-#islePlay .arcGrid .item{color:var(--shine);border-color:#f3c87b;background:#e8c67b22}
-#islePlay .arcGrid .marked,#islePlay .arcGrid .drop{outline:2px solid var(--shine);outline-offset:-3px}
-.arcGear{display:grid;gap:8px;min-width:0}
-.arcGear>div{gap:4px}
-#islePlay .arcGear button{flex:1;padding:5px;white-space:nowrap;font-size:.93em}
-#islePlay .arcGear small{color:var(--ice)}
-#islePlay .arcGear small.dim{color:#ffa18d}
-.arcFoot{padding-top:2.1vh;border-top:var(--trim)}
-.brief{margin:2vh 0;padding:2vh 0;border-block:var(--trim);display:grid;gap:9px}
-.brief em{color:#ff9987;font-style:normal}.brief strong{color:var(--ice)}
-.arcMatch{margin:0;height:100%;min-height:0}
-.arcMeters{display:grid;grid-template-columns:1fr 1fr;gap:6vw;padding:1.2vh 5vw 1.8vh}
-.arcMeter b{float:right;font-weight:500}
-.arcMeter>i,.arcMeter i i{height:8px;display:block;background:#071321}
-.arcMeter>i{margin-top:5px;outline:1px solid #7190a5}
-.arcMeter i i{background:linear-gradient(90deg,#269caa,#89f0dc);transition:width .16s}
-#shellBar{background:linear-gradient(90deg,#b14845,#ffae70)}
-.arcWorld{flex:1;position:relative;min-height:0;overflow:hidden;isolation:isolate;background:#050e20}
-#arenaCanvas{position:absolute;inset:0;touch-action:none}
-.arcStats{padding:1.4vh 5vw;display:flex;justify-content:space-between;color:var(--shine)}
-#arcCue,.arcWarning{position:absolute;top:7%;left:50%;transform:translateX(-50%);font-size:clamp(15px,1.75vw,28px);text-shadow:0 2px 5px #020b18;color:var(--shine);white-space:nowrap;font-weight:600;pointer-events:none}
-.arcWarning{background:#70242be3;padding:6px 16px;border-inline:2px solid #ff907b;color:#fff5dd}
-.arcConsole{display:flex;justify-content:center;gap:2vw;padding:2.3vh 4vw;background:linear-gradient(#152742,#091627)}
-.tactic{display:flex;gap:7px;flex:1;max-width:457px}
-#islePlay .arcConsole button{flex:1;max-width:355px;min-height:52px}
-#islePlay .tactic button{color:var(--tint);border-top:2px solid var(--tint);padding-inline:4px}
-.tactic button small,.tactic button b{display:block}
-.tactic button small{margin-top:5px}
-#islePlay .tactic .finisher{border-color:#ffdb90;color:var(--shine)}
-#islePlay .tactic button.breakNow{color:#173847}
-#islePlay .arcSkip{display:none}
-#islePlay.cinema .arcWorld{position:absolute;inset:0;z-index:1;display:grid;place-items:center;background:#040a16}
-#islePlay.cinema #arenaCanvas,#showcase{position:relative;display:block;width:min(100vw,177.777vh);height:auto;aspect-ratio:16/9}
-#islePlay.cinema .arcSkip{display:block;position:absolute;right:4%;top:3%;background:#101c30aa;z-index:2}
-.cinema #arcCue,.cinema #arcWarning{display:none}
-#arcVeil{position:absolute;inset:0;display:grid;place-items:center;background:#061222cf;z-index:5;overflow:auto}
-.arcCard,.arcEnd,.arcMessage{margin:auto;display:grid;justify-items:center;text-align:center;gap:clamp(10px,2.3vh,23px);padding:17px}
-.arcCard{width:min(435px,95vw);background:linear-gradient(145deg,#193d59,#0d1f37);padding:4vh 4vw;border-block:1px solid #f8c98596}
-.arcCard button{width:100%}
-.arcCard .perk b{display:block;color:var(--shine);margin-bottom:5px}
-.arcCard .perk span{font-size:.9em}
-.arcEnd{grid-row:1/-1;color:var(--shine)}
-.arcEnd>div{display:flex;gap:10px}
-#bow{display:block;height:min(41vh,397px);width:min(90vw,695px)}
-.arcDemo{display:grid;place-items:center;min-height:0;overflow:hidden}
-#showcase{width:min(100vw,calc(177.777vh - 268px))}
-.arcMoves{gap:5px;padding:10px 0;align-items:center}
-#demoName{color:var(--shine)}
-@media(max-width:800px){
- .arcLobby .arcHead{flex-wrap:wrap;gap:0}
- .arcLobby .arcHead .arcBack{order:0}
- .arcNav{width:100%;order:3}
- #islePlay .arcNav button{flex:1;padding:6px 0;font-size:clamp(12px,3.56vw,15px)}
- .arcColumns{grid-template-columns:100%;gap:16px;padding:14px 5vw 18px;max-width:560px}
- .arcIllustration{height:clamp(156px,26vh,278px)}
- .arcSlot select{height:34px;font-size:14px}
- .arcActors{padding-top:10px;gap:4%}
- .arcRules{gap:8px}
- .arcTag{display:none}
- #islePlay .arcTitle h3{font-size:24px}
- #islePlay .arcRules p{line-height:1.45}
- .arcFoot{padding-top:11px}.arcFoot small{max-width:54%}
- .armory{gap:15px;margin:0}
- .arcGear{gap:5px}
- #islePlay .arcGear button{font-size:13px;min-height:35px;padding:3px}
- .arcMeters{gap:4vw;font-size:13px}
- .arcMeter b{display:block;float:none}
- .arcHead{gap:5px}
- .arcHead h2{font-size:18px}
- #islePlay .arcHead button{padding:6px 7px;font-size:13px}
- .arcConsole{padding:12px 2vw;gap:2vw}
- .tactic{display:grid;gap:5px}
- #islePlay .arcConsole button{padding:6px;font-size:14px}
- #islePlay .arcMoves button{padding:7px 2vw}
- #chartTools [data-arcade]{padding-inline:8px}
-}
-@media(max-width:420px){
- #chartTools{right:2%;gap:3px}
- #chartTools button{font-size:12px;padding-inline:7px}
- #chartTools button .symbol{display:none}
- #tab-trial .dust{min-width:0}
- #tab-trial .tryHead [data-arcade]{padding-inline:6px;font-size:12px}
- #tab-trial #tryModes span{font-size:11px}
- .armory{gap:11px}
- .arcRules{font-size:13px}
-}
-@media(max-height:515px) and (orientation:landscape){
- #islePlay .arcHead{padding:3px 3vw}
- #islePlay .arcHead button{min-height:32px}
- .arcConsole{padding:5px 3vw}.tactic{display:flex}
- #islePlay .arcConsole button{min-height:39px;padding:4px;font-size:12px}
- #islePlay .tactic small{font-size:10px;margin-top:1px}
- .arcMeters{padding:3px 4vw 8px}.arcMeter b{float:right}
- .arcStats{padding:3px 5vw}
- #showcase{width:min(100vw,calc(177.777vh - 188px))}
-}
 @media(max-width:650px) and (max-height:590px){
  .app{grid-template-rows:82px minmax(0,1fr);grid-template-columns:minmax(0,1fr)}
  .app .mast{display:grid;grid-template-columns:1fr auto;grid-template-rows:37px 40px}
@@ -177,80 +33,294 @@
  .tryBar .launch{letter-spacing:0!important;min-width:72px;width:auto}
  .tryBar .switch{width:19px}
  .fightTop{font-size:15px}
- .arcMeter b{font-size:11px}
 }
 
-@media(max-height:515px) and (min-width:720px){
- #islePlay .arcLobby .arcHead{flex-wrap:nowrap;gap:8px;padding-block:3px}
- .arcLobby .arcHead .arcBack{order:3}
- #islePlay .arcNav{order:1;width:auto;gap:4px}
- #islePlay .arcNav button{font-size:13px;min-width:72px}
- .arcColumns{padding:8px 3vw;gap:2.8vw;grid-template-columns:1fr 1fr;max-width:1050px}
- .arcIllustration{height:49vh}.arcActors{padding-top:5px}.arcSlot select{height:29px}
- .arcTag{display:none}#islePlay .arcRules h3{font-size:23px}
- #islePlay .arcSlot p,#islePlay .arcRules p{margin:0;line-height:1.5}
- #islePlay .arcSlot label{padding:2px}
- .arcRules{gap:5px;font-size:13px}.arcFoot{padding-top:6px}
- .armory{grid-template-columns:min(33vh,38%) auto;margin:0}
- #islePlay .arcGear button,#islePlay .arcRules button{min-height:32px;padding-block:4px}
- #islePlay .arcRules .arcGrid button{min-height:0}
+#islePlay {
+  position: fixed; inset: 0; z-index: 86; isolation: isolate; overflow: auto;
+  overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--ap-edge) transparent;
+  display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto;
+  font: 400 clamp(14px, 1.04vw, 16px)/1.55 var(--ap-font); font-variant-numeric: tabular-nums;
+  color: var(--ap-text); background: var(--ap-page); user-select: none;
+  --arc-gutter: clamp(20px, 3.8vw, 64px);
+  --arc-gap: clamp(12px, 2.5vh, 26px);
+  --arc-rule: 1px solid var(--ap-line);
+}
+#islePlay[hidden], #islePlay [hidden] { display: none !important; }
+#islePlay:is([data-screen=run], [data-screen=demo], [data-screen=pier]) { overflow: hidden; }
+#islePlay:not([data-screen=patrol]) :is(h2, h3, p) { margin: 0; }
+#islePlay:not([data-screen=patrol]) p { color: var(--ap-secondary); line-height: 1.65; }
+#islePlay:not([data-screen=patrol]) small { color: var(--ap-muted); font-size: clamp(12px, .96vw, 14px); }
+#islePlay:not([data-screen=patrol]) :is(button, select) {
+  font-family: var(--ap-font); line-height: 1.4; font-weight: 550;
+  border: var(--arc-rule); border-radius: var(--ap-key); color: var(--ap-text);
+  background-color: var(--ap-surface); padding: 8px 15px; min-height: 38px; min-width: 0;
+  cursor: pointer; transition: var(--ap-transition, background-color 140ms ease, border-color 140ms ease);
+}
+#islePlay:not([data-screen=patrol]) :is(button, select):enabled:hover {
+  background: var(--ap-over); border-color: var(--ap-edge);
+}
+#islePlay:not([data-screen=patrol]) :is(button, select):focus-visible {
+  outline: 2px solid var(--ap-focus); outline-offset: 2px;
+}
+#islePlay:not([data-screen=patrol]) button:disabled {
+  opacity: 1; cursor: default; background: var(--ap-inset); color: var(--ap-muted); border-color: transparent;
+}
+#islePlay:not([data-screen=patrol]) button:disabled small { color: inherit; }
+#islePlay button:is(.arcPrimary, .on, .breakNow):enabled {
+  background: var(--ap-action); color: var(--ap-on-action); border-color: transparent;
+}
+#islePlay button:is(.arcPrimary, .on, .breakNow):enabled:hover {
+  background: var(--ap-hover); color: var(--ap-on-action); border-color: transparent;
+}
+#islePlay button.arcPrimary { min-width: 8em; font-size: 1.05em; font-weight: 650; min-height: 44px; }
+#islePlay button.linkPlay { padding-inline: 8px; border-color: transparent; color: var(--ap-secondary); background: transparent; }
+#islePlay button.linkPlay:enabled:hover { color: var(--ap-text); border-color: transparent; background: var(--ap-inset); }
+@layer atlas-panels {
+  #tab-trial .tryHead [data-arcade], #islePlay button.arcBack {
+    color: var(--ap-text) !important; background: var(--ap-surface) !important;
+    border: 1px solid var(--ap-line) !important; border-radius: var(--ap-key) !important;
+    clip-path: none !important; font: 600 13px/1.4 var(--ap-font) !important; letter-spacing: normal !important;
+  }
+  #islePlay button.arcBack { padding: 6px 12px !important; }
+  #tab-trial .tryHead [data-arcade]:hover, #islePlay button.arcBack:hover {
+    background: var(--ap-inset) !important; border-color: var(--ap-edge) !important;
+  }
+  #tab-trial .tryHead [data-arcade]:focus-visible { outline: 2px solid var(--ap-focus) !important; outline-offset: 2px; }
 }
 
-.pierMenu{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.2vw;width:100%;max-width:1480px;margin:0 auto;padding:clamp(8px,1.8vh,20px) 3.6vw 0}
-#islePlay .pierMenu button{--accent:#70ebd0;--fill:#1f545e;display:flex;align-items:center;gap:clamp(10px,1vw,22px);padding:8px clamp(12px,1.6vw,28px);border:0;border-left:3px solid var(--accent);text-align:left;background:linear-gradient(103deg,var(--fill),#1c3350a1);position:relative}
-#islePlay .pierMenu [data-pier=drill]{--accent:#82bdff;--fill:#264675}
-#islePlay .pierMenu [data-pier=mint]{--accent:#ffd37b;--fill:#5a4539}
-#islePlay .pierMenu button:after{content:"›";color:var(--accent);margin-left:auto;font:26px/1 var(--sans)}
-#islePlay .pierMenu button:hover{box-shadow:inset 0 0 0 1px var(--accent)}
-.pierMenu svg{width:clamp(37px,5.4vh,58px);height:auto;flex-shrink:0}
-.pierMenu b{font:600 1.15em var(--ser);letter-spacing:.09em}
-#islePlay .pierMenu small{display:block;color:#dfedf8;margin-top:4px}
-#islePlay[data-screen=pier]{display:block;overflow:hidden;background:#060e1c}
-.pierRoom{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr);isolation:isolate}
-.pierBar{display:flex;align-items:center;justify-content:space-between;gap:14px;background:#101f36;padding:0 clamp(10px,2vw,32px);border-bottom:var(--trim)}
-.pierBar>b{letter-spacing:.09em;font-family:var(--ser)}
-.pierStatus{font:13px var(--sans);color:#a5c4da;margin-left:auto}
-.pierRoom iframe{border:0;width:100%;height:100%;display:block;grid-area:2/1}
-#islePlay .pierBar [data-pier-pause]{min-height:32px;padding:4px 15px}
-.pierShade{grid-area:2/1;z-index:1;display:grid;place-items:center;background:#031222da;text-align:center;padding:22px;overflow:auto}
-.pierShade strong{line-height:1.8;font:600 24px var(--ser);letter-spacing:.1em}
-#islePlay .pierShade p{margin:14px auto 20px;max-width:22em}
-#islePlay .pierShade button{min-height:46px;font-size:16px;margin:5px}
-@media(max-width:680px){
- .pierBar{gap:8px;padding:0 7px}
- .pierStatus{font-size:11px}
- #islePlay .pierBar [data-pier-pause]{padding-inline:10px}
- .pierMenu{gap:6px;padding:10px 3.5vw 2px}
- #islePlay .pierMenu button{flex-direction:column;gap:3px;padding:6px 1px 9px;line-height:1.1;text-align:center;border:0;border-bottom:2px solid var(--accent)}
- #islePlay .pierMenu button:after,#islePlay .pierMenu small{display:none}
- .pierMenu b{font-size:14px;letter-spacing:.025em}
- .pierMenu svg{width:34px}
+/* A single navigation strip followed by the seven local cabinets. */
+.arcLobby, .arcMatch {
+  grid-area: 1 / 1 / -1; display: flex; flex-direction: column; min-width: 0; width: 100%;
 }
-@media(max-height:510px) and (orientation:landscape){
- #islePlay .pierBar button{padding-block:1px;min-height:30px}
- #islePlay .pierMenu button{min-height:34px;padding-block:2px}
- .pierMenu svg{width:26px}
- #islePlay .pierMenu small{display:none}
+.arcLobby { min-height: 100%; align-self: start; }
+.arcHead {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: clamp(10px, 1.8vh, 20px) var(--arc-gutter); background: var(--ap-surface); border-bottom: var(--arc-rule);
 }
-#islePlay .pierMenu{grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(5px,.7vw,11px)}
-#islePlay .pierMenu [data-pier=dust]{--accent:#cbb0ff;--fill:#43376d}
-#islePlay .pierMenu [data-pier=legs]{--accent:#ffb9d5;--fill:#643858}
-#islePlay .pierMenu [data-pier=timber]{--accent:#a9e8ab;--fill:#235345}
-#islePlay .pierMenu [data-pier=tribe]{--accent:#ffbb84;--fill:#643c38}
-#islePlay .pierMenu button{flex-direction:column;justify-content:center;gap:3px;line-height:1.18;text-align:center;border:none;border-bottom:2px solid var(--accent);padding:7px 1px 10px;background:linear-gradient(23deg,var(--fill),#192e48)}
-#islePlay .pierMenu button:after{display:none}
-#islePlay .pierMenu b{font:600 clamp(12px,1.21vw,18px)/1.35 var(--sans);letter-spacing:0}
-#islePlay .pierMenu small{font-size:clamp(11px,.87vw,14px);letter-spacing:0}
-#islePlay .pierBar b{font-size:clamp(13px,1.6vw,22px);letter-spacing:0}
-@media(max-width:1030px),(max-height:590px){#islePlay .pierMenu small{display:none}}
-@media(max-width:790px){
- #islePlay .pierMenu{grid-template-columns:repeat(4,minmax(0,1fr))}
- #islePlay .pierMenu button{padding:6px 1px}
- #islePlay .pierMenu [data-pier=tribe]{grid-column:span 2;flex-direction:row}
- #islePlay .pierBar{gap:5px}
- #islePlay .pierBar button{padding-left:7px;padding-right:7px;font-size:13px}
+.arcHead h2 { font: 650 clamp(19px, 1.7vw, 26px)/1.3 var(--ap-font); white-space: nowrap; }
+.arcLobby .arcHead h2 { margin-right: auto; }
+.arcLobby .arcHead .arcBack { order: 3; }
+.arcNav, .arcMoves { display: flex; justify-content: center; align-items: center; gap: 4px; }
+.arcNav { border-radius: 12px; background: var(--ap-inset); padding: 3px; }
+#islePlay .arcNav button[data-play] {
+  padding: 7px clamp(9px, 1.4vw, 24px); min-height: 34px; color: var(--ap-secondary); background: transparent;
+  border-color: transparent; border-radius: 9px; font-size: 14px; white-space: nowrap;
 }
-@media(max-height:500px) and (min-width:680px){#islePlay .pierMenu{grid-template-columns:repeat(7,minmax(0,1fr))}#islePlay .pierMenu [data-pier=tribe]{grid-column:auto;flex-direction:column}}
-@media(max-width:364px){#islePlay .pierBar b{font-size:12px}#islePlay .pierMenu b{font-size:11px}#islePlay .pierMenu button{min-height:64px}}
-.pierMenu em{font-style:normal;margin-right:2px}
-@media(max-width:790px){.pierMenu em{display:none} #islePlay .pierMenu [data-pier=legs] b,#islePlay .pierMenu b{font-size:13px}}
+#islePlay .arcNav button[data-play].here {
+  background: var(--ap-surface); color: var(--ap-text); box-shadow: 0 1px 3px #1318201a; border-color: var(--ap-line);
+}
+#islePlay .arcNav button[data-play]:hover { border-color: transparent; color: var(--ap-text); }
+.pierMenu, .arcColumns {
+  display: grid; width: 100%; max-width: 1500px; margin-inline: auto; padding-inline: var(--arc-gutter);
+}
+.pierMenu { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: clamp(6px, 1vw, 16px); padding-top: var(--arc-gap); }
+#islePlay .pierMenu button {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  padding: clamp(9px, 1.55vh, 16px) 4px; border-radius: 14px; text-align: center;
+}
+.pierMenu svg { width: clamp(30px, 4.4vh, 44px); height: auto; flex: none; }
+.pierMenu svg [fill]:not([fill=none]) { fill: var(--ap-secondary); }
+.pierMenu svg [stroke] { stroke: var(--ap-secondary); }
+.pierMenu svg :is(path, circle, ellipse):not([fill=none]) + :is(path, circle, ellipse):not([fill=none]) {
+  fill: var(--ap-edge);
+}
+.pierMenu svg g { fill: var(--ap-inset); }
+.pierMenu svg g[stroke] { stroke: var(--ap-secondary); }
+.pierMenu span { display: grid; gap: 3px; max-width: 100%; }
+.pierMenu b { font-size: clamp(12px, 1.1vw, 16px); line-height: 1.4; font-weight: 600; overflow-wrap: anywhere; }
+.pierMenu em { font-style: normal; margin-right: .2em; }
+#islePlay .pierMenu small { font-size: clamp(11px, .85vw, 13px); text-wrap: balance; overflow-wrap: anywhere; }
+.arcColumns {
+  margin-block: auto; padding-block: clamp(18px, 4vh, 56px);
+  grid-template-columns: minmax(0, 1.22fr) minmax(350px, 1fr); gap: clamp(22px, 4vw, 76px); align-items: center;
+}
+.arcCast, .arcRules, .arcSlot, .arcGear { min-width: 0; }
+.arcIllustration {
+  position: relative; height: clamp(208px, min(41vh, 30vw), 470px);
+  overflow: hidden; border-radius: var(--ap-radius); background: var(--ap-inset);
+}
+.arcLetter {
+  position: absolute; top: 14px; left: 14px; padding: 4px 10px; font-weight: 600;
+  color: var(--ap-text); background: var(--ap-surface); border-radius: 8px; font-size: 12px;
+}
+.arcIllustration canvas, #arenaCanvas { display: block; width: 100%; height: 100%; }
+.arcActors { display: flex; gap: clamp(10px, 1.4vw, 24px); padding-top: 14px; }
+.arcSlot {
+  flex: 1; padding: clamp(10px, 1.3vw, 20px); border-radius: var(--ap-radius);
+  background: var(--ap-surface); border: var(--arc-rule);
+}
+.arcSlot label, .arcTitle, .arcFoot, .arcGear > div { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+.arcSlot label b { font-size: 13px; color: var(--ap-muted); flex: none; }
+#islePlay .arcSlot select {
+  width: 100%; min-width: 0; color: var(--ap-text); background: var(--ap-page);
+  padding: 5px 8px; font-weight: 600; min-height: 34px; font-size: 14px;
+}
+#islePlay .arcSlot p { margin-top: 8px; font-size: 13px; }
+#islePlay .arcSlot button { margin: 4px 0 -4px -6px; min-height: 30px; padding: 4px 6px; font-size: 13px; }
+.arcRules { display: grid; gap: clamp(9px, 1.85vh, 22px); }
+.arcTag { color: var(--ap-muted); letter-spacing: .04em; font-weight: 500; font-size: 13px; }
+#islePlay h3 { font: 650 clamp(25px, 2.55vw, 40px)/1.24 var(--ap-font); letter-spacing: -.025em; }
+#islePlay .arcTitle button { white-space: nowrap; }
+.armory {
+  display: grid; grid-template-columns: minmax(126px, 39%) minmax(0, 1fr); align-items: center;
+  gap: clamp(12px, 1.65vw, 26px); padding-block: 5px;
+}
+.arcGrid { display: grid; grid-template: repeat(3, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr)); gap: 5px; aspect-ratio: 1; }
+#islePlay .arcGrid button { padding: 0; touch-action: none; min-height: 0; color: var(--ap-muted); }
+#islePlay .arcGrid .lit { background: var(--ap-inset); }
+#islePlay .arcGrid .unit { color: var(--ap-text); font-weight: 650; border-color: var(--ap-edge); }
+#islePlay .arcGrid .unit.lit { box-shadow: inset 0 -3px var(--ap-secondary); }
+#islePlay .arcGrid .item { background: var(--ap-action); color: var(--ap-on-action); border-color: transparent; font-size: 13px; }
+#islePlay .arcGrid button.item:enabled:hover { background: var(--ap-hover); border-color: transparent; }
+#islePlay .arcGrid :is(.marked, .drop) { outline: 2px solid var(--ap-focus); outline-offset: -4px; }
+.arcGear { display: grid; gap: 8px; }
+.arcGear > div { gap: 5px; }
+#islePlay .arcGear button { flex: 1; padding: 5px 2px; white-space: nowrap; font-size: 13px; min-height: 34px; }
+#islePlay .arcGear small { color: var(--ap-ready); }
+#islePlay .arcGear small.dim { color: var(--ap-alert); }
+.arcFoot { padding-top: var(--arc-gap); border-top: var(--arc-rule); }
+.brief { padding-block: var(--arc-gap); border-top: var(--arc-rule); display: grid; gap: 9px; }
+.brief em { color: var(--ap-alert); font-style: normal; font-weight: 600; }
+.brief strong { color: var(--ap-ready); }
+
+/* The arena has a definite middle row so the canvas can shrink below its
+   intrinsic dimensions without pushing either control bar off screen. */
+.arcMatch { height: 100%; min-height: 0; }
+.arcMeters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6vw; padding: 1.6vh 5vw 2vh; }
+.arcMeter { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: baseline; }
+.arcMeter b { font-weight: 550; color: var(--ap-secondary); }
+.arcMeter > i, .arcMeter i i { height: 6px; display: block; background: var(--ap-line); border-radius: 8px; }
+.arcMeter > i { grid-column: 1 / -1; }
+.arcMeter i i { background: var(--ap-action); transition: var(--ap-transition, width 150ms ease); }
+#shellBar { background: var(--ap-muted); }
+.arcWorld { flex: 1; position: relative; min-height: 0; overflow: hidden; isolation: isolate; background: #17191d; }
+#arenaCanvas { position: absolute; inset: 0; touch-action: none; }
+.arcStats { padding: 1.5vh 5vw; display: flex; justify-content: space-between; color: var(--ap-text); }
+#arcCue, .arcWarning {
+  position: absolute; top: 6%; left: 50%; transform: translateX(-50%); max-width: 94%; width: max-content;
+  font-size: clamp(14px, 1.4vw, 20px); color: var(--ap-text); background: var(--ap-surface);
+  border-radius: 10px; padding: 7px 15px; font-weight: 600; pointer-events: none; text-align: center;
+}
+#arcCue:empty { display: none; }
+#arcWarning { color: var(--ap-alert); }
+.arcConsole {
+  display: flex; justify-content: center; gap: 2vw; padding: 2vh 4vw; background: var(--ap-surface);
+}
+.tactic { display: flex; gap: 8px; flex: 1; max-width: 475px; }
+#islePlay .arcConsole button { flex: 1; max-width: 355px; min-height: 52px; }
+#islePlay .tactic button { padding-inline: 6px; }
+.tactic button small, .tactic button b { display: block; }
+.tactic button small { margin-top: 4px; }
+#islePlay .tactic button.breakNow small { color: inherit; }
+#islePlay .arcSkip { display: none; }
+#islePlay.cinema .arcWorld { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; background: #141518; }
+#islePlay.cinema #arenaCanvas, #showcase {
+  position: relative; display: block; width: min(100vw, 177.777vh); height: auto; aspect-ratio: 16 / 9;
+}
+#islePlay.cinema .arcSkip { display: block; position: absolute; right: 4%; top: 3%; z-index: 2; }
+.cinema #arcCue, .cinema #arcWarning { display: none; }
+#arcVeil, .pierShade {
+  display: grid; place-items: center; padding: 16px; background: rgb(12 14 17 / .48); overflow: auto;
+}
+#arcVeil { position: absolute; inset: 0; z-index: 5; }
+.arcCard, .arcEnd, .arcMessage, .pierShade > div {
+  margin: auto; display: grid; justify-items: center; text-align: center; gap: clamp(10px, 1.9vh, 20px);
+}
+.arcCard, .pierShade > div {
+  width: min(420px, 100%); padding: clamp(20px, 3.4vw, 38px); border-radius: 22px;
+  border: var(--arc-rule); background: var(--ap-surface); box-shadow: 0 15px 58px #0002;
+}
+#islePlay .arcCard h3 { font-size: clamp(22px, 2vw, 30px); margin-bottom: 6px; }
+.arcCard button { width: 100%; }
+.arcCard .perk b { display: block; margin-bottom: 4px; }
+.arcCard .perk span { color: var(--ap-secondary); font-size: 13px; }
+.arcEnd, .arcMessage { grid-row: 1 / -1; padding: clamp(16px, 3vh, 30px); max-width: 100%; }
+.arcEnd > div { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+#bow { display: block; height: min(40vh, 397px); width: min(85vw, 695px); }
+.arcDemo { display: grid; place-items: center; min-height: 0; overflow: hidden; container-type: size; }
+#showcase { width: min(100cqw, 177.777cqh); }
+.arcMoves { flex-wrap: wrap; padding: 12px; gap: 6px; }
+#demoName { color: var(--ap-secondary); font-weight: 600; }
+#islePlay[data-screen=pier] { display: block; }
+.pierRoom { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr); isolation: isolate; }
+.pierBar {
+  display: flex; align-items: center; gap: 14px; background: var(--ap-surface);
+  padding: 8px clamp(10px, 2vw, 32px); border-bottom: var(--arc-rule);
+}
+.pierBar b { font-size: clamp(13px, 1.35vw, 19px); }
+.pierStatus { font-size: 13px; color: var(--ap-muted); margin-left: auto; }
+.pierRoom iframe { border: 0; width: 100%; height: 100%; display: block; grid-area: 2 / 1; }
+.pierShade { grid-area: 2 / 1; z-index: 1; }
+.pierShade strong { font-size: 23px; line-height: 1.35; }
+#islePlay .pierShade button { width: 100%; min-height: 42px; }
+
+@media (max-width: 1060px) {
+  #islePlay { --arc-gutter: 2.6vw; }
+  .arcColumns { grid-template-columns: minmax(0, 1.08fr) minmax(340px, 1fr); gap: 3vw; }
+  .arcActors { gap: 8px; }
+  .arcGear, .arcRules { gap: 8px; }
+  #islePlay .arcNav button { padding-inline: 10px; font-size: 13px; }
+  #islePlay .pierMenu small { display: none; }
+  .arcFoot { padding-top: 14px; }
+  .arcSlot label { gap: 6px; }
+}
+@media (max-height: 680px) and (min-width: 801px) {
+  #islePlay { --arc-gap: 12px; }
+  .arcHead { padding-block: 8px; }
+  #islePlay .pierMenu button { padding-block: 7px; }
+  #islePlay .pierMenu small { display: none; }
+  .arcColumns { padding-block: 16px; }
+  .arcIllustration { height: 35vh; }
+  .armory { grid-template-columns: min(35%, 24vh) minmax(0, 1fr); }
+  .arcRules { gap: 7px; }
+  #islePlay h3 { font-size: 26px; }
+}
+@media (max-width: 800px) {
+  .arcLobby .arcHead { flex-wrap: wrap; gap: 8px; }
+  .arcLobby .arcHead .arcBack { order: 0; }
+  .arcNav { width: 100%; order: 3; gap: 2px; }
+  #islePlay .arcNav button { flex: 1; padding-inline: 2px; font-size: clamp(12px, 3.4vw, 14px); }
+  .pierMenu { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  #islePlay .pierMenu [data-pier=tribe] { grid-column: span 2; flex-direction: row; }
+  .arcColumns { grid-template-columns: minmax(0, 1fr); gap: 16px; padding-block: 16px; max-width: 560px; }
+  .arcIllustration { height: clamp(150px, 26vh, 280px); }
+  .arcActors { padding-top: 9px; }
+  #islePlay .arcTitle h3 { font-size: 24px; }
+  .arcFoot small { max-width: 54%; }
+  .armory { gap: 12px; padding: 0; }
+  .arcMeters { gap: 4vw; font-size: 13px; }
+  .arcMeter { grid-template-columns: 1fr; gap: 3px; }
+  .arcHead { gap: 5px; }
+  .arcHead h2 { font-size: 18px; }
+  #islePlay .arcHead button { padding: 6px 7px; font-size: 13px; }
+  .arcConsole { padding: 12px 2vw; gap: 2vw; }
+  .tactic { display: grid; gap: 5px; }
+  #islePlay .arcConsole button { padding: 6px; font-size: 14px; }
+  #islePlay .arcMoves button { padding: 7px 2vw; }
+  .pierBar { gap: 7px; padding: 5px; }
+  .pierStatus { font-size: 11px; }
+  #islePlay .pierBar button { padding: 5px 7px; font-size: 13px; }
+}
+@media (max-width: 420px) {
+  .pierMenu em { display: none; }
+  .arcRules { font-size: 13px; }
+  .arcGear { gap: 5px; }
+  .armory { gap: 8px; grid-template-columns: 38% 1fr; }
+  #islePlay .arcGrid .item { font-size: 12px; }
+  #islePlay .arcNav button { white-space: normal; }
+  #tab-trial .tryHead [data-arcade] { padding-inline: 6px; }
+  #tab-trial #tryModes span { font-size: 11px; }
+}
+@media (max-height: 515px) and (orientation: landscape) {
+  #islePlay .arcHead, .arcStats { padding: 4px 3vw; }
+  .arcConsole, .arcMeters { padding: 5px 3vw; }
+  .tactic { display: flex; }
+  #islePlay .arcConsole button { min-height: 39px; padding: 4px; font-size: 12px; }
+  #islePlay .tactic small { font-size: 11px; margin-top: 1px; }
+  .arcCard { gap: 8px; padding: 14px; }
+  .arcCard .perk b { display: inline; margin-right: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #islePlay:not([data-screen=patrol]) :is(button, select, .arcMeter i) { transition: none; }
+}
+html[data-motion=off] #islePlay, :host([data-motion=off]) #islePlay { --ap-transition: none; }

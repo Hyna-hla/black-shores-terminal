@@ -1,3 +1,4 @@
+import {panelMotion} from './instruments.js';
 import {openPatrol} from './patrol.js';
 import {openPier,pierMenu} from './pier.js';
 import {players} from './players.js';
@@ -10,7 +11,6 @@ const button=(op,label,cl='',index=0)=>`<button type="button" data-play="${op}" 
 const storage='black-shores.arcade.1';
 const read=()=>{try{return JSON.parse(localStorage.getItem(storage))||{};}catch{return {};}};
 const write=data=>{try{localStorage.setItem(storage,JSON.stringify(data));return true;}catch{return false;}};
-const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const clock=1/120;
 const pad=t=>Math.max(0,Math.ceil(t))+' s';
 function set(el,v){if(el.textContent!==String(v))el.textContent=v;}
@@ -19,16 +19,18 @@ const meters=(name,value,max,id)=>`<div class="arcMeter"><span>${name}</span><b 
 
 export function installArcade({root,desktop,brawl,harbor,settingsAPI,refreshPatrol}){
  const app=root.querySelector('.app');
+ const motion=panelMotion(root);
  const pane=document.createElement('section');
  pane.id='islePlay';pane.hidden=true;pane.setAttribute('aria-label','群岛游乐场');pane.setAttribute('role','dialog');
+ pane.setAttribute('aria-modal','true');
  root.append(pane);
  const $=id=>pane.querySelector('#'+id);
- let patrol,pier;
+ let patrol,pier,paintIdle;
  let caller,engine,game=0,state,actors=[],epoch=0,raf=0,t0,elapsed,bank,screen='',paused=false;
  let squad,grid,charm,hard,selected,local,origin,available,drag=null,swallowed=false;
  function release(){actors.forEach(a=>a.release());actors=[];}
  function stop(){
-  epoch++;cancelAnimationFrame(raf);raf=0;paused=false;drag=null;swallowed=false;
+  epoch++;cancelAnimationFrame(raf);raf=0;paused=false;drag=null;swallowed=false;paintIdle=null;
   pane.classList.remove('cinema');pane.removeAttribute('data-phase');
  }
  function close(){
@@ -49,13 +51,13 @@ export function installArcade({root,desktop,brawl,harbor,settingsAPI,refreshPatr
   return true;
  }
  function failure(err){
-  stop();release();screen='failed';pane.innerHTML='<div class="arcMessage"><h2>暂时无法进入游乐场</h2><p>请检查角色素材，或重新打开。</p>'+button('exit','返回终端')+'</div>';
+  stop();release();screen='failed';pane.dataset.screen='failed';pane.innerHTML='<div class="arcMessage"><h2>暂时无法进入游乐场</h2><p>请检查角色素材，或重新打开。</p>'+button('exit','返回终端')+'</div>';
   console.error('isle play',err);
  }
  async function open(event){
   if(!pane.hidden)return;
   caller=event.currentTarget;const direct=caller?.dataset.arcade==='patrol';origin=desktop.page;
-  app.inert=true;pane.hidden=false;
+  app.inert=true;pane.hidden=false;pane.dataset.screen='load';
   window.dispatchEvent(new CustomEvent('isle-play',{detail:true}));
   pane.innerHTML='<div class="arcMessage">正在展开海图…　'+button('exit','返回')+'</div>';
   const key=++epoch;screen='load';
@@ -96,12 +98,22 @@ export function installArcade({root,desktop,brawl,harbor,settingsAPI,refreshPatr
     before=t;t0=t;elapsed+=dt;
     if(fn(dt)===false)return;
    }
-   if(screen==='result'&&(reduced.matches||elapsed>3.85))return;
-   if(screen==='lobby'&&reduced.matches)return;
+   if(screen==='result'&&(motion.still()||elapsed>3.85))return;
+   if(screen==='lobby'&&motion.still())return;
    raf=requestAnimationFrame(step);
   }
   raf=requestAnimationFrame(step);
  }
+ // Static previews need one paint on resize. Turning motion back on should
+ // resume that preview without ever resetting the game clock.
+ function paintLobby(){
+  const canvas=$('arcStage');
+  frame(()=>lobby(canvas,engine,actors,game,motion.still()?0:elapsed));
+ }
+ motion.onChange(()=>{
+   if(screen==='lobby'){cancelAnimationFrame(raf);paintLobby();}
+   paintIdle?.();
+ });
  function names(i){return available.find(a=>a.id===squad[i]).name;}
  function setupSlot(i){
   const [type,desc]=G.classes[G.job(squad[i])];
@@ -117,14 +129,14 @@ export function installArcade({root,desktop,brawl,harbor,settingsAPI,refreshPatr
    patrol=openPatrol({pane,api:settingsAPI,id,name:hero?.name?.split(' (')[0]||id,engine,
      exit(){patrol=null;close();refreshPatrol?.();}});
  }
- async function prepare(){
+ async function prepare(focusSelector='.arcNav .here'){
   stop();state=null;release();selected=-1;screen='loading';const n=epoch;
   pane.dataset.screen='lobby';pane.scrollTop=0;
   try{
    const ids=squad.slice(0,game?1:2);
    const nav=button('patrol','巡潮行')+button('harbor','沉钟遗港')+G.games.map(([label],i)=>button('mode',label,i===game?'here':'',i)).join('')+button('brawl','背包乱斗');
    const best=Number(local.best?.[bestKey()])||0;
-   pane.innerHTML=`<div class="arcLobby">${mast('群岛游乐场','<div class="arcNav">'+nav+'</div>')}
+   pane.innerHTML=`<div class="arcLobby">${mast('群岛游乐场','<div class="arcNav" role="group" aria-label="挑战模式">'+nav+'</div>')}
     ${pierMenu()}<div class="arcColumns">
     <div class="arcCast"><div class="arcIllustration"><canvas id="arcStage"></canvas><div class="arcLetter">${['01　/　堤岸','02　/　灯塔'][game]}</div></div>
     <div class="arcActors">${ids.map((_,i)=>setupSlot(i)).join('')}</div></div>
@@ -132,13 +144,15 @@ export function installArcade({root,desktop,brawl,harbor,settingsAPI,refreshPatr
     <div class="arcTag">${game?'最高分':'双人组队'}　·　${best?best+' 分':'暂无纪录'}</div>
     <div class="arcTitle"><h3>${G.games[game][0]}</h3>${!game?button('hard',hard?'深潮难度　⇄':'普通难度　⇄','linkPlay'):''}</div>
     <p>${G.games[game][1]}</p>
-    ${!game?`<div class="armory"><div class="arcGrid" id="cells"></div><div class="arcGear">
-    <b>随队装备</b><div>${G.charms.map(([name],i)=>button('charm',name,'',i)).join('')}</div><p id="charmStat"></p><small id="charmLink"></small>
+    ${!game?`<div class="armory"><div class="arcGrid" id="cells" role="group" aria-label="队伍和装备位置"></div><div class="arcGear">
+    <b>随队装备</b><div>${G.charms.map(([name],i)=>button('charm',name,'',i)).join('')}</div><p id="charmStat"></p><small id="charmLink" role="status"></small>
     </div></div><small id="boardTip"></small>`:briefing()}
     <div class="arcFoot"><small>${!game?'每局独立，仅记录分数':'按空格暂停，成绩单独保存'}</small>
     ${button('start',!game?'出战':'开始挑战','arcPrimary')}</div></div></div></div>`;
    const start=pane.querySelector('[data-play=start]');start.disabled=true;
+   for(const mode of pane.querySelectorAll('[data-play=mode]'))mode.setAttribute('aria-pressed',String(+mode.dataset.n===game));
    if(!game)board();
+   pane.querySelector(focusSelector)?.focus({preventScroll:true});
    const batch=await Promise.allSettled([...ids.map(id=>engine.load(id)),...(game?[]:[engine.prepareEnemy()])]);
    const loaded=batch.slice(0,ids.length).flatMap(v=>v.status==='fulfilled'?[v.value]:[]);
    if(n!==epoch||batch.some(v=>v.status==='rejected')){
@@ -146,8 +160,7 @@ export function installArcade({root,desktop,brawl,harbor,settingsAPI,refreshPatr
     if(n===epoch)failure(batch.find(v=>v.status==='rejected').reason);return;
    }
    actors=loaded;screen='lobby';start.disabled=false;
-   const canvas=$('arcStage');
-   frame(()=>lobby(canvas,engine,actors,game,elapsed));
+   paintLobby();
   }catch(err){if(n===epoch)failure(err);}
  }
  function briefing(){
@@ -155,39 +168,59 @@ export function installArcade({root,desktop,brawl,harbor,settingsAPI,refreshPatr
  }
  function board(){
   const gridEl=$('cells');
+  const focused=gridEl.contains(root.activeElement)?root.activeElement.dataset.n:null;
   gridEl.innerHTML=Array.from({length:9},(_,pos)=>{
    const j=grid.indexOf(pos);
    const btn=button('cell',j===-1?'·':['甲','乙',G.charms[charm][0]][j],
     (j===selected&&j!==-1?'marked ':'')+(j===2?'item ':j>=0?'unit ':'')+(G.linked(pos,grid[2])?'lit':''),pos);
-   return btn.replace('<button','<button aria-label="第'+(pos+1)+'格　'+(j===-1?'空位':j===2?G.charms[charm][0]:names(j))+'"');
+   return btn.replace('<button','<button aria-pressed="'+(j>=0&&j===selected)+'" aria-label="第'+(pos+1)+'格　'+(j===-1?'空位':j===2?G.charms[charm][0]:names(j))+'"');
   }).join('');
+  if(focused!=null)gridEl.children[focused]?.focus({preventScroll:true});
   const who=[0,1].filter(i=>G.linked(grid[i],grid[2])).map(names);
   set($('charmLink'),who.length?'生效　'+who.join('、'):'未相邻　斜角不生效');
   $('charmLink').classList.toggle('dim',!who.length);
   set($('charmStat'),G.charms[charm][1]);
   set($('boardTip'),selected<0?'拖动或点选换位。左列强化技能，右列强化普攻。':'再点目标格换位，装备仅对上下左右生效。');
-  pane.querySelectorAll('[data-play=charm]').forEach(b=>b.classList.toggle('on',+b.dataset.n===charm));
+  markChoice('charm',charm);
+ }
+ function markChoice(op,value){
+  for(const b of pane.querySelectorAll('[data-play='+op+']')){
+    const active=+b.dataset.n===value;
+    b.classList.toggle('on',active);
+    b.setAttribute('aria-pressed',String(active));
+  }
  }
  function demo(i){
   stop();screen='demo';pane.dataset.screen=screen;
-  const a=actors[i];let move=0,at=0;
+  const a=actors[i];let move=0;
   pane.innerHTML=mast(a.name,'<span id="demoName"></span>','lobby','返回组队')+
    '<div class="arcDemo"><canvas id="showcase"></canvas></div><div class="arcMoves">'+
    ['待机','普攻','技能','大招','战败','胜利'].map((k,j)=>button('pose',k,'',j)).join('')+'</div>';
   const canvas=$('showcase');
-  const change=j=>{
-    move=j;at=elapsed;
+  function selectMove(j){
+    move=j;
     set($('demoName'),a.motions[j].name);
-    pane.querySelectorAll('[data-play=pose]').forEach(b=>b.classList.toggle('on',+b.dataset.n===j));
-  };
-  pane.querySelector('.arcMoves').onclick=e=>{const b=e.target.closest('[data-play=pose]');if(b)change(+b.dataset.n);};
-  change(0);
-  frame(()=>{
+    markChoice('pose',j);
+  }
+  function draw(){
     const w=Math.ceil(Math.min(1440,canvas.clientWidth*devicePixelRatio)/16)*16;
     if(w!==canvas.width){canvas.width=w;canvas.height=w*9/16;}
-    a.scene(canvas.getContext('2d'),move,elapsed-at);
-    if(move&&elapsed-at>a.motions[move].duration+.55)change(0);
-  });
+    if(move&&elapsed>a.motions[move].duration+.55)selectMove(0);
+    const still=!move&&motion.still();
+    a.scene(canvas.getContext('2d'),move,still?0:elapsed);
+    return !still;
+  }
+  // Explicitly requested demonstrations still play. The idle pose needs
+  // only a single frame when motion is off, even after resizing.
+  function play(j){
+    cancelAnimationFrame(raf);
+    selectMove(j);
+    frame(draw);
+  }
+  paintIdle=()=>{if(!move)play(0);};
+  pane.querySelector('.arcMoves').onclick=e=>{const b=e.target.closest('[data-play=pose]');if(b)play(+b.dataset.n);};
+  play(0);
+  pane.querySelector('[data-play=pose]').focus({preventScroll:true});
  }
  function start(){
   if(!actors.length)return;
@@ -196,7 +229,7 @@ export function installArcade({root,desktop,brawl,harbor,settingsAPI,refreshPatr
   const s=state;
   const stats=game?'<div class="arcStats"><b id="arcScore"></b><span id="arcDetail"></span></div>':
    `<div class="arcMeters">${meters('堤岸耐久',s.hp,s.capacity,'base')}${meters('潮汐寄居蟹',s.life,s.max,'shell')}</div>`;
-  const actions=!game?actors.map((a,i)=>`<div class="tactic" style="--tint:${a.colors[0]}">
+  const actions=!game?actors.map((a,i)=>`<div class="tactic">
    ${button('skill',`<b>${a.motions[2].name}</b><small></small>`,'ability',i)}
    ${button('ult',`<b>${a.motions[3].name}</b><small></small>`,'finisher',i)}</div>`).join(''):
    button('blade','投刃','blade');
@@ -216,7 +249,7 @@ export function installArcade({root,desktop,brawl,harbor,settingsAPI,refreshPatr
   const advance=game?G.climb:G.defend;
   function render(dt){
    if(screen!=='run')return false;
-   if(reduced.matches&&s.film)G.project(s,0,true);
+   if(motion.still()&&s.film)G.project(s,0,true);
    bank+=dt;
    while(bank>=clock){advance(s,clock);bank-=clock;}
    if(s.phase==='over'){result();return false;}
@@ -230,7 +263,7 @@ export function installArcade({root,desktop,brawl,harbor,settingsAPI,refreshPatr
    }
    if(pane.dataset.phase!==s.phase)pane.dataset.phase=s.phase;
    if(!!s.film!==wasFilm){wasFilm=!!s.film;pane.classList.toggle('cinema',wasFilm);}
-   field(canvas,engine,s,actors,reduced.matches);
+   field(canvas,engine,s,actors,motion.still());
    if(!game){
     for(const [i,[label,bar]] of met.entries()){
      const v=i?s.life:s.hp,max=i?s.max:s.capacity;
@@ -264,7 +297,9 @@ export function installArcade({root,desktop,brawl,harbor,settingsAPI,refreshPatr
    if(s.film&&s.film.dealt&&stamp<0){stamp=s.t;mechanical('rise');}
    return true;
   }
-  state.draw=render;frame(render);
+  state.draw=render;
+  pane.querySelector('[data-play=pause]:last-child').focus({preventScroll:true});
+  frame(render);
  }
  function pause(on){
   if(screen!=='run'||state.phase==='pick'||on===paused)return;
@@ -275,7 +310,11 @@ export function installArcade({root,desktop,brawl,harbor,settingsAPI,refreshPatr
    pane.dataset.phase='paused';
    veil.innerHTML='<div class="arcCard"><h3>已暂停</h3>'+button('resume','继续挑战','arcPrimary')+button('restart','重新开始')+button('lobby','返回组队')+'</div>';
    veil.querySelector('button').focus({preventScroll:true});
-  }else{veil.replaceChildren();frame(state.draw);}
+  }else{
+   veil.replaceChildren();
+   pane.querySelector('[data-play=pause]:last-child').focus({preventScroll:true});
+   frame(state.draw);
+  }
  }
  function result(){
   stop();screen='result';pane.dataset.screen=screen;
@@ -288,14 +327,15 @@ export function installArcade({root,desktop,brawl,harbor,settingsAPI,refreshPatr
   pane.innerHTML=`<div class="arcEnd"><small>${G.games[game][0]}　 /　 ${s.t.toFixed(1)} 秒</small>
    <h3>${title}</h3><canvas id="bow"></canvas><strong>${s.won?s.score+' 分　·　':''}${recap}</strong><p>${details}</p>
    <div>${button('lobby','返回组队')+button('restart','再来一局','arcPrimary')}</div></div>`;
+  pane.querySelector('[data-play=restart]').focus({preventScroll:true});
   mechanical(s.won?'rise':'shatter');
-  const canvas=$('bow');frame(()=>curtain(canvas,actors,s.won,reduced.matches?3.6:elapsed));
+  const canvas=$('bow');frame(()=>curtain(canvas,actors,s.won,motion.still()?3.6:elapsed));
  }
  pane.addEventListener('change',e=>{
    const i=e.target.dataset.hero;if(i==null)return;
    const j=1-i;
    if(squad[j]===e.target.value)squad[j]=squad[i];
-   squad[i]=e.target.value;prepare();
+   squad[i]=e.target.value;prepare('[data-hero="'+i+'"]');
  });
  pane.addEventListener('click',e=>{
   const el=e.target.closest('[data-play]');if(!el||el.disabled)return;
@@ -314,7 +354,7 @@ export function installArcade({root,desktop,brawl,harbor,settingsAPI,refreshPatr
   if(op==='harbor'){close();harbor();return;}
   if(op==='brawl'){close();brawl(squad[0]);return;}
   if(op==='mode'){game=n;prepare();return;}
-  if(op==='hard'){hard=!hard;prepare();return;}
+  if(op==='hard'){hard=!hard;prepare('[data-play=hard]');return;}
   if(op==='restart'){start();return;}
   if(screen==='lobby'){
    if(op==='cell'){
@@ -330,7 +370,11 @@ export function installArcade({root,desktop,brawl,harbor,settingsAPI,refreshPatr
   if(op==='resume'){pause(false);return;}
   if(paused)return;
   if(op==='pause'){pause(true);return;}
-  if(op==='pick'){pane.querySelector('.arcMatch').inert=false;G.pick(state,n);$('arcVeil').hidden=true;frame(state.draw);return;}
+  if(op==='pick'){
+    pane.querySelector('.arcMatch').inert=false;G.pick(state,n);$('arcVeil').hidden=true;
+    pane.querySelector('[data-play=pause]:last-child').focus({preventScroll:true});
+    frame(state.draw);return;
+  }
   if(state.film){if(op==='skip')G.project(state,0,true);return;}
   if(op==='skill'||op==='ult')G.cast(state,n,op==='ult');
   if(op==='blade')G.throwBlade(state);
@@ -385,7 +429,8 @@ export function installArcade({root,desktop,brawl,harbor,settingsAPI,refreshPatr
  window.addEventListener('pet-page',()=>{if(!pane.hidden&&desktop.page!==origin)close();});
  window.addEventListener('blur',()=>pause(true));
  window.addEventListener('resize',()=>{
-   if(screen==='lobby'&&reduced.matches)lobby($('arcStage'),engine,actors,game,0);
+   if(screen==='lobby'&&motion.still())lobby($('arcStage'),engine,actors,game,0);
+   if(motion.still())paintIdle?.();
    if(screen==='result')curtain($('bow'),actors,state.won,3.8);
  });
  document.addEventListener('visibilitychange',()=>{if(document.hidden)pause(true);});

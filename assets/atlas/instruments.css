@@ -1,4 +1,25 @@
 :root {
+  /* entry.js maps this first rule to :host. These tokens are also used by the pet window. */
+  --ap-page: #f3f5f7;
+  --ap-surface: #fff;
+  --ap-inset: #e9edf1;
+  --ap-over: #dfe5eb;
+  --ap-text: #1d2126;
+  --ap-secondary: #4b535e;
+  --ap-muted: #585f69;
+  --ap-line: #d8dde3;
+  --ap-edge: #a3abb5;
+  --ap-action: #272c32;
+  --ap-on-action: #fafbfc;
+  --ap-hover: #3d444d;
+  --ap-focus: #30669c;
+  --ap-alert: #943f35;
+  --ap-ready: #17645e;
+  --ap-shadow: 0 1px 2px #121c2810, 0 7px 24px #121c2808;
+  --ap-radius: 16px;
+  --ap-key: 10px;
+  --ap-font: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "Microsoft YaHei UI", sans-serif;
+  --ap-numbers: "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "Microsoft YaHei UI", sans-serif;
   --paper: #f5f6f2;
   --ink: #171c21;
   --muted: #52606b;
@@ -17,7 +38,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; border: 0; background: transparent; padding: 0; }
 button:disabled { cursor: default; opacity: .55; }
 button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
-  outline: 2px solid var(--blue); outline-offset: 2px;
+  outline: 2px solid var(--ap-focus); outline-offset: 2px;
 }
 .symbol {
   width: 18px; height: 18px; flex: none; display: block; fill: none;
@@ -26,4 +47,135 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0s !important; transition-delay: 0s !important; }
+}
+
+/* Keep these independent of the shell's inverted ink/paper names. Paper takes
+   precedence when the last saved Qinglan tone was low. */
+html[data-tone="low"], :host([data-tone="low"]), :host-context(html[data-tone="low"]) {
+  --ap-page: #1c1d20;
+  --ap-surface: #26282c;
+  --ap-inset: #303237;
+  --ap-over: #3b3e43;
+  --ap-text: #f0f1f3;
+  --ap-secondary: #cbd0d6;
+  --ap-muted: #b5bac2;
+  --ap-line: #414449;
+  --ap-edge: #747a83;
+  --ap-action: #e3e6ea;
+  --ap-on-action: #1d2024;
+  --ap-hover: #c8cdd3;
+  --ap-focus: #9dc9fc;
+  --ap-alert: #ffb7ab;
+  --ap-ready: #9edcd4;
+  --ap-shadow: 0 1px 3px #0002, 0 8px 24px #0001;
+}
+html[data-theme="paper"], :host([data-theme="paper"]), :host-context(html[data-theme="paper"]) {
+  --ap-page: #f5f3ee;
+  --ap-surface: #fffefa;
+  --ap-inset: #edeae3;
+  --ap-over: #e5e0d7;
+  --ap-text: #242320;
+  --ap-secondary: #514e48;
+  --ap-muted: #615c54;
+  --ap-line: #dedad1;
+  --ap-edge: #aaa397;
+  --ap-action: #302e2a;
+  --ap-on-action: #fffdf7;
+  --ap-hover: #47433c;
+  --ap-focus: #79582e;
+  --ap-alert: #913f32;
+  --ap-ready: #245f53;
+  --ap-shadow: 0 1px 2px #3827100d, 0 7px 24px #38271008;
+}
+
+/* Only the panel controls opt into this layer. Its important declarations
+   take precedence over the desktop skin loaded last in the shadow root. */
+@layer atlas-access, atlas-panels;
+:is(#tab-map, #tab-model, #tab-archive, #islePlay:not([data-screen=patrol])) {
+  font-family: var(--ap-font);
+  font-variant-numeric: tabular-nums;
+  accent-color: var(--ap-action);
+  color-scheme: light;
+}
+:host([data-tone=low]:not([data-theme=paper])) :is(#tab-map, #tab-model, #tab-archive, #islePlay:not([data-screen=patrol])) {
+  color-scheme: dark;
+}
+@layer atlas-panels {
+  :is(#tab-map, #tab-archive, #tab-model) {
+    background: var(--ap-page) !important;
+    color: var(--ap-text) !important;
+  }
+  :is(#tab-map, #tab-model, #tab-archive) :is(.ql-title, .ql-name) stop {
+    stop-color: var(--ap-text);
+  }
+  :is(#tab-map:not([data-studio]), #tab-archive, #tab-model) button {
+    border: 1px solid var(--key-line, var(--ap-line)) !important;
+    border-radius: var(--key-radius, var(--ap-key)) !important;
+    clip-path: none !important;
+    color: var(--key-ink, var(--ap-text)) !important;
+    background: var(--key-bg, var(--ap-surface)) !important;
+    box-shadow: var(--key-shadow, none) !important;
+    font: 600 var(--key-size, 13px)/1.4 var(--ap-font) !important;
+    letter-spacing: normal !important;
+    filter: none !important;
+  }
+  :is(#tab-map:not([data-studio]), #tab-archive, #tab-model) button:enabled:hover {
+    background: var(--key-over, var(--ap-over)) !important;
+    border-color: var(--key-hover-line, var(--ap-edge)) !important;
+  }
+}
+:is(#tab-map, #tab-archive, #tab-model) :is(.signal, #saveScan, #guideBtn[aria-pressed=true], #pins [aria-pressed=true]) {
+  --key-bg: var(--ap-action);
+  --key-ink: var(--ap-on-action);
+  --key-line: transparent;
+  --key-over: var(--ap-hover);
+  --key-hover-line: transparent;
+}
+@layer atlas-access {
+  :is(#tab-archive, #tab-model, #tab-map, #islePlay:not([data-screen=patrol])) :is(button, select, input, [tabindex]):focus-visible {
+    outline: 2px solid var(--ap-focus) !important;
+    outline-offset: 2px !important;
+  }
+  :is(#tab-map, #tab-model, #tab-archive) :is(#teamLine, #modelThumbnails, #roster) button:focus-visible,
+  #tab-model #modelTouch:focus-visible, #tab-map #sea:focus-visible {
+    outline-offset: -3px !important;
+  }
+  :is(#tab-archive, #tab-model, #tab-map, #islePlay:not([data-screen=patrol])) button:enabled:active {
+    scale: none !important;
+    box-shadow: inset 0 0 0 1px currentColor !important;
+  }
+  :is(#tab-archive, #tab-model, #tab-map) button:disabled {
+    opacity: 1 !important;
+    background: var(--ap-inset) !important;
+    color: var(--ap-muted) !important;
+    border-color: transparent !important;
+  }
+  :is(#tab-map, #tab-model, #tab-archive, #islePlay:not([data-screen=patrol])) :is(button, select, input, output, small, b, span) {
+    font-variant-numeric: tabular-nums !important;
+  }
+  :is(#tab-map, #tab-model, #tab-archive, #islePlay:not([data-screen=patrol])) :is(button, input, select) {
+    touch-action: manipulation;
+  }
+  :is(#roster, #teamLine, #modelThumbnails) {
+    scrollbar-color: var(--ap-edge) transparent !important;
+  }
+  :host([data-motion=off]) :is(#tab-map, #tab-model, #tab-archive, #islePlay:not([data-screen=patrol])),
+  :host([data-motion=reduced]) :is(#tab-map, #tab-model, #tab-archive, #islePlay:not([data-screen=patrol])),
+  :host-context(html[data-motion=off]) :is(#tab-map, #tab-model, #tab-archive, #islePlay:not([data-screen=patrol])),
+  html[data-motion=off] :is(#tab-map, #tab-model, #tab-archive, #islePlay:not([data-screen=patrol])) {
+    --ap-transition: none;
+    translate: none !important;
+    opacity: 1 !important;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :is(#tab-map, #tab-model, #tab-archive, #islePlay:not([data-screen=patrol])) {
+      --ap-transition: none;
+      translate: none !important;
+      opacity: 1 !important;
+    }
+  }
+  :is(#tab-map, #tab-model, #tab-archive) button {
+    transition: var(--ap-transition, background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease) !important;
+    scale: none !important;
+  }
 }
