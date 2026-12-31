@@ -1,51 +1,151 @@
 #v38ArcadeOverlay:not([data-view=lobby]) #arFiles{display:none}
-#v38ArcadeOverlay #arFiles{position:relative;width:auto;color:#bfe4ef;border-radius:10px;padding:0 .8em}
-#v38ArcadeOverlay #arFiles.af-attention:after,#btnArcadeFiles.af-attention:after{content:"";display:block;width:7px;height:7px;border-radius:50%;background:#ffc376;box-shadow:0 0 8px #ffd39080}
-@media(max-width:1200px){
-  #v38ArcadeOverlay #arFiles{width:2.45em;border-radius:50%}
+#v38ArcadeOverlay[data-view=lobby] .ar-top #arFiles {
+  position:relative;width:auto;gap:.48em;padding:0 .84em;border-radius:10px;color:#d2eff7;
+}
+#v38ArcadeOverlay #arFiles.af-attention::after,#btnArcadeFiles.af-attention::after {
+  content:"";display:block;width:7px;height:7px;border-radius:50%;background:#ffc376;box-shadow:0 0 8px #ffd39080;
+}
+#v38ArcadeOverlay #arFiles.af-attention::after{position:absolute;right:-2px;top:-2px;outline:2px solid #122336}
+@media(max-width:1200px) {
+  #v38ArcadeOverlay[data-view=lobby] .ar-top #arFiles{width:2.46em;padding:0}
   #v38ArcadeOverlay #arFiles span{display:none}
 }
-@media(max-width:960px){
+@media(max-width:960px) {
   #v38ArcadeOverlay[data-view=lobby] .ar-top-right .ar-coins{display:none!important}
   #v38ArcadeOverlay[data-view=lobby] .ar-top-left :is(i,h2){display:none}
 }
+
+/* Native dialog, with a single scrolling region between a fixed header and status bar. */
 #arcadeFilesDialog {
-  --af-hair:#abcacc30;--af-warm:#ffdfaa;--af-aqua:#9de5d7;
-  width:min(564px,92vw);max-width:92vw;max-height:min(740px,90vh);
-  margin:auto;padding:0;overflow:hidden;box-sizing:border-box;
-  background:radial-gradient(ellipse at 96% -8%,#21566470,transparent 48%),linear-gradient(148deg,#142d42,#0b192c 75%);
-  border:1px solid #96bfce5c;border-radius:21px;box-shadow:0 30px 96px #0009;
-  color:#eff8ff;color-scheme:dark;font:14px/1.6 "Microsoft YaHei UI",sans-serif;
+  --af-hair:#b1cee733;--af-warm:#ffdc99;--af-aqua:#9ae9dc;--af-inset:clamp(18px,2vw,30px);
+  width:min(794px,94vw);max-width:94vw;max-height:min(860px,92dvh);padding:0;margin:auto;
+  overflow:hidden;box-sizing:border-box;background:radial-gradient(ellipse 75% 55% at 5% -10%,#2b536c7d,transparent),
+    linear-gradient(142deg,#132b42,#0a1b30 70%,#0b182b);
+  border:1px solid #b0d6eb4f;border-radius:21px;box-shadow:inset 0 1px #fff2,0 28px 90px #020811a6;
+  color:#eff8ff;color-scheme:dark;font:14px/1.6 "Microsoft YaHei UI","Microsoft YaHei",sans-serif;
   text-align:left;letter-spacing:0;user-select:none;-webkit-app-region:no-drag;
 }
 #arcadeFilesDialog[open]{display:flex;flex-direction:column}
-#arcadeFilesDialog::backdrop{background:#040c18ac;backdrop-filter:blur(7px)}
-#arcadeFilesDialog header,#arcadeFilesDialog .af-row,#arcadeFilesDialog .af-actions{display:flex;align-items:center;justify-content:space-between;gap:9px}
-#arcadeFilesDialog header{padding:22px 26px 17px;border-bottom:1px solid var(--af-hair)}
-#arcadeFilesDialog small{font:600 10px/1.6 "Segoe UI",sans-serif;letter-spacing:.19em;color:var(--af-aqua)}
-#arcadeFilesDialog h2{margin:2px 0 0;font:650 24px/1.4 "Microsoft YaHei UI",sans-serif;letter-spacing:.06em}
-#arcadeFilesDialog h3{margin:0;font:600 16px/1.5 "Microsoft YaHei UI",sans-serif;color:#f4faff}
-#arcadeFilesDialog .af-row b{font-size:12px;font-weight:550;color:var(--af-aqua)}
-#arcadeFilesDialog .af-content{padding-inline:26px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#54728a transparent}
-#arcadeFilesDialog section{padding:17px 0 19px;margin:0;border-bottom:1px solid var(--af-hair)}
-#arcadeFilesDialog section:last-of-type{border:0}
-#arcadeFilesDialog p{font:12.5px/1.75 "Microsoft YaHei UI",sans-serif;margin:7px 0 0;color:#b6c9db;overflow-wrap:anywhere}
-#arcadeFilesDialog #afGames{color:#d2e4ef;font-size:13px}
-#arcadeFilesDialog #afPath{color:var(--af-aqua);user-select:text}
-#arcadeFilesDialog .af-actions{justify-content:flex-start;flex-wrap:wrap;margin:13px 0 0}
-#arcadeFilesDialog .af-local .af-actions{margin-bottom:12px}
-#arcadeFilesDialog button{
-  display:inline-flex;align-items:center;justify-content:center;cursor:pointer;margin:0;min-height:35px;
-  padding:7px 15px;border-radius:10px;border:1px solid #a2cde447;background:#8fbdd812;
-  font:550 13px/1.45 "Microsoft YaHei UI",sans-serif;color:#dfedfc;box-shadow:none;
+#arcadeFilesDialog [hidden]{display:none!important}
+#arcadeFilesDialog::backdrop{background:#030a16a8;backdrop-filter:blur(7px) saturate(.82)}
+#arcadeFilesDialog header,#arcadeFilesDialog .af-row,#arcadeFilesDialog h3,#arcadeFilesDialog footer {
+  display:flex;align-items:center;gap:10px;
 }
-#arcadeFilesDialog button:hover{border-color:#96cbda9e;background:#91bdda26}
-#arcadeFilesDialog button:focus-visible{outline:2px solid #9de5d7;outline-offset:2px}
-#arcadeFilesDialog button.af-primary{background:linear-gradient(118deg,#fff0ce,#ffd695);border-color:#fff2c3;color:#142336;font-weight:700}
-#arcadeFilesDialog button.af-primary:hover{filter:brightness(1.09)}
-#arcadeFilesDialog button[data-op=close]{width:34px;height:34px;min-height:0;padding:0;border-radius:50%;font-size:20px}
+#arcadeFilesDialog header{flex:none;padding:23px var(--af-inset) 20px;gap:15px}
+#arcadeFilesDialog svg{display:block;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#arcadeFilesDialog .af-mark {
+  width:47px;height:47px;padding:7px;border:1px solid #9ce2e645;background:#80deea0f;
+  color:var(--af-aqua);border-radius:13px;
+}
+#arcadeFilesDialog small{display:block;color:#a1e3e4;font:650 10px/1.5 "Segoe UI",sans-serif;letter-spacing:.19em}
+#arcadeFilesDialog h2{margin:2px 0 0;font-size:24px;line-height:1.4;letter-spacing:.055em;color:#f6faff}
+#arcadeFilesDialog .af-content {
+  flex:1 1 auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;
+  min-height:0;padding:5px var(--af-inset) 22px;overflow:auto;overscroll-behavior:contain;
+  scrollbar-width:thin;scrollbar-color:#62839b transparent;scroll-padding:10px;
+}
+#arcadeFilesDialog section {
+  min-width:0;margin:0;padding:18px 19px;border-radius:15px;border:1px solid var(--af-hair);
+  box-shadow:inset 0 1px #fff1;background:linear-gradient(138deg,#91bce114,#75a7d008);
+  overflow-wrap:anywhere;
+}
+#arcadeFilesDialog :is(.af-local,.af-cloud){display:flex;flex-direction:column;gap:11px}
+#arcadeFilesDialog .af-row{justify-content:space-between;flex-wrap:wrap;gap:7px}
+#arcadeFilesDialog h3{font-size:16px;font-weight:650;letter-spacing:.025em;line-height:1.5;margin:0;color:#f3f9ff;gap:8px}
+#arcadeFilesDialog h3 svg{width:21px;height:21px;color:#a9dfed}
+#arcadeFilesDialog .af-row b {
+  display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:18px;
+  font-size:12px;font-weight:550;line-height:1.5;font-variant-numeric:tabular-nums;
+  background:#9bd9fe0e;border:1px solid #b6dfff30;color:#c8e6ff;
+}
+#arcadeFilesDialog #afSync{color:#c4d2e2;background:#bdd3ec09;border-color:#bed8fc24}
+#arcadeFilesDialog #afSync::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+#arcadeFilesDialog #afSync.af-connected{color:var(--af-aqua);background:#7de4c80d;border-color:#81efd642}
+#arcadeFilesDialog #afSync.af-connected::before{box-shadow:0 0 8px #9cf6d470}
+#arcadeFilesDialog p{margin:0;color:#bbcee1;font-size:13px;line-height:1.74;overflow-wrap:anywhere;text-wrap:pretty}
+#arcadeFilesDialog #afGames{color:#e1edfc}
+#arcadeFilesDialog #afPath {
+  padding:7px 10px;background:#05182a92;border-radius:7px;color:#abecde;user-select:text;
+  font:13px/1.56 "Segoe UI","Microsoft YaHei UI",sans-serif;
+}
+#arcadeFilesDialog .af-actions{display:flex;align-items:stretch;gap:9px;flex-wrap:wrap}
+#arcadeFilesDialog :is(.af-local,.af-cloud) .af-actions{order:1;margin-top:auto;padding-top:4px}
+#arcadeFilesDialog button {
+  flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;min-width:0;min-height:38px;
+  padding:8px 13px;margin:0;line-height:1.45;
+  border-radius:9px;border:1px solid #aed8ed47;background:#8fbdd810;box-shadow:inset 0 1px #ffffff0b;
+  color:#e0edfd;font:550 13.5px/1.45 "Microsoft YaHei UI",sans-serif;
+  transition:background-color .16s,border-color .16s,transform .16s ease-out;
+}
+#arcadeFilesDialog button:hover:enabled{border-color:#a8d8e5aa;background-color:#92c3e525}
+#arcadeFilesDialog button:active:enabled{transform:translateY(1px)}
+#arcadeFilesDialog button:focus-visible,#arcadeFilesDialog #afReview:focus-visible {
+  outline:2px solid #a0f3fc!important;outline-offset:3px!important;
+}
+#arcadeFilesDialog button.af-primary {
+  background:linear-gradient(116deg,#fff1cb,#ffd38b);border-color:#fff1bc;color:#172332;
+  font-weight:700;box-shadow:inset 0 1px #fff9,0 5px 13px -6px #ffd49359;
+}
+#arcadeFilesDialog button.af-primary:hover:enabled{filter:brightness(1.06)}
+#arcadeFilesDialog button[data-op=close]{flex:none;margin-left:auto;width:37px;height:37px;min-height:0;padding:0;border-radius:50%;font:400 24px/1 "Segoe UI",sans-serif}
+#arcadeFilesDialog button[data-op=sync]{color:var(--af-aqua);background:#68e1c513;border-color:#91ecdc52}
+#arcadeFilesDialog button:is([data-op=stop],[data-op=previous]){flex-basis:100%;min-height:32px;background:none;border-color:transparent;color:#bacde1;font-size:13px;padding:5px}
+#arcadeFilesDialog button[data-op=stop]:hover{color:#ffd1ba;background:#f3b59311;border-color:#fdb58645}
 #arcadeFilesDialog button:disabled{opacity:.46;cursor:default}
 #arcadeFilesDialog[aria-busy] button{pointer-events:none}
-#arcadeFilesDialog #afReview h3,#arcadeFilesDialog footer.af-warn{color:var(--af-warm)}
-#arcadeFilesDialog #afReview button:not(:last-child){color:var(--af-warm);border-color:#f3cc825c}
-#arcadeFilesDialog footer{padding:12px 26px 14px;background:#030f1d6b;color:var(--af-aqua);font-size:12px;line-height:1.6;overflow-wrap:anywhere}
+#arcadeFilesDialog[aria-busy]{cursor:progress}
+
+/* All copies have equal weight. Focus enters the explanation before any replacement action. */
+#arcadeFilesDialog #afReview {
+  position:relative;grid-column:1/-1;scroll-margin:6px;border-color:#eebd675c;
+  background:linear-gradient(112deg,#f1ad4d13,#fba85808),#132031;
+}
+#arcadeFilesDialog #afReview h3{color:#ffe0a2;margin-right:5em}
+#arcadeFilesDialog #afReview h3::before,#arcadeFilesDialog footer.af-warn::before {
+  content:"!";flex:none;display:grid;place-items:center;width:17px;height:17px;border:1.5px solid currentColor;
+  color:var(--af-warm);border-radius:50%;font:700 12px/1 "Segoe UI",sans-serif;
+}
+#arcadeFilesDialog #afReview p{color:#e4d8c8;margin:6px 0 13px}
+#arcadeFilesDialog #afReview:not(.af-conflict) button{flex:none}
+#arcadeFilesDialog #afReview:not(.af-conflict) button:first-child{color:var(--af-warm);border-color:#f2c47f75;background:#f0be6615}
+#arcadeFilesDialog .af-conflict .af-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(202px,100%),1fr));gap:10px}
+#arcadeFilesDialog .af-conflict button:not(.af-cancel) {
+  display:flex;flex-direction:column;align-items:start;justify-content:start;text-align:left;
+  padding:12px;gap:4px;white-space:normal;overflow-wrap:anywhere;
+  background:#111e2fbd;border-color:#f1c78947;
+}
+#arcadeFilesDialog .af-conflict button:not(.af-cancel):hover{border-color:#ffd895c4;background:#4436298a}
+#arcadeFilesDialog .af-conflict strong{color:#ffe1a8;font-size:14px}
+#arcadeFilesDialog .af-meta{font:550 12px/1.52 "Segoe UI","Microsoft YaHei UI",sans-serif;color:#e4eaf2;font-variant-numeric:tabular-nums}
+#arcadeFilesDialog .af-games{color:#bacde0;font-size:12px;line-height:1.55;font-weight:400}
+#arcadeFilesDialog .af-conflict .af-cancel{position:absolute;right:17px;top:14px;padding:4px 13px;min-height:30px;font-size:13px}
+#arcadeFilesDialog footer {
+  flex:none;min-height:48px;margin:0;padding:13px var(--af-inset);
+  font-size:13px;line-height:1.6;overflow-wrap:anywhere;color:var(--af-aqua);
+  border-top:1px solid #9ccabb2b;background:#061323a1;
+}
+#arcadeFilesDialog footer:empty{display:none}
+#arcadeFilesDialog footer:not(.af-warn)::before{content:"";flex:none;width:7px;height:7px;rotate:45deg;background:currentColor;box-shadow:0 0 10px #9be8db73}
+#arcadeFilesDialog footer.af-warn{color:#ffdea4;border-top-color:#edbe6f42;background:#442f23a1}
+@media(max-height:760px) {
+  #arcadeFilesDialog{--af-inset:20px;max-height:calc(100dvh - 30px)}
+  #arcadeFilesDialog header{padding-block:14px 10px}
+  #arcadeFilesDialog section{padding:14px 16px}
+  #arcadeFilesDialog :is(.af-local,.af-cloud){gap:8px}
+  #arcadeFilesDialog .af-content{gap:12px;padding-bottom:16px}
+  #arcadeFilesDialog .af-conflict .af-cancel{top:11px}
+  #arcadeFilesDialog footer{min-height:42px;padding-block:9px}
+}
+@media(max-width:740px) {
+  #arcadeFilesDialog .af-content{grid-template-columns:minmax(0,1fr)}
+}
+@media(prefers-reduced-motion:no-preference) {
+  html:not([data-motion=off]) #arcadeFilesDialog[open]{animation:afEnter .18s ease-out}
+  @keyframes afEnter{from{opacity:.3;transform:translateY(6px)}}
+}
+@media(prefers-reduced-motion:reduce) {
+  #arcadeFilesDialog,#arcadeFilesDialog *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+  #arcadeFilesDialog button:active:enabled{transform:none}
+}
+html[data-motion=off] #arcadeFilesDialog,html[data-motion=off] #arcadeFilesDialog *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+html[data-motion=off] #arcadeFilesDialog button:active:enabled{transform:none}
