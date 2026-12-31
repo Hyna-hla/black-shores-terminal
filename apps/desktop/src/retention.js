@@ -90,6 +90,22 @@
     return formatDay(dt.getTime());
   }
 
+  const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
+  const isId = (value) => typeof value === 'string' && value.trim() !== '' &&
+    !['__proto__', 'prototype', 'constructor'].includes(value);
+
+  // Older saves can contain decimal strings. Never coerce objects, blank input or booleans.
+  function finite(value, fallback = 0) {
+    const n = typeof value === 'string' && value.trim() ? Number(value) : value;
+    return Number.isFinite(n) ? n : fallback;
+  }
+
+  function count(value) {
+    return Math.min(Number.MAX_SAFE_INTEGER, Math.max(0, Math.round(finite(value))));
+  }
+
+  const streakReward = day => day >= 7 ? 180 : 80;
+
   function createRetentionCore({
     storage = typeof localStorage !== 'undefined' ? localStorage : null,
     nowFn = () => Date.now(),
@@ -133,24 +149,38 @@
 
     function normalizeRawState(parsed, today = formatDay(nowFn())) {
       const fallback = defaultState(today);
-      if (!parsed || typeof parsed !== 'object') return fallback;
+      if (!isRecord(parsed)) return fallback;
+      const ids = (values, initial = []) =>
+        [...new Set(initial.concat(Array.isArray(values) ? values.filter(isId) : []))];
+      const crowns = {};
+      if (isRecord(parsed.crowns)) {
+        for (const [id, entry] of Object.entries(parsed.crowns)) {
+          if (!isId(id) || !isRecord(entry)) continue;
+          crowns[id] = { ...entry, bestScore: count(entry.bestScore), crownedAt: count(entry.crownedAt) };
+        }
+      }
+      const contracts = { ...fallback.contracts, ...(isRecord(parsed.contracts) ? parsed.contracts : {}) };
+      for (const key of ['interact', 'focus', 'arcade', 'bonusClaimed']) {
+        contracts[key] = [true, 1, '1', 'true'].includes(contracts[key]);
+      }
       return {
         ...fallback,
         ...parsed,
-        unlockedHalos: Array.isArray(parsed.unlockedHalos)
-          ? [...new Set(['origin', ...parsed.unlockedHalos])]
-          : ['origin'],
-        unlockedBlessings: Array.isArray(parsed.unlockedBlessings)
-          ? [...new Set(parsed.unlockedBlessings)]
-          : [],
-        unlockedMedals: Array.isArray(parsed.unlockedMedals)
-          ? [...new Set(['m_first', ...parsed.unlockedMedals])]
-          : ['m_first'],
-        crowns: parsed.crowns && typeof parsed.crowns === 'object' ? { ...parsed.crowns } : {},
-        contracts:
-          parsed.contracts && typeof parsed.contracts === 'object'
-            ? { ...fallback.contracts, ...parsed.contracts }
-            : { ...fallback.contracts },
+        crystals: parsed.crystals === undefined ? fallback.crystals : count(parsed.crystals),
+        streak: Math.max(1, count(parsed.streak)),
+        focusMinutes: count(parsed.focusMinutes),
+        checkinCount: count(parsed.checkinCount),
+        arcadeClears: count(parsed.arcadeClears),
+        rhythmMaxCombo: count(parsed.rhythmMaxCombo),
+        activeDates: Array.isArray(parsed.activeDates)
+          ? parsed.activeDates.filter(d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)).slice(-400)
+          : fallback.activeDates,
+        activeHalo: isId(parsed.activeHalo) ? parsed.activeHalo : fallback.activeHalo,
+        unlockedHalos: ids(parsed.unlockedHalos, ['origin']),
+        unlockedBlessings: ids(parsed.unlockedBlessings),
+        unlockedMedals: ids(parsed.unlockedMedals, ['m_first']),
+        crowns,
+        contracts,
       };
     }
 
@@ -178,20 +208,13 @@
       }
       if (!suppressRemoteSave && typeof onSave === 'function') {
         try {
-          onSave({
-            ...state,
-            crowns: { ...state.crowns },
-            contracts: { ...state.contracts },
-            unlockedHalos: [...state.unlockedHalos],
-            unlockedBlessings: [...state.unlockedBlessings],
-            unlockedMedals: [...state.unlockedMedals],
-          });
+          onSave(snapshot());
         } catch {}
       }
     }
 
     function hydrate(incoming, { merge = false, persistRemote = false } = {}) {
-      if (!incoming || typeof incoming !== 'object') return getState();
+      if (!isRecord(incoming)) return getState();
       const today = formatDay(nowFn());
       const clean = normalizeRawState(incoming, today);
       if (merge) {
@@ -199,12 +222,12 @@
         state = {
           ...state,
           ...clean,
-          crystals: Math.max(Number(state.crystals || 0), Number(clean.crystals || 0)),
-          streak: Math.max(Number(state.streak || 1), Number(clean.streak || 1)),
-          focusMinutes: Math.max(Number(state.focusMinutes || 0), Number(clean.focusMinutes || 0)),
-          checkinCount: Math.max(Number(state.checkinCount || 0), Number(clean.checkinCount || 0)),
-          arcadeClears: Math.max(Number(state.arcadeClears || 0), Number(clean.arcadeClears || 0)),
-          rhythmMaxCombo: Math.max(Number(state.rhythmMaxCombo || 0), Number(clean.rhythmMaxCombo || 0)),
+          crystals: Math.max(state.crystals, clean.crystals),
+          streak: Math.max(state.streak, clean.streak),
+          focusMinutes: Math.max(state.focusMinutes, clean.focusMinutes),
+          checkinCount: Math.max(state.checkinCount, clean.checkinCount),
+          arcadeClears: Math.max(state.arcadeClears, clean.arcadeClears),
+          rhythmMaxCombo: Math.max(state.rhythmMaxCombo, clean.rhythmMaxCombo),
           activeDates: [...new Set([...(state.activeDates || []), ...(clean.activeDates || [])])].sort().slice(-400),
           unlockedHalos: [...new Set(['origin', ...state.unlockedHalos, ...clean.unlockedHalos])],
           unlockedBlessings: [...new Set([...state.unlockedBlessings, ...clean.unlockedBlessings])],
@@ -248,7 +271,7 @@
       let dirty = false;
       if (state.lastActiveDate !== today) {
         if (state.lastActiveDate === previousDay(today)) {
-          state.streak = Math.max(1, Number(state.streak || 1) + 1);
+          state.streak = count(state.streak + 1);
         } else {
           state.streak = 1;
         }
@@ -281,7 +304,7 @@
       const c = state.contracts;
       if (c.interact && c.focus && c.arcade && !c.bonusClaimed) {
         c.bonusClaimed = true;
-        state.crystals += 200;
+        state.crystals = count(state.crystals + 200);
         unlockMedal('m_contract3');
         emit('reward', {
           title: '今日三项共鸣契约圆满！',
@@ -299,7 +322,7 @@
       unlockMedal('m_touch');
       if (!state.contracts.interact) {
         state.contracts.interact = true;
-        state.crystals += 60;
+        state.crystals = count(state.crystals + 60);
         gained += 60;
         emit('reward', {
           title: '共鸣契约 ① 达成',
@@ -315,15 +338,16 @@
     }
 
     function recordFocusComplete(minutes = 25, characterId = '') {
+      const mins = count(minutes);
+      if (!mins || !Number.isSafeInteger(Math.round(mins * 1.6))) return { ok: false, gainedCrystals: 0 };
       ensureToday();
-      const mins = Math.max(1, Math.round(Number(minutes) || 25));
-      state.focusMinutes = Math.max(0, Number(state.focusMinutes || 0)) + mins;
+      state.focusMinutes = count(state.focusMinutes + mins);
       let gained = 0;
       unlockMedal('m_focus1');
       if (state.focusMinutes >= 100) unlockMedal('m_focus100');
       if (!state.contracts.focus) {
         state.contracts.focus = true;
-        state.crystals += 90;
+        state.crystals = count(state.crystals + 90);
         gained += 90;
         emit('reward', {
           title: '共鸣契约 ② 达成',
@@ -334,7 +358,7 @@
         gained += checkFullClearBonus();
       } else {
         const extra = Math.max(15, Math.round(mins * 1.6));
-        state.crystals += extra;
+        state.crystals = count(state.crystals + extra);
         gained += extra;
         emit('reward', {
           title: '心流伴学完成',
@@ -353,12 +377,12 @@
         return { ok: false, gainedCrystals: 0 };
       }
       ensureToday();
-      state.checkinCount = Math.max(0, Number(state.checkinCount || 0)) + accountCount;
+      state.checkinCount = count(state.checkinCount + accountCount);
       unlockMedal('m_checkin');
       let gained = 0;
       if (!state.contracts.focus) {
         state.contracts.focus = true;
-        state.crystals += 90;
+        state.crystals = count(state.crystals + 90);
         gained += 90;
         emit('reward', {
           title: '共鸣契约 ② 达成',
@@ -372,27 +396,26 @@
       return { ok: true, gainedCrystals: gained };
     }
 
-    function recordArcadeResult({
-      characterId = '',
-      score = 0,
-      mode = 'survivor',
-      maxCombo = 0,
-    } = {}) {
+    function recordArcadeResult(result = {}) {
+      if (!isRecord(result)) return { ok: false };
+      const { characterId = '', score = 0, mode = 'survivor', maxCombo = 0 } = result;
+      const points = finite(score, -1);
+      if (points < 0 || points > Number.MAX_SAFE_INTEGER || (characterId && !isId(characterId))) return { ok: false };
       ensureToday();
-      const cleanScore = Math.max(0, Math.round(Number(score) || 0));
+      const cleanScore = Math.round(points);
       const cabinet=typeof mode==='string'&&mode.startsWith('pier:');
       if (!cabinet && !['survivor','rhythm','spire','tactics','brawl','harbor','patrol'].includes(mode)) return {ok:false};
       const goal=['pier:tavern','pier:overdrive','pier:pachinko','pier:blackice','pier:drill','pier:mint'].includes(mode);
       const earnedCrystals = goal?18:Math.max(22, Math.min(180, Math.round(cleanScore / 30) || 24));
-      state.crystals += earnedCrystals;
-      state.arcadeClears = Math.max(0, Number(state.arcadeClears || 0)) + 1;
-      if(mode==='rhythm')state.rhythmMaxCombo = Math.max(Number(state.rhythmMaxCombo || 0), Number(maxCombo) || 0);
+      state.crystals = count(state.crystals + earnedCrystals);
+      state.arcadeClears = count(state.arcadeClears + 1);
+      if (mode === 'rhythm') state.rhythmMaxCombo = Math.max(state.rhythmMaxCombo, count(maxCombo));
       unlockMedal('m_arcade1');
 
       let crownedNew = false;
       let crownImproved=false;
       if (!cabinet && characterId && cleanScore >= 800) {
-        const prev = state.crowns[characterId];
+        const prev = Object.hasOwn(state.crowns, characterId) ? state.crowns[characterId] : null;
         crownedNew = !prev;
         crownImproved=!!prev&&cleanScore>Number(prev.bestScore||0);
         if(crownedNew||crownImproved)state.crowns[characterId] = {
@@ -408,7 +431,7 @@
       let contractBonus = 0;
       if (!state.contracts.arcade) {
         state.contracts.arcade = true;
-        state.crystals += 160;
+        state.crystals = count(state.crystals + 160);
         contractBonus += 160;
       }
       const fullClearBonus = checkFullClearBonus();
@@ -426,7 +449,7 @@
         earnedCrystals,
         contractBonus,
         fullClearBonus,
-        crowned: Boolean(characterId && state.crowns[characterId]),
+        crowned: hasCrown(characterId),
         crownedNew,
         crownImproved,
       };
@@ -437,9 +460,9 @@
       if (state.day7ClaimedDate === today) {
         return { ok: false, reason: 'ALREADY_CLAIMED' };
       }
-      const bonus = state.streak >= 7 ? 180 : 80;
+      const bonus = streakReward(state.streak);
       state.day7ClaimedDate = today;
-      state.crystals += bonus;
+      state.crystals = count(state.crystals + bonus);
       saveState();
       emit('reward', {
         title: `连签第 ${state.streak} 日星轨礼`,
@@ -497,7 +520,7 @@
     }
 
     function hasCrown(characterId) {
-      return Boolean(characterId && state.crowns && state.crowns[characterId]);
+      return isId(characterId) && Object.hasOwn(state.crowns, characterId);
     }
 
     function hasBlessing(blessingId) {
@@ -510,9 +533,14 @@
 
     function getState() {
       ensureToday();
+      return snapshot();
+    }
+
+    function snapshot() {
       return {
         ...state,
-        crowns: { ...state.crowns },
+        activeDates: [...state.activeDates],
+        crowns: Object.fromEntries(Object.entries(state.crowns).map(([id, crown]) => [id, { ...crown }])),
         contracts: { ...state.contracts },
         unlockedHalos: [...state.unlockedHalos],
         unlockedBlessings: [...state.unlockedBlessings],
@@ -616,7 +644,8 @@
   }
 
   function encodeQrMatrix(text) {
-    const utf8 = Array.from(new TextEncoder().encode(String(text || '')));
+    if (typeof text !== 'string' || !text.length || text.length > 230 || !text.trim()) return null;
+    const utf8 = new TextEncoder().encode(text);
     let spec = null;
     for (let v = 1; v <= 9; v++) {
       if (utf8.length + 2 <= QR_VERSIONS_L[v].dataBytes) {
@@ -686,11 +715,7 @@
     placeFinder(0, N - 7);
     placeFinder(N - 7, 0);
 
-    for (let i = 8; i < N - 8; i++) {
-      if (!reserved[6][i]) setModule(6, i, i % 2 === 0, true);
-      if (!reserved[i][6]) setModule(i, 6, i % 2 === 0, true);
-    }
-
+    // V7+ has two alignment patterns crossing the timing lines. Reserve them first.
     if (spec.align.length > 0) {
       for (const ar of spec.align) {
         for (const ac of spec.align) {
@@ -703,6 +728,11 @@
           }
         }
       }
+    }
+
+    for (let i = 8; i < N - 8; i++) {
+      if (!reserved[6][i]) setModule(6, i, i % 2 === 0, true);
+      if (!reserved[i][6]) setModule(i, 6, i % 2 === 0, true);
     }
 
     // Reserve format info cells + dark module
@@ -771,192 +801,292 @@
     return { size: N, matrix: mat };
   }
 
+  const qrCssSizes = new WeakMap();
   function renderQrToCanvas(canvas, text) {
-    const qr = encodeQrMatrix(text);
-    const ctx = canvas.getContext('2d');
-    const W = canvas.width || 210;
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, W, W);
-    if (!qr) return false;
-    const quiet = 3;
-    const cell = W / (qr.size + quiet * 2);
-    ctx.fillStyle = '#0c1626';
-    for (let r = 0; r < qr.size; r++) {
-      for (let c = 0; c < qr.size; c++) {
-        if (qr.matrix[r][c] === 1) {
-          ctx.fillRect(
-            Math.floor((c + quiet) * cell),
-            Math.floor((r + quiet) * cell),
-            Math.ceil(cell),
-            Math.ceil(cell),
-          );
+    if (typeof canvas?.getContext !== 'function') return false;
+    try {
+      const ctx = canvas.getContext('2d');
+      if (!ctx || typeof ctx.fillRect !== 'function') return false;
+      const qr = encodeQrMatrix(text);
+      const view = canvas.ownerDocument?.defaultView || root.window || root;
+      const dpr = Math.max(1, finite(view.devicePixelRatio, 1));
+      // Don't multiply the previous backing store again when a hidden dialog refreshes.
+      const css = finite(canvas.clientWidth) || qrCssSizes.get(canvas) || finite(canvas.width) || 210;
+      if (css <= 0) return false;
+      qrCssSizes.set(canvas, css);
+      const side = Math.min(4096, Math.max((qr?.size || 0) + 8, Math.round(css * dpr)));
+      if (canvas.style) {
+        if (!canvas.style.width) canvas.style.width = css + 'px';
+        if (!canvas.style.height) canvas.style.height = css + 'px';
+        canvas.style.imageRendering = 'pixelated';
+      }
+      // Resizing also clears transforms, alpha and old pixels from a previous ticket.
+      canvas.width = canvas.height = side;
+      ctx.imageSmoothingEnabled = false;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, side, side);
+      if (!qr) return false;
+      const cell = Math.floor(side / (qr.size + 8)); // Four white modules on each edge.
+      const offset = Math.floor((side - qr.size * cell) / 2);
+      ctx.fillStyle = '#000000';
+      for (let r = 0; r < qr.size; r++) {
+        for (let c = 0; c < qr.size; c++) {
+          if (qr.matrix[r][c] === 1) ctx.fillRect(offset + c * cell, offset + r * cell, cell, cell);
         }
       }
+      return true;
+    } catch {
+      return false; // Unavailable canvas/context (e.g. a detached OffscreenCanvas).
     }
-    return true;
   }
 
   // =====================================================================
   // PROCEDURAL WEBAUDIO AMBIENT WHITE-NOISE SOUNDSCAPE MIXER (ZERO ASSETS)
   // =====================================================================
-  function createAmbientSoundscape() {
-    let ctx = null;
+  function createAmbientSoundscape(host = root.window || root) {
+    const doc = host.document;
     const active = { waves: false, rain: false, chime: false };
-    const nodes = {};
-    let masterGain = null;
-    let masterVol = 0.55;
-    let chimeTimer = 0;
+    const tracks = new Map();
+    const buffers = new Map();
+    const ramps = new WeakMap();
+    let ctx = null, master = null, masterVol = 0.55;
+    let idleTimer = 0, pageHidden = false, disposed = false;
 
-    function ensureCtx() {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return null;
-      if (!ctx) {
-        ctx = new AC();
-        masterGain = ctx.createGain();
-        masterGain.gain.value = masterVol;
-        masterGain.connect(ctx.destination);
+    const isAnyActive = () => active.waves || active.rain || active.chime;
+    const audible = () => !disposed && !pageHidden && !doc?.hidden &&
+      !doc?.documentElement?.hasAttribute('data-window-hidden') && masterVol > 0 && isAnyActive();
+
+    // Reverse even an unfinished fade from its current level, without a gain step.
+    function fade(param, target, seconds) {
+      const now = ctx.currentTime;
+      const previous = ramps.get(param);
+      if (previous?.target === target) return;
+      // A completed ramp ends in the past. Starting the next ramp there would
+      // jump most of the way to its target on the very first rendered sample.
+      const elapsed = previous ? Math.min(1, (now - previous.start) / previous.seconds) : 0;
+      const held = previous ? previous.from + (previous.target - previous.from) * elapsed : 0;
+      if (typeof param.cancelAndHoldAtTime === 'function') {
+        param.cancelAndHoldAtTime(now);
+      } else {
+        param.cancelScheduledValues?.(now);
       }
-      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-      return ctx;
+      param.setValueAtTime(held, now);
+      param.linearRampToValueAtTime(target, now + seconds);
+      ramps.set(param, { start: now, from: held, target, seconds });
     }
 
-    function createNoiseBuffer(ac, seconds = 4, brownian = false) {
-      const len = ac.sampleRate * seconds;
-      const buf = ac.createBuffer(2, len, ac.sampleRate);
+    function release(track) {
+      clearTimeout(track.releaseTimer);
+      clearTimeout(track.ringTimer);
+      for (const node of track.nodes) {
+        try { node.stop?.(); } catch {}
+        try { node.disconnect(); } catch {}
+      }
+      tracks.delete(track.kind);
+    }
+
+    function closeContext() {
+      clearTimeout(idleTimer);
+      idleTimer = 0;
+      tracks.forEach(release);
+      buffers.clear();
+      try { master?.disconnect(); } catch {}
+      try { ctx?.close()?.catch(() => {}); } catch {}
+      ctx = master = null;
+    }
+
+    function noiseBuffer(kind) {
+      if (buffers.has(kind)) return buffers.get(kind);
+      const waves = kind === 'waves';
+      const len = ctx.sampleRate * (waves ? 5 : 4);
+      const buffer = ctx.createBuffer(2, len, ctx.sampleRate);
       for (let ch = 0; ch < 2; ch++) {
-        const data = buf.getChannelData(ch);
+        const data = buffer.getChannelData(ch);
         let last = 0;
         for (let i = 0; i < len; i++) {
           const white = Math.random() * 2 - 1;
-          if (brownian) {
-            last = (last + 0.024 * white) / 1.024;
-            data[i] = last * 3.1;
-          } else {
-            data[i] = white * 0.45;
-          }
+          if (waves) last = (last + 0.024 * white) / 1.024;
+          data[i] = waves ? last * 3.1 : white * 0.45;
+        }
+        // Continue the brown noise into the beginning instead of resetting it at the seam.
+        const blend = waves ? Math.round(ctx.sampleRate * 0.02) : 0;
+        for (let i = 0; i < blend; i++) {
+          const t = i / blend;
+          last = (last + 0.024 * (Math.random() * 2 - 1)) / 1.024;
+          data[i] = last * 3.1 * (1 - t) + data[i] * t;
         }
       }
-      return buf;
+      buffers.set(kind, buffer);
+      return buffer;
     }
 
     function startTrack(kind) {
-      const ac = ensureCtx();
-      if (!ac || nodes[kind]) return;
-      if (kind === 'waves') {
-        const src = ac.createBufferSource();
-        src.buffer = createNoiseBuffer(ac, 5, true);
-        src.loop = true;
-        const filter = ac.createBiquadFilter();
-        filter.type = 'lowpass';
-        filter.frequency.value = 340;
-        filter.Q.value = 0.85;
-        const lfo = ac.createOscillator();
-        const lfoGain = ac.createGain();
-        lfo.frequency.value = 0.11; // ~9s ocean swell breathing cycle
-        lfoGain.gain.value = 210;
-        lfo.connect(lfoGain).connect(filter.frequency);
-        const gain = ac.createGain();
-        gain.gain.setValueAtTime(0.001, ac.currentTime);
-        gain.gain.linearRampToValueAtTime(0.55, ac.currentTime + 0.8);
-        src.connect(filter).connect(gain).connect(masterGain);
-        src.start();
-        lfo.start();
-        nodes.waves = {
-          stop() {
-            try {
-              gain.gain.linearRampToValueAtTime(0.0001, ac.currentTime + 0.35);
-              setTimeout(() => {
-                try { src.stop(); lfo.stop(); src.disconnect(); gain.disconnect(); } catch {}
-              }, 380);
-            } catch {}
-          },
-        };
-      } else if (kind === 'rain') {
-        const src = ac.createBufferSource();
-        src.buffer = createNoiseBuffer(ac, 4, false);
-        src.loop = true;
-        const bp = ac.createBiquadFilter();
-        bp.type = 'bandpass';
-        bp.frequency.value = 1350;
-        bp.Q.value = 0.65;
-        const gain = ac.createGain();
-        gain.gain.setValueAtTime(0.001, ac.currentTime);
-        gain.gain.linearRampToValueAtTime(0.28, ac.currentTime + 0.6);
-        src.connect(bp).connect(gain).connect(masterGain);
-        src.start();
-        nodes.rain = {
-          stop() {
-            try {
-              gain.gain.linearRampToValueAtTime(0.0001, ac.currentTime + 0.3);
-              setTimeout(() => {
-                try { src.stop(); src.disconnect(); gain.disconnect(); } catch {}
-              }, 340);
-            } catch {}
-          },
-        };
-      } else if (kind === 'chime') {
-        const scale = [523.25, 622.25, 698.46, 783.99, 932.33, 1046.5]; // C5 minor pentatonic
-        const ringOnce = () => {
-          if (!active.chime || !ctx) return;
+      const track = { kind, nodes: [], releaseTimer: 0, ringTimer: 0 };
+      tracks.set(kind, track);
+      const own = (node) => { track.nodes.push(node); return node; };
+      const gain = track.gain = own(ctx.createGain());
+      gain.gain.setValueAtTime(0, ctx.currentTime);
+      gain.connect(master);
+      if (kind === 'chime') {
+        // One pair of oscillators per track. Change pitch only while the envelope is silent.
+        const scale = [523.25, 622.25, 698.46, 783.99, 932.33, 1046.5];
+        const bell = own(ctx.createOscillator()), overtone = own(ctx.createOscillator());
+        const envelope = own(ctx.createGain());
+        envelope.gain.setValueAtTime(0, ctx.currentTime);
+        overtone.type = 'triangle';
+        bell.connect(envelope);
+        overtone.connect(envelope);
+        envelope.connect(gain);
+        bell.start();
+        overtone.start();
+        const ring = () => {
+          if (tracks.get(kind) !== track) return;
           const now = ctx.currentTime + 0.02;
           const freq = scale[Math.floor(Math.random() * scale.length)];
-          const osc = ctx.createOscillator();
-          const osc2 = ctx.createOscillator();
-          const g = ctx.createGain();
-          osc.type = 'sine';
-          osc2.type = 'triangle';
-          osc.frequency.setValueAtTime(freq, now);
-          osc2.frequency.setValueAtTime(freq * 2.003, now);
-          g.gain.setValueAtTime(0.0001, now);
-          g.gain.linearRampToValueAtTime(0.085, now + 0.025);
-          g.gain.exponentialRampToValueAtTime(0.0001, now + 2.4);
-          osc.connect(g);
-          osc2.connect(g);
-          g.connect(masterGain);
-          osc.start(now);
-          osc2.start(now);
-          osc.stop(now + 2.45);
-          osc2.stop(now + 2.45);
-          chimeTimer = setTimeout(ringOnce, 2600 + Math.random() * 2400);
+          bell.frequency.setValueAtTime(freq, now);
+          overtone.frequency.setValueAtTime(freq * 2.003, now);
+          envelope.gain.setValueAtTime(0, now);
+          envelope.gain.linearRampToValueAtTime(0.085, now + 0.025);
+          envelope.gain.exponentialRampToValueAtTime(0.0001, now + 2.4);
+          envelope.gain.linearRampToValueAtTime(0, now + 2.45);
+          track.ringTimer = setTimeout(ring, 2600 + Math.random() * 2400);
         };
-        ringOnce();
-        nodes.chime = {
-          stop() {
-            clearTimeout(chimeTimer);
-            chimeTimer = 0;
-          },
-        };
+        ring();
+      } else {
+        const waves = kind === 'waves';
+        const source = own(ctx.createBufferSource());
+        source.buffer = noiseBuffer(kind);
+        source.loop = true;
+        const filter = own(ctx.createBiquadFilter());
+        filter.type = waves ? 'lowpass' : 'bandpass';
+        filter.frequency.value = waves ? 340 : 1350;
+        filter.Q.value = waves ? 0.85 : 0.65;
+        if (waves) {
+          const lfo = own(ctx.createOscillator()), depth = own(ctx.createGain());
+          lfo.frequency.value = 0.11;
+          depth.gain.value = 210;
+          lfo.connect(depth);
+          depth.connect(filter.frequency);
+          lfo.start();
+        }
+        source.connect(filter);
+        filter.connect(gain);
+        source.start();
+      }
+      return track;
+    }
+
+    async function suspend() {
+      idleTimer = 0;
+      if (audible() || !ctx) return;
+      tracks.forEach(release);
+      const ac = ctx;
+      try {
+        await ac.suspend();
+        // Playback may have been re-enabled while suspend() was in flight.
+        if (ac === ctx && audible()) await ac.resume();
+      } catch {
+        if (ac === ctx) closeContext();
+      }
+    }
+
+    function sync() {
+      if (disposed) return false;
+      try {
+        if (ctx?.state === 'closed') closeContext();
+        if (!audible()) {
+          if (ctx && tracks.size && !idleTimer) {
+            fade(master.gain, 0, 0.12);
+            idleTimer = setTimeout(suspend, 150);
+          }
+          return true;
+        }
+        clearTimeout(idleTimer);
+        idleTimer = 0;
+        if (!ctx) {
+          const AC = host.AudioContext || host.webkitAudioContext;
+          ctx = new AC();
+          master = ctx.createGain();
+          master.gain.setValueAtTime(0, ctx.currentTime);
+          master.connect(ctx.destination);
+        }
+        if (ctx.state === 'suspended' || ctx.state === 'interrupted') {
+          const ac = ctx;
+          ac.resume()?.catch(() => { if (ctx === ac && ac.state !== 'running') closeContext(); });
+        }
+        fade(master.gain, masterVol, 0.06);
+        for (const kind of Object.keys(active)) {
+          let track = tracks.get(kind);
+          if (active[kind]) {
+            if (track && !track.releaseTimer) continue;
+            try {
+              track ??= startTrack(kind);
+            } catch {
+              // A failed layer should not cut off other sounds already playing.
+              if (tracks.has(kind)) release(tracks.get(kind));
+              active[kind] = false;
+              continue;
+            }
+            clearTimeout(track.releaseTimer);
+            track.releaseTimer = 0;
+            const waves = kind === 'waves';
+            fade(track.gain.gain, waves ? 0.55 : kind === 'rain' ? 0.28 : 1,
+              waves ? 0.8 : kind === 'rain' ? 0.6 : 0.04);
+          } else if (track && !track.releaseTimer) {
+            fade(track.gain.gain, 0, 0.25);
+            track.releaseTimer = setTimeout(() => release(track), 280);
+          }
+        }
+        if (!tracks.size) closeContext();
+        return true;
+      } catch {
+        // A partially constructed graph must never survive a device or allocation failure.
+        closeContext();
+        return false;
       }
     }
 
     function toggle(kind) {
-      if (!(kind in active)) return false;
+      if (disposed || typeof kind !== 'string' || !Object.hasOwn(active, kind) || !(host.AudioContext || host.webkitAudioContext)) return false;
       active[kind] = !active[kind];
-      if (active[kind]) {
-        startTrack(kind);
-      } else if (nodes[kind]) {
-        nodes[kind].stop();
-        delete nodes[kind];
-      }
+      if (!sync()) active[kind] = false;
       return active[kind];
     }
 
-    function setVolume(v) {
-      masterVol = Math.max(0.05, Math.min(1, Number(v) || 0.55));
-      if (masterGain && ctx) {
-        masterGain.gain.setTargetAtTime(masterVol, ctx.currentTime, 0.08);
-      }
+    function setVolume(value) {
+      if (disposed) return;
+      masterVol = Math.max(0, Math.min(1, finite(value, masterVol)));
+      sync();
     }
 
-    function isAnyActive() {
-      return active.waves || active.rain || active.chime;
+    function pagehide(event) {
+      if (!event.persisted) return dispose();
+      pageHidden = true;
+      sync();
     }
 
-    function getTracks() {
-      return { ...active, volume: masterVol };
+    function pageshow() {
+      pageHidden = false;
+      sync();
     }
 
-    return { toggle, setVolume, isAnyActive, getTracks };
+    function dispose() {
+      if (disposed) return;
+      disposed = true;
+      active.waves = active.rain = active.chime = false;
+      observer?.disconnect();
+      doc?.removeEventListener('visibilitychange', sync);
+      host.removeEventListener?.('pagehide', pagehide);
+      host.removeEventListener?.('pageshow', pageshow);
+      closeContext();
+    }
+
+    const observer = host.MutationObserver && doc?.documentElement ? new host.MutationObserver(sync) : null;
+    observer?.observe(doc.documentElement, { attributes: true, attributeFilter: ['data-window-hidden'] });
+    doc?.addEventListener('visibilitychange', sync);
+    host.addEventListener?.('pagehide', pagehide);
+    host.addEventListener?.('pageshow', pageshow);
+    return { toggle, setVolume, isAnyActive, getTracks: () => ({ ...active, volume: masterVol }), dispose };
   }
 
   // =====================================================================
@@ -967,45 +1097,38 @@
       return null;
     }
 
-    const soundscape = window.settingsAPI?.ambient
-      ? (() => {
-          const remote = { waves: false, rain: false, chime: false, volume: 0.55 };
-          window.settingsAPI.onAmbient?.((info) => {
-            if (!info || typeof info !== 'object') return;
-            remote.waves = Boolean(info.waves);
-            remote.rain = Boolean(info.rain);
-            remote.chime = Boolean(info.chime);
-            if (Number.isFinite(info.volume)) {
-              remote.volume = info.volume;
-              const slider = document.getElementById('v38AmbVolume');
-              if (slider && document.activeElement !== slider) {
-                slider.value = String(Math.round(remote.volume * 100));
-              }
-            }
-            syncPlanetCalmAndHalo();
-            syncPomoVisuals();
-          });
-          window.settingsAPI.ambient('status');
-          return {
-            toggle(kind) {
-              if (!(kind in remote) || kind === 'volume') return false;
-              remote[kind] = !remote[kind];
-              window.settingsAPI.ambient('toggle', kind);
-              return remote[kind];
-            },
-            setVolume(v) {
-              remote.volume = Math.max(0.05, Math.min(1, Number(v) || 0.55));
-              window.settingsAPI.ambient('volume', remote.volume);
-            },
-            isAnyActive() {
-              return remote.waves || remote.rain || remote.chime;
-            },
-            getTracks() {
-              return { ...remote };
-            },
-          };
-        })()
-      : createAmbientSoundscape();
+    // The desktop renderer owns playback when IPC is available. Never start a second mixer.
+    const remote = typeof window.settingsAPI.ambient === 'function'
+      ? { waves: false, rain: false, chime: false, volume: 0.55 } : null;
+    const soundscape = remote ? {
+      toggle(kind) {
+        if (typeof kind !== 'string' || !Object.hasOwn(remote, kind) || kind === 'volume') return false;
+        remote[kind] = !remote[kind];
+        window.settingsAPI.ambient('toggle', kind);
+        return remote[kind];
+      },
+      setVolume(value) {
+        // renderer.js and the native range both use a 5% minimum.
+        remote.volume = Math.max(0.05, Math.min(1, finite(value, remote.volume)));
+        window.settingsAPI.ambient('volume', remote.volume);
+      },
+      isAnyActive: () => remote.waves || remote.rain || remote.chime,
+      getTracks: () => ({ ...remote }),
+    } : createAmbientSoundscape();
+
+    function receiveAmbient(info) {
+      if (!isRecord(info)) return;
+      for (const key of ['waves', 'rain', 'chime']) {
+        if (Object.hasOwn(info, key)) remote[key] = Boolean(info[key]);
+      }
+      if (Number.isFinite(info.volume)) {
+        remote.volume = Math.max(0.05, Math.min(1, info.volume));
+        const slider = document.getElementById('v38AmbVolume');
+        if (slider && document.activeElement !== slider) slider.value = String(Math.round(remote.volume * 100));
+      }
+      syncPlanetCalmAndHalo();
+      syncPomoVisuals();
+    }
     let activeDrawer = '', drawerTrigger = null;
     let selectedPomoMins = 25;
     let pomoTotalSec = 25 * 60;
@@ -1036,9 +1159,13 @@
       }, 3200);
     }
 
+    // The core writes its initial snapshot immediately. Read disk before allowing that
+    // write, otherwise a new local profile can overwrite the save it is about to merge.
+    const initialSave = window.settingsAPI.getRetention?.();
+    let readingDisk = Boolean(initialSave);
     const core = createRetentionCore({
       onSave(nextState) {
-        window.settingsAPI?.saveRetention?.(nextState);
+        if (!readingDisk) window.settingsAPI.saveRetention?.(nextState);
       },
       onEvent(type, payload) {
         if (type === 'reward' && payload) {
@@ -1050,8 +1177,9 @@
       },
     });
 
-    window.settingsAPI?.getRetention?.().then((res) => {
-      if (res?.ambient && window.settingsAPI?.ambient) {
+    initialSave?.then((res) => {
+      readingDisk = false;
+      if (res?.ambient && remote) {
         window.settingsAPI.ambient('status');
       }
       if (res?.retention) {
@@ -1059,7 +1187,7 @@
       } else {
         window.settingsAPI?.saveRetention?.(core.getState());
       }
-    }).catch(() => {});
+    }).catch(() => { readingDisk = false; });
 
     window.settingsAPI?.onRetentionChanged?.((diskState) => {
       if (diskState && typeof diskState === 'object') {
@@ -1085,7 +1213,7 @@
 
       const now = Date.now();
       // 1. Check stamina >= 85% across projected community notes
-      const notes = latestSnapshot?.community?.notes || [];
+      const notes = latestSnapshot?.community?.notes;
       let urgentNote = null;
       const gameNames = {
         wuwa: '鸣潮',
@@ -1096,11 +1224,11 @@
         endfield: '终末地',
         nte: '异环',
       };
-      for (const n of notes) {
-        const max = Math.max(1, Number(n?.stamina?.max) || 0);
-        const rec = Math.max(0, Number(n?.stamina?.recoverySecPerPt) || 0);
+      for (const n of Array.isArray(notes) ? notes : []) {
+        const max = Math.max(1, finite(n?.stamina?.max));
+        const rec = Math.max(0, finite(n?.stamina?.recoverySecPerPt));
         const fullAtMs = n?.stamina?.fullAtIso ? Date.parse(n.stamina.fullAtIso) : NaN;
-        let cur = Math.min(max, Math.max(0, Number(n?.stamina?.current) || 0));
+        let cur = Math.min(max, Math.max(0, finite(n?.stamina?.current)));
         if (Number.isFinite(fullAtMs) && rec > 0) {
           cur = fullAtMs <= now ? max : Math.max(0, Math.min(max, max - Math.ceil((fullAtMs - now) / 1000 / rec)));
         } else if (rec > 0) {
@@ -1228,7 +1356,7 @@
       ].filter(Boolean);
       const hint = document.getElementById('mixHint');
       if (hint) hint.textContent = activeNames.length
-        ? '正在播放' + activeNames.join('、') + '，收起面板后仍会播放。'
+        ? tracks.volume === 0 ? '环境音已静音。' : '正在播放' + activeNames.join('、') + '，收起面板后仍会播放。'
         : (pomoRunning || pomoPaused) ? '环境音已关闭。' : '未选择环境音时，开始专注将播放海浪。';
       const level = document.getElementById('mixLevel');
       if (level) level.textContent = document.getElementById('v38AmbVolume').value + '%';
@@ -1293,7 +1421,6 @@
       const streakGrid = document.getElementById('v38StreakGrid');
       if (streakGrid) {
         streakGrid.textContent = '';
-        const rewards = ['+60', '+80', '+100', '星铃曲', '+120', '+150', '限定星环'];
         const curDay = ((Math.max(1, st.streak) - 1) % 7) + 1;
         for (let d = 1; d <= 7; d++) {
           const cell = document.createElement('div');
@@ -1303,7 +1430,7 @@
           const b = document.createElement('b');
           b.textContent = d <= curDay ? '✓' : '✦';
           const rw = document.createElement('span');
-          rw.textContent = rewards[d - 1];
+          rw.textContent = '+' + streakReward(st.streak - curDay + d);
           cell.append(sm, b, rw);
           streakGrid.append(cell);
         }
@@ -1315,7 +1442,7 @@
         claimBtn.disabled = claimed;
         claimBtn.textContent = claimed
           ? `✓ 今日第 ${st.streak} 日连签礼已领`
-          : `✦ 领取第 ${st.streak} 日连签礼 (+${st.streak >= 7 ? 180 : 80} 辉晶)`;
+          : `✦ 领取第 ${st.streak} 日连签礼 (+${streakReward(st.streak)} 辉晶)`;
       }
 
       // Full contract list in drawer
@@ -1514,15 +1641,14 @@
 
     function syncFromMainPomodoro(pomo) {
       if (!pomo || typeof pomo !== 'object') return;
-      pomoPaused=Boolean(pomo.paused);
-      if ((pomo.active||pomoPaused) && Number(pomo.totalMinutes) > 0) {
-        selectedPomoMins = Math.round(Number(pomo.totalMinutes));
-      }
-      if (pomo.active && Number(pomo.remainingMs) > 0) {
+      pomoPaused = Boolean(pomo.paused);
+      const totalMinutes = count(pomo.totalMinutes), remainingMs = count(pomo.remainingMs);
+      if ((pomo.active || pomoPaused) && totalMinutes) selectedPomoMins = totalMinutes;
+      if (pomo.active && remainingMs > 0) {
         pomoRunning = true;
         pomoTotalSec = Math.max(60, selectedPomoMins * 60);
-        pomoEndsAtMs = Date.now() + Number(pomo.remainingMs);
-        pomoRemainSec = Math.max(1, Math.ceil(Number(pomo.remainingMs) / 1000));
+        pomoEndsAtMs = Date.now() + remainingMs;
+        pomoRemainSec = Math.max(1, Math.ceil(remainingMs / 1000));
         if (!pomoInterval) {
           pomoInterval = setInterval(() => {
             if (!pomoRunning) {
@@ -1546,13 +1672,13 @@
           pomoInterval = 0;
         }
         pomoTotalSec = Math.max(60, selectedPomoMins * 60);
-        pomoRemainSec = pomoPaused?Math.ceil(Number(pomo.pausedMs)/1000):pomoTotalSec;
+        pomoRemainSec = pomoPaused ? Math.ceil(count(pomo.pausedMs) / 1000) : pomoTotalSec;
       }
     }
 
     function setPomodoroMinutes(mins) {
       if(pomoRunning||pomoPaused)return;
-      selectedPomoMins = Math.max(1, Math.round(Number(mins) || 25));
+      selectedPomoMins = count(mins) || 25;
       pomoTotalSec = selectedPomoMins * 60;
       pomoRemainSec = pomoTotalSec;
       syncPlanetCalmAndHalo();
@@ -1621,9 +1747,15 @@
         });
       });
 
-      document.getElementById('v38AmbVolume')?.addEventListener('input', (e) => {
+      const slider = document.getElementById('v38AmbVolume');
+      if (slider && !remote) slider.min = '0';
+      slider?.addEventListener('input', (e) => {
         soundscape.setVolume(Number(e.target.value) / 100);
-        document.getElementById('mixLevel').textContent = e.target.value + '%';
+        syncPomoVisuals();
+      });
+      slider?.addEventListener('blur', () => {
+        slider.value = String(Math.round(soundscape.getTracks().volume * 100));
+        syncPomoVisuals();
       });
 
       window.addEventListener('pet-page', () => {
@@ -1634,6 +1766,10 @@
       });
     }
 
+    if (remote) {
+      window.settingsAPI.onAmbient?.(receiveAmbient);
+      window.settingsAPI.ambient('status');
+    }
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', () => {
         bindDomControls();
@@ -1665,6 +1801,7 @@
     BLESSINGS,
     MEDALS,
     createRetentionCore,
+    createAmbientSoundscape,
     encodeQrMatrix,
     renderQrToCanvas,
   };
