@@ -87,12 +87,12 @@
                   <option value="1">云帆岬</option><option value="2">星簇礁</option><option value="custom">自定义</option>
                 </select>
               </label>
-              <span id="volumes"></span>
-              <label class="lookup" data-icon="search"><input id="findRole" type="search" aria-label="搜索角色" placeholder="搜索角色" /></label>
+              <span id="volumes" aria-live="polite"></span>
+              <label class="lookup" data-icon="search"><input id="findRole" type="search" aria-label="搜索角色" aria-controls="bookcase" placeholder="搜索角色" autocomplete="off" /></label>
               <button id="gridMode" aria-label="切换卡带网格" title="切换卡带网格" aria-pressed="false" data-icon="grid"></button>
             </div>
           </header>
-          <div class="library-rule">COLLECTION &nbsp; / &nbsp; <span id="collectionID"></span><span id="deckHint">按住抽出　·　拖入读带器自动装载</span></div>
+          <div class="library-rule">COLLECTION &nbsp; / &nbsp; <span id="collectionID"></span><span id="deckHint">按住抽出 · 拖入卡槽装载主宠</span></div>
           <div id="bookcase" role="group" aria-label="方向键选择角色。按住卡带抽出，拖入读带器自动装载。也可以使用下方按钮。"></div>
           <div class="shelf-foot">
             <div class="index-track" id="indexTrack">
@@ -100,10 +100,10 @@
               <input type="range" min="1" max="1" step="1" value="1" id="bookSeek" aria-label="滑动预览角色" />
             </div>
             <div class="volume-info"><h3 id="bookName"></h3><div id="bookLocation"></div></div>
-            <div class="book-controls">
+            <div class="book-controls" role="group" aria-label="卡带操作">
               <button id="ejectVolume" aria-pressed="false">取出卡带</button>
               <button id="bookBack" data-icon="prev" aria-label="上一盘"></button>
-              <output id="bookPosition"></output>
+              <output id="bookPosition" for="bookSeek"></output>
               <button id="bookNext" data-icon="next" aria-label="下一盘"></button>
             </div>
             <button id="readVolume" data-icon="archive">查看档案</button><button id="useVolume"></button>

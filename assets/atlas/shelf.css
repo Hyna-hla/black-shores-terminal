@@ -1,236 +1,275 @@
-/* Layout for the tape library. */
-.app:has([data-page="shelf"]) :is(.mast,footer) { background:#191919;color:#f8f8f7;border-color:#343434; }
-.app:has([data-page="shelf"]) .brand svg { fill:#fff; }
-.app:has([data-page="shelf"]) .mast .nav-item:not(.active) { color:#bbb; }
-.app:has([data-page="shelf"]) .mast .nav-item.active::before { background:#f1f1eb; }
-.app:has([data-page="shelf"]) #optionsBtn:hover { color:#151515; }
-/* The controller is shared by the atlas and the Windows studio. Keep the
-   finish in one layer so inherited shell resets cannot recolor its keys. */
+/* The gallery and the native shell share --lib-* colors. The named layer
+   also wins over the pinned studio's late, unlayered !important rules. */
 #tab-shelf.active {
-  --white:#f7fbff;--soft:color-mix(in srgb,var(--deck-paper,#ecf8ff) 80%,#24496b);
-  --ice:var(--deck-glow,#a4e5ff);--amber:#ffcf86;
-  --panel:color-mix(in srgb,var(--deck-ink,#132f49) 66%,#030914);
-  --rim-line:color-mix(in srgb,var(--ice) 30%,transparent);
-  --key-face:linear-gradient(color-mix(in srgb,var(--panel),var(--ice) 16%),color-mix(in srgb,var(--panel),var(--ice) 5%));
-  --key-shadow:inset 0 1px #f1fbff1c,0 2px 2px #010a1666;
-  display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;
-  padding:3.5cqh 4.5cqw 3.8cqh;isolation:isolate;color:var(--white);
+  --shelf-pad:clamp(18px,3.4vw,52px);
+  --shelf-ease:var(--ease-out,cubic-bezier(.23,1,.32,1));
+  --shelf-press:140ms var(--shelf-ease);
+  --shelf-shadow:0 2px 5px #192d3e08;
+  --shelf-line:color-mix(in srgb,var(--lib-note) 38%,var(--lib-card));
+  --shelf-type:var(--lib-font,"Segoe UI","Microsoft YaHei UI",sans-serif);
+  --shelf-digits:"Segoe UI Variable Text","Segoe UI","Microsoft YaHei UI",sans-serif;
+  display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);
+  isolation:isolate;color-scheme:var(--lib-scheme,inherit);font:14px/1.45 var(--shelf-type);
+  font-variant-numeric:tabular-nums;
 }
-@layer tape-console {
-  #tab-shelf.active::before {
-    content:"";display:block!important;position:absolute;inset:0;pointer-events:none;
-    opacity:1!important;mask-image:none!important;
-    background:linear-gradient(180deg,#0410239e,#04102530 25%,#04102436 68%,#030d1cbb),
-      radial-gradient(ellipse at 50% 46%,transparent 28%,#02091852 95%)!important;
-  }
-  #tab-shelf .library-title h2 {font-size:clamp(23px,3.3cqw,36px)!important;line-height:1.2!important}
-  #tab-shelf .library-rule {
-    font:500 clamp(10px,1.08cqw,13px)/1.5 var(--mono)!important;
-    letter-spacing:.14em!important;color:var(--soft)!important;
-  }
-  #tab-shelf .library-rule::before {background:linear-gradient(90deg,var(--rim-line),#c6e8ff50,var(--rim-line))!important}
-  #tab-shelf .library-rule::after {background:var(--ice)!important}
-  #tab-shelf #volumes {font:600 12px/1.3 var(--mono)!important;color:var(--ice)!important}
-  #tab-shelf .shelf-tools :is(label,#gridMode,.deck-pin button),#tab-shelf .library-modes {
-    background:linear-gradient(170deg,#f6fcff0b,transparent 58%),color-mix(in srgb,var(--panel) 92%,transparent)!important;
-    border:1px solid var(--rim-line)!important;border-radius:10px!important;color:var(--white)!important;
-    box-shadow:var(--key-shadow)!important;
-  }
-  #tab-shelf .shelf-tools :is(label,#gridMode,.deck-pin button) {height:38px!important}
-  #tab-shelf .shelf-tools :is(#gridMode,.deck-pin button) {width:38px!important}
-  #tab-shelf .shelf-tools :is(label:hover,label:focus-within,button:enabled:hover) {border-color:var(--ice)!important}
-  #tab-shelf .shelf-tools :is(#gridMode,.deck-pin button)[aria-pressed=true] {
-    color:var(--amber)!important;border-color:#f9c875a6!important;background:#49331f!important;
-    box-shadow:inset 0 2px 5px #120d0a8c,0 1px #ffebc92e!important;
-  }
-  #tab-shelf .library-modes button {border-radius:7px!important}
-  #tab-shelf .library-modes button[aria-pressed=true] {background:var(--deck-paper)!important;color:var(--deck-ink)!important}
-  #tab-shelf #findRole,#tab-shelf #collection {font:500 13px/1.35 var(--sans)!important;color:#edf7ff!important}
-  #tab-shelf #findRole::placeholder {color:var(--soft)!important;opacity:1!important}
-  #tab-shelf :focus-visible {outline:2px solid var(--ice)!important;outline-offset:3px!important}
-  /* On a solid, only the visible face gets the focus ring. */
-  #tab-shelf #bookcase:not(.covers) .volume:focus-visible {outline:none!important}
-  #tab-shelf .shelf-tools label:focus-within {outline:2px solid var(--ice)!important;outline-offset:2px!important}
-  #tab-shelf .shelf-tools :is(input,select):focus {outline:none!important}
-}
-#tab-shelf.active::after {
-  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
-  background:radial-gradient(circle,#bce7ff4d .75px,transparent 1.1px) 0 0/42px 42px,
-    linear-gradient(#c7eaff0d 1px,transparent 1px) 21px 21px/42px 42px,
-    linear-gradient(90deg,#c7eaff0d 1px,transparent 1px) 21px 21px/42px 42px;
-  mask-image:linear-gradient(transparent 3%,#000 28%,#0007 61%,transparent 92%);
+/* The pinned gallery only defines charcoal through its low tone. The
+   standalone WebView can also request the dark theme directly. */
+#tab-shelf.active[data-theme=dark] {
+  --lib-bg:#1e2023;--lib-card:#292c30;--lib-well:#353a40;--lib-hover:#41474e;
+  --lib-line:#42484e;--lib-ink:#e5e9ec;--lib-note:#bbc4cb;
+  --lib-solid:#dbe3e8;--lib-on:#192329;--lib-focus:#bad8ec;--lib-scheme:dark;
 }
 .library-head,.shelf-tools,.shelf-tools label,.library-rule,.book-controls,.shelf-foot,.shelf-foot button {
   display:flex;align-items:center;
 }
-.library-head,.library-rule,.shelf-foot {position:relative;justify-content:space-between}
-.library-title h2 {line-height:1.2;letter-spacing:.04em}
-.library-title small {display:block;margin-top:5px;font:11px var(--mono);letter-spacing:.12em}
-#tab-shelf .library-rule {gap:10px;margin-top:clamp(9px,1.8cqh,18px);white-space:nowrap}
+.library-head,.library-rule,.shelf-foot {position:relative;justify-content:space-between;min-width:0}
+.library-head {gap:16px}
+.library-title {flex:none}
+.library-title h2,.library-title small {white-space:nowrap}
+.library-title small {display:block;margin-top:4px}
+#tab-shelf .library-rule {gap:10px;margin-top:clamp(12px,2.2cqh,20px);white-space:nowrap}
 .library-rule::before {content:"";height:1px;flex:1;order:1;margin-inline:4px}
-.library-rule::after {content:"";width:6px;height:6px;order:3;border-radius:50%;box-shadow:0 0 7px var(--ice)}
-#tab-shelf #collectionID {color:var(--ice);font-weight:700}
-.shelf-tools {gap:clamp(7px,1cqw,15px);min-width:0}
-.shelf-tools label {justify-content:center;padding-inline:13px;gap:8px;min-width:0}
+.library-rule::after {content:none}
+#deckHint {order:2}
+#deckHint[hidden] {display:none}
+.shelf-tools {gap:clamp(7px,.9cqw,12px);min-width:0}
+.shelf-tools label {justify-content:center;padding-inline:12px;gap:8px;min-width:0}
 #gridMode {display:grid;place-items:center;flex:none;padding:0}
-#tab-shelf #collection,#tab-shelf #findRole {
-  cursor:pointer;min-height:0;height:100%;border:none;background:transparent;
-  padding:0;min-width:0;color-scheme:dark;
+#tab-shelf .shelf-tools :is(#collection,#findRole) {
+  min-height:0;height:100%;min-width:0;margin:0;padding:0;border:0;background:transparent;
+  color-scheme:inherit;cursor:pointer;
 }
-#tab-shelf .shelf-tools #collection {margin:0;width:clamp(92px,11cqw,150px);text-overflow:ellipsis}
-#collection option {background:#102538}
-#tab-shelf .shelf-tools .lookup {width:clamp(132px,16cqw,230px)}
+#tab-shelf .shelf-tools #collection {width:clamp(96px,10cqw,132px);text-overflow:ellipsis}
+#tab-shelf .shelf-tools .lookup {width:clamp(134px,16cqw,218px)}
 #tab-shelf .shelf-tools #findRole {width:100%;flex:1;cursor:text;user-select:text}
-#volumes {white-space:nowrap;font-variant-numeric:tabular-nums}
-#tab-shelf .shelf-tools #repairTape {
-  height:38px;box-shadow:var(--key-shadow);border:1px solid #e8cc903f;border-radius:10px;
-  background:linear-gradient(#443b30,#2a2726);color:#ffe0ab;
+#volumes,#bookPosition {white-space:nowrap}
+#tab-shelf #repairTape {display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+#tab-shelf #repairTape b {padding:0}
+#tab-shelf #repairTape i {font-size:10px;margin:0}
+#tab-shelf :is(button,input,select) {-webkit-app-region:no-drag}
+#tab-shelf :is(.library-head,.shelf-foot,.deck-empty) :is(button,input,select,label) {
+  transition:background-color var(--shelf-press),border-color var(--shelf-press),color var(--shelf-press),scale var(--shelf-press);
 }
-#tab-shelf #repairTape b {font-variant-numeric:tabular-nums;color:var(--amber)}
-#tab-shelf #repairTape i {font-size:10px}
-
-/* Full-size input and a separate, precisely aligned vernier. */
 #tab-shelf .shelf-foot {
-  gap:clamp(8px,1.25cqw,18px);padding:13px 16px;margin-top:26px;
-  border-radius:15px;border:1px solid var(--rim-line);border-top-color:#d4eafa57;
-  background:linear-gradient(172deg,#f1fcff0e,transparent 56%),color-mix(in srgb,var(--panel) 94%,#030912);
-  box-shadow:inset 0 1px #f6fdff13,inset 0 -3px #02071042,0 7px 18px -8px #010917;
+  gap:clamp(10px,1.2cqw,18px);padding:14px 18px;margin-top:38px;min-width:0;
+  border-radius:18px;border:1px solid var(--lib-line);background:var(--lib-card);
+  box-shadow:var(--shelf-shadow);backdrop-filter:none;
 }
+#tab-shelf:has(.covers) .shelf-foot {margin-top:12px}
+#tab-shelf .shelf-foot .volume-info {min-width:0;flex:1;max-width:none;width:auto}
+#tab-shelf .volume-info h3 {margin:0 0 3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tab-shelf #bookLocation {white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#tab-shelf .shelf-foot .book-controls {gap:clamp(6px,.75cqw,12px);justify-content:center;flex:none}
+#tab-shelf .shelf-foot button {justify-content:center;gap:7px;white-space:nowrap;flex:none}
+#tab-shelf #ejectVolume {margin-right:.8cqw}
+#ejectVolume::before {
+  content:"";width:12px;height:11px;background:currentColor;
+  clip-path:polygon(0 80%,100% 80%,100% 100%,0 100%,0 63%,50% 0,100% 63%,0 63%);
+}
+#ejectVolume[aria-pressed=true]::before {transform:rotate(180deg)}
+/* The invisible native range and the ruler share a 16px thumb travel inset. */
 #tab-shelf .shelf-foot .index-track {
-  position:absolute;inset:-35px 0 auto;height:38px;display:flex;align-items:center;z-index:30;
-  overflow:clip;overflow-clip-margin:6px;
+  position:absolute;inset:-39px 0 auto;height:36px;display:flex;align-items:center;z-index:30;
+  overflow:clip;overflow-clip-margin:6px;border-radius:7px;
 }
 .index-track>div {pointer-events:none;position:relative;margin:auto;width:calc(100% - 16px);height:2px}
-.index-track>div::before,.index-track>div::after {content:"";position:absolute;inset:-4px 0}
-.index-track>div::after {
-  inset:-7px 0;border-right:1px solid #c7e9ffb8;
-  background:linear-gradient(90deg,#dcf1ffbb 1px,transparent 1px) 0 0/calc(5 * var(--tick)) 100%;
-}
-.index-track i,.index-track b {position:absolute;inset:0;transform-origin:left;transition:transform 220ms cubic-bezier(.2,.76,.24,1)}
-.index-track b::before {content:"";position:absolute;border-radius:3px;transition:transform var(--press)}
+.index-track>div::before,.index-track>div::after {content:"";position:absolute;inset:-3px 0}
+.index-track>div::after {inset:-6px 0;border-right:1px solid var(--shelf-line)}
+.index-track i,.index-track b {position:absolute;inset:0;transform-origin:left;transition:transform 200ms var(--shelf-ease)}
+.index-track b::before {content:"";position:absolute;box-sizing:border-box;transition:transform var(--shelf-press)}
 .index-track:is(.seeking,.wrap) :is(i,b) {transition:none}
-#tab-shelf #bookSeek {appearance:none;position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
-#bookSeek::-webkit-slider-thumb {appearance:none;width:16px;height:30px}
-#tab-shelf .index-track:has(:focus-visible) {outline:2px solid var(--ice);outline-offset:0;border-radius:6px}
-#tab-shelf .volume-info {min-width:0;flex:1}
-.volume-info h3 {margin:0 0 4px;font-size:clamp(20px,3cqw,29px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#tab-shelf #bookLocation {white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
-#tab-shelf .book-controls {gap:clamp(6px,.75cqw,12px);justify-content:center;flex:none}
-#tab-shelf .shelf-foot button {justify-content:center;gap:7px;white-space:nowrap;flex:none}
-#tab-shelf #ejectVolume {margin-right:.7cqw}
-#ejectVolume::before {content:"";width:12px;height:11px;background:currentColor;clip-path:polygon(0 80%,100% 80%,100% 100%,0 100%,0 63%,50% 0,100% 63%,0 63%)}
-#ejectVolume[aria-pressed=true]::before {transform:rotate(180deg)}
-#bookPosition {white-space:nowrap;font-variant-numeric:tabular-nums}
-@layer tape-console {
-  #tab-shelf .index-track>div {background:#a4cbe956!important;box-shadow:0 1px #0008}
-  #tab-shelf .index-track>div::before {
-    background:linear-gradient(90deg,#c0e2f688 1px,transparent 1px) 0 0/var(--tick) 100%!important;
-  }
-  #tab-shelf #bookFill {
-    background:linear-gradient(90deg,var(--ice),var(--amber))!important;box-shadow:0 0 8px #8cd9ff62!important;
-  }
-  #tab-shelf #bookMarker::before {
-    width:10px!important;height:22px!important;left:-5px!important;top:-10px!important;
-    background:linear-gradient(90deg,#ffbe65,#ffe7b9 38%,#bb7229 42% 56%,#ffe4ad 60%,#f4b45e)!important;
-    transform:none!important;filter:none!important;border:1px solid #fff1cd;box-sizing:border-box;
-    box-shadow:0 0 0 2px #091728,0 0 10px #ffbd6c96!important;
-  }
-  #tab-shelf .index-track:is(:hover,:focus-within,.seeking) #bookMarker::before {transform:scale(1.15)!important}
-  #tab-shelf #bookLocation {font:500 12px/1.4 var(--sans)!important;color:var(--soft)!important;letter-spacing:.02em!important}
-  #tab-shelf #bookPosition {font:600 clamp(14px,1.65cqw,19px)/1.3 var(--mono)!important;color:#f1f9ff!important;letter-spacing:.015em!important}
-  #tab-shelf .shelf-foot button {
-    height:42px!important;width:auto!important;min-width:0!important;padding:0 clamp(10px,1.6cqw,23px)!important;
-    color:#eaf5ff!important;font:600 clamp(12px,1.35cqw,15px)/1.25 var(--sans)!important;
-    letter-spacing:.025em!important;border-radius:9px!important;clip-path:none!important;
-    border:1px solid var(--rim-line)!important;background:var(--key-face)!important;box-shadow:var(--key-shadow)!important;
-  }
-  #tab-shelf .book-controls :is(#bookBack,#bookNext) {width:36px!important;height:36px!important;padding:0!important}
-  #tab-shelf .shelf-foot #ejectVolume {color:var(--ice)!important;background:#06152894!important}
-  #tab-shelf .shelf-foot #ejectVolume[aria-pressed=true] {color:var(--amber)!important;border-color:#efbf7861!important}
-  #tab-shelf .shelf-foot #useVolume {
-    color:#271d10!important;border-color:#ffdf9d!important;background:linear-gradient(#ffe0a6,#ffbc65)!important;
-    box-shadow:inset 0 1px #fff4d7,0 2px #915326,0 3px 10px -2px #020a15!important;
-  }
-  #tab-shelf .shelf-foot button:enabled:hover {border-color:var(--ice)!important;filter:brightness(1.13)}
-  #tab-shelf .shelf-foot button:enabled:active {box-shadow:inset 0 2px 6px #01091373!important;translate:0 1px}
-  @container (max-width:875px) {
-    #tab-shelf .library-title h2 {font-size:24px!important}
-    #tab-shelf #bookLocation {font-size:11px!important;letter-spacing:0!important}
-    #tab-shelf .shelf-foot button {height:38px!important;padding:0 10px!important;letter-spacing:0!important}
-    #tab-shelf .shelf-tools :is(#collection,#findRole) {font-size:12px!important}
-    #tab-shelf .shelf-tools {gap:6px!important}
-  }
+#tab-shelf #bookSeek {
+  appearance:none;position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;
+  cursor:ew-resize;touch-action:pan-y;
 }
-@container (max-width:875px) {
-  #tab-shelf .shelf-tools .lookup {width:clamp(110px,16cqw,136px)}
-  #tab-shelf .shelf-tools #collection {width:84px}
-  #tab-shelf .shelf-foot {gap:8px;padding:10px}
-  #tab-shelf .book-controls {gap:6px}
+#bookSeek::-webkit-slider-thumb {appearance:none;width:16px;height:30px}
+@layer tape-console {
+  #tab-shelf.active {
+    padding:clamp(18px,3.5vh,34px) var(--shelf-pad) clamp(18px,3vh,28px)!important;
+    background:var(--lib-bg)!important;color:var(--lib-ink)!important;
+  }
+  #tab-shelf.active::before,#tab-shelf.active::after {display:none!important}
+  #tab-shelf .library-title h2,#tab-shelf #bookName {
+    font:650 clamp(23px,2.55cqw,32px)/1.25 var(--shelf-type)!important;
+    color:var(--lib-ink)!important;letter-spacing:.01em!important;filter:none!important;text-shadow:none!important;
+  }
+  #tab-shelf :is(.ql-title,.ql-name) {max-height:1.35em!important;max-width:100%;color:var(--lib-ink)!important}
+  #tab-shelf :is(.ql-title,.ql-name) stop {stop-color:var(--lib-ink)}
+  #tab-shelf .library-title small,#tab-shelf .library-rule {
+    font:600 11px/1.5 var(--shelf-digits)!important;letter-spacing:.105em!important;
+    color:var(--lib-note)!important;text-shadow:none!important;
+  }
+  #tab-shelf .library-rule::before {background:var(--lib-line)!important}
+  #tab-shelf #collectionID {font-weight:650;color:var(--lib-ink)}
+  #tab-shelf #deckHint {
+    font:500 clamp(12px,1.08cqw,14px)/1.5 var(--shelf-type)!important;
+    letter-spacing:.015em!important;color:var(--lib-note)!important;
+  }
+  #tab-shelf:has(.magnet,.online) #deckHint {color:var(--lib-ink)!important;font-weight:600!important}
+  #tab-shelf #volumes {
+    display:inline-block!important;font:500 13px/1.4 var(--shelf-digits)!important;color:var(--lib-note)!important;
+  }
+  #tab-shelf .shelf-tools :is(label,button),#tab-shelf .shelf-foot button,#tab-shelf .deck-clear {
+    background:var(--lib-card)!important;border:1px solid var(--lib-line)!important;
+    border-radius:11px!important;color:var(--lib-ink)!important;
+    box-shadow:var(--shelf-shadow)!important;filter:none!important;clip-path:none!important;
+    height:39px!important;min-width:0!important;font:550 13px/1.35 var(--shelf-type)!important;letter-spacing:0!important;
+  }
+  #tab-shelf .shelf-tools :is(#gridMode,.deck-pin button) {width:39px!important}
+  #tab-shelf .shelf-tools #repairTape {padding-inline:12px!important}
+  #tab-shelf .shelf-tools #repairTape b {color:var(--lib-note);font:600 12px/1.3 var(--shelf-digits)}
+  #tab-shelf .library-modes {background:var(--lib-well)!important;border:0!important;border-radius:99px!important}
+  #tab-shelf .library-modes button {border-radius:99px!important;color:var(--lib-note)!important}
+  #tab-shelf .library-modes button[aria-pressed=true] {color:var(--lib-ink)!important;background:var(--lib-card)!important}
+  #tab-shelf :is(#findRole,#collection) {font:500 13px/1.35 var(--shelf-type)!important;color:var(--lib-ink)!important}
+  #tab-shelf #collection :is(option,optgroup) {background:var(--lib-card)!important;color:var(--lib-ink)!important}
+  #tab-shelf #findRole::placeholder {color:var(--lib-note)!important;opacity:1!important}
+  #tab-shelf .shelf-foot {
+    background:var(--lib-card)!important;border-color:var(--lib-line)!important;
+    box-shadow:var(--shelf-shadow)!important;backdrop-filter:none!important;
+  }
+  #tab-shelf .shelf-foot #bookName {font:650 clamp(20px,2.1cqw,27px)/1.3 var(--shelf-type)!important}
+  #tab-shelf .shelf-foot #bookLocation {font:500 12px/1.5 var(--shelf-type)!important;color:var(--lib-note)!important;letter-spacing:0!important}
+  #tab-shelf .shelf-foot #bookPosition {
+    min-width:7ch;text-align:center;
+    font:600 clamp(14px,1.4cqw,17px)/1.4 var(--shelf-digits)!important;color:var(--lib-ink)!important;letter-spacing:.01em!important;
+  }
+  #tab-shelf .shelf-foot button {
+    height:42px!important;width:auto!important;padding:0 clamp(12px,1.4cqw,20px)!important;
+    font-size:clamp(13px,1.2cqw,15px)!important;
+  }
+  #tab-shelf .book-controls :is(#bookBack,#bookNext) {width:37px!important;height:37px!important;padding:0!important}
+  #tab-shelf .shelf-tools :is(#gridMode,.deck-pin button)[aria-pressed=true],
+  #tab-shelf .shelf-foot #ejectVolume[aria-pressed=true] {
+    background:var(--lib-well)!important;color:var(--lib-ink)!important;border-color:var(--shelf-line)!important;
+  }
+  #tab-shelf .shelf-foot #useVolume {
+    background:var(--lib-solid)!important;border-color:var(--lib-solid)!important;color:var(--lib-on)!important;
+  }
+  #tab-shelf.active :is(.shelf-foot,.shelf-tools) :is(button,#useVolume):disabled {
+    background:var(--lib-well)!important;border-color:transparent!important;
+    color:var(--lib-note)!important;box-shadow:none!important;opacity:1!important;
+  }
+  #tab-shelf .index-track>div {background:var(--lib-line)!important;box-shadow:none!important}
+  #tab-shelf .shelf-foot .index-track>div::before {
+    background:linear-gradient(90deg,var(--shelf-line) 1px,transparent 1px) 0 0/var(--tick) 100%!important;
+  }
+  #tab-shelf .shelf-foot .index-track>div::after {
+    background:linear-gradient(90deg,var(--shelf-line) 1px,transparent 1px) 0 0/calc(5 * var(--tick)) 100%!important;
+  }
+  #tab-shelf #bookFill {background:var(--lib-solid)!important;box-shadow:none!important}
+  #tab-shelf .shelf-foot #bookMarker::before {
+    width:9px!important;height:20px!important;left:-4.5px!important;top:-9px!important;border-radius:5px!important;
+    background:var(--lib-solid)!important;box-shadow:0 0 0 2px var(--lib-bg)!important;
+    transform:none!important;filter:none!important;
+  }
+  #tab-shelf .shelf-foot .index-track:is(:focus-within,.seeking) #bookMarker::before {transform:scale(1.12)!important}
+  #tab-shelf :focus-visible,#tab-shelf .shelf-tools label:focus-within,#tab-shelf .index-track:has(:focus-visible) {
+    outline:2px solid var(--lib-focus)!important;outline-offset:3px!important;
+  }
+  #tab-shelf #bookcase:not(.covers) .volume:focus-visible,#tab-shelf .shelf-tools :is(input,select):focus {
+    outline:none!important;
+  }
+  @media(hover:hover) and (pointer:fine) {
+    #tab-shelf.active .shelf-tools :is(label,#gridMode,.deck-pin button,#repairTape):not(:disabled):hover,
+    #tab-shelf.active .shelf-foot :is(button,#ejectVolume,#readVolume):enabled:hover,
+    #tab-shelf.active .library-modes button[aria-pressed=false]:hover,
+    #tab-shelf .deck-clear:hover {background:var(--lib-well)!important;border-color:var(--shelf-line)!important}
+    #tab-shelf.active .shelf-foot #useVolume:enabled:hover {
+      background:color-mix(in srgb,var(--lib-solid) 90%,var(--lib-on))!important;color:var(--lib-on)!important;
+    }
+    #tab-shelf .shelf-foot .index-track:hover #bookMarker::before {transform:scale(1.1)!important}
+  }
+  #tab-shelf :is(.shelf-tools,.shelf-foot,.deck-empty) button:active:enabled {scale:.98;box-shadow:inset 0 1px 3px #0002!important}
+  /* Font shorthands in both hosts reset numeric spacing. Apply this last. */
+  #tab-shelf.active :is(#bookPosition,#volumes,#collectionID,#bookLocation,#repairTape b,.caseSide span,.caseHeader,
+    .caseFace small,.tapeText small,.deckTop,.deckReadout,output) {font-variant-numeric:tabular-nums!important}
+}
+/* Container widths exclude the Windows rail. Marks, labels and the seek bar
+   stay in separate rows even when the studio adds repair and favourite keys. */
+@container (max-width:1000px) {
+  #tab-shelf .library-head {gap:12px}
+  #tab-shelf .shelf-tools {gap:7px}
+  #tab-shelf .shelf-tools label {padding-inline:9px;gap:6px}
+  #tab-shelf .shelf-tools #collection {width:88px}
+  #tab-shelf .shelf-tools .lookup {width:clamp(120px,15cqw,146px)}
+  #tab-shelf .shelf-foot {gap:9px;padding:11px 13px}
+  #tab-shelf .shelf-foot .book-controls {gap:6px}
   #tab-shelf #ejectVolume {margin-right:0}
   #tab-shelf .shelf-foot button {gap:5px}
+  @layer tape-console {
+    #tab-shelf .shelf-tools #repairTape {padding-inline:9px!important}
+    #tab-shelf .shelf-foot button {height:39px!important;padding-inline:10px!important}
+  }
 }
-@media(max-width:740px) and (orientation:portrait) {
-  #tab-shelf.active {padding:2.6cqh 4.5cqw 2.5cqh}
-  #tab-shelf .library-head {flex-direction:column;align-items:stretch;gap:1.7cqh}
-  #tab-shelf .shelf-tools {justify-content:space-between}
-  #tab-shelf .shelf-tools label {padding-inline:9px;gap:6px}
-  #tab-shelf .shelf-tools .lookup {flex:1;max-width:52%;width:auto}
-  #tab-shelf .shelf-tools .collection {flex:0 1 auto}
-  #tab-shelf .library-title small {font:10px/1.3 var(--mono);letter-spacing:.14em;color:var(--soft)}
+@container (max-width:790px) {
+  #tab-shelf.active .library-head {flex-wrap:wrap;gap:11px}
+  #tab-shelf.active .shelf-tools {flex:1 1 auto;min-width:min(100%,390px);justify-content:flex-end}
+  #tab-shelf .shelf-tools .lookup {flex:1;max-width:220px}
+  #tab-shelf.active .shelf-foot {display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:9px 10px;padding:12px}
+  #tab-shelf.active .shelf-foot .volume-info {display:flex;align-items:baseline;gap:14px;grid-column:1/-1;min-width:0}
+  #tab-shelf.active .shelf-foot #bookName {margin:0;flex:none;max-width:52%}
+  #tab-shelf.active .shelf-foot #bookLocation {flex:1;min-width:0}
+  #tab-shelf.active .shelf-foot .book-controls {justify-content:flex-start}
+  #tab-shelf .library-rule {margin-top:10px}
+}
+@container (max-width:735px) {
+  #tab-shelf .library-head:has(#repairTape) .library-title {width:100%;justify-content:space-between}
+  #tab-shelf.active .library-head:has(#repairTape) .shelf-tools {flex-basis:100%;justify-content:space-between}
+  #tab-shelf .shelf-tools .lookup {max-width:none}
+}
+@container (max-width:565px) {
+  #tab-shelf.active .library-head {flex-direction:column;align-items:stretch}
+  #tab-shelf.active .shelf-tools {width:100%;justify-content:space-between;gap:6px;min-width:0}
+  #tab-shelf .shelf-tools label {padding-inline:8px;gap:5px}
+  #tab-shelf .shelf-tools #collection {width:76px}
+  #tab-shelf .shelf-tools .lookup {min-width:72px}
+  #tab-shelf .library-title small {margin-top:2px}
   #tab-shelf .library-rule {gap:5px}
-  #tab-shelf #collectionID {font:600 11px/1.4 var(--mono);letter-spacing:.09em}
-  #tab-shelf .shelf-foot {display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr));padding:12px}
-  #tab-shelf .volume-info,#tab-shelf .book-controls {grid-column:1/-1}
-  #tab-shelf .volume-info {display:flex;align-items:center;gap:10px;justify-content:space-between}
-  #tab-shelf .volume-info h3 {margin:0;font-size:clamp(19px,5.8cqw,25px)}
-  #tab-shelf .book-controls {justify-content:center;gap:3.5cqw}
+  #tab-shelf.active .shelf-foot {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  #tab-shelf.active .shelf-foot .book-controls {grid-column:1/-1;justify-content:center;gap:3cqw}
   #tab-shelf #ejectVolume {margin-right:auto}
   @layer tape-console {
     #tab-shelf .library-rule {font-size:0!important;letter-spacing:0!important}
-    #tab-shelf .shelf-foot :is(#readVolume,#useVolume) {height:43px!important;font-size:14px!important}
-    #tab-shelf #gridMode {width:40px!important}
+    #tab-shelf #collectionID {font:600 11px/1.4 var(--shelf-digits)}
+    #tab-shelf .shelf-foot #bookLocation {font-size:11px!important}
   }
 }
-@media(max-width:360px) and (orientation:portrait) {
-  #tab-shelf .shelf-tools #volumes {display:none}
-  #tab-shelf .book-controls {gap:6px}
-  #tab-shelf #bookLocation {max-width:65%}
+@container (max-width:380px) {
+  #tab-shelf .shelf-tools label .symbol {display:none}
+  #tab-shelf .shelf-tools .collection {padding-inline:4px}
+  #tab-shelf .shelf-foot .volume-info {gap:7px}
 }
 @media(max-height:740px) and (orientation:portrait) {
   #tab-shelf .library-title small {display:none}
-  #tab-shelf .shelf-foot {gap:6px;padding:8px 10px}
-  #tab-shelf .library-head {gap:7px}
+  #tab-shelf.active .shelf-foot {gap:6px;padding:8px 10px}
+  #tab-shelf.active .library-head {gap:7px}
 }
-@media(max-height:590px) and (orientation:portrait) {
-  .main #tab-shelf.active {grid-template-rows:auto auto minmax(0,1fr) auto;padding-block:1.5cqh}
-  #tab-shelf .library-rule {display:flex;margin-top:6px}
-  #tab-shelf .shelf-foot {margin-top:21px}
-  #tab-shelf .shelf-foot .index-track {height:27px;top:-25px}
-}
-@media(max-height:590px) and (orientation:landscape) {
-  .main #tab-shelf.active {grid-template-rows:auto auto minmax(0,1fr) auto;padding-block:1.8cqh 2.3cqh}
-  #tab-shelf .library-head {flex-direction:row;align-items:center}
-  #tab-shelf .library-rule {display:flex;margin-top:4px;gap:5px}
-  #tab-shelf .shelf-foot {display:flex;margin-top:20px;gap:6px;padding:6px 9px}
-  #tab-shelf .shelf-foot .index-track {height:28px;top:-25px}
-  #tab-shelf .volume-info h3 {font-size:17px;margin:0}
+@media(max-height:590px) {
+  #tab-shelf .library-title small {display:none}
+  #tab-shelf .library-rule {margin-top:4px;gap:5px}
+  #tab-shelf.active .shelf-foot {margin-top:26px;gap:6px;padding:6px 9px}
+  #tab-shelf .shelf-foot .index-track {height:26px;top:-27px}
+  #tab-shelf .volume-info h3 {margin:0}
   #tab-shelf .shelf-foot button .symbol {width:15px;height:15px}
   #tab-shelf .shelf-tools label {padding-inline:9px;gap:5px}
-  #tab-shelf .book-controls {gap:5px}
   @layer tape-console {
-    #tab-shelf .shelf-tools :is(label,#gridMode) {height:32px!important}
-    #tab-shelf .shelf-foot button {height:32px!important;padding:0 8px!important}
-    #tab-shelf .book-controls :is(#bookBack,#bookNext) {width:30px!important;height:30px!important}
-    #tab-shelf #bookLocation {font-size:10px!important}
-    #tab-shelf #bookMarker::before {height:17px!important;top:-8px!important}
+    #tab-shelf.active {padding-block:10px!important}
+    #tab-shelf .shelf-tools :is(label,button) {height:32px!important}
+    #tab-shelf .shelf-foot button {height:33px!important;padding:0 8px!important}
+    #tab-shelf .book-controls :is(#bookBack,#bookNext) {width:31px!important;height:31px!important}
+    #tab-shelf .shelf-foot #bookName {font-size:17px!important}
+    #tab-shelf .shelf-foot #bookMarker::before {height:17px!important;top:-8px!important}
   }
 }
 @layer tape-console {
-  #tab-shelf[data-still] *,#tab-shelf[data-still] *::before,#tab-shelf[data-still] *::after,
-  :host([data-motion=off]) #tab-shelf * {
-    animation:none!important;transition:none!important;scroll-behavior:auto!important;
+  #tab-shelf[data-still],#tab-shelf[data-still] *,#tab-shelf[data-still] *::before,#tab-shelf[data-still] *::after,
+  :host-context(html[data-motion=off]) #tab-shelf *,:host([data-motion=off]) #tab-shelf * {
+    animation:none!important;transition:none!important;scroll-behavior:auto!important;scale:none!important;
   }
   @media(prefers-reduced-motion:reduce) {
-    #tab-shelf *,#tab-shelf *::before,#tab-shelf *::after {animation:none!important;transition:none!important}
+    #tab-shelf,#tab-shelf *,#tab-shelf *::before,#tab-shelf *::after {
+      animation:none!important;transition:none!important;scroll-behavior:auto!important;scale:none!important;
+    }
   }
 }
