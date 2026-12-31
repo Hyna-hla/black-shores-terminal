@@ -1,81 +1,119 @@
-body[data-tab=home] header #studioLaunch {
-  position:fixed;left:calc(var(--edge) + var(--safe-left));top:calc(var(--safe-top) + 108px);
-  display:flex; align-items:center; justify-content:center; gap:6px;
-  border:1px solid #f9e3af66; border-radius:24px; padding:0 12px; height:39px;
-  color:#ffe7af; background:#14253de8; font-size:13px; font-weight:650;
+/* The companion editor inherits the terminal theme. Keep scene controls legible over artwork. */
+#studioLaunch svg,.gameGrid svg{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.65}
+#starStudio[hidden],#starStudio [hidden]{display:none!important}
+#starStudio{
+  --top:max(var(--safe-top),env(safe-area-inset-top,0px));
+  --right:max(var(--safe-right),env(safe-area-inset-right,0px));
+  --bottom:max(var(--safe-bottom),env(safe-area-inset-bottom,0px));
+  --left:max(var(--safe-left),env(safe-area-inset-left,0px));
+  --panel:#14283e;--stage-ink:#fff6de;
+  position:fixed;inset:0;z-index:10001;overflow:hidden;padding:var(--top) var(--right) var(--bottom) var(--left);
+  color:var(--text-primary);font-size:14px;line-height:1.45;letter-spacing:normal;
+  background:radial-gradient(ellipse at 85% 0%,var(--tint-bg),transparent 58%),var(--bg-base)
 }
-@media (max-height:540px){body[data-tab=home] header #studioLaunch{top:calc(var(--safe-top) + 93px);height:35px}}
-#studioLaunch svg,.gameGrid svg {fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.6;width:21px;height:21px}
-.toolsOpen #studioLaunch,#starStudio[hidden],#starStudio [hidden]{display:none!important}
-#starStudio {
-  --ink:#fff7e3; --swell:#a5c4d8;
-  position:fixed; inset:0; z-index:10001; overflow:hidden; color:var(--ink);
-  font:14px/1.45 system-ui,sans-serif; letter-spacing:normal;
-  background:radial-gradient(circle at 90% 8%,#20475c,transparent 58%),#081527;
-  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+[data-theme=light] #starStudio{--panel:var(--card)}
+#starStudio button{color:inherit;font:inherit;min-width:44px;min-height:44px;padding:0;border:0;margin:0;background:none}
+#starStudio button:focus-visible{outline:2px solid var(--accent-gold);outline-offset:-3px}
+#starStudio .studioScroll{
+  height:100%;overflow-y:auto;overscroll-behavior:contain;max-width:720px;margin:auto;padding:14px 16px 24px
 }
-#starStudio button {color:inherit;font:inherit;min-width:0; padding:0;border:0; margin:0;background:none;touch-action:manipulation}
-#starStudio button:active{opacity:.8;transform:scale(.98)}
-#starStudio button:focus-visible{outline:2px solid #ffe29a;outline-offset:-2px}
-#starStudio .studioScroll{height:100%;overflow-y:auto;overscroll-behavior:contain;max-width:720px;margin:auto;padding:16px 16px 24px;box-sizing:border-box}
-.studioTitle,.friendDock,.studioOptions,#starStudio .pierBar {display:flex;align-items:center;justify-content:space-between;gap:8px}
-.studioTitle h1{font-size:25px;line-height:1.35;margin:2px 0 14px;font-weight:720;letter-spacing:.04em}
-.studioTitle small,.capeTitle small{font:600 10px/1.4 system-ui;letter-spacing:.2em;color:#ffda8e}
-#starStudio .studioClose{width:42px;height:42px;background:#eaf5ff16;border:1px solid #ffffff33;border-radius:50%;font-size:25px;line-height:1}
-.studioBanner {position:relative;border-radius:22px;overflow:hidden;background:linear-gradient(0deg,#051325 0%,#152e4b24 58%,#13294666),url('vendor/dusk.jpg') center 55%/cover;border:1px solid #c3e4ff36}
-#studioFriend{display:block;width:100%;height:clamp(218px,33vh,330px);touch-action:none}
-#starStudio .studioReplay,#starStudio .capeEnd {position:absolute;z-index:1;top:10px;right:10px;color:#fff4d9;background:#0c1e32c9;border:1px solid #ffffff40;border-radius:20px;min-height:36px;padding:0 13px;font-size:12px}
-#starStudio .friendSwitch {position:absolute;z-index:1;top:10px;left:10px;display:flex;gap:3px;padding:3px;border-radius:20px;background:#0c1e32cc;border:1px solid #ffffff30}
-#starStudio .friendSwitch button {min-height:30px;padding:0 11px;border-radius:16px;font-size:12px;font-weight:650;color:#b8d4e6}
-#starStudio .friendSwitch button[aria-selected=true] {background:#ffdf99;color:#1b2232}
-.friendDock{padding:0 11px 10px}
-.friendDock b{font-size:16px;font-weight:650;white-space:nowrap}
-.friendDock>div {display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
-#starStudio .friendDock button,#starStudio .studioOptions button,#starStudio .pierBar button,#starStudio .pierShade button {border-radius:15px;background:#d8ecff12;border:1px solid #c3def02b;min-height:40px;padding:0 12px;font-size:13px;font-weight:600}
-#starStudio .friendDock button.accent,#starStudio .friendDock button[data-motion=fish],#starStudio .pierShade button.arcPrimary{background:#ffdf99;color:#1f2433}
-.studioOptions{margin:12px 0 9px}
-#starStudio .studioOptions button{flex:1 1 auto;color:#a5c4d8;padding:0 4px;border-radius:12px}
-#starStudio .studioOptions [aria-pressed=true]{background:#254655;color:#bbf8ec;border-color:#76dcce69}
-.studioOptions button:before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;margin:0 6px 2px 0;background:#7390aa}
-.studioOptions [aria-pressed=true]:before{background:#8bf3d3}
-#studioNote{font-size:12px;color:var(--swell);margin-bottom:16px;text-align:center}
+.studioTitle,.friendDock,#starStudio .pierBar{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.studioTitle{margin-bottom:14px}
+.studioTitle h1{font-size:25px;line-height:1.35;margin:2px 0 0;font-weight:700;letter-spacing:.04em}
+.studioTitle small,.capeTitle small{display:block;font:600 11px/1.4 system-ui;letter-spacing:.16em;color:var(--accent-gold-ink)}
+#starStudio .studioClose{width:44px;height:44px;background:var(--well);box-shadow:inset 0 0 0 1px var(--line-2);border-radius:50%;font-size:24px;line-height:1}
+.studioBanner{
+  position:relative;overflow:hidden;border-radius:var(--radius-card);color:var(--stage-ink);
+  background:linear-gradient(0deg,#051325 0%,#152e4b24 58%,#13294666),url('vendor/dusk.jpg') center 55%/cover;
+  box-shadow:var(--surface-rim),var(--shadow-card)
+}
+#studioFriend{display:block;width:100%;height:clamp(204px,32vh,310px);touch-action:none}
+#starStudio .studioReplay,#starStudio .capeEnd,#starStudio .friendSwitch{
+  position:absolute;z-index:1;top:10px;border-radius:24px;box-shadow:inset 0 0 0 1px #ffffff36;
+  background:#091c31e8;color:var(--stage-ink);font-size:12px
+}
+#starStudio .studioReplay,#starStudio .capeEnd{right:10px;padding:0 12px}
+#starStudio .friendSwitch{left:10px;display:flex;gap:2px;padding:2px}
+#starStudio .friendSwitch button{min-height:40px;padding:0 11px;border-radius:21px;font-weight:600;color:#d2e4f6}
+#starStudio .friendDock button,#starStudio .pierBar button,#starStudio .pierShade button{
+  border-radius:12px;background:#ffffff13;box-shadow:inset 0 0 0 1px #eaf6ff38;
+  padding:0 12px;font-size:13px;font-weight:550;white-space:nowrap
+}
+#starStudio .friendSwitch button[aria-selected=true],#starStudio .friendDock button.accent,#starStudio .pierShade button.arcPrimary{
+  background:#ffe1a5;color:#172439
+}
+.friendDock{padding:0 12px 12px;flex-wrap:wrap}
+.friendDock b{font-size:16px;white-space:nowrap;color:inherit}
+.friendDock>div{display:flex;gap:6px;margin-left:auto}
+.studioOptions{display:grid;grid-template-columns:1fr 1fr 1.1fr;gap:8px;margin:12px 0 8px}
+#starStudio .studioOptions button{
+  border-radius:12px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line-2);
+  font-size:13px;font-weight:550;gap:6px;color:var(--text-secondary)
+}
+#starStudio .studioOptions [aria-pressed=true]{background:var(--status-ok-soft);color:var(--live)}
+.studioOptions button:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.5}
+.studioOptions [aria-pressed=true]:before{opacity:1}
+#studioNote{font-size:13px;color:var(--text-secondary);margin-bottom:16px;text-align:center;text-wrap:balance}
 .gameGrid{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
-#starStudio .gameGrid button{position:relative;display:grid;align-content:center;gap:5px;text-align:left;min-height:104px;padding:13px 12px 12px;border:1px solid #dceeff21;border-radius:17px;background:linear-gradient(138deg,#20394f,#132336);overflow:hidden}
-#starStudio .gameGrid button:nth-child(1){background:linear-gradient(125deg,#624532,#332d31)}
-#starStudio .gameGrid button:nth-child(2){background:linear-gradient(125deg,#1d453d,#12242d)}
-#starStudio .gameGrid button:nth-child(3){background:linear-gradient(125deg,#332c61,#151c38)}
-#starStudio .gameGrid button:nth-child(4){background:linear-gradient(125deg,#453042,#20253b)}
-#starStudio .gameGrid button:nth-child(5),#starStudio .gameGrid button:nth-child(6){background:linear-gradient(125deg,#1c494b,#122c3c)}
-.gameGrid button:after{content:'↗';position:absolute;top:11px;right:13px;color:#d0e1eb80}
-.gameGrid svg{color:#ffda90;width:23px;height:23px}
-.gameGrid b{font-size:16px;line-height:1.25}
-.gameGrid span{font-size:11.5px;color:#d6ebf4;line-height:1.45}
-#starStudio .pierRoom{height:100%;display:flex;flex-direction:column;background:#05111e}
+#starStudio .gameGrid button{
+  position:relative;display:grid;align-content:center;justify-content:stretch;justify-items:start;gap:4px;text-align:left;
+  min-height:102px;padding:14px;border-radius:16px;background:var(--panel);box-shadow:var(--surface-rim),var(--shadow-card)
+}
+.gameGrid button:after{content:"↗";position:absolute;top:11px;right:13px;color:var(--text-secondary)}
+.gameGrid svg{color:var(--accent-gold-ink);width:22px;height:22px;margin-bottom:3px}
+.gameGrid b{font-size:16px;line-height:1.3}
+.gameGrid span{font-size:12px;color:var(--text-secondary);line-height:1.45}
+#starStudio .pierRoom{height:100%;display:flex;flex-direction:column;background:#05111e;color:var(--stage-ink)}
 #starStudio iframe{border:0;min-height:0;flex:1 1 0;width:100%}
-#starStudio .pierBar{padding:4px 8px;min-height:44px;background:#101e30;font-size:13px;flex:none}
-#starStudio .pierBar button{padding:0 11px;min-height:36px;border-radius:10px}
-#starStudio .pierStatus{color:#88d3c7;font-size:11px;margin-left:auto}
-#starStudio .pierShade {position:absolute;inset:0;background:#030d1ac4;display:grid;place-items:center;z-index:3;padding:16px}
-#starStudio .pierShade div{padding:25px;background:#11293e;border-radius:22px;text-align:center;max-width:340px}
-#starStudio .pierShade p{color:var(--swell);margin:10px 0 20px}
+#starStudio .pierBar{padding:4px 8px;background:#101e30;font-size:13px;flex:none}
+#starStudio .pierStatus{color:#a1eddf;font-size:12px;margin-left:auto}
+#starStudio .pierShade{
+  position:absolute;inset:0;background:#030d1ac4;display:grid;place-items:center;z-index:3;
+  padding:calc(12px + var(--top)) calc(12px + var(--right)) calc(12px + var(--bottom)) calc(12px + var(--left));overflow:auto
+}
+#starStudio .pierShade div{padding:22px;background:#11293e;color:var(--stage-ink);border-radius:20px;text-align:center;max-width:340px}
+#starStudio .pierShade p{color:#c6deee;margin:10px 0 18px}
 #starStudio .pierShade strong{font-size:20px}
-#starStudio .pierShade button{margin:3px;min-height:44px}
-#starStudio.cinema .pierBar {position:absolute;z-index:3;background:none;top:3px;left:5px;min-height:0;padding:0}
+#starStudio .pierShade button{margin:3px}
+#starStudio.cinema .pierBar{position:absolute;z-index:3;background:none;top:calc(var(--top) + 4px);left:calc(var(--left) + 6px);padding:0}
 #starStudio.cinema .pierBar :not(.arcBack){display:none}
-#starStudio.cinema .pierBar .arcBack{background:#102239bf}
-#starStudio[data-view=intro]{background:#0c1b30 var(--island) center/cover}
-.capeView {position:absolute;width:100%;height:100%;inset:0;opacity:0;transition:opacity .22s}
+#starStudio.cinema .pierBar .arcBack{background:#102239df}
+#starStudio[data-view=intro]{background:#0c1b30 var(--island) center/cover;color:var(--stage-ink)}
+#starStudio .capeEnd{top:calc(var(--top) + 10px);right:calc(var(--right) + 10px)}
+.capeView{position:absolute;width:100%;height:100%;inset:0;opacity:0;transition:opacity .22s}
 #starStudio[data-cape=ready] .capeView{opacity:1}
-.capeTitle{position:absolute;inset:auto 0 0;display:grid;text-align:center;gap:8px;padding:100px 0 12vh;background:linear-gradient(transparent,#040d1ad9);animation:studioTitle 1.4s ease both}
+.capeTitle{position:absolute;inset:auto 0 0;display:grid;text-align:center;gap:8px;padding:100px 0 max(12vh,var(--bottom));background:linear-gradient(transparent,#040d1ad9);animation:studioTitle 1.4s ease both}
+.capeTitle small{color:#ffda8e}
 .capeTitle b{font-size:clamp(25px,7vw,44px);font-weight:500;letter-spacing:.27em}
 @keyframes studioTitle{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-@media(max-width:368px){body[data-tab=home] header #studioLaunch{padding:0 8px}#studioLaunch span{display:none}#starStudio .studioScroll{padding-inline:10px}.friendDock b{font-size:14px}#starStudio .friendDock button{padding:0 10px}.gameGrid span{font-size:11px}}
 @media(min-width:620px){.gameGrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(orientation:landscape) and (max-height:540px){
-  #starStudio .studioScroll{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;align-content:start;max-width:960px;padding:9px 14px}
-  .studioTitle{grid-area:1/1}.studioTitle h1{font-size:21px;margin:1px 0 7px}.gameGrid{grid-area:1/2/6/3;grid-template-columns:1fr 1fr;align-content:start;gap:8px}
-  .studioBanner{min-height:calc(clamp(150px,46vh,212px) + 50px)}
-  #starStudio .gameGrid button{min-height:94px;padding:10px}.studioBanner{grid-area:2/1}#studioFriend{height:clamp(150px,46vh,212px)}
-  .studioOptions{grid-area:3/1}#studioNote{grid-area:4/1}#starStudio .pierBar {min-height:36px;padding-block:2px}
+@media(max-width:368px),(orientation:landscape) and (max-width:790px){
+  #starStudio .studioScroll{padding-inline:10px}
+  #starStudio .friendSwitch button{padding:0 8px}
+  #starStudio .studioReplay{padding:0 9px}
+  .friendDock{padding:0 8px 10px;gap:4px}
+  .friendDock b{font-size:14px}
+  .friendDock>div{gap:4px}
+  #starStudio .friendDock button{padding:0 8px}
+  .studioOptions{gap:5px}
+  #starStudio .studioOptions button{font-size:12px;gap:4px}
+  #starStudio .gameGrid button{padding:11px}
+  .gameGrid b{font-size:15px}
+}
+@media(orientation:landscape) and (min-width:600px) and (max-height:540px){
+  #starStudio .studioScroll{
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;align-content:start;
+    max-width:960px;padding:9px 14px
+  }
+  .studioTitle{grid-area:1/1;margin-bottom:8px}
+  .studioTitle h1{font-size:21px;margin:0}
+  .gameGrid{grid-area:1/2/5/3;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:8px}
+  #starStudio .gameGrid button{min-height:80px;padding:8px 11px;gap:2px}
+  .gameGrid svg{width:19px;height:19px;margin-bottom:2px}
+  .studioBanner{grid-area:2/1;align-self:start}
+  #studioFriend{height:clamp(148px,40vh,210px)}
+  .studioOptions{grid-area:3/1;margin:8px 0 5px}
+  #studioNote{grid-area:4/1;margin:0;font-size:12px}
+  #starStudio .pierBar{padding-block:2px}
 }
 @media(prefers-reduced-motion:reduce){.capeTitle{animation:none}.capeView{transition:none}}

@@ -16,6 +16,7 @@
     <symbol id="wave" viewBox="0 0 24 24"><path d="M14 1.5Q15 .6 15 2L13 9H20Q21 9 20 10L9 22.5Q8 23.4 8 22L10 14H4Q3 14 4 13Z" fill="currentColor" stroke="none"/></symbol>
     <symbol id="star" viewBox="0 0 24 24"><path d="M12 1c2 8 3 9 11 11-8 2-9 3-11 11C10 15 9 14 1 12 9 10 10 9 12 1Z" fill="currentColor" stroke="none"/></symbol>
     <symbol id="close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="remove" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13m-8 4v5m4-5v5"/></symbol>
     <symbol id="down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
     <symbol id="next" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
     <symbol id="check" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></symbol>
@@ -37,7 +38,6 @@
     <div class="viewfinder" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <header>
       <div class="coastBrand"></div>
-      <button type="button" id="studioLaunch" aria-label="星海游乐场与娅娅"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 9-2 7c-.8 4 3.2 5 5 2l2-3h6l2 3c1.8 3 5.8 2 5-2l-2-7c-1-3-4-4-8-2-4-2-7-1-8 2Z"/><path d="M6 11h4m-2-2v4m7-1h.1m2-2h.1"/></svg><span>游乐场</span></button>
       <button id="btnBg" data-action="scenes" aria-label="切换背景"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="4"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m5 19 4-4 2.5 2.5L17 12l4 4"/></svg></button>
       <button id="theme" aria-label="切换浅色"></button>
     </header>
@@ -55,6 +55,13 @@
       </button>
 
       <section id="hero">
+        <div id="sceneTools">
+          <button id="stageScene" data-action="scenes" aria-label="切换场景">
+            <span class="location" aria-hidden="true"></span>
+            <span class="place-label"></span>
+          </button>
+          <button type="button" id="studioLaunch" aria-label="星海游乐场与 3D 伴侣"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 9-2 7c-.8 4 3.2 5 5 2l2-3h6l2 3c1.8 3 5.8 2 5-2l-2-7c-1-3-4-4-8-2-4-2-7-1-8 2Z"/><path d="M6 11h4m-2-2v4m7-1h.1m2-2h.1"/></svg><span>游乐场</span></button>
+        </div>
         <div id="stage" role="button" aria-label="与桌宠互动" tabindex="0">
           <svg class="stage-arc" viewBox="0 0 200 200" aria-hidden="true"><path d="M 38 144 A 78 78 0 0 1 162 144"/></svg>
           <bot-avatar id="pet" blink="auto" idle="0 -1"></bot-avatar>
@@ -68,33 +75,29 @@
             <div id="speech" aria-live="polite">今天也一起出发吧！</div>
           </div>
           <button class="journey" id="nextPet" aria-label="下一位主宠"></button>
-          <button id="stageScene" data-action="scenes" aria-label="切换场景">
-            <span class="scene-frame" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="7" y="3" width="14" height="14" rx="3"/><path d="M3 8v10a3 3 0 0 0 3 3h10"/></svg></span>
-            <span class="place-label"></span>
-          </button>
         </div>
         <div id="touchKeys" role="group" aria-label="与主宠互动"></div>
       </section>
       <div id="radio" role="group" aria-label="背景音乐"></div>
 
       <div class="terminal">
-        <div class="tabs" id="drawerTabs" role="tablist">
-          <button class="tab-btn active" data-tab="roster" role="tab" aria-selected="true">全角色库</button>
-          <button class="tab-btn" data-tab="gacha" role="tab" aria-selected="false">唤取分析</button>
-          <button class="tab-btn" data-tab="appearance" role="tab" aria-selected="false">动作外观</button>
-          <button class="tab-btn" data-tab="community" role="tab" aria-selected="false">便笺签到</button>
+        <div class="tabs" id="drawerTabs" role="tablist" aria-label="陪伴工具">
+          <button class="tab-btn active" data-tab="roster" role="tab" aria-controls="pane-roster" aria-selected="true">全角色库</button>
+          <button class="tab-btn" data-tab="gacha" role="tab" aria-controls="pane-gacha" aria-selected="false">唤取分析</button>
+          <button class="tab-btn" data-tab="appearance" role="tab" aria-controls="pane-appearance" aria-selected="false">动作外观</button>
+          <button class="tab-btn" data-tab="community" role="tab" aria-controls="pane-community" aria-selected="false">便笺签到</button>
           <button id="closeTools" aria-label="收起工具"><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></button>
         </div>
 
         <!-- Tab 1: Unified Character Roster + Game Filter Pills + Import -->
-        <div class="tab-pane active" id="pane-roster">
-          <nav id="atlas-shortcuts" aria-label="驻岛工具" style="display:flex;gap:8px;padding:6px 0 10px">
+        <div class="tab-pane active" id="pane-roster" role="tabpanel" aria-label="全角色库">
+          <nav id="atlas-shortcuts" aria-label="驻岛工具">
             <button type="button" class="mini-btn" data-atlas="map">潮汐群岛</button>
             <button type="button" class="mini-btn" data-atlas="shelf">角色卡带</button>
             <button type="button" class="mini-btn" data-atlas="garden">岛上菜圃</button>
           </nav>
           <div class="roster-search">
-            <input type="search" id="findPet" placeholder="搜索角色名 / 英文名" aria-label="搜索角色" autocomplete="off" enterkeyhint="search" />
+            <input type="search" id="findPet" placeholder="搜索中英文名" aria-label="搜索角色" autocomplete="off" enterkeyhint="search" />
             <button type="button" id="findCurrent">当前</button>
             <button type="button" id="rosterFloat">开启悬浮窗</button>
           </div>
@@ -105,10 +108,10 @@
         </div>
 
         <!-- Tab 2: WuWa Gacha Analysis & Local Multi-Archive -->
-        <div class="tab-pane" id="pane-gacha"></div>
+        <div class="tab-pane" id="pane-gacha" role="tabpanel" aria-label="唤取分析"></div>
 
         <!-- Tab 3: Quick Gestures + 6 Expressions + 14 Actions + Overlay Size + Audio & Tilt + Voice + Backup -->
-        <div class="tab-pane" id="pane-appearance">
+        <div class="tab-pane" id="pane-appearance" role="tabpanel" aria-label="动作外观">
           <div class="gestures">
             <button class="gesture" id="btnActCuddle"><span><svg aria-hidden="true"><use href="#heart"/></svg></span>摸摸头</button>
             <button class="gesture" id="btnActCheek"><span><svg aria-hidden="true"><use href="#touch"/></svg></span>戳脸</button>
@@ -126,7 +129,7 @@
           </div>
 
           <span class="sub-label">互动动作（14 种）</span>
-          <div class="chips-scroll">
+          <div class="chips-scroll clips">
             <button class="chip" data-clip="wink">俏皮</button>
             <button class="chip" data-clip="starry">觉醒</button>
             <button class="chip" data-clip="happy">开心</button>
@@ -190,13 +193,13 @@
         </div>
 
         <!-- Tab 4: Live Daily Notes + Multi-Community Multi-Account Cards -->
-        <div class="tab-pane" id="pane-community">
-          <div class="inline-row" style="margin-bottom:10px">
+        <div class="tab-pane" id="pane-community" role="tabpanel" aria-label="便笺签到">
+          <div class="inline-row checkin">
             <button class="mini-btn primary-action" id="btnRunAllCheckin">全部签到并刷新</button>
             <button class="mini-btn" id="btnRefreshNotes">刷新便笺</button>
             <label class="auto-toggle"><input type="checkbox" id="autoRunCommunity" />启动时自动签到</label>
           </div>
-          <div class="inline-row" style="margin-bottom:10px">
+          <div class="inline-row calibrate">
             <select id="calibGame" class="native-select" aria-label="选择游戏">
               <option value="wuwa">鸣潮 · 结晶波片</option>
               <option value="genshin">原神 · 原粹树脂</option>
@@ -205,13 +208,13 @@
               <option value="endfield">终末地 · 理智</option>
               <option value="nte">异环 · 活力</option>
             </select>
-            <input type="number" id="calibVal" min="0" max="300" placeholder="当前体力" />
+            <input type="number" id="calibVal" min="0" max="300" inputmode="numeric" aria-label="当前体力" placeholder="当前体力" />
             <button class="mini-btn" id="btnCalib">校准</button>
           </div>
           <div class="comm-list" id="noteList"></div>
-          <span class="sub-label" style="margin:12px 0 6px;display:block">社区账号</span>
+          <span class="sub-label">社区账号</span>
           <div class="comm-list" id="communityCards"></div>
-          <span class="sub-label" style="margin:12px 0 6px;display:block">执行日志</span>
+          <span class="sub-label">执行日志</span>
           <div class="comm-log" id="communityLog">暂无执行记录</div>
         </div>
       </div>
@@ -372,11 +375,21 @@
         sheetDrag = null;
         sheet.classList.remove('tracking');
         clearTimeout(closing);
-        if (immediate === true) return detachSheet();
+        if (immediate === true || motionOff.matches) return detachSheet();
         mask.classList.remove('open');
         sheet.style.removeProperty('transform');
         document.body.classList.remove('sheet-up');
-        closing = setTimeout(detachSheet, motionOff.matches ? 140 : 300);
+        closing = setTimeout(detachSheet, 240);
+      }
+
+      function icon(id) {
+        const ns = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(ns, 'svg');
+        svg.setAttribute('aria-hidden', 'true');
+        const use = document.createElementNS(ns, 'use');
+        use.setAttribute('href', '#' + id);
+        svg.appendChild(use);
+        return svg;
       }
 
       function modal(label, contentNode, kind = 'form') {
@@ -418,13 +431,7 @@
           closeBtn.type = 'button';
           closeBtn.className = 'plain';
           closeBtn.setAttribute('aria-label', '关闭');
-          const ns = 'http://www.w3.org/2000/svg';
-          const svg = document.createElementNS(ns, 'svg');
-          svg.setAttribute('aria-hidden', 'true');
-          const use = document.createElementNS(ns, 'use');
-          use.setAttribute('href', '#close');
-          svg.appendChild(use);
-          closeBtn.appendChild(svg);
+          closeBtn.appendChild(icon('close'));
           closeBtn.onclick = () => closeSheet();
           titleBar.appendChild(closeBtn);
         }
@@ -569,7 +576,7 @@
       });
 
       sheet.addEventListener('pointerdown', (e) => {
-        if (sheetDrag || closing || e.target.closest('button') || (!e.target.closest('.title') && e.target !== sheet)) return;
+        if (!e.isPrimary || e.button !== 0 || sheetDrag || closing || e.target.closest('button') || (!e.target.closest('.title') && e.target !== sheet)) return;
         const rect = sheet.getBoundingClientRect();
         const gap = parseFloat(getComputedStyle(sheet).marginBottom) || 0;
         const offset = rect.bottom - mask.getBoundingClientRect().bottom + gap;
@@ -831,12 +838,11 @@
 
       function refreshCustomChars() {
         try {
-          if (window.AndroidPet?.listCustomPacks) {
-            customChars = JSON.parse(window.AndroidPet.listCustomPacks() || '[]');
-          }
-        } catch {
-          customChars = [];
-        }
+          const packs = JSON.parse(window.AndroidPet?.listCustomPacks?.() || '[]');
+          if (Array.isArray(packs)) customChars = packs;
+        } catch {} // Keep the last readable list if the host is resuming.
+        if (activeFilter === 'custom' && !customChars.length) activeFilter = 'all';
+        renderRoster();
       }
 
       function allChars() {
@@ -847,6 +853,8 @@
       }
 
       /* ---------- 4-Tab Drawer & Sliding Thumb ---------- */
+      const drawer = drawerTabs.parentElement;
+      let drawerExit;
       function syncDrawerThumb() {
         const activeBtn = drawerTabs.querySelector('.tab-btn.active');
         if (activeBtn && activeBtn.offsetWidth) window.syncSegThumb?.(drawerTabs, activeBtn);
@@ -857,8 +865,6 @@
         if (before !== target) {
           const old = document.getElementById('pane-' + before);
           if (old && old.offsetHeight) old.dataset.offset = String(old.scrollTop);
-          const incoming = document.getElementById('pane-' + target);
-          if (incoming) requestAnimationFrame(() => { incoming.scrollTop = Number(incoming.dataset.offset || 0); });
         }
         const tabBtn = drawerTabs.querySelector('.tab-btn[data-tab="' + target + '"]');
         if (!tabBtn) return;
@@ -871,7 +877,10 @@
           p.classList.toggle('active', p.id === 'pane-' + target);
         }
         if (withHaptic) window.petHaptic?.('tick');
+        const incoming = document.getElementById('pane-' + target);
+        if (before !== target) incoming.scrollTop = Number(incoming.dataset.offset || 0);
         requestAnimationFrame(() => {
+          if (!incoming.classList.contains('active') || !document.body.classList.contains('toolsOpen')) return;
           syncDrawerThumb();
           if (target === 'appearance') {
             syncAudioAndTiltUI();
@@ -887,13 +896,29 @@
       }
 
       const openTools = (tab) => {
+        if (!mask.hidden) closeSheet(true);
+        clearTimeout(drawerExit);
+        drawerExit = 0;
+        drawer.inert = false;
         document.body.classList.add('toolsOpen');
         selectDrawerTab(tab, false);
-        requestAnimationFrame(() => {
-          pet.resize?.();
-          syncDrawerThumb();
-        });
+        requestAnimationFrame(() => pet.resize?.());
       };
+
+      function closeTools() {
+        if (drawerExit) return;
+        const pane = drawer.querySelector('.tab-pane.active');
+        pane.dataset.offset = String(pane.scrollTop);
+        const finish = () => {
+          drawerExit = 0;
+          document.body.classList.remove('toolsOpen');
+          drawer.inert = false;
+          requestAnimationFrame(() => pet.resize?.());
+        };
+        if (motionOff.matches || document.hidden) return finish();
+        drawer.inert = true;
+        drawerExit = setTimeout(finish, 140);
+      }
 
       window.dismissPanel = () => {
         if (window.MobileStudio?.back()) return true;
@@ -905,10 +930,7 @@
           return true;
         }
         if (document.body.classList.contains('toolsOpen')) {
-          const pane = document.querySelector('.tab-pane.active');
-          if (pane) pane.dataset.offset = String(pane.scrollTop);
-          document.body.classList.remove('toolsOpen');
-          requestAnimationFrame(() => pet.resize?.());
+          closeTools();
           return true;
         }
         return false;
@@ -920,9 +942,8 @@
           else window.dismissPanel();
         }
       });
-      window.addEventListener('resize', () => {
-        if (document.body.classList.contains('toolsOpen')) syncDrawerThumb();
-      }, { passive: true });
+      // Insets can arrive after the orientation event and change the tab widths again.
+      new ResizeObserver(syncDrawerThumb).observe(drawerTabs);
 
       function atlasSnapshot() {
         return {
@@ -1040,9 +1061,9 @@
         react:kind=>{const clip=kind==='cuddle'?'happy':kind;pet.play?.(clip);window.AndroidPet?.notifyOverlay?.(clip,'');},
         greet:(line,id)=>{if(activeId===id){currentGreeting=line;updateGreeting();}}
       });
+      document.getElementById('sceneTools').append(document.getElementById('shore-key'));
       stage.addEventListener('shore-touch',e=>book.touch(e.detail==='double'?'wink':e.detail));
       async function loadCharacter(id, dir = 1) {
-        refreshCustomChars();
         const list = allChars();
         if (!list.length) return;
         if (!list.some((c) => c.id === id)) id = list[0].id;
@@ -1063,7 +1084,8 @@
         document.documentElement.dataset.pet = id;
         window.refreshVoice?.();
         window.refreshTerminal?.();
-        renderRoster();
+        // Keep decoded thumbnails, scroll position and focus when only the selection changes.
+        charList.querySelectorAll('[data-character]').forEach(markSelected);
         const meta = list.find((c) => c.id === id);
         if (meta) {
           const label = document.getElementById('petLabel');
@@ -1082,7 +1104,7 @@
       function confirmDeleteCustomPack(c) {
         const frag = document.createDocumentFragment();
         const desc = document.createElement('p');
-        desc.textContent = `确认删除自定义角色「${c.name}」吗？删除后可随时重新导入 .json 角色包。`;
+        desc.textContent = `将从本机移除「${c.name}」。保留原始 JSON 文件即可重新导入。`;
         const row = document.createElement('div');
         row.className = 'tools';
         const cancelBtn = document.createElement('button');
@@ -1091,30 +1113,36 @@
         cancelBtn.onclick = () => closeSheet();
         const delBtn = document.createElement('button');
         delBtn.type = 'button';
-        delBtn.className = 'primary';
+        delBtn.className = 'primary danger';
         delBtn.textContent = '确认删除';
         delBtn.onclick = () => {
-          const ok = window.AndroidPet?.deleteCustomPack?.(c.id);
-          closeSheet();
-          if (ok === false) {
-            showToast('删除自定义角色失败');
+          if (delBtn.disabled) return;
+          delBtn.disabled = true;
+          let ok = false;
+          try { ok = window.AndroidPet?.deleteCustomPack?.(c.id); } catch {}
+          if (!ok) {
+            delBtn.disabled = false;
+            document.getElementById('err').textContent = '未能删除角色包，请重试';
             return;
           }
+          closeSheet();
           avatar.invalidate(c.id);
           window.BotAvatar?.undefine?.(c.id);
           refreshCustomChars();
-          if (activeFilter === 'custom' && customChars.length === 0) activeFilter = 'all';
-          if (activeId === c.id) {
-            loadCharacter(rosterChars[0]?.id || '');
-          } else {
-            renderRoster();
-          }
+          if ((desiredId || activeId) === c.id) loadCharacter(activeId);
           window.petHaptic?.('confirm');
           showToast(`已删除「${c.name}」`);
         };
         row.append(cancelBtn, delBtn);
         frag.append(desc, row);
         modal('删除自定义角色', frag, 'form');
+      }
+
+      function markSelected(btn) {
+        const selected = btn.dataset.character === activeId;
+        if (btn.getAttribute('aria-pressed') === String(selected)) return;
+        btn.classList.toggle('active', selected);
+        btn.setAttribute('aria-pressed', String(selected));
       }
 
       function renderRoster() {
@@ -1156,9 +1184,9 @@
         for (const c of visible) {
           const btn = document.createElement('button');
           btn.type = 'button';
-          btn.className = 'chip' + (c.id === activeId ? ' active' : '');
+          btn.className = 'chip';
           btn.dataset.character = c.id;
-          btn.setAttribute('aria-pressed', String(c.id === activeId));
+          markSelected(btn);
           const thumb = document.createElement('span');
           thumb.className = 'portrait';
           if (!c.custom) {
@@ -1167,13 +1195,17 @@
             img.loading = 'lazy';
             img.decoding = 'async';
             img.alt = '';
+            img.onerror = () => img.replaceWith(icon('star'));
             img.src = src;
             thumb.appendChild(img);
           } else {
             thumb.textContent = '★';
             btn.title = '长按可删除自定义角色';
           }
-          btn.append(thumb, document.createTextNode(c.name));
+          const name = document.createElement('span');
+          name.className = 'chip-name';
+          name.textContent = c.name;
+          btn.append(thumb, name);
           let holdTimer = 0;
           let holdFired = false;
           let holdStart = null;
@@ -1188,6 +1220,7 @@
               holdStart = { x: e.clientX, y: e.clientY };
               holdTimer = setTimeout(() => {
                 holdTimer = 0;
+                if (!btn.offsetWidth || !mask.hidden || document.hidden) return;
                 holdFired = true;
                 window.petHaptic?.('medium');
                 confirmDeleteCustomPack(c);
@@ -1198,9 +1231,11 @@
             });
             btn.addEventListener('pointerup', cancelHold);
             btn.addEventListener('pointercancel', cancelHold);
+            btn.addEventListener('lostpointercapture', cancelHold);
             btn.addEventListener('contextmenu', (e) => {
               e.preventDefault();
               cancelHold();
+              if (!mask.hidden) return;
               holdFired = true;
               confirmDeleteCustomPack(c);
             });
@@ -1211,7 +1246,18 @@
             findPet.blur();
             loadCharacter(c.id);
           };
-          charList.appendChild(btn);
+          if (c.custom) {
+            const pack = document.createElement('div');
+            pack.className = 'pack-row';
+            const remove = document.createElement('button');
+            remove.type = 'button';
+            remove.setAttribute('aria-label', '删除自定义角色 ' + c.name);
+            remove.setAttribute('aria-haspopup', 'dialog');
+            remove.appendChild(icon('remove'));
+            remove.onclick = () => confirmDeleteCustomPack(c);
+            pack.append(btn, remove);
+            charList.appendChild(pack);
+          } else charList.appendChild(btn);
         }
         if (query) return;
         const addBtn = document.createElement('button');
@@ -1220,7 +1266,8 @@
         const plus = document.createElement('span');
         plus.className = 'portrait';
         plus.textContent = '＋';
-        addBtn.append(plus, document.createTextNode('导入角色包(.json)'));
+        addBtn.append(plus, document.createTextNode('导入角色包'));
+        addBtn.setAttribute('aria-label', '导入 JSON 角色包');
         addBtn.onclick = () => {
           if (window.AndroidPet?.openPackPicker) window.AndroidPet.openPackPicker();
           else packFileInput.click();
@@ -1236,13 +1283,15 @@
           const raw = await f.text();
           if (window.AndroidPet?.saveCustomPack) {
             const id = window.AndroidPet.saveCustomPack(f.name, raw);
-            if (id) { avatar.invalidate(id); if (await loadCharacter(id)) pet.play?.('cheer'); }
+            if (id) await window.__onCustomPackImported(id);
+            else window.__onPackImportError();
           }
         } catch { toast('角色包格式无效'); }
       });
 
       window.__onCustomPackImported = async (id) => {
         avatar.invalidate(id);
+        refreshCustomChars();
         if (await loadCharacter(id)) { pet.play?.('cheer'); toast('自定义角色导入成功'); }
       };
       window.__onPackImportError = () => toast('导入失败：请选择有效 .json 角色包');
@@ -1370,10 +1419,12 @@
         const waveCardEl = document.getElementById('waveCard');
         if (notes.length > 0) {
           const first = notes[0];
+          const minutes = Math.ceil(first.remainingSecToFull / 60);
           waveCardEl.classList.remove('unbound');
           document.getElementById('value').textContent = first.projectedCurrent;
           document.getElementById('valueMax').textContent = ' / ' + first.stamina.max;
-          document.getElementById('eta').textContent = first.isFull ? '已回满' : Math.ceil(first.remainingSecToFull / 60) + 'm后满';
+          document.getElementById('eta').textContent = first.isFull ? '已回满'
+            : (minutes >= 60 ? Math.floor(minutes / 60) + '时' : '') + minutes % 60 + '分后满';
           waveCardEl.style.setProperty('--charge', (first.projectedCurrent / Math.max(1, first.stamina.max)) * 100);
         } else {
           waveCardEl.classList.add('unbound');
@@ -1387,26 +1438,29 @@
           const card = document.createElement('div');
           card.className = 'comm-card' + (n.isNearCap ? ' near-cap' : '');
           const row = document.createElement('div');
-          row.style.display = 'flex';
-          row.style.justifyContent = 'space-between';
-          row.style.alignItems = 'center';
+          row.className = 'row';
           const label = document.createElement('strong');
           label.textContent = `${GAME_LABELS[n.gameId] || n.gameId} · ${n.stamina.label}`;
           const val = document.createElement('span');
-          val.style.fontWeight = '650';
+          val.className = 'note-value';
           val.textContent = `${n.projectedCurrent}/${n.stamina.max}`;
           row.append(label, val);
 
           const meta = document.createElement('div');
           meta.className = 'note-chips';
-          meta.appendChild(makeNoteChip(n.source === 'api' ? '实时接口' : '手动校准', n.source === 'api' ? 'done' : ''));
+          const synced = n.source === 'api' && Number.isFinite(Date.parse(n.fetchedAt));
+          const time = synced && new Date(n.fetchedAt).toLocaleString('zh-CN', {
+            month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false,
+          });
+          meta.appendChild(makeNoteChip(synced ? time + ' 同步' : '手动校准', synced ? 'done' : ''));
           if (n.isFull) meta.appendChild(makeNoteChip('已回满', 'warn'));
           else if (n.isNearCap) meta.appendChild(makeNoteChip('≥90% 提醒', 'warn'));
 
           const bar = meter(n, n, label.textContent);
 
           const eta = document.createElement('small');
-          eta.textContent = n.isFull ? '已回满，记得及时清理哦！' : `预计 ${Math.floor(n.remainingSecToFull / 3600)}h${Math.ceil((n.remainingSecToFull % 3600) / 60)}m 后回满`;
+          const minutes = Math.ceil(n.remainingSecToFull / 60);
+          eta.textContent = n.isFull ? '已回满，记得及时清理哦！' : `预计 ${Math.floor(minutes / 60)} 小时 ${minutes % 60} 分钟后回满`;
 
           card.append(row, meta, bar, eta);
 
@@ -1468,11 +1522,29 @@
         return [label, forum?.authHint || forumLabel(forum?.status)].filter(Boolean).join(' · ');
       }
 
-      async function runAllAccounts() {
+      const checkin = document.getElementById('btnRunAllCheckin');
+      const refresh = document.getElementById('btnRefreshNotes');
+      async function runCommunityAction(button, label, action) {
         if (runningAll || activeAccounts.size) return toast('请等当前操作完成');
+        const original = button.textContent;
         runningAll = true;
-        let res;
-        try { res = await orchestrator.runAll(); } finally { runningAll = false; }
+        checkin.disabled = refresh.disabled = true;
+        button.textContent = label;
+        try {
+          await action();
+        } catch {
+          const message = '操作未完成，已保留本地便笺，请稍后重试';
+          pushCommLog(message);
+          toast(message);
+        } finally {
+          runningAll = false;
+          checkin.disabled = refresh.disabled = false;
+          button.textContent = original;
+        }
+      }
+
+      async function runAllAccounts() {
+        const res = await orchestrator.runAll();
         saveComm();
         if (res.accountResults.length === 0) {
           pushCommLog('尚未添加任何社区账号');
@@ -1493,13 +1565,17 @@
       }
 
       async function refreshAllNotes() {
-        if (runningAll || activeAccounts.size) return toast('请等当前操作完成');
-        await orchestrator.refreshDailyNotes();
-        saveComm();
-        pushCommLog('已刷新全部实时便笺');
+        // The bridge returns projected cached notes too, even if every request timed out.
+        const start = Date.now();
+        const notes = await orchestrator.refreshDailyNotes();
+        const count = notes.filter(n => n.source === 'api' && Date.parse(n.fetchedAt) >= start).length;
+        if (count) saveComm();
+        const message = count ? `已同步 ${count} 条便笺` : commStore.listAccounts().some(a => a.enableDailyNote)
+          ? '未获取到新数据，保留本地便笺' : '尚未启用实时便笺，可手动校准体力';
+        pushCommLog(message);
         renderDailyNotes();
         handlePetNotifications(orchestrator.getPetNotificationState());
-        toast('已更新便笺恢复推演');
+        toast(message);
       }
 
       function renderCommunityCards() {
@@ -1510,14 +1586,10 @@
           card.className = 'comm-card';
           const accts = commStore.listAccounts(adapter.id);
           const title = document.createElement('div');
-          title.style.display = 'flex';
-          title.style.justifyContent = 'space-between';
-          title.style.alignItems = 'center';
+          title.className = 'row';
           const titleName = document.createElement('strong');
           titleName.textContent = adapter.nameZh;
-          const titleCount = document.createElement('span');
-          titleCount.style.color = 'var(--text-secondary)';
-          titleCount.style.fontSize = '12px';
+          const titleCount = document.createElement('small');
           titleCount.textContent = `${adapter.mode === 'webview-only' ? '网页降级 · ' : ''}${accts.length} 账号`;
           title.append(titleName, titleCount);
           card.appendChild(title);
@@ -1713,8 +1785,10 @@
           addRow.className = 'inline-row';
           const inp = document.createElement('input');
           inp.placeholder = '备注名';
+          inp.setAttribute('aria-label', adapter.nameZh + '账号备注名');
           const sel = document.createElement('select');
           sel.className = 'native-select';
+          sel.setAttribute('aria-label', adapter.nameZh + '账号区服');
           for (const ch of core.CHANNELS) {
             const opt = document.createElement('option');
             opt.value = ch;
@@ -1742,13 +1816,15 @@
       autoRunCb.addEventListener('change', () => {
         localStorage.setItem(AUTO_RUN_KEY, autoRunCb.checked ? 'true' : 'false');
       });
-      document.getElementById('btnRunAllCheckin').onclick = () => { runAllAccounts().catch(() => {}); };
-      document.getElementById('btnRefreshNotes').onclick = () => { refreshAllNotes().catch(() => {}); };
+      const startCheckin = () => runCommunityAction(checkin, '签到中…', runAllAccounts);
+      checkin.onclick = startCheckin;
+      refresh.onclick = () => runCommunityAction(refresh, '刷新中…', refreshAllNotes);
 
       document.getElementById('btnCalib').onclick = () => {
-        const val = Number(document.getElementById('calibVal').value);
-        if (!Number.isFinite(val) || val < 0) return showToast('请输入有效体力数值');
+        const val = document.getElementById('calibVal').valueAsNumber;
         const gameId = document.getElementById('calibGame').value;
+        const max = core.DEFAULT_STAMINA_RULES[gameId].max;
+        if (!Number.isInteger(val) || val < 0 || val > max) return showToast('请输入 0 至 ' + max + ' 的整数');
         const note = core.createManualDailyNote({ accountId: 'local-manual', gameId, current: val });
         commStore.saveDailyNote(note);
         saveComm();
@@ -1785,6 +1861,7 @@
         book.link.sync();
         const host = window.AndroidPet;
         const id = host?.isFloatingRunning?.() && host.floatingCharacter?.();
+        if (id && id.startsWith('custom-') && !customChars.some(c => c.id === id)) refreshCustomChars();
         if (id && id !== activeId) loadCharacter(id);
         window.refreshTerminal?.();
         window.refreshVoice?.();
@@ -1796,7 +1873,6 @@
       syncAudioAndTiltUI();
       loadRosterManifest().then(() => {
         refreshCustomChars();
-        renderRoster();
         renderDailyNotes();
         renderCommunityCards();
         const host = window.AndroidPet;
@@ -1806,7 +1882,7 @@
           if (!ok && preferred !== first && !desiredId && !document.documentElement.dataset.pet) loadCharacter(first);
         });
         if (autoRunCb.checked && commStore.listAccounts().length > 0) {
-          runAllAccounts().catch(() => {});
+          startCheckin();
         } else {
           const notify = orchestrator.getPetNotificationState();
           if (notify.nearCapGames.length > 0) {

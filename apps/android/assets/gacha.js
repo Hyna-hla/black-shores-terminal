@@ -51,7 +51,6 @@
   let more = 12;
   let oldest = false;
   let revealChart = true;
-  let pendingPlan = null;
   let pendingOrder = 'auto';
   let pendingPoolDefault = '';
 
@@ -164,7 +163,7 @@
 
   function makeGameImg(file) {
     const src = window.BundledPortraits?.[file] || ('portraits/' + file + '.png');
-    return el('img', { alt: '', draggable: 'false', src });
+    return el('img', { alt: '', draggable: 'false', onerror: e => e.target.replaceWith(svgUse('star')), src });
   }
 
   function openAemeathArtPicker() {
@@ -366,12 +365,11 @@
     });
     const frag = document.createDocumentFragment();
     frag.append(
-      el('label', { for: 'gachaBookName' }, '档案名称'),
-      nameInput,
-      el('label', { for: 'gachaBookChannel' }, '区服'),
-      chanSelect,
-      el('label', { for: 'gachaBookUid' }, 'UID（可选）'),
-      uidInput,
+      el('div', { class: 'gacha-fields' },
+        el('label', { for: 'gachaBookName' }, '档案名称'), nameInput,
+        el('label', { for: 'gachaBookChannel' }, '区服'), chanSelect,
+        el('label', { for: 'gachaBookUid' }, 'UID（可选）'), uidInput,
+      ),
       el(
         'button',
         {
@@ -424,10 +422,10 @@
     const frag = document.createDocumentFragment();
     frag.append(
       el('p', null, `将合并到 ${current().name} · ${current().channel}。先预览，确认后才会保存。`),
-      el('label', { for: 'gachaOrder' }, '源文件中的记录顺序'),
-      orderSelect,
-      el('label', { for: 'gachaPoolDefault' }, '仅当记录没有卡池字段时使用'),
-      poolSelect,
+      el('div', { class: 'gacha-fields' },
+        el('label', { for: 'gachaOrder' }, '源文件中的记录顺序'), orderSelect,
+        el('label', { for: 'gachaPoolDefault' }, '仅当记录没有卡池字段时使用'), poolSelect,
+      ),
       el('p', null, '支持 JSON 明细，每行需有名称、星级和时间。同一秒的十连按文件顺序还原。'),
       el(
         'button',
@@ -453,7 +451,6 @@
     const b = current();
     if (!b.uid) ensureUnique(b.channel, data.uid);
     const plan = R.plan(b, data);
-    pendingPlan = plan;
 
     const frag = document.createDocumentFragment();
     frag.append(
@@ -489,20 +486,18 @@
             type: 'button',
             class: 'primary',
             disabled: !canApply,
-            onclick: () => {
+            onclick: (e) => {
               try {
-                if (!pendingPlan) return;
-                const p = pendingPlan;
-                pendingPlan = null;
-                updateBook({ uid: p.uid, records: p.rows }, true);
+                updateBook({ uid: plan.uid, records: plan.rows }, true);
+                e.currentTarget.disabled = true;
                 activePool = '';
                 more = 12;
                 revealChart = true;
                 UI.closeSheet();
                 render();
-                UI.reactPet(p.gold ? 1 : 0);
-                native?.signal?.(p.gold ? 1 : 0);
-                UI.toast(p.added ? `已保存 ${p.added} 条新记录` : `已补充 ${p.changed} 条标注`);
+                UI.reactPet(plan.gold ? 1 : 0);
+                native?.signal?.(plan.gold ? 1 : 0);
+                UI.toast(plan.added ? `已保存 ${plan.added} 条新记录` : `已补充 ${plan.changed} 条标注`);
               } catch (err) {
                 fail(err);
               }
@@ -776,7 +771,8 @@
         {
           type: 'button',
           class: 'gacha-book-btn',
-          'aria-label': `切换档案，当前为 ${book.name}`,
+          'aria-label': `切换档案，当前为 ${book.name} · ${book.channel}`,
+          'aria-haspopup': 'dialog',
           onclick: openAccountsSheet,
         },
         el('span', null, `${book.name} · ${book.channel}`),
@@ -809,7 +805,7 @@
         ),
       );
       pane.appendChild(
-        el('p', { class: 'storage-note' }, svgUse('shield'), '唤取记录仅保存在本机私有存储，不联网上传，卸载前请先导出备份。'),
+        el('p', { class: 'storage-note' }, svgUse('shield'), '记录仅存本机，不联网上传。卸载前请导出备份。'),
       );
       return;
     }
@@ -836,7 +832,10 @@
       ),
       buildProgressSection(g),
     );
-    pane.appendChild(chartScene);
+    const summary = el('div', null, chartScene);
+    const journal = el('div');
+    pane.appendChild(el('div', { class: 'gacha-report' }, summary, journal));
+    if (revCls) pane.scrollTop = 0;
     const fill = chartScene.querySelector('.meter-fill');
     if (fill && revCls && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
       fill.animate([{transform:previous || 'translateX(-100%)'}, {transform:fill.style.transform}],
@@ -844,10 +843,10 @@
     }
 
     if (g.pool === '角色活动' && !g.invalid && g.hits[0]?.up === false) {
-      pane.appendChild(el('p', { class: 'guarantee' }, '按最近一次非 UP 标记，若记录连续，下个五星为 UP。'));
+      summary.appendChild(el('p', { class: 'guarantee' }, '按最近一次非 UP 标记，若记录连续，下个五星为 UP。'));
     }
 
-    pane.appendChild(
+    summary.appendChild(
       makeMetrics([
         [g.total, '累计唤取'],
         [g.hits.length, '获得五星', 'gold'],
@@ -879,7 +878,7 @@
           )
         : null,
     );
-    pane.appendChild(histTitle);
+    journal.appendChild(histTitle);
 
     const hist = el('section', { class: 'history' + revCls });
     if (hits.length) {
@@ -911,7 +910,7 @@
     } else {
       hist.appendChild(el('p', null, '这个卡池还没有五星记录。'));
     }
-    pane.appendChild(hist);
+    journal.appendChild(hist);
     pane.appendChild(
       el(
         'p',
@@ -961,11 +960,10 @@
   window.OmniGacha = {
     render,
     reveal() {
-      revealChart = true;
-      render();
+      // Account edits already render in place. Switching tabs should preserve the list and its position.
+      if (!pane.childElementCount) render();
     },
     isExample: () => Boolean(example),
     leaveExample,
   };
-  render();
 })();
