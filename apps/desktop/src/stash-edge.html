@@ -2,8 +2,28 @@
 <html lang="zh-CN"><head><meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <title>边缘暂存</title><link rel="stylesheet" href="stash-edge.css"></head>
-<body><button id="tab" aria-label="展开暂存区" title="拖入文件、文字或图片，点击展开">＋<span>暂存</span></button>
-<main hidden><header><b>万能暂存区</b><button id="fold" title="收起" aria-label="收起">×</button></header>
-<div id="drop" tabindex="0"><b>拖到这里，松开暂存</b><span id="status">文件、图片或文字</span></div>
-<footer><button id="paste">粘贴</button><button id="open">打开暂存区 →</button></footer>
-</main><script src="stash-edge.js"></script></body></html>
+<body>
+<button id="tab" aria-label="展开暂存区" title="拖入文件、文字或图片，点击展开" aria-expanded="false">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h6l2 2h8a1 1 0 0 1 1 1v10H3V7a1 1 0 0 1 1-1ZM9 13.5h6m-3-3v6"/></svg>
+  <span>暂存</span>
+</button>
+<main hidden>
+  <header>
+    <b>万能暂存区</b>
+    <button id="fold" title="收起 (Esc)" aria-label="收起"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 7 7-7 7m11-14v14"/></svg></button>
+  </header>
+  <div id="drop" tabindex="0" role="group" aria-label="拖入文件、图片或文字">
+    <svg class="inbox" viewBox="0 0 44 36" aria-hidden="true">
+      <path class="back" d="M3 21 9 9h26l6 12v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>
+      <g class="sheet"><rect x="11" y="2" width="22" height="25" rx="3"/><path class="arrow" d="M22 7v11m-5-5 5 5 5-5"/><path class="tick" d="m16.5 13 4 4 7-8"/></g>
+      <path class="front" d="M3 21h12l3 4h8l3-4h12v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>
+    </svg>
+    <b id="prompt">拖到这里，松开暂存</b>
+    <span id="status" role="status" aria-live="polite">文件、图片或文字</span>
+  </div>
+  <footer>
+    <button id="paste" title="粘贴剪贴板内容 (Ctrl + V)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5H5v16h14V5h-4M9 3h6v4H9zM9 11h6m-6 4h4"/></svg>粘贴</button>
+    <button id="open">打开收纳箱<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button>
+  </footer>
+</main>
+<script src="stash-edge.js"></script></body></html>
