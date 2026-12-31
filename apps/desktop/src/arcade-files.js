@@ -4,19 +4,48 @@ window.ArcadeFiles=(()=>{
   const modal=document.createElement('dialog');
   modal.id='arcadeFilesDialog';
   modal.setAttribute('aria-labelledby','arcadeFilesTitle');
-  modal.innerHTML=[
-    '<header><div><small>BLACK SHORES　/　ARCADE</small><h2 id="arcadeFilesTitle">游乐场存档</h2></div>',
-    '<button type="button" data-op="close" aria-label="关闭存档面板">×</button></header>',
-    '<div class="af-content"><section class="af-local">',
-    '<div class="af-row"><h3>本机进度</h3><b id="afCount"></b></div><p id="afGames"></p>',
-    '<div class="af-actions"><button data-op="export" class="af-primary">整包备份</button><button data-op="pick">从文件恢复</button><button data-op="previous" hidden>撤销上次恢复</button></div>',
-    '<p>包含游乐场游戏、演武战绩、王冠、赐福及长廊收藏。账号、聊天、辉晶余额与其他终端数据留在本机。</p></section>',
-    '<section><div class="af-row"><h3>跨设备同步</h3><b id="afSync"></b></div>',
-    '<p id="afPath"></p><p>两台电脑选择同一个云盘文件夹。打开控制中心、返回大厅时自动同步，游戏中暂缓。两边都改过时由你选版本。</p>',
-    '<div class="af-actions"><button data-op="choose">选择同步文件夹</button><button data-op="sync" hidden>立即同步</button><button data-op="stop" hidden>断开同步</button></div>',
-    '</section><section id="afReview" hidden><h3></h3><p></p><div class="af-actions"></div></section></div>',
-    '<footer role="status" aria-live="polite"></footer>'
-  ].join('');
+  modal.setAttribute('aria-modal','true');
+  modal.innerHTML=`
+    <header>
+      <svg class="af-mark" viewBox="0 0 40 40" aria-hidden="true">
+        <path d="M5 12h30v6H5zm3 6v15h24V18m-17 5h10M11 8h18M15 4h10"/>
+        <path d="M20 26l1 2 2 1-2 1-1 2-1-2-2-1 2-1Z" fill="currentColor" stroke="none"/>
+      </svg>
+      <div><small>BLACK SHORES　/　ARCADE</small><h2 id="arcadeFilesTitle">游乐场存档</h2></div>
+      <button type="button" data-op="close" aria-label="关闭存档面板" aria-keyshortcuts="Escape" autofocus>×</button>
+    </header>
+    <div class="af-content">
+      <section class="af-local" aria-labelledby="afLocalTitle">
+        <div class="af-row">
+          <h3 id="afLocalTitle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h13l3 3v13H4zM8 4v6h8V4M8 20v-6h8v6"/></svg>本机进度</h3>
+          <b id="afCount"></b>
+        </div>
+        <p id="afGames"></p>
+        <div class="af-actions">
+          <button data-op="export" class="af-primary">整包备份</button>
+          <button data-op="pick">从文件恢复</button>
+          <button data-op="previous" hidden>撤销上次恢复</button>
+        </div>
+        <p>包含游乐场游戏、演武战绩、王冠、赐福及长廊收藏。账号、聊天、辉晶余额与其他终端数据留在本机。</p>
+      </section>
+      <section class="af-cloud" aria-labelledby="afCloudTitle">
+        <div class="af-row">
+          <h3 id="afCloudTitle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17H6a4 4 0 0 1-1-8 7 7 0 0 1 13-1 4.6 4.6 0 0 1 0 9h-1m-8-3 3-3 3 3m-3-3v10"/></svg>跨设备同步</h3>
+          <b id="afSync"></b>
+        </div>
+        <p id="afPath"></p>
+        <p>两台电脑选择同一个云盘文件夹。打开控制中心、返回大厅时自动同步，游戏中暂缓。两边都改过时由你选版本。</p>
+        <div class="af-actions">
+          <button data-op="choose">选择同步文件夹</button>
+          <button data-op="sync" hidden>立即同步</button>
+          <button data-op="stop" hidden>断开同步</button>
+        </div>
+      </section>
+      <section id="afReview" role="region" aria-labelledby="afReviewTitle" aria-describedby="afReviewText" tabindex="-1" hidden>
+        <h3 id="afReviewTitle"></h3><p id="afReviewText"></p><div class="af-actions"></div>
+      </section>
+    </div>
+    <footer role="status" aria-live="polite" aria-atomic="true"></footer>`;
   document.body.append(modal);
   const $=selector=>modal.querySelector(selector), btn=op=>$('[data-op="'+op+'"]');
   const when=ms=>new Date(ms).toLocaleString('zh-CN',{hour12:false});
@@ -54,6 +83,7 @@ window.ArcadeFiles=(()=>{
     if(prefs.prior)btn('previous').title='恢复到 '+when(prefs.prior)+' 的本机进度';
     btn('sync').hidden=btn('stop').hidden=!enabled;
     btn('choose').textContent=enabled?'更换文件夹':'选择同步文件夹';
+    $('#afSync').classList.toggle('af-connected',enabled);
     $('#afSync').textContent=enabled?'已连接 · 本机 '+prefs.device:'未连接';
     $('#afPath').textContent=prefs.folder;
     $('#afPath').hidden=!enabled;
@@ -62,23 +92,44 @@ window.ArcadeFiles=(()=>{
     $('#afGames').textContent=items.length?names(items):'开始游戏后，可将已保存的进度备份到一份文件。';
     btn('export').disabled=!items.length;
   }
+  let reviewOrigin=null;
   function hideReview() {
-    reviewing=false;$('#afReview').hidden=true;
+    const panel=$('#afReview');
+    if(modal.open && panel.contains(document.activeElement)){
+      const target=reviewOrigin?.isConnected && !reviewOrigin.hidden ? reviewOrigin : btn('close');
+      target.focus({preventScroll:true});
+    }
+    reviewOrigin=null;
+    reviewing=false;panel.hidden=true;
     $('#afReview .af-actions').replaceChildren();
   }
   function review(title,text,options) {
     hideReview();reviewing=true;
+    const panel=$('#afReview');
+    reviewOrigin=document.activeElement;
+    panel.classList.toggle('af-conflict',!!options[0]?.[2]);
     $('#afReview h3').textContent=title;
     $('#afReview p').textContent=text;
-    for (const [label,fn,tip] of [...options,['取消',()=>{hideReview();status('已取消，本机进度未变。',!!options[0]?.[2]);}]]) {
+    const cancel=()=>{hideReview();status('已取消，本机进度未变。',!!options[0]?.[2]);};
+    for (const [label,fn,tip,version] of [...options,['取消',cancel]]) {
       const b=document.createElement('button');
-      b.type='button';b.textContent=label;
-      if(tip)b.title=tip;
+      b.type='button';
+      if (version) {
+        // Device names, dates and save contents are text, never markup.
+        const name=document.createElement('strong'),meta=document.createElement('span'),games=document.createElement('span');
+        name.textContent=label;
+        meta.className='af-meta';meta.textContent=version;
+        games.className='af-games';games.textContent=tip;
+        b.append(name,meta,games);
+        b.title=tip;
+      } else b.textContent=label;
+      if (fn===cancel) b.className='af-cancel';
       b.onclick=()=>perform(fn);
       $('#afReview .af-actions').append(b);
     }
-    $('#afReview').hidden=false;
-    $('#afReview').scrollIntoView({block:'nearest'});
+    panel.hidden=false;
+    panel.focus({preventScroll:true});
+    panel.scrollIntoView({block:'nearest',behavior:'instant'});
   }
   async function apply(data,expected) {
     archive.validate(data);
@@ -108,8 +159,10 @@ window.ArcadeFiles=(()=>{
     if (out.kind==='conflict') {
       status('多台设备的进度不同。请选择要保留的整包版本。',true);
       if(modal.open)review('选择同步版本','选中的进度将同步到其他设备。恢复前自动保留一份本机副本。',[
-        ['保留本机',()=>syncNow('local',out.revision),names(Object.keys(local))],
-        ...out.options.map(p=>['设备 '+p.device+' · '+when(p.savedAt)+' · '+p.items.length+' 份',()=>syncNow(p.id,out.revision),names(p.items)])
+        ['保留本机',()=>syncNow('local',out.revision),names(Object.keys(local)),
+          '当前进度 · '+Object.keys(local).length+' 份'],
+        ...out.options.map(p=>['设备 '+p.device,()=>syncNow(p.id,out.revision),names(p.items),
+          when(p.savedAt)+' · '+p.items.length+' 份'])
       ]);
       return;
     }
@@ -168,6 +221,7 @@ window.ArcadeFiles=(()=>{
   function open() {
     if(modal.open||busy)return;
     hideReview();modal.showModal();
+    $('.af-content').scrollTop=0;
     perform(async()=>{
       await refresh();
       if(enabled)await syncNow();
@@ -185,7 +239,8 @@ window.ArcadeFiles=(()=>{
     const op=e.target.closest('button')?.dataset.op;
     if(op)perform(()=>action(op));
   });
-  modal.addEventListener('close',hideReview);
+  // A native close event can arrive after the same dialog has been reopened.
+  modal.addEventListener('close',()=>{if(!modal.open)hideReview();});
   modal.addEventListener('cancel',e=>{if(busy)e.preventDefault();});
   window.addEventListener('keydown',e=>{
     if(!modal.open)return;

@@ -1,32 +1,90 @@
-/* Star Sea launcher. The playfield and local workshop iframe share only the header. */
-#btnTopArcadePill .ar-icon,#btnTopStudio3dPill .ar-icon,#v38ArcadeOverlay .ar-icon{display:block;width:1.28em;height:1.28em;stroke:currentColor;fill:none;stroke-linejoin:round;stroke-linecap:round;stroke-width:1.7;flex:none}
-#v38ArcadeOverlay{
- --cream:#ffe1a6; --snow:#f5f9ff; --silver:#bfccde; --hair:#b4d7ff2b;
- --pad:clamp(24px,3vw,78px);
- --ui:clamp(14px,1.18vw,20px); --sm:clamp(12px,1.06vw,17px);
- background:#081423!important;color:var(--snow);isolation:isolate;
+/* Star Sea launcher. Restrict the gallery treatment to the lobby, as games share its header. */
+#btnTopArcadePill .ar-icon,#btnTopStudio3dPill .ar-icon,#v38ArcadeOverlay .ar-icon {
+  display:block;width:1.25em;height:1.25em;flex:none;
+  fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.7;
 }
-#v38ArcadeOverlay :where(.ar-top,.ar-deck,.ar-scene,#arShade) :is(button,h1,h2,h3,p,nav,section){margin:0;padding:0}
-#v38ArcadeOverlay :where(.ar-top,.ar-deck,.ar-scene,#arShade) button{display:inline-flex;align-items:center;justify-content:center;gap:.57em;cursor:pointer;color:inherit;border:0;box-shadow:none;outline:none;background:transparent;line-height:1.35;min-height:0;border-radius:0;font-weight:550;font-family:inherit;font-size:var(--ui);white-space:nowrap;transition:color .17s,background-color .17s,transform .18s,border-color .2s}
-#v38ArcadeOverlay button:focus-visible {outline:2px solid #9aefff!important;outline-offset:3px}
-#v38ArcadeOverlay button:disabled {cursor:default;opacity:.5}
-#v38ArcadeOverlay .ar-top{position:relative;display:flex;justify-content:space-between;align-items:center;padding:0 var(--pad);background:#081320;border-bottom:1px solid var(--hair);height:clamp(60px,8.6vh,96px);z-index:5;flex:none}
-#v38ArcadeOverlay .ar-top :is(.ar-top-left,.ar-top-right,.ar-coins,#arSections){display:flex;align-items:center;gap:1.1em;font-size:var(--ui)}
-#v38ArcadeOverlay .ar-top-left i{height:1.22em;width:1px;background:var(--hair)}
-#v38ArcadeOverlay .ar-top-left h2{font-size:1.22em;letter-spacing:.1em;font-weight:650;white-space:nowrap;color:var(--snow)}
-#v38ArcadeOverlay .ar-top button{color:var(--silver);height:2.45em;border-radius:9px;padding-inline:.65em}
+#v38ArcadeOverlay {
+  --cream:#ffdfa3;--snow:#f6faff;--silver:#c2d2e5;--hair:#b4d7ff30;
+  --pad:clamp(24px,3vw,72px);--ui:clamp(14px,1.1vw,19px);--sm:clamp(13px,.99vw,16.5px);
+  --accent:color-mix(in srgb,var(--ar-tint,#acdafa) 62%,#fff5de);
+  --ease:cubic-bezier(.2,.75,.22,1);
+  isolation:isolate;background:#071321!important;color:var(--snow);
+}
+#v38ArcadeOverlay :where(.ar-top,.ar-rails,.ar-scene,#arShade) :is(button,h1,h2,h3,p,nav,section){margin:0;padding:0}
+#v38ArcadeOverlay :where(.ar-top,.ar-rails,.ar-scene,#arShade) button {
+  display:inline-flex;align-items:center;justify-content:center;gap:.55em;min-width:0;min-height:0;
+  font:550 var(--ui)/1.35 "Microsoft YaHei UI","Microsoft YaHei",sans-serif;white-space:nowrap;
+  cursor:pointer;color:inherit;border:0;border-radius:0;background:transparent;box-shadow:none;
+  transition:color .16s,background-color .16s,border-color .16s,transform .18s var(--ease);
+}
+#v38ArcadeOverlay button:disabled{cursor:default;opacity:.5}
+#v38ArcadeOverlay[data-view=lobby] :is(button,#arKitBody):focus-visible {
+  outline:2px solid #a6f4ff!important;outline-offset:3px!important;
+}
+#v38ArcadeOverlay .ar-top,
+#v38ArcadeOverlay .ar-top :where(.ar-top-left,.ar-top-right,.ar-coins,#arSections) {
+  display:flex;align-items:center;gap:1em;font-size:var(--ui);
+}
+#v38ArcadeOverlay .ar-top {
+  position:relative;flex:none;justify-content:space-between;z-index:5;height:clamp(60px,8.4vh,88px);
+  padding:0 var(--pad);border-bottom:1px solid var(--hair);background:#081320;
+}
+#v38ArcadeOverlay .ar-top-left i{width:1px;height:1.25em;background:var(--hair)}
+#v38ArcadeOverlay .ar-top-left h2{font-weight:650;font-size:1.18em;letter-spacing:.075em;white-space:nowrap;color:var(--snow)}
+#v38ArcadeOverlay .ar-top button{height:2.46em;padding-inline:.65em;border-radius:9px;color:var(--silver)}
 #v38ArcadeOverlay .ar-top button:hover{color:white}
-#v38ArcadeOverlay #arSections{position:absolute;left:50%;height:100%;translate:-50% 0;gap:1.7em}
-#v38ArcadeOverlay #arSections button{height:100%;position:relative;padding:0 .54em;color:var(--silver);font-size:1.08em;letter-spacing:.03em}
-#v38ArcadeOverlay #arSections button[aria-pressed=true]{color:var(--cream);background:linear-gradient(0deg,#ffd27916,transparent 62%)}
-#arSections button[aria-pressed=true]:after{content:"";position:absolute;bottom:0;left:3%;right:3%;height:2px;background:linear-gradient(90deg,transparent,#ffdb99 15% 85%,transparent)}
-#arSections button[aria-pressed=true]:before{content:"";position:absolute;bottom:-2px;left:50%;width:6px;height:6px;rotate:45deg;background:#fff5d0;box-shadow:0 0 12px #ffbd5a;z-index:2}
-#v38ArcadeOverlay .ar-top .ar-top-right{gap:.52em}
-#v38ArcadeOverlay .ar-top .ar-coins{gap:.45em;margin-right:.65em;color:var(--cream);font:600 1.06em 'Segoe UI',sans-serif}
+#v38ArcadeOverlay .ar-top .ar-top-right{gap:.55em}
+#v38ArcadeOverlay .ar-top .ar-coins{gap:.44em;color:var(--cream);font:600 1em 'Segoe UI',sans-serif;font-variant-numeric:tabular-nums}
 #v38ArcadeOverlay .ar-coins .ar-icon{fill:#ffdf99;stroke-width:.9}
-#v38ArcadeOverlay .ar-top-right button{width:2.45em;border:1px solid var(--hair);border-radius:50%;color:#f0f6ff}
-#v38ArcadeOverlay .ar-top-right button:hover{background:#ffffff14;border-color:#d9efff99}
-#v38ArcadeOverlay .ar-top-right button[aria-pressed=false]{color:#9baabf}
+#v38ArcadeOverlay .ar-top-right button{width:2.46em;border:1px solid var(--hair);border-radius:50%;color:#e2efff}
+#v38ArcadeOverlay .ar-top-right button:hover{background:#ffffff16;border-color:#d9efff99}
+#v38ArcadeOverlay .ar-top-right button[aria-pressed=false]{color:#a4b5ce}
+
+/* A three-column grid keeps all four tabs centered without absolute-position collisions. */
+#v38ArcadeOverlay[data-view=lobby] .ar-top {
+  display:grid;grid-template-columns:minmax(0,1fr) max-content minmax(0,1fr);gap:12px;
+  background:linear-gradient(110deg,#0c1e30ee,#0b192bed 44%,#0b1b2eee)!important;
+  backdrop-filter:blur(16px) saturate(1.12);border-bottom-color:#c9e9ff29!important;
+  box-shadow:inset 0 -1px #cfeeff08,0 8px 22px -18px #000b;
+}
+#v38ArcadeOverlay[data-view=lobby] .ar-top-right{justify-self:end}
+#v38ArcadeOverlay[data-view=lobby] .ar-top-left{justify-self:start;gap:clamp(9px,1vw,19px)}
+#v38ArcadeOverlay[data-view=lobby] #v38aBtnClose {
+  padding-inline:.72em .84em;background:#c4e4ff0b;color:#e2f0ff;border:1px solid #c6dcf52e;border-radius:9px;
+}
+#v38ArcadeOverlay[data-view=lobby] .ar-top-right button{border-radius:10px;padding:0;background-color:#c4e4ff09}
+#v38ArcadeOverlay[data-view=lobby] .ar-top-right button:hover,
+#v38ArcadeOverlay[data-view=lobby] #v38aBtnClose:hover{background-color:#c4e4ff1c;border-color:#c6dcf569;color:white}
+#v38ArcadeOverlay[data-view=lobby] .ar-coins {
+  padding:.45em .8em;gap:.38em;border:1px solid #ffe4a72e;border-radius:20px;margin-right:.35em;
+  background:linear-gradient(110deg,#ffdf990f,#ffdf9906);color:#ffe4af;
+}
+#v38ArcadeOverlay[data-view=lobby] .ar-coins svg{width:1.12em;height:1.12em;filter:drop-shadow(0 0 6px #ffcd734d)}
+#v38ArcadeOverlay[data-view=lobby] #arSections {
+  position:relative;inset:auto;justify-self:center;gap:3px;height:clamp(42px,5.9vh,57px);padding:4px;
+  border-radius:13px;background:#030e1c80;border:1px solid #b8ddff1d;box-shadow:inset 0 2px 6px #020a1555;
+}
+#v38ArcadeOverlay[data-view=lobby] #arSections button {
+  position:relative;height:100%;border-radius:9px;gap:.5em;padding:0 clamp(12px,1.32vw,26px);
+  color:#cad9ec;letter-spacing:.035em;font-size:1em;
+}
+#v38ArcadeOverlay[data-view=lobby] #arSections button:hover{background:#d6efff10;color:#fff}
+#v38ArcadeOverlay[data-view=lobby] #arSections button[aria-pressed=true] {
+  color:#ffe4ae;background:linear-gradient(120deg,#f6cd8727,#ffcf7a12);box-shadow:inset 0 0 0 1px #ffda8f45;
+}
+#v38ArcadeOverlay[data-view=lobby] #arSections button:focus-visible {outline-offset:-1px!important}
+#v38ArcadeOverlay[data-view=lobby] #arSections #tsArcadeHall{color:#cee2f3;margin-left:6px}
+#v38ArcadeOverlay[data-view=lobby] #arSections #tsArcadeHall::before {
+  content:"";height:48%;width:1px;background:#c7e5ff29;position:absolute;left:-5px;
+}
+#v38ArcadeOverlay[data-view=lobby] #tsArcadeHall svg {
+  width:1.22em;height:1.22em;stroke:currentColor;stroke-width:1.6;fill:none;stroke-linecap:round;stroke-linejoin:round;
+}
+#v38ArcadeOverlay[data-view=lobby] #arSections .craft-ar-beacon {
+  bottom:3px;transition:transform .22s var(--ease),opacity .16s;
+}
+#v38ArcadeOverlay[data-view=lobby] #arSections .craft-ar-beacon::before{left:14%;right:14%}
+#v38ArcadeOverlay[data-view=lobby] #arSections .craft-ar-beacon::after{width:4px;height:4px;bottom:-1px;margin-left:-2px}
 #v38ArcadeOverlay #v38aBtnPierPause{width:auto;border-radius:8px;padding:0 1em}
 #v38ArcadeOverlay:not([data-view=lobby]) .ar-top{height:clamp(48px,6.6vh,64px);padding:0 1.6vw;gap:1em}
 #v38ArcadeOverlay:not([data-view=lobby]) .ar-top-left h2{font-size:var(--ui);letter-spacing:.03em}
@@ -37,36 +95,104 @@
 #v38ArcadeOverlay .ar-top .v38a-rtab:hover:not(.on){background:#ffffff15}
 #v38ArcadeOverlay[data-view=loading]:after{content:"正在准备游乐场…";position:absolute;inset:12% 0 0;display:grid;place-content:center;color:var(--silver);background:#071526;z-index:3}
 #v38ArcadeOverlay[data-view=loading] :is(#arSections,.ar-scene,.ar-deck){visibility:hidden}
-#v38ArcadeOverlay .ar-scene{position:relative;isolation:isolate;flex:1;min-height:0;overflow:hidden;display:flex;align-items:center;background:#0c1e33}
+#v38ArcadeOverlay[data-view=pier].road-wide .ar-top{display:none!important}
+#v38ArcadeOverlay[data-view=arena]:has(.turn-mode) .ar-top-left :is(i,h2){display:block}
+#v38ArcadeOverlay:not([data-view=lobby]) .ar-rails{display:none}
+
+
+/* Leave the central illustration crisp. Stage width is capped by its height on wide windows. */
+#v38ArcadeOverlay .ar-scene {
+  position:relative;isolation:isolate;flex:1 1 0;min-height:0;overflow:hidden;
+  display:flex;align-items:center;container-type:size;background:#0c1e33;
+}
 #v38ArcadeOverlay :is(#v38aLobbyCv,#arStudioArt,.ar-shade){position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-#v38ArcadeOverlay #arStudioArt{left:32%;width:72%;background:#132643}
+#v38ArcadeOverlay[data-view=lobby] #arStudioArt {
+  left:auto!important;right:0;width:min(69vw,184cqh)!important;
+  mask-image:linear-gradient(90deg,transparent,#000a 18%,#000 35%)!important;
+}
+@container (aspect-ratio < 1.94) {
+  #v38ArcadeOverlay[data-view=lobby] #arStudioArt {
+    height:52vw;top:50%;translate:0 -50%;
+    mask-image:linear-gradient(90deg,transparent,#000 33%),linear-gradient(transparent,#000 13% 83%,transparent)!important;
+    mask-composite:intersect;
+  }
+}
 #v38ArcadeOverlay #arStudioArt .ar-cover{width:100%;height:100%;display:block}
-#v38ArcadeOverlay .ar-shade{background:linear-gradient(90deg,#06111ff7,#071425ef 18%,#061323b5 33%,#0712203b 49%,transparent 66%),linear-gradient(0deg,#081423 0%,#081423a1 11%,transparent 25%,transparent 75%,#08142355 100%)}
-#v38ArcadeOverlay .ar-info{position:relative;width:39%;margin-left:5vw;z-index:1;font-size:var(--ui);color:#fff;text-shadow:0 2px 10px #04102866}
-#v38ArcadeOverlay #v38aBSub{display:flex;align-items:center;gap:.82em;letter-spacing:.19em;font-size:var(--sm);color:var(--cream);font-weight:550}
-#v38ArcadeOverlay #v38aBSub svg{fill:var(--cream);stroke-width:.9}
-#v38ArcadeOverlay[data-section=studio3d] #v38aBSub svg{fill:none;stroke:var(--cream);stroke-width:1.75}
-#v38ArcadeOverlay #v38aBSub span{font:650 1.22em Consolas,monospace;letter-spacing:.08em}
-#v38ArcadeOverlay #v38aBSub i{height:1px;width:3.3em;background:var(--cream);opacity:.62}
-#v38ArcadeOverlay #v38aBTitle{font-size:clamp(48px,min(5.3vw,8.2vh),100px);font-weight:850;line-height:1.28;letter-spacing:.055em;margin:1.5vh 0 1.8vh -.055em;white-space:nowrap;transform:skewX(-5deg);text-shadow:0 3px 38px #b8ebff22}
-#v38ArcadeOverlay #arSynopsis{width:min(34vw,23em);font-size:1.07em;color:#e3edf9;line-height:1.87;text-wrap:pretty;min-height:3.74em}
-#v38ArcadeOverlay .ar-insights{display:flex;align-items:center;margin-top:1.8vh;gap:1.45em;color:#c5d6e9;font-size:var(--sm)}
-#v38ArcadeOverlay .ar-insights :is(button,#v38aBRec){display:inline-flex;align-items:center;gap:.5em;font-size:inherit}
-#v38ArcadeOverlay #v38aBRec svg{color:var(--cream)}
-#v38ArcadeOverlay #arRules{border-left:1px solid #ffffff40;padding-left:1.45em}
-#v38ArcadeOverlay #arRules:hover{color:#fff4cc}
-#v38ArcadeOverlay #v38aBOpts{display:inline-flex;align-items:stretch;gap:4px;background:#0816299e;box-shadow:inset 0 0 0 1px #c4e3ff32;border-radius:10px;padding:4px;margin:clamp(19px,4.5vh,65px) 0 0}
-#v38ArcadeOverlay #v38aBOpts button{padding:.63em 1.28em;font-size:var(--sm);border-radius:7px;flex:1;gap:0;flex-direction:column;color:#c3d2e6}
-#v38ArcadeOverlay #v38aBOpts button[aria-pressed=true]{background:linear-gradient(120deg,#38506a,#243c5b);box-shadow:inset 0 0 0 1px #caedff4f;color:white}
-#v38ArcadeOverlay #v38aBOpts button:hover{color:white;background-color:#ffffff17}
-#v38ArcadeOverlay #v38aBOpts button small{font:500 .86em Consolas;opacity:.85;padding-top:.22em}
-#v38ArcadeOverlay #v38aBOpts:has(small) button{padding:.52em .8em}
-#v38ArcadeOverlay .ar-enter{margin-top:2.8vh;display:flex;align-items:center;gap:1em}
-#v38ArcadeOverlay .ar-enter button,#v38ArcadeOverlay #arDone{height:clamp(46px,6.65vh,78px);padding:0 1.32em;font-size:1.06em;border-radius:10px;border:1px solid #d9e7ff50;background:#0b213888}
-#v38ArcadeOverlay #v38aBtnGo,#v38ArcadeOverlay #arDone{background:linear-gradient(118deg,#fff0c9,#ffd693);border-color:#fff2c3;color:#1b2837;font-weight:750;letter-spacing:.09em;min-width:11.1em;justify-content:space-between;box-shadow:0 6px 23px #c27d1924}
-#v38ArcadeOverlay #v38aBtnGo:hover,#v38ArcadeOverlay #arDone:hover{filter:brightness(1.09);transform:translateY(-2px)}
-#v38ArcadeOverlay #arSetup:hover{border-color:var(--cream);color:var(--cream)}
-#v38ArcadeOverlay[data-section=workshop] .ar-enter,#v38ArcadeOverlay[data-section=studio3d] .ar-enter{margin-top:5.4vh}
+#v38ArcadeOverlay img.ar-cover{object-fit:cover;object-position:70% 38%}
+#v38ArcadeOverlay #arStudioArt img.ar-cover{object-position:66% 38%}
+#v38ArcadeOverlay[data-view=lobby] .ar-shade {
+  background:
+    linear-gradient(90deg,#05101efc 0%,#071425ed 19%,#071527c4 32%,#07132347 44%,transparent 59%),
+    linear-gradient(0deg,#071321 0%,#07132185 10%,transparent 24%,transparent 91%,#06112045 100%)!important;
+}
+#v38ArcadeOverlay[data-view=lobby][data-section=action] .ar-shade {
+  background:linear-gradient(90deg,#05101ef7 0%,#071427de 18%,#071427b8 34%,#07142773 41%,transparent 53%),
+    linear-gradient(0deg,#071321 0%,#07132175 12%,transparent 27%,transparent 80%,#07132342)!important;
+}
+#v38ArcadeOverlay .ar-info {
+  position:relative;margin-left:clamp(36px,5.4vw,112px);width:40vw;z-index:2;font-size:var(--ui);
+  color:#fff;text-shadow:0 2px 12px #020a17a6;
+}
+#v38ArcadeOverlay[data-view=lobby] #v38aBSub {
+  display:flex;align-items:center;gap:.8em;font-size:var(--sm);letter-spacing:.13em;
+  color:var(--accent);font-weight:550;line-height:1.5;
+}
+#v38ArcadeOverlay #v38aBSub svg{fill:currentColor;stroke-width:.9}
+#v38ArcadeOverlay[data-section=studio3d] #v38aBSub svg{fill:none;stroke:currentColor;stroke-width:1.8}
+#v38ArcadeOverlay #v38aBSub span{font:650 1.22em Consolas,monospace;letter-spacing:.06em}
+#v38ArcadeOverlay[data-view=lobby] #v38aBSub i{height:1px;width:3.1em;background:linear-gradient(90deg,currentColor,transparent)}
+#v38ArcadeOverlay[data-view=lobby] #v38aBTitle {
+  font-size:clamp(38px,min(4.92vw,8.25vh),92px);font-weight:800;line-height:1.21;
+  letter-spacing:.045em;margin:clamp(10px,1.65vh,22px) 0 clamp(14px,2.25vh,30px) -.035em;
+  white-space:nowrap;color:#fafcff;text-shadow:0 3px 14px #02112499,0 5px 36px #c2eaff12!important;
+}
+#v38ArcadeOverlay[data-section=action] #v38aBTitle{transform:skewX(-4deg)}
+#v38ArcadeOverlay[data-view=lobby][data-section=studio3d] #v38aBTitle{font-size:clamp(36px,min(4.54vw,7.95vh),86px)}
+#v38ArcadeOverlay[data-view=lobby] #arSynopsis {
+  width:min(34.4vw,25em);font-size:clamp(15px,1.17vw,21px);line-height:1.84;
+  color:#e4effb;font-weight:400;letter-spacing:.024em;text-wrap:pretty;
+}
+#v38ArcadeOverlay[data-view=lobby] .ar-insights {
+  display:flex;align-items:center;gap:1em;margin-top:clamp(13px,2.3vh,32px);
+  font-size:var(--sm);line-height:1.6;color:#c3d6e9;
+}
+#v38ArcadeOverlay .ar-insights :is(button,#v38aBRec){display:inline-flex;gap:.56em;align-items:center;font-size:inherit}
+#v38ArcadeOverlay #v38aBRec{min-width:0;overflow-wrap:anywhere;text-wrap:pretty;font-variant-numeric:tabular-nums}
+#v38ArcadeOverlay #v38aBRec svg{color:var(--accent)}
+#v38ArcadeOverlay[data-view=lobby] #arRules {
+  flex:none;position:relative;margin-left:.2em;padding:.44em .78em;
+  border-radius:8px;border:1px solid #bbdcff35;color:#d8e9fa;background:#cee9ff09;
+}
+#v38ArcadeOverlay[data-view=lobby] #arRules:hover{color:#fff0c8;border-color:#ffe5ae65;background:#ffe1ac12}
+#v38ArcadeOverlay #v38aBOpts {
+  display:inline-flex;align-items:stretch;gap:4px;margin-top:clamp(18px,3.8vh,48px);padding:4px;
+  background:#061423aa;border:1px solid #b6d8f537;border-radius:11px;box-shadow:inset 0 2px 7px #0002;
+}
+#v38ArcadeOverlay #v38aBOpts button{flex:1;flex-direction:column;gap:0;padding:.68em 1.42em;border-radius:7px;color:#c6d8eb;font-size:var(--sm)}
+#v38ArcadeOverlay #v38aBOpts button:hover{color:white;background:#f0f8ff10}
+#v38ArcadeOverlay #v38aBOpts button[aria-pressed=true] {
+  color:#f2fbff;background:linear-gradient(125deg,#385b76,#25425e);
+  box-shadow:inset 0 0 0 1px #c3ecff69,0 2px 5px #06102380;
+}
+#v38ArcadeOverlay #v38aBOpts button small{font:500 .87em Consolas,monospace;color:#c2dff1;padding-top:.25em}
+#v38ArcadeOverlay #v38aBOpts:has(small) button{padding:.56em .92em}
+#v38ArcadeOverlay .ar-enter{margin-top:clamp(24px,5vh,60px);display:flex;align-items:center;gap:1em}
+#v38ArcadeOverlay[data-section=action] .ar-enter{margin-top:clamp(15px,2.5vh,36px)}
+#v38ArcadeOverlay .ar-enter button,#v38ArcadeOverlay #arDone {
+  height:clamp(48px,6.65vh,72px);padding:0 1.33em;font-size:1.07em;font-weight:600;
+  border-radius:11px;border:1px solid #d9e7ff55;background:#0f2942a1;
+}
+#v38ArcadeOverlay[data-view=lobby] :is(#v38aBtnGo,#arDone) {
+  background:linear-gradient(115deg,#fff0c8,#ffda96 73%,#fbc879)!important;color:#172434!important;
+  border:1px solid #fff1c4!important;border-radius:11px!important;font-weight:750;letter-spacing:.08em;
+  box-shadow:inset 0 1px #ffffff99,0 8px 26px -9px #edac435e,0 4px 12px -5px #0008!important;
+  transition:transform .18s var(--ease),filter .18s!important;
+}
+#v38ArcadeOverlay #v38aBtnGo{min-width:11.6em;justify-content:space-between}
+#v38ArcadeOverlay #v38aBtnGo svg{width:1.44em;height:1.44em}
+#v38ArcadeOverlay #v38aBtnGo:hover,#v38ArcadeOverlay #arDone:hover{filter:brightness(1.06);transform:translateY(-2px)}
+#v38ArcadeOverlay .ar-enter :is(#arSetup,#arPetCats):hover{border-color:#ffe5ac99!important;color:var(--cream)}
+#v38ArcadeOverlay #arPetCats[hidden]{display:none}
 #v38ArcadeOverlay #arSceneTools,#v38ArcadeOverlay #arCast{display:flex;align-items:center;position:absolute;right:var(--pad);font-size:var(--sm);gap:.66em}
 #v38ArcadeOverlay #arSceneTools{top:3vh}
 #v38ArcadeOverlay #arSceneTools button,#v38ArcadeOverlay #arEndPose{padding:.62em 1em;border-radius:24px;background:#061627ac;border:1px solid #c7e3ff42;font-size:var(--sm);backdrop-filter:blur(15px)}
@@ -82,107 +208,319 @@
 #v38ArcadeOverlay #arEndPose{position:absolute;top:3vh;right:var(--pad)}
 
 
-#v38ArcadeOverlay .ar-deck{background:#081423;display:grid;gap:1vw;position:relative;padding:1.8vh var(--pad) 3.25vh;grid-template-columns:repeat(7,minmax(0,1fr));flex:none}
-#v38ArcadeOverlay #v38aPierStrip.ar-deck{grid-template-columns:repeat(var(--pier-count,10),minmax(0,1fr));gap:.58vw}
-#v38ArcadeOverlay img.ar-cover{object-fit:cover;object-position:74% 40%}
-#v38ArcadeOverlay #arStudioArt img.ar-cover{object-position:66% 38%}
-#v38ArcadeOverlay .ar-deck button:is(:hover,.active) img.ar-cover{transform:scale(1.055);filter:none}
-#v38ArcadeOverlay #v38aPierStrip b{font-size:clamp(11px,1.04vw,18px);white-space:nowrap;letter-spacing:0}
-@media(max-width:1020px){
-  #v38ArcadeOverlay #v38aPierStrip .ar-wide-name{display:none}
-  #v38ArcadeOverlay[data-view=lobby] .ar-top #arSections{gap:.58em;left:51%}
-  #v38ArcadeOverlay[data-view=lobby] .ar-top #arSections button{font-size:1em;padding-inline:.38em}
-  #v38ArcadeOverlay[data-view=lobby] .ar-top .ar-top-left{gap:.68em}
-  #v38ArcadeOverlay[data-view=lobby] .ar-top .ar-top-left h2{font-size:1.06em;letter-spacing:.035em}
-  #v38ArcadeOverlay #v38aPierStrip.ar-deck{gap:5px;padding-inline:2.3vw}
+
+/* A rail reserves its side gutters for paging, including on keyboards and touchpads. */
+#v38ArcadeOverlay .ar-rails {
+  --gutter:max(42px,var(--pad));--fade:calc(var(--gutter) - 4px);
+  flex:none;position:relative;isolation:isolate;
+  background:linear-gradient(180deg,#071321,#06101c);
+  border-top:1px solid #bbdfff1a;
 }
-@media(max-width:1200px){
-  #v38ArcadeOverlay #v38aPierStrip.ar-deck{grid-template-columns:repeat(var(--pier-count,10),minmax(76px,1fr));overflow-x:auto;scrollbar-width:thin}
+#v38ArcadeOverlay .ar-rails:has(.ar-rail-step:first-child:enabled){--left-fade:var(--fade)}
+#v38ArcadeOverlay .ar-rails:has(.ar-rail-step:last-child:enabled){--right-fade:var(--fade)}
+#v38ArcadeOverlay .ar-rails .ar-deck {
+  --card-min:100px;--track:var(--rail-card,minmax(var(--card-min),1fr));
+  position:relative;display:grid;grid-template-columns:repeat(7,var(--track));gap:clamp(8px,1vw,20px);
+  border:0;background:transparent!important;padding:clamp(16px,2.4vh,28px) var(--gutter) clamp(19px,2.8vh,34px)!important;
+  overflow-x:auto;overflow-y:hidden;overscroll-behavior-inline:contain;scrollbar-width:none;
+  scroll-padding-inline:var(--gutter);scroll-snap-type:x mandatory;
+  mask-image:linear-gradient(90deg,transparent max(0px,var(--left-fade,0px) - 14px),
+    #000 var(--left-fade,0px),#000 calc(100% - var(--right-fade,0px)),transparent min(100%,100% - var(--right-fade,0px) + 14px));
 }
-@media(max-width:820px){
-  #v38ArcadeOverlay[data-view=lobby] .ar-top-left :is(i,h2){display:none}
-  #v38ArcadeOverlay #v38aPierStrip.ar-deck{grid-template-columns:repeat(var(--pier-count,10),minmax(72px,1fr));overflow-x:auto;scrollbar-width:thin}
+#v38ArcadeOverlay .ar-rails #v38aPierStrip {
+  --card-min:111px;grid-template-columns:repeat(var(--pier-count,15),var(--track));gap:clamp(8px,.69vw,13px);
 }
-#v38ArcadeOverlay[data-view=pier].road-wide .ar-top{display:none!important}
-#v38ArcadeOverlay .ar-deck.ar-deck-3d{grid-template-columns:repeat(var(--studio3d-count,6),minmax(0,1fr));gap:1.05vw}
-@media(max-width:1280px){
-  #v38ArcadeOverlay .ar-deck.ar-deck-3d{grid-template-columns:repeat(var(--studio3d-count,6),minmax(168px,1fr));overflow-x:auto;scrollbar-width:thin}
+#v38ArcadeOverlay .ar-rails #v38aStudio3dStrip.ar-deck-3d {
+  --card-min:185px;grid-template-columns:repeat(var(--studio3d-count,6),var(--track));gap:clamp(11px,1vw,19px)!important;
 }
-#v38ArcadeOverlay .ar-deck.ar-deck-3d button{height:clamp(112px,min(12.2vw,18.2vh),216px);flex-direction:column;justify-content:flex-end;align-items:flex-start;padding:0 1.25em 1.05em;gap:.24em;text-align:left}
-#v38ArcadeOverlay .ar-deck.ar-deck-3d button span.ar-3d-tag{position:absolute;top:.85em;right:.95em;font-size:clamp(10px,.78vw,13px);font-weight:650;letter-spacing:.08em;padding:.24em .68em;border-radius:999px;background:#071426b8;border:1px solid #d5ecff38;color:#d6e9ff;backdrop-filter:blur(8px)}
-#v38ArcadeOverlay .ar-deck.ar-deck-3d button.active span.ar-3d-tag{color:var(--cream);border-color:#ffdf9888;background:#1e2636d4}
-#v38ArcadeOverlay .ar-deck.ar-deck-3d small{font-size:clamp(11px,.86vw,14px);color:#c3d7ee;font-weight:450;letter-spacing:.02em;text-shadow:0 1px 6px #040d1d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-#v38ArcadeOverlay .ar-deck button{overflow:hidden;height:clamp(96px,min(10.7vw,16.6vh),202px);position:relative;display:flex;align-items:flex-end;min-width:0;border-radius:12px;border:1px solid #c3e4ff29;isolation:isolate;padding-bottom:.83em;gap:0}
-#v38ArcadeOverlay .ar-deck .ar-cover{position:absolute;inset:0;width:100%;height:100%;z-index:-2;transition:transform .35s cubic-bezier(.18,.74,.21,1);filter:saturate(.85)}
-#v38ArcadeOverlay .ar-deck button:before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#040e1ffb 0%,#071223cb 20%,#06112342 51%,#06112315);z-index:-1}
-#v38ArcadeOverlay .ar-deck b{font-size:clamp(13px,1.34vw,22px);font-weight:630;letter-spacing:.045em;text-shadow:0 1px 5px #051124}
-#v38ArcadeOverlay .ar-deck button.active{border-color:var(--cream);box-shadow:0 0 0 2px var(--cream),0 2px 22px #ffeac425;color:var(--cream);transform:translateY(-4px)}
-#v38ArcadeOverlay .ar-deck button.active i{width:.62em;height:.62em;position:absolute;top:.73em;left:.77em;rotate:45deg;background:var(--cream);box-shadow:0 0 10px #ffe189;border:1px solid white}
-#v38ArcadeOverlay .ar-deck button:hover:not(.active){transform:translateY(-3px);border-color:#e4faff9c}
-#v38ArcadeOverlay .ar-deck button:is(:hover,.active) svg{transform:scale(1.055);filter:none}
-#v38ArcadeOverlay #arShade{position:absolute;inset:0;z-index:12;display:flex;align-items:center;padding-left:var(--pad);background:linear-gradient(90deg,#040c19db,#09172cc9 35%,#09172c4d 70%,#09172c55);font-size:var(--ui)}
-#v38ArcadeOverlay #arDrawer{width:clamp(410px,39vw,645px);max-height:94vh;display:flex;flex-direction:column;border-radius:20px;background:linear-gradient(156deg,#172e48fa,#0c1b30f9);border:1px solid #e1ecff42;box-shadow:0 20px 66px #0007;padding:1.5em 1.55em;backdrop-filter:blur(18px)}
-#arDrawer header,#arCrewInfo,#arKitTabs{display:flex;align-items:center;justify-content:space-between;gap:.5em}
-#v38ArcadeOverlay #arDrawer h2{font-size:1.55em;font-weight:600}
-#v38ArcadeOverlay #arDrawer #arDismiss{height:2.4em;width:2.4em;border:1px solid var(--hair);border-radius:50%}
-#v38ArcadeOverlay #arKitTabs{border-bottom:1px solid var(--hair);justify-content:start;gap:1.8em;margin-top:1em}
-#v38ArcadeOverlay #arKitTabs button{color:#bed2e9;padding:.65em 0}
-#v38ArcadeOverlay #arKitTabs button[aria-pressed=true]{color:var(--cream);box-shadow:inset 0 -2px var(--cream)}
-#v38ArcadeOverlay #arKitBody{overflow:auto;scrollbar-width:thin;scrollbar-color:#97c4eb80 transparent;padding:.4em;margin:.28em -.4em 0}
-#v38ArcadeOverlay #arCrewInfo{flex-direction:column;align-items:start;margin:.58em 0 1.1em;font-size:.94em;line-height:1.65;color:var(--silver)}
-#v38ArcadeOverlay #arCrewInfo strong{font-size:1.24em;color:var(--cream)}
-#v38ArcadeOverlay #v38aHeroBar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.78em}
-#v38ArcadeOverlay #v38aHeroBar button{border-radius:50%;aspect-ratio:1;min-width:0;background:#c9e6ff1b;border:1px solid #b4d7ff38;position:relative}
-#v38ArcadeOverlay #v38aHeroBar button.on{box-shadow:0 0 0 2px var(--cream)}
-#v38ArcadeOverlay #v38aHeroBar button.sub{box-shadow:0 0 0 2px #7cefd9}
-#v38ArcadeOverlay #v38aHeroBar img{width:100%;height:100%;border-radius:50%;object-fit:cover}
-#v38aHeroBar .v38a-hcrown{color:#ffdf91;position:absolute;right:-3px;top:-5px;text-shadow:1px 1px 3px #05101f}
-#v38ArcadeOverlay #arDrawer .ar-help{font-size:var(--sm);line-height:1.6;color:var(--silver);margin:1.25em 0 .25em;white-space:normal}
-#v38ArcadeOverlay #arDrawer #arDone{margin-top:1.14em;width:100%;justify-content:center;min-height:2.95em}
-#v38ArcadeOverlay #arDrawer h3{color:var(--silver);font-size:.98em;font-weight:550;margin:1.14em 0 .78em}
-#v38aWeaponStrip,#v38aPoseBar,#v38aBlessBar{display:grid;gap:.6em}
-#v38aWeaponStrip{grid-template-columns:repeat(3,1fr)}
-#v38aPoseBar{margin-top:1.1em}
-#v38ArcadeOverlay :is(#v38aWeaponStrip,#v38aPoseBar,#v38aBlessBar) button{min-height:2.94em;border:1px solid #b4d7ff2e;background:#badfff0b;border-radius:8px}
-#v38ArcadeOverlay :is(#v38aWeaponStrip,#v38aPoseBar,#v38aBlessBar) button:is(.on,[aria-pressed=true],[data-confirm]){color:var(--cream);border-color:#ffdf9680;background:#ffdf9611}
-#v38ArcadeOverlay #v38aBlessBar button{justify-content:space-between;text-align:left;padding:.66em .9em}
-#v38aBlessBar button small,#v38aBlessBar button em{display:flex;align-items:center;color:var(--silver);gap:.4em;font-size:.9em;font-style:normal}
-#v38aBlessBar button small{padding-top:.26em}
-#v38aBlessBar button em{color:var(--cream)}
-#v38ArcadeOverlay #arDrawer button:hover:not(#arDone){background-color:#d4ebff20}
-#v38ArcadeOverlay #arDrawer #v38aBFeats,#v38ArcadeOverlay #arDrawer #v38aTalentPill{font-size:1em;color:#d4e4f9;line-height:1.85;margin:1.2em 0}
-#v38ArcadeOverlay #arDrawer #v38aTalentPill{color:#ffdfaa;margin-bottom:0}
-#v38aBCtrl div{display:flex;align-items:center;gap:1.1em;border-top:1px solid #ffffff1c;padding:.7em .25em}
-#v38aBCtrl kbd{display:inline-flex;justify-content:center;align-items:center;min-width:8em;padding:.34em .8em;font:600 .93em "Microsoft YaHei UI";color:#e7f3ff;background:#829ccb26;border:1px solid #acc5e942;border-bottom-width:2px;border-radius:6px}
-@media(max-width:1000px),(max-height:690px){
- #v38ArcadeOverlay .ar-enter{gap:.7em}
- #v38ArcadeOverlay #v38aBtnGo{min-width:10.8em}
- #v38ArcadeOverlay .ar-enter button{font-size:14px}
- #v38ArcadeOverlay #arCast{font-size:11px}
- #v38ArcadeOverlay .ar-deck button{border-radius:9px}
- #v38ArcadeOverlay .ar-info{margin-left:4.5vw;width:42%}
- #v38ArcadeOverlay #arSynopsis{width:36vw;font-size:14px}
- #v38ArcadeOverlay[data-view=arena] .ar-top-left i,#v38ArcadeOverlay[data-view=arena] .ar-top-left h2{display:none}
+#v38ArcadeOverlay .ar-rails .ar-rail-step {
+  position:absolute;top:50%;translate:0 -50%;z-index:3;
+  width:32px;height:48px;padding:0;color:#ebf7ff;border-radius:9px;
+  background:#102539ee;border:1px solid #c2e4ff43;box-shadow:0 3px 12px #0004;
 }
-@media(prefers-reduced-motion:no-preference){
- html:not([data-motion=off]) #arStudioArt .ar-object{animation:arFloat 6s ease-in-out infinite}
- html:not([data-motion=off]) #arDrawer{animation:arOpen .2s ease-out}
- @keyframes arFloat{50%{transform:translateY(-3px)}}
- @keyframes arOpen{from{opacity:.22;transform:translateX(-12px)}}
+#v38ArcadeOverlay .ar-rail-step:first-child{left:calc((var(--gutter) - 32px) / 2)}
+#v38ArcadeOverlay .ar-rail-step:last-child{right:calc((var(--gutter) - 32px) / 2)}
+#v38ArcadeOverlay .ar-rail-step:disabled{visibility:hidden}
+#v38ArcadeOverlay .ar-rail-step:enabled:hover{background:#22405b;color:var(--cream);border-color:#ffe0a48c}
+#v38ArcadeOverlay .ar-rails .ar-deck button {
+  position:relative;display:flex;align-items:flex-end;justify-content:center;gap:0;scroll-snap-align:start;
+  height:clamp(106px,min(10.7vw,16.9vh),190px);padding:0 .4em .88em;isolation:isolate;overflow:hidden;
+  border:1px solid #b6d6f339!important;border-radius:13px!important;background:#0a1727;
+  box-shadow:inset 0 1px #ffffff21,0 5px 12px #0003!important;
+  transition:transform .2s var(--ease),color .16s,border-color .16s!important;
 }
-@media(prefers-reduced-motion:reduce){#v38ArcadeOverlay .ar-deck :is(button,.ar-cover){transition:none}}
-html[data-motion=off] #v38ArcadeOverlay .ar-deck :is(button,.ar-cover){transition:none}
+#v38ArcadeOverlay .ar-deck .ar-cover {
+  position:absolute;inset:0;width:100%;height:100%;z-index:-2;display:block;pointer-events:none;
+  transition:transform .32s var(--ease);
+}
+#v38ArcadeOverlay .ar-rails .ar-deck button::before {
+  content:"";position:absolute;inset:0;z-index:-1;
+  background:linear-gradient(0deg,#06101ffb,#081325dc 15%,#08132248 42%,transparent 69%,#06101a1f)!important;
+}
+#v38ArcadeOverlay .ar-deck b{font-weight:650;font-size:clamp(14px,1.24vw,22px);letter-spacing:.04em;text-shadow:0 2px 5px #030c19}
+#v38ArcadeOverlay .ar-rails .ar-deck button.active {
+  border-color:#ffe6ab!important;color:#ffe3a6;transform:translateY(-4px)!important;
+  box-shadow:0 0 0 1.5px #ffde99,0 4px 20px -5px #ffc65e4f,inset 0 1px #fff4d77a!important;
+}
+#v38ArcadeOverlay .ar-deck button > i{position:absolute}
+#v38ArcadeOverlay .ar-rails .ar-deck button.active > i {
+  position:absolute;left:12px;top:12px;width:8px;height:8px;rotate:45deg;
+  border:1px solid #fff9ea!important;border-radius:1px;background:var(--cream)!important;
+  box-shadow:0 0 0 3px #49260cc2,0 0 0 4px #ffda8566,0 0 14px #ffd37f!important;
+}
+#v38ArcadeOverlay .ar-rails .ar-deck button:hover:not(.active) {
+  border-color:#d6edffbf!important;transform:translateY(-3px)!important;
+  box-shadow:0 5px 16px #020910b0,inset 0 0 0 1px #d1edff44!important;
+}
+#v38ArcadeOverlay .ar-deck button:hover .ar-cover{transform:scale(1.035)}
+#v38ArcadeOverlay .ar-rails .ar-deck button:active{transform:translateY(-1px)!important}
+#v38ArcadeOverlay #v38aPierStrip button {
+  container-type:inline-size;height:clamp(109px,min(9.35vw,15.6vh),142px);padding:0 3px .76em;
+}
+#v38ArcadeOverlay #v38aPierStrip b{font-size:clamp(13px,.98vw,14px);letter-spacing:0}
+#v38ArcadeOverlay #v38aPierStrip .ar-cover{height:min(83%,102cqw)}
+#v38ArcadeOverlay #v38aPierStrip button::before {
+  background:linear-gradient(0deg,#071221 0% 17%,#071221c2 27%,transparent 55%)!important;
+}
+#v38ArcadeOverlay #v38aStudio3dStrip button {
+  height:clamp(166px,min(13.6vw,max(21.4vh,10.4vw)),220px);flex-direction:column;justify-content:flex-end;
+  align-items:stretch;gap:4px!important;text-align:left;padding:0 clamp(11px,.97vw,18px) 11px!important;
+  border-radius:14px!important;
+}
+#v38ArcadeOverlay #v38aStudio3dStrip .ar-cover{height:74%}
+#v38ArcadeOverlay #v38aStudio3dStrip button::before {
+  background:linear-gradient(0deg,#081526 0% 25%,#081526ef 31%,#06112086 42%,transparent 63%,#04112323)!important;
+}
+#v38ArcadeOverlay #v38aStudio3dStrip button .ar-3d-tag {
+  display:inline-flex;align-items:center;gap:.46em;position:absolute;right:8px!important;top:8px!important;
+  font-size:clamp(10px,.74vw,12px);letter-spacing:.035em;font-weight:550;line-height:1.35;
+  padding:.26em .65em!important;border:1px solid #d6eeff4a!important;border-radius:7px;
+  color:#eef7ff;background:#071426c9!important;backdrop-filter:blur(6px)!important;
+}
+#v38ArcadeOverlay #v38aStudio3dStrip button.active .ar-3d-tag{border-color:#ffe09c91!important;color:var(--cream);background:#1f242ee6!important}
+#v38ArcadeOverlay #v38aStudio3dStrip b {
+  font-size:clamp(16px,1.21vw,21px)!important;line-height:1.35;letter-spacing:.01em!important;
+}
+#v38ArcadeOverlay #v38aStudio3dStrip small {
+  display:block;font-size:clamp(12px,.86vw,14px);line-height:1.4;min-height:2.8em;
+  font-weight:400;color:#c9dbee!important;white-space:normal;text-wrap:balance;word-break:keep-all;overflow-wrap:anywhere;
+}
 
 
-#v38ArcadeOverlay #arStudioArt{mask-image:linear-gradient(to right,transparent,#000 27%)}
-#v38ArcadeOverlay #arPair{display:grid;grid-template-columns:1fr 1fr;gap:.75em;margin:1em 0 .6em}
-#v38ArcadeOverlay #arPair button{border:1px solid #b4d7ff3b;border-radius:.76em;background:#182f48;color:#cfe1f0;font-size:.94em;font-weight:600;padding:.78em .35em}
+/* The modal margin and footer are fixed. Only the inventory or guide scrolls. */
+#v38ArcadeOverlay #arShade {
+  position:absolute;inset:0;z-index:12;display:flex;align-items:center;padding-inline:var(--pad);
+  font-size:var(--ui);background:linear-gradient(95deg,#020a17dd,#061224ad 39%,#05112164 79%,#020d1a91);
+  backdrop-filter:blur(3px) saturate(.8);
+}
+#v38ArcadeOverlay #arDrawer {
+  position:relative;display:flex;flex-direction:column;min-height:0;
+  width:min(100%,clamp(432px,39vw,650px));max-height:calc(100dvh - 2 * var(--pad));
+  padding:clamp(20px,1.9vw,32px);border-radius:21px;border:1px solid #c1dcff43;
+  background:radial-gradient(ellipse 92% 70% at 12% -20%,#2c587584,transparent),
+    linear-gradient(152deg,#142b43f7,#0b1c31fc 68%,#0a192bfa);
+  box-shadow:inset 0 1px #e4f4ff1f,0 20px 76px #010714a6;backdrop-filter:blur(16px);
+}
+#arDrawer header,#arCrewInfo,#arKitTabs{display:flex;align-items:center;justify-content:space-between;gap:.55em}
+#v38ArcadeOverlay #arDrawer header{flex:none;gap:1em}
+#v38ArcadeOverlay #arDrawer h2{font-size:clamp(21px,1.7vw,28px);letter-spacing:.035em;font-weight:650;line-height:1.45;color:#f4f9ff}
+#v38ArcadeOverlay #arDrawer h2::before {
+  content:"";display:inline-block;width:.41em;height:.41em;margin:0 .62em .16em .14em;rotate:45deg;
+  background:var(--cream);outline:1px solid #ffda9688;outline-offset:3px;box-shadow:0 0 12px #ffc57077;
+}
+#v38ArcadeOverlay #arDrawer #arDismiss {
+  flex:none;width:2.34em;height:2.34em;border-radius:50%;border:1px solid var(--hair);color:#d0e1f4;background:#b9dbff09;
+}
+#v38ArcadeOverlay #arDrawer #arDismiss:hover{background:#c5e6ff1c;color:white;border-color:#d3efff88}
+#v38ArcadeOverlay #arKitTabs{flex:none;justify-content:start;gap:1.8em;border-bottom:1px solid var(--hair);margin:1.1em 0 .4em}
+#v38ArcadeOverlay #arKitTabs button{position:relative;color:#bbcee3;padding:.64em .12em .82em;letter-spacing:.025em}
+#v38ArcadeOverlay #arKitTabs button::after {
+  content:"";position:absolute;bottom:-1px;inset-inline:0;height:2px;transform:scaleX(.35);border-radius:2px;
+  background:var(--cream);box-shadow:0 0 10px #ffd99455;opacity:0;transition:opacity .18s,transform .18s var(--ease);
+}
+#v38ArcadeOverlay #arKitTabs button:hover{color:#fff}
+#v38ArcadeOverlay #arKitTabs button[aria-pressed=true]{color:var(--cream)}
+#v38ArcadeOverlay #arKitTabs button[aria-pressed=true]::after{transform:none;opacity:1}
+#v38ArcadeOverlay #arKitBody {
+  min-height:0;overflow:auto;overscroll-behavior:contain;padding:7px;margin:.2em -7px 0;
+  scrollbar-width:thin;scrollbar-color:#97c4eb80 transparent;border-radius:8px;
+}
+#v38ArcadeOverlay #arCrewInfo {
+  flex-direction:column;align-items:start;gap:.32em;
+  margin:.35em 0 1.2em;padding:.82em 1em;border:1px solid #a0cfef24;border-radius:12px;
+  background:linear-gradient(106deg,#99cdf212,#93d8ff04);color:#d3e3f2;font-size:.94em;line-height:1.6;
+}
+#v38ArcadeOverlay #arCrewInfo strong{font-size:1.19em;color:#ffe2ab}
+#v38ArcadeOverlay #arPair{display:grid;grid-template-columns:1fr 1fr;gap:.75em;margin:.4em 0 .65em}
+#v38ArcadeOverlay #arPair button {
+  border:1px solid #b4d7ff3b;border-radius:10px;background:#182f48;color:#cfe1f0;
+  font-size:.94em;font-weight:600;padding:.78em .35em;
+}
 #v38ArcadeOverlay #arPair button[data-seat="0"]{--pair:#ffdf9b}
 #v38ArcadeOverlay #arPair button[data-seat="1"]{--pair:#8af0de}
 #v38ArcadeOverlay #arPair button:is([aria-pressed=true],:hover){color:var(--pair);border-color:var(--pair);background:color-mix(in srgb,var(--pair) 12%,#102336)}
-#v38ArcadeOverlay #arPair:not([hidden]) + #arCrewInfo{min-height:1.65em}
-#v38ArcadeOverlay[data-view=arena]:has(.turn-mode) .ar-top-left :is(i,h2){display:block}
+#v38ArcadeOverlay #v38aHeroBar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(10px,.96vw,17px);padding:4px}
+#v38ArcadeOverlay #v38aHeroBar button {
+  --ring:#ffe0a0;position:relative;aspect-ratio:1;border-radius:50%;min-width:0;padding:2px;
+  background:linear-gradient(145deg,#c2e0ff22,#8dc6ff08);border:1px solid #c6e6ff42;box-shadow:0 3px 9px #030f1d66;
+}
+#v38ArcadeOverlay #v38aHeroBar button:hover{border-color:#cfebffad;transform:translateY(-2px);background-color:#b9e6ff19}
+#v38ArcadeOverlay #v38aHeroBar img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+#v38ArcadeOverlay #v38aHeroBar button.sub{--ring:#8bf4de}
+#v38ArcadeOverlay #v38aHeroBar button:is(.on,.sub) {
+  background-color:color-mix(in srgb,var(--ring) 16%,#102033);border-color:#081525;
+  box-shadow:0 0 0 2px var(--ring),0 3px 15px color-mix(in srgb,var(--ring) 23%,transparent);
+}
+#v38ArcadeOverlay #v38aHeroBar button:is(.on,.sub)::after {
+  content:"";position:absolute;bottom:-2px;right:0;width:24%;aspect-ratio:1;border-radius:50%;
+  background:linear-gradient(45deg,transparent 40%,#15253a 42% 58%,transparent 60%) 20% 55% / 38% 38% no-repeat,
+    linear-gradient(-45deg,transparent 42%,#15253a 44% 58%,transparent 60%) 80% 50% / 55% 54% no-repeat,var(--ring);
+  border:1px solid #071326;
+}
+#v38ArcadeOverlay #v38aHeroBar .v38a-hcrown {
+  position:absolute;top:-9%;right:-4%;display:flex;align-items:center;justify-content:center;
+  width:33%;aspect-ratio:1;color:transparent;font-size:0;border:1px solid #efcb86bb;
+  background:#382d22;border-radius:50%;box-shadow:0 2px 7px #0006;
+}
+#v38ArcadeOverlay #v38aHeroBar .v38a-hcrown::before {
+  content:"";width:73%;height:68%;background:linear-gradient(#fff5c7,#ffc35d);
+  clip-path:polygon(0 17%,28% 43%,50% 2%,72% 43%,100% 17%,86% 83%,14% 83%);
+}
+#v38ArcadeOverlay #arDrawer .ar-help{font-size:var(--sm);line-height:1.68;color:var(--silver);margin:1.1em 0 0;white-space:normal}
+#v38ArcadeOverlay #arDrawer #arDone {
+  margin-top:1em;width:100%;flex:none;justify-content:center;gap:.7em;height:clamp(44px,5.65vh,60px);
+}
+#v38ArcadeOverlay #arDrawer h3{color:#d6e6f6;font-size:.95em;letter-spacing:.055em;font-weight:550;margin:1.35em 0 .7em}
+#v38ArcadeOverlay #arDrawer h3:first-child{margin-top:.45em}
+#v38ArcadeOverlay :is(#v38aWeaponStrip,#v38aPoseBar,#v38aBlessBar){display:grid;gap:.56em}
+#v38ArcadeOverlay #v38aWeaponStrip{grid-template-columns:repeat(3,minmax(0,1fr))}
+#v38ArcadeOverlay #v38aPoseBar{margin-top:1em}
+#v38ArcadeOverlay :is(#v38aWeaponStrip,#v38aPoseBar,#v38aBlessBar) button {
+  min-height:3.1em;border:1px solid #aed1ef36;border-radius:10px;background:#b2d8ff0a;color:#e1edfc;
+}
+#v38ArcadeOverlay :is(#v38aWeaponStrip,#v38aPoseBar,#v38aBlessBar) button:hover {
+  transform:translateY(-1px);border-color:#c0e9ff75;background-color:#b2d8ff1c;
+}
+#v38ArcadeOverlay :is(#v38aWeaponStrip,#v38aPoseBar,#v38aBlessBar) button:is(.on,[aria-pressed=true],[data-confirm]) {
+  border-color:#ffdd97a1;color:var(--cream);background:linear-gradient(115deg,#f7c87820,#ffda9209);
+  box-shadow:inset 0 1px #ffedbe1c;
+}
+#v38ArcadeOverlay #v38aWeaponStrip button{font-size:.92em;gap:.52em}
+#v38ArcadeOverlay #v38aWeaponStrip button:not([data-skin=none])::before {
+  content:"";flex:none;width:1.1em;height:1.38em;rotate:36deg;
+  background:linear-gradient(90deg,#d6ebff,var(--blade,#f6d28e));clip-path:polygon(50% 0,64% 20%,62% 66%,88% 64%,88% 74%,57% 78%,57% 100%,43% 100%,43% 78%,12% 74%,12% 64%,38% 66%,36% 20%);
+}
+#v38aWeaponStrip [data-skin=gothic_katana]{--blade:#a49bbd}
+#v38aWeaponStrip [data-skin=shore_cyan]{--blade:#70f0ea}
+#v38aWeaponStrip [data-skin=inari_crimson]{--blade:#ff7082}
+#v38aWeaponStrip [data-skin=lily_rapier]{--blade:#f6f8ff}
+#v38ArcadeOverlay #v38aBlessBar button{justify-content:space-between;text-align:left;padding:.78em 1em;gap:1em}
+#v38ArcadeOverlay #v38aBlessBar button span{min-width:0;white-space:normal}
+#v38aBlessBar button :is(small,em){display:flex;align-items:center;color:#bed3eb;gap:.4em;font-size:.89em;font-style:normal}
+#v38aBlessBar button small{padding-top:.25em;font-weight:400}
+#v38aBlessBar button em{color:var(--cream);padding:.38em .65em;border-radius:8px;background:#ffd4910c}
+#v38aBlessBar button[aria-pressed=true] em{background:#98f3d617;color:#a4ecd9}
+#v38aBlessBar [data-confirm] em{background:#ffe0a2;color:#152432}
+#v38ArcadeOverlay #arDrawer :is(#v38aBFeats,#v38aTalentPill){
+  color:#dce8f6;line-height:1.85;margin:1em 0 1.25em;font-size:.97em;overflow-wrap:anywhere;text-wrap:pretty;
+}
+#v38ArcadeOverlay #arDrawer #v38aTalentPill{padding:.8em 1em;border-radius:10px;background:#ffdc9310;color:#ffde9f;margin-bottom:0}
+#v38ArcadeOverlay #v38aBCtrl{display:grid;gap:1px;background:#b4d7ff24;border:1px solid #b4d7ff16;border-radius:12px;overflow:hidden}
+#v38ArcadeOverlay #v38aBCtrl div {
+  display:grid;align-items:center;grid-template-columns:39% 1fr;gap:1em;padding:.61em .86em;
+  font-size:.94em;line-height:1.56;color:#d2e3f5;background:#10253b;
+}
+#v38ArcadeOverlay #v38aBCtrl kbd {
+  display:block;text-align:center;overflow-wrap:anywhere;padding:.36em .52em;
+  font:600 .94em/1.45 "Segoe UI","Microsoft YaHei UI",sans-serif;color:#f2f8ff;
+  background:linear-gradient(#29445f,#203853);border:1px solid #bedffe43;border-bottom:2px solid #b7d7ff5c;
+  box-shadow:0 2px 3px #05132145,inset 0 1px #ffffff0f;border-radius:6px;
+}
+@media(max-height:740px) {
+  #v38ArcadeOverlay #arDrawer{max-height:calc(100dvh - 32px);padding:18px 22px}
+  #v38ArcadeOverlay #arKitTabs{margin-top:.55em}
+  #v38ArcadeOverlay #arCrewInfo{margin-bottom:.86em}
+  #v38ArcadeOverlay #arDrawer #arDone{margin-top:.7em}
+}
 
-#v38ArcadeOverlay #arPetCats:hover{border-color:var(--cream);color:var(--cream)}
-#v38ArcadeOverlay #arPetCats[hidden]{display:none}
-#v38ArcadeOverlay .ar-enter:has(#arPetCats:not([hidden])) button{min-width:0;padding-inline:1.08em;white-space:nowrap}
+@media(min-width:1880px) {
+  #v38ArcadeOverlay .ar-rails #v38aPierStrip{--card-min:107px}
+}
+@media(max-width:1280px) {
+  #v38ArcadeOverlay[data-view=lobby] #arSections button{padding-inline:clamp(10px,1.05vw,14px)}
+  #v38ArcadeOverlay .ar-rails #v38aStudio3dStrip.ar-deck-3d{--card-min:178px}
+  #v38ArcadeOverlay .ar-rails #v38aPierStrip{--card-min:110px}
+  #v38ArcadeOverlay .ar-rails{--fade:36px}
+  #v38ArcadeOverlay .ar-info{margin-left:4.8vw;width:41.5vw}
+  #v38ArcadeOverlay[data-view=lobby] #arSynopsis{width:36vw}
+}
+@media(max-width:1100px) {
+  #v38ArcadeOverlay[data-view=lobby] .ar-top{padding-inline:2.1vw;gap:8px}
+  #v38ArcadeOverlay[data-view=lobby] .ar-top-left{gap:10px}
+  #v38ArcadeOverlay[data-view=lobby] .ar-top-left h2{font-size:1.08em;letter-spacing:.025em}
+  #v38ArcadeOverlay[data-view=lobby] #arSections button{font-size:13.5px;padding-inline:10px;letter-spacing:0}
+  #v38ArcadeOverlay[data-view=lobby] .ar-top-right{gap:6px}
+  #v38ArcadeOverlay[data-view=lobby] .ar-coins{font-size:13px;padding:.45em .55em;margin:0}
+  #v38ArcadeOverlay .ar-enter{gap:.7em}
+  #v38ArcadeOverlay #arCast{font-size:12px}
+  #v38ArcadeOverlay .ar-enter button{font-size:14px}
+  #v38ArcadeOverlay[data-view=lobby] .ar-insights{gap:.65em}
+}
+@media(max-width:1020px) {
+  #v38ArcadeOverlay .ar-rails{--gutter:40px;--fade:34px}
+  #v38ArcadeOverlay .ar-rails #v38aStudio3dStrip.ar-deck-3d{--card-min:188px}
+  #v38ArcadeOverlay .ar-rails #v38aPierStrip{--card-min:108px}
+  #v38ArcadeOverlay[data-view=lobby] .ar-top-left :is(i,h2){display:none}
+  #v38ArcadeOverlay[data-view=lobby] #arSections button{padding-inline:9px}
+  #v38ArcadeOverlay .ar-info{width:43vw;margin-left:4.4vw}
+  #v38ArcadeOverlay[data-view=lobby] .ar-shade {
+    background:linear-gradient(90deg,#05101efc,#071425ed 24%,#071527c4 38%,#07132375 48%,transparent 63%),
+      linear-gradient(0deg,#071321,#07132180 11%,transparent 25%,transparent 90%,#06112045)!important;
+  }
+  #v38ArcadeOverlay[data-view=lobby] #arSynopsis{width:38vw;font-size:14px}
+  #v38ArcadeOverlay #v38aBOpts:has(small) button{padding-inline:.6em}
+  #v38ArcadeOverlay[data-view=arena] .ar-top-left :is(i,h2){display:none}
+}
+@media(max-width:820px) {
+  #v38ArcadeOverlay .ar-rails{--gutter:38px;--fade:32px}
+  #v38ArcadeOverlay .ar-rails #v38aModeDeck{--card-min:102px}
+  #v38ArcadeOverlay .ar-rails #v38aStudio3dStrip.ar-deck-3d{--card-min:175px}
+  #v38ArcadeOverlay[data-view=lobby] #arSections button{gap:.35em;padding-inline:7px;font-size:13px}
+  #v38ArcadeOverlay[data-view=lobby] .ar-top{grid-template-columns:auto 1fr auto}
+  #v38ArcadeOverlay .ar-enter button{padding-inline:.86em}
+  #v38ArcadeOverlay #v38aBtnGo{min-width:10.2em}
+  #v38ArcadeOverlay[data-view=lobby] #arSynopsis{width:41vw}
+  #v38ArcadeOverlay[data-view=lobby] #v38aBTitle{font-size:4.6vw}
+}
+@media(max-height:740px) {
+  #v38ArcadeOverlay[data-view=lobby] .ar-enter{margin-top:clamp(14px,3.6vh,24px)}
+  #v38ArcadeOverlay[data-view=lobby][data-section=action] .ar-enter{margin-top:15px}
+  #v38ArcadeOverlay #v38aBOpts{margin-top:18px}
+  #v38ArcadeOverlay[data-view=lobby] .ar-insights{margin-top:12px}
+  #v38ArcadeOverlay[data-view=lobby] #v38aBTitle{margin-block:10px 13px}
+  #v38ArcadeOverlay[data-view=lobby] #arSynopsis{line-height:1.72}
+}
+@media(prefers-reduced-motion:no-preference) {
+  html:not([data-motion=off]) #v38ArcadeOverlay #arDrawer{animation:arOpen .19s var(--ease)}
+  @keyframes arOpen{from{opacity:.35;transform:translateX(-10px)}}
+}
+
+/* Also neutralize the later shell's hover, beacon and active transforms. */
+@media(prefers-reduced-motion:reduce) {
+  html #v38ArcadeOverlay[data-view=lobby] :is(.ar-top,.ar-scene,.ar-rails,#arShade) *,
+  html #v38ArcadeOverlay[data-view=lobby] :is(.ar-top,.ar-scene,.ar-rails,#arShade) button::before,
+  html #v38ArcadeOverlay[data-view=lobby] :is(.ar-top,.ar-scene,.ar-rails,#arShade) button::after {
+    animation:none!important;transition:none!important;scroll-behavior:auto!important;
+  }
+  html #v38ArcadeOverlay[data-view=lobby] :is(.ar-top,.ar-scene,.ar-rails,#arShade) :is(button,button:hover,button:active,.ar-cover,button svg) {
+    transform:none!important;
+  }
+}
+html[data-motion=off] #v38ArcadeOverlay[data-view=lobby] :is(.ar-top,.ar-scene,.ar-rails,#arShade) *,
+html[data-motion=off] #v38ArcadeOverlay[data-view=lobby] :is(.ar-top,.ar-scene,.ar-rails,#arShade) button::before,
+html[data-motion=off] #v38ArcadeOverlay[data-view=lobby] :is(.ar-top,.ar-scene,.ar-rails,#arShade) button::after {
+  animation:none!important;transition:none!important;scroll-behavior:auto!important;
+}
+html[data-motion=off] #v38ArcadeOverlay[data-view=lobby] :is(.ar-top,.ar-scene,.ar-rails,#arShade) :is(button,button:hover,button:active,.ar-cover,button svg) {
+  transform:none!important;
+}
