@@ -30,142 +30,229 @@
   :root .app aside.rail #mainNav .nav-item{height:33px!important}
   :root .app aside.rail #mainNav .rail-break{margin:5px 11px}
 }
-#pages>section#tab-games.tab:not(#tab-home){
-  --gl-gap:clamp(12px,1.35vw,22px);
-  --gl-side:clamp(18px,2.45vw,40px);
-  --gl-accent:var(--c-deep);
-  padding:0!important;overflow:hidden!important;backdrop-filter:none!important;isolation:isolate;
-  background:linear-gradient(162deg,var(--c-paper) 4%,var(--c-soft) 64%,var(--c-water))!important;
-  color:var(--c-ink);letter-spacing:0;
+/* The toolbar, paper and selection ink belong to this page only. */
+#tab-games{
+  --gl-gap:clamp(12px,1.35vw,22px);--gl-side:clamp(18px,2.45vw,40px);
+  --gl-ink:var(--c-ink);--gl-note:#425f77;--gl-accent:#125b94;--gl-focus:#116fae;
+  --gl-line:#1c528228;--gl-panel:#fbfdff;--gl-well:#e3eff8;--gl-like:#b42852;
+  --gl-shade:20 57 92;--gl-sky:#e3f0fa;--gl-end:#dceff4;
 }
-:root[data-tone=low]:not([data-theme=paper]) #tab-games{--c-paper:#e3eff9;--c-soft:#d1e3f1;--c-water:#c9dfee}
+#pages>section#tab-games.tab:not(#tab-home){
+  padding:0!important;overflow:hidden!important;backdrop-filter:none!important;isolation:isolate;
+  background:radial-gradient(ellipse 95% 75% at 8% -12%,var(--gl-panel),transparent),
+    linear-gradient(159deg,var(--gl-sky) 10%,var(--gl-end))!important;
+  color:var(--gl-ink);letter-spacing:0;
+}
+:root[data-theme=paper] #tab-games{
+  --gl-note:#486264;--gl-accent:#16645e;--gl-focus:#12716c;--gl-line:#2558532b;
+  --gl-panel:#fffef9;--gl-well:#e6eee8;--gl-like:#a3334e;
+  --gl-shade:39 64 55;--gl-sky:#f6f4eb;--gl-end:#deeae5;
+}
+:root[data-tone=low]:not([data-theme=paper]) #tab-games{
+  --gl-ink:#102f4b;--gl-note:#365470;--gl-accent:#104d7c;--gl-focus:#0c5d9b;
+  --gl-panel:#e5eff8;--gl-well:#c8dcea;--gl-sky:#d2e3f2;--gl-end:#c3dce9;
+}
 #tab-games .gl-shell{max-width:1760px;height:100%;margin:0 auto;display:flex;flex-direction:column;min-height:0}
-#tab-games :is(button,input){font:500 13px/1.5 var(--cn);letter-spacing:0;color:inherit;box-shadow:none;text-transform:none;padding:0;border:0;background:none;appearance:none}
+#tab-games :is(button,input){
+  font:500 13px/1.5 var(--cn);letter-spacing:0;color:inherit;box-shadow:none;
+  text-transform:none;padding:0;border:0;background:none;appearance:none;
+}
 #tab-games button{cursor:pointer;display:inline-flex;gap:7px;align-items:center;justify-content:center}
-#tab-games button:focus-visible{outline:2px solid var(--c-blue);outline-offset:-3px}
-#tab-games :is(.gl-tools,.gl-bar,#glCategories,.gl-search){display:flex;align-items:center}
+#tab-games button:focus-visible{outline:2px solid var(--gl-focus);outline-offset:2px}
+#tab-games :is(.gl-tools,.gl-bar,#glCategories,.gl-search,.gl-layout){display:flex;align-items:center}
 #tab-games :is(.gl-tools,.gl-bar){margin-inline:var(--gl-side)}
-#tab-games .gl-tools{gap:10px;padding-top:clamp(16px,3.25vh,30px)}
+#tab-games .gl-tools{gap:10px;padding-top:clamp(16px,3.12vh,30px)}
 #tab-games :is(.gl-tools,.gl-bar) svg,#tab-games .gl-icon{
   width:17px;height:17px;stroke:currentColor;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8;flex:none;
 }
 #tab-games .gl-tools button{
-  color:var(--c-note);height:36px;padding:0 11px;border-radius:10px;font-weight:600;white-space:nowrap;
+  color:var(--gl-note);height:38px;padding-inline:12px;border-radius:10px;font-weight:600;white-space:nowrap;
+  transition:color .15s,background-color .15s,box-shadow .15s;
 }
-#tab-games .gl-tools button:hover{color:var(--c-blue);background:var(--c-soft)}
-#tab-games #glView[aria-pressed=true]{color:var(--c-deep);background:var(--c-water);box-shadow:inset 0 0 0 1px var(--c-line)}
-#tab-games #glFiles.af-attention{color:#a4461a;background:#fff0d9}
+#tab-games .gl-tools button:hover{color:var(--gl-accent);background-color:var(--gl-panel)}
+#tab-games .gl-tools button:active{box-shadow:inset 0 2px 4px rgb(var(--gl-shade)/.15)}
+#tab-games .gl-layout{
+  gap:2px;padding:3px;border-radius:12px;background:var(--gl-well);
+  box-shadow:inset 0 0 0 1px var(--gl-line),inset 0 2px 3px rgb(var(--gl-shade)/.06),0 1px #ffffffb3;
+}
+#tab-games .gl-layout button{height:32px;gap:5px;border-radius:9px;font-size:13px}
+#tab-games .gl-layout button[aria-pressed=true]{
+  color:var(--gl-accent);background-color:var(--gl-panel);
+  box-shadow:inset 0 1px white,0 1px 3px rgb(var(--gl-shade)/.18),0 0 0 1px rgb(var(--gl-shade)/.05);
+}
+#tab-games .gl-layout button[aria-pressed=true] svg{stroke-width:2.1}
+#tab-games #glFiles{color:var(--gl-accent);border:1px solid var(--gl-line);background-color:color-mix(in srgb,var(--gl-panel) 68%,transparent);box-shadow:inset 0 1px #ffffffc4,0 2px 3px rgb(var(--gl-shade)/.05)}
+#tab-games #glFiles:hover{background-color:var(--gl-panel);border-color:currentColor}
+#tab-games #glFiles.af-attention{color:#8e390d;background-color:#fff1da;border-color:#c2763b80}
 #tab-games .gl-search{
-  height:42px;gap:10px;flex:1;max-width:460px;margin-right:auto;padding:0 13px;
-  background:var(--c-glass);border:1px solid var(--c-line);border-radius:13px;color:var(--c-note);
+  min-width:0;height:42px;gap:10px;flex:1;max-width:470px;margin-right:auto;padding:0 13px;
+  color:var(--gl-note);border:1px solid var(--gl-line);border-radius:12px;background:var(--gl-panel);
+  box-shadow:inset 0 2px 3px rgb(var(--gl-shade)/.06),0 1px #fff9;
+  transition:box-shadow .16s,border-color .16s;
 }
-#tab-games .gl-search:focus-within{border-color:color-mix(in srgb,var(--c-blue) 60%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,var(--c-blue) 8%,transparent)}
+#tab-games .gl-search:focus-within{
+  color:var(--gl-accent);border-color:var(--gl-focus);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--gl-focus) 12%,transparent),inset 0 1px 2px rgb(var(--gl-shade)/.04);
+}
 #tab-games .gl-search input{
   flex:1;width:0;min-width:0;height:100%;outline:none!important;user-select:text;cursor:text;font-size:14px;
-  color:var(--c-ink);background:none!important;box-shadow:none!important;border:none!important;
+  color:var(--gl-ink);caret-color:var(--gl-focus);background:none!important;box-shadow:none!important;border:none!important;
 }
-#tab-games .gl-search input::placeholder{color:var(--c-note);opacity:.87}
+#tab-games .gl-search input::placeholder{color:var(--gl-note);opacity:1}
+#tab-games .gl-search input::-webkit-search-cancel-button{cursor:pointer}
 #tab-games .gl-search kbd{
-  font:11px/1.65 Consolas,monospace;color:var(--c-note);padding:0 6px;border:1px solid var(--c-line);
-  background:var(--c-paper);border-radius:5px;
+  font:11px/1.75 Consolas,monospace;color:var(--gl-note);padding:0 6px;border:1px solid var(--gl-line);
+  box-shadow:0 1px var(--gl-line);background:linear-gradient(var(--gl-panel),var(--gl-well));border-radius:5px;
 }
 #tab-games .gl-search:has(input:not(:placeholder-shown)) kbd{display:none}
-#tab-games .gl-bar{justify-content:space-between;min-height:58px;margin-top:4px}
-#tab-games #glCategories{gap:clamp(13px,2.05vw,36px)}
+#tab-games .gl-bar{justify-content:space-between;margin-top:5px;border-bottom:1px solid var(--gl-line)}
+#tab-games #glCategories{--space:clamp(13px,2.05vw,36px);gap:var(--space)}
 #tab-games #glCategories button{
-  background:transparent;color:var(--c-note);height:42px;position:relative;font-size:14px;gap:5px;
-  white-space:nowrap;font-weight:500;border-radius:5px;
+  color:var(--gl-note);height:49px;position:relative;font-size:14px;gap:6px;
+  white-space:nowrap;font-weight:500;border-radius:5px;transition:color .16s;
 }
-#tab-games #glCategories button[aria-pressed=true]{color:var(--gl-accent);font-weight:700}
-#tab-games #glCategories button[aria-pressed=true]::after{
-  content:"";position:absolute;inset:auto 0 0 0;height:3px;border-radius:4px;background:var(--c-blue);
+#tab-games #glCategories button:focus-visible{outline-offset:-1px}
+#tab-games #glCategories button:is(:hover,[aria-pressed=true]){color:var(--gl-accent)}
+#tab-games #glCategories button[aria-pressed=true]{font-weight:700}
+#tab-games #glCategories button::after{
+  content:"";position:absolute;inset:auto 0 -1px;height:3px;border-radius:3px;background:currentColor;
+  transform:scaleX(0);transition:transform .2s cubic-bezier(.2,.75,.24,1);
 }
-#tab-games #glCategories button:hover{color:var(--c-blue)}
-#tab-games #glCategories button[data-kind=action]{margin-left:15px}
+#tab-games #glCategories button[aria-pressed=true]::after{transform:scaleX(1)}
+#tab-games #glCategories button[data-kind=liked][aria-pressed=true]{color:var(--gl-like)}
+#tab-games #glCategories [data-kind=liked][aria-pressed=true] svg{fill:currentColor}
+#tab-games #glCategories button[data-kind=action]{margin-left:14px}
 #tab-games #glCategories button[data-kind=action]::before{
-  content:"";position:absolute;width:1px;height:16px;left:calc(-8px - clamp(6.5px,1.025vw,18px));top:13px;background:var(--c-line);
+  content:"";position:absolute;width:1px;height:16px;left:calc(-7px - var(--space) / 2);background:var(--gl-line);
 }
-#tab-games #glCategories svg{width:15px;height:15px}
-#glTotal{font:500 13px/1.5 var(--cn);color:var(--c-note)}
-#glScroll{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;flex:1;scrollbar-width:thin;scrollbar-color:#507aa14a transparent;outline:none}
+#tab-games #glCategories svg{width:16px;height:16px}
+#glTotal{font:600 13px/1.5 var(--cn);font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--gl-note)}
+#glScroll{overflow:auto;overflow-x:hidden;overscroll-behavior:contain;flex:1;scrollbar-width:thin;scrollbar-color:rgb(var(--gl-shade)/.32) transparent;outline:none;scroll-padding:15px}
 #glCards{
   display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--gl-gap);
-  padding:7px var(--gl-side) 25px;align-items:start;
+  padding:var(--gl-gap) var(--gl-side) 25px;align-items:start;
 }
+#glCards:empty{display:none}
+/* Keep the cover at full bleed. Only the thumbnail and play lens move. */
 #tab-games .gl-card{
-  position:relative;min-width:0;border-radius:16px;overflow:hidden;
-  background:var(--c-paper);box-shadow:0 4px 12px -6px #173e6733,0 0 0 1px #1434560d;
-  transition:box-shadow .18s ease,transform .18s ease;
+  position:relative;min-width:0;border-radius:15px;overflow:hidden;background:var(--gl-panel);
+  box-shadow:0 0 0 1px rgb(var(--gl-shade)/.09),0 2px 3px rgb(var(--gl-shade)/.05),0 8px 16px -10px rgb(var(--gl-shade)/.24);
+  transition:box-shadow .18s ease;
 }
-#tab-games .gl-card:has(.gl-open:hover,.gl-open:focus-visible){transform:translateY(-2px);box-shadow:0 10px 24px -8px #18375843,0 0 0 1px #3465921a}
+#tab-games .gl-card:has(.gl-open:is(:hover,:focus-visible)){
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--gl-focus) 50%,transparent),0 7px 19px -5px rgb(var(--gl-shade)/.26);
+}
 #tab-games .gl-card .gl-open{display:block;width:100%;text-align:left;border-radius:inherit}
-#tab-games .gl-card .gl-open:focus-visible{outline:3px solid var(--c-blue);outline-offset:-3px}
-#tab-games .gl-art{position:relative;display:block;width:100%;aspect-ratio:2.03;overflow:hidden;background:#18304b;pointer-events:none}
-#tab-games .gl-art .ar-cover{display:block;width:100%;height:100%;object-fit:cover;object-position:60% 38%;transition:transform .25s}
-#tab-games .gl-open:is(:focus-visible,:hover) .ar-cover{transform:scale(1.04)}
+#tab-games .gl-card:has(.gl-open:focus-visible){outline:2px solid var(--gl-focus);outline-offset:2px}
+#tab-games .gl-card .gl-open:focus-visible{outline:none}
+#tab-games .gl-art{
+  position:relative;display:block;width:100%;aspect-ratio:2.03;overflow:hidden;background:#18304b;pointer-events:none;
+}
+#tab-games .gl-art .ar-cover{display:block;width:100%;height:100%;object-fit:cover;object-position:60% 38%;transition:transform .32s cubic-bezier(.2,.75,.24,1)}
+#tab-games .gl-art::before{
+  content:"";position:absolute;inset:0;z-index:1;border-radius:inherit;
+  background:linear-gradient(175deg,#fff1,transparent 30%),linear-gradient(0deg,#04122750,transparent 42%);
+  box-shadow:inset 0 1px #fff4,inset 0 -1px #0002;
+}
 #tab-games .gl-art i{
-  position:absolute;inset:0;display:grid;place-items:center;background:#05193129;color:white;
-  opacity:0;transition:opacity .16s;
+  position:absolute;inset:0;z-index:2;display:grid;place-items:center;background:#06172c40;color:white;
+  opacity:0;transition:opacity .18s;
 }
 #tab-games .gl-open:is(:focus-visible,:hover) i{opacity:1}
-#tab-games .gl-art i svg{width:41px;height:41px;padding:9px;fill:white;background:#0b284ace;border:1px solid #ffffff92;border-radius:50%}
-#tab-games .gl-copy{display:flex;flex-direction:column;gap:3px;padding:10px 40px 11px 14px}
-#tab-games .gl-copy :is(b,small){white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:600 15px/1.4 var(--cn);letter-spacing:0;color:var(--c-ink)}
-#tab-games .gl-copy small{font-size:12px;color:var(--c-note);font-weight:400}
-#tab-games .gl-card :is(.gl-like,.gl-detail){position:absolute;right:8px;width:29px;height:29px;border-radius:50%}
-#tab-games .gl-card .gl-like{top:8px;background:#09203982;color:#fff;backdrop-filter:blur(10px)}
-#tab-games .gl-like svg{width:16px;height:16px}
-#tab-games .gl-like[aria-pressed=true] svg{fill:#ff8493;color:#ffe1e3}
-#tab-games .gl-card .gl-like:is(:hover,:focus-visible){background:#fff;color:#ad3057}
-#tab-games .gl-card .gl-like:is(:hover,:focus-visible) svg{stroke:currentColor}
-#tab-games .gl-card .gl-detail{bottom:16px;color:var(--c-note)}
-#tab-games .gl-detail:is(:hover,:focus-visible){color:var(--c-blue);background:var(--c-soft)}
-#tab-games .gl-detail svg{width:17px;height:17px}
-#tab-games .gl-cats{position:absolute;top:9px;left:10px;color:#fff;background:#0d332f9e;font-size:11px;padding:3px 8px;border-radius:8px;backdrop-filter:blur(7px)}
-#tab-games .gl-cats:hover{background:#103934}
-#glEmpty{text-align:center;padding:10vh 0 20px}
-#glEmpty strong{font:600 20px/1.5 var(--cn)}
-#glEmpty p{color:var(--c-note);margin:10px 0 20px;font-size:14px}
-#tab-games #glReset{color:white;background:var(--c-deep);border-radius:10px;padding:10px 22px}
+#tab-games .gl-art i svg{
+  width:42px;height:42px;padding:9px;fill:white;color:white;stroke-width:1.4;
+  background:linear-gradient(155deg,#314e6bcc,#0a1c34ed);border:1px solid #ffffffe0;border-radius:50%;
+  box-shadow:0 0 0 4px #ffffff30,0 6px 14px #04172c66,inset 0 1px #ffffff69;
+  transform:scale(.87);transition:transform .22s ease-out;
+}
+#tab-games .gl-open:is(:hover,:focus-visible) .ar-cover{transform:scale(1.045)}
+#tab-games .gl-open:is(:hover,:focus-visible) i svg{transform:none}
+#tab-games .gl-open:active i svg{transform:scale(.92)}
+#tab-games .gl-copy{display:flex;flex-direction:column;gap:3px;padding:10px 41px 11px 14px}
+#tab-games .gl-copy :is(b,small){
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:650 15px/1.4 var(--cn);letter-spacing:0;color:var(--gl-ink);
+}
+#tab-games .gl-copy small{font-size:12px;color:var(--gl-note);font-weight:400}
+#tab-games .gl-card :is(.gl-like,.gl-detail){
+  position:absolute;right:8px;width:29px;height:29px;border-radius:50%;transition:color .15s,background-color .15s;
+}
+#tab-games .gl-card .gl-like{
+  top:8px;background:#071f3abd;color:white;box-shadow:0 1px 5px #05142936,inset 0 0 0 1px #ffffff4d;
+}
+#tab-games .gl-like svg{width:16px;height:16px;stroke-width:1.9;transition:transform .17s}
+#tab-games .gl-card .gl-like[aria-pressed=true]{color:var(--gl-like);background:#fff2f5}
+#tab-games .gl-like[aria-pressed=true] svg{fill:currentColor}
+#tab-games .gl-card .gl-like:is(:hover,:focus-visible){background-color:#fff;color:var(--gl-like)}
+#tab-games .gl-like:is(:hover,:focus-visible) svg{transform:scale(1.12)}
+#tab-games .gl-like:active svg{transform:scale(.9)}
+#tab-games .gl-card .gl-detail{bottom:16px;color:var(--gl-note)}
+#tab-games .gl-card .gl-detail:is(:hover,:focus-visible){color:var(--gl-accent);background-color:var(--gl-well)}
+#tab-games .gl-detail svg{width:18px;height:18px}
+#tab-games .gl-cats{
+  position:absolute;top:9px;left:10px;color:white;background:#073531d9;
+  font-size:11px;padding:3px 8px;border-radius:7px;box-shadow:inset 0 0 0 1px #d3fff147;
+}
+#tab-games .gl-cats:hover{background:#0c554a}
+#tab-games:not(.gl-compact) .gl-card :is(.gl-like,.gl-cats):focus-visible{outline-color:white;box-shadow:0 0 0 5px #092446}
+#glEmpty{text-align:center;padding:clamp(35px,10vh,130px) 20px 25px}
+#glEmpty .gl-empty-icon{display:grid;place-items:center;margin:0 auto 15px;width:60px;height:60px;border-radius:50%;color:var(--gl-accent);background:var(--gl-panel);box-shadow:0 5px 18px -8px rgb(var(--gl-shade)/.28)}
+#glEmpty .gl-empty-icon svg.gl-icon{width:27px;height:27px;stroke-width:1.6}
+#glEmpty strong{font:600 19px/1.5 var(--cn)}
+#glEmpty p{color:var(--gl-note);margin:9px 0 20px;font-size:14px}
+#tab-games #glReset{color:white;background:var(--gl-accent);border-radius:10px;padding:10px 22px}
+#tab-games #glReset:hover{background:var(--gl-ink)}
 @media(min-width:1220px){#glCards{grid-template-columns:repeat(5,minmax(0,1fr))}}
 @media(min-width:1520px){#glCards{grid-template-columns:repeat(6,minmax(0,1fr))}}
 @media(max-width:1010px){
- #tab-games .gl-copy{padding:9px 30px 9px 10px}
- #tab-games .gl-copy b{font-size:13px}
- #tab-games .gl-card .gl-detail{right:3px;bottom:12px}
- #tab-games .gl-card{border-radius:13px}
- #tab-games .gl-search{height:38px;max-width:380px}
- #tab-games #glCategories button{font-size:13px}
- #tab-games .gl-card .gl-like{top:6px;right:6px;width:25px;height:25px}
+  #tab-games .gl-copy{padding:9px 32px 9px 10px}
+  #tab-games .gl-copy b{font-size:13px}
+  #tab-games .gl-card .gl-detail{right:4px;bottom:12px}
+  #tab-games .gl-card{border-radius:12px}
+  #tab-games .gl-search{height:38px;max-width:380px}
+  #tab-games #glCategories button{font-size:13px;height:44px}
+  #tab-games .gl-card .gl-like{top:6px;right:6px;width:26px;height:26px}
 }
-@media(max-width:860px){#glCards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:860px){
+  #glCards{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #tab-games .gl-layout span{display:none}
+  #tab-games #glCategories{--space:11px}
+}
 #tab-games.gl-compact #glCards{
-  grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(5px,.98vh,11px) 12px;
-  padding-bottom:12px;
+  grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(6px,.98vh,11px) 12px;padding-bottom:12px;
 }
-#tab-games.gl-compact .gl-card{border-radius:11px;box-shadow:0 0 0 1px var(--c-line);background:var(--c-glass)}
+#tab-games.gl-compact .gl-card{border-radius:11px;box-shadow:0 0 0 1px var(--gl-line),0 2px 5px rgb(var(--gl-shade)/.04)}
+#tab-games.gl-compact .gl-card:has(.gl-open:is(:hover,:focus-visible)){box-shadow:0 0 0 1px var(--gl-focus),0 4px 8px rgb(var(--gl-shade)/.08)}
 #tab-games.gl-compact .gl-card .gl-open{display:flex;height:clamp(46px,7.65vh,64px);justify-content:flex-start;gap:0;padding:5px 68px 5px 6px}
 #tab-games.gl-compact .gl-art{flex:none;width:clamp(44px,5.3vw,74px);height:100%;border-radius:7px;aspect-ratio:auto}
-#tab-games.gl-compact .gl-art i svg{width:28px;height:28px;padding:6px}
+#tab-games.gl-compact .gl-art i svg{width:26px;height:26px;padding:5px;box-shadow:0 1px 5px #04172c80}
 #tab-games.gl-compact .gl-copy{min-width:0;gap:0;padding:0 0 0 11px}
 #tab-games.gl-compact .gl-copy b{font-size:14px}
-#tab-games.gl-compact .gl-card :is(.gl-like,.gl-detail){background:transparent;color:var(--c-note);top:50%;transform:translateY(-50%);right:6px;width:28px;height:28px}
+#tab-games.gl-compact .gl-card :is(.gl-like,.gl-detail){
+  background:transparent;box-shadow:none;color:var(--gl-note);top:50%;transform:translateY(-50%);right:6px;width:28px;height:28px;
+}
 #tab-games.gl-compact .gl-card .gl-like{right:35px}
-#tab-games.gl-compact .gl-like[aria-pressed=true] svg{fill:#dc5571;stroke:#c83e63}
-#tab-games.gl-compact .gl-card :is(.gl-like,.gl-detail):hover{background:var(--c-soft);color:var(--c-blue)}
-#tab-games.gl-compact .gl-cats{left:7px;top:auto;bottom:5px;font-size:10px;padding:0 3px;line-height:16px;border-radius:0 7px 0 7px}
+#tab-games.gl-compact .gl-card .gl-like[aria-pressed=true]{color:var(--gl-like);background:transparent}
+#tab-games.gl-compact .gl-card :is(.gl-like,.gl-detail):is(:hover,:focus-visible){background-color:var(--gl-well);color:var(--gl-accent)}
+#tab-games.gl-compact .gl-card .gl-like:is(:hover,:focus-visible){background-color:#ffedf2;color:var(--gl-like)}
+#tab-games.gl-compact .gl-cats{left:6px;top:auto;bottom:5px;font-size:10px;padding:0 3px;line-height:16px;border-radius:0 7px 0 7px}
 @media(min-width:1350px){#tab-games.gl-compact #glCards{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:1030px){
-  #tab-games .gl-tools{gap:4px}
-  #tab-games .gl-tools button{padding:0 8px}
+  #tab-games .gl-tools{gap:6px}
+  #tab-games .gl-tools button{padding:0 9px}
   #tab-games .gl-search kbd{display:none}
   #tab-games.gl-compact #glCards{gap:6px 9px}
   #tab-games.gl-compact .gl-copy{padding-left:7px}
   #tab-games.gl-compact .gl-copy b{font-size:13px}
-  #tab-games.gl-compact .gl-copy small{font-size:11px}
+  #tab-games.gl-compact .gl-copy small{font-size:11.5px}
   #tab-games.gl-compact .gl-card .gl-open{padding-right:56px}
   #tab-games.gl-compact .gl-card :is(.gl-like,.gl-detail){width:24px;right:3px}
   #tab-games.gl-compact .gl-card .gl-like{right:29px}
 }
-@media(prefers-reduced-motion:reduce){#tab-games .gl-card,#tab-games .gl-art .ar-cover,#tab-games .gl-art i{transition:none}}
-[data-motion=off] #tab-games :is(.gl-card,.gl-art .ar-cover,.gl-art i){transition:none}
+@media(max-width:860px){#tab-games.gl-compact #glCards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+:root:is([data-motion=off],[data-motion=reduced]) #tab-games *,
+:root:is([data-motion=off],[data-motion=reduced]) #tab-games #glCategories button::after{transition:none!important}
+:root:is([data-motion=off],[data-motion=reduced]) #tab-games :is(.ar-cover,.gl-art i svg,.gl-like svg){transform:none!important}
+@media(prefers-reduced-motion:reduce){
+  #tab-games *,#tab-games #glCategories button::after{transition:none!important}
+  #tab-games :is(.ar-cover,.gl-art i svg,.gl-like svg){transform:none!important}
+}

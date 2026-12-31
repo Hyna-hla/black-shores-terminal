@@ -5,6 +5,8 @@ window.GameLibrary = (() => {
   const root=$('tab-games'), input=$('gameSearch'), grid=$('glCards'), scroll=$('glScroll');
   const cats=$('glCategories'), blank=$('glEmpty'), likesKey='shore.hall.bookmarks.1', historyKey='shore.games.recent.1';
   const icons={
+    covers:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
+    search:'M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0ZM15.5 15.5 21 21',
     heart:'M12 21 3.6 12.3C-2 5.8 6.9-.8 12 6.7 17.1-.8 26 5.8 20.4 12.3Z',
     recent:'M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l3 2',
     info:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 11v5M12 7.5v.35',
@@ -105,12 +107,13 @@ window.GameLibrary = (() => {
       '<button type="button" class="gl-like">'+svg('heart')+'</button>'+
       '<button type="button" class="gl-detail">'+svg('info')+'</button>';
     const play=row.querySelector('.gl-open'),detail=row.querySelector('.gl-detail');
-    play.setAttribute('aria-label','开始游戏，'+it.name);
+    play.setAttribute('aria-label','开始游戏，'+it.name+'，'+it.genre);
+    play.title=it.name+' · '+it.genre;
     row.querySelector('b').textContent=it.name;
     row.querySelector('small').textContent=it.genre;
     play.onclick=()=>launch(it);
     row.querySelector('.gl-like').onclick=()=>like(it);
-    detail.title='玩法与整备';
+    detail.title=['玩法与整备',window.ArcadeGallery.info?.[it.id]?.[1]].filter(Boolean).join('\n');
     detail.setAttribute('aria-label',it.name+'，查看玩法与整备');
     detail.onclick=()=>launch(it,true);
     if(it.id==='catomino'){
@@ -139,12 +142,13 @@ window.GameLibrary = (() => {
     });
     grid.replaceChildren(...cards);
     blank.hidden=!!cards.length;
-    $('glTotal').textContent=cards.length+' 款';
+    $('glTotal').textContent=cards.length+(current==='all'&&!terms.length?'':' / '+games.length)+' 款';
     for(const b of cats.children)b.setAttribute('aria-pressed',String(current===b.dataset.kind));
     if(!cards.length){
       const heading=blank.querySelector('strong'),desc=blank.querySelector('p');
+      blank.querySelector('.gl-empty-icon').innerHTML=svg(query?'search':current==='liked'?'heart':'recent');
       heading.textContent=query?'没有找到匹配的游戏':current==='liked'?'还没有收藏游戏':'还没有游玩记录';
-      desc.textContent=query?'换个关键词，或回到全部游戏再找找。':current==='liked'?'点封面右上角的爱心，把常玩的游戏收在这里。':'玩过的游戏会按最近打开的顺序出现在这里。';
+      desc.textContent=query?(current==='all'?'试试游戏名或玩法，例如“挖矿”。':'可以换个关键词，或切换到“全部”继续搜索。'):current==='liked'?'点游戏旁的爱心，把常玩的游戏收在这里。':'最近打开的游戏会排在最前面。';
     }
     scroll.scrollTop=lastTop;
   }
@@ -154,19 +158,30 @@ window.GameLibrary = (() => {
     render(true);
   }
   function focusSearch(){input.focus({preventScroll:true});input.select()}
-  function setCompact(compact){
+  const list=$('glView'), covers=document.createElement('button'), layout=document.createElement('div');
+  layout.className='gl-layout';
+  layout.setAttribute('role','group');
+  layout.setAttribute('aria-label','游戏视图');
+  covers.type='button';
+  covers.className='gl-covers';
+  covers.innerHTML=svg('covers')+'<span>封面</span>';
+  covers.setAttribute('aria-label','封面网格');
+  covers.title='封面网格';
+  list.querySelector('span').textContent='列表';
+  list.title='紧凑列表';
+  list.before(layout);
+  layout.append(covers,list);
+  blank.insertAdjacentHTML('afterbegin','<span class="gl-empty-icon" aria-hidden="true"></span>');
+  function setCompact(compact,save=false){
     root.classList.toggle('gl-compact',compact);
-    const toggle=$('glView');
-    toggle.setAttribute('aria-pressed',String(compact));
-    toggle.title=compact?'切换到大图封面':'用小图和名称快速浏览全部游戏';
+    covers.setAttribute('aria-pressed',String(!compact));
+    list.setAttribute('aria-pressed',String(compact));
     scroll.scrollTop=0;
+    if(save)try {localStorage.setItem('shore.games.layout',compact?'compact':'covers')} catch {}
   }
   try { setCompact(localStorage.getItem('shore.games.layout')==='compact'); } catch { setCompact(false); }
-  $('glView').onclick=()=>{
-    const compact=!root.classList.contains('gl-compact');
-    setCompact(compact);
-    try {localStorage.setItem('shore.games.layout',compact?'compact':'covers')} catch {}
-  };
+  covers.onclick=()=>{if(root.classList.contains('gl-compact'))setCompact(false,true)};
+  list.onclick=()=>{if(!root.classList.contains('gl-compact'))setCompact(true,true)};
   function enter(){load();render();focusSearch()}
   function returned(){
     if(!active())return;
@@ -184,21 +199,38 @@ window.GameLibrary = (() => {
     if(icons[key]||key==='liked')b.innerHTML=svg(key==='liked'?'heart':key);
     b.append(name);b.onclick=()=>choose(key);cats.append(b);
   }
-  input.oninput=()=>{
-    if(input.value.trim())current='all';
-    render(true);
+  // A search refines the active collection. Switching collections keeps the query.
+  input.oninput=()=>render(true);
+  cats.onkeydown=e=>{
+    if(e.ctrlKey||e.altKey||e.metaKey||e.isComposing)return;
+    const buttons=[...cats.children], i=buttons.indexOf(e.target);
+    if(i<0)return;
+    const next={Home:0,End:buttons.length-1,ArrowLeft:(i+buttons.length-1)%buttons.length,ArrowRight:(i+1)%buttons.length}[e.key];
+    if(e.key==='ArrowDown'){
+      e.preventDefault();
+      (grid.querySelector('.gl-open')||$('glReset')).focus();
+    }else if(next!=null){
+      e.preventDefault();
+      buttons[next].focus();
+      choose(buttons[next].dataset.kind);
+    }
   };
   input.onkeydown=e=>{
     if(e.isComposing||e.keyCode===229)return;
     if(e.key==='Escape'&&input.value){e.preventDefault();e.stopPropagation();back();return}
     if(e.key==='ArrowDown'||e.key==='Enter'){
       e.preventDefault();
-      if(e.key==='ArrowDown')grid.querySelector('.gl-open')?.focus();
+      if(e.key==='ArrowDown')(grid.querySelector('.gl-open')||$('glReset')).focus();
       else if(!e.repeat)launch(selections[0]);
     }
   };
   grid.addEventListener('keydown',e=>{
-    if(!e.target.classList.contains('gl-open'))return;
+    if(!e.target.classList.contains('gl-open')||e.ctrlKey||e.altKey||e.metaKey)return;
+    if(e.key==='Home'||e.key==='End'){
+      e.preventDefault();
+      (e.key==='Home'?grid.firstElementChild:grid.lastElementChild).querySelector('.gl-open').focus();
+      return;
+    }
     const columns=getComputedStyle(grid).gridTemplateColumns.split(' ').length;
     const delta={ArrowLeft:-1,ArrowRight:1,ArrowDown:columns,ArrowUp:-columns}[e.key];
     if(!delta)return;

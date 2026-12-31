@@ -1,19 +1,24 @@
 import {stampTape,tapeDeck} from './cassette.js';
 import {islandOf,islands,seq} from './island-info.js';
 import {wheelScroll} from './feedback.js';
-
+import {bindEffects} from './foley.js';
+import shelfCSS from './shelf.css';
+import cassetteCSS from './cassette.css';
+import machineCSS from './machine.css';
 
 export function installShelf({root, desktop, settingsAPI, instruments}) {
   const $=id=>root.getElementById(id);
-  const row=$('bookcase'),filter=$('collection'),search=$('findRole');
+  const row=$('bookcase'),filter=$('collection'),search=$('findRole'),view=$('gridMode');
   const nameOf=c=>c.name.split(' (')[0];
   const active=()=>desktop.page==='shelf';
-  let choices=[],index=-1,grid=false,signature;
+  let choices=[],index=-1,grid=false,signature,reflection;
   const reduced=matchMedia('(prefers-reduced-motion:reduce)');
+  const motion=()=>!reduced.matches&&!root.host.matches('[data-motion="off"],[data-motion="reduced"]')&&
+    !document.documentElement.matches('[data-motion="off"],[data-motion="reduced"]');
   const track=document.createElement('div');
   track.className='books-track';
   row.append(track);
-  const stopScroll=wheelScroll(row,false,()=>grid);
+  const stopScroll=wheelScroll(row,false,()=>grid&&motion());
   const seek=$('bookSeek'),ruler=$('indexTrack');
   seek.oninput=()=>{
     const c=choices[Number(seek.value)-1];
@@ -25,13 +30,49 @@ export function installShelf({root, desktop, settingsAPI, instruments}) {
       const seeking = ruler.classList.contains('seeking');
       ruler.classList.remove('seeking');
       const c = choices[Number(seek.value)-1];
-      if(seeking && c && window.Lettering && root.host?.hasAttribute('desktop')) window.Lettering.name($('bookName'),nameOf(c),30);
+      if(seeking && c && motion() && window.Lettering && root.host?.hasAttribute('desktop')) window.Lettering.name($('bookName'),nameOf(c),30);
     });
   }
   const books=new Map();
-  const deck=tapeDeck({root,desktop,row,books,showToast: desktop.showToast});
+  const deck=tapeDeck({root,desktop,row,books,motion,showToast: desktop.showToast});
   const lib=window.ShoreLibrary;
   const tools=lib?.mount({root,islands,islandOf,interrupt:()=>{interrupt();deck.stop()},onChange:show});
+  // stageCompanions binds this installer into the pinned Windows shell.
+  // The shared Android entry already includes these three stylesheets.
+  if(window.ShoreLife?.installShelf===installShelf){
+    const style=document.createElement('style');
+    style.textContent='@scope (.main) to (.tab:not(#tab-shelf)) {\n'+[shelfCSS,cassetteCSS,machineCSS].join('\n')+'\n}';
+    root.append(style);
+    // The pinned shell owns the real checkbox. Bind our separate effects
+    // bundle once on first enable, without installing a second toggle handler.
+    const audio=document.getElementById('uiSounds');
+    if(audio){
+      const enable=()=>{
+        const mirror=document.createElement('input');
+        mirror.type='checkbox';
+        bindEffects(mirror,true,()=>audio.checked&&active());
+      };
+      if(audio.checked)enable();
+      else audio.addEventListener('change',enable,{once:true});
+    }
+  }
+  // The shared gallery puts its favourite button in the original view slot.
+  if(!view.isConnected)root.querySelector('.shelf-tools').append(view);
+  view.setAttribute('aria-controls','bookcase');
+  row.setAttribute('aria-describedby','deckHint');
+  const shelfLabel=row.getAttribute('aria-label');
+  function syncMotion(){
+    const still=!motion();
+    $('tab-shelf').toggleAttribute('data-still',still);
+    if(still){
+      stopScroll();
+      clearReflection();
+    }
+    deck.syncMotion();
+  }
+  reduced.addEventListener('change',syncMotion);
+  window.addEventListener('v37-prefs',syncMotion);
+  syncMotion();
   function makeBook(c,i){
     const btn=document.createElement('button');
     btn.className='volume';
@@ -76,6 +117,7 @@ export function installShelf({root, desktop, settingsAPI, instruments}) {
     const isMain=selected?.id===current;
     $('volumes').textContent=n+' 盘';
     $('bookPosition').textContent=n?seq(index)+' / '+seq(n-1):'00 / 00';
+    $('bookPosition').setAttribute('aria-label',n?'第 '+(index+1)+' 盘，共 '+n+' 盘':'没有卡带');
     ruler.hidden=n<2||grid;
     if(n>1&&!grid){
       seek.max=n;
@@ -90,14 +132,14 @@ export function installShelf({root, desktop, settingsAPI, instruments}) {
       $('bookMarker').style.transform='translateX('+ratio*100+'%)';
     }
     const label=n?nameOf(selected):'没有找到角色';
-    if(window.Lettering && root.host?.hasAttribute('desktop') && (!n || ruler.classList.contains('seeking'))){
+    if(!motion() || window.Lettering && root.host?.hasAttribute('desktop') && (!n || ruler.classList.contains('seeking'))){
       const name = $('bookName');
       name.removeAttribute('aria-label');
       name.textContent = label;
     }else if(ruler.classList.contains('seeking'))$('bookName').textContent=label;
     else ShoreInk.replace($('bookName'),label);
     $('collectionID').textContent=n?(grid?'INDEX':'TAPE DECK'):'EMPTY';
-    $('deckHint').hidden=!n||grid;
+    $('deckHint').hidden=!n;
     $('bookLocation').textContent=n?[islands[islandOf(selected.id)].name,selected.builtin?'内置角色':'自定义角色',isMain?'桌面主宠':'预览中'].join('　·　'):'试试其他关键词或驻岛';
     $('bookBack').disabled=$('bookNext').disabled=n<2;
     $('readVolume').disabled=$('useVolume').disabled=!n;
@@ -108,7 +150,12 @@ export function installShelf({root, desktop, settingsAPI, instruments}) {
       const book=books.get(c.id);
       const pos=choices.indexOf(c);
       book.hidden=pos===-1;
-      if(pos===-1)continue;
+      if(pos===-1){
+        book.setAttribute('aria-pressed','false');
+        book.inert=true;
+        book.tabIndex=-1;
+        continue;
+      }
       let offset=pos-index;
       if(offset>n/2)offset-=n;
       if(offset< -n/2)offset+=n;
@@ -123,7 +170,7 @@ export function installShelf({root, desktop, settingsAPI, instruments}) {
       const near=grid||Math.abs(offset)<=3;
       book.style.visibility=near?'':'hidden';
       book.inert=!near;
-      book.tabIndex=near?0:-1;
+      book.tabIndex=offset===0?0:-1;
       if(!grid&&near&&Math.abs(Number(book.dataset.was)-offset)>Math.max(1,n/2)){
         book.style.transition='none';
         wrapped.push(book);
@@ -136,7 +183,7 @@ export function installShelf({root, desktop, settingsAPI, instruments}) {
       for(const book of wrapped)book.style.removeProperty('transition');
     }
     deck.select(books.get(selected?.id),grid,ruler.classList.contains('seeking'));
-    if(grid&&selected)books.get(selected.id).scrollIntoView({block:'nearest',behavior:reduced.matches?'auto':'smooth'});
+    if(grid&&selected)books.get(selected.id).scrollIntoView({block:'nearest',behavior:motion()?'smooth':'instant'});
   }
   function cycle(step){
     const c=choices[(index+step+choices.length)%choices.length];
@@ -146,11 +193,12 @@ export function installShelf({root, desktop, settingsAPI, instruments}) {
   $('useVolume').onclick=()=>{if(choices[index])deck.apply(choices[index]);};
   $('bookBack').onclick=()=>cycle(-1);
   $('bookNext').onclick=()=>cycle(1);
-  if(!lib) $('gridMode').onclick=e=>{
-    cancelGesture();
+  view.onclick=e=>{
+    interrupt();
     stopScroll();
     grid=!grid;
     row.classList.toggle('covers',grid);
+    row.setAttribute('aria-label',grid?'卡带封面，方向键选择，回车查看档案':shelfLabel);
     const btn=e.currentTarget;
     btn.setAttribute('aria-pressed',String(grid));
     btn.replaceChildren(instruments.icon(grid?'books':'grid'));
@@ -159,10 +207,18 @@ export function installShelf({root, desktop, settingsAPI, instruments}) {
     show();
   };
   if(!lib)filter.onchange=search.oninput=show;
+  search.addEventListener('keydown',e=>{
+    if(e.isComposing||e.keyCode===229||e.altKey||e.ctrlKey||e.metaKey||!['ArrowDown','Enter'].includes(e.key))return;
+    const target=books.get(choices[index]?.id)||root.querySelector('.deck-clear:not([hidden])');
+    if(target){e.preventDefault();target.focus({preventScroll:true});}
+  });
   // One moving reflection per selected object. No idle animation loop.
-  let reflection;
+  function clearReflection(){
+    reflection?.style.removeProperty('--beam');
+    reflection=null;
+  }
   row.addEventListener('pointermove',e=>{
-    if(grid||swipe||reduced.matches||e.pointerType==='touch')return;
+    if(grid||swipe||!motion()||e.pointerType==='touch')return;
     const target=e.target.closest('.volume[aria-pressed=true]');
     const plane=target?.querySelector(target.matches('.handling')?'.jacket':'.caseFace');
     if(reflection!==plane){
@@ -173,7 +229,7 @@ export function installShelf({root, desktop, settingsAPI, instruments}) {
     const rect=plane.getBoundingClientRect();
     plane.style.setProperty('--beam',Math.round(100*(e.clientX-rect.left)/rect.width)+'%');
   });
-  row.addEventListener('pointerleave',()=>{reflection?.style.removeProperty('--beam');reflection=null;});
+  row.addEventListener('pointerleave',clearReflection);
   let swipe,wheelSum=0,lastWheel=-Infinity,clickUntil=0;
   function cancelGesture(){
     if(swipe?.lift)deck.release(false);
@@ -209,7 +265,7 @@ export function installShelf({root, desktop, settingsAPI, instruments}) {
       if(swipe.accepted)deck.drag(e.clientX,e.clientY);
       return;
     }
-    if(!reduced.matches)track.style.transform='translate3d('+swipe.span*Math.tanh(dx/swipe.span)+'px,0,0)';
+    if(motion())track.style.transform='translate3d('+swipe.span*Math.tanh(dx/swipe.span)+'px,0,0)';
   });
   row.addEventListener('pointerup',e=>{
     if(!swipe||e.pointerId!==swipe.id)return;
@@ -270,12 +326,22 @@ export function installShelf({root, desktop, settingsAPI, instruments}) {
     }
   };
   window.addEventListener('keydown',e=>{
-    if(!active()||e.ctrlKey||e.altKey||e.isComposing||e.composedPath()[0].matches?.('input,select'))return;
-    if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
-      e.preventDefault();
-      cycle(e.key==='ArrowRight'?1:-1);
-      if(row.contains(e.composedPath()[0]))books.get(desktop.selected)?.focus({preventScroll:true});
-    }
+    const target=e.composedPath()[0];
+    if(!active()||!choices.length||swipe||e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey||e.isComposing||
+       target.matches?.('input,select,textarea,[contenteditable]')||root.querySelector('dialog[open]')||
+       (target!==document.body&&target!==root.host&&!target.closest?.('#tab-shelf,.nav-item[data-tab="shelf"]')))return;
+    const onTape=row.contains(target);
+    let step;
+    if(e.key==='ArrowRight'||e.key==='ArrowLeft')step=e.key==='ArrowRight'?1:-1;
+    else if(onTape&&(e.key==='Home'||e.key==='End'))step=(e.key==='Home'?0:choices.length-1)-index;
+    else if(onTape&&grid&&(e.key==='ArrowUp'||e.key==='ArrowDown')){
+      const columns=getComputedStyle(row).gridTemplateColumns.split(' ').length;
+      const next=e.key==='ArrowUp'?Math.max(0,index-columns):Math.min(choices.length-1,index+columns);
+      step=next-index;
+    }else return;
+    e.preventDefault();
+    if(step)cycle(step);
+    if(onTape)books.get(desktop.selected)?.focus({preventScroll:true});
   });
   window.addEventListener('pet-page',()=>{
     if(!active()){interrupt();deck.stop();stopScroll();if(!lib){search.value='';filter.value='all'}}
