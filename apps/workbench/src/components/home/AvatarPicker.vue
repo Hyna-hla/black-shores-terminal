@@ -22,10 +22,10 @@ function pageBy(direction: number) {
   if (el) el.scrollBy({ top: direction * el.clientHeight, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 }
 const filterPills = computed(() => [
-  { id: 'all', label: t('home.play.all'), count: props.avatars.length, color: 'var(--brand)' },
+  { id: 'all', label: t('home.play.all'), count: props.avatars.length },
   ...ROSTER_GAMES.map(g => ({
     id: g.id, label: lang.value === 'zh' ? g.nameZh : g.nameEn,
-    count: ROSTER_CHARACTERS.filter(c => c.gameId === g.id).length, color: g.accentColor,
+    count: ROSTER_CHARACTERS.filter(c => c.gameId === g.id).length,
   })),
 ]);
 const matches = computed(() => {
@@ -44,7 +44,7 @@ function reveal() {
   const item = list?.querySelector<HTMLElement>('[aria-checked="true"]');
   if (!list || !item) return;
   const offset = item.getBoundingClientRect().top - list.getBoundingClientRect().top;
-  if (offset < 0 || offset + item.offsetHeight > list.clientHeight) list.scrollTop += offset - 3;
+  if (offset < 0 || offset + item.offsetHeight > list.clientHeight) list.scrollTop += offset - 4;
 }
 watch(picker, (el, _, cleanup) => {
   if (!el) return;
@@ -78,7 +78,6 @@ watch(model, id => {
       <button v-for="pill in filterPills" :key="pill.id" type="button" role="tab" class="filter-pill"
         :class="{ on: activeGame === pill.id }" :data-game-filter="pill.id" :aria-selected="activeGame === pill.id"
         :tabindex="activeGame === pill.id ? 0 : -1" aria-controls="roster-panel" @click="activeGame = pill.id">
-        <span v-if="pill.id !== 'all'" class="pill-dot" :style="{ background: pill.color }" />
         <span>{{ pill.label }}</span><small>{{ pill.count }}</small>
       </button>
     </div>
@@ -86,7 +85,7 @@ watch(model, id => {
       <div v-if="matches.length" ref="picker" class="picker" role="radiogroup" @scroll.passive="measure" :aria-label="label" @keydown="moveChoice">
         <button v-for="a in matches" :key="a.id" type="button" role="radio" :aria-checked="model === a.id"
           :data-char-id="a.id" :data-game-id="a.gameId" :class="{ on: model === a.id }"
-          :tabindex="tabStop === a.id ? 0 : -1" :style="{ '--tint': a.accentColor }"
+          :tabindex="tabStop === a.id ? 0 : -1"
           :title="a.gameLabel + ' · ' + a.name" @click="model = a.id">
           <span class="thumb" aria-hidden="true">
             <img v-if="a.portrait" :src="a.portrait" alt="" width="40" height="40" loading="lazy" decoding="async" />
@@ -120,19 +119,18 @@ watch(model, id => {
   color: var(--text-2); font-size: 12px; font-weight: 550; cursor: pointer;
   transition: border-color var(--press), background-color var(--press);
 }
-.filter-pill small { font: 12px var(--font-mono); color: var(--text-3); }
+.filter-pill small { font: 12px var(--font-mono); font-variant-numeric: tabular-nums; color: var(--text-3); }
 .filter-pill.on { color: var(--on-brand); background: var(--brand); border-color: var(--brand); }
 .filter-pill.on small { color: inherit; }
-.pill-dot { width: 6px; height: 6px; border-radius: 50%; flex: none; }
 .picker {
   display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px;
-  max-height: 198px; overflow-y: auto; padding: 3px 7px 3px 3px; margin: -3px;
-  scroll-padding: 3px; overscroll-behavior: contain; scroll-snap-type: y proximity;
+  max-height: 198px; overflow-y: auto; padding: 4px 8px 4px 4px; margin: -4px;
+  scroll-padding: 4px; overscroll-behavior: contain; scroll-snap-type: y proximity;
 }
 .picker button {
   position: relative; display: flex; gap: 7px; align-items: center; min-height: 58px; padding: 6px 8px;
   text-align: left; border: 1px solid var(--border); border-radius: 10px;
-  background: linear-gradient(108deg, color-mix(in srgb, var(--tint) 9%, var(--surface)), var(--surface));
+  background: var(--bg-soft);
   color: var(--text-2); font-size: 13px; line-height: 1.35; font-weight: 600; scroll-snap-align: start;
   transition: border-color var(--press), color var(--press), transform var(--press);
 }
@@ -145,7 +143,7 @@ watch(model, id => {
   position: absolute; right: 3px; top: 3px; background: var(--brand); color: var(--on-brand);
 }
 .char-name { min-width: 0; overflow-wrap: anywhere; }
-.picker button.on .char-name { padding-right: 3px; }
+.picker button.on .char-name { padding-right: 8px; }
 .thumb { flex: none; display: grid; place-items: center; width: 40px; height: 40px; color: var(--text-3); }
 .thumb img { object-fit: contain; }
 .empty { color: var(--text-3); text-align: center; padding: 32px 0; font-size: 14px; }

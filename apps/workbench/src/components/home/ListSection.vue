@@ -47,7 +47,7 @@ import { ago, t } from '../../i18n';
 .text :deep(.btn) { margin-left: -14px; }
 .emoji {
   aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; font-size: 22px;
-  background: linear-gradient(135deg, #399eb1, #276888); color: white;
+  background: var(--brand); color: var(--on-brand);
 }
 @media (max-width: 900px) {
   .grid { grid-template-columns: minmax(0, 1fr); gap: 32px; }

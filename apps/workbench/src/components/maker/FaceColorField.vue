@@ -23,6 +23,5 @@ const pick = (ev: Event) => m.setFaceHex((ev.target as HTMLInputElement).value);
 
 <style scoped>
 .pickFace { position: relative; }
-.pickFace:has(input:focus-visible) { outline: 2px solid var(--brand); outline-offset: 2px; }
 .pickFace input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
 </style>

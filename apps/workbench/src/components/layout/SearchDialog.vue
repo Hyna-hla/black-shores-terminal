@@ -71,12 +71,18 @@ function move(d: number) {
 }
 function onKey(e: KeyboardEvent) {
   if (e.isComposing) return;
-  if (e.key === 'ArrowDown') (e.preventDefault(), move(1));
-  else if (e.key === 'ArrowUp') (e.preventDefault(), move(-1));
-  else if (e.key === 'Enter') (e.preventDefault(), go(hits.value[active.value]));
-  else if (e.key === 'Escape') {
+  if (e.key === 'Escape') {
     e.preventDefault();
     searchOpen.value = false;
+    return;
+  }
+  if (e.target !== input.value) return;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    move(e.key === 'ArrowDown' ? 1 : -1);
+  } else if (e.key === 'Enter') {
+    e.preventDefault();
+    go(hits.value[active.value]);
   }
 }
 
@@ -95,17 +101,17 @@ onBeforeUnmount(() => removeEventListener('keydown', onGlobalKey));
 
 <template>
   <Teleport to="body">
-    <dialog ref="dialog" class="backdrop" role="dialog" aria-modal="true" :aria-label="t('nav.search')"
-      @cancel.prevent="searchOpen = false" @mousedown.self="searchOpen = false">
+    <dialog id="doc-search" ref="dialog" class="backdrop" role="dialog" aria-modal="true" :aria-label="t('nav.search')"
+      @keydown="onKey" @cancel.prevent="searchOpen = false" @mousedown.self="searchOpen = false">
       <div class="panel">
         <div class="field">
           <Icon name="search" :size="21" />
           <input ref="input" v-model="q" type="search" role="combobox" :aria-label="t('nav.search')"
             aria-controls="doc-hits" aria-autocomplete="list" :aria-expanded="searchOpen"
             :aria-activedescendant="hits.length ? 'doc-hit-' + active : undefined"
-            :placeholder="t('search.placeholder')" autocomplete="off" spellcheck="false" @keydown="onKey" />
-          <button type="button" class="dismiss" :aria-label="t('common.close')" @click="searchOpen = false">
-            <kbd>Esc</kbd><Icon name="x" :size="18" />
+            :placeholder="t('search.placeholder')" autocomplete="off" spellcheck="false" />
+          <button type="button" class="dismiss" aria-keyshortcuts="Escape" :aria-label="t('common.close')" @click="searchOpen = false">
+            <Icon name="x" :size="17" />
           </button>
         </div>
         <ul id="doc-hits" ref="list" class="hits" :class="{ filtered: q.trim() }" role="listbox" :aria-label="t('search.results')">
@@ -135,43 +141,54 @@ onBeforeUnmount(() => removeEventListener('keydown', onGlobalKey));
 :global(html:has(dialog.backdrop[open])) { overflow: hidden; }
 .backdrop {
   position: fixed; inset: 0; margin: 0; width: 100%; height: 100%; max-width: none; max-height: none;
-  border: none; background: transparent; color: var(--text); padding: min(12dvh, 110px) 16px 16px;
+  border: none; background: transparent; color: var(--text); padding: min(13dvh, 118px) 16px 16px;
 }
-.backdrop::backdrop { background: rgb(6 19 42 / 44%); backdrop-filter: blur(7px); }
+.backdrop::backdrop { background: var(--scrim); backdrop-filter: blur(8px); }
 .panel {
-  margin: 0 auto; width: min(580px, 100%); max-height: min(81dvh, 580px);
-  display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
-  background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-lg), inset 0 1px var(--glint); overflow: hidden;
+  margin: 0 auto; width: min(596px, 100%); max-height: min(81dvh, 590px);
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr);
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lg); overflow: hidden;
 }
-.field {
-  display: flex; align-items: center; gap: 12px; padding: 0 18px;
-  border-bottom: 1px solid var(--border); color: var(--brand-text);
+.field { position: relative; display: flex; align-items: center; gap: 12px; padding: 16px 16px 14px; }
+.field > .icon { position: absolute; left: 29px; color: var(--text-3); pointer-events: none; }
+.field input[type="search"] {
+  flex: 1; height: 43px; font-size: 16px; padding: 0 12px 0 44px; border-radius: 11px;
+  border: 1px solid var(--border); background: var(--bg-soft);
 }
-.field:focus-within { border-bottom-color: var(--brand-line); box-shadow: inset 0 -1px var(--brand-line); }
-.field input[type="search"], .field input[type="search"]:focus { border-radius: 0; flex: 1; height: 60px; border: 0; background: none; box-shadow: none; padding: 0; font-size: 16px; }
-.dismiss { border: 0; padding: 6px 0 6px 6px; background: transparent; }
-.dismiss:hover kbd { color: var(--brand-text); border-color: var(--brand-line); }
-.dismiss .icon { display: none; }
-.hits { margin: 0; padding: 8px; list-style: none; overflow-y: auto; overscroll-behavior: contain; }
-.hits.filtered { max-height: calc(7 * 58px + 16px); scroll-padding: 8px; }
+.dismiss {
+  flex: none; display: grid; place-items: center; width: 34px; height: 34px; padding: 0;
+  border: 0; border-radius: 50%; color: var(--text-2); background: var(--surface-2);
+}
+.dismiss:hover { color: var(--text); background: var(--surface-3); }
+.hits {
+  margin: 0; padding: 0 10px 10px; list-style: none; overflow-y: auto;
+  scroll-padding-block: 6px; overscroll-behavior: contain;
+}
+.hits.filtered { max-height: calc(7 * 64px + 10px); }
 .hits li {
-  display: flex; align-items: center; gap: 12px; padding: 10px 14px;
-  border-radius: var(--radius-sm); cursor: pointer; color: var(--text-2); min-height: 46px;
+  display: flex; align-items: center; gap: 13px; padding: 11px 15px;
+  border-radius: 11px; cursor: pointer; color: var(--text-2); min-height: 48px;
 }
-.hits li.on { background: var(--brand-soft); color: var(--brand-text); }
+.hits li.on { background: var(--brand-soft); color: var(--text); }
 .hits li.empty { color: var(--text-3); justify-content: center; padding: 42px 24px; cursor: default; }
-.kind { width: 19px; display: grid; place-items: center; font-weight: 700; }
-.txt { flex: 1; min-width: 0; display: grid; overflow-wrap: anywhere; }
-.main { font-size: 14.5px; line-height: 20px; font-weight: 550; }
-.sub { color: var(--text-2); font-size: 12.5px; line-height: 18px; }
+.kind { width: 20px; flex: none; display: grid; place-items: center; font-weight: 600; color: var(--text-3); }
+.txt { flex: 1; min-width: 0; display: grid; gap: 2px; overflow-wrap: anywhere; }
+.main { font-size: 15px; line-height: 21px; font-weight: 550; }
+.sub { color: var(--text-3); font-size: 13px; line-height: 19px; }
 .go { opacity: 0; }
 .on .go { opacity: 1; }
-.foot { display: flex; gap: 18px; padding: 12px 18px; border-top: 1px solid var(--border); font-size: 12px; color: var(--text-3); background: var(--bg-soft); }
+.foot {
+  display: flex; flex-wrap: wrap; gap: 12px 21px; padding: 13px 20px;
+  border-top: 1px solid var(--border); font-size: 12.5px; color: var(--text-2); background: var(--bg-soft);
+}
 .foot span { display: flex; gap: 5px; align-items: center; }
 @media (hover: none), (max-width: 480px) {
-  .foot, .dismiss kbd { display: none; }
-  .dismiss .icon { display: block; }
+  .foot { display: none; }
   .backdrop { padding: 12px; }
+  .field { padding-left: 12px; gap: 9px; }
+  .field > .icon { left: 23px; }
+  .field input[type="search"] { padding-left: 38px; }
 }
+@media (forced-colors: active) { .hits li.on { outline: 2px solid Highlight; outline-offset: -2px; } }
 </style>

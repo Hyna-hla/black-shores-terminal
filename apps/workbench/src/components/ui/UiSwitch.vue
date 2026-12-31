@@ -16,14 +16,14 @@ const model = defineModel<boolean>({ required: true });
 .switch { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; font-size: 14px; color: var(--text-2); }
 input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .track {
-  position: relative; width: 34px; height: 20px; border-radius: 999px; background: var(--border-strong); flex: none;
+  position: relative; width: 34px; height: 20px; border-radius: 999px; background: var(--brand-line); flex: none;
   border: 1px solid var(--border-strong); transition: background-color 0.18s, border-color 0.18s;
 }
 .thumb {
-  position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff;
+  position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fafafa;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25); transition: transform 0.18s var(--ease);
 }
 input:checked + .track { background: var(--brand); border-color: var(--brand); }
 input:checked + .track .thumb { background: var(--on-brand); transform: translateX(14px); }
-input:focus-visible + .track { outline: 2px solid var(--brand); outline-offset: 2px; }
+input:focus-visible + .track { outline: 2px solid var(--focus); outline-offset: 2px; }
 </style>

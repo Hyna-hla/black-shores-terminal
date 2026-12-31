@@ -32,7 +32,7 @@ const title = (page: string) => docMeta(lang.value, page)?.title ?? page;
 </template>
 
 <style scoped>
-.footer { border-top: 1px solid var(--border); background: var(--glass); }
+.footer { border-top: 1px solid var(--border); background: var(--surface); }
 .inner { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 40px; padding-top: 44px; padding-bottom: 52px; }
 .brand { display: grid; gap: 10px; align-content: start; }
 .brand .tech { font: 12px var(--font-mono); margin-top: 6px; }

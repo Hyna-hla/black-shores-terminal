@@ -36,16 +36,15 @@ function select(dir: number) {
       <div class="visual">
         <div class="halo" aria-hidden="true">
           <svg viewBox="0 0 360 360" fill="none">
-            <circle cx="180" cy="180" r="165" stroke="currentColor" stroke-dasharray="1 7" stroke-width="3"/>
-            <circle cx="180" cy="180" r="153" stroke="currentColor"/>
-            <path d="M180 6v14M180 340v14M6 180h14m320 0h14" stroke="currentColor" stroke-width="2"/>
-            <path d="m60 57 3 10 10 3-10 3-3 10-3-10-10-3 10-3zM310 225l4 13 13 4-13 4-4 13-4-13-13-4 13-4z" fill="white"/>
+            <circle cx="180" cy="180" r="164" stroke="currentColor" />
+            <circle cx="180" cy="180" r="155" pathLength="120" stroke="currentColor" stroke-width="4" stroke-dasharray=".12 .88" />
+            <path d="M180 9v19m0 304v19M9 180h19m304 0h19" stroke="var(--brand-line)" />
           </svg>
         </div>
         <button type="button" class="poke" :aria-label="avatar.name + ' · ' + t('common.actions')" @click="poke">
           <BotAvatar ref="big" :key="avatar.id" v-bind="avatar.bind" track="page" />
         </button>
-        <div class="carousel">
+        <div class="carousel" @keydown.left.prevent="select(-1)" @keydown.right.prevent="select(1)">
           <button type="button" :aria-label="t('home.hero.prev')" @click="select(-1)"><Icon name="chevron-left" :size="18"/></button>
           <span aria-live="polite">{{ avatar.name }}</span>
           <button type="button" :aria-label="t('home.hero.next')" @click="select(1)"><Icon name="chevron-right" :size="18"/></button>
@@ -57,94 +56,75 @@ function select(dir: number) {
 </template>
 
 <style scoped>
-.hero {
-  --veil: #f5faff;
-  --scene: url("../../../../desktop/src/landscapes/haven-day.png");
-  position: relative; isolation: isolate; overflow: hidden; background: var(--veil);
+.hero { background: var(--surface); border-bottom: 1px solid var(--border); }
+.grid {
+  display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  align-items: center; gap: 36px; min-height: clamp(435px, 34vw, 500px);
 }
-:root[data-theme="dark"] .hero { --veil: #0d192d; --scene: url("../../../../desktop/src/landscapes/haven-night.png"); }
-.hero::before, .hero::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; }
-.hero::before {
-  background: var(--scene) center 53% / cover no-repeat;
-  mask-image: linear-gradient(100deg, #0000 1%, #0001 24%, #0006 49%, #000d 72%, #000 96%);
-}
-.hero::after {
-  background: linear-gradient(0deg, var(--bg), transparent 24%),
-    linear-gradient(100deg, var(--veil) 0%, color-mix(in srgb, var(--veil) 75%, transparent) 30%, transparent 66%);
-}
-.grid { display: grid; grid-template-columns: 1.02fr 1fr; align-items: center; gap: 24px; min-height: 490px; }
-.copy { display: grid; justify-items: start; gap: 19px; min-width: 0; padding: 50px 0 64px; }
+.copy { display: grid; justify-items: start; gap: 21px; min-width: 0; padding: 52px 0 59px; }
 .eyebrow {
-  font: 650 11.5px/1.4 var(--font-sans); letter-spacing: .17em; color: var(--brand-text);
   display: inline-flex; gap: 12px; align-items: center;
+  font: 600 11.5px/1.4 var(--font-sans); letter-spacing: .16em; color: var(--text-3);
 }
-.eyebrow span { width: 23px; height: 2px; background: currentColor; }
-.eyebrow i { width: 1px; height: 10px; transform: rotate(18deg); background: var(--brand-line); }
-h1 { font-size: clamp(42px, 4.75vw, 62px); letter-spacing: -.045em; font-weight: 760; line-height: 1.12; }
-h1:lang(zh-CN) { font-size: clamp(40px, 4.6vw, 60px); letter-spacing: -.025em; line-height: 1.22; }
-h1 span {
-  background: linear-gradient(106deg, var(--brand-text) 18%, var(--sea) 104%);
-  color: transparent; background-clip: text;
-}
-.lead { font-size: clamp(15px, 1.32vw, 17px); color: var(--text-2); max-width: 28em; line-height: 1.85; }
-.ctas { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 8px; }
+.eyebrow span { width: 24px; height: 1px; background: currentColor; }
+.eyebrow i { width: 1px; height: 11px; transform: rotate(18deg); background: var(--brand-line); }
+h1 { font-size: clamp(43px, 4.9vw, 68px); letter-spacing: -.05em; font-weight: 680; line-height: 1.07; }
+h1:lang(zh-CN) { font-size: clamp(40px, 4.55vw, 62px); letter-spacing: -.025em; line-height: 1.19; }
+h1 span { color: var(--text-2); }
+.lead { font-size: clamp(15px, 1.28vw, 17px); color: var(--text-2); max-width: 28em; line-height: 1.8; }
+.ctas { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 7px; }
 .guide, .hint { display: inline-flex; align-items: center; gap: 6px; }
-.guide { margin-left: 8px; color: var(--text-2); font-size: 14px; font-weight: 600; }
-.guide:hover { color: var(--brand-text); }
+.guide { padding: 7px 4px; margin-left: 5px; color: var(--text-2); font-size: 14px; font-weight: 550; border-radius: 5px; }
+.guide:hover { color: var(--text); text-decoration: underline; text-underline-offset: 4px; }
 .visual {
-  --diameter: clamp(272px, 28vw, 352px);
-  position: relative; isolation: isolate; display: grid; grid-template-rows: var(--diameter) auto auto;
-  justify-items: center; align-items: center; padding: 12px 0 30px;
+  --diameter: clamp(275px, 26vw, 350px);
+  isolation: isolate; display: grid; grid-template-rows: var(--diameter) auto auto;
+  justify-items: center; align-items: center; padding: 22px 0 30px;
 }
 .halo {
-  grid-area: 1 / 1; position: relative; width: var(--diameter); aspect-ratio: 1; color: #fff9;
-  border-radius: 50%; pointer-events: none; z-index: -1;
+  grid-area: 1 / 1; position: relative; width: var(--diameter); aspect-ratio: 1;
+  color: var(--border-strong); pointer-events: none; z-index: -1;
 }
 .halo::before {
-  content: ""; position: absolute; inset: 7.8%; border-radius: inherit; backdrop-filter: blur(9px);
-  background: radial-gradient(ellipse at 46% 35%, #cbefffaa, #c3ddff44 68%, #a5d6ff6b);
-  box-shadow: 0 0 44px #cbeaff66, inset 0 0 36px #effaff80, inset 0 0 0 1px #fffd;
+  content: ""; position: absolute; inset: 9.5%; border-radius: 50%;
+  background: var(--bg); box-shadow: inset 0 0 0 1px var(--border), inset 0 10px 48px rgb(40 44 54 / 4%);
 }
-:root[data-theme="dark"] .halo::before { background: radial-gradient(ellipse at 50% 46%, #4271a98c, #3869a34d); box-shadow: 0 0 44px #8ebaff40, inset 0 0 38px #7fb6ff66, inset 0 0 0 1px #fffa; }
 .halo svg { position: relative; width: 100%; }
 .poke {
   grid-area: 1 / 1; display: grid; place-items: center; background: none; border: 0; padding: 0;
-  border-radius: 50%; transition: transform var(--press); filter: drop-shadow(0 14px 12px #09264d30);
+  border-radius: 50%; transition: transform var(--press); filter: drop-shadow(0 12px 10px rgb(25 29 40 / 13%));
 }
-.poke :deep(bot-avatar) { width: calc(var(--diameter) * .71); }
+.poke :deep(bot-avatar) { width: calc(var(--diameter) * .74); }
 .carousel {
   display: flex; align-items: center; gap: 6px; padding: 3px; border-radius: 24px;
-  border: 1px solid var(--glint); background: var(--header-bg); box-shadow: var(--shadow);
-  backdrop-filter: blur(14px); margin-top: -8px; font-weight: 650;
+  border: 1px solid var(--border); background: var(--surface); box-shadow: var(--shadow-sm); font-weight: 600;
 }
 .carousel button { display: grid; place-items: center; width: 32px; height: 32px; border: 0; background: none; color: var(--text-2); border-radius: 50%; }
-.carousel button:hover { background: var(--surface-2); color: var(--brand-text); }
+.carousel button:hover { background: var(--surface-2); color: var(--text); }
 .carousel span { text-align: center; min-width: 6em; font-size: 14px; }
-.hint {
-  margin-top: 8px; color: var(--text); font-size: 12.5px; font-weight: 550;
-  text-shadow: 0 0 2px var(--bg), 0 0 4px var(--bg), 0 0 10px var(--bg);
-}
-@media (prefers-reduced-motion: no-preference) { .poke:active { transform: scale(.97); } }
-@media (max-width: 960px) {
-  .grid { min-height: 400px; gap: 12px; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
-  .copy { gap: 16px; padding: 34px 0 44px; }
-  .ctas { gap: 10px; margin-top: 0; }
-  .ctas :deep(.btn) { padding: 8px 13px; font-size: 14px; --h: 40px; }
-  .guide { display: none; }
+.hint { margin-top: 10px; color: var(--text-3); font-size: 13px; }
+@media (prefers-reduced-motion: no-preference) { .poke:active { transform: scale(.98); } }
+@media (max-width: 1080px) {
+  .grid { gap: 20px; grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr); }
+  .copy { gap: 17px; padding: 38px 0 44px; }
+  .ctas { gap: 10px; margin-top: 3px; }
+  .ctas :deep(.btn) { padding: 8px 14px; font-size: 14px; --h: 42px; }
+  .guide { margin-left: 0; font-size: 13px; }
   .lead { line-height: 1.7; }
-  .hero::after { background: linear-gradient(0deg, var(--bg), transparent 25%), linear-gradient(100deg, var(--veil) 15%, transparent 86%); }
 }
+@media (max-width: 960px) {
+  .grid { min-height: 390px; }
+  .visual { padding: 14px 0 22px; }
+}
+@media (max-width: 810px) { .guide { display: none; } }
 @media (max-width: 680px) {
   .grid { grid-template-columns: minmax(0, 1fr); gap: 4px; }
-  .hero::before { background-position: 65% center; mask-image: linear-gradient(0deg, #000 10%, #0009 50%, #0000 86%); }
-  .hero::after { background: linear-gradient(0deg, var(--bg), transparent 18%, transparent 50%, var(--veil) 87%); }
-  .copy { padding: 32px 0 0; text-align: center; justify-items: center; gap: 14px; }
+  .copy { padding: 34px 0 0; text-align: center; justify-items: center; gap: 15px; }
   .lead { font-size: 14px; }
   .ctas { justify-content: center; }
-  .visual { --diameter: min(62vw, 270px); padding: 0 0 24px; }
+  .visual { --diameter: min(65vw, 270px); padding: 12px 0 24px; }
   .eyebrow { font-size: 10px; gap: 8px; }
   .eyebrow span { display: none; }
   h1, h1:lang(zh-CN) { font-size: clamp(33px, 8.5vw, 42px); }
 }
-@media (forced-colors: active) { h1 span { color: CanvasText; } }
 </style>

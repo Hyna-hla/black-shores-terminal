@@ -86,16 +86,23 @@ const frontPrompt = computed(() => {
 <style scoped>
 .preset-pills { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 5px; }
 .preset-pill {
-  min-height: 58px; padding: 8px; display: flex; align-items: center; gap: 7px; text-align: left;
+  min-height: 60px; padding: 9px 10px; display: flex; align-items: center; gap: 8px; text-align: left;
   border: 1px solid var(--border); border-radius: 10px; background: var(--bg-soft);
-  color: var(--text-2); font-size: 12.5px; line-height: 1.45; font-weight: 550;
+  color: var(--text-2); font-size: 13px; line-height: 1.45; font-weight: 550;
   transition: border-color var(--press), background-color var(--press);
 }
 .preset-pill svg { flex: none; color: var(--text-3); }
 .preset-pill:hover { border-color: var(--brand-line); color: var(--text); }
-.preset-pill.on { border-color: var(--brand); background: var(--brand-soft); color: var(--brand-text); font-weight: 650; }
+.preset-pill.on {
+  border-color: var(--brand); background: var(--brand-soft); color: var(--text);
+  box-shadow: inset 0 0 0 .5px var(--brand);
+}
 .preset-pill.on svg { color: inherit; }
-.substep .preset-note { font-size: 12.5px; margin-top: 2px; color: var(--text-3); }
+.substep .preset-note { font-size: 13px; margin-top: 4px; color: var(--text-3); }
 @container (max-width: 620px) { .preset-pills { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container (min-width: 415px) and (max-width: 620px) {
+  .preset-pills { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .preset-pill { flex-direction: column; justify-content: center; gap: 5px; padding: 8px 4px; text-align: center; font-size: 12.5px; }
+}
 @container (max-width: 360px) { .preset-pill { padding: 6px; gap: 4px; font-size: 12px; } }
 </style>

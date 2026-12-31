@@ -9,15 +9,7 @@ withDefaults(defineProps<{ tall?: boolean; backdrop?: StageBackdrop }>(), { back
     <div v-if="$slots.header" class="stage-head"><slot name="header" /></div>
     <div class="content">
       <div v-if="backdrop !== 'checker'" class="lights" aria-hidden="true">
-        <div class="dots" />
-        <div class="glow" />
-        <svg viewBox="0 0 500 360" fill="none" preserveAspectRatio="xMidYMid meet">
-          <circle cx="250" cy="172" r="132" stroke="currentColor"/>
-          <circle cx="250" cy="172" r="142" stroke="currentColor" stroke-width="4" stroke-dasharray="1 12.52"/>
-          <ellipse cx="250" cy="296" rx="145" ry="18" stroke="currentColor"/>
-          <ellipse cx="250" cy="296" rx="116" ry="13" stroke="currentColor"/>
-          <path d="M250 19v19m-4-10h8M97 172h20m266 0h20M250 309v15M100 168v8m300-8v8" stroke="currentColor" stroke-width="1.6"/>
-        </svg>
+        <i /><i /><i /><i />
       </div>
       <slot />
     </div>
@@ -26,60 +18,62 @@ withDefaults(defineProps<{ tall?: boolean; backdrop?: StageBackdrop }>(), { back
 </template>
 
 <style scoped>
+/* An explicit backdrop is independent of the surrounding site theme. */
 .stage {
-  --stage-ink: #233f63;
-  --stage-secondary: #435e7c;
-  --stage-line: #558abc50;
-  --stage-bg: #e9f2fd;
-  --stage-shine: #a4d9ffae;
-  --stage-bloom: #98efe06b;
-  --stage-dot: #4275a331;
-  --stage-panel: #fafdffdc;
-  --stage-chip: #ffffffba;
-  --stage-stroke: #4275a32e;
-  --stage-accent: #1258b4;
-  --stage-active: #e0efff;
-  position: relative; isolation: isolate; display: flex; flex-direction: column; min-width: 0;
+  --stage-ink: #292c31;
+  --stage-secondary: #555a63;
+  --stage-bg: #eff0f2;
+  --stage-panel: #fcfcfd;
+  --stage-chip: #f1f2f4;
+  --stage-stroke: #d9dbe0;
+  --stage-accent: #35383e;
+  --stage-active: #e3e5e8;
+  --stage-dot: #d0d2d7;
+  --stage-focus: #265f9d;
+  --stage-live: #408068;
+  position: relative; display: flex; flex-direction: column; min-width: 0;
   border: 1px solid var(--stage-stroke); border-radius: var(--radius-xl); overflow: hidden;
-  background-color: var(--stage-bg); color: var(--stage-ink);
-  box-shadow: var(--shadow), inset 0 1px var(--glint);
+  background-color: var(--stage-bg); color: var(--stage-ink); box-shadow: var(--shadow);
 }
 :root[data-theme="dark"] .stage:not(.bg-light), .stage.bg-dark {
-  --stage-ink: #f0f8ff;
-  --stage-secondary: #b7cce6;
-  --stage-line: #93d6ff56;
-  --stage-bg: #11243d;
-  --stage-shine: #3065adbd;
-  --stage-bloom: #1f879a75;
-  --stage-dot: #b3d7ff32;
-  --stage-panel: #102138e8;
-  --stage-chip: #233750d9;
-  --stage-stroke: #8db1de40;
-  --stage-accent: #9aceff;
-  --stage-active: #274d77;
+  --stage-ink: #e7e8eb;
+  --stage-secondary: #b4b7bf;
+  --stage-bg: #1d1e21;
+  --stage-panel: #26272b;
+  --stage-chip: #303136;
+  --stage-stroke: #414349;
+  --stage-accent: #e0e2e6;
+  --stage-active: #414349;
+  --stage-dot: #393b41;
+  --stage-focus: #9ac6f2;
+  --stage-live: #83b99f;
 }
-.stage-head, .footer {
-  min-width: 0; line-height: 1.45; background: var(--stage-panel); backdrop-filter: blur(14px);
-}
+.stage-head, .footer { min-width: 0; line-height: 1.45; background: var(--stage-panel); }
 .stage-head {
   display: flex; align-items: center; justify-content: space-between;
-  padding: 14px 18px; gap: 12px; border-bottom: 1px solid var(--stage-stroke);
+  padding: 15px 19px; gap: 12px; border-bottom: 1px solid var(--stage-stroke);
 }
 .content {
-  display: grid; flex: 1; place-items: center; position: relative; isolation: isolate;
-  min-width: 0; min-height: 240px; padding: 22px 16px; overflow: hidden;
+  display: grid; grid-template-columns: minmax(0, 1fr); flex: 1; place-items: center; position: relative; isolation: isolate;
+  min-width: 0; min-height: 240px; padding: 22px 16px;
 }
-.tall .content { min-height: clamp(340px, 45vh, 460px); }
-.lights, .dots, .glow, .lights svg { position: absolute; inset: 0; pointer-events: none; }
-.lights { z-index: -1; }
-.dots { background: radial-gradient(var(--stage-dot) .85px, transparent .95px) center / 16px 16px; }
-.glow {
-  background: radial-gradient(ellipse 28% 6% at 50% 82%, #1b477e4f, transparent 90%),
-    radial-gradient(ellipse 46% 75% at 42% 42%, var(--stage-shine), transparent 90%),
-    radial-gradient(ellipse 48% 80% at 74% 85%, var(--stage-bloom), transparent 90%);
+.tall .content { min-height: clamp(320px, 44vh, 440px); }
+.lights {
+  position: absolute; inset: 0; pointer-events: none; z-index: -1;
+  background: radial-gradient(var(--stage-dot) .85px, transparent 1px) center / 18px 18px;
 }
-.lights svg { margin: auto; height: 99%; width: 100%; color: var(--stage-line); }
-.footer { padding: 14px 16px; border-top: 1px solid var(--stage-stroke); display: grid; justify-items: center; gap: 12px; }
+.lights i {
+  position: absolute; width: 13px; height: 13px; border: solid var(--stage-secondary);
+  border-width: 1px 0 0 1px; opacity: .5;
+}
+.lights i:nth-child(1) { left: 18px; top: 18px; }
+.lights i:nth-child(2) { right: 18px; top: 18px; transform: rotate(90deg); }
+.lights i:nth-child(3) { right: 18px; bottom: 18px; transform: rotate(180deg); }
+.lights i:nth-child(4) { left: 18px; bottom: 18px; transform: rotate(270deg); }
+.footer {
+  display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 13px; container-type: inline-size;
+  padding: 15px 16px; border-top: 1px solid var(--stage-stroke);
+}
 .bg-checker { --tile: 22px; }
 @media (max-width: 960px) { .tall .content { min-height: 290px; } }
 @media (max-width: 560px) {

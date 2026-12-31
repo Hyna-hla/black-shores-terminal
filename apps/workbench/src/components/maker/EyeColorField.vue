@@ -35,7 +35,6 @@ const pick = (ev: Event, e?: 0 | 1) => m.setEyeHex((ev.target as HTMLInputElemen
 
 <style scoped>
 .pickEye { position: relative; }
-.pickEye:has(input:focus-visible) { outline: 2px solid var(--brand); outline-offset: 2px; }
 /* Invisible but laid out over the button, so the picker opens right there. */
 .pickEye input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
 </style>

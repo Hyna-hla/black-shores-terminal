@@ -29,7 +29,7 @@ const named = computed(() => (typeof props.color === 'string' ? props.color : pr
 }
 .row.has-hint { grid-template-areas: 'swatch label actions' 'swatch status actions' '. hint hint'; }
 .label { grid-area: label; color: var(--text); font-weight: 600; font-size: 14px; }
-.label code { margin-left: 8px; font: 12px/1.35 var(--font-mono); font-weight: 450; color: var(--text-2); background: none; border: 0; padding: 0; text-transform: uppercase; }
+.label code { margin-left: 8px; font: 450 12.5px/1.4 var(--font-mono); font-variant-numeric: tabular-nums; color: var(--text-2); background: none; border: 0; padding: 0; text-transform: uppercase; }
 .swatch {
   grid-area: swatch; width: 32px; height: 32px; border-radius: 10px;
   border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--border-strong), var(--shadow-sm);
