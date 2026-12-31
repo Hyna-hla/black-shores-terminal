@@ -90,18 +90,19 @@ function createGameProbe() {
     }
     const fg=foreground(),pid=[0],status=[0];
     if(fg)owner(fg,pid);
-    const external=!!pid[0] && pid[0]!==process.pid;
-    if(!external || !visible(fg))return {...classify({external:false,background}),app:''};
-    const quns=query(status)===0?status[0]:0;
+    if(!pid[0] || !visible(fg))return {...classify({external:false,background}),app:''};
+    const external=pid[0]!==process.pid;
     const windowClass=label.toString('utf16le',0,2*getClass(fg,label,label.length/2));
     let image=imageFor(pid[0]);
     // On older Windows releases the foreground frame may host another app.
-    if (/\\applicationframehost\.exe$/i.test(image)) {
+    if (external && /\\applicationframehost\.exe$/i.test(image)) {
       const content=child(fg,0,'Windows.UI.Core.CoreWindow',null);
       if(content && owner(content,pid))image=imageFor(pid[0]);
     }
-    return {...classify({external,background,quns,image,windowClass,covers:coversDisplay(fg)}),
-      app:applicationName(image,windowClass)};
+    const app=applicationName(image,windowClass);
+    if(!external)return {...classify({external:false,background}),app};
+    const quns=query(status)===0?status[0]:0;
+    return {...classify({external,background,quns,image,windowClass,covers:coversDisplay(fg)}),app};
   };
 }
 

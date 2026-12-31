@@ -21,6 +21,7 @@ function setup(t) {
 test('foreground identity omits paths and shell UI, preserving real Explorer and unknown applications',()=>{
   assert.equal(applicationName('C:\\private\\MSedge.EXE','Chrome_WidgetWin_1'),'msedge.exe');
   assert.equal(applicationName('D:\\folder\\本机编辑器.exe','myWindow'),'本机编辑器.exe');
+  assert.equal(applicationName('D:\\Apps\\黑海岸终端.exe','Chrome_WidgetWin_1'),'黑海岸终端.exe');
   assert.equal(applicationName('explorer.exe','CabinetWClass'),'explorer.exe');
   for(const c of ['Progman','WorkerW','Shell_TrayWnd','ForegroundStaging','XamlExplorerHostIslandWindow'])
     assert.equal(applicationName('explorer.exe',c),'');
@@ -79,6 +80,8 @@ test('reports group all apps by day/week with no stale or overlapping game total
   assert.equal(view.apps.week.total,155);
   assert.equal(view.days.at(-1).game,5000);
   assert.equal(usageView(apps,{date:'2026-12-26'},midnight).total,65);
+  const named=usageView({enabled:true,days:{'2027-01-01':{'黑海岸终端.exe':12,'antigravity.exe':8}}},{date:'2027-01-01'},midnight);
+  assert.deepEqual(named.rows.map(r=>[r.exe,r.label]),[['黑海岸终端.exe','黑海岸终端'],['antigravity.exe','Antigravity']]);
   for(const date of ['2025-01-01','2027-01-02','2026-02-30','..',{}])
     assert.throws(()=>usageView(apps,{date},midnight),/日期/);
 });

@@ -56,11 +56,16 @@ test('foreground clock splits midnight, merges game sources and excludes suspens
   games.pause(false);
   time+=4000;
   games.resetWindow();
+  games.focus(true);
+  games.set('arcade',true);
+  time+=5000;
+  games.set('arcade',false);
+  games.resetWindow();
   games.set('external',true);
   time+=6_000_000;
   games.set('external',false);
   assert.deepEqual(createGameClock({directory,clock}).snapshot().days,{
-    '2026-12-31':7000,'2027-01-01':21000,
+    '2026-12-31':7000,'2027-01-01':26000,
   });
 });
 test('report deduplicates companion focus and preserves old saves without exposing retired game results',t=>{

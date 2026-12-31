@@ -4994,6 +4994,7 @@
     prevFocus?.focus?.({preventScroll:true});
     document.documentElement.classList.remove('v38-arcade-open');
     window.dispatchEvent(new CustomEvent('isle-play', { detail: false }));
+    window.refreshHavenUsage?.();
     return true;
   }
 

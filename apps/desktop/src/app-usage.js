@@ -82,6 +82,12 @@
   }
   window.refreshHavenUsage=refreshHaven;
   window.addEventListener('focus',refreshHaven);
+  window.addEventListener('app-usage-changed',refreshHaven);
+  setInterval(()=>{
+    if(document.hidden || document.documentElement.hasAttribute('data-window-hidden'))return;
+    if(!document.getElementById('tab-haven')?.classList.contains('active'))return;
+    refreshHaven();
+  },15000);
   refreshHaven();
 
   let current, rev=0;

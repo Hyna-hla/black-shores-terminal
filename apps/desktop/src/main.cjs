@@ -656,9 +656,23 @@ const inputCounts = createInputCounts({
   },
 });
 let life,travel,haven;
+function syncSettingsGameFocus() {
+  const focused = Boolean(
+    settingsWin && !settingsWin.isDestroyed() &&
+    settingsWin.isVisible() && !settingsWin.isMinimized() &&
+    (settingsWin.isFocused() || BrowserWindow.getFocusedWindow() === settingsWin)
+  );
+  reportGames.focus(focused);
+}
 ipcMain.on('settings:playing', (ev, source, active) => {
-  if (ev.sender === settingsWin?.webContents && source === 'arcade' && typeof active === 'boolean')
+  if (ev.sender === settingsWin?.webContents && source === 'arcade' && typeof active === 'boolean') {
+    if (active) syncSettingsGameFocus();
     reportGames.set(source, active);
+    if (!active) {
+      reportGames.flush();
+      appUsage.flush();
+    }
+  }
 });
 ipcMain.handle('settings:report', async (ev, op, payload) => {
   if (ev.sender !== settingsWin?.webContents || ev.senderFrame !== ev.sender.mainFrame) return {error:'请从控制中心打开报告'};
@@ -1868,12 +1882,11 @@ function openSettingsWindow(page) {
     settingsWin.webContents.send('settings:visibility', settingsWin.isVisible() && !settingsWin.isMinimized());
   };
   for (const event of ['show', 'hide', 'minimize', 'restore']) settingsWin.on(event, reportVisibility);
-  const reportFocus = () => reportGames.focus(!!settingsWin && !settingsWin.isDestroyed() &&
-    settingsWin.isFocused() && settingsWin.isVisible() && !settingsWin.isMinimized());
-  for (const event of ['focus','blur','show','hide','minimize','restore']) settingsWin.on(event, reportFocus);
+  for (const event of ['focus','blur','show','hide','minimize','restore','ready-to-show']) settingsWin.on(event, syncSettingsGameFocus);
+  settingsWin.webContents.on('did-finish-load', syncSettingsGameFocus);
   settingsWin.webContents.on('render-process-gone', reportGames.resetWindow);
   settingsWin.webContents.on('did-start-navigation', (_ev, _url, inPage, mainFrame) => {
-    if (mainFrame && !inPage) { reportGames.resetWindow(); reportFocus(); }
+    if (mainFrame && !inPage) { reportGames.resetWindow(); syncSettingsGameFocus(); }
   });
   settingsWin.on('focus', () => sendSettingsSnapshot());
   settingsWin.on('close', () => session.defaultSession.flushStorageData());

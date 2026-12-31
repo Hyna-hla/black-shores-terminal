@@ -26,7 +26,7 @@
         <label class="dr-include"><input type="checkbox" id="drIncludeApps">在图片中显示前三名应用</label>
         <details><summary>统计说明</summary>
           <p id="drInput"></p>
-          <p><b>应用</b>合并同名进程的前台时间，不含终端本身。外部游戏会同时计入应用与游戏。</p>
+          <p><b>应用</b>合并同名进程的前台时间（含终端本身）。外部游戏会同时计入应用与游戏。</p>
           <p><b>游戏</b>游乐场与已识别游戏的前台时间，重叠时段只算一次。</p>
           <p><b>专注</b>按完成日汇总所有伙伴的专注时长。</p>
         </details>

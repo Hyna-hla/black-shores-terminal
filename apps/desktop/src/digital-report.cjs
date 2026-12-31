@@ -96,6 +96,9 @@ const displayNames = {
   doubao:'豆包', feishu:'飞书', wps:'WPS 文字', winword:'Word', excel:'Excel', powerpnt:'PowerPoint',
   photoshop:'Photoshop', windowsterminal:'Windows 终端', steam:'Steam', cloudmusic:'网易云音乐',
   bilibili:'哔哩哔哩', obs64:'OBS Studio', discord:'Discord', unity:'Unity',
+  '黑海岸终端':'黑海岸终端', antigravity:'Antigravity', 'cockpit-tools':'Cockpit Tools',
+  gemini:'Gemini', claude:'Claude', cursor:'Cursor', windsurf:'Windsurf',
+  trae:'Trae', opencode:'OpenCode', codebuddy:'CodeBuddy', kiro:'Kiro',
 };
 function usageView(apps, {period='day', date} = {}, now=Date.now()) {
   const today = keyDay(now);
