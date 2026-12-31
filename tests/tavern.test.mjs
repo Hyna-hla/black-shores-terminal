@@ -379,3 +379,66 @@ test('performance replay preserves an authored order without changing the curren
   const canonical=B.replayPages(4,1,old.later[1],0);
   assert.equal(canonical.at(-1).marks,'12');
 });
+
+test('recording and lantern drops reorder the pending visit without sending it or duplicating marks',()=>{
+  for(const g of [2,3]){
+    const p=B.restoreStory(g,previousSix(1));
+    B.beginVisit(p,1);reachVisitChoice(g,p,1);
+    const drop=(id,slot)=>B.continueVisit(g,p,'place',{id,slot});
+    assert.ok(drop(0,0));assert.ok(drop(2,1));
+    assert.equal(drop(2,1),false);
+    assert.equal(drop(3,0),false);assert.equal(drop('0',1),false);assert.equal(drop(2,9),false);
+    assert.equal(p.later[1].marks,'02');assert.ok(drop(2,0));
+    assert.equal(p.later[1].marks,'20');assert.equal(p.later[1].sent,false);
+    assert.deepEqual(Array.from(p.later[1].read),[]);
+    const loaded=B.restoreStory(g,structuredClone(p));
+    assert.equal(loaded.later[1].marks,'20');
+    assert.ok(B.continueVisit(g,loaded,'send'));
+    assert.equal(B.continueVisit(g,loaded,'place',{id:2,slot:1}),false);
+    assert.equal(B.visitPages(g,1,loaded.later[1])[0],B.visits[g].moves.find(r=>r[0]==='20')[1]);
+  }
+});
+
+test('touch locations follow undo, continuation, and the recorded reply, without changing a seat already in progress',()=>{
+  const g=1,k=2;
+  let p=B.restoreStory(g,previousSix(k));
+  const move=(op,v)=>assert.ok(B.continueVisit(g,p,op,v));
+  B.beginVisit(p,k);reachVisitChoice(g,p,k);
+  move('mark',[31,52]);move('mark',[45,60]);move('undo');
+  p=B.restoreStory(g,structuredClone(p));
+  assert.deepEqual(structuredClone(p.later[k].taps),[[31,52]]);
+  move('send');reachVisitChoice(g,p,k);move('reply',0);reachVisitChoice(g,p,k);move('next');
+  const seat=T.create(g,{seed:9});B.attachPromise(seat,p);
+  assert.equal(B.memoryOf(seat),null);
+  assert.equal(T.action(seat,'pass'),true);
+  B.beginVisit(p,k);reachVisitChoice(g,p,k);move('mark',[66,32]);
+  p=B.restoreStory(g,structuredClone(p));
+  assert.deepEqual(structuredClone(B.memoryOf(seat).taps),[[31,52]]);
+  const first=B.replayPages(g,k,p.later[k],0).find(f=>f.step==='mark');
+  assert.deepEqual(structuredClone(first.taps),[[31,52]]);
+  assert.deepEqual(structuredClone(p.later[k].taps),[[66,32]]);
+  const legacy=B.restoreStory(g,{...previousSix(k),later:[null,null,{marks:'00',taps:[['90%',44],[1100,1]],read:[0]}]});
+  assert.deepEqual(structuredClone(legacy.later[k].taps),[[27,65],[49,56]]);
+  assert.deepEqual(structuredClone(B.replayPages(g,k,legacy.later[k],0).at(-1).taps),[[27,65]]);
+  assert.equal(B.memoryOf({...seat,mode:'tour'}),null);
+});
+
+test('separate cuts for the hidden half of the call, the photograph and the invitation follow the chosen answer',()=>{
+  function shot(g,k,reply,page,marks='01'){
+    const p=B.restoreStory(g,{...previousSix(k),lastVisit:k,later:{[k]:{page,sent:true,marks,reply}}});
+    const s=p.later[k],line=B.visitPages(g,k,s)[s.page];
+    return B.shotFor(g,p,{visit:true,line});
+  }
+  assert.equal(shot(2,2,0,1).channel,'answer');
+  assert.equal(shot(2,2,1,1).channel,undefined);
+  assert.equal(shot(2,1,0,0).take,'latent');
+  assert.equal(shot(2,1,0,1).take,'blue');
+  assert.notEqual(shot(2,1,1,1).take,'blue');
+  for(const move of B.visits[3].moves){
+    const offset=move.length-1;
+    assert.equal(shot(3,1,null,offset,move[0]).take,'apart');
+    assert.equal(shot(3,1,null,offset+1,move[0]).take,'whole');
+    assert.equal(shot(3,0,null,offset,move[0]).take,'face');
+    assert.equal(shot(3,0,null,offset+1,move[0]).take,'back');
+  }
+});
