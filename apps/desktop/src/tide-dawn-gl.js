@@ -5,7 +5,7 @@ window.ShoreDawnGL=(()=>{
   const {sin,cos,exp,PI,min,max,abs}=Math,TAU=2*PI;
   const clamp=n=>min(1,max(0,n)),mix=(x,y,a)=>x+(y-x)*a;
   const ramp=(a,b,t)=>{const x=clamp((t-a)/(b-a));return x*x*(3-2*x)};
-  const frac=x=>x-Math.floor(x);
+  const sky=window.ShoreSky;
   const vertex=`#version 300 es
     precision highp float;
     layout(location=0) in vec4 rect;
@@ -91,9 +91,9 @@ window.ShoreDawnGL=(()=>{
   // Replays can reuse one tiny drawing surface without a synchronous context
   // loss on the handoff frame. All per-screen textures are released each time.
   let spare=null;
-  function create({renderer,stage,logo,night}){
+  function create({renderer,stage,logo,night,playback=sky.playback(stage)}){
     const layers=renderer.layers, c=renderer.palette;
-    if(!layers?.draft?.geometry||!window.WebGL2RenderingContext)return null;
+    if(!playback.visible()||!layers?.draft?.geometry||!window.WebGL2RenderingContext)return null;
     const canvas=spare||document.createElement('canvas');spare=null;
     canvas.setAttribute('aria-hidden','true');
     canvas.dataset.dawn='webgl2';
@@ -137,19 +137,20 @@ window.ShoreDawnGL=(()=>{
       const harbor=window.ShoreHarbor.scenery(c,k);
       for(const key of ['sky','water','beacon'])texture(key,layers[key]);
       for(const key of ['far','near','spark','slope'])texture(key,harbor[key]);
-      texture('sun',painted(720,920,g=>window.ShoreSky.horizon(g,360,631,0,k,c,true)));
+      texture('sun',painted(720,830,g=>sky.horizon(g,360,631,0,k,c,true)));
+      if(c.night>.29)texture('moon',painted(320,320,g=>sky.moon(g,160,160,c)));
       texture('ray',painted(480,162,g=>{
         g.scale(1,162/322);
         g.fillStyle=window.ShoreLight.beam(g,0,260,480,c);g.fillRect(0,0,480,322);
       }));
       texture('glow',painted(768,384,g=>{
         const gr=g.createRadialGradient(384,192,0,384,192,192);
-        gr.addColorStop(0,'#fff');gr.addColorStop(.07,'#fffce6f7');
-        gr.addColorStop(.24,'#ffe2a977');gr.addColorStop(1,'#ffda8100');
+        gr.addColorStop(0,'#fff');gr.addColorStop(.044,'#fffce6ec');
+        gr.addColorStop(.17,'#ffdf9668');gr.addColorStop(.43,'#ffcf7a23');gr.addColorStop(1,'#ffda8100');
         g.fillStyle=gr;g.fillRect(192,0,384,384);
         const edge=g.createLinearGradient(0,0,768,0);
         edge.addColorStop(0,'#fff0');edge.addColorStop(.5,'#fff');edge.addColorStop(1,'#fff0');
-        g.fillStyle=edge;g.fillRect(0,190,768,4);
+        g.fillStyle=edge;g.fillRect(0,191,768,2);
         g.beginPath();
         for(let j=0;j<8;j++){
           const r=192*(j%2?.02:j%4?.21:.49);g.lineTo(384+cos(j*PI/4)*r,192+sin(j*PI/4)*r);
@@ -180,14 +181,7 @@ window.ShoreDawnGL=(()=>{
         }));
       }
       if(c.weather!=='clear'){
-        texture('skyVeil',painted(4,512,(g,w,h)=>{
-          const snow=c.weather==='snow',gr=g.createLinearGradient(0,0,0,h);
-          gr.addColorStop(0,snow?'#c4e6ff2b':'#16284858');
-          gr.addColorStop(.55,snow?'#eeeef617':'#29435725');
-          gr.addColorStop(.71,snow?'#f4fbff4a':'#9cc4de40');
-          gr.addColorStop(1,snow?'#5591bb19':'#0017332d');
-          g.fillStyle=gr;g.fillRect(0,0,w,h);
-        }));
+        texture('skyVeil',painted(4,512,(g,w,h)=>sky.veil(g,0,w,h,c)));
       }
       const brand=filter=>painted(1596,440,(g,w,h)=>{
         g.filter=filter;g.drawImage(logo,0,0,w,h);
@@ -230,26 +224,15 @@ window.ShoreDawnGL=(()=>{
 
     // The horizon, two wave trains and the slopes use the same sources and
     // phase as the canvas version. The reflection strips share one draw.
-    const field=window.ShoreSky.field,wet=c.weather!=='clear',p=c.beam;
+    const wet=c.weather!=='clear',p=c.beam;
     const lamps=[[-416,169,69,1],[-319,116,38,.39],[14,340,33,.88],[74,213,64,.45],[270,144,29,.83],[397,95,27,.46],[-793,95,25,.53],[-41,464,29,.24]];
     function coast(t,clock,s,fill){
       const width=max(1820,k*1.1),sun=.689*k;
       layer('sky',(k-width)*.5-7*t,0,width+48,632);
       layer('water',(k-width)*.5,631,width,369);
-      if(c.night<.82)layer('sun',sun-360,0,720,920);
-      if(c.night>.04&&c.night<.82&&!wet){
-        for(let i=0;i<380;i++){
-          const [a,b,d,l,ph]=field[i];
-          dot(a*k,b*565,.9+d**4*2.5,0xdbedff,c.night*(.52+.35*cos(ph+2*t))*(1-b*b));
-        }
-      }
-      if(c.night<.82&&!wet){
-        for(let i=0;i<95;i++){
-          const [a,b,d,l,ph]=field[i],x=sun+sin(ph+t*2)*d*(65+b*110)-a*28,y=631+302*b*b;
-          line(x,y,x+6+a*59,y,.7+1.8*b,0xfff3c6,(.06+l*.44)*(1-b*.78));
-        }
-      }
+      layer('sun',sun-360,0,720,830);
       layer('far',-5+4*sin(t*.78),0,k+10,715);
+      if(c.night>.29)layer('moon',sun-160,21,320,320);
       if(c.night>.04&&!wet)for(let i=0;i<85;i++){
         dot(k*(.16+(i*47%311)*.00162),i*151%355,1+i%3*.26,0xd3e5ff,c.night*(.21+.19*sin(2.72*t+i*1.6)));
       }
@@ -271,6 +254,7 @@ window.ShoreDawnGL=(()=>{
         rect(0,631+a,k,4.16,.73,(8+drift)/sw,a/376,1-16/sw,4.14/376);
       }
       flush('slope');
+      sky.glints(sun,631,clock,c,(x,y,len,h,col,a)=>line(x,y,x+len,y,h,col,a));
       for(let i=0;i<layers.stars.length;i++){
         const [z,v,ph,j]=layers.stars[i],x=sun+(z-.5)*(100+v*600),y=631+300*v*v;
         line(x,y,x+1+j*34,y,1+v*.75,0xfffdf2,(1-c.night*.97)*p*(.5+.5*sin(ph+t*3))*.51*(1-v*.55));
@@ -317,30 +301,16 @@ window.ShoreDawnGL=(()=>{
       const zoom=.054*(1-exp(-t*1.8));
       layer('near',-k*zoom*.5,501+zoom*86,k*(1+zoom),528,.94+.06*fill);
     }
-    function weather(t,clock){
+    function weather(clock){
       if(!wet)return;
-      const snow=c.weather==='snow',v=clock*.87,angle=-.51+.13*sin(t*4.6);
+      const snow=c.weather==='snow',tint=snow?0xf5fcff:0xd9efff;
       layer('skyVeil',0,0,k,1000);
-      for(let j=0;j<3;j++){
-        const z=.44+j*.39,alpha=(snow?.34:.16)+j*(snow?.2:.069);
-        for(let i=j;i<(snow?818:521);i+=3){
-          const [a,b,d,l,ph]=field[i];
-          if(snow){
-            const x=frac(a-v*z*(.21+d*.2)+.03*sin(v*4+ph))*(k+70)-35;
-            const y=frac(b+v*z*(.12+l*.16)+.022*sin(v*4+ph))*1090-35;
-            const r=z*(.67+d*d*2.88),rx=r*(.15+j*.43),u=rx*cos(angle),w=rx*sin(angle);
-            line(x-u,y-w,x+u,y+w,r*2,0xf2fbff,alpha);
-          }else{
-            const x=frac(a-v*z*(.11+d*.1))*(k+90)-45,y=frac(b+v*z*(.94+d*.65))*1080-60;
-            const len=z*(16+d*34);
-            line(x,y,x-len*(.24+l*.09),y+len,j===0?.82:j===1?1.35:2,0xf2fbff,alpha);
-          }
-        }
-      }
-      if(!snow)for(let i=0;i<106;i++){
-        const [a,b,d,l]=field[i],phase=frac(v*1.98+d*4),r=(8+b*19)*phase;
-        arc(a*k,697+b*301,r,.14,l*2,TAU-l*2,1.3,0xf2fbff,(1-phase)*.5);
-      }
+      let opacity;
+      sky.precipitation(k,clock,c,(_j,_w,a)=>{opacity=a},(x,y,u,v,d,j)=>{
+        if(j===2)line(x,y,u,v,d*2.52,tint,opacity*.27,1);
+        line(x,y,u,v,d,tint,opacity);
+      },()=>{});
+      if(!snow)sky.rings(k,clock,(x,y,r,a,alpha)=>arc(x,y,r,.14,a,TAU-a,1.03,tint,alpha));
       flush();
     }
 
@@ -419,10 +389,10 @@ window.ShoreDawnGL=(()=>{
       }
       flush('glow');
       const z=sin((t-1.48)*1.94);
-      const beam=p*(1-fade)*ramp(.21,.98,t)*.74*ramp(0,.21,abs(z));
+      const beam=p*(1-fade)*ramp(.21,.98,t)*(.68+.27*c.night+(wet?.22:0))*ramp(0,.21,abs(z));
       if(beam>.0001)layer('ray',ox,cy-260*s,z*1850*s,322*s,beam);
       const r=s*(136+170*p*exp(-(((t-1.48)/.24)**2))+fade*270*p);
-      layer('glow',ox-2*r,cy-r,4*r,2*r,p*(1-ramp(1.92,2.44,t))*(1-c.night*.74));
+      layer('glow',ox-2*r,cy-r,4*r,2*r,p*(1-ramp(1.92,2.44,t))*(1-c.night*.31));
     }
     function title(t,s,fade){
       if(fade>0){
@@ -485,6 +455,7 @@ window.ShoreDawnGL=(()=>{
 
     // Keep the scrolling type and its backdrop on the same presentation clock.
     function render(t,clock,box){
+      if(!playback.visible())return;
       if(dead||gl.isContextLost())throw Error('Dawn context unavailable');
       if(canvas.width!==stage.width||canvas.height!==stage.height)resize();
       if(!prepared)bake();
@@ -493,7 +464,7 @@ window.ShoreDawnGL=(()=>{
       gl.clear(gl.COLOR_BUFFER_BIT);
       if(fade<1){
         coast(t,clock,s,fill);tower(t,s,fill,fade);
-        foreground(t,clock,s,fill);weather(t,clock);
+        foreground(t,clock,s,fill);weather(clock);
       }
       title(t,s,fade);
       const opacity=ramp(4.95,5.81,clock);

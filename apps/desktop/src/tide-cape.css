@@ -5,26 +5,31 @@
 #v37-opening.cape[data-cape="loading"] { background:radial-gradient(ellipse at 43% 37%,#213e5a,#0a192a 70%,#051222) }
 #v37-opening.cape .cape-ink { position:absolute; inset:0; pointer-events:none }
 #v37-opening.cape .boot-mark { filter:none; }
-#v37-opening.cape button {
+#v37-opening:not(.classic) button {
   right:clamp(19px,2.3vw,48px);bottom:clamp(18px,3.45vh,52px);
-  color:#f3f6ff; background:rgba(7,18,33,.62);
-  border:1px solid #d0e2f04f;border-radius:4px;
-  font:500 12px/1.2 var(--cn); letter-spacing:.11em;
-  height:32px; padding:0 8px 0 13px; box-shadow:0 2px 12px #04112521;
-  transition:background 160ms ease,border-color 160ms ease;
+  color:#f6fcff;background:linear-gradient(147deg,#17334bdf,#071a30d9);
+  border:1px solid #d0eaff69;border-radius:11px;
+  font:550 12px/1.25 var(--cn);letter-spacing:.06em;
+  height:34px;padding:0 7px 0 13px;
+  box-shadow:0 4px 14px -4px #04112570,inset 0 1px 0 #f4faff26;
+  transition:border-color 160ms ease,color 160ms ease;
 }
-#v37-opening.cape kbd {font:500 10px/1.33 var(--lat);border-radius:3px;letter-spacing:.06em;border-color:#e4f0fe5a}
+#v37-opening:not(.classic) kbd {
+  padding:2px 5px;font:550 10px/1.35 var(--lat);border-radius:5px;letter-spacing:.04em;
+  background:#b9dfff19;border:1px solid #e4f0fe59;color:#f3faff;
+}
 #v37-opening button.opening-sound {left:26px;right:auto;gap:8px;padding:0 9px}
-#v37-opening.cape button.opening-sound {left:clamp(19px,2.3vw,48px);right:auto}
+#v37-opening:not(.classic) button.opening-sound {left:clamp(19px,2.3vw,48px);right:auto}
 #v37-opening .opening-sound kbd {margin:0;color:inherit}
 #v37-opening .opening-sound[aria-pressed="true"] .sound-off,
 #v37-opening .opening-sound[aria-pressed="false"] .sound-on {display:none}
 #sec-04 .opening-piece {font:500 12px/1.4 var(--cn);color:var(--ink-muted,#546c82);white-space:nowrap}
 #v37-opening.cape .boot-progress {height:1.5px;background:linear-gradient(90deg,#7fb4ca7a,#cbebffdd 86%,#ffe1a2);box-shadow:0 -1px 6px #85d1ff50}
 @media (hover:hover) and (pointer:fine) {
-  #v37-opening.cape button:hover {background:rgba(16,43,68,.94);border-color:#e5f5ffa3}
+  #v37-opening:not(.classic) button:hover {color:#ffe7b3;background:#102b44f0;border-color:#e5f5ffbf}
 }
-#v37-opening.cape button:focus-visible {outline:2px solid #fde5b6;outline-offset:3px}
+#v37-opening:not(.classic) button:focus-visible {outline:2px solid #fde5b6;outline-offset:3px}
 body:has(#v37-opening.cape) #shoreGlider:not(.air-held) svg {scale:.71;opacity:.82}
 body:has(#v37-opening.cape) #gliderWake{opacity:.48}
-@media (prefers-reduced-motion:reduce) {#v37-opening.cape button{transition:none}}
+html:is([data-motion=off],[data-motion=reduced]) #v37-opening:not(.classic) button{transition:none}
+@media (prefers-reduced-motion:reduce) {#v37-opening:not(.classic) button{transition:none}}
