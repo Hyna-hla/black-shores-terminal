@@ -407,3 +407,315 @@ scene.ondragstart=e=>e.preventDefault();
  document.getElementById("tsStudio").addEventListener("click",()=>open());
  return {open};
 })();
+
+// The atlas owns the WebGL scene for the lifetime of the settings window.
+// Reuse its lights, materials and orthographic camera. Only the water moves
+// at rest, on a separate, lower-frequency canvas behind the transparent map.
+window.TideStudio.attachAtlas = function (root, scene, renderer) {
+  const $ = id => root.getElementById(id);
+  const map = $('tab-map'), water = $('tidalWater'), field = $('sea'), pins = $('pins');
+  const doc = document.documentElement, motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const reduced = () => motion.matches || doc.matches('[data-motion=off],[data-motion=reduced]');
+  const visible = () => !document.hidden && window.OmniAtlas.page === 'map' &&
+    !doc.matches('[data-game-paused],[data-window-hidden],[data-ts-view],.v38-arcade-open') &&
+    !root.querySelector('#islePlay:not([hidden])');
+  const palettes = {
+    day:   ['#82b9d9','#ffeaca','#e2f2ec','#82c9cd','#378da8','#20668e','#ffffeb','#577e94'],
+    dusk:  ['#676e9a','#ffb997','#ffe1b0','#cc9390','#636f94','#2e456d','#fff6c9','#755d78'],
+    night: ['#071634','#244b75','#8facc1','#275b7b','#123d60','#071e39','#ffedc7','#132d50']
+  };
+  const ctx = water.getContext('2d', {alpha:false});
+  const plate = document.createElement('canvas'), coast = plate.getContext('2d', {alpha:false});
+  const reflection = document.createElement('canvas'), mirror = reflection.getContext('2d');
+  const tau = Math.PI * 2;
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const groups = scene?.children.filter(n => n.isGroup) || [];
+  const [chart,...isles] = groups;
+  const stations = [];
+  const windowLight = {value:0}, waterEdge = {value:0};
+  let tone, w = 0, h = 0, horizon = 0, raf = 0, last = 0, waterTime = 0, tick = 0;
+  let moving = false, redraw = false, paused = false, waves = true, dirty = true, reflectAt = 0;
+  let camera, target, pose, lastPose = 0, ownDraw = false, nativeFrame = false, skyCrop = 0;
+  const glow = (c,x,y,rx,ry,color) => {
+    c.save();c.translate(x,y);c.scale(rx,ry);
+    const g = c.createRadialGradient(0,0,0,0,0,1);
+    g.addColorStop(0,color);g.addColorStop(1,color.slice(0,7)+'00');
+    c.fillStyle = g;c.fillRect(-1,-1,2,2);c.restore();
+  };
+  const sunX = () => w * (tone === 'dusk' ? .66 : .31);
+  function paintSky() {
+    const p = palettes[tone], c = coast, night = tone === 'night', x = sunX();
+    let seed = 421;
+    const rand = () => (seed = Math.imul(seed,1664525)+1013904223>>>0) / 4294967296;
+    const air = c.createLinearGradient(0,0,0,h);
+    const line = horizon/h;
+    [0,line*.77,line,line+.024,.56,1].forEach((u,i) => air.addColorStop(u,p[i]));
+    c.fillStyle = air;c.fillRect(0,0,w,h);
+    if (night) for (let i=0;i<w*.14;i++) {
+      const x=rand()*w, y=rand()*horizon*.91, r=.45+rand()**4*1.55;
+      c.fillStyle='#def1ff';c.globalAlpha=(.16+rand()*.71)*(1-y/horizon);
+      c.fillRect(x,y,r,r);
+      if (r>1.6) { c.fillRect(x-2,y+.6,6,.65);c.fillRect(x+.6,y-2,.65,6); }
+    }
+    c.globalAlpha=1;
+    const sunY = horizon * (tone === 'dusk' ? .78 : .57), r = Math.min(w,h)*.024;
+    glow(c,x,sunY,r*8,r*6,night?'#c4dffc54':'#fff6cecf');
+    glow(c,x,sunY,r*2.7,r*2.7,night?'#b5d8ff64':'#ffe4aaba');
+    c.fillStyle=p[6];c.beginPath();c.arc(x,sunY,r,0,tau);c.fill();
+    for (let i=0;i<43;i++) {
+      const u=rand()*w, v=horizon*(.22+rand()*.74);
+      glow(c,u,v,(.025+rand()*.17)*w,1+rand()**2*h*.017,night?'#bcd8f716':'#fffaf343');
+    }
+    for (let j=0;j<3;j++) {
+      c.beginPath(); c.moveTo(0,horizon+2);
+      for (let u=0;u<=w+3;u+=3) {
+        const q=u/w, slope=.53+.22*Math.sin(q*21+4*j)+.15*Math.sin(q*51+j)+.07*Math.cos(q*113-j)+.038*rand();
+        const height=(.11+Math.abs(q-.5)**1.9*2.3)*horizon*(1.06-.22*j);
+        c.lineTo(u,horizon+1-height*slope);
+      }
+      c.lineTo(w,horizon+2);c.closePath();c.globalAlpha=.21+j*.15;c.fillStyle=p[7];c.fill();
+    }
+    c.globalAlpha=1;
+    glow(c,w*.5,horizon,w*.67,h*.071,night?'#d6e5ef50':'#fff5d693');
+    // A wash of broken, oblique crests. Perspective changes the length and
+    // density of the strokes. This layer is rebuilt only on light/size changes.
+    for (let i=0;i<w*2.4;i++) {
+      const z=rand()**1.4, u=rand()*w, v=horizon+z*(h-horizon), length=(2+rand()**3*42)*(.22+z);
+      c.globalAlpha=(.03+rand()*.13)*(1-z*.5);
+      c.fillStyle=i%3 ? '#d5f9ff' : p[5];
+      c.fillRect(u,v,length,.5+z*.75);
+    }
+    c.globalAlpha=1;
+    glow(c,x,horizon,w*.19,h*.42,night?'#f9edc535':'#fff0bd68');
+    dirty=false;
+  }
+  function sea(time) {
+    if (!w || !h || !tone) return;
+    if (dirty) paintSky();
+    const p=palettes[tone], c=ctx;
+    // Pitch the horizon out of view on the way to a plan view. Crop the
+    // cached plate rather than regenerating its mountains on every drag.
+    const top = Math.round(plate.height*skyCrop);
+    c.drawImage(plate,0,top,plate.width,plate.height-top,0,0,w,h);
+    if (map.classList.contains('sliced')) return;
+    // Each shore shares the camera projection used by native picking.
+    for (const {x,y,rx,ry} of stations) {
+      glow(c,x,y,rx*1.32,ry*1.36,tone==='day'?'#a3fffbc4':'#56dfdc69');
+      glow(c,x,y+ry*.24,rx*1.09,ry,'#08253e70');
+      if (reflection.width>1 && !moving && !reflectAt) {
+        const left=x-rx, span=rx*2;
+        c.save();c.beginPath();c.ellipse(x,y+ry*.89,rx,ry*.9,0,0,tau);c.clip();
+        const height=Math.min(h*.25,ry*1.44);
+        for(let j=0;j<42;j++) {
+          const u=j/42, top=y+ry*.59-height*u;
+          c.globalAlpha=.26*(1-u)**1.6;
+          c.drawImage(reflection,left*.5,top*.5,span*.5,Math.max(1,height/84),
+            left+(1+u*9)*Math.sin(time*1.8+j*2.57),y+ry*.56+u*height,span,height/42+1);
+        }
+        c.restore();
+      }
+      for (let i=0;i<4;i++) {
+        const offset=(time*.077+i*.25)%1, a=i*2.39+time*.035, d=.91+offset*.26;
+        c.globalAlpha=.46*Math.sin(offset*Math.PI); c.lineWidth=i%2?.95:1.55;
+        c.strokeStyle='#d1ffff';c.beginPath();c.ellipse(x,y,rx*d,ry*d,0,a,a+.4+i*.24);c.stroke();
+      }
+    }
+    const x=sunX(), skyline=(horizon-h*skyCrop)/(1-skyCrop);
+    for (let i=0;i<Math.min(480,w*.5);i++) {
+      const k=(i*.618034)%1, d=k*k, twinkle=Math.sin(i*8.38+time*(.59+.27*(i%5)));
+      const u=i%3 ? x+(Math.sin(i*74.7)+.27*twinkle)*w*(.02+d*.12) : w*((i*.41421)%1);
+      const y=skyline+d*(h-skyline);
+      c.fillStyle=i%3===0?'#cffbff':p[6];c.globalAlpha=(.17+.16*twinkle)*(1-d*.7)*(i%3?1.72:.82);
+      c.fillRect(u,y,(3+(i%9)*2.3)*(.4+d),.78+d*.83);
+    }
+    c.globalAlpha=1;
+  }
+  function resize() {
+    const width=map.clientWidth,height=map.clientHeight;
+    if (!width || !height || (width===w && height===h)) return;
+    w=width;h=height;horizon=h*.199;
+    const d=Math.min(1.5,devicePixelRatio,1800/w,1280/h);
+    water.width=plate.width=Math.round(w*d);water.height=plate.height=Math.round(h*d);
+    for (const c of [ctx,coast]) c.setTransform(water.width/w,0,0,water.height/h,0,0);
+    reflection.width=1;dirty=true;wake();
+  }
+  function capture() {
+    const source=renderer?.domElement;
+    if (!source?.width || !w || !h) return;
+    if (reflection.width!==Math.ceil(w/2) || reflection.height!==Math.ceil(h/2)) {
+      reflection.width=Math.ceil(w/2);reflection.height=Math.ceil(h/2);
+    }
+    mirror.clearRect(0,0,reflection.width,reflection.height);
+    mirror.drawImage(source,0,0,reflection.width,reflection.height);
+  }
+  function project() {
+    const px=w/(camera.right-camera.left), tilt=Math.abs(camera.matrixWorld.elements[9]);
+    const overhead=clamp((tilt-.66)/.26,0,1);
+    skyCrop=.265*overhead*overhead*(3-2*overhead);
+    waterEdge.value=renderer.domElement.height*.801/(1-skyCrop);
+    const anchors=[];
+    stations.length=0;
+    for (const island of isles) {
+      const p=island.position.clone().project(camera), rx=3.5*px*island.scale.x;
+      stations.push({x:(p.x+1)*w/2,y:(1-p.y)*h/2,rx,ry:rx*tilt});
+      anchors.push(island.position.clone().setY(.78*island.scale.y).project(camera));
+    }
+    // During damping the atlas has finished its own frame. Maintain its hit
+    // targets, and move a label away from the other two if the islands align.
+    queueMicrotask(() => {
+      const used=[];
+      for (const [i,p] of anchors.entries()) {
+        const tag=pins.children[i];
+        if (!tag || tag.hidden) continue;
+        const x=clamp((p.x+1)*w/2,54,w-54), base=(1-p.y)*h/2;
+        let y=clamp(base+(base>h*.73?-1:1)*h*.127,91,h-96);
+        for(let n=0;n<3 && used.some(a=>Math.abs(a.x-x)<100&&Math.abs(a.y-y)<38);n++)
+          y=clamp(y+(y>h*.68?-42:42),91,h-96);
+        used.push({x,y});
+        tag.classList.toggle('above',y<base);
+        tag.style.left=x+'px';tag.style.top=y+'px';tag.style.setProperty('--reach',Math.abs(y-base)+'px');
+      }
+    });
+  }
+  function adaptCamera(view) {
+    camera=view;
+    const now=performance.now(), dt=Math.min(50,Math.max(1,now-lastPose));
+    if (!ownDraw) {
+      // Keep a small margin around the outer islands on a tall desktop.
+      target ??= {at:view.position.clone(),rot:view.quaternion.clone()};
+      target.at.copy(view.position);target.rot.copy(view.quaternion);
+      const rise=clamp((Math.abs(view.matrixWorld.elements[9])-.66)/.31,0,1);
+      target.half=view.top*(1.062+rise*.115);
+      target.aspect=view.right/view.top;
+      nativeFrame=true;
+    }
+    const snap = !pose || reduced() || paused || !visible() || Math.abs(target.aspect-pose.aspect)>.00001;
+    pose ??= {at:target.at.clone(),rot:target.rot.clone(),half:target.half};
+    pose.aspect=target.aspect;
+    const t=snap ? 1 : 1-Math.exp(-dt/51);
+    pose.at.lerp(target.at,t);pose.rot.slerp(target.rot,t);pose.half+=(target.half-pose.half)*t;
+    moving=pose.at.distanceToSquared(target.at)>.000018 || Math.abs(pose.half-target.half)>.0008 ||
+      pose.rot.angleTo(target.rot)>.00014;
+    if (!moving) {pose.at.copy(target.at);pose.rot.copy(target.rot);pose.half=target.half;}
+    view.position.copy(pose.at);view.quaternion.copy(pose.rot);
+    view.right=pose.half*pose.aspect;view.left=-view.right;view.top=pose.half;view.bottom=-view.top;
+    view.updateProjectionMatrix();view.updateMatrixWorld();
+    lastPose=now;reflectAt=now+90;project();
+    if (!ownDraw) wake();
+  }
+  if (scene && renderer && isles.length === 3) {
+    // Preserve the terrain's existing topographic shader and clipping plane.
+    // Rim and aerial perspective live on the same mesh, with no extra passes.
+    const lit=new Set();
+    for (const island of isles) island.traverse(({material:m}) => {
+      if (!m?.isMeshStandardMaterial || lit.has(m)) return;
+      lit.add(m);
+      const compile=m.onBeforeCompile, key=m.customProgramCacheKey();
+      // Pavilion colours (including the lamp caps) are baked into three
+      // vertex batches. Tint the brass only, preserving the blue glass.
+      const finish = m.vertexColors && m.flatShading ? `
+          float shore = 1.0 - smoothstep(.0, .105, summit);
+          outgoingLight += shore * vec3(.11, .35, .33);
+          outgoingLight += vec3(.27, .42, .42) * (1.0 - smoothstep(.0, .022, summit));`
+        : m.vertexColors ? `
+          float brass = smoothstep(.45, .76, diffuseColor.r) * smoothstep(.28, .58, diffuseColor.r - diffuseColor.b);
+          outgoingLight += brass * uWindowLight * vec3(1.15, .58, .15);` : '';
+      m.customProgramCacheKey=()=>key+'-coast'+finish;
+      m.onBeforeCompile=function(program,...args) {
+        compile.call(this,program,...args);
+        const marker='#include <opaque_fragment>';
+        program.uniforms.uWindowLight=windowLight;
+        program.fragmentShader='uniform float uWindowLight;\n'+program.fragmentShader.replace(marker,`
+          ${finish}
+          float coastRim = pow(1.0 - clamp(normal.z, 0.0, 1.0), 3.0);
+          outgoingLight += vec3(.19, .29, .32) * coastRim * smoothstep(-.45, .65, normal.y);
+          outgoingLight = mix(outgoingLight, vec3(.21, .43, .57), .22 * smoothstep(33.0, 42.0, vViewPosition.z));
+          ${marker}`);
+      };
+      m.needsUpdate=true;
+    });
+    // The native survey plane extends past the shoreline. Fade its grid
+    // at the waterline so it cannot leave grid marks across the sky.
+    const grid=chart.children.find(o=>o.material?.map)?.material;
+    if (grid) {
+      const compile=grid.onBeforeCompile;
+      grid.onBeforeCompile=function(program,...args) {
+        compile.call(this,program,...args);
+        program.uniforms.uWaterEdge=waterEdge;
+        const marker='#include <opaque_fragment>';
+        program.fragmentShader='uniform float uWaterEdge;\n'+program.fragmentShader.replace(marker,
+          `diffuseColor.a *= 1.0 - smoothstep(uWaterEdge - 48.0, uWaterEdge, gl_FragCoord.y);
+           ${marker}`);
+      };
+      grid.needsUpdate=true;
+    }
+    const before=scene.onBeforeRender;
+    scene.onBeforeRender=function(...args) {
+      before.apply(this,args);
+      if (args[2].isOrthographicCamera) adaptCamera(args[2]);
+    };
+  }
+  function light(value) {
+    tone=map.dataset.light=value;dirty=true;
+    const [key,fill,sky]=scene?.children.filter(n=>n.isLight) || [];
+    const [sun,power,cold,bounce,ambient] = {
+      day:[0xffecd0,2.38,0xc3ecff,1.08,1.48],
+      dusk:[0xffbf87,2.54,0xafa5ec,1.21,.91],
+      night:[0xb2daff,1.35,0x76c3ff,1.35,.59]
+    }[tone];
+    if (key && fill && sky) {
+      key.color.setHex(sun);key.intensity=power;fill.color.setHex(cold);fill.intensity=bounce;
+      sky.intensity=ambient;sky.color.setHex(cold);
+      key.position.set(tone==='dusk'?-8:6,tone==='day'?12:7,5);
+      renderer.shadowMap.needsUpdate=true;
+      windowLight.value=tone==='night' ? 1.12 : tone==='dusk' ? .5 : .035;
+    }
+    redraw=true;wake();
+  }
+  function wake() {
+    if (!raf && !paused && visible()) raf=requestAnimationFrame(frame);
+  }
+  function frame(now) {
+    raf=0;
+    if (paused || !visible()) return;
+    const animate=waves && !reduced() && !map.classList.contains('sliced');
+    // Native pointer/zoom frames already advance the damped pose. Only
+    // render here for the residual coast or an independent lighting edit.
+    if (camera && ((moving && !nativeFrame) || redraw)) {
+      ownDraw=true;
+      try { renderer.render(scene,camera); } finally { ownDraw=false; }
+    }
+    nativeFrame=false;
+    if (reflectAt && !moving && (now>=reflectAt || !animate)) {capture();reflectAt=0;}
+    if (dirty || redraw || moving || !tick || !animate || now-tick>=40) {
+      if (animate && last) waterTime+=clamp(now-last,0,100)*.001;
+      last=tick=now;sea(waterTime);redraw=false;
+    }
+    if (moving || animate || reflectAt) wake();
+  }
+  function sync() {
+    cancelAnimationFrame(raf);raf=last=tick=0;
+    if (paused || !visible()) return;
+    resize();wake();
+  }
+  function layer(name,on) {
+    if (name==='pins') pins.hidden=!on;
+    if (name==='waves') waves=on;
+    if (name==='chart' && chart) for (const el of chart.children) {
+      if (el.material?.map || el.isLine) el.visible=on;
+    }
+    redraw=true;sync();
+  }
+  const observer=new MutationObserver(sync);
+  observer.observe(doc,{attributes:true,attributeFilter:['data-motion','data-window-hidden','data-game-paused','data-ts-view','class']});
+  observer.observe(map,{attributes:true,attributeFilter:['class']});
+  if ($('islePlay')) observer.observe($('islePlay'),{attributes:true,attributeFilter:['hidden']});
+  new ResizeObserver(resize).observe(map);
+  motion.addEventListener('change',sync);
+  window.addEventListener('pet-page',sync);
+  document.addEventListener('visibilitychange',sync);
+  window.addEventListener('pagehide',()=>{cancelAnimationFrame(raf);raf=0;});
+  window.addEventListener('pageshow',sync);
+  resize();
+  return {light,layer,pause(on){paused=on;sync();}};
+};

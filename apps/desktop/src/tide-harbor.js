@@ -558,3 +558,388 @@ self.ShoreHarbor=(()=>{
   }
   return {prepare,pending,tide,far,reflect,dispose,scenery,title};
 })();
+
+// 沉钟遗港 · presentation only. The opening also imports this file in a worker.
+// Both desktop arenas keep their simulation in private closures. Decorate just
+// the active canvas instance, at the existing draw calls, and release it on
+// exit. There is no second input listener, simulation, audio source or RAF.
+(() => {
+  if (typeof document === 'undefined' || typeof window === 'undefined') return;
+  const doc = document.documentElement;
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const tau = Math.PI * 2, {sin,cos} = Math;
+  const clamp = (x,a=0,b=1) => Math.min(b,Math.max(a,x));
+  const set = (node,txt) => { if (node.textContent !== txt) node.textContent = txt; };
+  const styles = document.createElement('link');
+  styles.rel='stylesheet';styles.href='./island-studio.css';
+  const blade = new Path2D('M-94 15Q-27 -51 89 6Q-16 -33 -94 15Z');
+  const edge = new Path2D('M-74 3Q-18 -36 89 6');
+  const shard = new Path2D('M-8 -2 2 -5 10 0 -3 4Z');
+  const facet = new Path2D('M-8 -2 10 0 -3 4Z');
+  const makeCanvas = (w,h) => {
+    const tile=document.createElement('canvas');tile.width=w;tile.height=h;
+    return tile.getContext('2d');
+  };
+  function haze() {
+    const c=makeCanvas(640,100);
+    for(let i=0;i<67;i++) {
+      const x=i*197%640,y=52+14*sin(i*2.13),r=38+20*cos(i*5);
+      for (const offset of [-640,0,640]) {
+        if (x+offset+r<0 || x+offset-r>640) continue;
+        const g=c.createRadialGradient(x+offset,y,0,x+offset,y,r);
+        g.addColorStop(0,'#b5dcf33a');g.addColorStop(1,'#88b5d900');
+        c.fillStyle=g;c.fillRect(x+offset-r,y-r,2*r,2*r);
+      }
+    }
+    return c.canvas;
+  }
+  // The atlas paintings meet at source row 461. Only move the distant
+  // plate, leaving the quay, character shadows and combat coordinates fixed.
+  function skyline(c,raw,port,src,t) {
+    const [sx,sy,sw,sh,,,w,h]=src;
+    const margin=w*.008, offset=margin*sin(t*.27);
+    const clipMoon=sx<540 && sy>11;
+    const height=clipMoon ? Math.min(sh,345) : sh;
+    raw.drawImage(port,sx,461-height,sw,height,offset-margin,0,w+2*margin,h);
+    if (clipMoon && sx===0) {
+      // Reframe the moon from the same local painting instead of showing
+      // a cut disc along the HUD border in a short, landscape viewport.
+      const r=Math.min(w*.042,h*.113), x=w*.293+offset,y=h*.24;
+      const halo=c.createRadialGradient(x,y,r,x,y,4.3*r);
+      halo.addColorStop(0,'#ffedc78a');halo.addColorStop(1,'#c2deff00');
+      c.save();c.fillStyle=halo;raw.fillRect(x-r*5,y-r*5,r*10,r*10);
+      const moon=new Path2D();moon.arc(x,y,r,0,tau);c.clip(moon);
+      raw.drawImage(port,455,20,82,82,x-r,y-r,r*2,r*2);
+      c.fillStyle='#ffeac455';raw.fillRect(x-r,y-r,r*2,r*2);c.restore();
+    }
+    if (Math.abs(port.width-sx-sw)<.5) {
+      const x=(1534-sx)/sw*(w+margin*2)+offset-margin,y=(304-461+height)*h/height;
+      const shaft=c.createLinearGradient(x,y,x,h*1.29);
+      shaft.addColorStop(0,'#ffcf8d56');shaft.addColorStop(1,'#ffc16c00');
+      c.save();c.fillStyle=shaft;
+      const rays=new Path2D();
+      for(let i=0;i<7;i++) {
+        const start=x+(i-3)*w*.012, foot=start+(.065*i-.31)*w;
+        rays.moveTo(start,y);rays.lineTo(start+w*.009,y);
+        rays.lineTo(foot+w*(.017+.016*(i%3)),h*1.29);rays.lineTo(foot,h*1.29);rays.closePath();
+      }
+      c.fill(rays);c.restore();
+    }
+  }
+  function sunset(c,raw,tile,w,h,t,room,quiet) {
+    c.save();
+    const lamp=room===2?.81:room===1?.48:.18;
+    const sky=c.createLinearGradient(0,0,0,h);
+    sky.addColorStop(0,'#0d143b50');sky.addColorStop(.29,'#7666a307');
+    sky.addColorStop(.47,'#ffc38d23');sky.addColorStop(.55,'#0a163128');sky.addColorStop(1,'#020c2087');
+    c.fillStyle=sky;raw.fillRect(0,0,w,h);
+    const glow=c.createRadialGradient(w*lamp,h*.27,2,w*lamp,h*.27,h*.53);
+    glow.addColorStop(0,'#ffac6757');glow.addColorStop(.48,'#ffae7722');glow.addColorStop(1,'#ff945000');
+    c.fillStyle=glow;raw.fillRect(0,0,w,h*.84);
+    // Distant mist passes behind the piers. Ground fog and slanting rain
+    // travel at separate depths, never in front of bodies or attack zones.
+    for(let i=0;i<2;i++) {
+      const span=Math.max(w,h*1.6),phase=.51+i*.33+t*(i?-.022:.009);
+      const dx=span*(phase-Math.floor(phase));
+      const y=h*(i?.43:.29),height=h*(i?.115:.205);
+      c.globalAlpha=i?.39:.26;
+      raw.drawImage(tile,dx-span,y,span,height);raw.drawImage(tile,dx,y,span,height);
+    }
+    if(!quiet) {
+      for(let j=0;j<2;j++) {
+        const rain=new Path2D(),count=Math.min(130,Math.ceil(w*(j?.045:.105)));
+        for(let i=0;i<count;i++) {
+          const p=(i*.754877+t*(j?.91:.49)+j*.41)%1;
+          const x=w*((i*.618+(j?.37:.06)+.16*(1-p))%1),y=p*h*.92;
+          const len=(j?16:8)*(1+.31*sin(i*17));
+          rain.moveTo(x,y);rain.lineTo(x-len*.31,y+len);
+        }
+        c.globalAlpha=j?.19:.15;c.strokeStyle='#d0ebfb';c.lineWidth=j?1.1:.78;raw.stroke(rain);
+      }
+      c.strokeStyle='#b6e2f6';c.lineWidth=.85;
+      for(let i=0;i<28;i++) {
+        const p=(i*.382+t*.94)%1;
+        if(p>.61)continue;
+        const ring=new Path2D();
+        ring.ellipse(w*((i*.732)%1),h*(.54+.45*((i*.317)%1)),2+p*15,.4+p*2.4,0,0,tau);
+        c.globalAlpha=.25*(1-p/.61);raw.stroke(ring);
+      }
+    }
+    c.restore();
+  }
+  function warning(c,raw,shape,gold) {
+    // The native outline is the exact hit area. Keep all secondary marks
+    // outside it, including for the full-width rectangular beam.
+    const {x,y,rx,ry,line}=shape;
+    if(rx<8 || ry<3)return;
+    const ink=gold?'#fff1a6':'#ff9376';
+    c.save();c.translate(x,y);
+    const marks=new Path2D();
+    for (const sign of [-1,1]) {
+      const edge=sign*(rx+7);
+      if(line) {
+        for (const v of [-1,1]) {
+          for (let i=0;i<4;i++) {
+            const u=sign*rx*(.21+.21*i);
+            marks.moveTo(u-6,v*(ry+10));marks.lineTo(u,v*(ry+5));marks.lineTo(u+6,v*(ry+10));
+          }
+        }
+      } else {
+        marks.moveTo(edge+sign*7,-8);marks.lineTo(edge,0);marks.lineTo(edge+sign*7,8);
+        if(gold) {
+          marks.moveTo(edge+sign*15,-8);marks.lineTo(edge+sign*8,0);marks.lineTo(edge+sign*15,8);
+        }
+        const a=sign>0?0:Math.PI;
+        for(const v of [-1,1]) {
+          const begin=a+v*.52;
+          marks.moveTo((rx+6)*cos(begin),(ry+6)*sin(begin));
+          marks.ellipse(0,0,rx+6,ry+6,0,begin,a+v*1.21,v<0);
+        }
+      }
+    }
+    c.lineCap=c.lineJoin='round';c.strokeStyle='#24192b';c.lineWidth=4.5;raw.stroke(marks);
+    c.strokeStyle=ink;c.lineWidth=gold?2.5:1.8;raw.stroke(marks);c.restore();
+  }
+  function cut(c,raw,heavy) {
+    const life=c.globalAlpha, age=1-life;
+    c.save();
+    // Hold the contact pose for the first 35 ms of the existing slash,
+    // then let the two thinner echoes follow it. No game clock is slowed.
+    const t=clamp((age-.16)/.84);
+    c.rotate(-.55+t*.82);c.scale((heavy?1.36:1)*(.87+.37*t),heavy?1.16:.88);
+    const color=heavy?'#ffcd7a':'#8aeee9';
+    const tail=c.createLinearGradient(-80,0,70,0);
+    tail.addColorStop(0,color+'00');tail.addColorStop(.62,color+'bf');tail.addColorStop(1,'#fffde4');
+    for(let j=2;j>=0;j--) {
+      c.save();c.rotate(j*.085);c.translate(-j*4,j*6);
+      c.globalAlpha=life*(j?.23:.96);c.fillStyle=tail;c.fill(blade);
+      c.lineWidth=j?1:1.8;c.strokeStyle=j?color:'#fffef0';raw.stroke(edge);c.restore();
+    }
+    c.restore();
+  }
+  function fracture(c,raw,x,y,scale,age) {
+    if(age<0 || age>.53)return;
+    const f=clamp((age-.035)/.495),spread=1-(1-f)**3;
+    c.save();c.translate(x,y);c.scale(scale,scale);
+    const ring=new Path2D();
+    for(let i=0;i<7;i++) {
+      const a=i*tau/7+.26*spread,rx=21+74*spread,ry=16+53*spread;
+      ring.moveTo(rx*cos(a),ry*sin(a));ring.ellipse(0,0,rx,ry,0,a,a+.58);
+    }
+    c.globalAlpha=(1-f)**2;c.lineWidth=3;c.strokeStyle='#fff4b8';raw.stroke(ring);
+    for(let i=0;i<19;i++) {
+      const a=i*2.39996,d=(.6+.39*sin(i*3.3))*(40+115*spread);
+      const u=d*cos(a),v=d*sin(a)*.92+f*f*88-25*spread;
+      c.save();c.translate(u,v);c.rotate(a+(i%2?4:-5)*f);
+      c.globalAlpha=clamp((1-f)*2.5);
+      c.scale((.55+.51*(i%3))*(1-f*.64),1-f*.67);
+      c.fillStyle=i%3?'#dfa357':'#91c6d4';c.fill(shard);
+      c.strokeStyle='#fff5d1';c.lineWidth=1.2;raw.stroke(shard);
+      c.fillStyle='#34485b';c.fill(facet);c.restore();
+    }
+    c.restore();
+  }
+  function dress(canvas,host,arcade) {
+    const c=canvas.getContext('2d'),tile=haze(),raw={},restore=[];
+    const pick=s=>host.querySelector(s);
+    const stage=canvas.parentElement, boss=pick('.portBoss'), juice=pick('#v38aBtnJuice');
+    const calls=document.createElement('div');
+    calls.className='bellCalls';
+    calls.innerHTML='<span class="bellWave"></span><span class="bellCue" role="status"></span>';
+    stage.append(calls);
+    const wave=calls.firstElementChild,cue=calls.lastElementChild;
+    let guard,mask,clock=0,last=0,room=0,shape,alert=0,broken=false,brokeAt=-1;
+    let quiet=false,firstMove=false,flushing=false,armored=false;
+    const stamps=[], bars=[];
+    const target=pick('#v38aM3K');
+    if(arcade) {
+      host.setAttribute('data-bell','');
+      guard=document.createElement('div');guard.className='bellGuard';guard.hidden=true;
+      guard.innerHTML='<i></i>';pick('#v38aM3Box').append(guard);
+      set(pick('#v38aM2K'),'终式能量');
+      set(target,'目标生命');
+    }
+    const still=()=>motion.matches||doc.matches('[data-motion=off],[data-motion=reduced]')||
+      host.classList.contains('portReduced') || juice?.getAttribute('aria-pressed')==='false';
+    const stopped=()=>document.hidden||doc.matches('[data-window-hidden],[data-game-paused]');
+    function flush() {
+      flushing=false;
+      if(arcade && !armored) {
+        broken=false;guard.hidden=true;set(target,'目标生命');
+      }
+      const state=alert===2?'gold':alert?'wind':broken?'break':'';
+      if(cue.dataset.signal!==state) {
+        cue.dataset.signal=state;
+        set(cue,({gold:'金圈 · 空格闪避',wind:'蓄力 · 注意落点',break:'破甲 · 失衡'})[state]||'');
+      }
+    }
+    function begin(w,h) {
+      const now=performance.now();
+      quiet=!!still();alert=0;armored=false;stamps.length=bars.length=0;
+      if(!stopped())clock+=last?clamp((now-last)/1000,0,.067):0;
+      last=now;
+      if(!flushing){flushing=true;queueMicrotask(flush);}
+      if(!arcade) {
+        room=Number(pick('.portClock b').textContent.slice(0,2))-1;
+        broken=!!boss?.classList.contains('portBroken');
+      }
+      if(!broken)brokeAt=-1;
+      sunset(c,raw,tile,w,h,quiet?0:clock,room,quiet);
+    }
+    function shatter(x,y,k) {
+      if(brokeAt<0)brokeAt=clock;
+      if(!quiet)fracture(c,raw,x,y,k,clock-brokeAt);
+    }
+    function tap(name,fn) {
+      const method=c[name],own=Object.hasOwn(c,name);
+      raw[name]=method.bind(c);
+      c[name]=fn;
+      restore.push(()=>{if(c[name]===fn){if(own)c[name]=method;else delete c[name];}});
+    }
+    // These are the two existing paint contracts, not a copy of either
+    // attack timer. A gold stroke can only be produced by the host's tell.
+    const tells=arcade?{'#ff6854':1,'#ffe694':2}:{'#ff5d43':1,'#ffdf69':2};
+    tap('ellipse',function(x,y,rx,ry,...args) {
+      shape={x,y,rx,ry,line:false};raw.ellipse(x,y,rx,ry,...args);
+    });
+    if(!arcade)tap('rect',function(x,y,w,h) {
+      shape={x:x+w/2,y:y+h/2,rx:w/2,ry:h/2,line:true};raw.rect(x,y,w,h);
+    });
+    tap('stroke',function(...args) {
+      const color=c.strokeStyle,signal=tells[color];
+      if(signal && shape && !args.length && (!arcade || (shape.rx===74 && shape.ry===22))) {
+        alert=Math.max(alert,signal);
+        c.save();c.strokeStyle='#2b1834';c.lineWidth+=3;raw.stroke();c.restore();
+        warning(c,raw,shape,signal===2);
+        if(arcade){c.save();c.strokeStyle=signal===2?'#ffe486':'#ff7964';c.lineWidth=signal===2?4:2.5;raw.stroke();c.restore();return;}
+      }
+      if(arcade && !quiet && ['#94faf0','#96faf0','#ffe69e','#fff0c2'].includes(color) &&
+        Math.abs(c.lineWidth-4.5*c.globalAlpha)<.001) cut(c,raw,color==='#ffe69e'||color==='#fff0c2');
+      raw.stroke(...args);
+    });
+    tap('drawImage',function(img,...a) {
+      if(arcade && a.length===8 && a[1]+a[3]===461 && a[4]===0 && a[5]===0) {
+        return skyline(c,raw,img,a,still()?0:clock);
+      }
+      const sprite=a.length===8 && a[2]===512 && a[3]===512;
+      if(arcade && sprite && quiet && c.filter.startsWith('brightness(')) {
+        c.save();c.filter='none';raw.drawImage(img,...a);c.restore();return;
+      }
+      raw.drawImage(img,...a);
+      if(arcade && a.length===8 && a[1]===461 && a[3]===384 && a[4]===0) {
+        begin(a[6],a[5]+a[7]);
+      } else if(!arcade && a.length===4 && a[0]===0 && a[1]===0 && img.width===canvas.width && img.height===canvas.height) {
+        begin(a[2],a[3]);
+      } else if(sprite) {
+        if(!arcade && broken && a[0]===0 && a[1]===0)shatter(0,-56,.84);
+        if(arcade && c.filter.startsWith('brightness(')) {
+          const intensity=parseFloat(c.filter.slice(11))-1;
+          if(quiet || intensity<.99)return;
+          if(!mask) {
+            const g=makeCanvas(img.width/2,img.height/2);
+            g.drawImage(img,0,0,g.canvas.width,g.canvas.height);
+            g.globalCompositeOperation='source-in';g.fillStyle='#fffce8';
+            g.fillRect(0,0,g.canvas.width,g.canvas.height);mask=g.canvas;
+          }
+          c.save();c.filter='none';c.globalAlpha*=clamp((intensity-.99)*2.4,0,.89);
+          raw.drawImage(mask,a[0]/2,a[1]/2,256,256,...a.slice(4));c.restore();
+        }
+      }
+    });
+    tap('fillRect',function(x,y,w,h) {
+      if(arcade && h===6 && c.fillStyle==='#070f1d' && (w===92 || w===48)) {
+        bars.push({x:x+w/2,y,half:w*.7});
+      }
+      if(arcade && h===3.5 && (c.fillStyle==='#ffd878'||c.fillStyle==='#92faf0')) {
+        const amount=clamp(w/92);
+        armored=true;broken=c.fillStyle==='#92faf0';guard.hidden=false;
+        guard.toggleAttribute('data-broken',broken);
+        guard.firstChild.style.transform='scaleX('+amount+')';
+        set(target,broken?'守港人 · 失衡':'生命 · 韧性 '+Math.round(100*amount));
+        if(broken)shatter(x+46,y+63,1);
+        w=amount*92;
+      }
+      // Respect reduced motion for the original arcade's small free sparks.
+      if(arcade && quiet && w===h && w>2 && w<5.5)return;
+      raw.fillRect(x,y,w,h);
+    });
+    if(arcade) {
+      // The first translation following the frame's DPR transform is the
+      // legacy camera impulse. Limit only that translation, never a body.
+      tap('setTransform',function(...a) {
+        firstMove=a.length===6 && !a[1] && !a[2] && !a[4] && !a[5] && pick('#v38aBtnSkipFilm').hidden;
+        raw.setTransform(...a);
+      });
+      tap('translate',function(x,y) {
+        if(firstMove) {
+          firstMove=false;
+          const k=still()?0:.32;
+          x=clamp(x*k,-3,3);y=clamp(y*k,-2,2);
+        }
+        raw.translate(x,y);
+      });
+      let label;
+      tap('strokeText',function(txt,x,y,...a) {
+        if(c.strokeStyle==='#050d1a' && c.textAlign==='center') {
+          const half=c.measureText(txt).width/2+5;
+          x=clamp(x,half,canvas.clientWidth-half);
+          // Anchor damage numbers above the whole group. A tall boss must
+          // not lose its face or its armor meter under a rapid combo.
+          for(const bar of bars) {
+            if(Math.abs(x-bar.x)<half+bar.half && y>bar.y-9 && y<bar.y+170)y=bar.y-9;
+          }
+          while(y>75 && stamps.some(p=>Math.abs(x-p.x)<p.half+half && Math.abs(y-p.y)<20))y-=21;
+          label={txt,x,y,half};stamps.push(label);
+        }
+        raw.strokeText(txt,x,y,...a);
+      });
+      tap('fillText',function(txt,x,y,...a) {
+        if(typeof txt==='string' && txt.startsWith('◆ 战区：')) {
+          const name=txt.slice(5);
+          room=Number(name.slice(0,2))-1;
+          set(wave,name.replace(' · ✦ 极限闪避增伤 +40%',' · 反击 +40%'));
+          return;
+        }
+        if(label?.txt===txt){x=label.x;y=label.y;label=null;}
+        raw.fillText(txt,x,y,...a);
+      });
+    }
+    return () => {
+      for(const reset of restore)reset();
+      calls.remove();guard?.remove();tile.width=tile.height=1;
+      if(mask)mask.width=mask.height=1;
+      if(arcade)host.removeAttribute('data-bell');
+    };
+  }
+  let arcade, trial;
+  function watch(host,main) {
+    let canvas,release,controls;
+    const footer=main && host.querySelector('#v38aFootControls');
+    function sync() {
+      const running=main ? !host.hidden && host.dataset.view==='arena' && window.ShoreArcadeV38?.getState().runningMode==='harbor'
+        : !host.hidden && host.classList.contains('portOpen');
+      const next=running?host.querySelector(main?'#v38aGameCv':'.portLand canvas'):null;
+      // Retry can reuse the same canvas but creates a new button row.
+      if(next===canvas && controls===footer?.firstElementChild)return;
+      controls=footer?.firstElementChild;
+      release?.();canvas=next;release=null;
+      if(canvas)release=dress(canvas,host,main);
+    }
+    const observer=new MutationObserver(sync);
+    observer.observe(host,{childList:true,attributes:true,attributeFilter:['class','hidden','data-view']});
+    if(footer)observer.observe(footer,{childList:true});
+    sync();
+    return sync;
+  }
+  window.addEventListener('isle-play',()=>{
+    const arena=document.getElementById('v38ArcadeOverlay');
+    if(!arena)return;
+    if(!styles.isConnected)document.head.append(styles);
+    arcade??=watch(arena,true);
+    arcade();
+  });
+  window.addEventListener('pet-page',()=>{
+    const combat=document.getElementById('omni-atlas')?.shadowRoot?.getElementById('combat');
+    if(combat)trial??=watch(combat,false);
+  });
+})();

@@ -2,7 +2,9 @@
 (()=>{
   const sky=window.ShoreSky;
   const $=s=>document.querySelector(s),app=$('.app'),root=document.documentElement;
-  const limited=()=>!!window.ShoreKinetics?.isReduced?.()||!!window.ShoreKinetics?.isOff?.()||matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const motion=matchMedia('(prefers-reduced-motion: reduce)');
+  const limited=()=>motion.matches||root.matches('[data-motion=off],[data-motion=reduced]')||
+    !!window.ShoreKinetics?.isReduced?.()||!!window.ShoreKinetics?.isOff?.();
   const rad=Math.PI*2,clamp=(v,min,max)=>Math.min(max,Math.max(min,v));
   let enabled=sky.setting('plane')==='on';
   for(const bar of document.querySelectorAll('[data-sky-control]')){
@@ -28,22 +30,41 @@
   const artwork=document.createElement('canvas');
   artwork.setAttribute('aria-hidden','true');plane.append(artwork);
   const pen=artwork.getContext('2d');
-  let fills, density=0;
+  let fills, density=0, paper;
   function preparePaper(){
+    paper=root.dataset.theme;
     density=devicePixelRatio;
     artwork.width=Math.ceil(80*density);artwork.height=Math.ceil(74*density);
     pen.setTransform(artwork.width/80,0,0,artwork.height/74,artwork.width/2,artwork.height/2);
     pen.lineJoin='round';
     const tint=(a,b)=>{const g=pen.createLinearGradient(-8,-13,2,12);g.addColorStop(0,a);g.addColorStop(1,b);return g};
-    fills=['#345e8c','#80acdd',tint('#effbff','#77a6d9'),tint('#ffffff','#d0ecff'),'#ffd27d','#fff4bd'];
+    fills=paper==='paper'
+      ? ['#1e575e','#649492',tint('#fff3da','#88b3ab'),tint('#fffff5','#f3dab5'),'#c16d38','#ffd986']
+      : ['#345e8c','#80acdd',tint('#effbff','#77a6d9'),tint('#ffffff','#d0ecff'),'#ffd27d','#fff4bd'];
   }
   const wake=document.createElement('div');wake.id='gliderWake';wake.setAttribute('aria-hidden','true');wake.hidden=true;
-  const trail=Array.from({length:11},(_,i)=>{
-    const dot=document.createElement('i');wake.append(dot);dot.style.opacity=String((1-i/11)*.86);return dot;
-  });
+  const slip=document.createElement('canvas'),stream=slip.getContext('2d');
+  slip.width=520;slip.height=320;wake.append(slip);
+  // The two ribbons retain actual wingtip positions across a turn. Sample by
+  // time, so a 144 Hz display doesn't shorten the wake.
+  function ribbons(c,history,now,x,y,dx,dy,speed,life,drift=0) {
+    if (!history.length || now-history[0].t>=16) history.unshift({x,y,dx,dy,t:now});
+    while (history.length && now-history.at(-1).t>life) history.pop();
+    c.save();c.lineCap='round';
+    for (const sign of [-1,1]) {
+      for (let i=1;i<history.length;i++) {
+        const a=history[i-1],b=history[i],k=1-(now-b.t)/life;
+        c.globalAlpha=k*k*(.36+.54*speed);
+        c.strokeStyle=sign<0?'#fff3ca':'#f1ffff';c.lineWidth=.55+k*1.45;
+        c.beginPath();c.moveTo(a.x+sign*a.dx,a.y+sign*a.dy+drift*(now-a.t)/life);
+        c.lineTo(b.x+sign*b.dx,b.y+sign*b.dy+drift*(1-k));c.stroke();
+      }
+    }
+    c.restore();
+  }
   document.body.append(wake,plane);
   let px=0,py=0,vx=0,vy=0,bearing=0,bank=0,climb=0,phase=-1.02,loop=1,prev=0,raf=0,drag=null,boot=false,reduce=false;
-  let width=innerWidth,height=innerHeight,visible=false,hover=false,focused=false,lastTrail=0;
+  let width=innerWidth,height=innerHeight,visible=false,hover=false,focused=false;
   let standby=false;
   const line=[];
   function shape(){
@@ -55,7 +76,7 @@
       return [(f*cs-side*sn)*scale,(up+z*.41+climb*f)*scale];
     }
     const tip=point(30,0),keel=point(-21,0,11.5),l=point(-13,-3.5),r=point(-13,3.5),far=point(-21,-23,-3.8),near=point(-21,23,-3.8);
-    if(density!==devicePixelRatio)preparePaper();
+    if(density!==devicePixelRatio||paper!==root.dataset.theme)preparePaper();
     pen.clearRect(-40,-37,80,74);
     const faces=[[tip,l,keel],[tip,keel,r],[tip,l,far],[tip,r,near],
       [point(-17.3,14,-2.5),point(-18.4,16.8,-3.05),point(21,3.1,-.55)],
@@ -72,16 +93,13 @@
     plane.style.transform='translate3d('+(px-32).toFixed(2)+'px,'+(py-29).toFixed(2)+'px,0) scale('+scale.toFixed(3)+')';
     shape();
     if(reduce)return;
-    if(force||ts-lastTrail>=36){
-      lastTrail=ts;
-      if(force)line.length=0;
-      line.unshift([px-16*Math.cos(bearing),py-6*Math.sin(bearing)-15*climb]);
-      if(line.length>trail.length)line.pop();
-      for(let i=0;i<trail.length;i++){
-        const [x,y]=line[i]||[-100,-100];
-        trail[i].style.transform='translate3d('+x.toFixed(1)+'px,'+y.toFixed(1)+'px,0) scale('+(1-.058*i)+') rotate(45deg)';
-      }
-    }
+    if(force)line.length=0;
+    const speed=Math.min(1,Math.hypot(vx,vy)/460),cs=Math.cos(bearing),sn=Math.sin(bearing);
+    const x=Math.round(px)-260,y=Math.round(py)-160;
+    wake.style.transform='translate3d('+x+'px,'+y+'px,0)';
+    stream.clearRect(0,0,520,320);stream.save();stream.translate(-x,-y);
+    ribbons(stream,line,ts,px-16*cs,py-6*sn-15*climb,-sn*14,cs*6+bank*13,speed,410);
+    stream.restore();
   }
   function goal(){
     const centre=boot?.677:.737,range=boot?.224:.188;
@@ -151,16 +169,16 @@
   function sync(){
     const start=$('#v37-opening'),isBoot=!!start&&!start.classList.contains('classic');
     standby=app.classList.contains('v37-standby');
-    const normal=app.dataset.active==='home'&&!app.matches('.immersive')&&!root.matches('.atlas-visible,.v38-arcade-open,.journal-open')&&
+    const normal=app.dataset.active==='home'&&!app.matches('.immersive')&&!root.matches('.atlas-visible,.v38-arcade-open,.journal-open,[data-ts-view]')&&
       !$('#v37-sheet-wrap.open,dialog[open],#scenery:not([hidden]),#v38DrawerContracts:not([hidden]),#v37-palette.open');
     const on=enabled&&!document.hidden&&!root.matches('[data-game-paused],[data-window-hidden]')&&(start?isBoot:normal);
     const simple=limited();
-    if(visible===on&&simple===reduce&&isBoot===boot&&width===innerWidth&&height===innerHeight)return;
+    if(visible===on&&simple===reduce&&isBoot===boot&&width===innerWidth&&height===innerHeight&&paper===root.dataset.theme)return;
     const fresh=!visible||isBoot&&!boot;
     boot=isBoot;visible=on;reduce=simple;width=innerWidth;height=innerHeight;
     cancelAnimationFrame(raf);raf=0;prev=0;
     plane.hidden=!on;wake.hidden=!on||reduce;
-    if(!on){release(true);hover=focused=false;return}
+    if(!on){release(true);line.length=0;hover=focused=false;return}
     if(fresh||simple){
       phase=boot?-.81:-.44;[px,py]=goal();vx=vy=0;loop=1;bearing=-.23;bank=-.13;climb=-.1;
     }
@@ -170,11 +188,130 @@
   const state=new MutationObserver(sync);
   state.observe(document.body,{childList:true});
   for(const v of [root,app,$('#scenery'),$('#v38DrawerContracts'),$('#v37-sheet-wrap'),$('#v37-palette')]){
-    if(v)state.observe(v,{attributes:true,attributeFilter:['class','hidden','data-active','data-motion','data-window-hidden','data-game-paused']});
+    if(v)state.observe(v,{attributes:true,attributeFilter:['class','hidden','data-active','data-motion','data-window-hidden','data-game-paused','data-theme','data-ts-view']});
   }
   for(const d of document.querySelectorAll('dialog'))state.observe(d,{attributes:true,attributeFilter:['open']});
-  for(const evt of ['resize','v37-prefs','bootend'])window.addEventListener(evt,sync);
+  for(const evt of ['resize','v37-prefs','bootend','pageshow'])window.addEventListener(evt,sync);
+  window.addEventListener('pagehide',()=>{cancelAnimationFrame(raf);raf=prev=0;visible=false;release(true);});
   document.addEventListener('visibilitychange',sync);
-  matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',sync);
+  motion.addEventListener('change',sync);
   sync();
+
+  // A projected paper dart over the live islands. Only the scenery banks,
+  // never the toolbar or hit targets. The original atlas regains its camera
+  // unchanged when the pilot lands.
+  window.ShoreGlide=(canvas,scenery)=>{
+    const c=canvas.getContext('2d'),hist=[];
+    let active=false,paused=false,frame=0,stamp=0,time=0,w=0,h=0,grip=null,manual=0;
+    let x=.46,y=.57,u=x,v=y,dx=0,dy=0,roll=0,distance=0;
+    const airspeed=()=>Math.min(1,Math.hypot(dx,dy)*1.9+.23);
+    const canFly=()=>active&&!paused&&!document.hidden&&window.OmniAtlas.page==='map'&&
+      !root.matches('[data-game-paused],[data-window-hidden],[data-ts-view],.v38-arcade-open');
+    function draw(now,still) {
+      c.clearRect(0,0,w,h);
+      const cx=x*w,cy=y*h,r=clamp(Math.min(w,h)*.096,48,85);
+      const speed=airspeed();
+      const size=r/64, tilt=still?0:roll;
+      const cs=Math.cos(tilt),sn=Math.sin(tilt);
+      const tip=-62, tail=33+tilt*9;
+      if(!still){
+        // Perspective lines begin outside the central third. They never
+        // compete with the paper's leading edge or the instrument labels.
+        c.save();c.lineCap='round';
+        for(let i=0;i<32;i++){
+          const a=i*2.39996,p=(i*.618+distance*(.39+.13*(i%4)))%1;
+          const d=.29+.47*p*p,l=(.016+.066*speed)*(.4+p);
+          const ax=Math.cos(a)*w,ay=Math.sin(a)*h;
+          c.globalAlpha=Math.sin(p*Math.PI)*(.12+.43*speed);
+          c.strokeStyle=i%5?'#e3faff':'#ffe5a9';c.lineWidth=.65+p;
+          c.beginPath();c.moveTo(cx+ax*d,cy+ay*d);c.lineTo(cx+ax*(d+l),cy+ay*(d+l));c.stroke();
+        }
+        c.restore();
+        // Project the same two endpoints as the folds below. The moving air
+        // carries older samples aft even when the pilot holds a steady aim.
+        ribbons(c,hist,now,cx+(tilt*20*cs-tail*sn)*size,cy+(tilt*20*sn+tail*cs)*size,
+          (58*cs+tilt*16*sn)*size,(58*sn-tilt*16*cs)*size,speed,720,r*(2.9+speed));
+      }
+      c.save();c.translate(cx,cy);c.rotate(tilt);c.scale(size,size);
+      const warm=root.dataset.theme==='paper';
+      const fold=(points,fill,edge='#254d65')=>{
+        c.beginPath();for (let i=0;i<points.length;i+=2)c.lineTo(points[i],points[i+1]);
+        c.closePath();c.fillStyle=fill;c.fill();c.lineJoin='round';c.strokeStyle=edge;c.lineWidth=1.05;c.stroke();
+      };
+      const tint=(a,b)=>{const g=c.createLinearGradient(0,-48,0,42);g.addColorStop(0,a);g.addColorStop(1,b);return g;};
+      fold([0,tip,12,31,0,47,-12,31],warm?'#437579':'#335987');
+      fold([0,tip,0,46,-9,30],warm?'#b0cfbb':'#86b1d4');
+      for (const side of [-1,1]) {
+        c.save();c.scale(side,1);
+        const wing=58+side*tilt*20, back=tail-side*tilt*16;
+        const lit=side===1;
+        fold([0,tip,wing,back,7,20],tint('#fffef5',lit?(warm?'#fff0ce':'#e2f5ff'):(warm?'#9ac2bd':'#95bbdf')));
+        fold([0,tip,7,20,1,38],lit?'#6695a9':'#f1f9f7');
+        fold([6,-50,wing-6,back-2,wing-14,back-5],warm?'#c1874c':'#ecb961','#fff8da');
+        c.restore();
+      }
+      c.restore();
+      scenery.style.transform=still?'':`scale(1.022) rotate(${(-tilt*.035).toFixed(5)}rad)`;
+    }
+    function run(now) {
+      frame=0;
+      if(!canFly()||limited())return;
+      const dt=stamp?clamp((now-stamp)*.001,0,.05):1/60;
+      stamp=now;time+=dt;
+      if(grip===null && time>manual) {
+        u=.5+.265*Math.sin(time*.63);v=.55+.15*Math.sin(time*.91+.28);
+      }
+      const k=1-Math.exp(-dt*10);
+      dx+=((u-x)*6-dx)*k;dy+=((v-y)*6-dy)*k;
+      x=clamp(x+dx*dt,.12,.88);y=clamp(y+dy*dt,.2,.85);
+      roll+=(clamp(dx*1.52,-.39,.39)-roll)*(1-Math.exp(-dt*6.4));
+      distance+=dt*(.76+airspeed());
+      draw(now,false);
+      frame=requestAnimationFrame(run);
+    }
+    function syncFlight() {
+      cancelAnimationFrame(frame);frame=stamp=0;hist.length=0;
+      if(!canFly()) {
+        grip=null;
+        if(!active){scenery.style.transform='';canvas.width=canvas.height=1;}
+        return;
+      }
+      w=canvas.clientWidth;h=canvas.clientHeight;
+      if(!w||!h)return;
+      const density=Math.min(1.5,devicePixelRatio,1800/w,1280/h);
+      const pw=Math.round(w*density),ph=Math.round(h*density);
+      if(canvas.width!==pw||canvas.height!==ph){canvas.width=pw;canvas.height=ph;}
+      c.setTransform(canvas.width/w,0,0,canvas.height/h,0,0);
+      if(limited()){roll=dx=dy=0;draw(0,true);}
+      else {draw(performance.now(),false);frame=requestAnimationFrame(run);}
+    }
+    const aim=(a,b)=>{
+      if(!canFly())return;
+      u=clamp(a,.13,.87);v=clamp(b,.22,.84);manual=time+3;
+      if(limited()){x=u;y=v;draw(0,true);}
+    };
+    canvas.addEventListener('pointerdown',e=>{
+      if(!e.isPrimary||e.button!==0||!canFly())return;
+      grip=e.pointerId;canvas.setPointerCapture(grip);aim(e.offsetX/w,e.offsetY/h);
+    });
+    canvas.addEventListener('pointermove',e=>{if(e.pointerId===grip)aim(e.offsetX/w,e.offsetY/h)});
+    for(const event of ['pointerup','pointercancel','lostpointercapture']) canvas.addEventListener(event,e=>{
+      if(e.pointerId===grip){grip=null;manual=time+1.45;}
+    });
+    canvas.addEventListener('steer',e=>{
+      const key=e.detail;
+      aim(u+.08*((key==='ArrowRight')-(key==='ArrowLeft')),v+.07*((key==='ArrowDown')-(key==='ArrowUp')));
+    });
+    const observer=new MutationObserver(syncFlight);
+    observer.observe(root,{attributes:true,attributeFilter:['data-motion','data-game-paused','data-window-hidden','data-theme','data-ts-view','class']});
+    new ResizeObserver(()=>{if(active)syncFlight()}).observe(canvas);
+    motion.addEventListener('change',syncFlight);
+    document.addEventListener('visibilitychange',syncFlight);
+    window.addEventListener('pagehide',()=>{cancelAnimationFrame(frame);frame=stamp=0});
+    window.addEventListener('pageshow',syncFlight);
+    return {
+      show(on){active=on;if(on){distance=time=manual=dx=dy=roll=0;x=u=.46;y=v=.57;}syncFlight();},
+      pause(on){if(on!==paused){paused=on;syncFlight();}}
+    };
+  };
 })();
