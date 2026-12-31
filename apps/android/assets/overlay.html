@@ -6,55 +6,74 @@
   <title>黑海岸终端悬浮窗</title>
   <style>
     :root{
-      --tray:#102238f7;--ink:#f6f7fb;--sub:#c3d1e2;--gold:#f4d79e;
-      --live:#8ae0d2;--line:#cfe7ff38;--press:#ffffff1a
+      color-scheme:dark;--tray:rgba(40,43,47,.97);--ink:#f0f1f2;--sub:#c2c6cb;
+      --line:#f0f2f526;--press:#ffffff20;--focus-ring:#b4d9ff
     }
     :root[data-theme=light]{
-      --tray:#fcfbf8fa;--ink:#162941;--sub:#46576c;--gold:#80561a;
-      --live:#086b61;--line:#24375633;--press:#15314c14
+      color-scheme:light;--tray:rgba(252,251,248,.98);--ink:#202428;--sub:#505961;
+      --line:#1e242a22;--press:#1820271a;--focus-ring:#175993
     }
     *{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}
     html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent;font-family:system-ui,sans-serif;font-variant-numeric:tabular-nums}
-    #wrap{position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center;overflow:hidden}
-    bot-avatar#pet{display:block;width:150px;max-width:72vh;flex:none;transition:transform .26s cubic-bezier(.22,1,.36,1);transform-origin:50% 60%}
+    #wrap{
+      --speech:0px;--clock:0px;--space:calc(100vh - var(--speech) - var(--clock));
+      position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center;overflow:hidden;
+      padding-block:var(--speech) var(--clock)
+    }
+    bot-avatar#pet{display:block;width:150px;max-width:calc(var(--space) * .72);flex:none;transition:transform .2s ease-out;transform-origin:50% 60%}
+    #wrap:not(.choosing) canvas#miniFriend{top:var(--speech)!important;height:var(--space)!important}
     html #wrap #bubble,#smallClock:not(:empty),#miniMenu{
       position:absolute;left:50%;transform:translateX(-50%);color:var(--ink);background:var(--tray);
-      border:1px solid var(--line)!important;box-shadow:0 2px 5px #07132326
+      border:1px solid var(--line)!important;box-shadow:0 2px 5px #1316191a;font-variant-numeric:tabular-nums
     }
     html #wrap #bubble{
       top:4px;z-index:10;width:max-content;max-width:calc(100% - 8px);padding:5px 9px;border-radius:14px;
       text-align:center;font-size:clamp(12px,6.5vmin,15px);font-weight:500;line-height:1.4;
-      overflow-wrap:anywhere;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;
-      opacity:0;transform:translate(-50%,4px);transition:opacity .16s ease,transform .2s ease-out;pointer-events:none
+      overflow-wrap:anywhere;line-break:strict;opacity:0;transition:opacity .14s ease;pointer-events:none
     }
-    html #wrap #bubble.visible{opacity:1;transform:translate(-50%,0)}
+    html #wrap #bubble.visible{opacity:1}
+    #smallClock:empty{display:none}
     #smallClock:not(:empty){
       bottom:4px;z-index:7;pointer-events:none;padding:3px 9px;border-radius:14px;white-space:nowrap;
-      color:var(--live);font:600 clamp(12px,6vmin,14px)/1.4 ui-monospace,monospace
+      font:600 clamp(12px,6vmin,14px)/1.4 system-ui,sans-serif;font-variant-numeric:tabular-nums
     }
     #miniMenu{
-      bottom:5px;z-index:81;display:grid;grid-template-columns:1fr 1fr 1.32fr .94fr;
-      width:min(268px,calc(100% - 8px));height:62px;padding:4px;border-radius:19px
+      bottom:5px;z-index:81;display:grid;grid-template-columns:1fr 1fr 1.3fr .94fr;
+      width:min(288px,calc(100% - 8px));height:62px;padding:4px;border-radius:18px
     }
     #miniMenu[hidden],.peeking #smallClock,.choosing #smallClock,html #wrap.choosing #bubble{display:none}
     /* FloatingPetService reserves exactly 72dp on the chosen side for the menu. */
+    #wrap.choosing{padding:0}
     #wrap.choosing #pet{position:absolute;left:var(--pet-x,50%);top:calc(50% - 36px);
       transform:translate(-50%,-50%)!important;transition:none;max-width:calc((100vh - 72px) * .795)}
     #wrap.choosing.above #pet{top:calc(50% + 36px)}
-    #wrap.choosing canvas#miniFriend{top:36px!important;max-height:calc(100% - 72px)}
+    #wrap.choosing canvas#miniFriend{
+      left:var(--pet-x,50%)!important;top:0!important;transform:translateX(-50%)!important;
+      width:min(100%,100vh - 72px)!important;height:calc(100% - 72px)!important;max-height:none
+    }
+    #wrap.choosing.above canvas#miniFriend{top:72px!important}
     #wrap.above #miniMenu{top:5px;bottom:auto}
     #miniMenu button{
       min-width:40px;min-height:44px;display:flex;flex-direction:column;justify-content:center;align-items:center;
       padding:0 1px;gap:4px;border:none;border-radius:14px;color:inherit;background:none;touch-action:manipulation;
       font:550 12px/1.3 system-ui;font-variant-numeric:tabular-nums;white-space:nowrap
     }
-    #miniMenu svg{width:20px;height:20px;fill:none;stroke:var(--gold);stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+    #miniMenu svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
     #miniMenu button:active,#miniMenu button:focus-visible{background:var(--press)}
-    #miniMenu button:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
-    #miniMenu button:last-child{color:var(--sub)}
-    #miniMenu button:last-child svg{stroke:currentColor}
+    #miniMenu button:focus-visible{outline:2px solid var(--focus-ring);outline-offset:-2px}
+    #miniMenu button:last-child{color:var(--sub);position:relative}
+    #miniMenu button:last-child:before{content:"";position:absolute;left:0;height:58%;width:1px;background:var(--line)}
+    @media(max-width:215px){
+      #miniMenu{padding-inline:2px;grid-template-columns:1fr 1fr 1.35fr 1fr}
+      #miniMenu button{white-space:normal;gap:2px;line-height:1.2}
+      #miniMenu svg{width:18px;height:18px}
+    }
+    @media(max-width:155px){html #wrap #bubble{padding:4px 6px;font-size:12px}}
+    html[data-motion=off] *,html[data-motion=off] *:before,html[data-motion=off] *:after{
+      animation:none!important;transition:none!important;scroll-behavior:auto!important
+    }
     @media(prefers-reduced-motion:reduce){
-      html #wrap #bubble,html #wrap #bubble:not(.visible),bot-avatar#pet{transition:none}
+      *,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
     }
   </style>
 </head>
@@ -62,7 +81,7 @@
   <div id="wrap">
     <div id="bubble" role="status" aria-live="polite"></div>
     <bot-avatar id="pet" blink="auto"></bot-avatar>
-    <div id="smallClock"></div>
+    <div id="smallClock" role="timer" aria-label="专注计时"></div>
     <section id="miniMenu" hidden aria-label="桌宠快捷菜单">
       <button data-act="cuddle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20S3 14.6 3 8.8C3 3.5 9.3 2 12 6.7 14.7 2 21 3.5 21 8.8 21 14.6 12 20 12 20Z"/></svg>摸摸头</button>
       <button data-act="snack"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3a9 9 0 1 0 8 9q-5 0-5-4-4 0-3-5Z M8 10h.6m3.4 4h.6M8 16h.6M18 4h.6"/></svg>小点心</button>
@@ -80,12 +99,23 @@
       const CLIPS = ['wink', 'starry', 'happy', 'cheer', 'greet', 'curious', 'shy', 'surprised', 'dizzy', 'doze', 'nod', 'shake', 'angry'];
       const pet = document.getElementById('pet');
       const bubble = document.getElementById('bubble');
+      const clock = document.getElementById('smallClock');
+      const menu = document.getElementById('miniMenu');
+      const wrap = document.getElementById('wrap');
+      const systemMotion = matchMedia('(prefers-reduced-motion: reduce)');
+      const reduceMotion = () => systemMotion.matches || document.documentElement.dataset.motion === 'off';
       pet.unbindTracking?.();
       const syncTheme = () => {
         document.documentElement.dataset.theme = localStorage.getItem('omni-theme') === 'light' ? 'light' : 'dark';
       };
+      syncTheme();
+      if (localStorage.getItem('omni-ui-motion') === 'off') document.documentElement.dataset.motion = 'off';
       window.addEventListener('storage', e => {
         if (e.key === 'omni-theme' || !e.key) syncTheme();
+        if (e.key === 'omni-ui-motion' || !e.key) {
+          if (e.newValue === 'off') document.documentElement.dataset.motion = 'off';
+          else delete document.documentElement.dataset.motion;
+        }
       });
 
       const avatar = createMobileAvatar(pet, window.AndroidOverlay);
@@ -125,25 +155,52 @@
         }
       }
 
+      // In the smallest window, page long replies at real line boundaries.
+      // Reserve separate space for the avatar, voice caption and focus timer.
+      let remaining = '';
+      function layoutLabels() {
+        const top = bubble.classList.contains('visible') ? bubble.offsetHeight : 0;
+        wrap.style.setProperty('--speech', top ? top + 6 + 'px' : '0px');
+        wrap.style.setProperty('--clock', clock.offsetHeight ? clock.offsetHeight + 6 + 'px' : '0px');
+      }
       function say(text) {
-        bubble.textContent = text;
-        bubble.classList.add('visible');
         clearTimeout(timer);
-        timer = setTimeout(() => bubble.classList.remove('visible'), Math.min(5000, 1600 + bubble.textContent.length * 70));
+        const chars = Array.from(String(text || ''));
+        let lo = 1, hi = chars.length;
+        const limit = Math.max(36, (innerHeight - clock.offsetHeight) * .46);
+        bubble.textContent = chars.join('');
+        if (bubble.offsetHeight > limit) {
+          while (lo < hi) {
+            const mid = Math.ceil((lo + hi) / 2);
+            bubble.textContent = chars.slice(0, mid).join('');
+            if (bubble.offsetHeight <= limit) lo = mid;
+            else hi = mid - 1;
+          }
+          bubble.textContent = chars.slice(0, hi).join('');
+        }
+        remaining = chars.slice(hi).join('');
+        bubble.classList.toggle('visible', !!hi);
+        layoutLabels();
+        if (hi) timer = setTimeout(() => say(remaining), Math.min(5000, 1600 + hi * 70));
       }
 
-      const menu=document.getElementById('miniMenu');
-      const wrap=document.getElementById('wrap');
       const shore=window.connectShore({
         stage:document.getElementById('wrap'),pet,
         visible:()=>!edge&&menu.hidden&&!bubble.classList.contains('visible'),
         say,showError:say,
         done:()=>{pet.play?.('cheer');say('专注完成，歇一下吧。');},
         tick(t,stamp){
-          document.getElementById('smallClock').textContent=t?(t.left?'暂停 ': '')+stamp:'';
+          clock.textContent=t?(t.left?'暂停 ': '')+stamp:'';
           menu.querySelector('[data-act=clock] span').textContent=!t?'专注 25 分':t.left?'继续计时':'暂停专注';
         }
       });
+      let clockHeight = 0;
+      new ResizeObserver(() => {
+        const changed = clockHeight !== clock.offsetHeight;
+        clockHeight = clock.offsetHeight;
+        if (changed && menu.hidden && bubble.classList.contains('visible')) say(bubble.textContent + remaining);
+        else layoutLabels();
+      }).observe(clock);
       window.__menu=(above=false,x=innerWidth/2)=>{
         wrap.style.setProperty('--pet-x',x+'px');
         wrap.classList.toggle('above',above);
@@ -153,6 +210,8 @@
       window.__closeMenu=()=>{
         menu.hidden=true;
         wrap.classList.remove('choosing','above');
+        if (bubble.classList.contains('visible')) say(bubble.textContent + remaining);
+        else layoutLabels();
       };
       function dismiss(){
         if(menu.hidden)return;
@@ -160,6 +219,9 @@
         window.AndroidOverlay?.closeMenu?.();
       }
       wrap.addEventListener('click',e=>{if(!menu.contains(e.target))dismiss();});
+      menu.addEventListener('keydown', e => {
+        if (e.key === 'Escape') dismiss();
+      });
       menu.onclick=async e=>{
         const kind=e.target.closest('button')?.dataset.act;
         dismiss();
@@ -190,7 +252,7 @@
         requestedId = '';
         currentId = id;
         shore.identify(id,names[id]);
-        pet.setBreathing(!edge,id);
+        pet.setBreathing(!edge && !reduceMotion(),id);
         pet.resize?.();
         return true;
       }
@@ -216,7 +278,7 @@
         shore.touch('tap');
         const clip = CLIPS[clipIdx++ % CLIPS.length];
         pet.play?.(clip);
-        pet.poke?.(0.1);
+        if (!reduceMotion()) pet.poke?.(0.1);
         window.AndroidOverlay?.playCry?.('tap');
       };
 
@@ -238,8 +300,10 @@
       let edge = 0;
       let respondTimer;
       const peek = (active = false) => {
-        const dx = edge * (innerWidth / 2 - pet.offsetWidth * (active ? 0.2 : 0.065));
-        pet.style.transform = edge ? 'translateX(' + dx + 'px) rotate(' + (-edge * (active ? 9 : 18)) + 'deg)' : '';
+        const still = reduceMotion();
+        const dx = edge * (innerWidth / 2 - pet.offsetWidth * (active && !still ? 0.2 : 0.065));
+        const tilt = still ? 0 : -edge * (active ? 9 : 18);
+        pet.style.transform = edge ? 'translateX(' + dx + 'px) rotate(' + tilt + 'deg)' : '';
         if (edge) pet.setGaze(-edge * 26, -4);
         else pet.rest();
       };
@@ -247,10 +311,19 @@
         edge=side;
         if(edge)dismiss();
         document.getElementById('wrap').classList.toggle('peeking',!!edge);
-        pet.setBreathing(!edge,currentId);
+        pet.setBreathing(!edge && !reduceMotion(),currentId);
         peek();
       };
-      window.addEventListener('resize', () => peek());
+      function syncMotion() {
+        pet.setBreathing(!edge && !reduceMotion(),currentId);
+        peek();
+      }
+      systemMotion.addEventListener?.('change', syncMotion);
+      new MutationObserver(syncMotion).observe(document.documentElement, { attributes:true, attributeFilter:['data-motion'] });
+      window.addEventListener('resize', () => {
+        if (menu.hidden && bubble.classList.contains('visible')) say(bubble.textContent + remaining);
+        peek();
+      });
       window.__voiceResponse = (text, listening) => {
         clearTimeout(respondTimer);
         peek(true);
@@ -267,14 +340,14 @@
       };
       window.__shakeDizzy = () => {
         pet.play?.('dizzy');
-        pet.poke?.(0.18);
+        if (!reduceMotion()) pet.poke?.(0.18);
         window.AndroidOverlay?.playCry?.('dizzy');
         say('呜哇…要转晕啦！');
       };
       window.__petCommunityReact = (clip, text) => {
         const safeClip = CLIPS.includes(clip) ? clip : 'cheer';
         pet.play?.(safeClip);
-        pet.poke?.(0.14);
+        if (!reduceMotion()) pet.poke?.(0.14);
         if (text) say(text);
       };
     })();

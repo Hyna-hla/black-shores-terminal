@@ -69,6 +69,7 @@ test('Android unified UI: Direction A+, 4-tab drawer, gacha, custom pack delete,
       })`);
       assert.equal(boot.theme, 'dark');
       assert.equal(boot.sky, 'shores');
+      assert.equal(await evaluate('window.landscapes.defaultFocus()'), 49, 'focus styling must preserve the scene crop');
       assert.equal(boot.safeTop, '34px');
       assert.equal(boot.voiceRosterLen, 43);
       assert.equal(boot.motes, 6);
@@ -180,7 +181,17 @@ test('Android unified UI: Direction A+, 4-tab drawer, gacha, custom pack delete,
       assert.equal(gacha.pityLeft, '31');
       assert.deepEqual(gacha.ticks, ['0', '20', '40', '60', '80']);
 
-      // 6. Community tab light mode uses Direction A+ warm porcelain surface
+      await evaluate(`document.querySelector('#pane-gacha button.hit-art').focus(); document.activeElement.click()`);
+      const art = await evaluate(`[...document.querySelectorAll('#sheet .art-grid button')].map(b =>
+        b.offsetHeight >= 40 && b.offsetWidth >= 40 && b.getAttribute('aria-label'))`);
+      assert.equal(art.length, 20);
+      assert.ok(art.every(Boolean));
+      await evaluate("document.querySelector('#sheet .art-grid button').click()");
+      await sleep(300);
+      assert.ok(await evaluate("document.activeElement.matches('#pane-gacha button.hit-art')"),
+        'return to the same record after rebuilding the portrait list');
+
+      // 6. Community tab light mode uses a warm porcelain surface
       await evaluate(`document.querySelector('#drawerTabs [data-tab=community]').click()`);
       await sleep(180);
       await evaluate(`(() => {
@@ -284,6 +295,124 @@ test('Compact Android drawer, studio and floating menu preserve touch targets an
       })()`);
       assert.ok(fits, 'floating menu must fit the native 72dp extension');
     }
+    await evaluate('window.__closeMenu()');
+    await setViewport(139, 139);
+    const labels = await evaluate(`(async () => {
+      const $ = id => document.getElementById(id);
+      $('smallClock').textContent = '暂停 24:36';
+      window.__voiceResponse('专注计时还剩二十四分钟，计时结束后我会提醒你休息。', false);
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const [caption, avatar, timer] = ['bubble', 'pet', 'smallClock'].map(id => $(id).getBoundingClientRect());
+      return caption.top >= 0 && caption.bottom <= avatar.top && avatar.bottom <= timer.top &&
+        timer.bottom <= innerHeight && [caption, timer].every(r => r.left >= 0 && r.right <= innerWidth) &&
+        $('bubble').scrollHeight <= $('bubble').clientHeight && getComputedStyle($('smallClock')).fontVariantNumeric === 'tabular-nums';
+    })()`);
+    assert.ok(labels, 'a long reply must leave room for both the companion and a paused timer');
     assert.deepEqual(logs, []);
   }, { rootDir: ASSETS_ROOT, width: 320, height: 568, deviceScaleFactor: 1 });
+});
+
+test('Android portrait controls, keyboard focus, local archives and both motion preferences stay usable in Edge', async () => {
+  await withHeadlessPage(async ({ send, navigate, evaluate, setViewport, logs }) => {
+    await send('Page.addScriptToEvaluateOnNewDocument', { source: `
+      localStorage.setItem('black-shores.companion.seen', '1');
+      const records = Array.from({length: 15}, (_, i) => ({
+        pool: '角色活动', star: 5, time: '2026-05-01 14:' + String(10+i) + ':24',
+        name: i === 14 ? '很长的自定义物品名称用于验证换行' : '爱弥斯'
+      }));
+      window.saved = JSON.stringify({schema: 1, active: 0, books: [
+        { name: '测试档案名称很长也要能够完整显示', channel: '国际服', uid: '123456789', records }
+      ]});
+      localStorage.setItem('omni-wuwa-gacha/1', window.saved);
+      window.failures = [];
+      addEventListener('error', e => failures.push(e.message || e.target?.src || e.target?.href), true);
+      addEventListener('securitypolicyviolation', e => failures.push(e.blockedURI));
+    ` });
+    const frame = () => evaluate('new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(true))))');
+    const press = async key => {
+      await send('Input.dispatchKeyEvent', { type: 'keyDown', key, code: key });
+      await send('Input.dispatchKeyEvent', { type: 'keyUp', key, code: key });
+      await frame();
+    };
+    const check = async label => {
+      await frame();
+      const problems = await evaluate(`(() => {
+        const issues = [];
+        const name = e => e.id || e.className || e.tagName;
+        const boxes = 'html,body,.tab-pane.active,.studioScroll,.studioBanner,.friendDock,.gameGrid,#sceneTools,' +
+          '#quickGrid,#drawerTabs,.game-filters,.gacha-bar,.gacha-report,.hit,.hit-info,.metrics,.comm-card,#sheet';
+        for (const e of document.querySelectorAll(boxes)) {
+          if (e.clientWidth && e.scrollWidth > e.clientWidth + 1) issues.push(name(e) + ' overflow');
+        }
+        for (const e of document.querySelectorAll('button,input,select,.auto-toggle,[role=button]')) {
+          if (!e.offsetWidth || e.closest('[hidden],[inert]') || getComputedStyle(e).visibility === 'hidden') continue;
+          if (e.matches('input[type=checkbox]') && e.closest('.auto-toggle')) continue;
+          const b = e.getBoundingClientRect();
+          if (b.width < 40 || b.height < 40 || b.left < 0 || b.right > innerWidth + .5) issues.push(name(e) + ' bounds');
+        }
+        for (const e of document.querySelectorAll('.number strong,.metrics b,.meter-scale span,.hit time,.hit-total,.note-value,#sizeVal')) {
+          if (getComputedStyle(e).fontVariantNumeric !== 'tabular-nums') issues.push(name(e) + ' numerals');
+        }
+        for (const a of document.querySelector('.shell').getAnimations({subtree:true})) {
+          if (a.playState === 'running') issues.push('motion ' + (a.animationName || name(a.effect.target)));
+        }
+        return issues;
+      })()`);
+      assert.deepEqual(problems, [], label);
+    };
+    await navigate('/index.html');
+    await evaluate('window.__applySafeInsets(34,24,0,0)');
+    for (const theme of ['dark', 'light']) {
+      if (theme === 'dark') {
+        await evaluate("document.documentElement.dataset.motion = 'off'");
+        for (const value of ['reduce', 'no-preference']) {
+          await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value }] });
+          await frame();
+        }
+        assert.equal(await evaluate('document.documentElement.dataset.motion'), 'off');
+        assert.equal(await evaluate("window.__onNativeTilt(.5,.5); document.body.classList.contains('tilt-active')"), false);
+      } else {
+        await evaluate("document.getElementById('theme').click(); delete document.documentElement.dataset.motion");
+        await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+      }
+      for (const [w, h] of [[360,780], [390,844], [430,932]]) {
+        await setViewport(w, h);
+        const tag = theme + ' ' + w;
+        await check(tag + ' home');
+        assert.equal(await evaluate('document.documentElement.dataset.theme'), theme);
+        await evaluate("document.getElementById('toolbox').focus(); document.getElementById('toolbox').click()");
+        await check(tag + ' roster');
+        await press('ArrowRight');
+        assert.equal(await evaluate(`document.activeElement.dataset.tab`), 'gacha');
+        assert.equal(await evaluate('getComputedStyle(document.activeElement).outlineStyle'), 'solid');
+        await check(tag + ' archive');
+        await evaluate("document.querySelector('.history-sort').click()");
+        assert.ok(await evaluate("document.activeElement.matches('.history-sort')"));
+        await press('Escape');
+        assert.equal(await evaluate('document.activeElement.id'), 'toolbox');
+        await evaluate("document.getElementById('studioLaunch').click()");
+        await check(tag + ' studio');
+        if (w === 360) {
+          await evaluate("document.querySelector('.friendSwitch [aria-selected=true]').focus()");
+          await press('End');
+          assert.equal(await evaluate('document.activeElement.dataset.friend'), 'lucille');
+          await check(tag + ' 3D controls');
+        }
+        await evaluate('window.dismissPanel()');
+      }
+    }
+    const archive = await evaluate(`(async () => {
+      document.getElementById('toolbox').click();
+      document.querySelector('[data-tab=gacha]').click();
+      document.querySelector('.history .wide').click();
+      document.querySelector('.gacha-quick .accent').click();
+      window.archiveResult('read-error');
+      const err = document.getElementById('err');
+      return [document.querySelectorAll('.hit').length, err.getAttribute('role'), err.textContent,
+        localStorage.getItem('omni-wuwa-gacha/1') === window.saved];
+    })()`);
+    assert.deepEqual(archive, [15, 'alert', '文件读取失败，请选择 12 MB 以内的 JSON', true]);
+    assert.deepEqual(await evaluate('window.failures'), []);
+    assert.deepEqual(logs, []);
+  }, { rootDir: ASSETS_ROOT, width: 390, height: 844, deviceScaleFactor: 1 });
 });
