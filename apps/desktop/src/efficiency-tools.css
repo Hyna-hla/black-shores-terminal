@@ -1,112 +1,312 @@
-#pages>section#tab-tools.tab:not(#tab-home){
-  padding:0!important;
-  overflow:hidden!important;
-  color:var(--c-ink);
-  background:linear-gradient(148deg,var(--c-paper),var(--c-soft) 59%,var(--c-water))!important;
-  --et-gap:clamp(16px,2.6vw,34px);
-  --et-pad:clamp(20px,3.1vw,48px);
-  --et-shadow:0 18px 45px -33px color-mix(in srgb,var(--c-deep) 62%,transparent);
+#pages > section#tab-tools.tab:not(#tab-home) {
+  padding: 0 !important;
+  overflow: hidden !important;
+  background: var(--q-canvas) !important;
+  backdrop-filter: none !important;
+  color: var(--q-ink);
 }
 :root .app aside.rail #mainNav .nav-item{height:clamp(33px,5.65vh,47px)!important}
 :root .app aside.rail #mainNav .rail-break{margin-block:clamp(4px,.87vh,8px)}
 @media(max-height:690px){:root .app aside.rail #mainNav .nav-item{height:32px!important}}
-.et-page,.et-host,#etSurface{height:100%;min-height:0}
-.et-page{display:flex;flex-direction:column;max-width:1560px;margin:0 auto}
-#etSurface{flex:1;overflow:hidden}
-#tab-tools :is(input,textarea,code){user-select:text}
-#tab-tools button{cursor:pointer}
-#tab-tools :is(button,select):focus-visible{outline:2px solid var(--c-blue);outline-offset:2px}
-#tab-tools :is(.et-overview,.et-quick,#etNav) button{font-family:var(--cn)}
-#etNav{display:flex;align-items:center;min-height:46px;gap:12px;padding:0 var(--et-pad);border-bottom:1px solid var(--c-line);background:color-mix(in srgb,var(--c-glass) 82%,var(--c-paper));box-shadow:0 6px 20px -18px var(--c-deep);backdrop-filter:blur(16px)}
-#etNav[hidden]{display:none!important}
-#etNav i{width:1px;height:17px;background:var(--c-line)}
-#etNav :is(button,select),.et-link{font-size:13px;line-height:1.6;cursor:pointer;background:none;border:none;color:var(--c-deep);padding:5px 0}
-#etNav select{color:var(--c-note);padding:4px;outline-offset:0}
-#etNav button:hover,.et-link:hover{color:var(--c-blue);text-decoration:underline}
-#tab-tools .et-overview,.et-quick{height:100%;overflow:auto;padding:clamp(20px,3.9vh,40px) var(--et-pad);font:14px/1.55 var(--cn)}
-.et-overview svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.et-overview button{background:none;border:none;display:flex;align-items:center;text-align:left;color:var(--c-ink);font:inherit}
-.et-searchbar,.et-list,.et-folders{border:1px solid var(--c-line);border-radius:17px;box-shadow:var(--et-shadow);background:color-mix(in srgb,var(--c-glass) 86%,var(--c-paper));overflow:hidden}
-.et-searchbar,.et-launch,.et-config,.et-item,.et-hint,.et-head,.et-row{display:flex;align-items:center}
-.et-searchbar{position:relative;background:linear-gradient(116deg,#0a3c65,#146b9e 65%,#1b7895);color:#fff;box-shadow:0 21px 45px -29px #083c6599,inset 0 1px 0 #ffffff42}
-.et-searchbar:after{content:"";position:absolute;inset:1px;border-radius:16px;pointer-events:none;background:linear-gradient(115deg,#ffffff22,transparent 42%);mix-blend-mode:screen}
-.et-searchbar button{position:relative;z-index:1;color:#fff;gap:12px;min-height:44px;border-radius:12px}
-.et-searchbar button:hover{background:#ffffff16}
-.et-searchbar .et-launch{flex:1;margin:7px 0;padding:clamp(7px,1.3vh,14px) 18px;gap:18px}
-.et-launch svg{width:27px;height:27px}
-.et-launch span,.et-text{flex:1;min-width:0}
-.et-launch b,.et-text b,.et-launch small,.et-text small{display:block}
-.et-launch b{font-size:17px;letter-spacing:.02em}
-.et-launch small{color:#d5eaff;font-size:12px;margin-top:2px}
-#tab-tools .et-launch kbd{font-size:13px;color:#fff;white-space:nowrap;padding:4px 9px;background:#ffffff18;border-color:#ffffff66}
-.et-searchbar .et-config{font-size:13px;padding-inline:16px;gap:7px}
-.et-config svg{width:17px}
-.et-groups{display:grid;grid-template-columns:1fr 1fr;gap:var(--et-gap);margin-top:clamp(18px,3.8vh,38px)}
-.et-group h2{font-size:16px;letter-spacing:.03em;margin:0 0 12px 3px;color:var(--c-deep)}
-.et-list{overflow:hidden}
-.et-item{width:100%;position:relative;gap:clamp(11px,1.5vw,20px);padding:0 clamp(12px,1.75vw,25px);min-height:clamp(74px,11.65vh,102px);background:transparent}
-.et-item+.et-item:before{content:"";position:absolute;top:0;left:17px;right:17px;height:1px;background:var(--c-line)}
-.et-item>svg{width:15px;color:var(--c-note);opacity:.65;transform:translateX(0);transition:transform .16s ease,opacity .16s ease,color .16s ease}
-.et-icon{width:clamp(36px,4vw,48px);aspect-ratio:1;display:grid;place-items:center;border-radius:14px;color:#17649f;background:color-mix(in srgb,#5ba9d4 23%,var(--c-paper));box-shadow:inset 0 1px 0 #ffffff88;transition:transform .16s ease,background-color .16s ease,color .16s ease}
-.et-icon svg{width:22px;height:22px}
-.daily .et-item:nth-child(2) .et-icon{color:#087c87;background:color-mix(in srgb,#51c4ba 23%,var(--c-paper))}
-.daily .et-item:nth-child(3) .et-icon{color:#a46b18;background:color-mix(in srgb,#edc27b 25%,var(--c-paper))}
-.daily .et-item:nth-child(4) .et-icon{color:#6654a4;background:color-mix(in srgb,#bca8eb 25%,var(--c-paper))}
-.computer .et-icon{color:#117273;background:color-mix(in srgb,#61c7ba 23%,var(--c-paper))}
-.et-text b{font-size:15px;font-weight:700}
-.et-text small{margin-top:3px;color:var(--c-note);font-size:12px}
-.et-hint{gap:11px;margin:22px 12px;color:var(--c-note);font-size:12px}
-.et-head{justify-content:space-between;margin-bottom:20px;gap:12px}
-.et-head h2,#tab-tools :is(.clip-head,.stash-head,.sys-head) h2{font:700 clamp(21px,2.1vw,28px)/1.35 var(--cn);letter-spacing:.01em;margin:0 0 5px}
-.et-page :is(.clip-head small,.stash-kicker,.sys-head small,[data-sys-back]){display:none!important}
-.et-quick p,#tab-tools :is(.clip-head,.stash-head,.sys-head) p{color:var(--c-note);font-size:13px}
-.et-action{color:white;border:none;border-radius:10px;padding:9px 15px;font-size:13px;background:var(--c-deep,#155688);box-shadow:0 8px 18px -13px var(--c-deep);transition:transform .16s ease,background-color .16s ease,color .16s ease}
-.et-action:hover{background:var(--c-blue)}
-.et-demo>.qs-box{height:clamp(230px,35vh,350px)}
-.et-folders{margin-top:18px;padding:16px 20px}
-.et-folders p{margin:8px 0}
-.et-row{gap:14px}
-.et-row h3,.et-row>span,.et-row b{flex:1;word-break:break-all}
-.et-row h3{font-size:15px}
-.et-folders-list .et-row{border-top:1px solid var(--c-line);font-size:13px;padding:8px 0}
-.et-folders-list .et-row>span{user-select:text}
-.et-folders-list button{flex:none}
-.et-wheel-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,1fr);align-items:center;gap:var(--et-gap)}
-.et-preview{display:grid;place-items:center;min-width:0;padding:clamp(8px,2vw,22px);border:1px solid var(--c-line);border-radius:18px;background:color-mix(in srgb,var(--c-glass) 72%,var(--c-paper));box-shadow:var(--et-shadow)}
-.et-preview .qs-ring{width:min(100%,410px);margin:auto}
-.et-options{padding:20px;border:1px solid var(--c-line);background:color-mix(in srgb,var(--c-glass) 86%,var(--c-paper));border-radius:16px;min-width:0;box-shadow:var(--et-shadow)}
-.et-options p{margin:12px 0 18px}
-.et-options select{font:13px/1.5 var(--cn);border-radius:9px;background:var(--c-paper);border:1px solid var(--c-line);min-width:0;padding:8px;color:var(--c-deep);cursor:pointer}
-.et-slots{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:15px}
-.et-slots label{display:flex;align-items:center;gap:7px;min-width:0}
-.et-slots label span{font:12px Consolas;color:var(--c-note)}
-.et-slots select{flex:1;max-width:100%}
-#tab-tools .sys-tool{padding:clamp(19px,3vh,30px) var(--et-pad) 26px}
-#tab-tools .sys-body{min-width:0}
-#tab-tools .et-host{overflow:auto}
-#tab-tools :is(.stash-tool,.clip-tool,.sys-head){padding-inline:var(--et-pad)}
-#tab-tools :is(.stash-tool,.clip-tool,.sys-head){padding-top:clamp(17px,3vh,30px)}
-#tab-tools .clip-tool-host,#tab-tools .stash-tool{background:transparent}
-#tab-tools .sys-row>b{overflow-wrap:anywhere}
-@media (hover:hover) and (pointer:fine){
-  .et-action:hover{transform:translateY(-1px)}
-  .et-item:hover{background:color-mix(in srgb,var(--c-paper) 74%,transparent)}
-  .et-item:hover>svg{color:var(--c-deep);opacity:1;transform:translateX(3px)}
-  .et-item:hover .et-icon{transform:translateY(-1px)}
+
+#tab-tools {
+  --c-ink: var(--q-ink);
+  --c-note: var(--q-note);
+  --c-deep: var(--q-accent);
+  --c-blue: var(--q-focus);
+  --coast-blue: var(--q-accent);
+  --c-paper: var(--q-paper);
+  --c-soft: var(--q-soft);
+  --c-glass: var(--q-paper);
+  --c-water: var(--q-soft);
+  --c-line: var(--q-line);
+  --c-rest: none;
+  --et-pad: clamp(16px, 3.6cqi, 46px);
+  --et-gap: clamp(18px, 2.4cqi, 30px);
+  --et-top: clamp(18px, 3.7vh, 36px);
+  font: 14px/1.55 var(--q-font);
+  font-variant-numeric: tabular-nums;
 }
-@media(max-width:980px){
- .et-searchbar .et-launch{padding-left:10px;gap:12px}
- .et-item{gap:10px;padding-inline:13px}
- .et-text small{font-size:11px}
- .et-preview .qs-ring .qs-spoke{font-size:12px}
- .et-options{padding:13px}
- .et-slots{gap:10px 7px}
+.et-page, .et-host, #etSurface { height: 100%; min-height: 0; min-width: 0 }
+.et-page {
+  container: tools / inline-size;
+  display: flex;
+  flex-direction: column;
+  max-width: 1280px;
+  margin: 0 auto;
 }
-@media(max-width:760px){
- .et-groups,.et-wheel-grid{grid-template-columns:1fr}
- .et-searchbar .et-config span{display:none}
- .et-searchbar .et-config{padding-inline:12px}
+#etSurface { flex: 1; overflow: hidden }
+#tab-tools :is(input, textarea, code) { user-select: text }
+#tab-tools :is(button, select):enabled { cursor: pointer }
+#tab-tools :is(button, select, input, textarea, kbd, code, time, output, em, small) { font-variant-numeric: tabular-nums }
+#tab-tools :is(button, select, textarea, summary):focus-visible { outline: 2px solid var(--q-focus); outline-offset: 2px }
+#tab-tools :is(.et-launch, .et-config, .et-item, .qs-spoke):focus-visible { outline-offset: -3px }
+/* Both search fields draw a single ring around the icon and input together. */
+#tab-tools :is(.qs-input, .clip-search input):focus-visible { outline: none }
+.et-page :is(.et-overview, .et-quick, .et-host, .clip-tool-host) { overflow: auto; scrollbar-width: thin }
+.et-overview, .et-quick { height: 100%; padding: var(--et-top) var(--et-pad); min-width: 0 }
+.et-page :where(.et-overview, .et-head, .et-folders, .et-options, .et-state, #etNav) :is(button, select) {
+  border: 0;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
 }
-@media(prefers-reduced-motion:reduce){
- #tab-tools .et-item,.et-item>svg,.et-icon,.et-action{transition:none!important;transform:none!important}
+:where(.et-overview, .et-head, .et-folders, #etNav) svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#etNav {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 12px;
+  padding: 7px var(--et-pad);
+  min-height: 49px;
+  border-bottom: 1px solid var(--q-line);
+  font-size: 13px;
+}
+#etNav[hidden] { display: none }
+#etNav i { width: 1px; height: 16px; background: var(--q-edge) }
+#etNav #etAll, #etNav #etSwitch { border-radius: 7px; min-height: 34px; padding: 0 8px }
+#etNav #etAll { display: inline-flex; align-items: center; gap: 5px; margin-left: -8px; flex: none; font-weight: 600 }
+#etAll svg { width: 16px; height: 16px; transform: rotate(180deg) }
+#etNav #etSwitch { min-width: 0; color: var(--q-note) }
+#etSwitch option, .et-options option { background: var(--q-paper); color: var(--q-ink) }
+
+/* The launcher and grouped lists use one surface each, with inset dividers. */
+.et-searchbar, .et-list, .et-options {
+  border: 1px solid var(--q-line);
+  border-radius: 15px;
+  background: var(--q-paper);
+}
+.et-searchbar, .et-overview button, .et-hint, .et-head, .et-heading, .et-row, .et-state {
+  display: flex;
+  align-items: center;
+}
+.et-overview button { text-align: left; min-width: 0 }
+.et-searchbar { padding: 5px; border-color: var(--q-edge); box-shadow: var(--q-shadow) }
+.et-searchbar .et-launch {
+  flex: 1;
+  padding: 15px 18px;
+  gap: 16px;
+  border-radius: 10px;
+}
+.et-launch > svg {
+  width: 40px;
+  height: 40px;
+  padding: 9px;
+  border-radius: 12px;
+  color: var(--q-paper);
+  background: var(--q-ink);
+  stroke-width: 1.9;
+}
+.et-text { flex: 1; min-width: 0; overflow-wrap: anywhere }
+.et-text b, .et-text small { display: block }
+.et-text b { color: var(--q-ink); font-size: 15px; line-height: 1.45; font-weight: 600 }
+.et-launch b { font-size: 18px; letter-spacing: .01em }
+.et-text small { color: var(--q-note); font-size: 13px; line-height: 1.55; margin-top: 3px; text-wrap: pretty }
+.et-launch kbd { padding: 4px 8px; color: var(--q-ink) }
+.et-searchbar .et-config {
+  position: relative;
+  flex: none;
+  padding: 12px 16px;
+  gap: 7px;
+  margin-left: 5px;
+  border-radius: 9px;
+  color: var(--q-accent);
+  font-size: 13px;
+  font-weight: 600;
+}
+.et-config::before { content: ""; position: absolute; left: -3px; width: 1px; height: 20px; background: var(--q-line) }
+.et-config svg { width: 17px; height: 17px }
+.et-groups {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--et-gap);
+  margin-top: clamp(20px, 3.9vh, 36px);
+}
+.et-group h2 { margin: 0 0 11px 3px; font-size: 16px; line-height: 1.5; font-weight: 600; letter-spacing: .015em }
+.et-list { padding: 4px }
+.et-list .et-item {
+  position: relative;
+  width: 100%;
+  min-height: clamp(72px, 10.8vh, 94px);
+  gap: 14px;
+  padding: 12px 15px;
+  border-radius: 10px;
+}
+.et-item + .et-item::before { content: ""; position: absolute; top: 0; left: 65px; right: 15px; height: 1px; background: var(--q-line) }
+.et-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  color: var(--q-accent);
+  background: var(--q-soft);
+}
+.et-item > svg { width: 16px; color: var(--q-note) }
+.et-hint { gap: 9px; color: var(--q-note); font-size: 13px; padding: 0 4px; min-height: clamp(72px, 10.8vh, 94px) }
+.et-hint kbd { border-color: var(--q-edge); background: transparent }
+
+/* Detail pages keep the same baseline and fixed navigation as the overview. */
+.et-head { justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 20px }
+.et-heading { flex-wrap: wrap; gap: 6px 14px }
+.et-head h2 { margin: 0; font-size: clamp(21px, 2.3cqi, 26px); line-height: 1.4; letter-spacing: .01em }
+.et-quick :where(.et-heading, .et-folders, .et-options) p { margin: 0; color: var(--q-note); font-size: 13px; line-height: 1.65 }
+#tab-tools .et-action, #tab-tools .et-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+#tab-tools .et-link { color: var(--q-accent); padding-inline: 8px }
+#tab-tools .et-action { color: var(--q-paper); background: var(--q-ink) }
+#tab-tools .et-action[aria-disabled="true"] { cursor: default; opacity: .55 }
+.et-action svg { width: 16px; height: 16px; stroke-width: 1.9 }
+.et-demo .qs-box { max-height: clamp(335px, 48vh, 420px) }
+.et-folders { margin-top: var(--et-gap) }
+.et-row { gap: 8px; flex-wrap: wrap }
+.et-row h3, .et-row > span, .et-row > b { flex: 1; min-width: 0; overflow-wrap: anywhere }
+.et-row h3 { margin: 0; display: flex; align-items: center; gap: 12px; font-size: 16px; white-space: nowrap }
+.et-count, .et-slots label > span { color: var(--q-note); font: 13px/1.5 var(--q-mono); font-variant-numeric: tabular-nums }
+.et-folders p { margin: 8px 0 16px; max-width: 66em; text-wrap: pretty }
+.et-folders-list .et-row { border-top: 1px solid var(--q-line); font-size: 13px; padding: 6px 0 }
+.et-folders-list .et-row > span { user-select: text }
+.et-wheel-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: var(--et-gap) }
+.et-preview { display: grid; place-items: center; min-width: 0; padding: 8px }
+.et-preview .qs-ring { box-shadow: var(--q-shadow) }
+.et-options { padding: clamp(16px, 2cqi, 24px); min-width: 0 }
+.et-options p { margin: 10px 0; padding-bottom: 16px; border-bottom: 1px solid var(--q-line) }
+#tab-tools .et-options select {
+  font-size: 13px;
+  border-radius: 8px;
+  min-width: 0;
+  min-height: 36px;
+  padding: 7px;
+  background: var(--q-soft);
+  border: 1px solid transparent;
+}
+.et-options select:disabled { opacity: .65 }
+.et-slots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; margin-top: 10px }
+.et-slots label { display: grid; align-items: center; align-content: start; grid-template-columns: auto minmax(0, 1fr); gap: 4px 8px }
+.et-slots small { grid-column: 2; overflow-wrap: anywhere; color: var(--q-note); font-size: 12px }
+.et-state { min-height: 160px; justify-content: center; gap: 12px; color: var(--q-note); overflow-wrap: anywhere }
+
+/* The hosted tools already use the control center palette. Adapt their paired foregrounds too. */
+#tab-tools :is(.stash-tool, .clip-tool, .sys-tool) {
+  padding: var(--et-top) var(--et-pad) 26px;
+  --stash-shadow: none;
+  --clip-shadow: none;
+  --sys-shadow: none;
+  --clip-card: var(--q-paper);
+  --sys-card: var(--q-paper);
+  --clip-key: var(--q-soft);
+  --stash-key: var(--q-soft);
+  --sys-key: var(--q-soft);
+  --stash-tint: var(--q-selected);
+  --clip-tint: var(--q-selected);
+  --sys-tint: var(--q-selected);
+}
+#tab-tools .clip-tool-host { background: transparent }
+#tab-tools :is(.stash-drop, .pin-drop, .sys-status) { box-shadow: none }
+#tab-tools :is(.stash-drop, .pin-drop) { background: var(--q-paper) }
+#tab-tools :is(.stash-drop-icon, .pin-drop-icon, .clip-primary, #clipQueue, .stash-add [data-s="pick"],
+  .sys-heading .sys-btn:first-child, .stash-check[aria-pressed="true"]) {
+  background: var(--q-ink);
+  color: var(--q-paper);
+  border-color: transparent;
+  box-shadow: none;
+}
+#tab-tools :is(.clip-switch input:checked + span, .sys-toggle input:checked + i, .stash-head-actions [aria-pressed="true"] span) {
+  background: #38746e;
+}
+#tab-tools :is(.stash-drop.dragging, .pin-drop.is-over, .clip-row.up-next,
+  .clip-tool :is(#clipSnip, #clipQueue)[aria-pressed="true"], .sys-drive.is-full) {
+  color: var(--q-ink);
+  background: var(--q-selected);
+  border-color: var(--q-accent);
+}
+#tab-tools .clip-tool button.danger {
+  --surface-strong: var(--q-soft);
+  --ink-muted: var(--q-note);
+  --line-strong: var(--q-line);
+  --err-bg: var(--q-hover);
+  --err-ink: var(--q-error);
+  --err-rim: var(--q-error);
+}
+#tab-tools .sys-drive.is-full :is(em, .sys-icon),
+#tab-tools .stash-bar [data-s="remove"]:enabled { color: var(--q-error) }
+#tab-tools .sys-row > b { overflow-wrap: anywhere }
+#tab-tools .stash-bar [data-s="remove"]:enabled:hover,
+#tab-tools .stash-bar [data-s="remove"].confirm { background: var(--q-soft); border-color: var(--q-error) }
+
+@media (hover: hover) and (pointer: fine) {
+  #etNav :is(button, select):hover, .et-overview button:hover, #tab-tools .et-link:hover { background: var(--q-hover) }
+  #tab-tools .et-action:not([aria-disabled="true"]):hover { background: var(--q-accent) }
+  #tab-tools .et-options select:enabled:hover { border-color: var(--q-edge) }
+  .et-item:hover > svg { color: var(--q-ink) }
+}
+#tab-tools :is(.et-overview button, .et-link, #etAll):active { background: var(--q-selected) }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="off"], [data-motion="reduced"]) :is(.et-overview button, #etNav button, .et-action, .et-link) {
+    transition: background-color 130ms ease, color 130ms ease;
+  }
+}
+:root:is([data-motion="off"], [data-motion="reduced"]) #tab-tools {
+  & *, & *::before, & *::after { transition: none !important; animation: none !important }
+  & :is(.stash-tool, .clip-tool, .sys-tool) button:active, & :is(.stash-drop-icon, .pin-drop-icon) { transform: none }
+}
+@media (prefers-reduced-motion: reduce) {
+  #tab-tools *, #tab-tools *::before, #tab-tools *::after { transition: none !important; animation: none !important }
+  #tab-tools button[data-press] { scale: none !important }
+}
+@container tools (max-width: 865px) {
+  .et-list .et-item { gap: 10px; padding-inline: 10px }
+  .et-item + .et-item::before { left: 56px; right: 10px }
+  .et-searchbar .et-launch { gap: 12px; padding: 12px }
+  .et-text small { font-size: 12px }
+  .et-options { padding: 14px }
+  .et-slots { column-gap: 10px }
+}
+@container tools (max-width: 740px) {
+  .et-groups, .et-wheel-grid { grid-template-columns: minmax(0, 1fr) }
+  .et-list .et-item { min-height: 70px }
+  .et-wheel-grid { max-width: 510px; margin: auto }
+  .et-preview .qs-ring { width: min(100%, 330px) }
+  .et-hint { min-height: 0; padding-top: 14px }
+}
+@container tools (max-width: 560px) {
+  .et-searchbar .et-launch { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 7px 12px }
+  .et-launch > svg { grid-row: span 2 }
+  .et-launch kbd { justify-self: start; font-size: 11px; padding: 2px 5px }
+  .et-launch b { font-size: 16px }
+  .et-searchbar .et-config { flex-direction: column; gap: 4px; font-size: 12px; padding-inline: 10px }
+  .et-config::before { height: 100%; top: 0 }
+  .et-head { margin-bottom: 14px }
+  .et-heading { flex: 1 1 128px }
+  .et-folders > .et-row h3 { flex-basis: 100% }
+  .et-folders > .et-row { justify-content: space-between }
+  .et-folders > .et-row .et-link { margin-left: -8px }
+}
+@container tools (max-width: 400px) {
+  .et-searchbar .et-launch { gap: 7px; padding: 9px }
+  .et-launch > svg { width: 26px; height: 26px; padding: 3px; background: none; color: var(--q-accent) }
+  .et-searchbar .et-config { padding-inline: 8px }
+  .et-searchbar .et-config span { display: none }
+  .et-slots { grid-template-columns: minmax(0, 1fr) }
+  #etNav { gap: 6px }
 }
