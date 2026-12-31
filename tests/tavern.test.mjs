@@ -324,3 +324,58 @@ test('malformed visits cannot unlock branches or inject a single-seat reply',()=
   assert.equal(B.promiseFor(seat),null);
   assert.equal(B.collectPromise(seat,p),'');
 });
+
+test('returning to a line reconstructs the sound source, cut and response without adding a knock or choosing an answer',()=>{
+  function frame(g,k,v){
+    const p=B.restoreStory(g,{...previousSix(k),lastVisit:k,later:{[k]:v}});
+    const s=p.later[k],pages=B.visitPages(g,k,s),line=pages[s.page],last=s.page===pages.length-1;
+    const before=JSON.stringify(p);
+    const r=B.shotFor(g,p,{visit:true,line,who:line[0]==='*'?'scene':line[0]==='>'?'player':'her',
+      tool:last&&!s.sent,asking:last&&s.sent&&s.reply===null,last});
+    assert.equal(JSON.stringify(p),before);
+    return r;
+  }
+  const both={sent:true,marks:'20'},spoken=B.visits[2].moves.find(a=>a[0]==='20').length-1;
+  for(const page of [6,9])assert.equal(frame(2,2,{page}).label,'旧录音 · 漂泊者');
+  assert.equal(frame(2,2,{...both,page:spoken+3}).label,'漂泊者 · 通话中');
+  assert.equal(frame(2,2,{...both,page:99}).prop,'scrub');
+  assert.equal(frame(2,2,{...both,reply:0,page:1}).label,'旧录音 · 守岸人');
+  assert.notEqual(frame(2,2,{...both,reply:1,page:1}).label,'旧录音 · 守岸人');
+  assert.equal(frame(3,0,{page:5}).next,'吻她');
+  assert.equal(frame(3,0,{page:6}).frame,'eyes');
+  const one={sent:true,marks:'0'};
+  assert.ok(!frame(1,2,{...one,page:0}).returnTap);
+  assert.equal(frame(1,2,{...one,page:1}).returnTap,true);
+  assert.equal(frame(1,2,{...one,page:1}).marks,'0');
+  assert.equal(frame(1,2,{sent:true,marks:'00',page:0}).returnTap,true);
+  assert.equal(frame(1,2,{sent:true,marks:'000',page:1}).returnTap,false);
+});
+
+test('the recalled clink follows the order in the message, never the contents of an unrevealed cup',()=>{
+  const s=T.create(2,{mode:'single',seed:32});
+  assert.equal(B.clinkMemory(s),'');
+  for(const [i,[marks]] of B.visits[2].moves.entries()){
+    s.promise={k:2,code:i*2,kept:false};
+    const expected=marks.startsWith('2')?'before':marks.endsWith('2')?'after':'';
+    assert.equal(B.clinkMemory(s),expected);
+    assert.equal(B.clinkMemory({...s,cups:[0,0,0]}),expected);
+    assert.equal(B.clinkMemory({...s,mode:'tour'}),'');
+    assert.equal(B.clinkMemory({...s,g:3}),'');
+  }
+  assert.equal(B.clinkMemory({...s,mode:'story',night:4,round:2}),'after');
+  assert.equal(B.clinkMemory({...s,mode:'story',night:2}),'');
+});
+
+test('performance replay preserves an authored order without changing the current visit or granting its rewards',()=>{
+  const p=B.restoreStory(4,{...previousSix(1),lastVisit:1,later:[null,{page:4,marks:'',read:[0],orders:{0:'21',2:'0000'}}]});
+  const archive=p.later[1],snapshot=JSON.stringify(p),frames=B.replayPages(4,1,archive,0);
+  assert.deepEqual(Array.from(frames.filter(f=>f.step==='mark'),f=>f.marks),['2','21']);
+  assert.equal(frames.filter(f=>f.step==='choice').length,1);
+  assert.equal(frames.at(-1).reply,0);
+  assert.equal(B.replayPages(4,1,archive,1).length,0);
+  assert.equal(JSON.stringify(p),snapshot);
+  // An older archive only identifies the surviving candle. Discard impossible supplied orders.
+  const old=B.restoreStory(4,{...previousSix(1),later:[null,{read:[0],orders:{0:'01'}}]});
+  const canonical=B.replayPages(4,1,old.later[1],0);
+  assert.equal(canonical.at(-1).marks,'12');
+});

@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gyQEAul8hT/9JxcPWiaXC2BN8iOeKL/D7idnMtJrmMs='; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-pe18rMfbSAl5jden8e0RqDOa7sHz/6Xzab9vCHvbxrk='; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#120e19">
@@ -1030,6 +1030,314 @@ h1,h2,h3,h4,p{margin:0;font-weight:400}i{font-style:normal}strong,b{font-weight:
 }
 #stage:not([data-puzzle]) #wish[data-promise] .ask{display:block;font:1.76cqh/1.42 var(--body);color:#a2e3e2;margin-top:.35cqh}
 #stage #wish[data-promise]{padding-right:2.8cqw;padding-block:.64cqh}
+/* 故事舞台。海港的台面、人物和文字各有独立的绘制层，避免遮住操作。 */
+[data-view=novel] #world .cast{visibility:hidden}
+#novel{--rim:#f5cc93;--shadow:#190f23;--tone:#f3b2af;--accent:#edc890;--bank:50%;--size:71cqh}
+#novel[data-frame=beside]{--bank:69%;--size:73cqh}
+#novel[data-frame=read]{--bank:30%;--size:71cqh}
+#novel[data-frame=near]{--bank:50%;--size:96cqh}
+#novel[data-frame=aside]{--bank:72%;--size:81cqh}
+#novel[data-frame=far]{--bank:54%;--size:62cqh}
+#novel[data-frame=eyes]{--bank:50%;--size:88cqh}
+#folio,#backcloth,#inkDust,#sidelight,#cutPrint,#props,#storyFoot{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#backcloth{background-size:cover;background-position:center 40%;bottom:21%;transform-origin:50% 62%}
+#novel[data-frame=near] #backcloth,#novel[data-frame=aside] #backcloth,#novel[data-frame=eyes] #backcloth{transform:scale(1.18);filter:brightness(.68)}
+#novel[data-frame=read] #backcloth{filter:brightness(.79)}
+#sidelight{background:linear-gradient(180deg,#130b20bd 0%,#180d2230 14%,transparent 42%,#170d211d 62%,#100d19a6 77%),radial-gradient(ellipse at 50% 35%,transparent 39%,#1a0d263f 77%,#0e08188c 99%)}
+#inkDust{bottom:28%;mask-image:linear-gradient(transparent,#000 8%,#000 94%,transparent)}
+#inkDust i{display:block;position:absolute;top:var(--p);left:var(--l);border-radius:100% 20%;height:var(--s);width:var(--s);background:var(--rim);opacity:.65;filter:drop-shadow(0 0 .38cqh var(--tone));animation:paperFly var(--d) linear var(--a) infinite}
+#inkDust i:nth-child(3n){clip-path:polygon(50% 0,63% 40%,100% 50%,60% 61%,50% 100%,40% 60%,0 50%,40% 39%);border-radius:0}
+@keyframes paperFly{0%{translate:-1cqw 4cqh;opacity:0}27%{opacity:.84}85%{opacity:.3}100%{translate:4cqw -12cqh;opacity:0;rotate:170deg}}
+#leadCel{position:absolute;width:var(--size);height:var(--size);left:var(--bank);bottom:29.7%;translate:-50% 0;transform-origin:50% 96%;filter:drop-shadow(-.25cqh .42cqh .65cqh #170c22a6)}
+#leadCel canvas{width:100%;height:100%;display:block;transform-origin:50% 98%;animation:storyBreath 5.2s ease-in-out infinite}
+@keyframes storyBreath{0%,100%{translate:0 0}48%{translate:0 -.29cqh}}
+#storyFoot{inset:61.5% 0 0;background:linear-gradient(to bottom,transparent,#160f1dd9 20%,#181020fa 34%,#100d18 100%);z-index:1}
+#storyFoot:before,#storyFoot:after{content:"";position:absolute;left:0;right:0;height:1px;top:19%;background:linear-gradient(90deg,transparent 0%,#c28464 9%,#fbd496 18%,#ce94746b 66%,#dfae77 94%,transparent)}
+#storyFoot:after{top:20.5%;opacity:.34}
+#cutPrint{z-index:1;inset:8% -3% 32%;isolation:isolate;transform:rotate(-3deg);box-shadow:0 .7cqh 0 #1f0f25,0 -.6cqh 0 #180e20,0 1.6cqh 4cqh #15071e9c;border-block:.21cqh solid #ffdd9c;background:#241323}
+#cutPrint i{display:block;position:absolute;inset:-2%;background-size:200% auto;background-position:100% 24.4%}
+#cutPrint:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 51% 54%,transparent 40%,#1c0b213d 75%,#160e2094 97%)}
+#cutPrint b{width:1.25cqh;height:1.25cqh;position:absolute;left:var(--eye);top:52%;z-index:3;transform:rotate(45deg);background:#fffae3;box-shadow:0 0 1.5cqh .4cqh #ffdc9b8c;clip-path:polygon(0 0,50% 38%,100% 0,65% 50%,100% 100%,50% 62%,0 100%,35% 50%)}
+#novel[data-frame=eyes] #sidelight{background:#130b20b3}
+#novel #chapterSeal{display:flex;left:11.6%;top:3.38%;width:auto;height:5.34cqh;gap:1.2cqw;align-items:center;z-index:3;text-align:left;padding-left:1.55cqw;border-left:1px solid #d5a37880}
+#novel #chapterNo{font:1.94cqh/1.25 var(--story);letter-spacing:.12em;color:#f6d8ae}
+#novel #chapterNo i{display:none}
+#novel #chapterName{font:600 2.84cqh var(--display);letter-spacing:.09em;margin:0;color:#fff0d0}
+#novel #nightDots{margin:0 0 0 .36cqw;gap:.68cqw}
+#novel #nightDots i{width:.82cqh;height:.82cqh}
+#novel #nightDots .now{outline:none;box-shadow:0 0 .78cqh #ffdf8c;border:1px solid #ffe6bc}
+#novel #storyLog{white-space:nowrap;margin:0}
+#novel #chapterSeal #storyLog{position:relative;padding:.44cqh .38cqw;line-height:1.3;font-size:1.92cqh}
+#novel #skipVisit{left:auto;right:15.5%;z-index:3;top:4.12%;transform:none}
+#novel #novelPaper{inset:0;padding:0;height:100%;width:100%;display:block;border:0;box-shadow:none;clip-path:none;background:none;pointer-events:none;isolation:auto;position:absolute}
+#novel #novelPaper:before,#novel #novelPaper:after{display:none}
+#novelPaper>.orn{position:absolute;left:8%;top:66.75%;z-index:2;height:5cqh;gap:1cqw;background:linear-gradient(90deg,transparent,#211426 10% 90%,transparent);padding:0 1.6cqw;max-width:55%}
+#novelPaper>.orn>i{width:2.3cqw}
+#novel #novelWho{letter-spacing:.13em;color:var(--tone);font:600 3.26cqh/1.34 var(--display);text-shadow:0 2px 4px #14091c}
+#novel #novelPaper[data-voice=scene] #novelWho{color:#f3d1a2;font-size:2.56cqh}
+#novel #novelPaper[data-voice=player] #novelWho{color:#a8e1e9}
+#novel #novelPaper #novelLine{position:absolute;left:10.3%;top:72.7%;width:79%;height:14.4%;justify-content:flex-start;align-items:flex-start;text-align:left;z-index:2;font:3.05cqh/1.65 var(--story);letter-spacing:.07em;min-height:0;padding-top:.86cqh;transition:none}
+#novel #novelPaper #novelLine:active{transform:none}
+#novel #novelPaper #novelText{text-align:left;text-align-last:left;text-wrap:pretty}
+#novel #novelPaper[data-voice=scene] #novelLine{font-size:2.76cqh;color:#f3dcc3;line-height:1.7}
+#novel #novelPaper[data-dense] #novelLine{font-size:2.55cqh;letter-spacing:.04em;line-height:1.58}
+#novel #novelPaper #novelHint{position:absolute;z-index:2;left:21%;bottom:3.76%;width:57%;color:#dbc4ac;letter-spacing:.046em;font-size:1.82cqh;text-align:center;min-height:0}
+#novel #novelPaper #novelHint:empty{display:none}
+#novel #novelPaper .novelFoot{position:absolute;z-index:2;left:6.25%;width:87.5%;bottom:1.45%;height:8.2%;margin:0;padding:.36cqh 0 0;border-color:#dca87843}
+#novel #novelPrev{font-size:2.05cqh}
+#novel #novelPos{position:absolute;right:5.52%;top:-25.4cqh;font-size:1.65cqh;letter-spacing:.14em;color:#fae2b9;text-shadow:0 0 .8cqh #1c1025;background:#211525cc;padding:.35cqh 1.25cqw;white-space:nowrap}
+#novel #novelPaper #novelNext{font:600 2.42cqh var(--display);min-width:10.5cqw;letter-spacing:.15em}
+#novel #novelNext:not(:disabled):after{content:"";height:.85cqh;width:.85cqh;background:#f7d294;rotate:45deg;box-shadow:0 0 .58cqh #ffefbe90}
+#novel #novelActions{position:absolute;left:51%;top:37.5%;translate:0 -50%;width:43%;gap:1.6cqh;z-index:2;margin:0;padding:0}
+#novel #novelActions:empty{display:none}
+#novel #novelActions button{min-height:7.45cqh;font:600 2.46cqh/1.54 var(--display);padding:1.3cqh 2cqw;color:#ffebc9;background:linear-gradient(110deg,#2c1729f5,#5d2339fa 68%,#37172af7);border:.18cqh solid #c6966e;outline:1px solid #240f20;outline-offset:.21cqh;border-radius:.26cqh;box-shadow:0 .6cqh 2cqh #14091966,inset 0 0 0 .44cqh #1e102456,inset 0 0 0 .56cqh #f0b17c44}
+#novel #novelActions button[data-read="1"],#novel #novelActions button[data-pick="2"]{background:linear-gradient(120deg,#192538fa,#174756fa);color:#c8eeef}
+#novel #novelActions button:hover{translate:-.45cqw 0;border-color:#ffdda6}
+#novel #novelActions button:focus-visible{outline:2px solid #fff4b2}
+#novel #novelActions button[data-goal] small{font-size:1.94cqh}
+#novel #novelPaper[data-desk] #novelLine{font-size:2.75cqh}
+#novel #visitDesk{position:absolute;z-index:2;top:12%;left:5%;width:42%;height:53%;justify-content:center;gap:1.7cqh}
+#novel #visitDesk .markTray{width:100%;height:40cqh;position:relative}
+#novel #visitDesk .markResult{color:#ffe1b4;background:linear-gradient(90deg,transparent,#1a0f20ed 9% 91%,transparent);font-size:2.15cqh;min-height:5.4cqh;padding-inline:2.45cqw 2cqw;border-image:linear-gradient(90deg,transparent,#ebbb79a1,transparent) 1}
+#novel #visitDesk #undoMark{color:#ffdaa3}
+#stage[data-reduced="1"] #novel *,#stage[data-reduced="1"] #novel *:before,#stage[data-reduced="1"] #novel *:after{animation:none!important;transition:none!important}
+#stage:has(#modal[open]) #novel *{animation-play-state:paused}
+@container (aspect-ratio < 1.60){
+  #novel #storyLog{font-size:1.75cqh}
+  #novel #chapterSeal{gap:.95cqw}
+  #novel #novelPaper #novelHint{left:18%;width:64%;font-size:1.71cqh}
+  #novel #novelPaper #novelLine{font-size:2.9cqh}
+  #novel #novelPaper[data-dense] #novelLine{font-size:2.48cqh}
+}
+/* The object stays on its side of the cut after the choice. */
+#backcloth{filter:brightness(var(--dim,1))}
+#props{inset:12.4% auto auto 4.5%;width:43%;height:52%;overflow:visible;display:flex;align-items:center;justify-content:center}
+#props[data-item=compare]{top:42%;width:36%;left:10%;height:24%}
+#props[data-item=scrub]{top:44%;width:39%;left:8.4%;height:22%;z-index:2}
+#folio .inkCharm,.toolSet .inkCharm{display:block;background-size:300% 200%;background-repeat:no-repeat;aspect-ratio:1;width:10cqh;filter:drop-shadow(0 .65cqh .32cqh #20091e6b)}
+#props>.loose{width:21cqh;rotate:-12deg;animation:suspended 4s ease-in-out infinite;filter:drop-shadow(0 0 2.5cqh #ffffba88)}
+@keyframes suspended{50%{rotate:-4deg;translate:0 -1.6cqh}}
+.toolSet{position:absolute;inset:0;pointer-events:none;display:grid;place-items:center}
+.tapeMachine,.phonePrint,.clipStrip{--key:#ffdb9d;position:relative;color:var(--key);width:88%;background:linear-gradient(118deg,#3b2237 1%,#201628 53%,#342033);box-shadow:0 0 0 .29cqh #2c1426,0 0 0 .43cqh #af795f,0 0 0 .69cqh #241021,0 1.6cqh 3cqh #160d2285,inset 0 0 0 .5cqh #261625,inset 0 0 0 .65cqh #e9b8858c;border-radius:1.3cqh;padding:2.6cqh 2.1cqw}
+.tapeMachine header,.tapeMachine footer{display:flex;align-items:center;gap:.76cqw;letter-spacing:.12em}
+.tapeMachine header{font:2.48cqh var(--display);color:#ffddb7}
+.tapeMachine header span{margin-left:auto;font:1.8cqh var(--story);color:#f4b7a7}
+.tapeMachine .spool{position:relative;width:100%;background:#180f20;margin:1.9cqh 0 .86cqh;height:9.6cqh;border-block:1px solid #97667080}
+.tapeMachine .spool:before{content:"";position:absolute;width:100%;height:1px;top:50%;background:#dea68d5e}
+.tapeTail{position:absolute;inset:0 0 0 var(--split);background:#85bed720}
+.waveBars{width:100%;height:100%;display:flex;align-items:center;justify-content:space-between}
+.waveBars i{display:block;width:.64%;min-width:1px;max-width:.28cqw;border-radius:.2cqh;background:#efae9e}
+.spool .waveBars i:nth-child(n+35){background:#88bdce;opacity:.28}
+.tapeMachine:is([data-take=cross],[data-take=reply],[data-take=stop],.crossed) .waveBars i:nth-child(n+35){opacity:1}
+.splice{position:absolute;left:var(--split);inset-block:-.8cqh;border-left:.22cqh dashed #f4c98c;transform:skew(-9deg)}
+.stylus{position:absolute;top:-.52cqh;bottom:-.52cqh;width:.28cqh;left:var(--to);background:#fff4c4;box-shadow:0 0 1.1cqh #fff4c488;animation:traverse 1.22s linear}
+.stylus:before,.stylus:after{content:"";position:absolute;top:-.19cqh;left:50%;translate:-50% -45%;width:1.5cqh;height:1.5cqh;background:#fff0b1;rotate:45deg}
+.stylus:after{top:100%;width:.93cqh;height:.93cqh}
+@keyframes traverse{from{left:var(--from)}to{left:var(--to)}}
+.tapeMachine[data-take=head] .stylus{animation:resetCut 1.85s linear both}
+@keyframes resetCut{0%{left:0}72%,87%{left:40%}97%,100%{left:0}}
+.ticks{width:100%;height:.86cqh;background:repeating-linear-gradient(90deg,#c493805e 0 1px,transparent 1px 2.5%)}
+.tapeMachine footer{justify-content:space-between;padding-top:.65cqh;font:1.68cqh var(--latin);letter-spacing:.11em}
+#props:is([data-item=scrub],[data-item=compare]) .tapeMachine{width:91%;padding:1.5cqh 1.6cqw}
+#props:is([data-item=scrub],[data-item=compare]) .spool{height:6.2cqh;margin:1.25cqh 0 .4cqh}
+#props[data-item=scrub] .stylus{animation:none}
+#scrubber{position:absolute;inset:-12% 0;height:124%;width:100%;margin:0;opacity:0;cursor:ew-resize;pointer-events:auto;touch-action:none}
+.tapeMachine:has(:focus-visible){outline:.25cqh solid #fff2bf;outline-offset:.68cqh}
+#props[data-item=scrub] .stylus:after{width:2cqh;height:2cqh;box-shadow:0 0 .85cqh #fdf0cc}
+.phonePrint{display:flex;align-items:center;width:69%;padding:3.8cqh 2.6cqw 5cqh;gap:2.3cqw}
+.phoneSeal{width:11cqh;aspect-ratio:1;position:relative;display:grid;place-items:center;border-radius:50%;background:#543142;border:1px solid #d89d76}
+.ringing .phoneSeal:before,.ringing .phoneSeal:after{content:"";position:absolute;inset:0;border:.13cqh solid #ffe3af;border-radius:50%;animation:ripple 2s ease-out infinite}
+.ringing .phoneSeal:after{animation-delay:.36s}
+@keyframes ripple{0%{scale:.9;opacity:.9}75%,100%{scale:1.68;opacity:0}}
+.phoneText{display:grid;gap:1cqh;font:2.15cqh var(--body);letter-spacing:.12em;color:#acd9db}
+.phoneText b{font:600 3.34cqh var(--display);color:#ffddb7}
+.phoneCount{position:absolute;bottom:2.32cqh;left:0;right:0;display:flex;justify-content:center;gap:1.9cqh}
+.phoneCount i{width:.78cqh;height:.78cqh;rotate:45deg;border:1px solid #cf8d75}.phoneCount .filled{background:#ffcf97;box-shadow:0 0 .7cqh #ffc088}
+.clipStrip{width:85%;display:flex;align-items:center;gap:.85cqw;padding:2cqh 1.65cqw}
+.clipBit{width:50%;text-align:center;font:2.1cqh var(--display);letter-spacing:.055em}
+.clipBit:not(.filled){border:1px dashed #bd967076;padding:2.4cqh .3cqw;color:#cea787}
+.clipBit.filled{animation:clipIn .34s var(--out)}
+@keyframes clipIn{from{translate:0 16%;opacity:.2}}
+.clipBit .waveBars{height:4.8cqh;margin-bottom:.63cqh;justify-content:center;gap:.34cqh}
+.clipBit .waveBars i{width:.37cqh;background:#ffdb9d}
+#visitDesk[data-kind=record] .markTray{align-items:flex-end;padding-bottom:1.2cqh}
+#visitDesk[data-kind=record] .toolSet{align-items:start;padding-top:1.46cqh}
+#visitDesk[data-kind=record] .markTray button{height:17.55cqh;box-shadow:0 1cqh 1.72cqh #1d0c26a3,inset 0 0 0 .5cqh #231421,inset 0 0 0 .6cqh #cb865d8c}
+#visitDesk[data-kind=record] .markTray button[aria-pressed=true]{translate:0 -1.2cqh}
+#visitDesk[data-kind=record] .markTray button:disabled{opacity:.89;filter:brightness(.69)}
+#visitDesk[data-kind=record] .markTray em{z-index:3}
+#props .mistPane,.toolSet .mistPane{position:relative;overflow:hidden;width:80%;height:94%;border:1cqh solid #20182d;border-radius:49% 49% .6cqh .6cqh / 49% 49% .6cqh .6cqh;background:linear-gradient(124deg,transparent 18%,#daffff33 19% 25%,transparent 26% 30%,#daffff18 30.3% 32%,transparent 33%),radial-gradient(ellipse at 53% 43%,#74d6fe19 22%,#a4c4e43b 51%,#416a9ebd 90%),linear-gradient(#264273ad,#1a284ac9);box-shadow:inset 0 0 0 .32cqh #d7a976,inset 0 0 0 1.12cqh #2b1b36,inset 0 0 0 1.28cqh #c8c2a5,inset 0 0 5cqh #a8ecf990,0 .54cqh 0 #9e6f64,0 2cqh 2.5cqh #1107226b}
+.mistPane:after,.mistPane:before,.tracery{content:"";position:absolute;top:-12%;width:55%;height:64%;border-radius:50%;border:.65cqh solid #2a2139;box-shadow:0 0 0 .14cqh #bea572,inset 0 0 0 .14cqh #dec99c}
+.mistPane:before{left:-4%;rotate:22deg}.mistPane:after{right:-4%;rotate:-22deg}
+.tracery{inset:3% auto auto 40%;width:20%;height:30%;border-radius:0;rotate:45deg}
+#novel .mistPane .inkCharm{position:absolute;width:8cqh;right:7%;bottom:6%;rotate:-21deg;filter:drop-shadow(0 0 1.2cqh #80e7ffab)}
+.tapPlace{position:absolute;top:60%;width:5.8cqh;height:5.8cqh;translate:-50% -50%;border-radius:50%}
+.spot0{left:27%;top:65%}.spot1{left:49%;top:56%}.spot2{left:70%;top:63%}
+.traceRing{position:absolute;inset:0;background:radial-gradient(circle,#fff8c4 0 7%,#f7c076ad 9%,#e5b89319 63%,transparent 65%);border-radius:50%;border:.22cqh solid #ffe6ab;box-shadow:0 0 1.3cqh #ffddb077}
+.traceRing:after{content:"";position:absolute;inset:-5%;border:1px solid #fff4c1;border-radius:50%;animation:ripple .9s ease-out both}
+.traceRing.outside{border-color:#acfaff;box-shadow:0 0 1.8cqh #8debf3;background:radial-gradient(circle,#dbffff,#77deee54 30%,transparent 70%);translate:.8cqh -.64cqh;animation:clipIn .38s both}
+.outside:after{border-color:#a5ffff}
+#visitDesk[data-kind=knock] .markTray button{position:absolute;inset:3% 10%;max-width:none;width:80%;height:94%;border-radius:50% 50% 0 0;box-shadow:none;border:none;background:none;justify-content:flex-end;padding-bottom:2.5cqh}
+[data-kind=knock] .markTray .pane{display:none}
+#visitDesk[data-kind=knock] .markTray button:hover{box-shadow:inset 0 0 3cqh #dffeff3d;transform:none}
+#novel #visitDesk[data-kind=knock] .markTray button b{text-shadow:0 .2cqh .8cqh #13122a;color:#e4fcff;letter-spacing:.18em}
+.lanternPrint{width:100%;height:100%;position:relative;isolation:isolate;display:flex;justify-content:center}
+.lanternPrint:before{content:"";position:absolute;top:-23%;width:.62cqh;height:37%;background:#7e2b38;box-shadow:0 0 0 .31cqh #281429;z-index:-1}
+.silkLantern{position:absolute;top:2%;width:25cqh;height:18.7cqh;background:repeating-linear-gradient(0deg,transparent 0 2.23cqh,#96383970 2.26cqh 2.56cqh),radial-gradient(ellipse at 50% 45%,#fff1a7 3%,#ffbf56 31%,#ec6544 70%,#b43132);border:.6cqh solid #35162a;border-radius:44%;box-shadow:inset 0 0 0 .34cqh #ffd98c,inset 1.3cqh 0 #a628314a,inset -1.3cqh 0 #8421334a,0 0 6cqh #ed9448ad;display:grid;place-items:center;z-index:2}
+.silkLantern:before,.silkLantern:after{content:"";position:absolute;left:19%;right:19%;height:1.9cqh;top:-1.4cqh;background:linear-gradient(#4d2532 19%,#f3b25f 20% 41%,#753235 43%);border:.43cqh solid #2d1527;border-radius:.63cqh}
+.silkLantern:after{bottom:-1.35cqh;top:auto}
+.silkLantern>i:not(.inkCharm){inset:0 18%;border-inline:.32cqh solid #87242f8f;position:absolute;border-radius:50%}
+.silkLantern>i:nth-child(2){inset:0 37%}.silkLantern>i:nth-child(3){inset:0 7%}
+#novel .silkLantern .inkCharm{height:11cqh;width:11cqh;rotate:-9deg}
+.votiveTie{position:absolute;top:17cqh;width:6.9cqh;transform-origin:50% 0;animation:tagBreeze 3.8s ease-in-out infinite;display:grid;justify-items:center;font:600 2.53cqh var(--display)}
+.votiveTie:before{content:"";width:.56cqh;height:5.4cqh;background:#be3d3f;box-shadow:0 0 0 .22cqh #341427}
+.votiveTie b,.votiveTie em,.spareTag{display:grid;place-items:center;writing-mode:vertical-rl;min-height:12.3cqh;min-width:5cqh;border:.39cqh solid #391d29;box-shadow:inset 0 0 0 .31cqh #fbe4b6,inset 0 0 0 .55cqh #bc6045,0 1cqh 1cqh #140c1b57;border-radius:1.35cqh 1.35cqh .38cqh .38cqh;background:#f7cf94;color:#67212d;letter-spacing:.12em;font-style:normal;padding:1.15cqh .7cqh}
+.votiveTie b{animation:hang .4s var(--out)}
+.votiveTie em{min-height:5.2cqh;min-width:4.4cqh;opacity:.9;color:#f3d88c;background:#652332;border-radius:50%}
+.tie0{left:calc(50% - 8.5cqh);rotate:6deg}.tie1{left:calc(50% + 2.3cqh);rotate:-7deg;animation-delay:-1.3s}
+@keyframes tagBreeze{0%,100%{transform:rotate(3deg)}50%{transform:rotate(-3deg)}}
+@keyframes hang{0%{translate:0 3cqh;opacity:.15;rotate:-12deg}56%{rotate:6deg}100%{translate:0 0;opacity:1;rotate:0}}
+.votiveTie.severed b{animation:sever .74s ease-in both}
+@keyframes sever{100%{translate:2cqw 20cqh;opacity:0;rotate:31deg}}
+#novel .spareTag{position:absolute;bottom:8%;right:13%;min-height:12cqh;rotate:67deg;filter:brightness(.73);font:600 2.48cqh var(--display)}
+#visitDesk[data-kind=lantern] .toolSet{inset:0 auto 0 0;width:47%}
+#visitDesk[data-kind=lantern] .markTray{justify-content:flex-end;gap:1.35cqw}
+#visitDesk[data-kind=lantern] .markTray button{max-width:6.2cqw;height:21cqh}
+#visitDesk[data-kind=lantern] .markTray button[aria-pressed=true]{translate:0 -1.5cqh}
+#visitDesk[data-kind=lantern] .silkLantern{width:21cqh;height:16.6cqh}
+#visitDesk[data-kind=lantern] .votiveTie{top:16cqh}
+#visitDesk[data-kind=lantern] .spareTag{display:none}
+#visitDesk[data-kind=lantern] .markTray button:disabled{opacity:1;rotate:8deg;translate:0 3.4cqh;filter:brightness(.81)}
+.ricePaper,.folioSheet,.torn{position:relative;width:81%;min-height:29cqh;display:grid;place-items:center;rotate:-4deg;border:.42cqh solid #301225;border-radius:.35cqh;color:#5b2330;background:repeating-linear-gradient(90deg,transparent 0 11.75%,#c9815641 11.8% 12%),linear-gradient(104deg,#db9559,#f7dcac 19%,#efd39e 81%,#cc8956);box-shadow:inset 0 0 0 .7cqh #ebb978,inset 0 0 0 .91cqh #a45848,0 1.3cqh 4cqh #190d22a6;font:600 3.56cqh var(--display)}
+.ricePaper>.inkCharm,.folioSheet>.inkCharm{position:absolute;right:1.84%;top:-12%;rotate:12deg}
+.ricePaper>div{display:flex;justify-content:space-evenly;width:90%}
+.ricePaper>div span{writing-mode:vertical-rl;position:relative;font-size:3.1cqh;letter-spacing:.5em}
+.ricePaper .struck:after{position:absolute;content:"";inset:-8% 42% 0 auto;width:.7cqh;background:#a5222b;border-radius:60%;rotate:27deg}
+.ricePaper.writing{padding:2.8cqh 1.7cqw;grid-template-columns:repeat(6,1fr);row-gap:1.1cqh;min-height:35cqh;font-size:2.18cqh}
+.writing>span{animation:writeName .3s calc(var(--n)*.075s) both;rotate:-8deg}
+.writing>span:nth-child(3n){rotate:6deg;opacity:.66}
+@keyframes writeName{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+.folioSheet{width:93%;height:84%;rotate:-2deg}
+#visitDesk[data-kind=calendar] .markTray button{height:21cqh;max-width:9.3cqw;rotate:-2deg;background:#f5d7a0;border-color:#aa6351;box-shadow:inset 0 0 0 .32cqh #f7d59b,inset 0 0 0 .46cqh #a55242}
+#visitDesk[data-kind=calendar] .markTray button b{font-size:3cqh}
+#visitDesk[data-kind=calendar] .markTray button[aria-pressed=true]:after{animation:drawSlash .22s var(--out)}
+@keyframes drawSlash{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0)}}
+.torn{min-height:14cqh;rotate:-2deg;display:flex;justify-content:center;gap:.3em;font-size:3.1cqh}
+.torn i{color:#a52c35;border-left:.28cqh dashed #8c5134;padding:.77em .4em;animation:clipIn .52s both}
+.birthdayPlate,.melted:before{content:"";position:absolute;bottom:6%;width:93%;height:20%;border:.55cqh solid #2b1426;border-radius:50%;background:radial-gradient(ellipse at 50% 42%,#7a3946 50%,#341d39 52% 59%,#e2ac6a 60% 62%,#642642 64% 70%);box-shadow:0 1cqh 1.45cqh #1c1028a6}
+#novel [data-kind=candles] .markTray button{height:31cqh;gap:1.55cqh;padding-bottom:2.8cqh}
+#novel [data-kind=candles] .wax,.melted .wax{width:4.8cqh;height:14cqh;border:.45cqh solid #32172b;border-radius:.9cqh .9cqh .36cqh .36cqh}
+#novel [data-kind=candles] .wax .icon,.melted .wax .icon{width:6cqh;height:8.3cqh;top:-8.64cqh;left:50%;translate:-50% 0;transform:none;color:#fff1a9;fill:#ffac51;filter:drop-shadow(0 0 .7cqh #ffaf56) drop-shadow(0 0 3cqh #ffbf59);animation:wick .68s infinite alternate ease-in-out}
+@keyframes wick{from{scale:.95 1.05;rotate:-4deg}to{scale:1.04 .94;rotate:4deg}}
+#novel [data-kind=candles] .markTray button[aria-pressed=true] .icon,.melted .out .icon{opacity:0;animation:none}
+#novel [data-kind=candles] .markTray button[aria-pressed=true] .wax:after,.melted .out .wax:after{content:"";position:absolute;bottom:100%;left:46%;width:2.4cqh;height:8cqh;border-left:.35cqh solid #dac6ea99;border-radius:50%;animation:wisp 1.26s ease-out both}
+@keyframes wisp{from{opacity:.92;translate:0 0;rotate:0}to{opacity:0;translate:1cqh -7cqh;rotate:34deg}}
+#novel [data-kind=candles] .markTray button[aria-pressed=true]{filter:saturate(.6) brightness(.8)}
+#novel [data-kind=candles] .markTray button b,.melted small{font:600 2.71cqh var(--display);text-shadow:0 .15cqh .6cqh #190f22,0 0 1cqh #170c21;color:#ffd9a6}
+.melted{display:flex;justify-content:space-around;align-items:flex-end;position:relative;width:91%;height:74%;padding:0 8% 8%}
+.melted>i{display:grid;justify-items:center;gap:1.48cqh;position:relative}
+.melted:before{height:19%;bottom:4%}
+#folio[data-hour="0"] #sidelight{background:linear-gradient(130deg,#fde99541,transparent 63%)}
+#folio[data-hour="1"] #sidelight{background:linear-gradient(44deg,#ffabb338,transparent)}
+#folio[data-hour="2"] #sidelight{background:linear-gradient(180deg,#16194155,transparent 74%)}
+.otherSide{width:72%;height:97%;border:.64cqh solid #260e29;border-radius:50% 50% 3% 3%;overflow:hidden;box-shadow:0 0 0 .31cqh #f6c777,0 0 0 1.1cqh #2b0f30,0 2cqh 3cqh #08081994;background:#281834aa;position:relative}
+.otherSide i,.instant i:first-child{display:block;position:absolute;inset:0;background-size:200% 200%;background-position:100% 100%}
+.otherSide:after{position:absolute;inset:0;content:"";background:linear-gradient(119deg,#8babe324,transparent 22%,#faecff35 22.5% 29%,transparent 29.5%),linear-gradient(#1614333a,#220d3352);box-shadow:inset 0 0 4cqh #1b0c26}
+.instant{position:relative;width:72%;aspect-ratio:1.2;rotate:-8deg;background:#ffeac9;border:1cqh solid #fff0cd;border-bottom:4.2cqh solid #fff0cd;box-shadow:0 1.2cqh 1.75cqh #1e0f24aa}
+.instant i:first-child{background-size:cover;background-position:left center}
+.instant i:last-child{position:absolute;bottom:-13%;right:-9%;rotate:-10deg}
+#novel[data-frame=near]{--size:84.5cqh}
+#novel[data-frame=beside]{--size:71cqh}
+#novel[data-frame=eyes] #leadCel{visibility:hidden}
+#novel #chapterName{font-size:2.54cqh}
+#novel #chapterSeal{max-width:56%;gap:.93cqw}
+#novel #chapterNo{letter-spacing:.05em}
+#novel #chapterSeal>*{white-space:nowrap}
+#novel #chapterSeal #storyLog{font-size:1.82cqh}
+#novel #skipVisit{right:16%}
+#novel #novelPaper #novelLine{padding-top:0;align-items:center;top:71.75%;height:16.84%;font-size:3.23cqh}
+#novel #novelPaper[data-dense] #novelLine{font-size:2.6cqh}
+#novel #novelPaper[data-voice=scene] #novelLine{font-size:2.95cqh}
+#novel #novelPaper[data-voice=scene][data-dense] #novelLine{font-size:2.55cqh}
+#novel #novelPos{top:-22.45cqh;right:2.9%;font-size:1.72cqh;translate:0 -50%;background:linear-gradient(90deg,transparent,#211525 11% 89%,transparent);padding:.48cqh 1.9cqw}
+#novel #novelPaper #novelHint{bottom:3.96%}
+#novel #novelPaper #novelNext{font-size:2.45cqh}
+#novel #novelPaper #novelHint:empty{display:none}
+#novel:before{position:absolute;content:"";z-index:2;inset:0 0 auto;height:14cqh;background:linear-gradient(180deg,#0d0819cf,#17092057 51%,transparent)}
+#novel #novelBack,#novel #chapterSeal{color:#ffeac1;text-shadow:0 .13cqh .37cqh #050009,0 0 .7cqh #110516}
+#novel[data-frame=eyes] #cutPrint{inset:11% -3% 33%}
+#novel[data-frame=eyes] #cutPrint i{background-position:100% 20%}
+#novel[data-frame=eyes] #chapterNo,#novel[data-frame=eyes] #chapterName,#novel[data-frame=eyes] #nightDots{display:none}
+#novel #storyFoot{background:linear-gradient(to bottom,transparent 0%,#1f1024d9 21%,#1b1121e8 36%,#110c19 100%),radial-gradient(ellipse at 15% 82%,#883048 0%,transparent 47%)}
+#novel #storyFoot:before{top:19.6%}
+#novel #storyFoot:after{top:20.6%}
+#novelPaper>.orn{background:linear-gradient(90deg,transparent,#231527 10% 90%,transparent);top:66.9%}
+#novel .birthdayPlate,#novel .melted:before{height:25%;bottom:4%;border-radius:50% / 40%;border:.48cqh solid #31162c;background:radial-gradient(ellipse 60% 65% at 50% 24%,#ffe2b9 71%,#eba280 73% 79%,#6f2f3a 80% 83%,transparent 84%),linear-gradient(#bd5360 44%,#9c3a4d 63%,#412037 65% 70%,#f09779 72% 79%,#5f263f 81% 85%,#ffc78b 87%);box-shadow:0 1.1cqh 0 -.21cqh #33172b,0 1.6cqh 1.5cqh #100a2199}
+#novel .birthdayPlate:after{content:"";position:absolute;inset:0 13%;background:radial-gradient(ellipse 5% 11% at 30% 21%,#9e2538 80%,#3c132b 85%,transparent 100%),radial-gradient(ellipse 5% 11% at 72% 28%,#c63745 80%,#3c132b 85%,transparent)}
+#novel [data-kind=candles] .wax:before,.melted .wax:before{position:absolute;bottom:100%;left:45%;width:.38cqh;height:2.5cqh;content:"";background:#58213a}
+#novel [data-kind=candles] .markTray button[aria-pressed=true] .wax:before,.melted .out .wax:before{height:1.37cqh}
+#novel [data-kind=candles] .markTray button b,.melted small{color:#fff2d8;text-shadow:0 1px 3px #180b1b,0 0 .86cqh #190821}
+#novel [data-kind=candles] .markTray button b{translate:0 2.4cqh}
+#novel [data-kind=candles] .markTray button{translate:0 -.74cqh}
+#novel .melted{width:83%;height:81%;padding-bottom:7.3cqh}
+#novel .melted small{translate:0 1.58cqh}
+#novel .melted:before{width:100%}
+#novel .toolSet .votiveTie{z-index:2}
+#novel .tapeMachine .spool{touch-action:none}
+#novel .otherSide i{width:100%;height:auto;aspect-ratio:1;inset:auto 0 0}
+#novel #props[data-item=compare]{top:44.2%}
+#novel #props[data-item=compare] .spool{height:5.5cqh}
+#novel #props[data-item=compare] .stylus{animation:none}
+#novel #props[data-item=compare] .waveBars i:nth-child(n+35){opacity:1}
+#novel #props[data-item=compare] [data-take="1"] .waveBars i:nth-child(n+35){background:#ffc9a2}
+#novel #props[data-item=compare] [data-take="1"] .splice{border-color:#ffa7bd;left:36%}
+#novel #props[data-item=loop] [data-take=stop] .stylus{animation:none}
+#novel #props[data-item=loop] [data-take=reply] header span{color:#a6edfc}
+#novel #props[data-item=loop] [data-take=reply] .waveBars i:nth-child(n+61){background:#aff1ff;box-shadow:0 0 .7cqh #6edfffad}
+#novel .tapeMachine header b{white-space:nowrap}
+#novel #props[data-item=record] .clipBit{padding:1cqh 0}
+#novel #props[data-item=record] .clipBit.filled{animation:arrange 1s both}
+#novel #props[data-item=record] .clipBit:last-child{animation-delay:.42s}
+@keyframes arrange{0%{opacity:.44}37%{opacity:1;filter:drop-shadow(0 0 .43cqh #ffc667);translate:0 -.56cqh}100%{opacity:1}}
+#novel #props[data-item=double] .otherSide{width:min(33cqw,46cqh);height:min(41cqw,51cqh)}
+#novel #props[data-item=double] .otherSide:before{content:"";position:absolute;inset:0;background:radial-gradient(#54243d70,#281633bd)}
+#novel .votiveTie.severed b{visibility:hidden}
+#stage:not([data-reduced="1"]) #novel .votiveTie.severed b{visibility:visible}
+@container (aspect-ratio < 1.6){
+  #novel #chapterName{font-size:2.35cqh}
+  #novel #nightDots{display:none}
+  #novel #novelPaper[data-dense] #novelLine{font-size:2.4cqh}
+  #novel #novelPaper #novelLine{font-size:2.98cqh}
+  #novel #novelPaper[data-voice=scene] #novelLine{font-size:2.72cqh}
+  #novel #novelPaper[data-voice=scene][data-dense] #novelLine{font-size:2.37cqh}
+}
+#folio:not(:has(#scrubber)){pointer-events:auto}
+#novel:has(#novelActions:not(:empty)) #folio,#novel:has(#visitDesk:not([hidden])) #folio{pointer-events:none}
+#stage[data-reduced="1"] #inkDust,#stage[data-reduced="1"] .traceRing:after{display:none}
+#stage[data-reduced="1"] #backcloth{transform:none}
+
+#novel[data-scene=room] #backcloth{inset:0 0 -17.3%;background-position:center top;background-size:100% 100%;transform-origin:center 58%}
+#novel[data-scene=room] #leadCel{bottom:28.2%}
+#novel #chapterSeal{border:0}
+#novel #chapterSeal:before{content:"";height:2.8cqh;width:1px;background:#f1d4a178;position:absolute;left:0}
+#novel .phonePrint{background:linear-gradient(118deg,#3a2336ea,#201628f5 53%,#342033f2)}
+#novel .tapeMachine:after{content:"";position:absolute;inset:.95cqh;background:radial-gradient(circle at .7cqh .7cqh,#dfbd86 0 .19cqh,transparent .24cqh),radial-gradient(circle at calc(100% - .7cqh) .7cqh,#dfbd86 0 .19cqh,transparent .24cqh),radial-gradient(circle at .7cqh calc(100% - .7cqh),#dfbd86 0 .19cqh,transparent .24cqh),radial-gradient(circle at calc(100% - .7cqh) calc(100% - .7cqh),#dfbd86 0 .19cqh,transparent .24cqh);pointer-events:none}
+#novel [inert]{pointer-events:none!important}
+#novel #playSwitch{position:absolute;top:3.91%;right:16.1%;z-index:4;font-size:2.08cqh}
+#novel[data-replay] #novelActions button:not([data-recalled]){opacity:.55}
+#novel #novelActions button[data-recalled]{border-color:#fff5c9;outline:1px solid #f3ba75;box-shadow:0 0 2cqh #ffbb8061}
+#novel #novelActions button[data-recalled]:before{content:"✓"}
+#novel[data-replay] #undoMark{visibility:hidden}
+#novel[data-replay] #chapterSeal{left:14%}
+#novel[data-frame=eyes] #cutPrint i{background-position:100% 25%}
+#stage[data-guest="3"] #novel[data-frame=eyes] #cutPrint i{background-position:100% 30%}
+#novel #visitDesk[data-kind=candles] .wax{translate:0 3.85cqh}
+#novel #visitDesk[data-kind=candles] .markTray button b{translate:0 3.3cqh;color:#45172e;text-shadow:0 0 .32cqh #ffe3c4;font-weight:700}
+#novel #visitDesk[data-kind=candles] .markTray button[aria-pressed=true]{filter:none}
+#novel #visitDesk[data-kind=candles] .markTray button[aria-pressed=true] .wax{filter:saturate(.62) brightness(.85)}
+#novel .melted small{color:#421932;text-shadow:none}
+#novel .melted .wax{translate:0 1.29cqh}
+#stage[data-reduced="1"] #novel [data-kind=candles] [aria-pressed=true] .wax:after,#stage[data-reduced="1"] #novel .out .wax:after{opacity:0}
 </style>
 </head>
 <body>
@@ -1127,7 +1435,14 @@ h1,h2,h3,h4,p{margin:0;font-weight:400}i{font-style:normal}strong,b{font-weight:
     </div>
   </section>
   <section id="novel" class="view" aria-label="酒馆故事">
+    <div id="folio">
+      <div id="backcloth"></div><div id="sidelight"></div><div id="inkDust"></div>
+      <div id="leadCel"><canvas id="folioInk" width="768" height="768" aria-hidden="true"></canvas></div>
+      <div id="props"></div><div id="cutPrint" hidden><i></i><b style="--eye:34%"></b></div>
+      <div id="storyFoot"></div>
+    </div>
     <button id="novelBack" class="backBtn" data-ico="back">暂别</button>
+    <button class="textButton" id="playSwitch" hidden>暂停</button>
     <button id="skipVisit" hidden class="textButton">略过已读 ›</button>
     <div id="chapterSeal">
       <div id="chapterNo" class="overline"></div><h2 id="chapterName"></h2>
@@ -2075,7 +2390,7 @@ for(const im of document.querySelectorAll('img[data-asset]'))im.src=toBlobUrl(im
     }
   ];
   // 第七夜按结局分别存档。一组 marks 只记操作次序，不存任何从外部读入的台词。
-  function emptyVisit(){return {page:0,marks:'',sent:false,reply:null,done:false,read:[],echoes:[]}}
+  function emptyVisit(){return {page:0,marks:'',sent:false,reply:null,done:false,read:[],echoes:[],orders:{}}}
   function turnMark(g,marks,i){
     const v=visits[g];
     if(!Number.isInteger(i)||!v.labels[i])return marks;
@@ -2129,6 +2444,7 @@ for(const im of document.querySelectorAll('img[data-asset]'))im.src=toBlobUrl(im
     if(op!=='next')return false;
     const code=2*markIndex(g,s.marks)+s.reply;
     s.read=s.read.filter(x=>x!==code).concat(code);
+    s.orders[code]=s.marks;
     s.done=true;return true;
   }
   function restoreVisit(g,k,v){
@@ -2146,7 +2462,26 @@ for(const im of document.querySelectorAll('img[data-asset]'))im.src=toBlobUrl(im
     const limit=visitPages(g,k,s).length-1;
     if(Number.isInteger(v.page))s.page=Math.max(0,Math.min(v.page,limit));
     if(v.done===true&&s.reply!==null&&s.read.includes(idx*2+s.reply)){s.done=true;s.page=limit}
+    for(const code of s.read){
+      const a=v.orders?.[code],m=Math.floor(code/2);
+      if(typeof a==='string'&&/^[012]{1,3}$/.test(a)&&markIndex(g,a)===m)s.orders[code]=a;
+      else if(s.done&&code===2*idx+s.reply)s.orders[code]=s.marks;
+    }
     return s;
+  }
+  function replayPages(g,k,archive,code){
+    if(!archive?.read.includes(code))return [];
+    const tape=[],s=emptyVisit(),marks=archive.orders[code]||visits[g].moves[Math.floor(code/2)][0];
+    const push=step=>tape.push({...s,step});
+    const block=()=>{
+      const pages=visitPages(g,k,s);
+      for(s.page=0;s.page<pages.length-1;s.page++)push('line');
+      push(s.sent&&s.reply===null?'choice':'line');
+    };
+    block();
+    for(const i of marks){s.marks=turnMark(g,s.marks,Number(i));push('mark')}
+    s.sent=true;block();s.reply=code%2;block();
+    return tape;
   }
   function activeVisit(p){
     return p.album.includes(p.lastVisit)?p.lastVisit:p.h.length===6?p.h[5].pick:null;
@@ -2154,7 +2489,7 @@ for(const im of document.querySelectorAll('img[data-asset]'))im.src=toBlobUrl(im
   function beginVisit(p,k){
     if(!p.album.includes(k))return null;
     const old=p.later[k];
-    if(!old||old.done)p.later[k]={...emptyVisit(),read:old?.read||[],echoes:old?.echoes||[]};
+    if(!old||old.done)p.later[k]={...emptyVisit(),read:old?.read||[],echoes:old?.echoes||[],orders:old?.orders||{}};
     p.lastVisit=k;
     return p.later[k];
   }
@@ -2323,7 +2658,123 @@ for(const im of document.querySelectorAll('img[data-asset]'))im.src=toBlobUrl(im
     p.pick=p.result=p.seat=null;p.page=p.read=0;
     return true;
   }
-  const story={visits,markIndex,visitPages,visitRecord,activeVisit,beginVisit,continueVisit,visitGreeting,promises,attachPromise,promiseFor,collectPromise,
+  // Every beat is derived from the saved page. No animation callback can choose a reply.
+  function shotFor(g,p,{visit=false,kind='',who='scene',line='',asking=false,tool=false,inspect=-1,last=false}={}){
+    const k=visit?p.lastVisit:null,s=visit?p.later[k]:null,n=p.h.length,page=s?s.page:p.page;
+    const part=!s?kind:!s.sent?'start':s.reply!==null?'reply':'turn';
+    const move=part==='turn'?visits[g].moves[markIndex(g,s.marks)]:null;
+    const index=move?page-move.length+1:page;
+    const early=part==='start',end=part==='reply',answer=s?.reply;
+    const r={g,k,n,part,page,index,answer,marks:s?.marks||'',scene:visit?'land':'room',frame:'wide',
+      art:'idle',prop:'',label:'',next:'',cue:'',tool,ask:asking};
+    // Listening, weighing her answer, reaching out and withdrawing are different cuts.
+    if(who==='player')r.art='hear';
+    if(who==='her'){
+      if(/？$/.test(line))r.art='lean';
+      if(/……/.test(line))r.art='pause';
+      if(/！$/.test(line))r.art='tell';
+      if(/别走|只要你|我也要。|藏起来|偏爱|再叫我|我想你|只给我|你不在|才会答应/.test(line))r.art='soft';
+    }
+    if(who==='scene'&&/低下|垂下|合拢|闭上|没有说话|迟迟/.test(line))r.art='pause';
+    if(who==='scene'&&/凑近|抬头|看着你|贴在|挽住|伸出|伸手/.test(line))r.art='lean';
+    if((end||part==='after')&&last){r.frame='near';r.art='soft'}
+    if(!visit){
+      if(kind==='before'&&!page&&!asking){r.frame='far';r.art='arrive'}
+      if(kind==='after'&&line===stories[g].nights[n]?.aside){r.frame='near';r.art='confide';r.label=stories[g].nights[n].title+' · 私语'}
+      if(kind==='after'&&/捂住|贴着你|靠近|别挂|转过来|抱在了怀里|凑近|低下头|闭上眼睛/.test(line))r.frame='near';
+      if(kind==='before'&&!asking&&/闭上眼睛|看着我|余光|你脸上|眼睛落|按了三次播放|你先回答|你在等谁/.test(line))r.frame='eyes';
+      if(g===2&&n===0&&kind==='before'&&page<4){
+        r.prop='live';r.frame='beside';r.peer=1;
+        r.art=page===0?'arrive':page===1?'still':page===2?'pause':'hear';
+        if(page===1)r.next='对着话筒说';
+      }
+      if(g===2&&n===0&&kind==='before'&&page===5){r.frame='near';r.art='still'}
+      if(g===2&&n===0&&kind==='before'&&page===11){r.frame='near';r.art='soft'}
+      if(g===2&&n===4&&kind==='before'&&page===5){r.frame='eyes';r.cue='spool'}
+      if(g===2&&inspect>=0&&[1,4].includes(n)){r.prop='compare';r.track=inspect}
+      if(g===2&&n===2&&kind==='before'&&!asking&&page<3){r.prop='live';r.frame='beside';r.ring=page===0}
+      if(g===2&&n===5&&kind==='after'&&p.pick===2&&/来电|红色数字|拨了一次|铃声一直响/.test(line)){r.prop='live';r.frame='beside';r.ring=true}
+      if(g===3&&/亲我一下|我也这么说|敢跟我讨这个位置/.test(line)&&!asking){r.frame='near';r.art='blush'}
+    }else{
+      if(early&&page===0){r.frame='far';r.art='arrive'}
+      if(part==='turn'&&index<0){r.prop=visits[g].kind;r.frame='beside';r.art=index===-1?'lean':'hear'}
+      if(g===0){
+        if(early&&/纸鹤|日程|初七|棋谱|写好|折痕/.test(line)){r.prop='crane';r.frame='beside'}
+        if(/满满当当|写一回|愈发勤/.test(line)){r.prop='writing';r.frame='beside';r.art='pause'}
+        if(/那一子还捏在手里|那两处，我也想要/.test(line))r.frame='near';
+      }
+      if(g===1){
+        if(early&&k===2&&page>=1&&page<=3){r.prop='trace';r.frame='beside';r.art=page===2?'hear':'lean'}
+        if(part==='turn'&&index<0){
+          const taps=r.marks.length;
+          r.returnTap=taps===1&&page>=1||taps===2;
+          if(taps===1&&page===1||taps===2&&page===0)r.cue='paneReply';
+          if(r.returnTap)r.art='reach';
+        }
+        if(/从她掌中飞出|蓝蝶一直停|伏在你的指节/.test(line)){r.prop='wing';r.frame='beside';r.cue='flutter';r.art='reach'}
+        if(/玻璃上。她愣|打扰我的声音|第三声是我的/.test(line)){r.frame='near';r.art='soft'}
+      }
+      if(g===2){
+        if(k===0&&early&&page<6){r.prop='gap';r.frame='beside';r.track=page>=4?1:0}
+        if(k===1&&/照片|她的对话框|收件人/.test(line)&&!asking){r.frame='beside';r.prop='photo'}
+        if(k===2){
+          if(early&&page<=4){r.prop='live';r.frame='beside';r.ring=true;r.count=page<1?1:page===1?3:6;r.art=page<3?'pause':'soft'}
+          if(early&&page===5)r.next='戴上耳机';
+          if(early&&page>=6&&page<=14){
+            r.prop='loop';r.frame='beside';r.track=page===12?'half':'head';
+            r.art=page<9?'hear':page<12?'pause':'confide';
+            if(page===6||page===9||page===12){r.label='旧录音 · 漂泊者';r.cue='spool';r.replay=true}
+          }
+          if(early&&page===11)r.next='再听一次';
+          if(part==='turn'&&index>=1&&index<=5){
+            r.prop='live';r.frame='beside';r.count=7;r.ring=index===1;
+            if(index===1)r.next='重新拨号';
+            if(index===3)r.label='漂泊者 · 通话中';
+          }
+          if(part==='turn'&&index===6){r.frame='near';r.art='soft'}
+          if(end&&answer===0&&page<3){
+            r.frame='beside';r.prop='loop';r.track=['cross','reply','stop'][page];r.art=page===0?'pause':'still';
+            if(page<2){r.label='旧录音 · '+(page===0?'漂泊者':'守岸人');r.cue=page===0?'splice':'spool'}
+            if(page===0)r.next='别停';
+          }
+          if(end&&answer===0&&page===6){r.frame='eyes';r.cue='irisClose'}
+          if(end&&answer===1&&page<6){r.prop='live';r.frame='beside';r.ring=page===0||page===3;r.count=[1,1,1,2,2,4][page]}
+        }
+      }
+      if(g===3){
+        if(k===0&&early){
+          if(page===5){r.frame='near';r.art='shy';r.next='吻她'}
+          if(page===6){r.frame='eyes';r.cue='hush'}
+          if(page===7){r.frame='near';r.art='blush';r.cue='jingle'}
+          if(page===8){r.frame='wide';r.art='tell'}
+        }
+        if(k===1&&/好朋友|相好的朋友|半截被撕掉/.test(line)){r.prop='torn';r.frame='beside';r.cue='paper'}
+        if(part==='turn'&&index<0&&move.slice(1,page+2).some(v=>/摘下来|绞断/.test(v))){r.cut=true;r.cue='crease'}
+        if(/吻|嘴角|一热/.test(line)&&end)r.art='blush';
+      }
+      if(g===4){
+        if(k===1&&early&&page>=5||k===1&&part==='turn'&&index>=0&&index<4){
+          r.frame='beside';r.prop='double';r.art='lean';
+        }
+        if(k===1&&early&&page===4)r.next='往门里看';
+        if(early&&/梦泡|三把叉子/.test(line)){r.prop='moon';r.frame='beside'}
+        if(/偷偷多留了|她会哭|不放我回去|你的回答/.test(line))r.art='confide';
+      }
+    }
+    if(asking){r.frame='read';if(!['compare','scrub'].includes(r.prop))r.prop=''}
+    if(g===2&&k===2&&asking)r.prop='scrub';
+    if(g===2&&k===2&&part==='reply'&&answer===1&&r.ring)r.incoming=true;
+    if(tool){r.frame='beside';r.prop='';r.art=['hear','reach','hear','shy','soft'][g];r.next=''}
+    return r;
+  }
+  function clinkMemory(s){
+    if(s.g!==2)return '';
+    if(s.mode==='story'&&s.night===4)return 'after';
+    if(!promiseFor(s))return '';
+    const marks=visits[2].moves[Math.floor(s.promise.code/2)][0];
+    return marks[0]==='2'?'before':marks[1]==='2'?'after':'';
+  }
+  const story={replayPages,shotFor,clinkMemory,visits,markIndex,visitPages,visitRecord,activeVisit,beginVisit,continueVisit,visitGreeting,promises,attachPromise,promiseFor,collectPromise,
     stories,requests,emptyStory,storyGoal,whisperCount,branches,current,storyPhase,opening,pagesOf,
     choicesOf,answerStory,storySeat,settleStory,finishNight,restoreStory,rewindStory};
   return {story,people,cards,tales,clue,forecast,forecastClink,quote,liquor,create,deal,action,drink,clink,decide,reason,active,menu,publicCups,cost,sum,strength,visible,infer,outlook,puzzles,puzzleSeat,puzzleOutcome,puzzleProgress};
@@ -2752,6 +3203,24 @@ for(const im of document.querySelectorAll('img[data-asset]'))im.src=toBlobUrl(im
       tone(t+.011, f*2.64, f*2.06, len*.43, v*.13*amount, p*.7, 'sine');
     };
     switch (name) {
+      case 'spool':
+        air(now,.27,3400,1080,v*.12,p,1.35,foley,.012);
+        click(490,340,.051,.002,'triangle',.32);break;
+      case 'splice':
+        air(now,.31,560,4380,v*.2,p,1.6,foley,.017);
+        tone(now+.17,1240,359,.062,v*.09,-p,'sine',foley,.001);break;
+      case 'hush':
+        air(now,.38,2400,220,v*.27,p,1.9,foley,.036);
+        tone(now+.08,103,48,.24,v*.3,p,'sine',foley,.004);break;
+      case 'paneReply':
+        clink(1027,.42,.38);
+        tone(now,362,180,.12,v*.34,p,'triangle',foley,.003);break;
+      case 'secondRim':
+        clink(1464,.55,.61);
+        air(now,.071,3600,2010,v*.14,p,1.2,foley,.002);break;
+      case 'glide':
+        air(now,.29,620,182,v*.21,p,1.55,foley,.019);
+        tone(now+.12,275,204,.07,v*.15,p,'triangle',foley,.014);break;
       case 'twice':
         if(since < .27)return;
         clink(1464,.48,.71);clink(1464,.64,.54,now+.32);break;
@@ -5146,23 +5615,49 @@ async function projectNight(spec,stop){
   }finally{wipeFilm()}
 }
 
-async function sip(i,target,knownWater=false){
+function passCel(g,t){
+  if(style.reduced){setPose(t<.64?'idle':'point');return}
+  const frame=Math.min(11,Math.floor(t*12)),sheet=getArt(NightTable.people[g].id+'-give');
+  if(!sheet)return;
+  if(perf.dataset.take==='offer'&&liveCanvas.dataset.frame===String(frame))return;
+  liveInk.clearRect(0,0,512,512);
+  if(!registered(liveInk,sheet,frame,256,510,472))return;
+  liveCanvas.hidden=false;perf.dataset.take='offer';liveCanvas.dataset.frame=frame;
+}
+async function sip(i,target,knownWater=false,actor='me'){
   framing++;stage.dataset.shot=target==='her'?'guest':'player';
   idle=false;const slot=document.querySelector('.slot[data-i="'+i+'"]');
   const vessel=slot.querySelector('.vessel'),origin=center(vessel),[x0,y0]=origin;
   const flying=$('flying'),atm=once(),toHer=target==='her';
   flying.innerHTML='<div class="goblet"></div>';flying.classList.toggle('clear',knownWater);
-  slot.classList.add('taken');setPose('idle');sound('raise',(x0-.5)*1.8);
+  const offered=actor==='her'&&!toHer,requested=actor==='me'&&toHer;
+  slot.classList.add('taken');setPose('idle');stage.dataset.cue=offered?'offered':requested?'accepted':'self';
+  // Palm centres measured on exposure 6 of each guest’s painted handoff.
+  const handX=.5-([.201,.206,.191,.218,.248][guest]*cast.offsetWidth/width)*1.032;
+  const handY=.592-([.225,.189,.212,.246,.237][guest]*cast.offsetHeight/height)*1.032+.014;
+  if(offered){
+    sound('glide',(x0-.5)*1.8);
+    await time(385,t=>{
+      const u=smooth(t);passCel(guest,.52*u);
+      if(!style.reduced){
+        coord(flying,lerp(x0,handX,u),lerp(y0,handY,u),-3*hump(t),1+.15*u);
+        cam.k=1+.032*u;cam.y=1.14*u;
+      }
+      atm(t,.72,'slide',()=>sound('tap',-.12));
+    });
+  }
+  sound('raise',(x0-.5)*1.8);
   await time(toHer?1740:1560,t=>{
     const inShot=smooth(range(t,.015,.49)),recover=smooth(range(t,.77,1)),pulse=inShot-recover;
     const close=style.reduced?0:pulse;
     cam.k=1+close*(toHer?.255:.132);cam.y=close*(toHer?7.85:3.22);cam.x=toHer?close*1.22:-close*3.25;
     focusShot(pulse);
     if(!style.reduced){
-      const a=toHer?.11:.206,b=toHer?.315:.42;
+      const a=toHer?.11:offered?.265:.206,b=toHer?.315:offered?.462:.42;
+      if(offered){cam.k+=.032*(1-smooth(t*5));cam.y+=1.14*(1-smooth(t*5))}
       if(t>a&&t<b){
         atm(t,a,'cut',()=>sound('roseTick',-.22));
-        drawInsert(guest,toHer?'look':'offer',range(t,a,b),false);
+        drawInsert(guest,toHer?(requested?'look':'offer'):offered?'reach':'look',range(t,a,b));
       }else hideInsert();
     }
     if(toHer){
@@ -5181,7 +5676,10 @@ async function sip(i,target,knownWater=false){
     }else{
       const q=range(t,0,.215),u=smooth(q);
       if(!style.reduced){
-        coord(flying,lerp(x0,.55,u),lerp(y0,.804,u),4*hump(u),1+.56*u,1-smooth(range(t,.113,.207)));
+        if(offered){
+          if(t<=.352)passCel(guest,.52+.48*range(t,0,.352));else if(perf.dataset.take==='offer')releaseCel();
+          coord(flying,lerp(handX,.55,u),lerp(handY,.804,u),4*hump(u),1.15+.41*u,1-smooth(range(t,.113,.207)));
+        }else coord(flying,lerp(x0,.55,u),lerp(y0,.804,u),4*hump(u),1+.56*u,1-smooth(range(t,.113,.207)));
         palm(range(t,.092,1),seatLift,knownWater);
         if(!knownWater)showFrame(hump(range(t,.52,.84))*.55);
       }
@@ -5200,7 +5698,7 @@ const toastLift=[
  [.585,.647,.608,0,1.48],[.642,.515,.797,-8,2.04],[.735,.502,.79,-8,2.06],
  [.837,.643,.625,7,1.46],[.89,.681,.681,8,1.25],[1,.752,1.34,18,.88]
 ];
-async function together(i,j,remarks){
+async function together(i,j,remarks,memory=''){
   const remark=remarks?.[0];
   framing++;idle=false;stage.dataset.shot='pair';
   const voice=$('pairedVoice');
@@ -5224,7 +5722,18 @@ async function together(i,j,remarks){
   if(remark){voice.textContent=NightTable.quote(remark);endWhisper()}
 
   setPose('bang');sound('raise',-.22);
-  await time(style.reduced?2900:3210,t=>{
+  // Let the first contact ring. Both hands and the glass rim follow the same eased clock.
+  const hold=memory?360:0,span=style.reduced?2900:3210;
+  if(memory)stage.dataset.cue='cup-'+memory;
+  await time(span+hold,progress=>{
+    const clock=progress*(span+hold),uHold=hold?range(clock,.366*span,.366*span+hold):0;
+    const t=hold?(clock-hold*uHold)/span:progress;
+    if(hold){
+      atm(uHold,.84,'second',()=>{
+        const [x,y]=liveRim();sound('secondRim',.17);
+        burst(x,y,'#ffd7e6',9,57,'petal');stage.dataset.cue='second-'+memory;
+      });
+    }
     if(remark){
       const life=smooth(range(t,.01,.085))-smooth(range(t,.875,.973));
       voice.style.opacity=life.toFixed(3);
@@ -5233,9 +5742,10 @@ async function together(i,j,remarks){
     const u=smooth(range(t,0,.24)),recover=smooth(range(t,.84,1)),engage=u-recover,
      meet=smooth(range(t,.221,.364))-smooth(range(t,.381,.554)),hit=hump(range(t,.352,.411));
     focusShot(engage);
-    if(!style.reduced&&t>.397&&t<.561){
-      atm(t,.397,'glance',()=>sound('irisClose',.22));
-      drawInsert(guest,'look',range(t,.397,.561),false);
+    const from=memory==='after'?.135:.397,to=memory==='after'?.303:.561;
+    if(!style.reduced&&t>from&&t<to){
+      atm(t,from,'glance',()=>sound('irisClose',.22));
+      drawInsert(guest,'look',range(t,from,to));
     }else hideInsert();
     cam.k=1+engage*.172+meet*.134+hit*.019;cam.x=-engage*3.86+meet*2.58;cam.y=engage*6.18+meet*4.89;
     if(t>=.061&&t<.554)live('salute',range(t,.061,.554));
@@ -5251,7 +5761,8 @@ async function together(i,j,remarks){
       const [gx,gy,angle,sz]=track(toastLift,pt);
       const side=.64*sz,rad=side*.198,radAngle=angle*Math.PI/180;
       const drink=ease(range(pt,.49,.64))*(1-smooth(range(pt,.742,.918)));
-      const xx=1-gx+(cx-rad*Math.cos(radAngle)*height/width-.483)*approach-.102*drink;
+      const recoil=hold?.016*hump(range(uHold,0,.84)):0;
+      const xx=1-gx+(cx-rad*Math.cos(radAngle)*height/width-.483)*approach-.102*drink-recoil;
       const yy=gy+(cy+side*.178+rad*Math.sin(radAngle)-.608)*approach;
       tiltGlass(pt,xx,yy+.116*drink,-angle,sz*(1-.095*drink),smooth(range(pt,.025,.103))*(1-smooth(range(pt,.914,.987))),false,true);
     }
@@ -6504,9 +7015,304 @@ let visiting=false,recordEnd=-1,recordCode=-1;
 const resumed=p=>B.activeVisit(p);
 const visitOf=()=>B.visits[reader];
 const afterData=()=>book().later[book().lastVisit];
+// All five objects are drawn from the current selection. The small echoes never mutate the save.
+const cutWave=[2,5,2,4,11,15,8,23,33,20,27,10,12,7,3,2,4,16,19,29,24,12,16,7,3,11,26,20,13,17,6,4,2,2,3,1,2,7,9,16,25,31,15,21,9,15,4,9,8,14,32,26,13,21,17,9,4,11,20,14,8,4,3,1,4,2,8,12,28,21,17,30,20,25,13,17,8,6,3,5,4,1,3,1];
+function waveBars(seq=cutWave){
+  return '<i class="waveBars" aria-hidden="true">'+seq.map((h,i)=>'<i style="height:'+Math.ceil(3+h*2.89)+'%;--n:'+i+'"></i>').join('')+'</i>';
+}
+function charm(g,tag=''){
+  return '<i class="inkCharm '+tag+'" style="background-image:url(&quot;'+D.art('keepsakes')+'&quot;);background-position:'+(g%3)*50+'% '+Math.floor(g/3)*100+'%"></i>';
+}
+function tape(r){
+  const reach=r.track==='cross'||r.track==='reply'||r.track==='stop',scrub=r.prop==='scrub';
+  const start=reach?(r.track==='cross'?40:75):scrub?32:0;
+  const to=reach?(r.track==='cross'?74:94):scrub?32:r.track==='half'?14:40;
+  const title=r.prop==='gap'?'九秒留言':r.prop==='compare'?(r.n===4?['那晚的通讯','爱弥斯留下的那份']:['第一段','第二段'])[r.track]:'旧录音';
+  let head=reach?'继续播放':r.prop==='gap'?'留白':scrub?'剪口':r.prop==='compare'?'回放':'循环';
+  if(r.track==='stop')head='暂停';
+  return '<div class="tapeMachine" data-take="'+r.track+'" style="--from:'+start+'%;--to:'+to+'%;--split:40%">'+
+    '<header>'+icon('speaker')+'<b>'+title+'</b><span>'+head+'　'+(reach?'▷':'↺')+'</span></header>'+
+    '<div class="spool"><i class="tapeTail"></i>'+waveBars()+'<i class="splice"></i><i class="stylus"></i>'+
+    (scrub?'<input id="scrubber" aria-label="将播放头拖过剪口，听后半段" min="0" max="100" value="32" type="range">':'')+
+    '</div><div class="ticks"></div><footer><span>00:00</span><i>✦</i><span>'+(r.prop==='gap'?'00:09':r.prop==='compare'?(r.n===1?(r.track?'第二段':'第一段'):'回放'):'00:07')+'</span></footer></div>';
+}
+function noteStrip(marks){
+  return '<div class="clipStrip">'+[0,1].map((_,i)=>{
+    const a=marks[i],seq=a==='2'?[2,3,31,14,7,3,1,1,1,3,28,12,6,4,2,2]:a==='1'?cutWave.slice(4,25):cutWave.slice(16,32);
+    return '<i class="clipBit '+(a?'filled':'')+'">'+(a?waveBars(seq):'')+'<b>'+(a?visitOf().labels[a]:'＋')+'</b></i>';
+  }).join('<span>›</span>')+'</div>';
+}
+function callPrint(r){
+  const peer=r.peer===1?'守岸人':'爱弥斯';
+  const status=r.incoming?'来电':r.ring?(r.count===7?'正在拨号':r.count?'占线':'来电'):'通话中';
+  return '<div class="phonePrint '+(r.ring?'ringing':'')+'"><div class="phoneSeal">'+charm(r.peer||2)+
+    '</div><div class="phoneText"><b>'+peer+'</b><span>'+status+'</span></div>'+
+    (r.count?'<div class="phoneCount">'+Array.from({length:7},(_,n)=>'<i class="'+(n<r.count?'filled':'')+'"></i>').join('')+'</div>':'')+'</div>';
+}
+function lantern(marks,cut=false){
+  const labels=visitOf().labels,selected=marks.split('');
+  const flags=[0,1].map(i=>{
+    const n=selected[i],severed=cut&&n==='0';
+    return '<i class="votiveTie tie'+i+(severed?' severed':'')+'">'+(n?'<b>'+labels[n]+'</b>':'<em>◇</em>')+'</i>';
+  }).join('');
+  const spare=marks.length===2?labels.find((_,i)=>!marks.includes(String(i))):'';
+  return '<div class="lanternPrint"><i class="pole"></i><div class="silkLantern"><i></i><i></i><i></i>'+charm(3)+'</div>'+flags+
+    (spare?'<div class="spareTag">'+spare+'</div>':'')+'</div>';
+}
+function mist(marks,reply=false){
+  const count=marks.length;
+  return '<div class="mistPane"><i class="tracery"></i>'+[0,1,2].map(i=>{
+    const ours=i<count,theirs=reply&&i===1;
+    return '<i class="tapPlace spot'+i+(ours?' mine':'')+(theirs?' returned':'')+'">'+
+      (ours?'<i class="traceRing"></i>':'')+(theirs?'<i class="traceRing outside"></i>':'')+'</i>';
+  }).join('')+charm(1)+'</div>';
+}
+function schedule(marks){
+  return '<div class="ricePaper">'+charm(0)+'<b>初七</b><div>'+visitOf().labels.map((s,i)=>
+    '<span class="'+(marks.includes(String(i))?'struck':'')+'">'+s+'</span>').join('')+'</div></div>';
+}
+function embers(marks){
+  return '<div class="melted">'+visitOf().labels.map((s,i)=>'<i class="'+(marks.includes(String(i))?'out':'')+'"><b class="wax">'+icon('flame')+'</b><small>'+s+'</small></i>').join('')+'</div>';
+}
+function illustration(r){
+  switch(r.prop){
+    case 'loop':case 'scrub':case 'gap':case 'compare':return tape(r);
+    case 'live':return callPrint(r);
+    case 'record':return noteStrip(r.marks);
+    case 'lantern':return lantern(r.marks,r.cut);
+    case 'trace':return mist('0');
+    case 'knock':return mist(r.marks,r.returnTap);
+    case 'crane':return charm(0,'loose');
+    case 'wing':return charm(1,'loose');
+    case 'moon':return charm(4,'loose');
+    case 'calendar':return schedule(r.marks);
+    case 'candles':return embers(r.marks);
+    case 'double':return '<div class="otherSide"><i style="background-image:url(&quot;'+D.art('denia-act')+'&quot;)"></i></div>';
+    case 'photo':return '<div class="instant"><i style="background-image:url(&quot;'+D.art('aemeath-scene')+'&quot;)"></i>'+charm(2)+'</div>';
+    case 'torn':return '<div class="torn"><b>请携一位相好</b><i>的朋友</i></div>';
+    case 'writing':return '<div class="ricePaper writing">'+Array.from({length:18},(_,i)=>'<span style="--n:'+i+'">漂泊者</span>').join('')+'</div>';
+    default:return '';
+  }
+}
+function dressTool(r,marks){
+  const tray=$('visitDesk').querySelector('.markTray');
+  const art={calendar:()=>'<div class="folioSheet">'+charm(0)+'</div>',record:()=>noteStrip(marks),
+    knock:()=>mist(marks),candles:()=>'<div class="birthdayPlate"></div>',lantern:()=>lantern(marks)};
+  const item=document.createElement('div');item.className='toolSet';item.setAttribute('aria-hidden','true');
+  item.innerHTML=art[r.kind]();tray.prepend(item);
+  if(r.kind==='lantern')tray.dataset.tied=marks.length;
+  if(r.kind==='candles'||r.kind==='calendar'){
+    $('backcloth').style.setProperty('--dim',marks.length===2?'.68':marks.length?'.81':'1');
+    $('folio').dataset.hour=marks.length===2?String([0,1,2].find(i=>!marks.includes(String(i)))):'';
+  }
+  if(r.kind==='knock'&&marks.length)tray.querySelector('button b').textContent=marks.length===3?'三声':'再叩一下';
+}
+function bindScrub(){
+  const knob=$('scrubber');if(!knob)return;
+  const reel=knob.closest('.tapeMachine');
+  const position=()=>{reel.style.setProperty('--to',knob.value+'%');reel.classList.toggle('crossed',knob.valueAsNumber>42)};
+  knob.oninput=position;
+  knob.onchange=()=>{
+    if(knob.valueAsNumber>42&&!blocked()&&knob.isConnected)$('novelActions').querySelector('[data-reply="0"]')?.click();
+    else{knob.value=32;position()}
+  };
+  knob.onkeydown=e=>{
+    if(e.key==='Escape'){knob.blur();return}
+    e.stopPropagation();
+    if(e.key==='Enter'){knob.value=60;knob.onchange();e.preventDefault()}
+  };
+}
+// Keep the wide shot alive until the next page. The director and the table use the same pausable clock.
+const folio=$('folio'),novel=$('novel'),ink=$('folioInk').getContext('2d'),bodyCel=$('leadCel');
+const films=[
+  ['#ffc485','#ffbb65'],['#c0f3ff','#70d8fb'],['#ffd2dc','#fff3a3'],['#d5ecb0','#ffce6d'],['#ffd4eb','#ffafe7']
+];
+// 4 x 3 original, registered exposures. Hold at a new pose instead of running a talking loop.
+const drawings={sleep:['act',3],point:['beat',3],shock:['',3],sniff:['wild',0],tipsy:['wild',2],wink:['',1]};
+const gesture={
+  idle:['listen',[0]],arrive:['give',[0,1,2,3]],hear:['listen',[0,1,2,3]],lean:['listen',[2,3,4,5]],
+  pause:['listen',[2,3,4]],still:['listen',[5]],confide:['listen',[2,3,4,5,6,7]],
+  soft:['release',[5,6,7,8,9]],reach:['give',[1,2,3,4,5,6,7]],tell:['release',[2,3,4,5,6,7]],
+  blush:['listen',[2,3,4,5,6]],shy:['listen',[1,2,3,4]]
+};
+const singles={
+  '2.pause':['give',[1,2]],'2.confide':['listen',[1,2,3,4,5]],'2.tell':['release',[1,2,3,4,5]],
+  '2.hear':['listen',[0,1,2,3]],'2.soft':['listen',[5,6,7,8,9]],'2.still':['listen',[4]],
+  '3.still':['release',[0,1,2,3]],'3.blush':['listen',[2,3,4,5,6]],'3.tell':['give',[1,2,3,4,5,6]],'3.shy':['listen',[0,1,2,3]],
+  '1.soft':['give',[8,9,10,11]],'1.pause':['give',[0,1,2,3]],'4.pause':['release',[5,6,7,8]],
+  '4.soft':['release',[5,6,7,8]],'0.confide':['release',[4,5,6,7]],'0.soft':['release',[3,4,5,6,7]]
+};
+folio.onclick=e=>{if(!e.target.closest('input,button')&&!blocked()&&view==='novel')followingLine()};
+let exposureNo=0,lastFrame='',lastPrint='',lastCel='',lastSheet='',lastScene='',lastEnd=-1;
+function dropFolio(){
+  exposureNo++;lastPrint=lastFrame=lastCel=lastSheet=lastScene='';lastEnd=-1;
+  for(const a of novel.getAnimations({subtree:true}))if(!a.animationName)a.cancel();
+  $('props').replaceChildren();$('cutPrint').hidden=true;
+  ink.clearRect(0,0,768,768);
+}
+function breathe(node,frames,ms){
+  if(effReduced())return;
+  for(const a of node.getAnimations())if(!a.animationName)a.cancel();
+  node.animate(frames,{duration:ms/profile.speed,easing:'cubic-bezier(.2,.67,.23,1)'});
+}
+function expose(r,ticket){
+  const g=r.g,id=cast[g].id,still=drawings[r.art];
+  const [take,poses]=still?[still[0],[still[1]]]:(singles[g+'.'+r.art]||gesture[r.art]);
+  const sheet=take?id+'-'+take:id,next=sheet+':'+poses.at(-1);
+  if(next===lastCel)return;
+  const from=sheet===lastSheet?lastEnd:-1;
+  const draw=()=>{
+    if(ticket!==exposureNo||view!=='novel')return;
+    const pic=D.getArt(sheet),fallback=D.getArt(id);
+    if(!pic&&!fallback)return;
+    let prev=-1;
+    const indices=still||from<0?poses:Array.from({length:Math.abs(poses.at(-1)-from)+1},(_,i)=>from+Math.sign(poses.at(-1)-from)*i);
+    const stamp=i=>{
+      if(prev===i||ticket!==exposureNo)return;prev=i;
+      ink.clearRect(0,0,768,768);
+      if(pic){
+        const across=still?2:4,side=pic.naturalWidth/across;
+        ink.drawImage(pic,i%across*side+2,Math.floor(i/across)*side+2,side-4,side-4,0,0,768,768);
+      }else ink.drawImage(fallback,0,0,fallback.naturalWidth/2,fallback.naturalHeight/2,0,0,768,768);
+      lastSheet=sheet;lastEnd=i;lastCel=sheet+':'+i;bodyCel.dataset.take=take;bodyCel.dataset.cel=i;
+    };
+    if(effReduced()||indices.length<2){stamp(poses.at(-1));return}
+    const dt=r.art==='confide'||r.art==='pause'?115:r.art==='tell'?68:85;
+    D.time(Math.min(770,dt*indices.length),u=>stamp(indices[Math.min(indices.length-1,Math.floor(u*indices.length))]),false,()=>ticket!==exposureNo).catch(()=>{});
+  };
+  if(D.getArt(sheet))draw();
+  else D.preload(g).then(draw).catch(()=>{});
+}
+function markedGesture(g,m){
+  if(!m)return ['hear','reach','hear','shy','soft'][g];
+  switch(g){
+    case 0:return m.length===1?'lean':m.includes('2')?'soft':'confide';
+    case 1:return ['pause','lean','reach'][m.length-1];
+    case 2:return m.length===1?(m==='2'?'still':'lean'):m[0]==='2'?'confide':m[0]==='1'?'soft':'hear';
+    case 3:return m.length===1?(m==='2'?'still':'hear'):!m.includes('1')?'tell':m.includes('2')?'pause':'blush';
+    default:return m.length===1?'hear':!m.includes('2')?'reach':'tell';
+  }
+}
+function reactToMarks(g,m){
+  novel.dataset.beat=markedGesture(g,m);expose({g,art:novel.dataset.beat},++exposureNo);
+}
+function direct(r){
+  const ticket=++exposureNo,id=cast[r.g].id,sky=r.scene==='land'?id+'-scene':({rain:'harbor',storm:'storm',dawn:'dawn'}[stage.dataset.weather]||'harbor');
+  const [tone,rim]=films[r.g],cut=$('cutPrint'),prop=$('props'),back=$('backcloth');
+  if(playback&&r.prop==='scrub')r.prop='';
+  if(r.prop==='scrub'){$('novelHint').textContent='把游标拖过剪口，或选一句回答。'}
+
+  novel.style.setProperty('--tone',tone);novel.style.setProperty('--rim',rim);
+  novel.dataset.frame=r.frame;novel.dataset.part=r.part;novel.dataset.scene=r.scene;
+  if(r.label)$('novelWho').textContent=r.label;
+  if(r.next&&!$('novelNext').disabled)$('novelNext').textContent=r.next;
+  if(r.cue)sound(r.cue,r.g===1?.4:-.18);
+  if(lastScene!==sky){
+    back.style.backgroundImage='url("'+D.art(sky)+'")';
+    $('inkDust').innerHTML=Array.from({length:29},(_,i)=>'<i style="--p:'+(15+i*73%88)+'%;--l:'+(i*41%102)+'%;--s:'+(.22+i*7%9*.086)+'cqh;--d:'+(5+i%6)+'s;--a:-'+(i%10+.3)+'s"></i>').join('');
+    lastScene=sky;breathe(back,[{opacity:.55},{opacity:1}],450);
+  }
+  if(!r.tool){back.style.removeProperty('--dim');folio.removeAttribute('data-hour')}
+  if(r.frame!==lastFrame){
+    if(['near','aside'].includes(r.frame))breathe(bodyCel,[{transform:'scale(.928)',opacity:.78},{transform:'scale(1)',opacity:1}],410);
+    else if(['read','beside'].includes(r.frame))breathe(bodyCel,[{translate:r.frame==='read'?'-43% 0':'-57% 0',opacity:.82},{translate:'-50% 0',opacity:1}],330);
+    lastFrame=r.frame;
+  }
+  if(r.tool)r.art=markedGesture(r.g,r.marks);
+  expose(r,ticket);
+  cut.hidden=r.frame!=='eyes';
+  if(!cut.hidden){
+    cut.firstElementChild.style.backgroundImage='url("'+D.art(id+'-nocturne')+'")';
+    breathe(cut,[{clipPath:'inset(46% 0)'},{clipPath:'inset(0)'}],248);
+    breathe(cut.firstElementChild,[{transform:'scale(1.075) translateX(-1.2%)'},{transform:'scale(1)'}],1050);
+  }
+  const key=[r.prop,r.g,r.k,r.n,r.marks,r.track,r.count,+!!r.ring,+!!r.returnTap,+!!r.cut,r.replay?r.page:''].join(':');
+  if(lastPrint!==key){
+    prop.dataset.item=r.prop;prop.innerHTML=illustration(r);lastPrint=key;
+    if(r.prop==='scrub'&&!playback)bindScrub();
+    else if(r.prop&&prop.firstElementChild&&!['loop','live','knock','lantern'].includes(r.prop))breathe(prop,[{opacity:0,translate:'-1cqw 1cqh'},{opacity:1,translate:'0 0'}],375);
+  }
+  $('novel').dataset.beat=r.art;
+}
 function visitCaption(p,k){
   return p.later[k]?.done?'再赴约':p.later[k]?'继续':'赴约';
 }
+// A replay has its own cursor. Bookmarks, the live hand and the seat's promise stay untouched.
+let playback=null,playTick=0;
+function playMemory(){
+  if(playback||busy||changing||pier?.paused)return;
+  const frames=B.replayPages(reader,recordEnd,book().later[recordEnd],recordCode);
+  if(!frames.length)return;
+  const from=view,wasVisit=visiting,object=inspecting;
+  close();playback={from,wasVisit,object,frames,at:0,auto:true};
+  novel.dataset.replay='1';$('storyLog').hidden=true;$('playSwitch').hidden=false;
+  $('novelBack').lastChild.textContent='结束回看';visiting=true;
+  if(from==='novel'){drawVisit();return}
+  enterNovel().catch(handleError);
+}
+function leaveMemory(){
+  if(!playback||blocked())return;
+  const {from,wasVisit,object}=playback;
+  ++playTick;playback=null;visiting=wasVisit;inspecting=object;
+  delete novel.dataset.replay;$('storyLog').hidden=false;$('playSwitch').hidden=true;
+  $('novelBack').lastChild.textContent='暂别';
+  $('visitDesk').inert=$('novelActions').inert=false;
+  if(from==='novel'){
+    if(visiting)drawVisit();else drawNovel();
+    open('visitRecord','letters');return;
+  }
+  change('letters',drawLetters).then(()=>{if(view==='letters')open('visitRecord','letters')}).catch(handleError);
+}
+function screenPage(){
+  const k=recordEnd;
+  return {...book(),lastVisit:k,later:{[k]:playback.frames[playback.at]}};
+}
+function paceMemory(){
+  const ticket=++playTick,p=playback;
+  if(!p)return;
+  const atEnd=p.at===p.frames.length-1;
+  if(atEnd)p.auto=false;
+  $('playSwitch').textContent=atEnd?'↻　重放':p.auto?'Ⅱ　暂停':'▷　继续';
+  $('playSwitch').setAttribute('aria-label',atEnd?'重新播放':p.auto?'暂停回看':'继续回看');
+  if(!p.auto)return;
+  const text=$('novelText').textContent,frame=p.frames[p.at];
+  const time=frame.step==='mark'?820:Math.max(frame.step==='choice'?2400:1560,740+text.length*116);
+  D.time(time,null,false,()=>ticket!==playTick).then(()=>{
+    if(playback===p&&ticket===playTick&&p.auto)seekMemory(1,true);
+  }).catch(()=>{});
+}
+function switchMemory(){
+  if(!playback||blocked())return;
+  if(playback.at===playback.frames.length-1){playback.at=0;playback.auto=true;drawVisit();return}
+  playback.auto=!playback.auto;paceMemory();
+}
+function seekMemory(direction,auto=false){
+  const p=playback;if(!p||blocked())return;
+  if(!auto)p.auto=false;
+  const index=p.at+direction;
+  if(index>=p.frames.length){
+    if(auto){p.auto=false;paceMemory()}else leaveMemory();
+    return;
+  }
+  p.at=Math.max(0,index);drawVisit();
+}
+function replayControls(){
+  const p=playback,s=p.frames[p.at],final=p.at===p.frames.length-1;
+  $('novelPrev').disabled=p.at===0;$('novelPrev').lastChild.textContent='上一句';
+  $('novelLine').disabled=$('novelNext').disabled=false;
+  $('novelNext').textContent=final?'返回手记':'下一句';
+  $('novelPos').textContent='回看　'+(p.at+1)+' / '+p.frames.length;
+  $('novelHint').textContent=final?'已放完':s.step==='mark'?toolCaption(visitOf(),s.marks):'空格暂停或继续　·　方向键翻页';
+  $('skipVisit').hidden=true;
+  $('visitDesk').inert=$('novelActions').inert=true;
+  if(s.step==='choice')$('novelActions').children[recordCode%2].dataset.recalled='1';
+  if(s.step==='mark'){
+    const fx=['paper','knock',s.marks.at(-1)==='2'?'twice':'select','crease','blow'][reader];
+    sound(fx);
+  }
+  paceMemory();
+}
+$('playSwitch').onclick=switchMemory;
 function enterVisit(k){
   if(changing||busy||pier?.paused||!book().album.includes(k))return;
   close();
@@ -6563,6 +7369,7 @@ function drawTool(r,s){
   }).join('')+'</div><div class="markResult"><span id="markPreview" aria-live="polite">'+
     (r.kind==='knock'?'<i class="echoDots" aria-hidden="true">'+[1,2,3].map(j=>'<i class="'+(marks.length>=j?'on':'')+'"></i>').join('')+'</i>':'')+
     toolCaption(r,marks)+'</span><button id="undoMark" class="textButton" '+(!marks?'disabled':'')+'>'+icon('back')+'撤回</button></div>';
+  dressTool(r,marks);
   all('#visitDesk [data-mark]').forEach(b=>b.onclick=()=>visitMove('mark',Number(b.dataset.mark)));
   $('undoMark').onclick=()=>visitMove('undo');
   if(wasFocused!==undefined)wrap.querySelector('[data-mark="'+wasFocused+'"]:not(:disabled)')?.focus({preventScroll:true});
@@ -6571,7 +7378,7 @@ function drawTool(r,s){
   $('novelHint').textContent=r.hint;
 }
 function drawVisit(){
-  const p=book(),k=p.lastVisit,s=p.later[k],r=visitOf(),v=r.visits[k];
+  const p=playback?screenPage():book(),k=p.lastVisit,s=p.later[k],r=visitOf(),v=r.visits[k];
   const pages=B.visitPages(reader,k,s),last=s.page===pages.length-1,line=pages[s.page];
   const tool=!s.sent&&last,ask=s.sent&&s.reply===null&&last,complete=s.reply!==null&&last;
   const who=speaker(line),paper=$('novelPaper'),act=$('novelActions'),g=cast[reader];
@@ -6597,12 +7404,12 @@ function drawVisit(){
   if(tool)drawTool(r,s);
   else if(ask)v.replies.forEach((a,i)=>novelPrompt(a[0],()=>visitMove('reply',i),{reply:i}));
   if(reader===2&&s.sent&&s.reply===null&&s.page===0&&s.marks.includes('2'))sound('twice',-.12);
-  const pose=reader===2?(/也没来得及|来不及的时候|第一次听到这里|第三次开始，你就会|发完消息|她的声音|问问她/.test(line)?'sniff':/第二次……就顾着学了|话筒笑|举着终端|我也要。|你先说|这次我先告诉|亲……|再多说/.test(line)?'tipsy':narrativePose(line,{h:[]})):who==='scene'||who==='player'?'idle':
-    line.includes('！')&&reader===3?'point':complete?'wink':line.includes('？')?'settle':'idle';
-  D.setPose(tool?['idle','idle','shock','point','idle'][reader]:pose);
-  if(!effReduced()&&!tool)$('novelText').animate([{opacity:.16},{opacity:1}],{duration:150,easing:'ease-out'});
+  direct(B.shotFor(reader,p,{visit:true,line,who,tool,asking:ask,last}));
+  if(playback)replayControls();
+  if(!tool)breathe($('novelText'),[{opacity:.16},{opacity:1}],150);
 }
 function visitMove(op,i){
+  if(playback){if(op==='back'||op==='next'||op==='send')seekMemory(op==='back'?-1:1);return}
   if(blocked()||!visiting||view!=='novel')return;
   const p=book(),s=afterData();
   if(!B.continueVisit(reader,p,op,i))return;
@@ -6614,7 +7421,7 @@ function visitMove(op,i){
   if(op==='mark'||op==='undo'){
     const fx=['paper','knock',i===2?'twice':'select','crease','blow'][reader];
     sound(op==='undo'?'cancel':fx);
-    drawTool(visitOf(),s);return;
+    drawTool(visitOf(),s);reactToMarks(reader,s.marks);return;
   }
   sound(op==='send'?'chime':op==='reply'?'select':'page');
   drawVisit();
@@ -6674,24 +7481,16 @@ function showLetters(){
 function speaker(line){return line[0]==='*'?'scene':line[0]==='>'?'player':'her'}
 function spoken(line){return speaker(line)==='her'?T.quote(line):line.slice(1)}
 function narrativePose(line,p){
-  if(reader===2){
-    // Her 'secret' cel is a triumphant double thumbs-up. Hold a listening pose for the recordings.
+  // Preserve the drawings timed to the original six nights.
     if(line.includes('装作睡得很熟'))return 'sleep';
     if(/想拍了|杯子拿高|先别动|拍到了|拍照的技术|十七张照片/.test(line))return 'point';
     if(/挂断键|别挂|说不出口|收到|别拨回去|答得|诶？|怎么没剪掉|伸手去拿终端|抱在了怀里|最后那句|要是听完了|没录下来/.test(line))return 'shock';
     if(/第一个到|根本没开录音|两声杯响|轻轻一弹|剪过一次|剪掉以后|再让我留|剩下一点点|删掉|有点讨厌|空椅子|接到什么地方|那两声|藏起来啦|没人|我也……/.test(line))return 'sniff';
     if(/好巧啊|就只给你|我愿意|我也想你。$|你先想我|好不容易有一次|早知道|什么关系|也想你」|回来找我的/.test(line))return 'tipsy';
     if(/飞行雪绒|早啦|漂泊者同学|都听见了|十分钟开始|哪首|接一次点歌|没答应/.test(line))return 'wink';
-    if(p.h.length===4)return phase()==='after'?'sniff':'shock';
-    if(p.h.length===2&&phase()!=='table')return /我也是！|好啦/.test(line)?'idle':'shock';
+    if(p.h.length===4)return phase()==='after'?'confide':'lean';
+    if(p.h.length===2&&phase()!=='table')return /我也是！|好啦/.test(line)?'soft':'hear';
     return 'idle';
-  }
-  if(speaker(line)==='player')return 'idle';
-  if(speaker(line)==='scene')return reader===3&&line.includes('墨魉')?'point':'idle';
-  if(/[!！]/.test(line))return reader===3?'point':'ready';
-  if(phase()==='after'&&!now()?.answers)return ['wink','secret','joy','wink','secret'][reader];
-  if(p.page%3===1||line.includes('……'))return 'secret';
-  return line.includes('？')?'wink':'idle';
 }
 function novelPrompt(prompt,action,attr){
   const b=document.createElement('button');
@@ -6762,8 +7561,13 @@ function drawNovel(){
     hint='下次对饮，'+(p.pick===0?'第一只杯子会提前揭开。':'可多带一枚潮币。');
   }else if(atEnd&&linesEnd)hint='收录后，可以从这个结局继续赴第七夜的约。';
   $('novelHint').textContent=hint;
-  D.setPose(narrativePose(line,p));
-  if(!effReduced())$('novelText').animate([{opacity:.16,transform:'translateY(.48cqh)'},{opacity:1,transform:'none'}],{duration:185,easing:'ease-out'});
+  const shot=B.shotFor(reader,p,{kind:modeNow,line,who,asking:!!asking,inspect:inspecting,last:linesEnd});
+  if(reader===2&&!shot.prop&&!asking&&shot.frame==='wide'){
+    const face=narrativePose(line,p);
+    if(face!=='idle')shot.art=face;
+  }
+  direct(shot);
+  breathe($('novelText'),[{opacity:.16,transform:'translateY(.4cqh)'},{opacity:1,transform:'none'}],185);
 }
 async function enterNovel(){
   inspecting=-1;
@@ -6822,7 +7626,7 @@ async function finishStory(){
 }
 function storyNotes(){
   const p=book(),r=route(),last=p.h.length;
-  const detail=last===6?'<p>点已读结局可重看。想换一种回答，可从下方选夜重来。第七夜可以重新赴约，已读片段会保留。</p>':
+  const detail=last===6?'<p>点已读结局可重看。想换一种回答，可从下方选夜重来。第七夜可以重新赴约，已读片段可回看演出。</p>':
     '<p>第一、三、五夜有盲杯对饮，输赢都能继续。完成左上角的约定，散席后会多听一句私语。听到两次，就能在最后一夜主动回应她。</p>';
   return '<p><b>'+cast[reader].name+'</b>　已读 '+last+' / 6 夜　·　私语 '+secretTotal()+' / 3　·　结局 '+p.album.length+' / 3</p>'+
     '<div class="storyIndex">'+r.ends.map((e,i)=>'<button data-album="'+i+'" '+(p.album.includes(i)?'':'disabled')+'>'+(p.album.includes(i)?e[1]:['顺着她','问到底','两次私语'][i])+'</button>').join('')+'</div>'+visitShelf()+detail+
@@ -6861,6 +7665,12 @@ function letterEvents(){
 }
 function novelInput(e,k){
   if(blocked())return;
+  if(playback){
+    if(!['escape',' ','arrowleft','arrowright'].includes(k))return;
+    e.preventDefault();
+    if(k==='escape')leaveMemory();else if(k===' ')switchMemory();else seekMemory(k==='arrowleft'?-1:1);
+    return;
+  }
   if(k==='escape'){
     e.preventDefault();if(view==='novel')showLetters();else showMenu().catch(handleError);
   }else if(view==='letters'&&['arrowdown','arrowup','arrowright','arrowleft'].includes(k)){
@@ -6870,12 +7680,12 @@ function novelInput(e,k){
     if(visitInput(e,k))return;
     if(k==='arrowleft'){e.preventDefault();priorLine()}
     else if(k==='arrowright'||((k===' '||k==='enter')&&!document.activeElement?.closest('button:not(:disabled)'))){e.preventDefault();followingLine()}
-    else if(k==='1'||k==='2'){e.preventDefault();$('novelActions').children[Number(k)-1]?.click()}
+    else if(['1','2','3'].includes(k)){e.preventDefault();const a=$('novelActions');(a.children[Number(k)-1]||(k==='3'?a.querySelector('[data-pick="2"]'):null))?.click()}
   }
 }
 $('letterDoor').onclick=showLetters;$('letterBack').onclick=()=>{if(!blocked())showMenu().catch(handleError)};
 $('letterBegin').onclick=visitStory;$('letterShelf').onclick=$('storyLog').onclick=()=>open('letters');
-$('novelBack').onclick=showLetters;$('novelLine').onclick=$('novelNext').onclick=followingLine;$('novelPrev').onclick=priorLine;
+$('novelBack').onclick=()=>playback?leaveMemory():showLetters();$('novelLine').onclick=$('novelNext').onclick=followingLine;$('novelPrev').onclick=priorLine;
 const uniqueWeather=()=>isStory()?now().sky:mode==='tour'?skies[S.seat]:['rain','storm','dawn','rain','storm'][guest];
 const sayLines=[
   ['计定于内，势成于外。请。','弃子争先……你舍得哪一盏？','呵呵，你瞧着杯子，余光却落在我这里。','不妨再想想。我也贪这一刻清闲。','一切因果，皆在棋中。杯中呢？','迟迟不落子……莫非是有意留客？'],
@@ -6967,6 +7777,7 @@ async function change(v,before){
   $('shelf').inert=true;
   try{
     await D.change(()=>{
+      if(view==='novel'&&v!=='novel')dropFolio();
       view=v;stage.dataset.view=v;
       stage.toggleAttribute('data-puzzle',(v==='duel'||v==='result')&&isPuzzle());
       stage.toggleAttribute('data-story',v==='duel'&&isStory());
@@ -7447,12 +8258,16 @@ function pick(i){
   const old=selected;selected=selected===i?-1:i;
   sound('select',(i-1)*.47);hideTip();
   if(choice==='shift')message(selected<0?'逆流　·　请选择第一杯':'逆流　·　再选一杯交换，点牌取消');
-  else if(selected<0)message('请选择一杯');
+  else if(selected<0){message('请选择一杯');if(guest===3)D.setPose('idle')}
   else{
     const cup=T.visible(S)[selected],info=cup.value!==null?T.liquor[cup.value]+' · 基础 '+cup.value:(cup.marked?'她看过这杯':'第 '+(i+1)+' 杯');
     const detail=cup.deduced?'由酒单推得':cup.marked&&guest===3?'刻印 · 有酒 +1':cup.known?'自饮，还是递给她？':S.seen&&!S.extraPeek?'余杯 '+cup.options.map(v=>T.liquor[v]).join(' / '):'可查验、自饮或递给她';
     message(info+'　·　'+detail);
     if(old<0)D.burst(.346+.154*i,.727,'#ffe5a5',5,33);
+    if(guest===3&&cup.marked&&!isPuzzle()){
+      D.setPose('wink');sound('jingle',(i-1)*.38);
+      say('喂，那只……我看过了。你还要拿？');
+    }
   }
   refresh();snapshot();
 }
@@ -7488,7 +8303,7 @@ async function together(i,j){
   message('一同举杯　·　你选第 '+(i+1)+' 杯，她喝第 '+(j+1)+' 杯');
   const remark=isPuzzle()||isStory()?[]:Salon.echoes(S,0);
   say(remark[0]||toasts[guest]);
-  await D.together(i,j,remark);
+  await D.together(i,j,remark,B.clinkMemory(S));
   const collected=S.charm,evt=T.clink(S,i,j);
   if(!evt)throw Error('Invalid pair');
   selected=-1;
@@ -7556,7 +8371,7 @@ async function takeCup(i,target){
   message(ai?(target==='me'?who+'把第 '+(i+1)+' 杯推给你':who+'端起第 '+(i+1)+' 杯'):
     (target==='me'?'你端起第 '+(i+1)+' 杯':'你把第 '+(i+1)+' 杯递给'+who),ai);
   const known=T.publicCups(S)[i];
-  await D.sip(i,target,known.known&&known.value===0);
+  await D.sip(i,target,known.known&&known.value===0,S.actor);
   const collected=S.charm,e=T.drink(S,i,target);
   if(!e)throw new Error('Unavailable cup');
   selected=-1;choice=null;
@@ -7604,7 +8419,7 @@ async function advance(line=''){
     D.setPose(marked?'secret':guest===4?'ready':'idle');sound('turn',.4);
     await D.time(270);
     slots[d.i].classList.add('thinking');sound('select',(d.i-1)*.5);
-    await D.time(385);
+    if(d.target!=='me')await D.time(385);
     const e=await takeCup(d.i,d.target);
     line=e?.actor==='her'&&e.target==='me'?'轮到你了　·　请选择一杯':'';
   }
@@ -7731,7 +8546,7 @@ function open(kind,parent=''){
     title.textContent='第七夜 · '+visitOf().visits[recordEnd].title;
     html=transcript(B.visitRecord(reader,recordEnd,recordCode));
     if(book().later[recordEnd].echoes.includes(recordCode))html+='<h3>单席再见</h3>'+transcript([B.promises[reader][Math.floor(recordCode/2)][1]]);
-    buttons=btn('pageClose','返回手记',true);
+    buttons=btn('pageClose','返回手记')+btn('playMemory','重看演出',true);
   }else if(kind==='letters'){
     title.textContent=cast[reader].name+' · 回看与选夜';en='NIGHT TIDE';html=storyNotes();
     buttons=btn('pageClose','合上手记',true);
@@ -7824,6 +8639,7 @@ function open(kind,parent=''){
   const on=(id,fn)=>{if($(id))$(id).onclick=fn};
   if(['letters','rewind'].includes(kind))letterEvents();
   on('visitNow',()=>enterVisit(kind==='album'?albumPage:resumed(book())));
+  on('playMemory',playMemory);
   if($('peekHint')){
     const details=$('peekHint'),seat=S;
     details.addEventListener('toggle',()=>{if(details.open)seat.hintRead=true});
