@@ -44,6 +44,7 @@ export function installGarden({root, desktop, settingsAPI, instruments, effectPl
   const $=id=>root.getElementById(id);
   const beds=$('beds'), seeds=$('seeds'), sites=$('gardenSites');
   const tab=$('tab-garden'),terrace=$('terrace');
+  seeds.insertAdjacentHTML('beforebegin','<div class="seed-head" aria-hidden="true"><span>种子</span><span>库存</span></div>');
   let site=0,chosen=0,garden,timer,pending=false;
   const sprout=`<path class="v37-stem" d="M0 9V-12" stroke="#417437" stroke-width="4" stroke-linecap="round"/>
     <path class="v37-stem" fill="#6fb52f" d="M0 -6Q-27 -3 -26 -26Q-3 -28 0 -6"/>
@@ -88,8 +89,9 @@ export function installGarden({root, desktop, settingsAPI, instruments, effectPl
   }
   const batch=[...$('gardenBatch').children];
   const reduced=matchMedia('(prefers-reduced-motion:reduce)');
+  const stillMode='[data-motion=off],[data-motion=reduced]';
   const motionAllowed=()=>desktop.page==='garden'&&!document.hidden&&!reduced.matches&&
-    !window.ShoreKinetics?.isReduced?.()&&!['off','reduced'].includes(document.documentElement.dataset.motion);
+    !window.ShoreKinetics?.isReduced?.()&&!document.documentElement.matches(stillMode)&&!root.host.matches(stillMode);
   const moving=()=>motionAllowed()&&!$('supper').open;
   const growth=new WeakMap();
   const mix=document.createElement('button');
@@ -464,6 +466,9 @@ export function installGarden({root, desktop, settingsAPI, instruments, effectPl
   document.addEventListener('visibilitychange',sync);
   reduced.addEventListener('change',syncMotion);
   window.addEventListener('v37-prefs',syncMotion);
-  new MutationObserver(syncMotion).observe(document.documentElement,{attributes:true,attributeFilter:['data-motion']});
+  const preferences=new MutationObserver(syncMotion);
+  for(const target of [document.documentElement,root.host]){
+    preferences.observe(target,{attributes:true,attributeFilter:['data-motion']});
+  }
   sync();
 }
