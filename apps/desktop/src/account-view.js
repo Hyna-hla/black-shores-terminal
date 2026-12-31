@@ -37,7 +37,9 @@
   page.querySelector('.ac-title h2').textContent='AI 账号中心';
   const tokens=node('button','ac-btn ac-plain','Token 统计');
   tokens.type='button';tokens.setAttribute('data-token-usage','');tokens.setAttribute('aria-haspopup','dialog');
+  tokens.prepend(icon('waves'));
   $('summary').after(tokens);
+  $('summary').setAttribute('role','status');
   $('filter').setAttribute('aria-keyshortcuts','Control+f Meta+f');
   const button=(op,text,id='',cls='',glyph='')=>{
     const b=node('button','ac-btn '+cls,text);b.type='button';b.dataset.op=op;
@@ -98,7 +100,7 @@
   function feedback(msg,err=false){
     clearTimeout(clearNotice);
     alertMsg=msg;problem=err;
-    if(!err)clearNotice=setTimeout(()=>{alertMsg='';notice();},6200);
+    if(msg&&!err)clearNotice=setTimeout(()=>{alertMsg='';notice();},6200);
     notice();
   }
   function notice(){
@@ -110,15 +112,33 @@
     const stop=n.querySelector('button');stop.hidden=!b?.cancellable;stop.disabled=!b?.cancellable;
     n.classList.toggle('ac-wait',!!b);
   }
+  function firstLoad(failed=false){
+    $('summary').textContent=failed?'检测未完成':'正在检测客户端…';
+    $('detail').setAttribute('aria-busy',String(!failed));
+    $('filter').disabled=$('overview').disabled=true;
+    page.querySelector('[data-op=refresh]').disabled=!failed;
+    const hero=$('hero'),copy=node('div','ac-hcopy');
+    hero.className='ac-placeholder';
+    copy.append(node('h3','',failed?'暂时无法载入账号':'正在读取本地账号'),
+      node('p','',failed?'请点击「重新检测」再试一次。':'正在检查可用的启动方式。'));
+    hero.replaceChildren(icon(failed?'reload':'time'),copy);
+  }
   async function call(op='list',payload={},silent=false) {
+    if(!data){feedback('');firstLoad();}
     let res;
     try {res=await api.accounts(op,payload);} catch {res={ok:false,msg:'暂时无法连接到账号管理。'};}
     if (!res) res={ok:false,msg:'账号服务未响应，请重试。'};
     if (res.data && (!data||res.data.revision>=data.revision)) {
+      if(!data){
+        $('detail').setAttribute('aria-busy','false');
+        $('filter').disabled=$('overview').disabled=false;
+        feedback('');
+      }
       data=res.data;
       if(pid!=='overview' && (!pid || !platform()))pid=data.focus;
       render();
     }
+    if(!data)firstLoad(true);
     if (!silent && res.msg)feedback(res.msg,!res.ok);
     else if (!res.ok&&!data)feedback(res.msg,true);
     return res;
@@ -215,7 +235,7 @@
       const w=node('div','ac-limit'),line=node('div','ac-limit-head');
       w.dataset.level=left<20?'low':left<50?'mid':'high';
       const label=node('b','',title);label.title=title;
-      const value=node('span','ac-left','剩余 ');
+      const value=node('span','ac-left',left<20?'仅余 ':'剩余 ');
       value.append(node('strong','',pct));
       line.append(label,value);
       const meter=node('div','ac-meter'),bar=node('i','');
@@ -227,6 +247,7 @@
       if(q.resets){
         const reset=node('small','ac-reset'),time=node('time');
         time.dateTime=new Date(q.resets).toISOString();time.dataset.reset=q.resets;
+        time.title=when(q.resets)+' 重置';
         reset.append(icon('time'),time,node('span','',when(q.resets)));
         w.append(reset);
       }
@@ -300,7 +321,7 @@
     const hero=$('hero'),rows=$('rows');hero.replaceChildren();rows.replaceChildren();$('foot').replaceChildren();
     if(!results.length){
       hero.className='ac-fresh ac-empty';const text=node('div','ac-hcopy');
-      text.append(node('div','ac-kicker','BLACK SHORES   /   SEARCH'),node('h3','','没有匹配项'),
+      text.append(node('h3','','没有匹配项'),
         node('p','','试试平台名、账号名或标签，按 Esc 回到原页面。'));hero.append(text);
     }else{
       hero.className='ac-folded';
@@ -334,8 +355,7 @@
     const hero=$('hero'),area=node('div','ac-hcopy');
     const count=Object.keys(data.current).length;
     hero.className='ac-fresh ac-overview-hero';
-    area.append(node('div','ac-kicker','BLACK SHORES   /   ACCOUNTS'),
-      node('h3','',count?count+' 个平台 · '+data.items.length+' 个账号':'从左侧选择平台'),
+    area.append(node('h3','',count?count+' 个平台 · '+data.items.length+' 个账号':'从左侧选择平台'),
       node('p','',count?'点击平台管理账号，或直接打开当前选择。':'可按名称、地区或用途搜索，把常用平台置顶。'));
     hero.replaceChildren(area);$('rows').replaceChildren();
     const box=node('div','ac-rowbox ac-board');

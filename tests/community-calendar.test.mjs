@@ -3,12 +3,70 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { runInNewContext } from 'node:vm';
 import { createAdapterRegistry } from '@omni-bot-pet/community-core';
 import { createCalendar, FILE } from '../apps/desktop/src/community-calendar.cjs';
 import { createCommunityIpcController } from '../apps/desktop/src/community-ipc.cjs';
 
 const daily = { mode:'daily', time:'09:00', notify:true };
 const time = (h, m, day = 29) => new Date(2026, 11, day, h, m).getTime();
+const calendarSource = ext => fs.readFileSync(new URL('../apps/desktop/src/community-calendar.' + ext, import.meta.url), 'utf8');
+
+function calendarHelpers() {
+  const js = calendarSource('js');
+  const dates = js.slice(js.indexOf('  const pad ='), js.indexOf('  let model'));
+  const declarations = ['nextDate', 'dayState'].map(name =>
+    js.match(new RegExp('  function ' + name + '\\([^]*?\\n  \\}'))[0]);
+  return runInNewContext([dates, ...declarations, '({nextDate, dayState})'].join('\n'));
+}
+
+test('calendar keyboard movement crosses months, clamps short months and respects both history bounds', () => {
+  const { nextDate } = calendarHelpers();
+  const move = (date, action) => nextDate(date, action, '2023-12-01', '2024-03-15');
+  assert.equal(move('2024-01-01', 'ArrowLeft'), '2023-12-31');
+  assert.equal(move('2024-02-29', 'ArrowRight'), '2024-03-01');
+  assert.equal(move('2024-03-03', 'ArrowUp'), '2024-02-25');
+  assert.equal(move('2024-03-10', 'ArrowDown'), '2024-03-15');
+  assert.equal(move('2024-01-31', 'PageDown'), '2024-02-29');
+  assert.equal(move('2024-03-01', 'PageUp'), '2024-02-01');
+  assert.equal(move('2024-02-15', 'Home'), '2024-02-01');
+  assert.equal(move('2024-03-02', 'End'), '2024-03-15');
+  assert.equal(move('2023-12-01', 'ArrowLeft'), '2023-12-01');
+  assert.equal(move('2024-03-15', 'Tab'), null);
+});
+
+test('calendar distinguishes pending, missed, untracked and mixed account outcomes without counting a visit as check-in', () => {
+  const { dayState } = calendarHelpers();
+  const state = (date, record = {}, accounts = 2) => dayState(date, record, '2026-12-29', '2026-12-15', accounts);
+  assert.equal(state('2026-12-13', {active:true}), '');
+  assert.equal(state('2026-12-16', {active:true}), 'missed');
+  assert.equal(state('2026-12-28', {checked:1, human:1}), 'signed');
+  assert.equal(state('2026-12-28', {failed:1}), 'issue');
+  assert.equal(state('2026-12-29', {active:true}), 'pending');
+  assert.equal(state('2026-12-29', {}, 0), '');
+  assert.equal(state('2026-12-30'), '');
+});
+
+test('tea journal keeps theme, keyboard, reduced motion and calendar command contracts', () => {
+  const css = calendarSource('css'), js = calendarSource('js');
+  new Function(js);
+  assert.match(css, /#communityCalendar\s*\{[^}]*--ck-panel:\s*var\(--tide-panel/);
+  assert.match(css, /\[data-theme=paper\] #communityCalendar\s*\{[^}]*--ck-solid:/);
+  assert.match(css, /\[data-tone=low\][^{]*#communityCalendar\s*\{[^}]*color-scheme:\s*dark/);
+  assert.match(css, /#communityCalendar \*\s*\{[^}]*font-variant-numeric:\s*tabular-nums/);
+  assert.match(css, /:focus-visible\s*\{[^}]*outline:\s*2px solid/);
+  assert.match(css, /prefers-reduced-motion:\s*reduce\)[^{]*\{[^}]*animation:\s*none/);
+  assert.match(css, /html:is\(\[data-motion=off\][^{]*\{[^}]*transition:\s*none/);
+  assert.doesNotMatch(css, /(?:linear|radial)-gradient\(/);
+  assert.match(css, /#ckDays\s*\{[^}]*repeat\(7,\s*minmax\(0,\s*1fr\)\)/);
+  assert.match(css, /i\.ck-pending\s*\{/, 'the pending marker must not resize its date button');
+  assert.match(js, /cell\.tabIndex = cell\.dataset\.date === key \? 0 : -1/);
+  assert.match(js, /action === 'Enter' \|\| action === ' '/);
+  assert.match(js, /setAttribute\('aria-current', 'date'\)/);
+  assert.match(js, /await api\.calendar\(config\)/);
+  assert.match(js, /api\.onCalendarChanged\(refreshVisible\)/);
+  assert.doesNotMatch(js, /(?:\.innerHTML|\.outerHTML|insertAdjacentHTML)\b/);
+});
 
 function fixture(t, ids = ['a']) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'shore-calendar-'));

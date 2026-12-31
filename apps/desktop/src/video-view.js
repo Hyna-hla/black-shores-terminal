@@ -105,6 +105,8 @@
   const siteName = site => site === 'bilibili' ? 'B站' : site === 'douyin' ? '抖音' : '链接';
   const covers = new Map();
   const input = $('url');
+  const parseButton = page.querySelector('[data-op=parse]');
+  const submissions = new Map();
   input.setAttribute('aria-label', '视频链接、BV 号或分享口令');
   input.placeholder = '粘贴视频链接、BV 号或分享口令，可一次添加多条';
   page.querySelector('.vd-head h2').textContent = '视频下载工坊';
@@ -158,6 +160,21 @@
       if (count) inputStatus.append(siteBadge(site, `${siteName(site)} × ${count}`));
       else if (!links.length && site) inputStatus.append(siteBadge(site));
     }
+    syncParseButton(links);
+  }
+  function parseEntries(text, links = linksFrom(text)) {
+    return links.length ? links : [{ raw:text, site:'' }];
+  }
+  function parsingSameBatch(entries) {
+    return batch.some(entry => entry.parsing) && entries.length === batch.length &&
+      entries.every((entry, index) => entry.raw === batch[index].raw);
+  }
+  function syncParseButton(links) {
+    const busy = batch.length > 0 && parsingSameBatch(parseEntries(input.value.trim(), links));
+    if (parseButton.disabled === busy) return;
+    parseButton.disabled = busy;
+    parseButton.setAttribute('aria-busy', String(busy));
+    parseButton.replaceChildren(icon('link'), busy ? '正在解析' : '解析链接');
   }
   input.addEventListener('input', () => {
     updateSources();
@@ -172,7 +189,8 @@
     clearTimeout(noticeTimers.get(box));
     box.hidden = !msg;
     box.classList.toggle('vd-alert', Boolean(isErr));
-    box.textContent = msg || '';
+    box.replaceChildren();
+    if (msg) box.append(icon(isErr ? 'error' : 'check'), msg);
     if (msg && !isErr) noticeTimers.set(box, setTimeout(() => { box.hidden = true; }, 5200));
   }
 
@@ -207,6 +225,8 @@
     const track = el('div', 'vd-meter');
     track.setAttribute('role', 'progressbar');
     track.setAttribute('aria-label', label);
+    track.setAttribute('aria-valuemin', '0');
+    track.setAttribute('aria-valuemax', '100');
     track.append(el('i'));
     return track;
   }
@@ -349,7 +369,10 @@
     const canMux = Boolean(snap?.runtime?.canMux ?? parsedItem?.canMux);
     const key = JSON.stringify([selected, Boolean(entry?.parsing), entry?.raw, parsedItem?.url,
       parseError?.error, canMux, snap?.prefs?.saveDir, inlineEnqueueErr?.error]);
-    if (!force && key === lastPreviewKey) return;
+    if (!force && key === lastPreviewKey) {
+      syncDownload();
+      return;
+    }
     lastPreviewKey = key;
     const focusId = host.contains(document.activeElement) ? document.activeElement.id : '';
     host.replaceChildren();
@@ -382,7 +405,11 @@
     const body = el('div', 'vd-preview-body');
     const metaTop = el('div', 'vd-meta-row');
     metaTop.append(siteBadge(parsedItem.site, parsedItem.siteLabel));
-    if (parsedItem.author) metaTop.append(el('span', 'vd-author', parsedItem.author));
+    if (parsedItem.author) {
+      const author = el('span', 'vd-author', parsedItem.author);
+      author.title = parsedItem.author;
+      metaTop.append(author);
+    }
     if (parsedItem.videoId) metaTop.append(el('span', 'vd-mono', parsedItem.videoId));
 
     const titleEl = el('h3', 'vd-title', parsedItem.title);
@@ -417,15 +444,19 @@
       qSel.value = entry.quality;
       qSel.title = qSel.selectedOptions[0]?.textContent || '';
     };
+    const selectionChanged = () => {
+      if (entry.enqueueError) {
+        entry.enqueueError = null;
+        renderPreview(true);
+      }
+      syncDownload();
+    };
     const changeQuality = value => {
       const old = qualities.find(q => q.id === entry.quality);
       if (old) entry[isAudio(old) ? 'audio' : 'video'] = old.id;
       entry.quality = value;
       syncMode();
-      if (entry.enqueueError) {
-        entry.enqueueError = null;
-        renderPreview(true);
-      }
+      selectionChanged();
     };
     if (groups.every(group => group.childElementCount)) {
       for (const audio of [false, true]) {
@@ -460,6 +491,7 @@
       epSel.addEventListener('change', () => {
         entry.episode = Number(epSel.value) || 1;
         epSel.title = epSel.selectedOptions[0]?.textContent || '';
+        selectionChanged();
       });
       epWrap.append(epSel);
       controls.append(epWrap);
@@ -474,7 +506,7 @@
     dirBtn.append(icon('folder'), el('span', '', curDir || '选择保存目录'));
 
     const dlBtn = btn('start-download', '开始下载', 'vd-dark', 'download');
-    dlBtn.disabled = Boolean(entry.adding);
+    dlBtn.setAttribute('aria-live', 'polite');
     footer.append(dirBtn, dlBtn);
 
     body.append(metaTop, titleEl, controls);
@@ -489,6 +521,7 @@
     body.append(footer);
     card.append(thumbWrap, body);
     host.append(card);
+    syncDownload();
     if (focusId) document.getElementById(focusId)?.focus({ preventScroll:true });
   }
 
@@ -526,7 +559,11 @@
       ep.title = task.episodeTitle || '';
       meta.append(ep);
     }
-    if (task.qualityLabel) meta.append(el('span', 'vd-chip', task.qualityLabel));
+    if (task.qualityLabel) {
+      const quality = el('span', 'vd-chip vd-quality', task.qualityLabel);
+      quality.title = task.qualityLabel;
+      meta.append(quality);
+    }
     const percent = el('strong', 'vd-percent');
     meta.append(percent);
 
@@ -601,7 +638,8 @@
 
     const clearBtn = $('clear-history');
     if (clearBtn) {
-      clearBtn.disabled = !tasks.some((t) => t.status === 'done' || t.status === 'error' || t.status === 'canceled');
+      clearBtn.disabled = clearBtn.getAttribute('aria-busy') === 'true' ||
+        !tasks.some(t => ['done', 'error', 'canceled'].includes(t.status));
     }
 
     if (!tasks.length) {
@@ -609,8 +647,7 @@
         list.replaceChildren();
         covers.clear();
         const empty = el('div', 'vd-empty');
-        const illustration = el('span', 'vd-illustration');
-        illustration.setAttribute('aria-hidden', 'true');
+        const illustration = icon('download');
         empty.append(
           illustration,
           el('b', '', '还没有下载记录'),
@@ -675,13 +712,16 @@
   }
 
   async function parseOne(entry) {
+    if (entry.parsing) return;
     entry.parsing = true;
     entry.error = null;
+    syncParseButton();
     renderSwitcher();
     if (entry === current()) renderPreview(true);
     const res = await call('parse', { input: entry.raw });
     if (!batch.includes(entry)) return;
     entry.parsing = false;
+    syncParseButton();
     if (!res.ok || !res.item) entry.error = res;
     else {
       entry.item = res.item;
@@ -696,6 +736,7 @@
   function resetPreview() {
     batch = [];
     selected = 0;
+    syncParseButton();
     showNotice('');
     renderSwitcher();
     renderPreview(true);
@@ -709,10 +750,8 @@
       return;
     }
     showNotice('');
-    const links = linksFrom(text);
-    const entries = links.length ? links : [{ raw:text, site:'' }];
-    if (batch.some(entry => entry.parsing) && entries.length === batch.length &&
-        entries.every((entry, i) => entry.raw === batch[i].raw)) {
+    const entries = parseEntries(text);
+    if (parsingSameBatch(entries)) {
       setCollapsed(false);
       return;
     }
@@ -734,13 +773,8 @@
     }
   }
 
-  async function doStartDownload() {
-    const entry = current(), parsedItem = entry?.item;
-    if (!parsedItem || entry.adding) return;
-    entry.enqueueError = null;
-    entry.adding = true;
-    const start = $('preview').querySelector('[data-op=start-download]');
-    start.disabled = true;
+  function downloadOptions(entry) {
+    const parsedItem = entry.item;
     const q = (parsedItem.qualities || []).find(x => x.id === entry.quality) || parsedItem.qualities?.[0];
     let targetUrl = parsedItem.url;
     let epIndex = null;
@@ -752,7 +786,7 @@
       targetUrl = ep.url || targetUrl;
     }
 
-    const res = await call('download', {
+    return {
       url: targetUrl,
       site: parsedItem.site,
       title: parsedItem.title,
@@ -763,26 +797,99 @@
       needsFfmpeg: Boolean(q?.needsFfmpeg),
       episodeIndex: epIndex,
       episodeTitle: epTitle,
-    });
+    };
+  }
 
-    entry.adding = false;
-    if (entry === current()) $('preview').querySelector('[data-op=start-download]').disabled = false;
+  function downloadKey(options) {
+    return JSON.stringify([options.site, options.url, options.qualityId, options.episodeIndex, snap?.prefs?.saveDir]);
+  }
+
+  function downloadState(options, key) {
+    const receipt = submissions.get(key);
+    if (receipt) return receipt.state;
+    const queued = snap?.tasks?.some(task => working(task) && task.site === options.site &&
+      task.url === options.url && task.qualityId === options.qualityId &&
+      (task.episodeIndex ?? null) === options.episodeIndex &&
+      (!snap.prefs?.saveDir || !task.saveDir || task.saveDir === snap.prefs.saveDir));
+    return queued ? 'queued' : 'ready';
+  }
+
+  // Change the button in place so queue updates never recreate a focused selector.
+  function syncDownload() {
+    const entry = current();
+    if (!entry?.item) return;
+    const host = $('preview'), start = host.querySelector('[data-op=start-download]');
+    if (!start) return;
+    const options = downloadOptions(entry);
+    const state = downloadState(options, downloadKey(options));
+    if (start.dataset.state === state) return;
+    const adding = state === 'adding', queued = state === 'queued';
+    start.dataset.state = state;
+    start.disabled = state !== 'ready';
+    start.setAttribute('aria-busy', String(adding));
+    start.replaceChildren(icon(queued ? 'check' : adding ? 'clock' : 'download'),
+      queued ? '已加入队列' : adding ? '加入中…' : '开始下载');
+    for (const control of host.querySelectorAll('select,[data-op=format],[data-op=pick-dir]')) control.disabled = adding;
+    if (Boolean(entry.added) !== queued) {
+      entry.added = queued;
+      renderSwitcher();
+    }
+  }
+
+  async function doStartDownload() {
+    const entry = current();
+    if (!entry?.item) return;
+    const options = downloadOptions(entry), key = downloadKey(options);
+    if (downloadState(options, key) !== 'ready') return;
+    const receipt = { state:'adding' };
+    submissions.set(key, receipt);
+    entry.enqueueError = null;
+    syncDownload();
+    const res = await call('download', options);
     if (!res.ok) {
+      submissions.delete(key);
       entry.enqueueError = res;
       if (entry === current()) renderPreview(true);
-      else showNotice(res.error || '加入下载队列失败。', true);
+      else {
+        syncDownload();
+        showNotice(res.error || '加入下载队列失败。', true);
+      }
       return;
     }
+    // Enqueue returns only an ID. Bridge the brief gap before the next snapshot arrives.
+    receipt.state = 'queued';
+    setTimeout(() => {
+      submissions.delete(key);
+      syncDownload();
+    }, 1500);
     entry.added = true;
     if (entry === current() && $('preview').querySelector('.vd-inline-err')) renderPreview(true);
-    if (res.taskId && parsedItem.coverDataUrl) {
+    syncDownload();
+    if (res.taskId && entry.item.coverDataUrl) {
       // The service persists no cover. Reuse its local preview for this session only.
-      covers.set(res.taskId, parsedItem.coverDataUrl);
+      covers.set(res.taskId, entry.item.coverDataUrl);
       if (covers.size > 100) covers.delete(covers.keys().next().value);
       if (isActive()) renderQueue();
     }
     renderSwitcher();
     showNotice('已加入下载队列。');
+  }
+
+  async function queueAction(button, op, payload, failure) {
+    const label = button.lastChild;
+    const text = label.textContent;
+    button.disabled = true;
+    button.setAttribute('aria-busy', 'true');
+    label.textContent = text + '中…';
+    const result = await call(op, payload);
+    label.textContent = text;
+    button.removeAttribute('aria-busy');
+    button.disabled = false;
+    if (!result.ok) showNotice(result.error || failure, true);
+    if (op === 'clearHistory') {
+      renderQueue();
+      if (result.ok) showNotice('已清空历史记录，本地文件已保留。');
+    }
   }
 
   function dismissDialog() {
@@ -799,7 +906,13 @@
     if (op === 'parse') {
       await doParse();
     } else if (op === 'paste-parse') {
+      const previous = input.value;
+      target.disabled = true;
+      target.setAttribute('aria-busy', 'true');
       const clip = await call('clipboard');
+      target.disabled = false;
+      target.removeAttribute('aria-busy');
+      if (previous !== input.value) return;
       if (clip.ok && clip.text?.trim()) {
         input.value = clip.text.trim();
         updateSources();
@@ -832,14 +945,11 @@
       const r = await call('openFolder');
       if (!r.ok) showNotice(r.error || '无法打开下载目录。', true);
     } else if (op === 'clear-history') {
-      const r = await call('clearHistory');
-      showNotice(r.ok ? '已清空历史记录，本地文件已保留。' : (r.error || '清理记录失败。'), !r.ok);
+      await queueAction(target, 'clearHistory', {}, '清理记录失败。');
     } else if (op === 'cancel-task') {
-      const r = await call('cancel', { taskId: id });
-      if (!r.ok) showNotice(r.error || '取消任务失败。', true);
+      await queueAction(target, 'cancel', { taskId: id }, '取消任务失败。');
     } else if (op === 'retry-task') {
-      const r = await call('retry', { taskId: id });
-      if (!r.ok) showNotice(r.error || '重试失败。', true);
+      await queueAction(target, 'retry', { taskId: id }, '重试失败。');
     } else if (op === 'open-file') {
       const r = await call('openFile', { taskId: id });
       if (!r.ok) showNotice(r.error || '无法打开文件。', true);
@@ -847,8 +957,7 @@
       const r = await call('openFolder', { taskId: id });
       if (!r.ok) showNotice(r.error || '无法打开目录。', true);
     } else if (op === 'remove-task') {
-      const r = await call('remove', { taskId: id, deleteFile: false });
-      if (!r.ok) showNotice(r.error || '无法移除记录。', true);
+      await queueAction(target, 'remove', { taskId: id, deleteFile: false }, '无法移除记录。');
     } else if (op === 'install-runtime') {
       showNotice('正在准备并校验下载内核…');
       const r = await call('runtime.install');
@@ -900,7 +1009,7 @@
   $('url')?.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
       e.preventDefault();
-      doParse();
+      if (!e.repeat) doParse();
     }
   });
 
