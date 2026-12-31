@@ -5,6 +5,10 @@ window.ShoreOptics=String.raw`
 // @variant DEBUG_MODE=5
 #define DEBUG_MODE 0
 
+// The host evaluates the two phases once per frame, in transport time.
+uniform vec2 capeWind;
+uniform float dawn;
+
 // Library code below is bundled from shader-skills (MIT): https://github.com/gokayfem/shader-skills
 // ---- shader-skills library: common ----
 const float TAU = 6.28318530717959;
@@ -115,6 +119,18 @@ vec4 reflection(vec2 p) {
 vec4 foreshore(vec2 p) {
     return bounded(reef,vec2(.5+p.x/2.25,p.y));
 }
+// The two pleated edges on the right share the same plate as the cliff.
+// Bend in film-gate space, before taking any opacity, rim or foam samples.
+// Smooth support ends inside the fixed ribs, with zero slope at the join.
+vec2 windFold(vec2 p) {
+    if(p.x<.36 || p.x>.72 || p.y<.305 || p.y>.65) return p;
+    float freeEdge=smoothstep(.36,.425,p.x)*(1.-smoothstep(.555,.72,p.x));
+    float upper=smoothstep(.305,.371,p.y)*(1.-smoothstep(.458,.574,p.y));
+    float lower=smoothstep(.537,.58,p.y)*(1.-smoothstep(.588,.65,p.y));
+    float lag=smoothstep(.401,.684,p.x);
+    vec2 wave=mix(capeWind.yx,capeWind.xy,lag);
+    return p-freeEdge*(vec2(.0061,.0084)*wave*upper+vec2(.0037,.0047)*wave.yx*lower);
+}
 vec3 apply(vec3 under,vec4 top){return under*(1.-top.a)+top.rgb;}
 float sunPath(float u,float k,float tilt,float depth){
     float focus=0.008+depth*.075;
@@ -181,8 +197,9 @@ vec3 sea(vec2 p,float t,float resolve,vec3 horizon) {
     C+=vec3(.18,.353,.442)*smoothstep(.008,.052,slope.y)*smoothstep(.03,.16,a)*.073;
     C+=vec3(.157,.189,.26)*ripple;
     C+=vec3(.35,.43,.5)*smoothstep(.034,.083,-ripple)*.19;
-    C+=vec3(.064,.049,.047)*dusk;
-    C=mix(C,horizon*.71,(.116+dusk*.12)*smoothstep(.076,.4,a));
+    float twilight=dusk+.48*dawn;
+    C+=vec3(.064,.049,.047)*twilight;
+    C=mix(C,horizon*.71,(.116+twilight*.12)*smoothstep(.076,.4,a));
     // One bright ribbon, a softly scattered skirt and isolated glints on facing facets.
     float glint=pow(clamp(.48+9.2*slope.y+2.8*slope.x,0.,1.),5.);
     float axis=(mix(SUN.x*1.095+.00764,MOON.x,night)-.002)*cam.w/cam.x;
@@ -190,7 +207,7 @@ vec3 sea(vec2 p,float t,float resolve,vec3 horizon) {
     float spread=bell((p.x-axis+slope.x*1.26)/(.026+.166*a));
     float facets=smoothstep(.019,.054,-slope.y+.41*slope.x+.009*curl.x);
     float sheen=(.072+.56*glint+.52*facets)*path+spread*(.065+.27*high);
-    vec3 light=mix(vec3(1.,.847,.651)-dusk*vec3(.0,.152,.225),SILVER,night);
+    vec3 light=mix(vec3(1.,.872,.708)-twilight*vec3(.0,.155,.217),SILVER,night);
     C+=light*sheen*(1.-wet*.79)*(1.-night*.18)*smoothstep(.016,.088,a);
     // The night close-up looks through the gap between the jetty and the reef.
     // Keep the silver path in that gap as the long swells flatten in the distance.
@@ -225,33 +242,7 @@ vec3 sea(vec2 p,float t,float resolve,vec3 horizon) {
 #endif
     return C;
 }
-void mainImage(out vec4 color,in vec2 fc){
-    vec2 p=vec2(fc.x-.5*iResolution.x,iResolution.y-fc.y)/iResolution.y;
-    float t=iTime;
-    float outTime=t-linger;
-    vec2 screen=vec2(fc.x/iResolution.x,1.-fc.y/iResolution.y);
-    // Invert the camera once. Only P changes when the lens moves.
-    // Water, architecture, the drafting pass and its light sources share this ray.
-    vec2 P=(p-cam.yz)/cam.x+vec2(0.,HORIZON);
-    float wideFocal=cam.x/cam.w;
-    vec2 gate=vec2(.002,.535+portrait*.159)+(P-vec2(0.,HORIZON))*wideFocal;
-    // Fixed registration of the coastal, tidal and sky plates on the wide film gate.
-    // These mounts never pan, change scale or ease independently during a shot.
-    vec2 Q=plane(gate-vec2(0.,portrait*.159),1.054+.335*portrait,.00072);
-    vec2 G=(gate-vec2(.00412-.061*portrait,.65+.154*portrait))/(1.071+.251*portrait)+vec2(0,.65);
-    vec2 S=plane(vec2(gate.x,gate.y*.535/(.535+.159*portrait)),1.095,.00764);
-    vec2 lamp=P-LENS;
-    float dist=length(lamp);
-    float v=length(vec2(lamp.x,lamp.y*1.22));
-    float mist=clamp(n2(P*vec2(6.,19.)+t*.18)+.47*n2(P*vec2(19.,46.)-t*.26)+.5,0.,1.);
-    // Low winds pass the headland, with a slow rolling band on the horizon.
-    vec2 wind=vec2(.109,-.019)*t;
-    float wisp=n2(P*vec2(3.4,32.2)-wind)+.44*n2(P*vec2(12.,75.)-wind*2.17)+.18*n2(P*vec2(37.,125.)-wind*3.);
-    float trace=1.-smoothstep(.396,1.844,t);
-    float delay=.307*smoothstep(0.,.67,v)+.038*(.5-mist);
-    float arrive=.19+.81*smoothstep(.457,1.566,t-delay);
-    float bright=smoothstep(.533,1.72,t);
-    vec3 horizon=skyAt(vec2(S.x,.552));
+vec3 firmament(vec2 S,vec2 gate,float wisp,float skySpread){
     vec2 lightAxis=S-SUN;
     float sunDist=length(lightAxis);
     vec3 C=skyAt(S);
@@ -260,17 +251,22 @@ void mainImage(out vec4 color,in vec2 fc){
         vec3 cover=skyAt(S+vec2(.042,.006));
         C=mix(C,cover,.94*(1.-smoothstep(.016,.036,sunDist)));
     }
-    float zenith=1.-smoothstep(.12,.53,S.y);
-    float day=(1.-night)*(1.-dusk);
-    // Thin blue sky between bright cloud tops, grading through apricot to violet.
+    // Cool skylight reaches the upper deck first. Low, transmitted light
+    // survives below the cloud base, particularly just after sunrise.
+    float zenith=1.-smoothstep(.07,.51,S.y);
+    float day=max(0.,1.-night-dusk-dawn);
     float holes=smoothstep(.017,.188,C.b-C.r);
-    C+=vec3(-.137,-.006,.091)*zenith*day*(.38+.62*holes)*(1.-.68*wet);
-    C+=vec3(.109,.024,-.026)*dusk*bell((S.y-.458+.012*wisp)/.13);
-    C=mix(C,C*vec3(.68,.784,.962),night);
+    vec3 upper=vec3(-.125,-.006,.075)*day*(.31+.69*holes)
+              +vec3(-.106,.014,.096)*dawn+vec3(-.097,-.024,.112)*dusk;
+    C+=upper*zenith*(1.-.81*wet);
+    float deck=bell((S.y-.461+.008*wisp)/.131);
+    C+=deck*(vec3(.072,.025,-.009)*dawn+vec3(.087,.023,-.029)*dusk)*(1.-.68*wet);
+    C=mix(C,C*vec3(.689,.805,.983),night);
+    C=mix(C,vec3(.257,.336,.422),.17*wet*zenith*(1.-night));
     // The scattered core of the Milky Way sits directly behind the lantern.
     if(portrait>.001){
         float magnitude=smoothstep(.482,.761,C.b)*smoothstep(.328,.65,C.g);
-        C+=vec3(.48,.61,.86)*magnitude*(.31+.079*sin(t*2.1+dot(S,vec2(408.21,526.73))))*portrait;
+        C+=vec3(.48,.61,.86)*magnitude*(.31+.058*sin(iTime*2.1+dot(S,vec2(408.21,526.73))))*portrait;
         C+=vec3(.076,.091,.123)*bell((S.x+.13-.12*S.y)/.166)*exp(-6.8*S.y)*portrait;
         vec2 q=gate-MOON;
         float d=length(q);
@@ -283,18 +279,48 @@ void mainImage(out vec4 color,in vec2 fc){
     }
     // The low sun is occluded by the upper cloud bank and the foreground.
     float openSky=(1.-night)*(.89-.68*wet);
-    float skySpread=bell(length(lightAxis*vec2(2.44,3.16)));
     float skyAngle=lightAxis.x/(.08+sunDist);
     float shafts=n2(vec2(skyAngle*6.,3.7))+.44*n2(vec2(skyAngle*21.1,6.341))+.21*n2(vec2(skyAngle*73.1,.6));
-    vec3 scatter=mix(vec3(.928,.785,.562),vec3(.684,.839,1.),wet);
-    C+=scatter*openSky*skySpread*(.047+.097*shafts)*smoothstep(.01,.056,sunDist);
+    vec3 scatter=mix(vec3(.967,.878,.731)-vec3(.0,.14,.235)*(dusk+.51*dawn),vec3(.752,.863,.972),wet);
+    C+=scatter*openSky*skySpread*(.052+.08*shafts)*smoothstep(.01,.056,sunDist);
     float clearSun=(1.-wet)*(1.-smoothstep(.08,.66,night));
     float rim=bell(sunDist/.043)+.31*bell(sunDist/.121);
     float globe=1.-smoothstep(.0115,.015,sunDist);
     C+=clearSun*(vec3(.084,.053,.024)*rim+vec3(.34,.26,.146)*globe);
-    C+=vec3(.164,.073,.026)*wet*dusk*bell((S.y-.509+.016*wisp)/.076);
+    C+=vec3(.136,.073,.032)*wet*(dusk+.66*dawn)*bell((S.y-.509+.016*wisp)/.076);
     C+=vec3(.058,.066,.102)*bell((S.y-.49+.024*wisp)/.031)*(.62+wisp*.57)*night;
     C+=vec3(.095,.112,.159)*portrait*exp(-15.*length((S-vec2(-.126,.042))*vec2(1.,.54)));
+    return C;
+}
+void mainImage(out vec4 color,in vec2 fc){
+    vec2 p=vec2(fc.x-.5*iResolution.x,iResolution.y-fc.y)/iResolution.y;
+    float t=iTime;
+    float outTime=t-linger;
+    vec2 screen=vec2(fc.x/iResolution.x,1.-fc.y/iResolution.y);
+    // Invert the camera once. Only P changes when the lens moves.
+    // Water, architecture, the drafting pass and its light sources share this ray.
+    vec2 P=(p-cam.yz)/cam.x+vec2(0.,HORIZON);
+    float wideFocal=cam.x/cam.w;
+    vec2 gate=vec2(.002,.535+portrait*.159)+(P-vec2(0.,HORIZON))*wideFocal;
+    vec2 Q=plane(gate-vec2(0.,portrait*.159),1.054+.335*portrait,.00072);
+    vec2 G=windFold((gate-vec2(.00412-.061*portrait,.65+.154*portrait))/(1.071+.251*portrait)+vec2(0,.65));
+    vec2 S=plane(vec2(gate.x,gate.y*.535/(.535+.159*portrait)),1.095,.00764);
+    vec2 lamp=P-LENS;
+    float dist=length(lamp);
+    float v=length(vec2(lamp.x,lamp.y*1.22));
+    float mist=clamp(n2(P*vec2(6.,19.)+t*.18)+.47*n2(P*vec2(19.,46.)-t*.26)+.5,0.,1.);
+    vec2 wind=vec2(.109,-.019)*t+capeWind*vec2(.026,.013);
+    float wisp=n2(P*vec2(3.4,32.2)-wind)+.44*n2(P*vec2(12.,75.)-wind*2.17)+.18*n2(P*vec2(37.,125.)-wind*3.);
+    float trace=1.-smoothstep(.396,1.844,t);
+    float delay=.307*smoothstep(0.,.67,v)+.038*(.5-mist);
+    float arrive=.19+.81*smoothstep(.457,1.566,t-delay);
+    float bright=smoothstep(.533,1.72,t);
+    vec3 horizon=skyAt(vec2(S.x,.552));
+    vec2 lightAxis=S-SUN;
+    float skySpread=bell(length(lightAxis*vec2(2.44,3.16)));
+    // Only the thin waterline needs both full lighting paths.
+    vec3 C=vec3(0.);
+    if(P.y<HORIZON+.018) C=firmament(S,gate,wisp,skySpread);
     if(P.y>HORIZON) C=mix(C,sea(P,t,bright,horizon),smoothstep(HORIZON,HORIZON+.018,P.y));
     vec4 land=coastAt(Q);
     float farFog=clamp(.218+.15*wet+.068*night+.186*smoothstep(.39,.594,Q.y),0.,.72);
@@ -316,7 +342,7 @@ void mainImage(out vec4 color,in vec2 fc){
     C=mix(C,marine,.131*lowHaze);
     C+=vec3(.061,.086,.145)*bell((P.y-.503)/.077)*wet*mist;
     // The optical sweep resolves architectural mass first, then the smaller cliff facets.
-    float evening=dusk*(1.-wet*.81);
+    float evening=(dusk+.37*dawn)*(1.-wet*.81);
     vec2 toSun=lightAxis/max(length(lightAxis),.0001);
     if(evening>.01 && island.a>.002){
         float rim=1.-station(P-toSun*.0029).a;
@@ -410,7 +436,7 @@ void mainImage(out vec4 color,in vec2 fc){
     // Split the cool mids from warm practical lights, roll bright values gently.
     float Y=dot(C,vec3(.2126,.7152,.0722));
     float heel=smoothstep(.0,.35,Y)*(1.-smoothstep(.37,.8,Y));
-    C+=vec3(-.003,.012,.017)*heel*(1.-.7*dusk);
+    C+=vec3(-.003,.012,.017)*heel*(1.-.7*dusk-.34*dawn);
     C=mix(vec3(dot(C,vec3(.21,.72,.07))),C,1.04-.078*wet);
     C+=.145*(C-.422)*smoothstep(vec3(.02),vec3(.35),C)*(1.-smoothstep(vec3(.68),vec3(1.),C));
     C+=vec3(.008,.011,.015)*(1.-smoothstep(.01,.147,Y));
@@ -428,7 +454,9 @@ void mainImage(out vec4 color,in vec2 fc){
     end+=.026*n2(vec2(p.x*1.31+.17*t,p.y*6.9));
     vec3 lifted=mix(C,C*vec3(.52,.66,.84)+vec3(.014,.034,.056),smoothstep(2.83,3.751,outTime));
     C=mix(lifted,end,veil);
-    C+=ditherTPDF(fc,0);
+    // Keep the triangular noise fixed in screen space. Slightly stronger in
+    // the dark title wash, where downsampling otherwise reveals 8-bit steps.
+    C+=ditherTPDF(fc,0)*(1.15+.54*max(veil,night));
 #if DEBUG_MODE == 5
     C=vec3(island.a,land.a,front.a);
 #endif

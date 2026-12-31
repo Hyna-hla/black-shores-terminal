@@ -13,7 +13,7 @@ window.ShoreSky=(()=>{
     rain:'M5 15a4.3 4.3 0 0 1 1.2-8.4 6.3 6.3 0 0 1 12 1.6A3.5 3.5 0 0 1 19 15M9 13l-2 5m6-4-2.7 7m6.7-8-2 5',
     snow:'M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 3 3-3M9 20l3-3 3 3M3.5 10.5l4-1-1-4m11 13-1-4 4-1m-17 0 4 1-1 4m11-13-1 4 4 1'
   };
-  for(const group of globalThis.document?.querySelectorAll('#sec-04 [data-sky-control]')??[]){
+  for(const group of globalThis.document?.querySelectorAll('#sec-04 [data-sky-control],#openingMusic')??[]){
     const buttons=[...group.querySelectorAll('button')];
     for(const b of buttons){
       const path=icons[b.dataset.value];
@@ -31,15 +31,19 @@ window.ShoreSky=(()=>{
   const colors={
     // Zenith, upper clouds, low sky, horizon and mist. Four water stops,
     // three for the title, three mountain ridges, five for the lighthouse.
-    dawn:'48598e 9a9dca f4b6ad ffe4bb c698a8  897daa f6c1b3 927fa5 344c78  8585b6 e7dbef 9b9fc5  b991a2 786e99 504777  25274c 575282 9995c7 f1d2d3 fff7dc  36346d 6d4976 ffd592',
-    day:'276caf 70b4e4 b5dfef fff3d5 a1c8df  70b1ce c1e9eb 65b6cf 195880  94c3ef e4f4fe a1c3e5  9fbfd9 68a0c3 436d96  0c2b4b 225687 6dabc8 c3e3ec fffbe8  103b72 2e73ad f8c471',
-    dusk:'38396f 946092 f48665 ffd590 e49976  9a5760 ffb682 a36173 353963  a15e78 ffddc0 c77975  c87876 864e6e 55385c  211d41 52305e a95068 f0946b fff2c2  3d2453 8a3e5b ffd57c',
-    night:'07132e 142f59 2c5484 799aca 364d78  244564 496985 1a344d 071427  091a38 244378 0e1c40  3e5285 27396b 16284f  060b13 192539 425776 94aaca fff1de  c2e5ff 77bffa ffd896',
+    dawn:'405986 98a3c8 ecbdb6 ffe7c6 b99cae  807fa8 f1c7b8 887fa0 344c78  8585b6 e7dbef 9b9fc5  b991a2 786e99 504777  25274c 575282 9995c7 f1d2d3 fff7dc  36346d 6d4976 ffd592',
+    day:'296ba5 76b4de bedfed fff4dc a5c9dc  6faec9 c0e5e8 64afc6 195880  94c3ef e4f4fe a1c3e5  9fbfd9 68a0c3 436d96  0c2b4b 225687 6dabc8 c3e3ec fffbe8  103b72 2e73ad f8c471',
+    dusk:'3a416e 8b668e e58f76 ffd59b da9a80  955f70 ffb987 9d6675 353963  a15e78 ffddc0 c77975  c87876 864e6e 55385c  211d41 52305e a95068 f0946b fff2c2  3d2453 8a3e5b ffd57c',
+    night:'07132c 142c53 2b4d76 6c8fb8 354e75  224261 466681 1a344d 071427  091a38 244378 0e1c40  3e5285 27396b 16284f  060b13 192539 425776 94aaca fff1de  c2e5ff 77bffa ffd896',
   };
   const rgb=h=>[0,2,4].map(i=>Number.parseInt(h.slice(i,i+2),16));
   const mix=(a,b,w)=>a.map((x,i)=>x+(b[i]-x)*w);
   const hex=v=>'#'+v.map(n=>clip(Math.round(n),0,255).toString(16).padStart(2,'0')).join('');
   for(const k in colors)colors[k]=colors[k].split(/\s+/).map(rgb);
+  // Only the light emitted by the sky and reflected by the sea mixes in linear
+  // space. Sample it once per opening, leaving the clock and ink curves intact.
+  const linear=byte=>{const x=byte/255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4};
+  const srgb=x=>255*(x<=.0031308?12.92*x:1.055*x**(1/2.4)-.055);
   function times(date,choice){
     if(choice!=='auto')return [choice,choice,0];
     const t=date.getHours()*60+date.getMinutes()+date.getSeconds()/60;
@@ -56,13 +60,14 @@ window.ShoreSky=(()=>{
     const wet=weather==='rain',snow=weather==='snow';
     const shade=wet?.55:snow?.46:0;
     const values=colors[a].map((c,i)=>{
-      const pixel=mix(c,colors[b][i],t);
+      const target=colors[b][i];
+      const pixel=i<9&&a!==b?c.map((v,j)=>srgb(linear(v)*(1-t)+linear(target[j])*t)):mix(c,target,t);
       const l=(pixel[0]*.25+pixel[1]*.58+pixel[2]*.17);
-      const cool=wet?l*.71:l*.89+36*(1-night*.82);
+      const cool=wet?l*.73:l*.89+36*(1-night*.82);
       // Let low, warm light travel underneath the cloud deck, including its reflection.
       const low=[2,3,4,6].includes(i);
       const amount=i>=19?0:i>=15?shade*.51:low?shade*(1-.46*(dawn+dusk)):shade;
-      const toned=mix(pixel,[cool*.77,cool*.96,cool*1.08+11],amount);
+      const toned=mix(pixel,[cool*.8,cool*.96,cool*1.06+10],amount);
       return toned.map(x=>clip(i>=15?x:tone==='low'?x*.91:tone==='bright'?x+.105*x*(1-x/255):x,0,255));
     });
     const p=values.map(hex);
@@ -118,9 +123,15 @@ window.ShoreSky=(()=>{
     g.arc(x-9,y-6,r,tilt+span,tilt-span,true);
     g.fillStyle='#eefaff';g.fill();g.restore();
   }
+  // Continuous chromaticity at the waterline, shared by the Canvas and GL paths.
+  function reflectedLight(c){
+    const warm=mix([255,245,214],[255,201,141],c.dusk+.46*c.dawn);
+    return mix(warm,[181,221,255],c.night);
+  }
   function glints(x,y,t,c,stroke){
-    const night=c.night,clear=c.weather==='clear';
-    const tint=night>.5?0xbce8ff:c.dusk>.3?0xffce96:0xfff5d2;
+    const clear=c.weather==='clear';
+    const [r,g,b]=reflectedLight(c);
+    const tint=(Math.round(r)<<16)|(Math.round(g)<<8)|Math.round(b);
     const strength=(clear?1:c.weather==='snow'?.38:.23)*(.82+.16*c.dusk);
     for(let i=0;i<112;i++){
       const [a,b,d,l,ph]=field[i],v=b*b;
@@ -140,9 +151,10 @@ window.ShoreSky=(()=>{
       const sunY=y-143+67*dusk+41*dawn+night*62;
       const r=19+13*dusk+6*dawn;
       g.globalAlpha=daylight*(clear?1:weather==='snow'?.42:.26);
-      halo(g,x,sunY,351,282,dusk>.3?'#ff9959':'#ffcf80',.62);
+      const rim=hex(mix([255,216,151],[255,151,91],dusk+.49*dawn));
+      halo(g,x,sunY,351,282,rim,.52);
       halo(g,x,sunY,r*4.4,r*3.9,'#ffedb1',.85);
-      halo(g,x,sunY,291,3.6,'#fff8da',.67);
+      halo(g,x,sunY,245,6.8,'#fff8da',clear?.32:.1);
       if(clear){
         const disc=g.createLinearGradient(0,sunY-r,0,sunY+r);
         disc.addColorStop(0,'#fffefa');disc.addColorStop(.66,'#fff8cf');disc.addColorStop(1,'#ffe9ac');
@@ -151,7 +163,7 @@ window.ShoreSky=(()=>{
       halo(g,x,y-2,326,34,'#ffe4b6',.36);
     }
     g.globalAlpha=clear?.46:.18;
-    halo(g,x,y+46,68,108,night>.5?'#a8dbff':'#fff2c8',.71);
+    halo(g,x,y+46,68,108,hex(reflectedLight(c)),.67);
     if(!fixed)glints(x,y,c.elapsed??t,c,(u,v,len,h,col,a)=>{
       g.globalAlpha=a;g.fillStyle='#'+col.toString(16);g.fillRect(u,v,len,h);
     });

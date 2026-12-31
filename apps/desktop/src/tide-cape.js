@@ -15,12 +15,23 @@ window.ShoreCape=(()=>{
   const fragment='#version 300 es\nprecision highp float;\nprecision highp int;\nuniform vec2 iResolution;\nuniform float iTime,night,wet,ice,exposure,dusk,portrait,linger;\nuniform vec4 cam;\nuniform sampler2D sky,coast,isle,mirror,reef,grains;\nout vec4 frag;\n'+window.ShoreOptics+'\nvoid main(){mainImage(frag,gl_FragCoord.xy);}';
   const parts=['sky','far','isle','flip','near'];
   const inputs=['sky','coast','isle','mirror','reef','grains'];
+  // Steady response of a damped spring to one harmonic of the sea breeze.
+  // Evaluate at transport time so a seek, a long pause and dropped frames all
+  // return the same fold. No per-frame integration or independent wind clock.
+  function mode(rate,natural,damping,phase){
+    const r=rate/natural,k=1-r*r,drag=2*damping*r;
+    const gain=1/Math.hypot(k,drag),lag=Math.atan2(drag,k);
+    return t=>gain*sin(t*rate+phase-lag);
+  }
+  const swell=mode(1.83,3.2,.84,.72),ripple=mode(4.16,5.1,.92,2.31);
+  const breeze=t=>.76*swell(t)+.24*ripple(t);
+  const pressure=weather=>weather==='rain'?1:weather==='snow'?.62:.78;
   // One rectilinear zoom around a fixed point on the lantern deck.
   // The integral of the speed curve has zero velocity and acceleration at both ends.
   const ease=(a,b,t)=>{const u=clamp((t-a)/(b-a));return u*u*u*(10+u*(6*u-15))};
   function camera(t,col){
     const portrait=col.night*(col.weather==='clear'?1:.39);
-    const aspect=innerWidth/innerHeight;
+    const aspect=innerWidth/Math.max(1,innerHeight);
     const base=1.183-.097*clamp((aspect-1.29)/.57)+.739*portrait;
     const u=clamp(t/3.628);
     const remaining=(1-u)**4*(1+4*u+10*u*u);
@@ -40,28 +51,19 @@ window.ShoreCape=(()=>{
     }
     return Object.entries(weights).filter(([,v])=>v>.0001);
   }
-  // For intermediate local times, combine premultiplied colour and coverage in a single upload.
-  async function plate(part,weights){
-    const layers=await Promise.all(weights.map(async ([key,w])=>{
-      const image=new Image();image.decoding='async';image.src=new URL(key+'-'+part+'.webp',plateRoot).href;
-      await image.decode();return [image,w];
-    }));
-    if(layers.length===1)return layers[0][0];
-    const temp=document.createElement('canvas'),ctx=temp.getContext('2d');
-    temp.width=layers[0][0].width;temp.height=layers[0][0].height;
-    ctx.globalCompositeOperation='lighter';
-    for(const [image,w] of layers){ctx.globalAlpha=w;ctx.drawImage(image,0,0)}
-    return temp;
-  }
   let disabled=false;
   // The mobile host supplies only ShoreSky.palette and drives its own transport.
   function standalonePlayback(){
     const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-    const allowed=()=>!reduce.matches&&!document.documentElement.matches('[data-motion=off],[data-motion=reduced]');
-    return {allowed,visible:()=>allowed()&&!document.hidden,observe(listener){
+    const root=document.documentElement;
+    const allowed=()=>!reduce.matches&&!root.matches('[data-motion=off],[data-motion=reduced]');
+    return {allowed,visible:()=>allowed()&&!document.hidden&&!root.hasAttribute('data-window-hidden'),observe(listener){
+      const monitor=new MutationObserver(listener);
+      monitor.observe(root,{attributes:true,attributeFilter:['data-motion','data-window-hidden']});
       document.addEventListener('visibilitychange',listener);
       reduce.addEventListener('change',listener);
       return ()=>{
+        monitor.disconnect();
         document.removeEventListener('visibilitychange',listener);
         reduce.removeEventListener('change',listener);
       };
@@ -76,13 +78,19 @@ window.ShoreCape=(()=>{
     let gl=visible?context():null,program;
     if(visible&&!gl)return null;
     const col=ShoreSky.palette(tone);
-    const weights=resolve(col);
+    const weights=resolve(col),wind=pressure(col.weather);
     const tex=[],loc={};
     let dead=false,ready=false,last=-1,limit=1,slow=0,latest=0;
     let retry=null,decoded=null,failure=null;
+    const pending=new Set();
     const root=el.parentElement;
+    function cancelRetry(){
+      if(retry!==null)clearTimeout(retry);
+      retry=null;
+    }
     const onLoss=e=>{e.preventDefault();fallback('graphics context lost')};
     function fallback(reason){
+      cancelRetry();
       if(dead||!root.isConnected||root.style.pointerEvents==='none'||disabled)return;
       if(!playback.visible()){failure=reason;return}
       console.warn('Opening · reverting to the built-in harbour',reason);
@@ -97,6 +105,14 @@ window.ShoreCape=(()=>{
       gl.shaderSource(shader,src);gl.compileShader(shader);
       gl.attachShader(program,shader);gl.deleteShader(shader);
     }
+    function plate(part){
+      return Promise.all(weights.map(async ([key])=>{
+        const image=new Image();
+        pending.add(image);
+        image.decoding='async';image.src=new URL(key+'-'+part+'.webp',plateRoot).href;
+        try{await image.decode();return image}finally{pending.delete(image)}
+      }));
+    }
     function begin(){
       // An opening requested while minimized does not acquire a GPU or decode plates.
       gl??=context();
@@ -106,7 +122,7 @@ window.ShoreCape=(()=>{
       const debug=manual&&[2,5].includes(window.ShoreCape.debug)?window.ShoreCape.debug:0;
       attach(gl.FRAGMENT_SHADER,debug?fragment.replace('#define DEBUG_MODE 0','#define DEBUG_MODE '+debug):fragment);
       gl.linkProgram(program);
-      Promise.all(parts.map(part=>plate(part,weights))).then(images=>{
+      Promise.all(parts.map(plate)).then(images=>{
         if(dead)return;
         decoded=images;resume();
       }).catch(fallback);
@@ -125,50 +141,70 @@ window.ShoreCape=(()=>{
       else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,src);
     }
     function render(t){
+      if(dead||!Number.isFinite(t)||!playback.visible())return;
       latest=t;
-      if(!ready||dead||last===t||!playback.visible())return;
+      if(!ready||last===t)return;
       const [m,dx,axis,zoom,portrait]=camera(t,col);
       gl.uniform1f(loc.iTime,t);gl.uniform4f(loc.cam,m,dx,axis,zoom);gl.uniform1f(loc.portrait,portrait);
+      gl.uniform2f(loc.capeWind,wind*breeze(t),wind*breeze(t-.34));
       gl.drawArrays(gl.TRIANGLES,0,3);last=t;
     }
     function resize(){
       if(dead||!ready||!playback.visible())return;
-      const d=Math.min(2.25,Math.max(devicePixelRatio,1.54),3456/innerWidth,2160/innerHeight,
-        Math.sqrt(5600000/(innerWidth*innerHeight)))*limit;
-      const w=Math.round(innerWidth*d),h=Math.round(innerHeight*d);
+      const d=Math.min(2,Math.max(devicePixelRatio,1.3),3456/innerWidth,2160/innerHeight,
+        Math.sqrt(4200000/(innerWidth*innerHeight)))*limit;
+      const w=Math.max(1,Math.round(innerWidth*d)),h=Math.max(1,Math.round(innerHeight*d));
       if(w!==el.width||h!==el.height){el.width=w;el.height=h;last=-1}
       gl.viewport(0,0,w,h);
       gl.uniform2f(loc.iResolution,w,h);
     }
     function watch(dt,t){
-      if(t<.38||t>3.22||limit<1||dt>.16)return;
+      if(dead||!ready||t<.38||t>3.22||limit<1||dt>.16||!playback.visible())return;
       if(dt>.031)slow++;else slow=Math.max(0,slow-1);
       if(slow>=7){limit=Math.min(1,Math.max(.72,innerWidth/el.width));resize()}
     }
     function dispose(){
-      dead=true;clearTimeout(retry);disconnect();decoded=null;
+      if(dead)return;
+      dead=true;ready=false;cancelRetry();disconnect();decoded=null;result.onready=null;
+      for(const image of pending)image.removeAttribute('src');
+      pending.clear();
       el.removeEventListener('webglcontextlost',onLoss);
       if(!gl)return;
       for(const target of tex)gl.deleteTexture(target);
-      gl.deleteProgram(program);
+      if(program)gl.deleteProgram(program);
       gl.getExtension('WEBGL_lose_context')?.loseContext();
     }
     const result={cape:true,palette:col,playback,render,resize,dispose,watch,get ready(){return ready},onready:null};
     function prepare(){
-      decoded.forEach((src,i)=>bind(i,src));
-      decoded=null;
       if(!gl.getProgramParameter(program,gl.LINK_STATUS)){
         throw new Error(gl.getProgramInfoLog(program)+' '+gl.getAttachedShaders(program).map(sh=>gl.getShaderInfoLog(sh)).join('\n'));
       }
+      // Composition waits for visibility, even if decoding completed in the
+      // background. Reuse one premultiplied scratch surface for all five uploads.
+      const scratch=weights.length>1?document.createElement('canvas'):null;
+      try{
+        decoded.forEach((layers,i)=>{
+          if(!scratch){bind(i,layers[0]);return}
+          scratch.width=layers[0].width;scratch.height=layers[0].height;
+          const ctx=scratch.getContext('2d');
+          ctx.globalCompositeOperation='lighter';
+          layers.forEach((image,j)=>{ctx.globalAlpha=weights[j][1];ctx.drawImage(image,0,0)});
+          bind(i,scratch);
+        });
+      }finally{
+        if(scratch)scratch.width=scratch.height=1;
+        decoded=null;
+      }
       gl.useProgram(program);
-      for(const name of ['iTime','iResolution','night','wet','ice','dusk','portrait','linger','cam','exposure',...inputs])
+      for(const name of ['iTime','iResolution','night','wet','ice','dusk','dawn','capeWind','portrait','linger','cam','exposure',...inputs])
         loc[name]=gl.getUniformLocation(program,name);
       let seed=0x234a91;
       const noise=new Uint8Array(256*256*2);
       for(let i=0;i<noise.length;i++)noise[i]=(seed=(Math.imul(seed,1664525)+1013904223)>>>0)>>>24;
       bind(5,noise);
       inputs.forEach((v,i)=>gl.uniform1i(loc[v],i));
-      gl.uniform1f(loc.linger,linger);gl.uniform1f(loc.dusk,col.dusk+col.dawn*.37);gl.uniform1f(loc.night,col.night);gl.uniform1f(loc.wet,col.weather==='clear'?0:1);
+      gl.uniform1f(loc.linger,linger);gl.uniform1f(loc.dusk,col.dusk);gl.uniform1f(loc.dawn,col.dawn);
+      gl.uniform1f(loc.night,col.night);gl.uniform1f(loc.wet,col.weather==='clear'?0:1);
       gl.uniform1f(loc.ice,col.weather==='snow'?1:0);
       gl.uniform1f(loc.exposure,tone==='low'?.878:tone==='bright'?1.087:1);
       if(gl.getError()!==gl.NO_ERROR)throw new Error('GPU texture upload');
@@ -179,15 +215,15 @@ window.ShoreCape=(()=>{
       root.dataset.cape='ready';result.onready?.();
     }
     function resume(){
-      clearTimeout(retry);
-      if(dead||!playback.visible()||root.style.pointerEvents==='none')return;
+      if(dead||!playback.visible()||root.style.pointerEvents==='none')return cancelRetry();
       if(failure)return fallback(failure);
       if(ready){resize();render(latest);return}
       if(!decoded){
-        retry=setTimeout(()=>fallback('texture timeout'),3500);
-        if(!program)begin();
+        if(retry===null)retry=setTimeout(()=>fallback('texture timeout'),3500);
+        if(!program)try{begin()}catch(error){fallback(error)}
         return;
       }
+      cancelRetry();
       try{prepare()}catch(error){fallback(error)}
     }
     const disconnect=playback.observe(resume);
@@ -275,16 +311,22 @@ window.ShoreCape=(()=>{
     function ash(g,t,width){
       if(t<2.92||t>4.74)return;
       const k=ramp(2.965,3.946,t),fade=1-ramp(3.835,4.736,t);
-      // Filaments curl away from the optical centre in shallow, perspective-correct arcs.
+      // The centre stays pinned. The hem follows the same delayed gust as the
+      // foreground folds, with enough margin for a portrait preview.
+      const force=pressure(g.palette.weather),now=t+linger;
+      const lead=force*breeze(now),tail=force*breeze(now-.34);
+      const reach=Math.min(.36,width*.38);
       for(let j=0;j<3;j++){
         const phase=j*1.11;
         g.lineWidth=j===1?.0011:.00071;
-        g.globalAlpha=k*fade*(j===1?.63:.34);
+        g.globalAlpha=k*fade*(j===1?.56:.31);
         g.strokeStyle=j===1?'#f4d397':'#b2dcff';g.beginPath();
-        for(let h=0;h<=252;h++){
-          const a=TAU*h/252,z=.38*sin(a+phase*.19),p=2.2/(2.2-z);
-          const x=(.361*cos(a)+.034*sin(a*2+phase))*p;
-          const y=.52+p*(.117*sin(2*a)+.057*cos(a+t*1.72+phase*.22));
+        for(let h=0;h<=144;h++){
+          const a=TAU*h/144,u=cos(a),flex=u*u;
+          const z=.31*sin(a+phase*.19),p=2.2/(2.2-z);
+          const lift=flex*mix(lead,tail,.5+.5*u);
+          const x=reach*u*(1+.075*sin(2*a+phase)+.033*lift)*p;
+          const y=.524+p*(.112*sin(2*a)+.054*flex*cos(a+t*1.53+phase*.25)+.042*lift);
           g.lineTo(x,y);
         }
         g.stroke();
@@ -345,20 +387,26 @@ window.ShoreCape=(()=>{
     const g=overlay.getContext('2d');g.palette=renderer.palette;
     const lines=pen(),ice=logo.cloneNode(false);
     ice.alt='';ice.src='../vendor/logo-frost.svg';ice.setAttribute('aria-hidden','true');logo.after(ice);
-    let last=0,markW,markH,box,previous=-1,gone=false;
+    let last=0,markW,markH,box,previous=-1,gone=false,needsLayout=true;
     const marks=[logo,ice];
+    const playback=renderer.playback??window.ShoreSky.playback?.(stage)??standalonePlayback();
+    const active=()=>!gone&&root.isConnected&&root.style.pointerEvents!=='none'&&playback.visible();
     function layout(){
+      needsLayout=true;
+      if(!active()||!renderer.ready)return;
       box=home.getBoundingClientRect();
       if(!box.width||box.left<0)box={left:15,top:17,width:112,height:112*366/1327};
-      markW=Math.min(innerWidth*.455,innerHeight*.731,1100);
+      markW=Math.max(1,Math.min(innerWidth*.455,innerHeight*.731,1100));
       markH=markW*366/1327;
       for(const el of marks){el.style.width=markW+'px';el.style.height=markH+'px'}
-      const ratio=Math.min(2,Math.max(1.55,devicePixelRatio),3400/innerWidth,2048/innerHeight);
-      overlay.width=Math.round(innerWidth*ratio);overlay.height=Math.round(innerHeight*ratio);
-      previous=-1;
+      const ratio=Math.min(2,Math.max(1.35,devicePixelRatio),3400/innerWidth,2048/innerHeight,
+        Math.sqrt(4200000/(innerWidth*innerHeight)));
+      const w=Math.max(1,Math.round(innerWidth*ratio)),h=Math.max(1,Math.round(innerHeight*ratio));
+      if(overlay.width!==w||overlay.height!==h){overlay.width=w;overlay.height=h}
+      previous=-1;needsLayout=false;
     }
     function show(t){
-      if(gone||!root.isConnected||root.style.pointerEvents==='none')return;
+      if(!active()||!Number.isFinite(t))return;
       last=t;
       // Let the host lay out the home page behind the cover. Its particle loop
       // sleeps until the travelling mark is ready, and the modal lock stays on.
@@ -370,6 +418,7 @@ window.ShoreCape=(()=>{
         progress.style.transform='scaleX(0)';
         return;
       }
+      if(needsLayout)layout();
       // The final frame of the environment is held only once the camera has come to rest.
       const time=Math.min(4.48+linger,t);
       renderer.render(time);
@@ -394,13 +443,14 @@ window.ShoreCape=(()=>{
     }
     let warm=0,stable=0,started=false;
     renderer.onready=()=>{
-      if(gone||!root.isConnected||root.style.pointerEvents==='none')return;
+      if(!active())return;
       layout();
       show(last);
       if(last===0){lines(g,.74);previous=-1}
       warm=performance.now();
     };
     function next(t,dt){
+      if(!active()||!Number.isFinite(dt))return t;
       if(!renderer.ready)return 0;
       if(!started){
         stable=dt<.022?stable+1:0;
@@ -411,8 +461,12 @@ window.ShoreCape=(()=>{
       renderer.watch(dt,t);
       return t+Math.min(Math.max(dt,0),.054);
     }
-    function dispose(){gone=true;overlay.width=overlay.height=1;renderer.onready=null}
-    return {duration,prepare,layout,show,next,freeze(){},dispose};
+    function dispose(){
+      if(gone)return;
+      gone=true;renderer.onready=null;
+      overlay.width=overlay.height=1;overlay.remove();ice.remove();
+    }
+    return {duration,prepare,layout,show,next,freeze(){stable=0},dispose};
   }
   return {create,flight};
 })();

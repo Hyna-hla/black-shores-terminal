@@ -1,104 +1,133 @@
-/* Translucent setting rails inherit the shell's navy or paper-teal ink. */
-#tab-appearance #sec-04 .sky-switch {
-  display:flex;align-items:center;flex-wrap:wrap;gap:4px;max-width:100%;
-  padding:3px;border:1px solid var(--coast-line);border-radius:13px;
-  background:linear-gradient(160deg,#ffffff96,#d5e5f54d),#eaf3f780;
-  box-shadow:inset 0 1px 1px #faffff,0 2px 5px #13395709;
+/* The swatches carry the weather colour. Keep the surrounding controls tonal. */
+#tab-appearance #sec-04 {
+  --sky-rail:#e8eff6;
+  --sky-active:#234866;
+  --sky-ink:#1e3c54;
+  --sky-label:#496175;
+  --sky-line:#24486532;
+  --sky-hover:#f9fbfd;
+  --sky-focus:#1264a5;
+  --sky-hairline:1px;
 }
-html[data-theme=paper] #tab-appearance #sec-04 .sky-switch {
-  background:linear-gradient(145deg,#fffef9dd,#d9ece766);
+html[data-theme="paper"] #tab-appearance #sec-04 {
+  --sky-rail:#ecefe9;
+  --sky-active:#2d514e;
+  --sky-ink:#243f3e;
+  --sky-label:#4c6660;
+  --sky-line:#274b4236;
+  --sky-hover:#fffefa;
+  --sky-focus:#086b60;
 }
-#tab-appearance #sec-04 .sky-switch button {
-  display:inline-flex;align-items:center;justify-content:center;gap:6px;
-  min-height:31px;white-space:nowrap;padding:4px 10px;border:1px solid transparent;border-radius:9px;
-  background:transparent;color:var(--coast-ink);box-shadow:none;cursor:pointer;
-  font:560 13px/1.4 var(--cn);letter-spacing:.015em;
+html[data-theme="qinglan"][data-tone="low"] #tab-appearance #sec-04 {
+  --sky-rail:#c9daea;
+  --sky-active:#1c3953;
+  --sky-ink:#18344e;
+  --sky-label:#344f66;
+  --sky-line:#1c3a5440;
+  --sky-hover:#dce9f5;
+  --sky-focus:#064f89;
 }
-#tab-appearance #sec-04 .sky-switch button:is(:hover,:focus-visible) {
-  background:#ffffffb8;box-shadow:inset 0 0 0 1px var(--coast-line),0 2px 5px #1339570e;
+@media (min-resolution:2dppx) {
+  #tab-appearance #sec-04 { --sky-hairline:.5px }
+}
+#tab-appearance #sec-04 .sky-options .ctrl {
+  display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;min-width:0;
+}
+#tab-appearance #sec-04 .sky-options .sky-switch {
+  display:inline-flex;align-items:stretch;gap:2px;max-width:100%;padding:3px;
+  background:var(--sky-rail);border:var(--sky-hairline) solid var(--sky-line);
+  border-radius:12px;box-shadow:none;
+}
+#tab-appearance #sec-04 .sky-options .sky-switch button {
+  position:relative;display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  min-height:32px;padding:4px 12px;white-space:nowrap;border:0;border-radius:8px;
+  color:var(--sky-ink);background:transparent;cursor:pointer;box-shadow:none;text-shadow:none;
+  font:500 13px/1.4 var(--cn);font-variant-numeric:tabular-nums;letter-spacing:0;
+}
+@media (hover:hover) and (pointer:fine) {
+  #tab-appearance #sec-04 .sky-options .sky-switch button:hover { background:var(--sky-hover) }
 }
 #tab-appearance #sec-04 .sky-options .sky-switch button[aria-pressed=true] {
-  color:#f6fdff!important;
-  background:linear-gradient(155deg,color-mix(in srgb,var(--coast-blue) 86%,white),var(--coast-night) 85%)!important;
-  box-shadow:0 3px 8px -3px #092b4d69,inset 0 1px 0 #ffffff42,inset 0 0 0 1px #ffffff13;
+  color:#f9fcff!important;background:var(--sky-active)!important;font-weight:600;
+}
+#tab-appearance #sec-04 :is(.sky-switch button,#weatherPreview):focus-visible {
+  z-index:1;outline:2px solid var(--sky-focus)!important;outline-offset:2px;
 }
 #tab-appearance #sec-04 .sky-switch button svg {
-  width:16px;height:16px;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;fill:none;
-  flex:none;pointer-events:none;
+  width:16px;height:16px;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;
+  fill:none;flex:none;pointer-events:none;
 }
-#tab-appearance #sec-04 .sky-switch [data-value=clear] svg{color:#975512}
-#tab-appearance #sec-04 .sky-switch [data-value=clear][aria-pressed=true] svg{color:#ffdf93}
 #tab-appearance #sec-04 .sky-switch [data-swatch]::before {
   content:"";display:block;position:static;flex:none;opacity:1;transform:none;
-  width:18px;height:18px;border-radius:50%;pointer-events:none;
-  background:var(--disc),linear-gradient(170deg,var(--swatch));
-  box-shadow:inset 0 1px 1px #ffffff68,inset 0 -1px 1px #03214d22,0 0 0 1px #2440682b;
+  width:16px;height:16px;border-radius:50%;pointer-events:none;
+  background:var(--disc),linear-gradient(180deg,var(--swatch));
+  box-sizing:border-box;border:var(--sky-hairline) solid var(--sky-line);
 }
-#tab-appearance #sec-04 .sky-switch [data-swatch][aria-pressed=true]::before {
-  box-shadow:inset 0 1px 1px #ffffff70,0 0 0 1px #ffffff9c,0 0 7px #dff5ff56;
-}
+#tab-appearance #sec-04 .sky-switch [data-swatch][aria-pressed=true]::before { border-color:#ffffff70 }
 #sec-04 .sky-switch [data-value=dawn] {
-  --disc:radial-gradient(circle at 58% 71%,#fffad8 0 13%,#ffdac984 17%,transparent 40%);
-  --swatch:#515b93,#daa9c2 50%,#ffc994 76%,#9383ac 80%;
+  --disc:radial-gradient(circle at 52% 68%,#fff9de 0 13%,transparent 16%);
+  --swatch:#556a9b,#d2b5bf 54%,#ffdda8 76%,#a690a6 78%;
 }
 #sec-04 .sky-switch [data-value=day] {
-  --disc:radial-gradient(circle at 65% 33%,#fffde2 0 11%,#fffff980 15%,transparent 32%);
-  --swatch:#2474bc,#95d9fc 50%,#e5f7fb 75%,#59b7d6 80%;
+  --disc:radial-gradient(circle at 64% 32%,#fffdeb 0 12%,transparent 15%);
+  --swatch:#367fba,#abe0f5 60%,#ebf9fa 76%,#62a9c5 78%;
 }
 #sec-04 .sky-switch [data-value=dusk] {
-  --disc:radial-gradient(circle at 42% 65%,#fff5be 0 14%,#ffb66880 17%,transparent 36%);
-  --swatch:#543875,#e27064 52%,#ffbd70 74%,#965274 79%;
+  --disc:radial-gradient(circle at 46% 67%,#fff5cb 0 14%,transparent 17%);
+  --swatch:#554b78,#d88275 55%,#ffbc7b 76%,#976177 78%;
 }
 #sec-04 .sky-switch [data-value=night] {
-  --disc:radial-gradient(circle at 52% 28%,#1b3764 0 16%,transparent 19%),
-    radial-gradient(circle at 61% 33%,#f2fcff 0 18%,transparent 21%),radial-gradient(circle at 28% 54%,white 3%,transparent 6%);
-  --swatch:#07152c,#224477 55%,#849fcf;
+  --disc:radial-gradient(circle at 51% 30%,#17335d 0 17%,transparent 19%),
+    radial-gradient(circle at 61% 36%,#eff8ff 0 19%,transparent 21%);
+  --swatch:#0e2143,#224777 60%,#7a97c1;
 }
-#sec-04 .sky-options .k small{font:500 11px/1.5 var(--cn);letter-spacing:0;color:var(--coast-dim);text-transform:none}
+#tab-appearance #sec-04 .sky-options .k small {
+  font:500 11px/1.5 var(--cn);letter-spacing:0;color:var(--sky-label);text-transform:none;
+}
 #tab-appearance #sec-04 #weatherPreview {
-  border-radius:14px;box-shadow:inset 0 0 0 1px #b6daff78,0 5px 14px -7px #17416c80;
+  min-width:0;border:var(--sky-hairline) solid var(--sky-line);border-radius:12px;box-shadow:none;
 }
-#tab-appearance #weatherPreview::before{background:linear-gradient(0deg,#021932ed,transparent 60%)}
-#tab-appearance #weatherPreview .shore-ico{background:#102d4cc2;box-shadow:0 0 0 1px #f5ffffa6,inset 0 1px 1px #ffffff66}
-#tab-appearance #weatherPreview:is(:hover,:focus-visible) .shore-ico{background:white;color:var(--coast-night)}
-@media(max-width:1140px){
-  #tab-appearance #sec-04 .sky-options .sky-switch{gap:2px}
-  #tab-appearance #sec-04 .sky-options .sky-switch button{min-height:30px;padding-inline:7px;gap:4px;font-size:12.5px}
-  #tab-appearance #sec-04 .sky-options .sky-switch [data-swatch]::before{width:16px;height:16px}
-  #tab-appearance #sec-04 .sky-options .sky-switch button svg{width:15px;height:15px}
+#tab-appearance #weatherPreview::before { background:linear-gradient(0deg,#081929ed,transparent 58%) }
+#tab-appearance #weatherCaption { text-shadow:none;font-variant-numeric:tabular-nums }
+#tab-appearance #weatherPreview .shore-ico {
+  box-sizing:border-box;width:27px;height:27px;background:#102636cc;color:#fff;
+  box-shadow:none;border:var(--sky-hairline) solid #ffffff87;
 }
-@media(max-width:1040px){
-  #tab-appearance #sec-04 #openingWeather{grid-template-columns:minmax(0,1fr) minmax(156px,29%);column-gap:9px}
-  #tab-appearance #sec-04 .srow.sky-options{grid-template-columns:var(--key-width) minmax(0,1fr)}
-  #tab-appearance #sec-04 .sky-options .sky-switch button{padding-inline:6px}
+#tab-appearance #weatherPreview:is(:hover,:focus-visible) .shore-ico { background:#fff;color:var(--sky-active) }
+@media (max-width:1140px) {
+  #tab-appearance #sec-04 .sky-options .sky-switch button { padding-inline:8px;gap:5px;font-size:12.5px }
+  #tab-appearance #sec-04 .sky-options .sky-switch button svg { width:15px;height:15px }
 }
-@media(min-width:851px) and (max-width:879px){
-  #tab-appearance #sec-04 #openingWeather .sky-switch button{padding-inline:4px;gap:3px}
+@media (max-width:1040px) {
+  #tab-appearance #sec-04 #openingWeather { grid-template-columns:minmax(0,1fr) minmax(155px,29%);column-gap:10px }
+  #tab-appearance #sec-04 .srow.sky-options { grid-template-columns:var(--key-width) minmax(0,1fr) }
+  #tab-appearance #sec-04 .sky-options .sky-switch button { padding-inline:7px }
 }
-@media(max-width:850px){
-  #tab-appearance #sec-04 #openingWeather{grid-template-columns:minmax(0,1fr)}
-  #tab-appearance #sec-04 #weatherPreview{grid-column:1;grid-row:3;min-height:98px;margin-inline:8px}
-  #tab-appearance #sec-04 :is(.srow.sky-options,#openingWeather .srow){grid-template-columns:minmax(84px,26%) minmax(0,1fr)}
-  #tab-appearance #sec-04 .sky-switch[data-sky-control=light]{display:grid;grid-template-columns:auto 1fr 1fr;align-items:stretch}
-  #tab-appearance #sec-04 .sky-switch [data-value=auto]{grid-row:span 2;flex-direction:column}
+@media (max-width:920px) {
+  #tab-appearance #sec-04 .srow.sky-options { grid-template-columns:minmax(98px,23%) minmax(0,1fr) }
+  #tab-appearance #sec-04 .sky-options .sky-switch button { padding-inline:6px;gap:4px }
 }
-@media(max-width:715px){
-  #tab-appearance #sec-04 :is(.srow.sky-options,#openingWeather .srow){grid-template-columns:1fr;gap:5px}
+@media (max-width:850px) {
+  #tab-appearance #sec-04 #openingWeather { grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto }
+  #tab-appearance #sec-04 #weatherPreview { grid-column:1;grid-row:3;min-height:130px;margin-inline:8px }
 }
-@media(prefers-reduced-motion:no-preference){
-  html[data-motion=full] #tab-appearance #sec-04 .sky-switch button{transition:background-color .15s,color .15s}
+@media (max-width:805px) {
+  #tab-appearance #sec-04 .sky-options .sky-switch[data-sky-control=light] {
+    display:grid;grid-template-columns:auto repeat(2,1fr);
+  }
+  #tab-appearance #sec-04 .sky-switch [data-value=auto] { grid-row:span 2;flex-direction:column }
 }
-#shoreGlider,#gliderWake{position:fixed;left:0;top:0;z-index:22;pointer-events:none;user-select:none;-webkit-app-region:no-drag}
-#shoreGlider{display:block;width:64px;height:58px;border:none;background:none;margin:0;padding:0;outline-offset:2px;border-radius:50%;box-shadow:none;pointer-events:auto;touch-action:none;cursor:grab}
-#shoreGlider canvas{width:100%;height:100%;display:block;filter:drop-shadow(0 2px 2px #1d335048);pointer-events:none}
-#shoreGlider:is(:focus-visible,:hover) canvas{filter:drop-shadow(0 1px 3px #1d33504a) drop-shadow(0 0 7px #fff3c3)}
-#shoreGlider.air-held{cursor:grabbing}
-#shoreGlider:focus-visible{outline:1.5px dashed #fff4cd}
-#gliderWake{width:0;height:0;overflow:visible}
-#gliderWake i{position:absolute;width:3.4px;height:3.4px;display:block;background:#fffef1;border-radius:50%;box-shadow:0 1px 2px #1c395d77}
-#gliderWake i:nth-child(4n+2){background:#ffe0a4;border-radius:0}
-body:has(#v37-opening) :is(#gliderWake,#shoreGlider){z-index:2147483501}
-#tab-appearance .section .shead.sticky{background:linear-gradient(116deg,#dfebf7fa,#e6f0fbfa)!important}
-
-/* Retain the final sidebar raster under the travelling mark. */
-.app .coastBrand img{will-change:opacity}
+@media (max-width:715px) {
+  #tab-appearance #sec-04 .srow.sky-options { grid-template-columns:minmax(0,1fr);gap:5px }
+}
+@media (prefers-reduced-motion:no-preference) {
+  html[data-motion=full]:not([data-window-hidden]) #tab-appearance #sec-04 .sky-switch button {
+    transition:background-color .14s ease-out,color .14s ease-out;
+  }
+}
+html:is([data-motion=off],[data-motion=reduced],[data-window-hidden]) #tab-appearance #sec-04 :is(.sky-switch button,#weatherPreview) {
+  transition:none!important;
+}
+@media (prefers-reduced-motion:reduce) {
+  #tab-appearance #sec-04 :is(.sky-switch button,#weatherPreview) { transition:none!important }
+}
