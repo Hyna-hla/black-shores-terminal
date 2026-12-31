@@ -325,16 +325,49 @@ test('malformed visits cannot unlock branches or inject a single-seat reply',()=
   assert.equal(B.collectPromise(seat,p),'');
 });
 
-test('returning to a line reconstructs the sound source, cut and response without adding a knock or choosing an answer',()=>{
-  function frame(g,k,v){
-    const p=B.restoreStory(g,{...previousSix(k),lastVisit:k,later:{[k]:v}});
-    const s=p.later[k],pages=B.visitPages(g,k,s),line=pages[s.page],last=s.page===pages.length-1;
-    const before=JSON.stringify(p);
-    const r=B.shotFor(g,p,{visit:true,line,who:line[0]==='*'?'scene':line[0]==='>'?'player':'her',
-      tool:last&&!s.sent,asking:last&&s.sent&&s.reply===null,last});
-    assert.equal(JSON.stringify(p),before);
-    return r;
+function frame(g,k,v){
+  const p=B.restoreStory(g,{...previousSix(k),lastVisit:k,later:{[k]:v}});
+  const s=p.later[k],pages=B.visitPages(g,k,s),line=pages[s.page],last=s.page===pages.length-1;
+  const before=JSON.stringify(p);
+  const r=B.shotFor(g,p,{visit:true,line,who:line[0]==='*'?'scene':line[0]==='>'?'player':'her',
+    tool:last&&!s.sent,asking:last&&s.sent&&s.reply===null,last});
+  assert.equal(JSON.stringify(p),before);
+  return r;
+}
+
+test('the later cup rhythm and needle lift follow their lines across optional asides and reloads',()=>{
+  function details(g,n,result){
+    const h=previousSix(0).h.slice(0,n);
+    const p=B.restoreStory(g,result?{h,pick:0,read:3,result}:{h});
+    const kind=B.storyPhase(g,p);
+    return Array.from(B.pagesOf(g,p),(line,page)=>{
+      const saved=B.restoreStory(g,{...p,page});
+      const shot=B.shotFor(g,saved,{kind,line});
+      return shot.detail&&[saved.page,shot.detail];
+    }).filter(Boolean);
   }
+  assert.deepEqual(details(2,0),[[3,'twoNotes']]);
+  assert.deepEqual(details(2,4,{win:true,secret:false}),[[3,'halfBeat']]);
+  assert.deepEqual(details(2,4,{win:false,secret:true}),[[4,'halfBeat']]);
+  assert.deepEqual(details(1,0)[0],[0,'keepPlaying']);
+  assert.deepEqual(details(1,4),[[2,'liftNeedle']]);
+});
+
+test('undoing a knock and changing a reply restore the right hand, listener and figure behind the door',()=>{
+  const knocks=['','0','00','000','00','0',''];
+  assert.deepEqual(knocks.map(marks=>frame(1,0,{page:3,marks}).action),
+    ['toPane','hearOne','hearTwo','hearThree','hearTwo','hearOne','toPane']);
+  const tape={sent:true,marks:'20',page:1};
+  const heard=frame(2,2,{...tape,reply:0}),cut=frame(2,2,{...tape,reply:1});
+  assert.deepEqual([heard.action,heard.channel],['nameHeard','answer']);
+  assert.notEqual(cut.action,heard.action);
+  assert.notEqual(cut.channel,heard.channel);
+  const door={sent:true,marks:'01'};
+  assert.equal(frame(4,1,{...door,reply:0,page:0}).inside,'run');
+  assert.deepEqual([0,1,2].map(page=>frame(4,1,{...door,reply:1,page}).inside),['peek','impatient','open']);
+});
+
+test('returning to a line reconstructs the sound source, cut and response without adding a knock or choosing an answer',()=>{
   const both={sent:true,marks:'20'},spoken=B.visits[2].moves.find(a=>a[0]==='20').length-1;
   for(const page of [6,9])assert.equal(frame(2,2,{page}).label,'旧录音 · 漂泊者');
   assert.equal(frame(2,2,{...both,page:spoken+3}).label,'漂泊者 · 通话中');
