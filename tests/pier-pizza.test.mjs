@@ -543,3 +543,367 @@ test('fixed seeds, whole days and imported in-flight work remain bounded under a
     assert.ok(JSON.stringify(s).length<48000);
   }
 });
+
+const A=G.Guild;
+const archive=vm.runInNewContext(readFileSync(new URL('../apps/desktop/src/arcade-archive.js',import.meta.url),'utf8')+
+  '\n;globalThis.ArcadeArchive');
+const pull=(b,pool='fuoco')=>A.draw(b,pool,1)[0];
+function kitchen(seed=123){
+  const s=G.fresh(1,seed);
+  Object.assign(s.guild,{ticket:2500,fire:3200,feast:300,ore:6000,dust:6000,ward:10,module:80,orb:30});
+  return s;
+}
+function equipSet(b,set,n=5,level=0){
+  for(const [i,g] of b.gear.slice(0,n).entries()){
+    g.owned[set]=2;if(g.set!==set)assert.ok(A.equip(b,i,set));g.level=level;
+  }
+}
+function equipSpices(b,sets=[0,0,1,1,1]){
+  for(const [slot,set] of sets.entries()){
+    const a=A.direct(b,set,slot,A.fixed(slot)||'speed',['crit','power']);
+    assert.ok(a);assert.equal(A.tune(b,a.id,20).length,5);assert.ok(A.wear(b,a.id));
+  }
+}
+function master(seed=41){
+  const s=kitchen(seed),b=s.guild;
+  for(const c of A.crew)b.copies[c.id]=7;
+  equipSet(b,2,5,15);equipSpices(b);
+  return s;
+}
+
+test('wish intervals cover exactly 0.6% and 5.1%, climb on pull 70 and hit 100% on 80',()=>{
+  assert.equal(A.crew.filter(c=>c.stars===5).length,6);
+  assert.equal(A.crew.filter(c=>c.stars===4).length,6);
+  assert.equal(new Set(A.crew.map(c=>c.id)).size,A.crew.length);
+  assert.ok(A.supplies.length>=3);
+  for(let n=1;n<=69;n++)assert.equal(A.odds(n),.006);
+  for(let n=70;n<=79;n++)assert.equal(A.odds(n),(6+60*(n-69))/1000);
+  assert.equal(A.odds(80),1);
+  // Invert one LCG step to exercise both sides of each boundary in the actual draw function.
+  const seedFor=x=>Math.imul(Math.floor(x*4294967296)-1013904223,4276115653)>>>0;
+  const b=kitchen().guild;
+  for(const [n,x,stars] of [[1,.005999,5],[1,.006001,4],[69,.056999,4],[69,.057001,3],
+    [70,.065999,5],[70,.066001,4],[79,.605999,5],[79,.657001,3],[80,.999999,5]]){
+    b.wish.seed=seedFor(x);b.standard=n-1;
+    const a=pull(b,'casa');assert.equal(A.items.get(a.id).stars||3,stars,n+' @ '+x);
+    assert.equal(b.standard,stars===5?0:n);
+  }
+  // Stratify the uniform [0,1) interval into exact per-mille bins, independently of streak luck.
+  for(const [n,want] of [[1,[943,51,6]],[70,[883,51,66]],[79,[343,51,606]],[80,[0,0,1000]]]){
+    const totals=[0,0,0];b.ticket=1000;
+    for(let i=0;i<1000;i++){
+      b.wish.seed=seedFor((i+.5)/1000);b.standard=n-1;
+      const row=pull(b,'casa');totals[A.items.get(row.id).stars-3]++;
+    }
+    eq(totals,want);
+  }
+  const empty=G.fresh().guild,untouched=plain(empty);
+  for(const [p,n] of [['fuoco',1],['missing',10],['casa',-1],['casa',0],['marea',100]])assert.equal(A.draw(empty,p,n),false);
+  eq(empty,untouched);
+  empty.ticket=9;empty.fire=159;assert.equal(A.draw(empty,'marea',10),false);
+  assert.equal(empty.ticket,9);empty.fire++;assert.equal(A.draw(empty,'marea',10).length,10);
+  assert.equal(empty.ticket+empty.fire,0);
+});
+
+test('exact 160-pull worst case, 50/50, shared UP guarantee, separate standard pity and 捕获明光',()=>{
+  const s=kitchen(),b=s.guild;
+  // This stream misses on #80 and reaches #160 with no intervening five-star.
+  b.wish.seed=50;
+  for(let n=1;n<=160;n++){
+    const a=pull(b);
+    assert.equal(a.n,(n-1)%80+1);
+    assert.equal(a.kind,n===80?'miss':n===160?'sure':'');
+    if(n===80)assert.notEqual(a.id,'enzo');
+    if(n===160)assert.equal(a.id,'enzo');
+  }
+  assert.equal(b.misses,1);assert.equal(b.guarantee,false);assert.equal(b.history.length,A.HISTORY);
+  b.standard=79;b.limited=78;
+  assert.equal(pull(b,'casa').n,80);assert.equal(b.limited,78);assert.equal(b.misses,1);
+  b.limited=79;b.wish.seed=3;assert.equal(pull(b,'marea').kind,'miss');
+  assert.equal(b.misses,2);assert.ok(b.guarantee);
+  const saved=G.restore(JSON.stringify(s)).guild;
+  saved.limited=79;const big=pull(saved,'fuoco');assert.equal(big.kind,'sure');assert.equal(big.id,'enzo');
+  saved.limited=79;saved.wish.seed=3;
+  const capture=pull(saved,'marea');assert.equal(capture.kind,'light');assert.equal(capture.id,'mare');
+  assert.equal(saved.misses,0);assert.equal(saved.guarantee,false);
+  for(const side of [.499999,.5]){
+    const previous=x=>Math.imul(x-1013904223,4276115653)>>>0;
+    const t=kitchen().guild;t.limited=79;t.wish.seed=previous(previous(Math.floor(side*4294967296)));
+    const award=pull(t);
+    assert.equal(award.kind,side<.5?'up':'miss');assert.equal(award.id==='enzo',side<.5);
+  }
+  for(const [seed,expected] of [[0,'up'],[3,'miss']]){
+    saved.limited=79;saved.wish.seed=seed;assert.equal(pull(saved).kind,expected);
+  }
+});
+
+test('all seven permanent ranks apply per chef, cap duplicates become ash and all four exchange paths charge once',()=>{
+  for(const c of A.crew){
+    const b=kitchen().guild;
+    assert.equal(A.rankOf(b,c.id),-1);assert.equal(c.steps.length,7);
+    for(const [i,[key,n]] of c.steps.entries()){
+      const before=A.bonus(b)[key];b.copies[c.id]=i+1;
+      assert.equal(A.rankOf(b,c.id),i);assert.equal(A.bonus(b)[key],before+n,c.id+' '+key);
+    }
+  }
+  const b=kitchen().guild;
+  for(let i=0;i<8;i++){
+    b.guarantee=true;b.limited=79;
+    const row=pull(b);assert.equal(row.id,'enzo');
+    if(i<7)assert.equal(row.rank,i);else assert.equal(row.ash,45);
+  }
+  assert.equal(A.rankOf(b,'enzo'),6);assert.equal(b.ash,45);
+  for(const key of ['ticket','ward','module']){
+    const before=b[key],cash=b.ash;assert.ok(A.exchange(b,key));
+    assert.equal(b[key],before+1);assert.equal(b.ash,cash-A.shop[key][1]);
+  }
+  assert.equal(A.exchange(b,'enzo'),false);assert.equal(A.exchange(b,'constructor'),false);
+  for(let i=0;i<5;i++)assert.ok(A.exchange(b,'lia'));
+  assert.equal(A.rankOf(b,'lia'),0);assert.equal(b.shards.lia,0);
+  b.ash=0;assert.equal(A.exchange(b,'mare'),false);
+  const other=G.fresh().guild;other.ticket=1;other.copies.nino=7;
+  other.wish.seed=1993;
+  const a=pull(other);assert.equal(a.id,'nino');assert.equal(a.ash,9);assert.equal(other.ash,9);
+});
+
+test('a new shop earns a ten-pull on its first closing, actual stars/reviews/ascension/endless pay once',()=>{
+  const s=G.fresh(1),b=s.guild,earned=[];
+  const log=(k,p)=>{if(k==='reward')earned.push(p);};
+  assert.equal(b.fire+b.feast+b.ticket,0);
+  run(s,135,log);
+  assert.equal(earned.filter(p=>p.source==='升星').length,1);
+  assert.equal(earned.filter(p=>p.source==='打烊').length,1);
+  assert.equal(b.drops,1);assert.ok(b.feast&&b.ward);assert.ok(A.draw(b,'casa',10));
+  const copies=plain(b.copies);Object.assign(s,{served:32,rep:52,rush:10});
+  const before=b.ticket;assert.ok(G.ascend(s,0,log));assert.equal(s.rush,0);
+  assert.equal(s.guild.ticket-before,12);assert.equal(s.guild.module,1);
+  eq(s.guild.copies,copies);assert.equal(s.starPaid,0);
+  assert.equal(G.ascend(s,10,log),0);assert.equal(b.ticket-before,12);
+  G.openVenue(s,'flagship');s.upgrades.cook=3;run(s,150,log);
+  const reviews=G.room(s).reviews;assert.ok(reviews>=3);
+  assert.equal(earned.filter(p=>p.source==='盲评'&&p.loot).length,reviews);
+  assert.ok(G.challenge(s));run(s,47);
+  const old=b.fire,streak=G.room(s).streak;assert.ok(streak>0);
+  assert.ok(G.finishChallenge(s,log));assert.equal(b.fire-old,16*streak);
+  assert.equal(G.finishChallenge(s,log),false);assert.equal(b.fire-old,16*streak);
+});
+
+test('gold/pink drops resolve before presentation, duplicated tools feed ore, all 2/3/5 set thresholds work',()=>{
+  const b=kitchen().guild;
+  for(const [seed,prime] of [[3,false],[12,true]]){
+    b.loot.seed=seed;
+    const n=b.feast,drop=A.feast(b);
+    assert.equal(drop.prime,prime);assert.equal(b.feast,n-1);
+    assert.equal(b.gear[drop.slot].owned[drop.set],prime?2:1);
+    assert.ok(A.spice(b,drop.jar));assert.ok(drop.ore>0&&drop.dust>0);
+    b.loot.seed=seed;const dupe=A.feast(b);assert.ok(dupe.duplicate);assert.ok(dupe.ore>drop.ore);
+  }
+  b.feast=0;const snap=plain(b);assert.equal(A.feast(b),false);eq(b,snap);
+  for(const [set,def] of A.sets.entries()){
+    const gear=kitchen().guild;
+    for(const [j,n] of [2,3,5].entries()){
+      equipSet(gear,set,n-1);
+      const [key,value]=def[j+1],before=A.bonus(gear)[key];
+      equipSet(gear,set,n);const effect=A.bonus(gear);
+      assert.equal(effect.gear[set],n);assert.ok(effect[key]-before>=value,def[0]+n);
+    }
+  }
+  assert.match(view,/CylinderGeometry/);assert.match(view,/AdditiveBlending/);
+  assert.match(view,/forgeGlow/);assert.match(view,/lootPillar/);
+});
+
+test('forge through +15, coupon refund and bounded failure blessing, same-slot inscription carries orb and level',()=>{
+  const b=kitchen().guild,g=b.gear[3];assert.equal(A.forge(b,3),false);
+  g.owned=[1,2,0,0];assert.ok(A.equip(b,3,0));assert.ok(A.enchant(b,3,'speed'));
+  for(let level=1;level<=10;level++){
+    const n=b.ore,info=A.rate(g);assert.equal(info.chance,100);
+    assert.ok(A.forge(b,3,true).success);assert.equal(g.level,level);assert.equal(b.ore,n-info.cost);
+  }
+  assert.equal(b.ward,10);assert.equal(A.bonus(b).flame,10);
+  let old=b.ore;
+  b.craft.seed=1946;assert.ok(A.forge(b,3,true).protected);
+  assert.equal(b.ward,9);assert.equal(g.bless,1);assert.equal(b.ore,old);
+  assert.equal(A.equip(b,2,1),false);assert.equal(A.equip(b,3,2),false);
+  assert.ok(A.equip(b,3,1));assert.equal(g.level,10);assert.equal(g.bless,1);assert.equal(g.orb,'speed');
+  for(let i=10;i<15;i++){
+    for(let j=g.bless;j<4;j++){
+      b.craft.seed=1946;const a=A.forge(b,3);
+      assert.equal(a.success,false);assert.equal(a.level,i);assert.equal(a.bless,j+1);assert.equal(g.set,1);
+    }
+    assert.equal(A.rate(g).chance,100);assert.ok(A.forge(b,3).success);assert.equal(g.level,i+1);
+    assert.equal(A.bonus(b).flame,g.level);
+    if(g.level>=13)assert.ok(A.bonus(b).invoice>=8);
+  }
+  old=b.ore;assert.equal(A.forge(b,3),false);assert.equal(b.ore,old);assert.equal(g.orb,'speed');
+  assert.ok(A.equip(b,3,0));assert.equal(g.level,15);
+  b.orb=0;assert.equal(A.enchant(b,3,'crit'),false);
+});
+
+test('five spice slots, fixed/random mains, 2+2 or 4-piece, five jump boundaries, all grades and golden crit rolls',()=>{
+  const b=kitchen().guild;
+  assert.equal(A.direct(b,0,0,'crit',['speed','power']),false);
+  assert.equal(A.direct(b,0,2,'speed',['crit','crit']),false);
+  assert.equal(A.direct(b,0,3,'speed',['speed','crit']),false);assert.equal(b.module,80);
+  const jumps=[];
+  for(const slot of [0,1,2,3,4]){
+    const main=A.fixed(slot)||'ride',a=A.direct(b,slot<2?0:1,slot,main,['crit','power']);
+    assert.equal(a.slot,slot);assert.equal(a.main,main);
+    eq(a.subs.slice(0,2).map(v=>v.key),['crit','power']);
+    assert.equal(new Set([a.main,...a.subs.map(v=>v.key)]).size,5);
+    const start=A.mainValue(a),before=b.dust,cost=A.tuneCost(a,20);
+    for(let i=1;i<=20;i++){
+      const changes=A.tune(b,a.id,i);
+      assert.equal(changes.length,i%4===0?1:0);
+      for(const j of changes){
+        assert.equal(j.level,i);assert.equal(j.gold,['crit','power'].includes(j.key));assert.ok(j.gain>0);jumps.push(j);
+      }
+    }
+    assert.equal(A.tune(b,a.id,21),false);assert.equal(A.tune(b,a.id,20),false);
+    assert.equal(a.subs.flatMap(v=>v.rolls).length,9);assert.equal(before-b.dust,cost);
+    assert.ok(A.mainValue(a)>start);assert.ok(A.wear(b,a.id));
+  }
+  assert.ok(jumps.some(v=>v.gold));assert.ok(jumps.some(v=>!v.gold));assert.equal(jumps.length,25);
+  eq(A.bonus(b).spice,[2,3,0,0]);
+  assert.ok(A.bonus(b).speed>=10&&A.bonus(b).crit>=9);
+  const jar=A.direct(b,1,0,'speed',['crit','power']);assert.ok(A.wear(b,jar.id));
+  eq(A.bonus(b).spice,[1,4,0,0]);assert.ok(A.bonus(b).power>=65);
+  const grades=new Set();
+  for(let n=0;n<=5;n++)for(let roll=7;roll<=10;roll++){
+    const a={subs:['crit','power','speed','price'].map((key,i)=>({key,rolls:Array(1+(i===0?n:0)).fill(roll)}))};
+    const {score,grade}=A.rating(a);assert.ok(score>=0&&score<=100);grades.add(grade);
+  }
+  eq([...grades].sort(),['A','ACE','B','C','S']);
+});
+
+test('spice recycling and 3:1 use distinct unequipped unlocked inputs; targeted dual-lock retains roll history',()=>{
+  const b=kitchen().guild;
+  const ids=Array.from({length:7},()=>A.feast(b).jar),[x,y,z,h,j,k,l]=ids;
+  A.lock(b,x);A.wear(b,y);
+  const before=plain(b);
+  for(const bad of [[],[z,z,z],[x,z,h],[y,z,h],[z,h,99999]]){
+    assert.equal(A.recycle(b,bad),false);assert.equal(A.reconstruct(b,bad,0),false);
+  }
+  assert.equal(A.reconstruct(b,[z,h],1),false);assert.equal(A.reconstruct(b,[z,h,j],9),false);
+  eq(b,before);
+  const made=A.reconstruct(b,[z,h,j],3);assert.equal(made.set,3);assert.equal(b.spices.length,5);
+  assert.ok(ids.slice(2,5).every(id=>!A.spice(b,id)));
+  A.tune(b,k,8);const gain=A.dustValue(A.spice(b,k))+A.dustValue(A.spice(b,l)),dust=b.dust;
+  assert.equal(A.recycle(b,[k,l]),gain);assert.equal(b.dust,dust+gain);assert.equal(b.spices.length,3);
+  const a=A.direct(b,0,4,'patience',['crit','power']);A.tune(b,a.id,20);
+  const locked=plain(a.subs.slice(0,2)),free=plain(a.subs.slice(2)),old=b.dust;
+  assert.equal(A.reforge(b,a.id,['crit','crit']),false);assert.equal(A.reforge(b,a.id,['patience','price']),false);
+  A.lock(b,a.id);assert.equal(A.reforge(b,a.id,['power','crit']),false);A.lock(b,a.id);assert.equal(b.dust,old);
+  assert.ok(A.reforge(b,a.id,['crit','power']));assert.equal(b.dust,old-24);
+  eq(a.subs.slice(0,2),locked);assert.notDeepEqual(plain(a.subs.slice(2)),free);
+  assert.equal(a.level,20);assert.equal(a.subs.flatMap(v=>v.rolls).length,9);
+  assert.equal(new Set([a.main,...a.subs.map(v=>v.key)]).size,5);
+  assert.ok(A.spice(b,x).locked);assert.ok(b.worn.includes(y));
+});
+
+test('service applies actual shield, VIP crit, combo double bake, two deliveries per ride, chain and ticket refund',()=>{
+  const s=master(),r=G.room(s),b=s.guild;
+  s.rush=10;s.upgrades.delivery=1;r.spawn=r.dispatch=15;
+  const [q]=r.queue;r.queue=[q];
+  Object.assign(q,{step:4,worker:0,heat:3.59,time:0,span:0,travel:.4,vip:true});
+  const seen=[];const emit=(t,v)=>seen.push([t,v]);
+  G.tick(s,.05,emit);
+  assert.ok(q.guarded);assert.equal(q.burnt,0);assert.equal(s.shieldsUsed,1);assert.equal(s.serviceLog.saved,1);
+  assert.ok(seen.some(([t])=>t==='shield'));assert.ok(G.restore(s).rooms.casa.queue[0].guarded);
+  run(s,3,emit);const paid=seen.find(([t])=>t==='sale')[1];
+  assert.ok(paid.critical&&paid.tip>=4&&s.chain>0);
+  assert.equal(s.serviceLog.crit,1);assert.equal(s.serviceLog.extraTips,paid.extraTip);assert.ok(paid.extraTip>0);
+  const slow=G.restore(s);slow.chain=0;assert.ok(G.duration(s,'sauce')<G.duration(slow,'sauce'));
+  r.queue=[];const ship=G.enqueue(s,true);assert.ok(ship);const n=s.shipped;
+  run(s,8,emit);assert.equal(s.shipped,n+2);assert.equal(r.rides.length,1);
+  const dual=seen.find(([t,p])=>t==='sale'&&p.id===ship.id)[1];
+  assert.equal(dual.units,2);assert.ok(dual.twin&&dual.ship>=8);assert.equal(s.serviceLog.paired,1);
+  eq(G.restore(JSON.stringify(s)).serviceLog,s.serviceLog);
+  const aux=master(),a=G.room(aux);aux.rush=5;a.arrivals=4;a.queue=[];a.spawn=15;
+  const vip=G.enqueue(aux);assert.ok(vip.combo);aux.guild.service.seed=0;
+  let ovens=0,combo;
+  run(aux,8,(t,v)=>{if(t==='work'&&v.station==='oven')ovens++;if(t==='sale')combo=v;});
+  assert.equal(ovens,1);assert.equal(aux.pizzas,2);assert.ok(combo.twin&&combo.units===1);assert.equal(aux.serviceLog.twin,1);
+  assert.ok(combo.critical);assert.equal(2*G.quote(aux,{...vip,combo:false,twin:false},0).price,combo.price);
+  const tickets=b.feast;let refunds=0;
+  for(let i=0;i<32;i++)refunds+=Number(A.feast(b).returned);
+  assert.ok(refunds>0&&refunds<32);assert.equal(b.feast,tickets-32+refunds);
+});
+
+test('identical actions replay after saving; wishes and presentation never perturb guest, loot or crafting RNG',()=>{
+  const s=kitchen(7801),b=s.guild;A.draw(b,'fuoco',10);A.feast(b);A.feast(b);
+  const twin=G.restore(JSON.stringify(s));eq(twin.guild,b);
+  for(const v of [s,twin]){
+    const a=A.direct(v.guild,1,4,'ride',['crit','power']);A.tune(v.guild,a.id,20);
+    A.wear(v.guild,a.id);A.reforge(v.guild,a.id,['crit','power']);
+    A.draw(v.guild,'marea',10);A.feast(v.guild);run(v,180);
+  }
+  eq(s,twin);
+  const one=kitchen(33),other=kitchen(33);
+  A.draw(one.guild,'casa',10);
+  assert.equal(one.seed,other.seed);eq(one.guild.service,other.guild.service);
+  eq(A.feast(one.guild),A.feast(other.guild));eq(one.guild.spices,other.guild.spices);
+  eq(one.guild.craft,other.guild.craft);
+  const single=kitchen(15).guild,ten=kitchen(15).guild;
+  eq(A.draw(ten,'marea',10),Array.from({length:10},()=>pull(single,'marea')));eq(ten,single);
+});
+
+test('host archive validation, hostile guild data, capped full bag, compact history, saved PIER round-trip and precise CSP',()=>{
+  const p=endpoints(),s=master(),b=s.guild;
+  for(let i=0;i<12;i++)A.draw(b,'fuoco',10);
+  while(b.spices.length<A.LIMIT)A.feast(b);
+  for(const a of b.spices)if(a.level<20)A.tune(b,a.id,20);
+  const old=b.module,stash=plain(b.spices);
+  assert.equal(A.direct(b,0,1,'price',['crit','power']),false);assert.equal(b.module,old);
+  const overflow=A.feast(b);assert.equal(overflow.jar,0);assert.equal(overflow.dust,24);eq(b.spices,stash);
+  assert.equal(b.history.length,A.HISTORY);
+  for(const v of G.VENUES){G.openVenue(s,v.id);s.upgrades.cook=4;s.upgrades.tables=4;while(G.enqueue(s)){}}
+  const raw=JSON.stringify(s);
+  assert.ok(raw.length<48000,raw.length);assert.ok(Buffer.byteLength(raw)<G.SAVE_LIMIT);
+  eq(archive.validateEntry('pizza',raw).guild,b);eq(G.restore(raw).guild,b);
+  p.send('init',{game:'pizza',data:raw});
+  assert.equal(p.messages.at(-1).kind,'save');eq(archive.validateEntry('pizza',p.messages.at(-1).data).guild,b);
+  p.read().padding='x'.repeat(G.SAVE_LIMIT);p.link.save(true);assert.equal(p.messages.at(-1).kind,'writeError');
+  const big=raw.padEnd(G.SAVE_LIMIT+1);assert.throws(()=>archive.validateEntry('pizza',big));assert.throws(()=>G.restore(big));
+  const hostile=plain(s),h=hostile.guild;
+  Object.assign(h,{ash:Infinity,dust:-4,feast:3e25,limited:540,standard:NaN,guarantee:'yes',pool:'<img>',misses:400});
+  h.copies={enzo:200,lia:-1,rogue:6};h.gear[0].level=800;h.gear[0].orb='__proto__';
+  h.gear[1].owned=[];h.spices[0].subs[0].rolls=[1e12];h.spices[1].main='bad';
+  h.spices[2].subs[0].key=h.spices[2].main;h.spices[3]=h.spices[4];
+  h.history.push({id:'bad',pool:'fuoco',kind:'<script>'});h.worn[4]=h.spices[8].id;
+  const safe=G.restore(hostile),v=safe.guild;
+  assert.equal(v.ash+v.dust,0);assert.equal(v.feast,G.MAX);assert.equal(v.limited,79);assert.equal(v.standard,0);
+  assert.equal(v.guarantee,false);assert.equal(v.misses,2);eq(v.copies,{enzo:7});
+  assert.equal(v.gear[0].level,15);assert.equal(v.gear[0].orb,null);assert.equal(v.gear[1].set,null);
+  assert.ok(v.spices.length<=A.LIMIT-4);assert.equal(v.worn[0],0);
+  assert.equal(new Set(v.spices.map(a=>a.id)).size,v.spices.length);
+  assert.ok(v.history.every(h=>A.items.has(h.id)));bounded(run(safe,15));
+  const oldV2=plain(G.fresh(1));delete oldV2.guild;eq(G.restore(oldV2).guild,A.freshBook(oldV2.seed));
+  const csp=html.match(/Content-Security-Policy" content="([^"]+)"/)[1];
+  eq(csp.match(/'sha256-[^']+'/g),[...scripts.map(hash),hash(html.match(/<style>([\s\S]*?)<\/style>/)[1])]);
+});
+
+test('paired Rush 0–10 shifts and endless dinner: bounded all six stages and materially higher throughput and tips',()=>{
+  for(let rush=0;rush<=10;rush++){
+    const starter=G.fresh(1,41),trained=master();
+    for(const s of [starter,trained]){
+      G.openVenue(s,'harbor');s.rush=rush;
+      Object.assign(s.upgrades,{cook:2,ads:4,delivery:1,tables:4});
+    }
+    for(const st of G.STATIONS)assert.ok(G.duration(trained,st.id)<G.duration(starter,st.id),st.id);
+    assert.ok(G.deliveryGap(trained)<G.deliveryGap(starter));
+    assert.ok(G.enqueue(trained).max>G.enqueue(starter).max);
+    for(const s of [starter,trained]){
+      run(s,140);bounded(s);
+      for(const [key,v] of Object.entries(A.bonus(s.guild)))if(typeof v==='number')assert.ok(Number.isFinite(v)&&v>=0,key);
+      const saved=G.restore(JSON.stringify(s));eq(G.room(saved).queue,G.room(s).queue);
+    }
+    assert.ok(trained.served>starter.served&&trained.tips>starter.tips&&trained.earned>starter.earned,'Rush '+rush);
+  }
+  const a=G.fresh(1,41),b=master();
+  for(const s of [a,b]){
+    G.openVenue(s,'flagship');s.rush=10;s.upgrades.cook=2;
+    G.room(s).reviews=3;assert.ok(G.challenge(s));run(s,95);bounded(s);
+  }
+  assert.ok(G.room(b).wave>=3&&G.room(b).streak>G.room(a).streak);assert.ok(b.earned>a.earned);
+  assert.ok(G.room(b).endless);assert.equal(G.room(b).strikes,0);assert.ok(!G.room(a).endless);
+});
