@@ -358,3 +358,65 @@ test('5. Static invariants: zero innerHTML in settings.js & scoped paper theme s
   const css = fs.readFileSync(path.join(APP_ROOT, 'src/v38-spatial.css'), 'utf8');
   assert.ok(css.includes(':root[data-theme="paper"] #pages > section.tab:not(#tab-home)'));
 });
+
+test('6. TideViews resumes only the visible top view and preserves focus on out-of-order close', () => {
+  const window = new EventTarget();
+  const document = new EventTarget();
+  const attrs = new Set();
+  const root = document.documentElement = {
+    dataset: {},
+    setAttribute: name => attrs.add(name),
+    removeAttribute: name => attrs.delete(name),
+    hasAttribute: name => attrs.has(name),
+  };
+  let refresh;
+  class MutationObserver {
+    constructor(callback) { refresh = callback; }
+    observe() {}
+    disconnect() {}
+  }
+  document.body = { append(el) { el.isConnected = true; } };
+  document.createElement = () => Object.assign(new EventTarget(), {
+    setAttribute() {},
+    focus() { document.activeElement = this; },
+    showModal() { this.open = true; this.focus(); },
+    close() { this.open = false; },
+    remove() { this.isConnected = false; },
+  });
+  const opener = { isConnected: true, focus() { document.activeElement = this; } };
+  opener.focus();
+  const source = fs.readFileSync(path.join(APP_ROOT, 'src/tide-views.js'), 'utf8');
+  require('node:vm').runInNewContext(source, {
+    window, document, MutationObserver, AbortController, matchMedia: () => ({ matches: false }),
+  });
+  const views = window.TideViews;
+  const calls = [];
+  const first = views.show('first', 'First');
+  first.pause = () => calls.push('pause first');
+  first.resume = () => calls.push('resume first');
+  const second = views.show('second', 'Second');
+  second.pause = () => calls.push('pause second');
+  assert.equal(views.show('second', 'Duplicate'), undefined);
+  assert.equal(first.visible(), false);
+  root.setAttribute('data-window-hidden', '');
+  refresh();
+  assert.equal(views.reduced(), true);
+  second.close();
+  assert.deepEqual(calls, ['pause first', 'pause second']);
+  root.removeAttribute('data-window-hidden');
+  refresh();
+  assert.equal(first.visible(), true);
+  assert.deepEqual(calls, ['pause first', 'pause second', 'resume first']);
+
+  const third = views.show('third', 'Third');
+  third.resume = () => calls.push('spurious resume');
+  first.close();
+  assert.equal(document.activeElement, third.el);
+  assert.equal(first.signal.aborted, true);
+  assert.equal(calls.at(-1), 'pause first');
+  third.close();
+  third.close();
+  assert.equal(document.activeElement, opener);
+  assert.equal(root.hasAttribute('data-ts-view'), false);
+  assert.equal(views.reduced(), false);
+});

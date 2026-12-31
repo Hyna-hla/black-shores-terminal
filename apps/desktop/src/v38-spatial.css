@@ -1,5 +1,4 @@
-/* Black Shores Terminal — Precision Industrial Optics × Serene Desktop Companion System
-   148px Frameless Narrow Rail · Single 6px Datum Locator · Face-Clearing Coaxial Arcs · Flare-Red Safe Semantics */
+/* Shared frame geometry. Feature pages own their content and scrolling. */
 
 html:root {
   --railw: 148px !important;
@@ -135,222 +134,141 @@ html[data-planet="off"] #planetCanvas {
   display: none !important;
 }
 
-/* =========================================================================
-   3. FRAMELESS 148px VERTICAL LEFT RAIL + SINGLE 6px DATUM LOCATOR
-   ========================================================================= */
-aside.rail {
-  position: fixed !important;
-  left: 0 !important;
-  top: 0 !important;
-  bottom: 0 !important;
-  width: var(--railw) !important;
-  height: 100vh !important;
-  padding: 15px 7px 13px 9px !important;
-  margin: 0 !important;
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: stretch !important;
-  gap: 14px !important;
-  background: transparent !important;
-  backdrop-filter: none !important;
-  border-right: 1px solid var(--line-hair) !important;
-  box-shadow: none !important;
-  z-index: 2147483150 !important;
-  transition: transform 240ms var(--ease-out), opacity 180ms var(--ease-out);
+/* The late-loaded library and tool sheets also size the shared rail. Isolate
+   the few required priority overrides here, without increasing specificity. */
+@layer shore-motion, shore-shell;
+@layer shore-shell {
+  .app > aside.rail {
+    padding: 14px 9px 13px !important;
+    gap: 12px !important;
+  }
+  .rail nav#mainNav {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    gap: clamp(3px, .56vh, 6px) !important;
+  }
+  .rail #mainNav .nav-item {
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    max-height: 46px !important;
+    margin: 0 !important;
+    padding: 0 7px 0 12px !important;
+    gap: 8px !important;
+  }
+  .rail #mainNav .nav-item[data-field]:not([data-field="grow"]) {
+    padding-inline: 8px 5px !important;
+    gap: 5px !important;
+  }
+  .rail .rail-foot {
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .rail #findAnything { margin: 0 !important; }
+  @media (max-height: 715px) {
+    .app > aside.rail { padding-block: 10px !important; gap: 9px !important; }
+    .rail nav#mainNav { gap: 3px !important; }
+  }
+  @media (max-height: 640px) {
+    .app > aside.rail { padding-block: 8px !important; gap: 7px !important; }
+    .rail nav#mainNav { gap: 2px !important; }
+  }
 }
 
-aside.rail .coastBrand {
-  height: 40px !important;
-  width: 100% !important;
-  padding: 4px 6px !important;
-  margin-bottom: 4px !important;
-  border-radius: 8px !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: flex-start !important;
-  background: transparent !important;
-  box-shadow: none !important;
+aside.rail {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: var(--railw-fixed);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  z-index: 2147483150;
+}
+:root .app > aside.rail .coastBrand {
+  height: 41px;
+  padding: 2px 4px;
+  align-items: center;
+  justify-content: center;
+  border: 0;
   cursor: pointer;
 }
-aside.rail .coastBrand img {
-  width: 112px !important;
-  height: auto !important;
-}
-
+:root .app > aside.rail .coastBrand img { width: 100%; max-width: 116px; height: auto; }
 aside.rail nav#mainNav {
-  position: relative !important;
-  top: auto !important;
-  left: auto !important;
-  width: 100% !important;
-  height: auto !important;
-  padding: 0 !important;
-  margin: 0 !important;
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: stretch !important;
-  gap: 3px !important;
-  background: transparent !important;
-  backdrop-filter: none !important;
-  box-shadow: none !important;
-  border-radius: 0 !important;
+  display: flex;
+  position: relative;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 0;
 }
 
-/* Compositor-driven vertical vernier highlight + 2px accent bar + 6px Datum Dot */
+/* settings.js keeps this marker aligned with the active button, including
+   after font changes and garden notifications. Only its offset travels. */
 #v38DockVernier {
   position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 38px;
-  border-radius: 9px;
-  background: var(--surface-card);
-  box-shadow: inset 0 0 0 1px var(--line-hair);
-  transform: translate3d(0, 0, 0);
-  transition: transform 180ms var(--ease-out), height 180ms var(--ease-out);
+  inset: 0 0 auto;
+  height: 46px;
   pointer-events: none;
   z-index: 0;
 }
-#v38DockVernier::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 50%;
-  width: 2.5px;
-  height: 18px;
-  margin-top: -9px;
-  border-radius: 2px;
-  background: var(--datum);
-}
-#v38DockVernier::after {
-  content: "";
-  position: absolute;
-  right: 7px;
-  top: 50%;
-  width: 6px;
-  height: 6px;
-  margin-top: -3px;
-  border-radius: 50%;
-  background: var(--datum);
-  box-shadow: 0 0 0 3px var(--datum-soft);
-}
-
-aside.rail .nav-item {
-  position: relative !important;
+aside.rail #mainNav .nav-item {
+  position: relative;
   z-index: 1;
-  width: 100% !important;
-  height: 38px !important;
-  min-height: 38px !important;
-  padding: 0 18px 0 7px !important;
-  border-radius: 9px !important;
-  display: grid !important;
-  grid-template-columns: 16px 15px minmax(0, 1fr) !important;
-  align-items: center !important;
-  gap: 5px !important;
-  background: transparent !important;
-  box-shadow: none !important;
-  color: var(--ink-muted) !important;
-  transition: color 140ms ease, background-color 140ms ease !important;
+  width: 100%;
+  min-width: 0;
+  text-align: left;
+  white-space: nowrap;
 }
 aside.rail .nav-item::before,
-aside.rail .nav-item::after {
-  display: none !important;
-  opacity: 0 !important;
-}
-aside.rail .nav-item .n {
-  display: inline-block !important;
-  font: 600 10.5px/1 var(--mono) !important;
-  font-variant-numeric: tabular-nums;
-  color: var(--ink-muted) !important;
-  opacity: 0.72;
-}
-aside.rail .nav-item .nav-ico,
-aside.rail .nav-item .symbol {
-  display: block !important;
-  width: 14.5px !important;
-  height: 14.5px !important;
-  color: currentColor !important;
-  stroke: currentColor !important;
-}
-aside.rail .nav-item .nav-copy b {
-  font: 500 13px/1.2 var(--cn) !important;
-  letter-spacing: 0.01em !important;
-  color: inherit !important;
-  white-space: nowrap;
-}
-@media (hover: hover) and (pointer: fine) {
-  aside.rail .nav-item:hover:not(.active) {
-    background: rgba(255, 255, 255, 0.36) !important;
-    color: var(--ink-primary) !important;
-  }
-}
-aside.rail .nav-item.active,
-:root[data-theme="paper"] aside.rail .nav-item.active {
-  background: transparent !important;
-  box-shadow: none !important;
-  clip-path: none !important;
-  color: var(--ink-primary) !important;
-}
-aside.rail .nav-item.active .n {
-  color: var(--datum) !important;
-  opacity: 1;
-}
-aside.rail .nav-item.active .nav-copy b {
-  font-weight: 650 !important;
-  color: var(--ink-primary) !important;
-}
+aside.rail .nav-item::after { display: none; }
+aside.rail .nav-item .nav-ico { flex: none; display: grid; place-items: center; }
+aside.rail .nav-item .nav-copy { min-width: 0; }
+aside.rail #mainNav .nav-item .nav-copy b { font: 500 14px/1.3 var(--cn); letter-spacing: .015em; }
+aside.rail #mainNav .nav-item.active .nav-copy b { font-weight: 650; }
+aside.rail #mainNav [data-field] .crop-count { padding-inline: 2px; }
 
-/* Compact Rail Footer */
-aside.rail .rail-foot {
-  margin-top: auto !important;
-  padding-top: 10px !important;
-  border-top: 1px solid var(--line-hair) !important;
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 8px !important;
-}
-aside.rail .mainpet {
-  padding: 6px 7px !important;
-  border-radius: 10px !important;
-  background: rgba(255, 255, 255, 0.42) !important;
-  box-shadow: inset 0 0 0 1px var(--line-hair) !important;
-  display: flex !important;
-  align-items: center !important;
-  gap: 8px !important;
+:root .app > aside.rail .rail-foot { display: flex; flex-direction: column; gap: 9px; border: 0; }
+aside.rail #railMainPet {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  margin: 0;
+  padding: 8px;
   cursor: pointer;
 }
-aside.rail .mainpet .face {
-  width: 28px !important;
-  height: 28px !important;
-  border-radius: 8px !important;
-  flex: none;
-}
-aside.rail .mainpet small {
+aside.rail #railMainPet > div { min-width: 0; }
+aside.rail #railMainPet .face { flex: none; width: 34px; height: 34px; clip-path: none; border-radius: 50%; }
+aside.rail #railMainPet small { display: block; font: 500 11px/1.25 var(--cn); letter-spacing: .05em; }
+aside.rail #railMainPet b {
   display: block;
-  font: 500 10px/1.1 var(--cn) !important;
-  color: var(--ink-muted) !important;
-  white-space: nowrap;
-}
-aside.rail .mainpet b {
-  display: block;
-  font: 600 12px/1.25 var(--cn) !important;
-  color: var(--ink-primary) !important;
-  max-width: 78px;
+  max-width: 100%;
+  margin-top: 2px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font: 650 13px/1.3 var(--cn);
+  letter-spacing: .015em;
 }
 aside.rail .rail-status {
-  padding: 0 4px !important;
-  font: 600 10px/1 var(--mono) !important;
-  color: var(--ink-muted) !important;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 5px;
+  padding: 0 3px;
+  font: 600 10.5px/1.3 "Segoe UI", sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .025em;
 }
-aside.rail .rail-status .badge::before {
-  background: var(--datum) !important;
-  animation: none !important;
-  box-shadow: none !important;
-  border-radius: 50%;
+aside.rail .rail-status .badge { font: inherit; letter-spacing: inherit; white-space: nowrap; }
+aside.rail .rail-status .badge::before { margin-right: 5px; border-radius: 50%; animation: none; box-shadow: none; }
+@media (max-height: 715px) {
+  :root .app > aside.rail .coastBrand { height: 37px; }
+  :root .app > aside.rail .rail-foot { gap: 7px; }
+  aside.rail #railMainPet { padding-block: 6px; }
 }
-
+@media (max-height: 640px) {
+  :root .app > aside.rail .coastBrand { height: 34px; }
+  aside.rail #railMainPet .face { width: 30px; height: 30px; }
+}
 /* =========================================================================
    4. MAIN VIEWPORT, FRAMELESS 48px TOP BAR & OMNI-ATLAS ALIGNMENT
    ========================================================================= */
@@ -377,123 +295,40 @@ main.main {
   height: auto !important;
 }
 
-header.top {
-  position: fixed !important;
-  left: var(--railw) !important;
-  right: 0 !important;
-  top: 0 !important;
-  height: var(--toph) !important;
-  padding: 0 20px 0 28px !important;
-  background: transparent !important;
-  border: 0 !important;
-  box-shadow: none !important;
-  z-index: 2147483145 !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  gap: 10px !important;
+:root .app:not(.immersive) header.top,
+.app.immersive header.top {
+  position: fixed;
+  inset: 0 0 auto var(--railw);
+  height: var(--toph);
+  padding: 0 clamp(12px, 1.5vw, 22px) 0 clamp(18px, 2.15vw, 30px);
+  z-index: 2147483145;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
 }
-
-header.top .crumb {
-  display: flex !important;
-  align-items: center !important;
-  gap: 9px !important;
-  min-width: 0;
-}
+header.top .crumb { display: flex; align-items: center; gap: 10px; min-width: 0; }
+header.top .crumb > :is(#returnPet, #backToFilters) { flex: none; -webkit-app-region: no-drag; }
 header.top .crumb #returnPet:not([hidden]) {
-  display: inline-flex !important;
-  align-items: center !important;
-  height: 26px !important;
-  padding: 0 10px !important;
-  border-radius: 999px !important;
-  border: 0 !important;
-  background: var(--surface-strong) !important;
-  color: var(--ink-primary) !important;
-  box-shadow: inset 0 0 0 1px var(--line-strong) !important;
-  font: 600 11.5px/1 var(--cn) !important;
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 10px;
+  background: var(--shell-key);
+  color: var(--shell-ink);
+  box-shadow: inset 0 0 0 1px var(--shell-line);
+  font: 600 12px/1 var(--cn);
   cursor: pointer;
   white-space: nowrap;
-  flex-shrink: 0;
-  transition: transform 150ms var(--ease-out), background-color 150ms ease;
 }
-@media (hover: hover) and (pointer: fine) {
-  header.top .crumb #returnPet:not([hidden]):hover {
-    transform: translate3d(-1px, 0, 0);
-    background: #ffffff !important;
-  }
-}
-header.top .crumb #crumbName {
-  font: 650 14px/1 var(--cn) !important;
-  letter-spacing: 0.04em !important;
-  color: var(--ink-primary) !important;
-}
-header.top .crumb #crumbCode {
-  font: 600 10.5px/1 var(--mono) !important;
-  letter-spacing: 0.12em !important;
-  color: var(--ink-muted) !important;
-  opacity: 0.78;
-}
-
-header.top .top-tools {
-  display: flex !important;
-  align-items: center !important;
-  gap: 6px !important;
-  margin-left: auto;
-}
-header.top #scenery {
-  background: var(--surface-strong) !important;
-  backdrop-filter: blur(20px) !important;
-  border: 1px solid var(--line-strong) !important;
-  box-shadow: 0 20px 44px -16px rgba(15, 25, 38, 0.36) !important;
-  z-index: 2147483220 !important;
-}
-header.top .clock {
-  display: none !important;
-}
-header.top #landscape {
-  display: inline-flex !important;
-  position: relative;
-}
-header.top #spot {
-  height: 28px !important;
-  padding: 0 9px !important;
-  border-radius: 999px !important;
-  font: 600 11px/1 var(--cn) !important;
-  background: var(--surface-card) !important;
-  box-shadow: inset 0 0 0 1px var(--line-hair) !important;
-  color: var(--ink-primary) !important;
-}
-header.top #cmdBtn {
-  height: 28px !important;
-  padding: 0 9px !important;
-  border-radius: 999px !important;
-  font: 600 10.5px/1 var(--mono) !important;
-  background: var(--surface-card) !important;
-  box-shadow: inset 0 0 0 1px var(--line-hair) !important;
-  color: var(--ink-primary) !important;
-}
-header.top .sq {
-  width: 28px !important;
-  height: 28px !important;
-  border-radius: 8px !important;
-  background: var(--surface-card) !important;
-  box-shadow: inset 0 0 0 1px var(--line-hair) !important;
-  color: var(--ink-primary) !important;
-}
-header.top .sq svg {
-  stroke: currentColor !important;
-}
-.app.immersive header.top #immerse,
-header.top #immerse[aria-pressed="true"] {
-  background: var(--ink-primary) !important;
-  color: #f5f8fc !important;
-  box-shadow: 0 4px 14px -4px rgba(15, 25, 38, 0.42) !important;
-}
-.app.immersive header.top #immerse svg,
-header.top #immerse[aria-pressed="true"] svg {
-  stroke: #f5f8fc !important;
-}
-
+header.top .crumb #returnPet:hover { background: var(--shell-hover); }
+header.top .crumb #crumbName { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+header.top .top-tools { display: flex; align-items: center; flex: none; margin-left: auto; }
+header.top #scenery { z-index: 2147483220; }
+header.top .clock { display: none; }
+header.top #landscape { display: inline-flex; position: relative; }
+header.top .sq svg { stroke: currentColor; }
 /* Unified Airy Frost Utility Pills (Zero multi-black-gold competition!) */
 .v38-pill {
   height: 28px;
@@ -554,18 +389,16 @@ html.v38-combat-open :is(aside.rail, header.top),
   pointer-events: none !important;
 }
 .app.immersive {
-  --railw: 0px !important;
-  --railw-fixed: 0px !important;
+  --railw: 0px;
 }
+.app.immersive[data-active="home"] { --toph: 0px; }
 .app.immersive aside.rail {
-  transform: translate3d(-100%, 0, 0) !important;
-  opacity: 0 !important;
-  pointer-events: none !important;
+  transform: translate3d(-100%, 0, 0);
+  opacity: 0;
+  pointer-events: none;
 }
-.app.immersive header.top {
-  left: 0 !important;
-}
-.app.immersive header.top .top-tools :is(.v38-pill, #landscape, #cmdBtn) {
+.app.immersive header.top { left: 0; height: 62px; }
+.app.immersive header.top .top-tools :is(.v38-pill, #landscape, #cmdBtn, #shoreTools) {
   display: none !important;
 }
 /* Keep Top Bar clean when Atlas sub-pages have internal tools */
@@ -602,198 +435,56 @@ html.atlas-visible header.top #immerse {
   pointer-events: none !important;
 }
 
-/* Left Info Column: 340px at default 1120x760 (32px left pad) */
+/* Keep the card's dimensions stable when it leaves the scene. The artwork,
+   quick interactions and metadata share one column and one scroll owner. */
 #tab-home .hero-l {
-  position: absolute !important;
-  left: 32px !important;
-  top: 14px !important;
-  bottom: 66px !important;
-  width: 340px !important;
-  max-width: 40% !important;
-  display: flex !important;
-  flex-direction: column !important;
-  justify-content: center !important;
-  gap: 8px !important;
-  z-index: 8 !important;
-  transition: opacity 200ms var(--ease-out), transform 220ms var(--ease-out);
-}
-
-#tab-home .eyebrow {
-  display: flex !important;
-  width: 100%;
-  justify-content: center !important;
-  align-items: center !important;
-  flex-wrap: nowrap !important;
-  gap: 7px !important;
-  min-width: 0;
-}
-#tab-home .eyebrow .chip,
-#tab-home .eyebrow #petIndex {
-  background: rgba(15, 25, 38, 0.08) !important;
-  color: var(--ink-primary) !important;
-  border-radius: 6px !important;
-  font: 650 11px/1.3 var(--mono) !important;
-  box-shadow: none !important;
-  clip-path: none !important;
-}
-#tab-home .eyebrow #petIndex {
-  background: transparent !important;
-  padding: 0 !important;
-}
-#tab-home .eyebrow .chip {
-  padding: 2px 7px !important;
-}
-#tab-home #petOrigin {
-  font: 600 12px/1.2 var(--cn) !important;
-  color: var(--ink-muted) !important;
-  letter-spacing: 0.02em !important;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.v38-name-head {
+  position: absolute;
   display: flex;
+  flex-direction: column;
+  z-index: 8;
+  transition: opacity 160ms var(--ease-out), transform 180ms var(--ease-out);
+}
+#tab-home .eyebrow { display: flex; align-items: center; width: 100%; min-width: 0; flex-wrap: nowrap; }
+#tab-home #petOrigin { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#tab-home .v38-name-head { display: flex; align-items: center; min-width: 0; position: relative; }
+#tab-home #partnerName { max-width: 100%; min-height: 44px; }
+#tab-home #touchKeys {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: 100%;
+}
+#tab-home #touchKeys .tile {
+  position: relative;
+  display: flex;
+  flex-direction: row;
   align-items: center;
-  gap: 10px;
+  justify-content: center;
   min-width: 0;
-}
-#tab-home #partnerName {
-  min-height: 44px !important;
-  height: auto !important;
-  max-width: 100%;
-  margin: 2px 0 0 !important;
-}
-
-#tab-home .utterance#shoreLine {
-  padding: 9px 12px !important;
-  border-radius: 10px !important;
-  background: var(--surface-card) !important;
-  box-shadow: inset 0 0 0 1px var(--line-hair) !important;
-  font: 400 13px/1.45 var(--cn) !important;
-  color: var(--ink-primary) !important;
-}
-
-/* Compact Interaction Buttons Row */
-#touchKeys {
-  margin-top: 2px !important;
-  display: grid !important;
-  grid-template-columns: repeat(3, 1fr) !important;
-  gap: 8px !important;
-}
-#touchKeys .tile,
-#touchKeys button {
-  position: relative !important;
-  min-height: 44px !important;
-  height: 44px !important;
-  padding: 0 13px !important;
-  border-radius: 10px !important;
-  background: var(--surface-card) !important;
-  box-shadow: inset 0 0 0 1px var(--line-hair) !important;
-  display: flex !important;
-  flex-direction: row !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  gap: 8px !important;
-  transition: transform 140ms var(--ease-out), background-color 140ms ease !important;
+  clip-path: none;
 }
 #touchKeys button::before,
 #touchKeys button::after,
-#touchKeys :is(.num, small, i),
-#touchKeys button > :first-child:not(svg):has(~ svg),
-#touchKeys button > :first-child:not(svg):has(~ span),
-#touchKeys button > :first-child:not(svg):has(~ b) {
-  display: none !important;
+#touchKeys button :is(.n, .num, small, i) { display: none; }
+#tab-home #touchKeys button svg {
+  position: static;
+  flex: none;
+  stroke: currentColor;
+  filter: none;
 }
-#touchKeys button :is(svg, .coastIcon) {
-  position: static !important;
-  inset: auto !important;
-  transform: none !important;
-  width: 16px !important;
-  height: 16px !important;
-  flex: none !important;
-  color: var(--ink-muted) !important;
-  stroke: currentColor !important;
-  filter: none !important;
-}
-#touchKeys button :is(span, b) {
-  position: static !important;
-  font: 600 12.5px/1 var(--cn) !important;
-  color: var(--ink-primary) !important;
-  white-space: nowrap !important;
-}
-#touchKeys .tile b {
-  font: 600 13px/1 var(--cn) !important;
-  color: var(--ink-primary) !important;
-}
-@media (hover: hover) and (pointer: fine) {
-  #touchKeys .tile:hover {
-    transform: translateY(-1px);
-    background: var(--surface-strong) !important;
-  }
-}
-
-/* Sole Dark Primary Button (#showFile) + Clean Secondary Focus Button (#focusPet) */
-.ctas.quickModes {
-  margin-top: 2px !important;
-  display: grid !important;
-  grid-template-columns: 196px 1fr !important;
-  gap: 10px !important;
-}
-#showFile {
-  height: 44px !important;
-  padding: 0 16px !important;
-  border-radius: 11px !important;
-  clip-path: none !important;
-  background: var(--ink-primary) !important;
-  color: #f5f8fc !important;
-  box-shadow: 0 10px 22px -14px rgba(15, 25, 38, 0.55) !important;
-  transition: transform 150ms var(--ease-out), opacity 150ms ease !important;
-}
-#showFile .goldtxt {
-  color: #f5f8fc !important;
-  font: 650 13.5px/1 var(--cn) !important;
-}
-#showFile .cta-arr {
-  stroke: #f5f8fc !important;
-}
-#focusPet {
-  position: relative !important;
-  overflow: hidden !important;
-  height: 44px !important;
-  padding: 0 12px !important;
-  border-radius: 11px !important;
-  background: var(--surface-card) !important;
-  box-shadow: inset 0 0 0 1px var(--line-strong) !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-}
-#focusPet.is-running {
-  box-shadow: inset 0 0 0 1.5px var(--datum) !important;
-  background: var(--surface-strong) !important;
-}
-#focusPet b {
-  position: relative;
-  z-index: 1;
-  font: 600 13px/1 var(--cn) !important;
-  color: var(--ink-primary) !important;
-  font-variant-numeric: tabular-nums;
-}
-#focusPet.is-running b {
-  color: var(--datum) !important;
-}
+#tab-home #touchKeys button :is(span, b) { position: static; white-space: nowrap; }
+#tab-home .ctas.quickModes { display: grid; grid-template-columns: 1fr 1.1fr; }
+#tab-home #focusPet { position: relative; overflow: hidden; }
+#focusPet b { position: relative; z-index: 1; }
 #focusPet #focusProg {
-  position: absolute !important;
-  left: 0 !important;
-  right: 0 !important;
-  bottom: 0 !important;
-  height: 3px !important;
-  background: var(--datum) !important;
-  transform-origin: left center !important;
+  position: absolute;
+  inset: auto 0 0;
+  width: 100%;
+  height: 3px;
+  background: var(--datum);
+  transform-origin: left center;
   transform: scaleX(0);
   transition: transform 250ms linear;
 }
-
 /* M5 Minimalist Immersive Focus: retain ONLY real remaining time & exit control */
 .v38-im-focus:not([hidden]) {
   display: inline-flex;
@@ -901,56 +592,53 @@ html.atlas-visible header.top #immerse {
   display: inline-flex;
   align-items: center;
 }
-.v38-journal-slot #shore-key {
-  position: static !important;
-  inset: auto !important;
-  margin: 0 !important;
-  transform: none !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  height: 24px !important;
-  padding: 0 9px !important;
-  border-radius: 999px !important;
-  border: 0 !important;
-  background: var(--surface-card) !important;
-  box-shadow: inset 0 0 0 1px var(--line-hair) !important;
-  font: 600 11px/1 var(--cn) !important;
-  color: var(--ink-primary) !important;
-  gap: 5px !important;
+#tab-home .v38-journal-slot #shore-key {
+  position: relative;
+  inset: auto;
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  border: 0;
   cursor: pointer;
 }
-.v38-journal-slot #shore-key svg {
-  width: 13px !important;
-  height: 13px !important;
-  flex: none;
-}
-.v38-journal-slot #shore-key :is(small, em, .lv, span) {
-  display: none !important;
-}
+#tab-home .v38-journal-slot #shore-key svg { width: 13px; height: 13px; flex: none; }
+#tab-home .v38-journal-slot #shore-key :is(small, em, .lv, span) { display: none; }
 
-/* Right Character Stage (~61% width) + Low-Contrast Grounding Contact Shadow */
+/* Canvas geometry is measured from the settled pet box. Never tween the
+   stage insets or the live WebGL surface on a layout change. */
 #tab-home .stage#stage {
-  position: absolute !important;
-  left: 400px !important;
-  right: 24px !important;
-  top: 8px !important;
-  bottom: 66px !important;
-  z-index: 6 !important;
+  position: absolute;
+  --stage-bottom: 76px;
+  inset: 8px 24px var(--stage-bottom) 400px;
+  z-index: 6;
   pointer-events: none;
-  transition:
-    left 280ms cubic-bezier(0.23, 1, 0.32, 1),
-    right 280ms cubic-bezier(0.23, 1, 0.32, 1),
-    bottom 280ms cubic-bezier(0.23, 1, 0.32, 1);
+  transition: none;
 }
-:root[data-motion="reduced"] #tab-home .stage#stage,
-:root[data-motion="off"] #tab-home .stage#stage {
-  transition: none !important;
+.app #tab-home #stage #petbox { transition: none; }
+.app.immersive[data-active="home"] #tab-home #stage.stage {
+  inset: 0 !important;
+  --rig: clamp(216px, min(34vw, 42vh), 430px);
+  --rig-y: 45%;
 }
-.app.immersive #tab-home .stage#stage {
-  left: 24px !important;
-  right: 24px !important;
-  bottom: 84px !important;
+.app.immersive #tab-home #stage #cove #petbox {
+  left: 50% !important;
+  top: var(--rig-y) !important;
+  width: var(--rig) !important;
 }
+.app.immersive #tab-home #stage #astroSvg {
+  left: 50%;
+  top: var(--rig-y);
+  width: calc(var(--rig) * 1.28);
+  height: auto;
+  margin: 0;
+  transform: translate(-50%, -50%);
+}
+.app.immersive #tab-home #stage #astroSvg:is([data-clock="active"], [data-clock="paused"]) {
+  width: calc(var(--rig) * 1.56);
+}
+.app.immersive #tab-home #stage .paren { visibility: hidden; }
 #tab-home .stage#stage :is(#cove, #petbox, #careBubble, #petRetryBtn) {
   pointer-events: auto;
 }
@@ -1079,74 +767,26 @@ html.atlas-visible header.top #immerse {
   cursor: pointer;
 }
 
-/* Frameless Bottom Horizontal Baseline (#bank: Cast + Datum Dot + Music) */
+/* The dock's material, packing and order live in the shell and tide-bank.
+   Keep the cast strip flexible so the transport is always reachable. */
 #tab-home #bank {
-  position: absolute !important;
-  left: 32px !important;
-  right: 24px !important;
-  bottom: 8px !important;
-  width: auto !important;
-  height: 54px !important;
-  padding: 4px 0 0 !important;
-  margin: 0 !important;
-  display: flex !important;
-  align-items: center !important;
-  gap: 12px !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-  backdrop-filter: none !important;
-  border-top: 1px solid var(--line-hair) !important;
-  box-shadow: none !important;
-  z-index: 9 !important;
+  position: absolute;
+  display: flex;
+  align-items: center;
+  z-index: 9;
 }
-#tab-home #bank .count-box {
-  display: none !important;
-}
-#tab-home #bank .arrows {
-  display: inline-flex !important;
-  gap: 4px !important;
-  flex: none;
-}
-#tab-home #bank .arrows .sq {
-  width: 28px !important;
-  height: 28px !important;
-  border-radius: 8px !important;
-  background: var(--surface-card) !important;
-  box-shadow: inset 0 0 0 1px var(--line-hair) !important;
-}
-#tab-home #bank .parade {
-  position: relative !important;
-  flex: 1 1 auto !important;
-  min-width: 0 !important;
-  max-width: 440px !important;
-}
-#tab-home #quickCast {
-  height: 48px !important;
-  gap: 8px !important;
-  padding: 2px 2px 6px !important;
-}
+#tab-home #bank .count-box { display: none; }
+#tab-home #bank .parade { position: relative; flex: 1 1 auto; min-width: 0; }
 #tab-home #quickCast button {
-  position: relative !important;
-  width: 40px !important;
-  height: 40px !important;
-  border-radius: 11px !important;
-  overflow: visible !important;
-  background: var(--surface-card) !important;
-  box-shadow: inset 0 0 0 1px var(--line-hair) !important;
-  transition: transform 140ms var(--ease-out), opacity 140ms ease !important;
+  position: relative;
+  width: 40px;
+  height: 40px;
+  overflow: visible;
 }
 #tab-home #quickCast button::before,
-#tab-home #quickCast button::after {
-  display: none !important;
-}
-#tab-home #quickCast button:not(:focus-visible) {
-  outline: none !important;
-  border: 0 !important;
-}
-#tab-home #quickCast button[aria-pressed="true"],
-#tab-home #quickCast button.is-pending {
-  box-shadow: inset 0 0 0 2px var(--datum) !important;
-}
+#tab-home #quickCast button::after { display: none; }
+#tab-home #quickCast button:not(:focus-visible) { outline: 0; border: 0; }
+
 #tab-home #quickCast button.is-loading::after {
   content: "…";
   position: absolute;
@@ -1212,78 +852,31 @@ html.atlas-visible header.top #immerse {
   white-space: nowrap;
 }
 #tab-home #radio {
-  margin-left: auto !important;
-  width: auto !important;
-  gap: 6px !important;
+  margin-left: auto;
+  width: auto;
   flex: none;
-  display: inline-flex !important;
-  align-items: center !important;
+  display: inline-flex;
+  align-items: center;
 }
-#tab-home #radio .bars {
-  display: none !important;
-}
-#tab-home #radio .recordLabel {
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 6px !important;
-  height: 30px !important;
-  padding: 0 11px !important;
-  border-radius: 999px !important;
-  background: var(--surface-card) !important;
-  box-shadow: inset 0 0 0 1px var(--line-hair) !important;
-  color: var(--ink-primary) !important;
-  cursor: pointer;
-}
-#tab-home #radio .recordLabel .disc {
-  display: none !important;
-}
+#tab-home #radio :is(.bars, .disc, .recordLabel small) { display: none; }
+#tab-home #radio .recordLabel { cursor: pointer; }
 #tab-home #radio .recordLabel b {
-  font: 600 11.5px/1 var(--cn) !important;
-  letter-spacing: 0.02em !important;
-  color: var(--ink-primary) !important;
-  white-space: nowrap !important;
+  font: 600 13px/1 var(--cn);
+  letter-spacing: .02em;
+  white-space: nowrap;
 }
-#tab-home #radio .recordLabel b::before {
-  content: "♪ ";
-  color: var(--datum);
+#tab-home #radio :is(.playToggle, .skipTrack) {
+  border-radius: 50%;
+  border: 0;
+  display: grid;
+  place-items: center;
 }
-#tab-home #radio .recordLabel small {
-  display: none !important;
-}
-#tab-home #radio .playToggle {
-  width: 38px !important;
-  height: 38px !important;
-  border-radius: 50% !important;
-  border: 0 !important;
-  background: var(--ink-primary) !important;
-  color: #f5f8fc !important;
-  box-shadow: 0 8px 18px -10px rgba(15, 25, 38, 0.48) !important;
-  display: grid !important;
-  place-items: center !important;
-}
-#tab-home #radio .playToggle svg {
-  width: 14px !important;
-  height: 14px !important;
-  fill: currentColor !important;
-  stroke: currentColor !important;
-}
-#tab-home #radio .skipTrack {
-  width: 34px !important;
-  height: 34px !important;
-  min-width: 34px !important;
-  border-radius: 50% !important;
-  border: 0 !important;
-  background: var(--surface-card) !important;
-  box-shadow: inset 0 0 0 1px var(--line-hair) !important;
-  color: var(--ink-primary) !important;
-  display: grid !important;
-  place-items: center !important;
-}
-#tab-home #radio .skipTrack svg {
-  width: 14px !important;
-  height: 14px !important;
-  fill: currentColor !important;
-  stroke: currentColor !important;
+#tab-home #radio .skipTrack { width: 34px; height: 34px; min-width: 34px; }
+#tab-home #radio :is(.playToggle, .skipTrack) svg {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+  stroke: currentColor;
 }
 
 /* Refined Frosted Radio Dialog (dialog.musicSheet) */
@@ -1357,23 +950,6 @@ dialog.musicSheet .song[aria-pressed="true"] {
 /* =========================================================================
    6. FULL-WIDTH SERENE FUNCTIONAL PAGES (04 ROSTER / 05 CHECK-IN / 06 SETTINGS)
    ========================================================================= */
-/* Subtle 5px Optical Scrollbars across Functional Pages, Modals & Drawers */
-:is(#pages > section.tab, .v38-drawer, .v37-cmd-list) {
-  scrollbar-width: thin !important;
-  scrollbar-color: rgba(15, 25, 38, 0.22) transparent !important;
-}
-:is(#pages > section.tab, .v38-drawer, .v37-cmd-list)::-webkit-scrollbar {
-  width: 5px !important;
-  height: 5px !important;
-}
-:is(#pages > section.tab, .v38-drawer, .v37-cmd-list)::-webkit-scrollbar-track {
-  background: transparent !important;
-}
-:is(#pages > section.tab, .v38-drawer, .v37-cmd-list)::-webkit-scrollbar-thumb {
-  background: rgba(15, 25, 38, 0.20) !important;
-  border-radius: 999px !important;
-}
-
 #pages > section.tab:not(#tab-home) {
   position: absolute !important;
   inset: 0 !important;
@@ -1968,34 +1544,37 @@ button.danger,
 
 /* Quick Resonance Archive Sheet (#v37-sheet) & Instant Ctrl+K Command Palette */
 #v37-sheet-wrap .v37-sheet {
-  border-radius: 18px !important;
-  background: var(--surface-strong) !important;
-  box-shadow: inset 0 0 0 1px var(--line-strong), 0 24px 56px -18px rgba(15, 25, 38, 0.42) !important;
+  --name-blue: var(--shell-accent);
+  --name-tip: var(--shell-accent);
+  color: var(--shell-ink);
 }
+#v37-sheet-wrap .v37-sheet-paper {
+  background: radial-gradient(ellipse at 52% 36%, var(--shell-hover), transparent 64%), var(--shell-card);
+  color: var(--shell-ink);
+  box-shadow: var(--shell-lift), 0 12px 23px -12px #082d5340;
+}
+#v37-sheet-wrap .v37-sheet-copy > .tag { color: var(--shell-accent) !important; }
 #v37-sheet-wrap #shEn {
-  font: 700 11px/1.25 var(--mono) !important;
-  letter-spacing: 0.08em !important;
-  max-width: 100% !important;
-  white-space: normal !important;
-  text-align: center !important;
-  word-break: break-word !important;
-  color: var(--ink-muted) !important;
+  font: 700 11px/1.3 var(--mono);
+  letter-spacing: .08em;
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
+  overflow-wrap: anywhere;
+  color: var(--shell-ink);
 }
 #v37-sheet-wrap #shOpen3D {
-  height: 40px !important;
-  padding: 0 16px !important;
-  border-radius: 10px !important;
-  clip-path: none !important;
-  background: var(--ink-primary) !important;
-  color: #f5f8fc !important;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 10px;
+  clip-path: none;
+  background: var(--shell-solid);
+  color: white;
 }
-#v37-sheet-wrap #shOpen3D b {
-  color: #f5f8fc !important;
-  font: 650 13px/1 var(--cn) !important;
-}
-#v37-sheet-wrap #shOpen3D .cta-arr {
-  stroke: #f5f8fc !important;
-}
+#v37-sheet-wrap #shOpen3D:hover { background: var(--shell-accent); }
+#v37-sheet-wrap #shOpen3D b { color: inherit; font: 650 13px/1 var(--cn); }
+#v37-sheet-wrap #shOpen3D .cta-arr { stroke: currentColor; }
+
 .v38-sheet-island {
   width: fit-content;
   justify-self: start;
@@ -2013,11 +1592,7 @@ button.danger,
   animation: none !important;
   transition: none !important;
 }
-#v37-cmd-wrap .v37-cmd,
-#immerseDock {
-  border-radius: 18px !important;
-  clip-path: none !important;
-}
+#v37-cmd-wrap .v37-cmd { border-radius: 18px; clip-path: none; }
 :root[data-theme="paper"] :is(.srow, .tg, .acct-row, .chapter-index button, .btn, .seg, .seg .ind, .cta.small, .ghostbtn.small, .phead .sq, .char-card-actions button, .inline-input, .inline-select, .chips button, .preset-btn) {
   clip-path: none !important;
   border-radius: 9px !important;
@@ -2046,7 +1621,7 @@ button.danger,
   position: fixed;
   left: calc(var(--railw) + 16px);
   top: calc(var(--toph) + 6px);
-  bottom: 70px;
+  bottom: var(--shell-bank-clearance);
   width: min(456px, calc(100vw - var(--railw) - 340px));
   min-width: 320px;
   padding: 16px 18px;
@@ -2060,22 +1635,15 @@ button.danger,
   flex-direction: column;
   gap: 11px;
   color: var(--ink-primary);
-  animation: v38DrawerIn 210ms cubic-bezier(0.23, 1, 0.32, 1);
 }
-:root[data-motion="reduced"] .v38-drawer,
-:root[data-motion="off"] .v38-drawer {
-  animation: none !important;
-}
-@keyframes v38DrawerIn {
-  from {
-    opacity: 0;
-    transform: translate3d(-10px, 0, 0) scale(0.985);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-window-hidden], [data-motion="off"], [data-motion="reduced"]) .v38-drawer:not([hidden]) {
+    transition: opacity 140ms ease-out, transform 170ms var(--ease-out);
+    @starting-style { opacity: 0; transform: translateX(-4px); }
   }
 }
+
 .v38-roster-search {
   width: 176px !important;
   height: 32px !important;
@@ -2094,8 +1662,8 @@ button.danger,
 }
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation-duration: 210ms;
-  animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+  animation-duration: 170ms;
+  animation-timing-function: ease-out;
 }
 .v38-dhead {
   display: flex;
@@ -2255,22 +1823,17 @@ button.danger,
   padding: 7px 5px;
   border-radius: 10px;
   text-align: center;
-  background: rgba(255, 255, 255, 0.45);
-  box-shadow: inset 0 0 0 1px var(--line-hair);
-  opacity: 0.46;
-  filter: grayscale(0.85);
+  background: #ffffff59;
+  box-shadow: inset 0 0 0 1px var(--shell-line);
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
-.v38-medal.lit {
-  opacity: 1;
-  filter: none;
-  background: #ffffff;
-}
+.v38-medal.lit { background: var(--shell-key); box-shadow: var(--shell-lift); }
 .v38-medal .ic { font-size: 15px; }
-.v38-medal b { font-size: 11px; color: var(--ink-primary); }
-.v38-medal small { font-size: 9.5px; color: var(--ink-muted); line-height: 1.25; }
+.v38-medal:not(.lit) .ic { filter: grayscale(1); opacity: .58; }
+.v38-medal b { font-size: 11px; color: var(--shell-ink); }
+.v38-medal small { font-size: 10.5px; color: var(--shell-note); line-height: 1.35; }
 
 .v38-crown-chip {
   background: #ecd084 !important;
@@ -2290,39 +1853,37 @@ button.danger,
   z-index: 2147483495 !important;
   pointer-events: none !important;
 }
-.v37-toast {
-  min-width: 196px !important;
-  max-width: 360px !important;
-  padding: 8px 15px 9px 12px !important;
-  border-radius: 999px !important;
-  border: 1px solid var(--line-strong) !important;
-  background: var(--surface-strong) !important;
-  color: var(--ink-primary) !important;
-  box-shadow: 0 14px 30px -14px rgba(15, 25, 38, 0.28) !important;
+#v37-toasts .v37-toast {
+  min-width: 188px;
+  max-width: min(388px, calc(100vw - var(--railw) - 40px));
+  padding: 10px 15px 11px 12px;
+  gap: 9px;
+  border-radius: 15px;
+  border: 1px solid var(--shell-stroke);
+  background: var(--shell-float);
+  color: var(--shell-ink);
+  box-shadow: var(--shell-shadow);
+  backdrop-filter: blur(12px);
 }
-.v37-toast b {
-  font: 600 12px/1.4 var(--cn) !important;
-  color: inherit !important;
+#v37-toasts .v37-toast b {
+  min-width: 0;
+  font: 600 13px/1.5 var(--cn);
+  letter-spacing: .015em;
+  color: inherit;
+  overflow-wrap: anywhere;
 }
-.v37-toast small {
-  background: var(--datum-soft) !important;
-  color: var(--datum) !important;
+#v37-toasts .v37-toast small {
+  background: color-mix(in srgb, var(--shell-accent) 12%, transparent);
+  color: var(--shell-accent);
 }
-.v37-toast i {
-  background: var(--datum) !important;
+#v37-toasts .v37-toast i { background: var(--shell-accent); }
+#v37-toasts .v37-toast.err {
+  background: var(--err-bg);
+  border-color: var(--err-rim);
+  color: var(--err-ink);
 }
-.v37-toast.err {
-  background: var(--err-bg) !important;
-  border-color: var(--err-rim) !important;
-  color: var(--err-ink) !important;
-}
-.v37-toast.err small {
-  background: rgba(166, 28, 36, 0.14) !important;
-  color: var(--err-ink) !important;
-}
-.v37-toast.err i {
-  background: var(--err-ink) !important;
-}
+#v37-toasts .v37-toast.err small { background: #a61c241a; color: var(--err-ink); }
+#v37-toasts .v37-toast.err i { background: var(--err-ink); }
 
 #v38RewardToast {
   position: fixed;
@@ -2332,9 +1893,9 @@ button.danger,
   z-index: 2147483500;
   padding: 9px 16px;
   border-radius: 12px;
-  background: var(--ink-primary);
-  color: #f5f8fc;
-  box-shadow: 0 14px 32px -12px rgba(15, 25, 38, 0.55);
+  background: var(--shell-dock);
+  color: var(--shell-dock-ink);
+  box-shadow: var(--shell-shadow);
   display: flex;
   align-items: center;
   gap: 9px;
@@ -2348,7 +1909,7 @@ button.danger,
   transform: translate3d(-50%, 0, 0);
 }
 #v38RewardToast b { display: block; font-size: 12.5px; color: #f6df9e; }
-#v38RewardToast small { font-size: 11px; color: #d7e5f5; }
+#v38RewardToast small { font-size: 12px; color: var(--shell-dock-ink); }
 /* The embedded FPS supplies its own live rewards at the sight line. */
 body:has(.road-wide iframe[src$="/overdrive.html"]) #v38RewardToast { visibility: hidden; }
 
@@ -2479,43 +2040,11 @@ body:has(.road-wide iframe[src$="/overdrive.html"]) #v38RewardToast { visibility
   user-select: text;
 }
 
-/* =========================================================================
-   8. 5-STAGE NARROW-WINDOW SHRINK SEQUENCE (1060 -> 1000 -> 960 -> 900x650)
-   ========================================================================= */
-@media (max-width: 1060px) {
-  header.top .crumb #crumbCode,
-  #btnQuickTone {
-    display: none !important;
-  }
-  header.top {
-    padding: 0 14px 0 18px !important;
-  }
-  header.top #spot span {
-    max-width: 68px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-}
-
+/* Match the existing 144px rail and 42px header at the minimum width. */
 @media (max-width: 1000px) {
-  header.top #cmdBtn {
-    padding: 0 7px !important;
-  }
-  #tab-home .hero-l {
-    left: 24px !important;
-    width: 304px !important;
-  }
   #tab-home .stage#stage {
     left: 348px !important;
     right: 18px !important;
-  }
-  #tab-home #bank {
-    left: 24px !important;
-    right: 18px !important;
-  }
-  #tab-home #bank .parade {
-    max-width: 310px !important;
   }
   .v38-comm-firstscreen {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -2529,46 +2058,10 @@ body:has(.road-wide iframe[src$="/overdrive.html"]) #v38RewardToast { visibility
     --railw-fixed: 144px !important;
     --toph: 42px !important;
   }
-  aside.rail {
-    padding: 12px 6px 10px 8px !important;
-    gap: 8px !important;
-  }
-  aside.rail .nav-item {
-    height: 35px !important;
-    min-height: 35px !important;
-    padding: 0 16px 0 6px !important;
-  }
-  aside.rail .nav-item .nav-copy b {
-    font-size: 12.5px !important;
-  }
-  #v38DockVernier {
-    height: 35px;
-  }
-  /* Exact 900x650 (884px client) pixel budget: 144 rail + 20 left + 276 info + 20 gutter + 408 stage + 16 right = 884px */
-  #tab-home .hero-l {
-    left: 20px !important;
-    width: 276px !important;
-    bottom: 58px !important;
-    gap: 6px !important;
-  }
-  .ctas.quickModes {
-    grid-template-columns: 156px 1fr !important;
-    gap: 8px !important;
-  }
-  #touchKeys .tile,
-  #touchKeys button {
-    min-height: 38px !important;
-    height: 38px !important;
-    padding: 0 10px !important;
-  }
-  #showFile,
-  #focusPet {
-    height: 40px !important;
-  }
   #tab-home .stage#stage {
     left: 316px !important;
     right: 16px !important;
-    bottom: 58px !important;
+    --stage-bottom: 58px;
   }
   #careBubble {
     top: 10px !important;
@@ -2576,20 +2069,9 @@ body:has(.road-wide iframe[src$="/overdrive.html"]) #v38RewardToast { visibility
     padding: 4px 11px !important;
     font-size: 11px !important;
   }
-  #tab-home #bank {
-    left: 20px !important;
-    right: 16px !important;
-    height: 50px !important;
-  }
-  #tab-home #bank .parade {
-    max-width: 236px !important;
-  }
   #tab-home #quickCast button {
     width: 38px !important;
     height: 38px !important;
-  }
-  #tab-home #radio .recordLabel {
-    padding: 0 9px !important;
   }
   .v38-drawer {
     width: min(388px, calc(100vw - var(--railw) - 318px)) !important;
@@ -2608,12 +2090,6 @@ body:has(.road-wide iframe[src$="/overdrive.html"]) #v38RewardToast { visibility
   }
   #pages > section.tab:not(#tab-home) {
     padding: 10px 18px 22px !important;
-  }
-  .v38-pill,
-  header.top #spot,
-  header.top #cmdBtn {
-    padding: 0 7px !important;
-    font-size: 10.5px !important;
   }
 }
 

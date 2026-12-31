@@ -23,6 +23,7 @@
   const has = c => favorites.has(c.id);
   const count = chars => chars.filter(has).length;
   function remember(id) {
+    if (window.settingsAPI) syncFavorite(id);
     if (!id || recent[0] === id) return;
     recent = [id, ...recent.filter(item => item !== id)].slice(0, 9);
     save();
@@ -56,6 +57,7 @@
       if (has(c)) favorites.delete(c.id); else favorites.add(c.id);
       save();
       refresh();
+      if (window.settingsAPI && c.id === current()?.current.character) syncFavorite(c.id);
       onToggle();
       window.petHaptic?.('tick');
     };
@@ -80,6 +82,43 @@
   trigger.prepend(star());
   trigger.setAttribute('aria-haspopup','dialog');
   trigger.setAttribute('aria-controls',dialog.id);
+  trigger.setAttribute('aria-expanded','false');
+  dialog.addEventListener('close', () => trigger.setAttribute('aria-expanded', String(dialog.open)));
+
+  // The lettering renderer replaces the contents of #partnerName on every
+  // character change. Keep the static headlands in their own desktop layer.
+  function drawHorizon() {
+    const slot = document.querySelector('#tab-home .v38-name-head');
+    if (!slot) return;
+    const ns = 'http://www.w3.org/2000/svg';
+    const coast = document.createElementNS(ns, 'svg');
+    coast.setAttribute('class', 'shore-horizon');
+    coast.setAttribute('aria-hidden', 'true');
+    coast.setAttribute('viewBox', '0 0 400 56');
+    const path = (d, opacity, fill = 'currentColor') => {
+      const p = document.createElementNS(ns, 'path');
+      p.setAttribute('d', d);
+      p.setAttribute('fill', fill);
+      p.setAttribute('opacity', opacity);
+      coast.append(p);
+    };
+    // Distant shoreline, islets and the reflection below the beacon.
+    path('M0 20 8 23 17 22 40 34 47 33 60 38 86 41 110 43H0Z M400 23 372 32 345 34 334 39 294 43H400Z', .13);
+    path('M0 31 15 33 32 38 41 38 54 42 74 43H0Z M400 28 387 31 378 30 366 35 355 34 344 38 336 38 321 43H400Z', .27);
+    path('M0 43H400V44H0Z M20 47H87L74 48H27Z M98 47H140L130 48H93Z M175 49H220L187 50Z M254 46H314L292 47Z M323 48H387L352 49Z M30 51H54L39 52Z M335 52H366L354 53Z', .32);
+    path('M350 35 353 18H359L362 35Z M351 17H361V19H351Z M352 16V11L356 8 360 11V16H358V12H354V16Z M340 37 345 33 351 34 362 33 370 34 382 36 400 37V43H324L337 40Z', .66);
+    path('M352 23H360V26H352Z', .85, 'white');
+    path('M354 12H358V17H354Z M352 15 319 20 352 13Z M360 13 395 18 360 15Z', .84, '#e9ac4a');
+    path('M21 14Q26 13 29 17Q31 12 38 12Q32 14 29 20Q26 16 21 14 M44 22Q47 20 50 23Q52 19 57 19Q53 21 50 25Q47 22 44 22', .6);
+    slot.append(coast);
+  }
+  drawHorizon();
+  function syncFavorite(id) {
+    if (!id || trigger.dataset.favorite === String(favorites.has(id))) return;
+    trigger.dataset.favorite = String(favorites.has(id));
+    trigger.title = favorites.has(id) ? '收藏与最近陪伴 · 当前角色已收藏' : '收藏与最近陪伴';
+    trigger.setAttribute('aria-label', '常用角色' + (favorites.has(id) ? '，当前角色已收藏' : ''));
+  }
   dialog.addEventListener('click',e => {
     if (e.target !== dialog) return;
     const r = dialog.getBoundingClientRect();
@@ -143,6 +182,7 @@
     dialog.replaceChildren(header,role,body,all);
     fill();
     dialog.showModal();
+    trigger.setAttribute('aria-expanded','true');
   }
   trigger.onclick = show;
   // Keep a half-entered alias through account refreshes. Drafts are never persisted.
