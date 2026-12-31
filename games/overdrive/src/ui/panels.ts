@@ -12,7 +12,7 @@ const close=(dlg:HTMLDialogElement)=>{dlg.querySelector<HTMLButtonElement>('[dat
 export function options(p:Profile,save:()=>void){
  const dlg=$<HTMLDialogElement>('settings'),o=p.opts
  const sliders:[keyof Options,string,number,number,number][]=[
-  ['sensitivity','鼠标灵敏度',.2,3.5,.05],['fov','视野角度',55,95,1],['shake','受击震动',0,1,.05],['volume','战场音量',0,1,.01]
+  ['sensitivity','鼠标灵敏度',.2,3.5,.05],['fov','视野角度',60,105,1],['shake','受击震动',0,1,.05],['volume','战场音量',0,1,.01]
  ]
  const flags:[keyof Options,string][]=[['numbers','伤害数字'],['motion','镜头晃动'],['flash','受击闪光'],['invert','反转纵轴'],['autoReload','空匣换弹'],['radar','满级雷达'],['toggleAim','切换瞄准'],['chat','机兵通讯'],['weather','环境粒子'],['fps','显示帧率']]
  function format(id:keyof Options){return id==='fov'?o.fov+'°':id==='sensitivity'?o.sensitivity.toFixed(2):Math.round(Number(o[id])*100)+'%'}
@@ -25,6 +25,7 @@ export function options(p:Profile,save:()=>void){
     <div id="aim-controls" hidden>
       <div class="sliders">${sliders.map(([id,label,min,max,step])=>`<label>${label}<output>${format(id)}</output><input type="range" data-slider="${id}" min="${min}" max="${max}" step="${step}" value="${o[id]}"></label>`).join('')}</div>
       <div class="switch-list">${flags.map(([id,label])=>`<label><input type="checkbox" data-opt="${id}" ${o[id]?'checked':''}>${label}</label>`).join('')}</div>
+      <div class="comfort-bar"><button type="button" id="comfort-mode" class="secondary">防眩晕舒适模式</button><span id="comfort-note">宽视野 84°，关闭镜头晃动、受击震动/闪光与环境粒子</span></div>
       <div class="key-hints">疾跑后按蹲下滑铲，跳跃或后退可中断。换弹条进入绿区时再按换弹键可加速，每次装填有一次机会。按住近战重击，背刺伤害 ×3。<br>数字键 / 滚轮切枪　按住 Tab 查看计分板　M 开关地图　B 强化　P 暂停　远征和突围按 1–3 选强化</div>
     </div>
     <div class="panel-actions"><button id="defaults"></button><button id="done-settings" class="primary">完成</button></div>`
@@ -53,6 +54,16 @@ export function options(p:Profile,save:()=>void){
    }
  }
  $('done-settings').onclick=()=>dlg.close()
+ $('comfort-mode').onclick=()=>{
+   Object.assign(o,{fov:84,motion:false,shake:0,flash:false,weather:false,aimDot:Math.max(2,o.aimDot)})
+   for(const input of controls.querySelectorAll<HTMLInputElement>('[data-opt],[data-slider]')){
+     const id=(input.dataset.opt??input.dataset.slider) as keyof Options
+     if(input.dataset.opt)input.checked=Boolean(o[id])
+     else{input.value=String(o[id]);input.previousElementSibling!.textContent=format(id)}
+   }
+   $('comfort-note').textContent='已启用防眩晕：宽视野 84°、关闭晃动/震动/闪光/粒子'
+   save()
+ }
  for(const el of controls.querySelectorAll<HTMLInputElement>('[data-slider]'))el.oninput=()=>{
    const id=el.dataset.slider as keyof Options
    Object.assign(o,{[id]:Number(el.value)});el.previousElementSibling!.textContent=format(id)

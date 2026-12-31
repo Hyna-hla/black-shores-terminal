@@ -7,18 +7,18 @@ import {campaignState,deployment,type Campaign} from './campaign'
 import {defaultKeys,readKeys,type Bindings} from './bindings'
 export const initialSight={cross:0,tint:0,dynamic:true,aimColor:'',aimStyle:0,aimLength:6,aimWeight:2,aimGap:6,aimDot:2,aimEdge:0,aimAlpha:10}
 export type Options=typeof initialSight&{toggleAim:boolean;sensitivity:number;fov:number;volume:number;quality:number;motion:boolean;weather:boolean;chat:boolean;numbers:boolean;radar:boolean;fps:boolean;invert:boolean;autoReload:boolean;shake:number;flash:boolean}
-export const initialOptions:Options={...initialSight,toggleAim:false,sensitivity:1,fov:70,volume:.48,quality:2,motion:true,weather:true,chat:true,numbers:true,radar:true,fps:false,invert:false,autoReload:true,shake:.8,flash:true}
+export const initialOptions:Options={...initialSight,toggleAim:false,sensitivity:1,fov:78,volume:.48,quality:2,motion:true,weather:true,chat:true,numbers:true,radar:true,fps:false,invert:false,autoReload:true,shake:.2,flash:false}
 export type History={kills:number;headshots:number;deaths:number;earned:number;best:number;seconds:number}
 export const blankHistory=():History=>({kills:0,headshots:0,deaths:0,earned:0,best:0,seconds:0})
 export type Kit={gun:WeaponId;tuning:Partial<Record<Mod,number>>}
 export type Profile={
   campaign:Campaign;bindings:Bindings;kits:(Kit|null)[];livery?:Livery
-  version:2;economy:3;legacyLevels?:Partial<Record<Mod,number>>;earlyMagnet?:number;money:number;earned:number;gun:WeaponId;owned:WeaponId[];accent:number
+  version:2;economy:4;legacyLevels?:Partial<Record<Mod,number>>;v3Levels?:Partial<Record<Mod,number>>;earlyMagnet?:number;money:number;earned:number;gun:WeaponId;owned:WeaponId[];accent:number
   levels:Partial<Record<Mod,number>>;tuning:Partial<Record<Mod,number>>;goal?:Mod;map:string;unlocked:string[];skill:number
   history:Record<string,History>;weaponKills:Partial<Record<WeaponId,number>>;opts:Options;ops:Career
 }
 export function fresh():Profile{
- return {version:2,economy:3,money:0,earned:0,gun:'pistol',owned:['pistol'],accent:0,levels:{},tuning:{},map:'port',unlocked:['port'],skill:1,history:{},weaponKills:{},opts:{...initialOptions},ops:newCareer(),campaign:campaignState(),bindings:defaultKeys(),kits:[null,null,null]}
+ return {version:2,economy:4,money:0,earned:0,gun:'pistol',owned:['pistol'],accent:0,levels:{},tuning:{},map:'port',unlocked:['port'],skill:1,history:{},weaponKills:{},opts:{...initialOptions},ops:newCareer(),campaign:campaignState(),bindings:defaultKeys(),kits:[null,null,null]}
 }
 export const effective=(p:Profile,id:Mod)=>p.tuning[id]??p.levels[id]??0
 // Copy only owned equipment and explicit tuning. Unmodified levels follow
@@ -158,13 +158,22 @@ const legacyCosts:Record<Mod,number[]>={
  rarity:[50000,250000,1200000,6000000,30000000],bounty:[100000,500000,2500000,15000000,80000000]
 }
 const earlyMagnetPrices=[30000,150000,750000,4000000].flatMap(base=>Array.from({length:10},(_,i)=>Math.ceil(base*Math.pow(1.18,i))))
+const v3Repriced:Partial<Record<Mod,number[]>>={
+ scan:[30000,150000,750000,4000000,25000000].flatMap(base=>Array.from({length:10},(_,i)=>Math.ceil(base*Math.pow(1.18,i)))),
+ profit:[700000,3500000,18000000,90000000,500000000].flatMap(base=>Array.from({length:10},(_,i)=>Math.ceil(base*Math.pow(1.18,i))))
+}
 // Portion of the historical invoice represented by the active levels.
 function invested(p:Profile,id:Mod,rank:number){
  const old=p.legacyLevels?.[id]??0,early=id==='magnet'&&!old?p.earlyMagnet??0:0
+ const v3=v3Repriced[id]?Math.max(old*10,p.v3Levels?.[id]??0):old*10
  const oldCost=legacyCosts[id].slice(0,old).reduce((sum,price,i)=>
    sum+Math.round(Math.ceil(price*1.5)*clamp(rank-i*10,0,10)/10),0)
+ const v3Start=old*10+early
+ const v3End=Math.min(rank,Math.max(v3Start,v3))
+ const v3Cost=v3Repriced[id]?v3Repriced[id]!.slice(v3Start,v3End).reduce((a,b)=>a+b,0):0
+ const v4Start=Math.max(v3Start,v3)
  return oldCost+earlyMagnetPrices.slice(0,Math.min(early,rank)).reduce((a,b)=>a+b,0)+
-   perk(id).cost.slice(old*10+early,rank).reduce((a,b)=>a+b,0)
+   v3Cost+perk(id).cost.slice(v4Start,rank).reduce((a,b)=>a+b,0)
 }
 export const incomeMods:Mod[]=['profit','combo','rarity','bounty']
 export const dividendPct=3
@@ -196,14 +205,25 @@ export function decode(text:string){
  }
  for(const id of weapons)if(q.weaponKills?.[id])p.weaponKills[id]=safe(q.weaponKills[id])
  chooseMap(p,q.map)
- if(q.economy!=null&&![1,2,3].includes(q.economy))throw Error('无法识别这份存档的经济版本')
+ if(q.economy!=null&&![1,2,3,4].includes(q.economy))throw Error('无法识别这份存档的经济版本')
  for(const d of perks){
    const id=d.id,level=p.levels[id]??0
-   const old=q.economy===3?safe(q.legacyLevels?.[id],Math.floor(level/10)):Math.min(level,legacyCosts[id].length)
+   const old=q.economy>=3?safe(q.legacyLevels?.[id],Math.floor(level/10)):Math.min(level,legacyCosts[id].length)
    if(old)(p.legacyLevels??={})[id]=old
-   if(q.economy!==3&&old){
+   if(q.economy!==3&&q.economy!==4&&old){
      p.levels[id]=old*10
      if(p.tuning[id]!==undefined)p.tuning[id]=Math.min(old,p.tuning[id]!)*10
+   }
+ }
+ if(q.economy===3){
+   for(const id of Object.keys(v3Repriced) as Mod[]){
+     const level=p.levels[id]??0
+     if(level>(p.legacyLevels?.[id]??0)*10)(p.v3Levels??={})[id]=level
+   }
+ }else if(q.economy===4&&q.v3Levels&&typeof q.v3Levels==='object'){
+   for(const id of Object.keys(v3Repriced) as Mod[]){
+     const level=p.levels[id]??0,v3=safe(q.v3Levels[id],level)
+     if(v3>(p.legacyLevels?.[id]??0)*10)(p.v3Levels??={})[id]=v3
    }
  }
  p.ops=decodeCareer(q.ops,stats(p).kills>0||p.money>0||safe(q.earned)>0)
@@ -211,21 +231,21 @@ export function decode(text:string){
  p.bindings=readKeys(q.bindings)
  if(Array.isArray(q.kits))p.kits=p.kits.map((_,i)=>readKit(p,q.kits[i]))
  if(liveryIds.includes(q.livery)){p.livery=q.livery;p.ops.paint=-1}
- if(q.economy!==3){
+ if(q.economy!==3&&q.economy!==4){
    p.ops.field.paid=[];p.ops.field.rank=0
    p.unlocked=p.unlocked.filter(id=>id!=='spillway'&&id!=='zenith')
    if(!p.unlocked.includes(p.map))p.map='port'
  }
  if(!licensed(p,p.ops.mode))p.ops.mode='duel'
  if(perks.some(d=>d.id===q.goal&&(p.levels[d.id]??0)<d.cost.length))p.goal=q.goal
- if(q.economy===3&&q.earlyMagnet)p.earlyMagnet=safe(q.earlyMagnet,p.levels.magnet??0)
+ if(q.economy>=3&&q.earlyMagnet)p.earlyMagnet=safe(q.earlyMagnet,p.levels.magnet??0)
  let total=p.money+spent(p)
  // Accept the short-lived first v3 price only if the entire previous invoice matches.
  if(q.economy===3&&safe(q.earned)!==total&&p.levels.magnet&&!p.legacyLevels?.magnet&&!p.earlyMagnet){
    p.earlyMagnet=p.levels.magnet
    total=p.money+spent(p)
  }
- if((q.economy===3||q.economy===2)&&safe(q.earned)!==total)throw Error('余额与消费记录不一致')
+ if((q.economy===4||q.economy===3||q.economy===2)&&safe(q.earned)!==total)throw Error('余额与消费记录不一致')
  p.earned=total
  p.accent=safe(q.accent,colors.length-1)
  p.skill=safe(q.skill,2,1)
@@ -236,7 +256,7 @@ export function decode(text:string){
  const range=(x:any,l:number,r:number,f:number)=>typeof x==='number'&&isFinite(x)?clamp(x,l,r):f
  o.volume=range(qo.volume,0,1,o.volume);o.sensitivity=range(qo.sensitivity,.2,3.5,o.sensitivity)
  o.shake=range(qo.shake,0,1,o.shake)
- o.quality=safe(qo.quality,2,2);o.fov=Math.round(range(qo.fov,55,95,o.fov));o.cross=safe(qo.cross,5);o.tint=safe(qo.tint,5)
+ o.quality=safe(qo.quality,2,2);o.fov=Math.round(range(qo.fov,60,105,o.fov));o.cross=safe(qo.cross,5);o.tint=safe(qo.tint,5)
  o.aimColor=typeof qo.aimColor==='string'&&/^#[a-f\d]{6}$/i.test(qo.aimColor)?qo.aimColor.toLowerCase():''
  o.aimStyle=safe(qo.aimStyle,2);o.aimLength=safe(qo.aimLength,24,o.aimLength);o.aimGap=safe(qo.aimGap,20,o.aimGap)
  o.aimWeight=Math.max(1,safe(qo.aimWeight,6,o.aimWeight));o.aimAlpha=Math.max(2,safe(qo.aimAlpha,10,o.aimAlpha))

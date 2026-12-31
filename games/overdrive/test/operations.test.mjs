@@ -26,7 +26,7 @@ test('existing inventories, tuning and wallet survive migration, malformed optio
  const p=fresh()
  settleKill(p,50000,true,1);assert.ok(buyGun(p,'smg'));assert.ok(buyPerk(p,'scan'));p.tuning.scan=0
  delete p.ops;delete p.opts.flash
- const q=save(p);assert.equal(q.ops.mode,'duel');assert.equal(q.opts.flash,true)
+ const q=save(p);assert.equal(q.ops.mode,'duel');assert.equal(q.opts.flash,false)
  assert.equal(q.money,p.money);assert.equal(q.gun,'smg');assert.equal(q.tuning.scan,0)
  assert.equal(q.money+spent(q),p.earned);assert.deepEqual(save(q),q)
  assert.equal(fresh().ops.mode,'duel')
@@ -115,8 +115,9 @@ test('all control points reachable, duel openings have a lane and devices cannot
      assert.ok(group.every(member=>flatDist(member,pt)>1.7),m.id+' overlapping spawn '+i)
      group.push(pt)
    }
-   const first=duelPoint(nav,spawn,0,true)
+   const first=duelPoint(nav,spawn,0,true,true)
    assert.ok(first,m.id);assert.ok(!space.occluded(above(spawn,1.55),above(first,1.22)),m.id)
+   assert.ok(first.z<=.5,m.id+' enemy opening half '+first.z)
    assert.ok(flatDist(spawn,first)<=27,m.id)
    assert.ok(m.sites.length>=3)
    for(const item of locations(space)){

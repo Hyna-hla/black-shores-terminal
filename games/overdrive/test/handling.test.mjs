@@ -321,13 +321,20 @@ test('pointer deltas take effect before click, recoil compensation and ADS use o
  b.look(-320,b.recoilPitch/.0016);near(b.recoilPitch,0);near(b.pitch,0)
  b.aim(true);b.updateCamera(handling.pistol.ads);near(b.ads,.9)
  near(lookScale(1,22,70)/Math.tan(11*Math.PI/180),lookScale(1,70,70)/Math.tan(35*Math.PI/180))
- const spread=(id,heat,move)=>cone(guns[id],id,0,false,1,heat,move)
+ const spread=(id,heat,move,air=false)=>cone(guns[id],id,0,false,1,heat,move,air)
  assert.equal(spread('pistol',0,0),0)
- assert.ok(spread('pistol',0,1)>0&&spread('pistol',.4,0)>0)
+ const pWalk=spread('pistol',0,1),pRun=spread('pistol',0,1.8),pAir=spread('pistol',0,1.8,true)
+ assert.ok(pWalk>=.015,`pistol walk spread ${pWalk}`)
+ assert.ok(pRun>pWalk*1.6,`pistol sprint spread ${pRun} vs walk ${pWalk}`)
+ assert.ok(pAir>pRun,`pistol air spread ${pAir} vs sprint ${pRun}`)
+ assert.ok(spread('pistol',.4,0)>0)
  assert.ok(spread('rifle',0,0)<spread('rifle',.4,0))
  assert.ok(spread('smg',0,1)-spread('smg',0,0)<spread('rifle',0,1)-spread('rifle',0,0))
  assert.equal(cone(guns.rail,'rail',1,true,1,1,1,true),0)
  assert.equal(cone(guns.shotgun,'shotgun',1,true,0,0),guns.shotgun.spread)
+ b.profile.opts.shake=1;b.profile.opts.motion=true;b.juice=true;b.shake=1
+ b.updateCamera(.016)
+ assert.equal(b.camera.rotation.z,0,'horizon roll stays locked at zero')
 })
 function showPose(b,kind='body',seconds=.15){
  const start=b.time

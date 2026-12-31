@@ -67,7 +67,7 @@ const descriptions:Pick<Perk,'id'|'name'|'hint'>[]=[
  {id:'stride',name:'移速加速',hint:'提升地面与空中的移动速度。横向移动能躲开更多火力。'},
  {id:'dash',name:'矢量推进',hint:'疾跑时朝移动方向冲刺，空中也能使用。Lv.20 起可在空中再按空格二段跳。'},
  {id:'clock',name:'子弹时间',hint:'启动后敌人只剩 30% 速度。冷却 22 秒，Lv.20 起击杀减冷却，Lv.30 击杀延长 1 秒。'},
- {id:'profit',name:'赏金倍增',hint:'放大击杀基础赏金。单次基础赏金超过 2,000 的部分按对数递减，技巧奖另计。'},
+ {id:'profit',name:'击杀收益',hint:'每级按 1.1 倍指数提高击杀敌人基础赏金（Lv.1 起 ×1.10，满级 ×117.39），可与爆头和连杀叠加。'},
  {id:'combo',name:'连杀红利',hint:'生存期间连续击杀可赚取更多赏金。默认每 3 连杀加 10%，上限 50%，阵亡后重新计算。'},
  {id:'rarity',name:'稀有猎场',hint:'每级增加高品质机兵的出现概率。红名每级增加 0.2 个百分点。'},
  {id:'bounty',name:'掉落增幅',hint:'与赏金倍增、品质相乘后计入基础赏金。超出 2,000 的部分收益递减。'}
@@ -76,13 +76,13 @@ const descriptions:Pick<Perk,'id'|'name'|'hint'>[]=[
 // split into ten purchases below, so the first auto-aim step is a meaningful
 // progression choice instead of a demo-price impulse buy.
 const stagePrices:Record<Mod,number[]>={
- scan:[30000,150000,750000,4000000,25000000],lock:[60000,300000,1500000,8000000,45000000,250000000],head:[120000,600000,3000000,18000000,100000000],trigger:[90000,450000,2200000,12000000,60000000],
+ scan:[1000,6000,36000,220000,1500000],lock:[60000,300000,1500000,8000000,45000000,250000000],head:[120000,600000,3000000,18000000,100000000],trigger:[90000,450000,2200000,12000000,60000000],
  magnet:[35000,175000,875000,4500000],stable:[40000,200000,1000000,5000000],breach:[120000,600000,3000000,18000000,100000000],chain:[180000,900000,4500000,25000000,140000000],blast:[220000,1100000,5500000,30000000],
  power:[350000,1750000,9000000,45000000,250000000],clip:[500000,2500000,12500000,65000000],fast:[100000,500000,2500000],armor:[180000,900000,4500000,25000000,140000000],vamp:[250000,1250000,6000000,35000000],
- rate:[350000,1750000,9000000,45000000,250000000],stride:[120000,600000,3000000],dash:[400000,2000000,10000000],clock:[500000,2500000,12500000],profit:[700000,3500000,18000000,90000000,500000000],combo:[900000,4500000,22000000,110000000],
+ rate:[350000,1750000,9000000,45000000,250000000],stride:[120000,600000,3000000],dash:[400000,2000000,10000000],clock:[500000,2500000,12500000],profit:[10000,60000,360000,2200000,14000000],combo:[900000,4500000,22000000,110000000],
  rarity:[1500000,7500000,40000000,200000000,1000000000],bounty:[3000000,15000000,75000000,400000000,2000000000]
  }
-const progression:Partial<Record<Mod,[Mod,number]>>={magnet:['scan',1],stable:['magnet',1],lock:['scan',3],head:['lock',2],trigger:['lock',1],breach:['scan',2],chain:['magnet',1],blast:['chain',2],power:['stable',2],clip:['power',1],fast:['stable',1],armor:['fast',1],vamp:['armor',1],rate:['fast',2],stride:['magnet',1],dash:['stride',2],clock:['dash',1],profit:['clock',1],combo:['profit',2],rarity:['scan',2],bounty:['profit',2]}
+const progression:Partial<Record<Mod,[Mod,number]>>={magnet:['scan',1],stable:['magnet',1],lock:['scan',3],head:['lock',2],trigger:['lock',1],breach:['scan',2],chain:['magnet',1],blast:['chain',2],power:['stable',2],clip:['power',1],fast:['stable',1],armor:['fast',1],vamp:['armor',1],rate:['fast',2],stride:['magnet',1],dash:['stride',2],clock:['dash',1],combo:['profit',2],rarity:['scan',2],bounty:['profit',2]}
 const perkCategories:Record<Mod,number>={
   scan:0,lock:0,head:0,trigger:0,magnet:1,stable:1,breach:1,chain:1,
   blast:2,power:2,clip:2,fast:2,armor:2,vamp:2,rate:2,
@@ -143,7 +143,7 @@ export const steadyAt=(level:number)=>level<1?entry(level,.08,.32):sample([0,.32
 export const delayAt=(level:number)=>sample(delay,level)
 export const gain=[1,1.24,1.56,2.18,3.3,5]
 export const damageScaleAt=(level:number)=>level<1?1+entry(level,.055,.30):sample([1,1.3,1.66,2.2,3,4.25],level)
-export const gainAt=(level:number)=>sample(gain,level)
+export const gainAt=(level:number)=>Math.pow(1.1,Math.max(0,Math.min(50,Math.round(level*1000)/100)))
 export const qualityGainAt=(level:number)=>sample(qualityGain,level)
 export const bountyGainAt=(level:number)=>sample(bountyGain,level)
 export const vampAt=(level:number)=>level<1?entry(level,4,14):sample([0,14,28,52,100],level)
@@ -203,7 +203,7 @@ function effect(id:Mod,l:number):string{
   case 'stride':return '移速 +'+pct(strideAt(l)-1)
   case 'dash':return '冷却 '+num(dashCooldownAt(l))+' 秒'+(l>=2?' · 二段跳':'')
   case 'clock':return '持续 '+num(clockDurationAt(l))+' 秒'+(l>=3?' · 击杀续时':l>=2?' · 击杀减冷却':'')
-  case 'profit':return '收入 ×'+num(gainAt(l))
+  case 'profit':return '击杀收益 ×'+num(gainAt(l))
   case 'combo':return '连杀上限 +'+pct(comboBonus(100,l))
   case 'rarity':return '红名概率 +'+pct(.02*l)
   case 'bounty':return '掉落 ×'+num(bountyGainAt(l))

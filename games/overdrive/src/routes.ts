@@ -4,7 +4,7 @@ import {type Vec,type Body,type Nav,Space,flatDist,above,copy,relativeBearing} f
 // A 20 second duel needs a firing lane even on the full-size sectors.
 // Pick reachable ground with a sightline to the other player's chest.
 // Subsequent spawns favour an angle away from the last crosshair.
-export function duelPoint(nav:Nav,anchor:Vec,yaw:number,opening=false){
+export function duelPoint(nav:Nav,anchor:Vec,yaw:number,opening=false,enemyHalf=false){
   const {space}=nav,map=space.map,eye=above(anchor,1.55)
   const spawn=space.point(map.b[0])
   if(opening&&map.id==='port')return spawn
@@ -20,12 +20,20 @@ export function duelPoint(nav:Nav,anchor:Vec,yaw:number,opening=false){
     if(!nav.canWalk(p,anchor)&&flatDist(nav.route(p,anchor).at(-1)??p,anchor)>1.1)return
     best=p;bestScore=score
   }
-  for(const p of [...map.a,...map.b])consider(space.point(p))
+  const candidates=enemyHalf?map.b:[...map.a,...map.b]
+  for(const p of candidates)consider(space.point(p))
   // Sample one in each handful of adjacent grid points. Fall back to the
   // authored spawn if the player is on an isolated ledge or in the air.
   for(let i=0;i<nav.nodes.length;i+=5){
     const n=nav.nodes[i]
+    if(enemyHalf&&n.z>.5)continue
     if(n.edges.length>=5&&n.y<.4)consider(n)
+  }
+  if(!best&&enemyHalf){
+    for(let i=0;i<nav.nodes.length;i+=2){
+      const n=nav.nodes[i]
+      if(n.z<=.5&&n.edges.length>=5&&n.y>=.4)consider(n)
+    }
   }
   return best?copy(best):undefined
 }
@@ -36,12 +44,16 @@ export type Pad={position:Vec}
 export function openSpawn(nav:Nav,point:Vec,occupied:Vec[]){
   const clear=(p:Vec)=>occupied.every(a=>Math.abs(a.y-p.y)>1.55||flatDist(a,p)>1.75)
   if(clear(point))return point
-  let best:Vec|undefined,cost=6.5
+  const enemySide=point.z<0
+  let best:Vec|undefined,cost=Infinity
   for(const n of nav.nodes){
     if(n.edges.length<5||Math.abs(n.y-point.y)>.48)continue
     const d=flatDist(n,point)
     if(d>5.75)continue
-    const value=d+Math.abs(n.z-point.z)*.44
+    const penalty=enemySide&&n.z>.5?10:0
+    const base=d+Math.abs(n.z-point.z)*.44
+    if(base>=6.5)continue
+    const value=base+penalty
     if(value>=cost||!clear(n)||!nav.canWalk(n,point))continue
     best=n;cost=value
   }

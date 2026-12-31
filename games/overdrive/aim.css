@@ -90,6 +90,10 @@
 .aim-explain{display:block;margin-top:10px;font-size:12px;line-height:1.6}
 #aim-controls .sliders{grid-template-columns:1fr 1fr;gap:18px 36px}
 #aim-controls .switch-list{row-gap:15px}
+#aim-controls .comfort-bar{display:flex;align-items:center;gap:12px;margin-top:16px;padding:10px 12px;border:1px solid #35586d;background:#0a2236;flex-wrap:wrap}
+#aim-controls .comfort-bar button{flex:none;white-space:nowrap;padding:7px 14px;border-color:#68d8c8;color:#d6fff6}
+#aim-controls .comfort-bar button:hover{background:#18475a;color:#fff}
+#aim-controls .comfort-bar span{font-size:12px;color:#b7d4e4;line-height:1.5}
 #aim-controls .key-hints{line-height:2}
 @media(max-height:690px){
  #settings{padding:12px 18px}

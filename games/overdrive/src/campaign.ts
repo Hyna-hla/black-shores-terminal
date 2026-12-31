@@ -79,8 +79,8 @@ export function fieldRate(cleared:number){
  return cleared?Math.max(1,Math.round(contractRate(cleared-1)*zonePay(mission(cleared-1).map)*.32*10)/10):1
 }
 export function contractIncome(base:number,scale:number){
- const multiple=base/2000
- return scale*(multiple<=1?base:2000*(1+Math.log(multiple)))
+ const multiple=base/50000
+ return scale*(multiple<=1?base:50000*(1+Math.log(multiple)))
 }
 export class CampaignRun {
  readonly spec

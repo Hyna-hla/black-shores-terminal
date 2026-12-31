@@ -25,7 +25,7 @@ export class HUD {
   private fill=document.createElement('i')
   configure(o:Options){this.options=o;reticle($('cross'),o)}
   spread(amount:number,fov:number){
-    const gap=this.options?.dynamic===false?0:Math.min(26,amount*innerHeight*.5/Math.tan(fov*Math.PI/360))
+    const gap=this.options?.dynamic===false?0:Math.min(44,amount*innerHeight*.5/Math.tan(fov*Math.PI/360))
     $('cross').style.setProperty('--gap',Math.round(gap)+'px')
   }
   private labels:HTMLElement[]=[]

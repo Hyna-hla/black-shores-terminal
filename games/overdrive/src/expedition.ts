@@ -62,7 +62,8 @@ export const drafts=[
  {code:'stride',name:'踏浪',desc:'跑动加快 22%，跳跃更高，适合突围抢点。',symbol:'↑'},
  {code:'echo',name:'回响弹匣',desc:'每次击杀补满当前弹匣，取消换弹。',symbol:'↻'},
  {code:'pierce',name:'瞄准弱点',desc:'当前爆头伤害再提高 75%。',symbol:'◎'},
- {code:'rescue',name:'应急电源',desc:'本场首次致命伤害改为恢复 60 HP，并保护 2 秒。',symbol:'✚'}
+ {code:'rescue',name:'应急电源',desc:'本场首次致命伤害改为恢复 60 HP，并保护 2 秒。',symbol:'✚'},
+ {code:'bounty',name:'悬赏增幅',desc:'本场击杀敌人赏金提高 45%。',symbol:'$'}
 ] as const
 export type Draft=typeof drafts[number]
 export const waves=[

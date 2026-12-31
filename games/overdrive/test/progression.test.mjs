@@ -50,9 +50,9 @@ test('single, ten-step and maximum purchase modes keep the ledger exact',()=>{
 })
 
 test('pinned targets include unpaid prerequisites, survive reloads and never buy automatically',()=>{
-  const p=fresh();p.goal='lock';p.money=p.earned=21_934_827
+  const p=fresh();p.goal='lock';p.money=p.earned=1_071_428
   const next=api.upgradeGoal(p)
-  assert.deepEqual(next,{name:'自瞄 Lv.1',total:21_934_827,gap:0,step:'scan',locked:true})
+  assert.deepEqual(next,{name:'自瞄 Lv.1',total:1_071_428,gap:0,step:'scan',locked:true})
   assert.ok(buyPerk(p,'scan',29))
   assert.equal(api.upgradeGoal(p).total,p.money)
   assert.ok(buyPerk(p,'scan'))
@@ -63,7 +63,7 @@ test('pinned targets include unpaid prerequisites, survive reloads and never buy
   assert.ok(buyPerk(q,'lock'))
   assert.equal(q.money,0);assert.equal(api.upgradeGoal(q).gap,70_800)
   q.goal='bounty'
-  assert.equal(api.upgradeGoal(q).step,'magnet')
+  assert.equal(api.upgradeGoal(q).step,'profit')
 })
 
 test('self-aim keeps its front-loaded prerequisite and is never free',()=>{
@@ -116,7 +116,7 @@ test('a v2 invoice survives migration, discounted history, new purchases and rep
   p.campaign.cleared=18;p.campaign.ratings=Array(18).fill(2)
   assert.equal(buyPerk(p,'lock'),false,'old ownership remains but new purchases require bone scan')
   const bridge=quotePerk(p,'scan',10).cost
-  assert.equal(bridge,17_640_985)
+  assert.equal(bridge,846_771)
   p.money+=bridge;p.earned+=bridge
   assert.ok(buyPerk(p,'scan',10));assert.equal(p.tuning.scan,10)
   assert.ok(buyPerk(p,'lock'))
@@ -128,11 +128,36 @@ test('a v2 invoice survives migration, discounted history, new purchases and rep
 })
 
 test('first v3 magnet invoices retain their paid price without discounting later purchases',()=>{
-  const p=decode(JSON.stringify({...fresh(),levels:{scan:10,magnet:1},money:100000,earned:100000+705642+30000}))
+  const p=decode(JSON.stringify({...fresh(),economy:3,levels:{scan:10,magnet:1},money:100000,earned:100000+705642+30000}))
   assert.equal(p.earlyMagnet,1)
+  assert.equal(p.v3Levels.scan,10)
   assert.ok(buyPerk(p,'magnet'))
   assert.equal(p.money,100000-perk('magnet').cost[1])
   assert.deepEqual(decode(JSON.stringify(p)),p)
+})
+
+test('scan and kill-reward pricing, 1.1 exponential gain and v3 to v4 migration stay exact',()=>{
+  assert.equal(perk('scan').cost[0],1000)
+  assert.equal(perk('profit').cost[0],10000)
+  assert.equal(perk('profit').req,undefined)
+  for(let rank=0;rank<=50;rank++){
+    assert.ok(Math.abs(api.gainAt(rank/10)-Math.pow(1.1,rank))<1e-9,'gainAt rank '+rank)
+  }
+  const p=fresh()
+  p.money=p.earned=20000
+  assert.ok(buyPerk(p,'scan'))
+  assert.ok(buyPerk(p,'profit'))
+  assert.equal(p.money,9000)
+  assert.equal(spent(p),11000)
+  const v3Scan=30000,v3Profit=700000
+  const v3Save={...fresh(),economy:3,levels:{scan:1,profit:1},money:50000,earned:50000+v3Scan+v3Profit}
+  const migrated=decode(JSON.stringify(v3Save))
+  assert.equal(migrated.economy,4)
+  assert.deepEqual(migrated.v3Levels,{scan:1,profit:1})
+  assert.equal(spent(migrated),v3Scan+v3Profit)
+  assert.ok(buyPerk(migrated,'scan'))
+  assert.equal(migrated.money,50000-perk('scan').cost[1])
+  assert.deepEqual(decode(JSON.stringify(migrated)),migrated)
 })
 
 test('all 22 branches can be bought from scratch and still round-trip with exact large balances',()=>{

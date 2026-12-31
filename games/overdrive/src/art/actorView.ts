@@ -249,26 +249,26 @@ export function createViewWeapon(id:WeaponId,accent:number,camo?:import('./actor
     const up=rise+.09*slap,air=s.air*ease,slide=s.slide??0
     const rollR=pistol?-.68:bull?-.72:-.76
     root.position.set(
-      baseX*hip + (.009*b*bob+.0017*drift*Math.sin(1.95*t)) + .014*ease*s.swayX - .014*up + s.swap*.045 - slide*.042,
-      mix(baseY,-aimHeight,a) - .008*b*lift + .0016*drift*Math.cos(t*2.21) - .010*ease*s.swayY + (pistol?.036:.045)*up + .007*slap - s.swap*.306 - .027*air + .006*k*hip - (pistol?.005:pump?.010:0)*k*a,
-      -.001*p.hs + a*(pistol?.052:.008) + .009*b*Math.cos(phase) + .002*drift*Math.sin(t*2.4)
-       + (.046/p.mass**.18)*k - (bull?.093:.012)*up + .014*air + .073*s.swap + slide*.032
+      baseX*hip + (.0032*b*bob+.0005*drift*Math.sin(1.95*t)) + .007*ease*s.swayX - .014*up + s.swap*.045 - slide*.024,
+      mix(baseY,-aimHeight,a) - .0028*b*lift + .0005*drift*Math.cos(t*2.21) - .005*ease*s.swayY + (pistol?.036:.045)*up + .007*slap - s.swap*.306 - .027*air + .006*k*hip - (pistol?.005:pump?.010:0)*k*a,
+      -.001*p.hs + a*(pistol?.052:.008) + .0032*b*Math.cos(phase) + .0006*drift*Math.sin(t*2.4)
+       + (.046/p.mass**.18)*k - (bull?.093:.012)*up + .014*air + .073*s.swap + slide*.020
     )
     root.rotation.order='YXZ'
     root.rotation.set(
-      .026*hip+(.013*b*lift+.007*air) + ease*.028*s.swayY + k*(pistol?.209:heavy?.069:.093)*mix(1,pistol||pump?.19:.38,a) +
+      .026*hip+(.0045*b*lift+.007*air) + ease*.014*s.swayY + k*(pistol?.209:heavy?.069:.093)*mix(1,pistol||pump?.19:.38,a) +
        (pistol?.32:.18)*up - .052*slap - .68*s.swap,
-      .069*hip - .019*b*bob - .042*ease*s.swayX + (.31+(bull?.08:0))*up + .012*k + .12*s.swap,
-      -.047*hip - .024*b*bob + .018*ease*s.swayX + rollR*up + .03*slap - .04*k*hip - .22*s.swap + (s.roll??0)
+      .069*hip - .007*b*bob - .021*ease*s.swayX + (.31+(bull?.08:0))*up + .012*k + .12*s.swap,
+      -.047*hip - .008*b*bob + .009*ease*s.swayX + rollR*up + .03*slap - .04*k*hip - .22*s.swap + (s.roll??0)*.5
     )
     // Bring the stock back and cant the muzzle inwards on approach. The
     // wrist solver below then reconnects the sleeves to the moved hands.
     const tuck=(s.cover??0)*hip*hip*(1-up)*(1-s.swap)
     if(tuck>0){
-      root.position.x+=tuck*.031;root.position.y-=tuck*.015;root.position.z+=tuck*.041
-      root.rotation.y+=tuck*(pistol?.20:.375)
-      root.rotation.x-=tuck*(pistol?.235:.172)
-      root.rotation.z-=tuck*.325
+      root.position.x+=tuck*.018;root.position.y-=tuck*.009;root.position.z+=tuck*.026
+      root.rotation.y+=tuck*(pistol?.10:.188)
+      root.rotation.x-=tuck*(pistol?.118:.086)
+      root.rotation.z-=tuck*.162
     }
     const cycle=s.cycle??k
     gun.bolt.position.z=Math.max(cycle*(pistol?.044:.036),rack*(pistol?.045:.064))

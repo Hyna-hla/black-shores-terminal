@@ -127,9 +127,15 @@ export class ReloadCycle {
 export function cone(gun:Gun,id:WeaponId,ads:number,scoped:boolean,steady:number,heat:number,moving=0,air=false,crouch=0){
  if(gun.pellets)return gun.spread
  if(id==='rail'&&scoped)return 0
- if(id==='pistol')return gun.spread*steady*(1-.55*ads)*(Math.min(1,heat*2.2)+.55*Math.min(1,moving)+(air?1.5:0))
+ if(id==='pistol'){
+  const speed=Math.min(2,Math.max(0,moving))
+  const movePenalty=speed>0?(.018*Math.min(1,speed)+.024*Math.max(0,speed-1))*(1-.25*crouch):0
+  const airPenalty=air?.055:0
+  const bloom=gun.spread*2.6*Math.min(1,heat*2.2)
+  return steady*(1-.45*ads)*(bloom+movePenalty+airPenalty)
+ }
  if(id==='cannon'&&scoped&&heat<.01&&moving<.04&&!air)return 0
- const travel=handling[id].moving*(Math.min(moving,1)+(air?.75:0))
+ const travel=handling[id].moving*(Math.min(moving,1.65)+(air?.75:0))
  const cold=id==='rail'?.8:id==='burst'?.10:id==='rifle'?.14:.30
  const bloom=cold+(1-cold)*clamp(heat*2.2,0,1)
  return gun.spread*steady*(1-.69*ads)*(bloom+travel)*(1-.22*crouch)

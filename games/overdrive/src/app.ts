@@ -19,7 +19,7 @@ let battle:Battle|undefined,shopping=false,paused=false,waiting=false,requesting
 let previous=0,frameId=0,lockRevision=0,frames=0,sampleAt=0
 let opening:History|undefined,lastRun:History|undefined
 configureRenderer(renderer)
-renderer.setPixelRatio(Math.min(2,devicePixelRatio))
+renderer.setPixelRatio(Math.min(1.5,devicePixelRatio))
 function resize(){
   renderer.setSize(innerWidth,innerHeight,false)
   if(battle){

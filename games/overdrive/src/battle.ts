@@ -69,7 +69,7 @@ const wrapAngle=(v:number)=>{
 }
 export class Battle {
   readonly scene=new T.Scene()
-  readonly camera=new T.PerspectiveCamera(70,1,.04,260)
+  readonly camera=new T.PerspectiveCamera(78,1,.04,260)
   readonly map
   private readonly space:Space
   private readonly nav:Nav
@@ -155,6 +155,7 @@ export class Battle {
   private recoilYaw=0
   private weaponKick=0
   private crouch=0
+  private eyeCrouch=0
   private ads=0
   private shake=0
   private focusPulse=0
@@ -303,10 +304,11 @@ export class Battle {
   private respawnPoint(exclude?:Enemy){
     const others=this.enemies.filter(e=>e!==exclude&&e.alive).map(e=>e.body)
     if(exclude&&this.hp>0)others.push(this.player)
-    const points=[...this.map.a,...this.map.b].map(v=>this.space.point(v))
-    const duel=this.op.mode==='duel'
+    const mode=this.op.mode
+    const points=(mode==='clash'?[...this.map.a,...this.map.b]:exclude?this.map.b:this.map.a).map(v=>this.space.point(v))
+    const duel=mode==='duel'
     if(duel&&others[0]){
-      const pt=duelPoint(this.nav,others[0],exclude?this.yaw:this.enemies[0].root.rotation.y)
+      const pt=duelPoint(this.nav,others[0],exclude?this.yaw:this.enemies[0].root.rotation.y,false,!!exclude)
       if(pt)return pt
     }
     let score=-Infinity,choice=points[0]
@@ -334,9 +336,9 @@ export class Battle {
     if(this.trigger===e)this.trigger=undefined
     const mode=this.op.mode
     let point=mode==='clash'||mode==='campaign'||(mode==='duel'||mode==='relay')&&this.enemyTime>0?this.respawnPoint(e):
-      (mode==='duel'?duelPoint(this.nav,this.player,this.yaw,true):undefined)??this.space.point(this.map.b[index%this.map.b.length])
+      (mode==='duel'?duelPoint(this.nav,this.player,this.yaw,true,true):undefined)??this.space.point(this.map.b[index%this.map.b.length])
     if(mode==='campaign'&&index===0&&this.enemyTime===0)
-      point=duelPoint(this.nav,this.player,this.yaw,true)??point
+      point=duelPoint(this.nav,this.player,this.yaw,true,true)??point
     if(mode==='endless'||mode==='siege'||mode==='campaign'){
       const occupied=this.enemies.filter(other=>other!==e&&other.alive).map(other=>other.body)
       point=openSpawn(this.nav,point,[this.player,...occupied])
@@ -653,7 +655,8 @@ export class Battle {
     const fov=profile.opts.fov*(1-(1-g.zoom)*this.ads)
     if(Math.abs(fov-camera.fov)>.001){camera.fov=fov;camera.updateProjectionMatrix()}
     const trauma=this.juice&&profile.opts.motion?this.shake*this.shake*profile.opts.shake:0
-    camera.position.set(p.x,p.y+1.55-.47*this.crouch,p.z)
+    this.eyeCrouch=dt>0?T.MathUtils.damp(this.eyeCrouch,this.crouch,14,dt):this.crouch
+    camera.position.set(p.x,p.y+1.55-.42*this.eyeCrouch,p.z)
     const binds=profile.bindings,headHeld=head>0&&controls.keys.has('AimHead')
     const useHead=head>0&&(!binds.AimHead||headHeld)
     const auto=this.level('trigger')>=4&&(!binds.AutoTrigger||controls.keys.has('AutoTrigger'))
@@ -702,9 +705,10 @@ export class Battle {
         }
       }
     }else{this.lockTarget=undefined;this.lockHead=false}
-    // Roll around the line of sight. Cosmetic shake never moves the aimed ray.
-    camera.rotation.set(this.pitch+this.recoilPitch,this.yaw+this.recoilYaw,
-      (Math.sin(this.time*79)+.5*Math.sin(this.time*113))*.021*trauma,'YXZ')
+    // Keep the horizon permanently level to reduce motion sickness.
+    // Hit trauma applies only a subtle vertical pitch nudge without Z-axis roll.
+    const jolt=trauma>0?-trauma*.006:0
+    camera.rotation.set(this.pitch+this.recoilPitch+jolt,this.yaw+this.recoilYaw,0,'YXZ')
     camera.updateMatrixWorld()
   }
   private turningToHead=false
@@ -719,8 +723,11 @@ export class Battle {
     return roll.chance<headChanceAt(head)
   }
   private dispersion(){
+    const k=this.controls.keys
+    const run=(k.has('ShiftLeft')||k.has('ShiftRight'))&&this.crouch<.3
+    const move=this.travel.sliding?1.85:Math.hypot(this.f,this.r)*(run?1.8:1)
     return cone(guns[this.gun],this.gun,this.ads,this.controls.right,1-steadyAt(this.level('stable')),this.fireWarmup,
-      this.travel.sliding?1:Math.hypot(this.f,this.r),!this.player.ground,this.crouch)
+      move,!this.player.ground,this.crouch)
   }
   private updateView(dt:number){
     const {time:t,profile:p}=this
@@ -1061,7 +1068,7 @@ export class Battle {
     }
     this.down(e);this.hud.kill(head,this.time)
     const p=this.profile,op=this.op
-    const rawAward=cashFor(e.kind,head,op.streak,this.level('profit'),this.level('combo'),qualityGainAt(e.quality),this.level('bounty'))
+    const rawAward=Math.round(cashFor(e.kind,head,op.streak,this.level('profit'),this.level('combo'),qualityGainAt(e.quality),this.level('bounty'))*(op.run.has('bounty')?1.45:1))
     op.frag(0,e.id,head)
     this.audio.kill(head);this.audio.streak(op.streak)
     if(this.training){
@@ -1764,7 +1771,7 @@ export class Battle {
     this.ammo=this.capacity();this.rounds={};this.chamber={};this.boostUntil=0;this.counterBoost=false
     this.loading=undefined
     this.fireAt=this.swapUntil=this.inspectUntil=this.slowUntil=this.dashUntil=0
-    this.weaponKick=this.fireWarmup=this.recoilYaw=this.recoilPitch=this.ads=this.crouch=this.shake=this.f=this.r=this.focusPulse=this.tuck=0
+    this.weaponKick=this.fireWarmup=this.recoilYaw=this.recoilPitch=this.ads=this.crouch=this.eyeCrouch=this.shake=this.f=this.r=this.focusPulse=this.tuck=0
     this.canJumpAgain=false;this.lastHeld=-1;this.hud.miss(true);this.hud.reload(this.time,undefined,true)
     this.hud.tally(0,this.profile.money,this.level('combo'))
     this.updateCamera(0)

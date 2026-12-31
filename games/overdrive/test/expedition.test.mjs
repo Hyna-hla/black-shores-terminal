@@ -123,6 +123,7 @@ test('breakout offers three distinct drafts, needs the boss, and caps permanent 
   assert.equal(run.cleared,5)
   assert.equal(new Set(chosen).size,chosen.length)
   assert.equal(run.finishWave(()=>.01,true),false,'cleared breakout cannot advance again')
+  assert.ok(api.drafts.some(d=>d.code==='bounty'&&d.name==='悬赏增幅'))
   const shield=new Expedition()
   shield.locked=true
   assert.equal(shield.breakShield(true,.6),false)
