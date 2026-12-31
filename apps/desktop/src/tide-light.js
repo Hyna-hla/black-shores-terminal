@@ -18,75 +18,155 @@ self.ShoreLight=(()=>{
   const sat=x=>x<0?0:x>1?1:x;
   const cubic=(a,b,c,d,t)=>b+.5*t*(c-a+t*(2*a-5*b+4*c-d+t*(3*(b-c)+d-a)));
   const H=grid.length-1,W=grid[0].length-1;
-  const star=(ctx,x,y,l,r,g,b,a)=>{
-    ctx.fillStyle='rgba('+r+','+g+','+b+','+a+')';ctx.beginPath();
-    ctx.ellipse(x,y,l*.65,l,.35,0,Math.PI*2);ctx.fill();
-  };
-  function firmament(ctx,w,c,noise){
-    if(c.night<.003)return;
-    // Celestial sampling must not reseed the reefs or gardens when switching sky or weather.
+  const smooth=t=>{const u=sat(t);return u*u*(3-2*u)};
+  const cover=c=>c.weather==='rain'||c.weather==='storm'?1:c.weather==='snow'?.72:c.weather==='cloudy'?.55:0;
+  const bayer=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
+  const dither=(x,y)=>(bayer[(y&3)*4+(x&3)]-7.5)/16;
+  function sheet(w,h){
+    if(typeof document==='undefined')return new OffscreenCanvas(w,h);
+    const canvas=document.createElement('canvas');
+    canvas.width=w;canvas.height=h;return canvas;
+  }
+
+  // Integrate subpixel stars into the sky at bake time. The catalogue has its own
+  // stream and a fixed stride: neither dust resolution nor cloud cover moves a star.
+  function stars(p,w,h,cloud,noise){
     let seed=3044729;
     const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
-    const canvas=typeof document==='undefined'?new OffscreenCanvas(1,1):document.createElement('canvas');
-    const width=canvas.width=Math.min(1180,Math.round(w*.69)),height=canvas.height=465;
-    const surface=canvas.getContext('2d'),frame=surface.createImageData(width,height),dst=frame.data;
-    const storm=c.weather!=='clear',stars=storm?.13:1;
-    const levels=Array.from({length:3},()=>new Float32Array(W+1));
-    // A low-frequency sky, followed by a broken lane of bright stellar dust and dark molecular filaments.
-    for(let y=0;y<height;y++){
-      const ny=y/height,iy=ny*H,j=iy|0;
-      for(let k=0;k<3;k++)for(let x=0;x<=W;x++)levels[k][x]=cubic(
-        grid[Math.max(0,j-1)][x][k],grid[j][x][k],grid[j+1][x][k],grid[Math.min(H,j+2)][x][k],iy-j);
-      for(let x=0;x<width;x++){
-        const nx=x/width,ix=nx*W,i=ix|0,index=(y*width+x)*4;
-        const u=nx-.385-ny*.178,v=ny;
-        const lane=sat(1-Math.abs(u)*3.4)**3*sat(1-ny*1.43)*stars;
-        const x1=nx*14.2,y1=ny*5.64,f=noise(x1,y1),q=noise(x1*2.1+.7*f,y1*2.14+.58*f);
-        let dust=0;
-        if(lane>.015){
-          const a=x1*2.5+f+.85*q,b=y1*2.9-q+.3*f;
-          const n=.35*noise(a,b)+.24*noise(a*2.2,b*2.2)+.17*noise(a*4.7,b*4.7)+
-            .12*noise(a*8,b*8)+.08*noise(a*16,b*16)+.04*noise(a*31,b*31);
-          dust=((n-.487)*84+Math.max(0,q-.7)*37-.86*sat(1-Math.abs(u+.036*(f-.4))*58)*17)*lane;
-        }
-        // A soft cold core, then a thinner and darker region across its southern edge.
-        const core=sat(1-Math.abs(nx-.411)*9);
-        const veil=sat(1-Math.abs(nx-.54)*6);
-        const grade=stars*(20*core*sat(1-Math.abs(ny-.139)*11)-16*veil*sat(1-Math.abs(ny-.277)*7)-19*sat(1-Math.abs(u)*4.1)*sat(1-ny*10));
-        // Soft horizontal banks of mist catch more skylight on the horizon.
-        let mist=0;
-        if(ny>.54){
-          const h=ny+.036*(f-.47)+.014*(q-.53);
-          const cloud=noise(nx*4.2+3,h*14.6);
-          mist=(cloud-.5)*11*sat((ny-.54)*3.4)+
-            (sat(1-Math.abs(h-.94)*12)**2*12-sat(1-Math.abs(h-.846)*10)**2*5)*(.29+.71*cloud);
-        }
-        const dustBacklight=8*sat(1-Math.abs(nx-.463)*16)*sat(1-Math.abs(ny-.182)*18);
-        const d=grade-.63+dustBacklight+mist+dust+(rand()-.5)*(1.65+5*lane)+(f-.5)*(2+lane*12)+(q-.5)*1.82;
-        for(let k=0;k<3;k++){
-          const row=levels[k];
-          dst[index+k]=cubic(row[Math.max(0,i-1)],row[i],row[i+1],row[Math.min(W,i+2)],ix-i)+d*(1-.125*k);
+    const clusters=[[.333,.143],[.447,.257],[.39,.061],[.514,.415],[.182,.301],[.758,.114]];
+    const ice=[.68,.83,1],pearl=[.88,.94,1],amber=[1,.79,.52],blue=[.43,.69,1];
+    const scale=Math.min(1,w/1110);
+    function point(x,y,power,color,bright){
+      const ix=Math.floor(x),iy=Math.floor(y),reach=bright?4:1;
+      for(let j=Math.max(0,iy-reach);j<=Math.min(h-1,iy+reach);j++){
+        const dy=(j-y)**2;
+        for(let i=Math.max(0,ix-reach);i<=Math.min(w-1,ix+reach);i++){
+          const d=(i-x)**2+dy;
+          const flux=power*(1/(1+2.35*d)**2+(bright?.14/(1+.44*d)**2:0));
+          if(flux<.55)continue;
+          const k=4*(j*w+i);
+          for(let ch=0;ch<3;ch++)p[k+ch]+=flux*color[ch]*(1-p[k+ch]/255);
         }
       }
     }
-    for(let i=3;i<dst.length;i+=4)dst[i]=255;
-    surface.putImageData(frame,0,0);
-    ctx.save();ctx.globalAlpha=c.night*(storm?.62:1);ctx.drawImage(canvas,0,0,w,652);canvas.width=canvas.height=1;
-    if(!storm){
-      // Point, line and pale diffraction lobes at different apparent magnitudes.
-      ctx.globalCompositeOperation='screen';ctx.globalAlpha=c.night;
-      const count=Math.round(w*12.85);
-      for(let j=0;j<count;j++){
-        const v=rand()**1.54,x0=.385+.178*v;
-        const scatter=(rand()+rand()+rand()-1.5);
-        const x=(j%6?x0+scatter*(.26-.069*v):rand())*w,y=v*551;
-        const brightness=rand()**6,r=(.29+.55*rand()**2+.6*brightness)*Math.min(1.1,w/1290);
-        const a=(.075+brightness*.45)*(1-v*.93)*(.46+.54*rand());
-        if(a<.035)continue;
-        if(j%6)star(ctx,x,y,r,178,204,244,a);
-        else star(ctx,x,y,r,255,223,151,a*1.22);
-        if(brightness>.89){star(ctx,x,y,r*1.8,159,196,255,a*.24);star(ctx,x,y,r*3.1,172,194,255,a*.07)}
+    for(let i=0;i<15700;i++){
+      const y=rand()**1.38*.91,spread=rand()+rand()+rand()-1.5;
+      const u=rand(),x=i%4?.35+.32*y+spread*(.285-.072*y):u;
+      const mag=rand()**8,hue=rand(),gain=.48+.52*rand();
+      if(x<0||x>=1)continue;
+      const air=1-smooth((y-.28)/.61);
+      const transmission=cloud?1-cloud*(.73+.26*smooth((noise(x*12+31,y*7)-.24)*2)):1;
+      const power=(12+mag*152+mag**6*138)*gain*air*transmission*scale;
+      if(power>1)point(x*w,y*h,power,hue<.14?amber:hue<.53?pearl:ice,mag>.74);
+    }
+    // Small OB associations sit off the main dust lane, with a sparse blue halo.
+    for(const [cx,cy] of clusters)for(let i=0;i<46;i++){
+      const a=rand()*Math.PI*2,r=rand()**1.45*28;
+      const power=(9+rand()**4*161)*(1-.93*cloud)*scale;
+      point(cx*w+Math.cos(a)*r,cy*h+Math.sin(a)*r*.74,power,blue,i<5);
+    }
+  }
+
+  function galaxy(canvas,cloud,noise){
+    const {width:w,height:h}=canvas,g=canvas.getContext('2d');
+    const frame=g.createImageData(w,h),p=frame.data;
+    const levels=Array.from({length:3},()=>new Float32Array(W+1));
+    for(let y=0;y<h;y++){
+      const v=y/h,iy=v*H,j=iy|0,air=1-smooth((v-.32)/.57);
+      for(let k=0;k<3;k++)for(let x=0;x<=W;x++)levels[k][x]=cubic(
+        grid[Math.max(0,j-1)][x][k],grid[j][x][k],grid[j+1][x][k],grid[Math.min(H,j+2)][x][k],iy-j);
+      for(let x=0;x<w;x++){
+        const u=x/w,ix=u*W,i=ix|0,index=(y*w+x)*4;
+        const nx=u*14.2,ny=v*5.64,f=noise(nx,ny),q=noise(nx*2.1+.7*f,ny*2.14+.58*f);
+        const axis=u-.35-v*.32+.031*(f-.47)+.019*(q-.5);
+        const lane=smooth(1-Math.abs(axis)*4.45)*air;
+        let dust=0,core=0,rift=0;
+        if(lane>0){
+          // Warp the two banks separately. Smaller octaves break up the dust
+          // boundary without sharpening the broad sky or the low marine haze.
+          const a=nx*3.3+.63*f+.52*q,b=ny*3.7-.53*q+.29*f;
+          const n=.32*noise(a,b)+.24*noise(a*2.2,b*2.2)+.19*noise(a*4.7,b*4.7)+
+            .13*noise(a*9,b*9)+.08*noise(a*19,b*19)+.04*noise(a*34,b*34);
+          const spine=axis+.033*(n-.5)+.018*(q-.5);
+          const main=smooth(1-Math.abs(spine+.006)*31),fork=smooth(1-Math.abs(spine-.041+.055*v)*58);
+          const clumps=smooth((.73-n)*2.9);
+          rift=(main+.56*fork)*clumps*lane;
+          dust=((n-.49)*99+(q-.5)*16)*lane;
+          core=smooth(1-Math.abs(axis+.015)*8.8)*smooth(1-Math.abs(v-.12)*3.9);
+        }
+        const z=v+.04*(f-.5)+.019*(q-.5),low=smooth((v-.55)/.41);
+        const mist=low*((noise(u*5.2+3,z*16)-.5)*16+9*smooth(1-Math.abs(z-.93)*13));
+        const grain=((Math.imul(x,130069)^Math.imul(y,73291))&255)/255-.5;
+        const variation=dither(x,y)*1.2+grain*(1.25+3.4*lane)+(f+q-1)*2;
+        const light=dust-34*rift+core*12;
+        const bank=cloud*(.64+.27*q);
+        for(let k=0;k<3;k++){
+          const row=levels[k];
+          const sky=cubic(row[Math.max(0,i-1)],row[i],row[i+1],row[Math.min(W,i+2)],ix-i);
+          const tint=k===0?core*9-3*lane:k===1?lane*3:lane*12-4*core;
+          const diffused=14+v*26+k*(10+v*5)+10*(q-.5)+6*(f-.5);
+          p[index+k]=mix(sky+light+tint,diffused,bank)+mist+variation;
+        }
+        p[index+3]=255;
       }
+    }
+    stars(p,w,h,cloud,noise);
+    g.putImageData(frame,0,0);
+  }
+
+  // Match the harbour's projected cloud coordinates. Only the thin sunward
+  // edges and the shadow directly above them are added to the existing sheet.
+  function cloudLight(canvas,cloud,warm,noise){
+    const {width:w,height:h}=canvas,g=canvas.getContext('2d');
+    const frame=g.createImageData(w,h),p=frame.data;
+    for(let y=0;y<h;y++){
+      const v=y/h,z=1/(1.42-v),hi=z*5.3;
+      for(let x=0;x<w;x++){
+        const u=x/w,along=(u-.48)*4.7*z,warp=noise(along+131,hi-45)-.58;
+        const a=along+.52*warp,b=hi+.7*warp;
+        const mass=.5*noise(a,b)+.29*noise(a*2.14,b*2.14)+.15*noise(a*4.35,b*4.35)+.06*noise(a*8.94,b*8.94);
+        const toward=noise(a+(.69-u)*.61,b+.19);
+        const edge=smooth((mass-.32+.07*cloud)*6)*(1-smooth((mass-.57)*5));
+        const gain=smooth((mass-toward+.12)*2.25);
+        const sun=smooth(1-Math.abs(.69-u)*1.4);
+        const k=4*(y*w+x),rim=gain*edge;
+        p[k]=mix(42+32*warm,237+17*warm,rim);
+        p[k+1]=mix(61,238-46*warm,rim);
+        p[k+2]=mix(99,250-110*warm,rim);
+        p[k+3]=(1-smooth((v-.76)*4.4))*(edge*(1-gain)*20+rim*(29+40*warm)*(1-.48*cloud)*(.4+.6*sun))+dither(x,y);
+      }
+    }
+    g.putImageData(frame,0,0);
+  }
+
+  // One pair of plates per live destination. Night is a blend weight, never a seed.
+  const plates=new WeakMap();
+  function firmament(ctx,w,c,noise){
+    if(!(w>0))return;
+    const night=sat(c.night||0),cloud=cover(c),warm=sat((c.dusk||0)+.55*(c.dawn||0));
+    const width=Math.max(1,Math.min(1380,Math.round(w*.79)));
+    let plate=plates.get(ctx);
+    if(!plate||plate.width!==width||plate.noise!==noise||plate.cloud!==cloud){
+      plate={width,noise,cloud};plates.set(ctx,plate);
+    }
+    ctx.save();
+    const opacity=ctx.globalAlpha;
+    if(night<1||cloud){
+      if(!plate.air)plate.air=sheet(Math.min(width,680),270);
+      if(plate.warm!==warm){
+        cloudLight(plate.air,cloud,warm,noise);
+        plate.warm=warm;
+      }
+      ctx.globalAlpha=opacity*(1-night*(1-cloud*.44));
+      ctx.drawImage(plate.air,0,-2,w,567);
+    }
+    if(night>0){
+      if(!plate.sky){
+        plate.sky=sheet(width,512);
+        galaxy(plate.sky,cloud,noise);
+      }
+      ctx.globalAlpha=opacity*night*(1-cloud*.52);
+      ctx.drawImage(plate.sky,0,0,w,652);
     }
     ctx.restore();
   }
@@ -96,13 +176,14 @@ self.ShoreLight=(()=>{
     const {width:w,height:h,data:p}=frame;
     for(let y=484;y<Math.min(h,640);y++){
       const v=sat((y+.5-408)/218),r=72+74*v,g=50+93*v,b=76+89*v;
-      for(let x=478;x<1696;x++){
+      for(let x=478;x<Math.min(w,1696);x++){
         const i=4*(y*w+x);
-        if(Math.abs(p[i]-r)>2||Math.abs(p[i+1]-g)>2||Math.abs(p[i+2]-b)>2)continue;
+        if(!p[i+3]||Math.abs(p[i]-r)>2||Math.abs(p[i+1]-g)>2||Math.abs(p[i+2]-b)>2)continue;
         const j=(x*.88+y*.51)|0,k=(y*.7-x*.26)|0;
         const face=((Math.imul(j>>5,201119)+Math.imul(k>>4,40013))&1023)/1024;
         const grain=((Math.imul(j>>2,23791)^Math.imul(k,13043))&127)/128;
-        const value=12+face*16+grain*8+sat((y-594)/47)*8;
+        const ledge=(k+(j>>5)*3)&15;
+        const value=13+face*15+grain*6+smooth((y-585)/54)*8+(ledge<2?4:ledge===15?-3:0);
         p[i]=p[i+1]=p[i+2]=value;
       }
     }
@@ -111,7 +192,8 @@ self.ShoreLight=(()=>{
   // Lighting only. Work in original texture coordinates, preserve every source alpha.
   function illuminate(frame,c){
     const {width:w,height:h,data:p}=frame;
-    const night=c.night,dusk=c.dusk,dawn=c.dawn,dim=night*.88+dusk*.43+dawn*.26;
+    const night=c.night||0,dusk=c.dusk||0,dawn=c.dawn||0,dim=night*.88+dusk*.43+dawn*.26;
+    const cloud=cover(c),warm=(dusk+.61*dawn)*(1-.55*cloud);
     const wet=c.weather==='rain',snow=c.weather==='snow';
     const b=new Uint8ClampedArray(w*h);
     for(let i=0;i<b.length;i++)b[i]=p[i*4+3]?p[i*4+1]:0;
@@ -137,16 +219,16 @@ self.ShoreLight=(()=>{
         }
       }
     }
-    const base=[11,15,24],lit=[103,130,177],lamp=[255,187,116];
+    const base=[10,15,25],lit=[104,135,184],lamp=[255,183,110],sun=[56,24,5];
     // Albedo responds to a cool overhead key. Contact edges retain the blue bounce.
     for(let y=0;y<h;y++)for(let x=0;x<w;x++){
       const o=y*w+x,i=4*o;if(!p[i+3])continue;
       const l=b[o],u=b[o-w]||0,v=b[o+w]||0;
-      const fx=(b[o-1]||0)-(b[o+1]||0),fy=v-u;
-      const local=((b[o-4]||0)+(b[o+4]||0)+(b[o-4*w]||0)+(b[o+4*w]||0)+4*l)*.125;
+      const fx=(x?b[o-1]:0)-(x+1<w?b[o+1]:0),fy=v-u;
+      const local=((x>=4?b[o-4]:0)+(x+4<w?b[o+4]:0)+(b[o-4*w]||0)+(b[o+4*w]||0)+4*l)*.125;
       const rim=sat((l-local)*.018+fy*.0037-fx*.0014);
       const occult=sat((local-l)*.021);
-      const upper=sat((365-y)/253),ambient=.44+.42*upper+.10*sat((x-720)/720);
+      const upper=sat((365-y)/253),ambient=(.44+.42*upper+.10*sat((x-720)/720))*(1-.18*cloud);
       const strength=field[o];
       // Keep the dark mullions in silhouette. Cool facets above the lens reflect the sky.
       const glass=y<176&&x>=1236&&x<=1367&&y>=79;
@@ -167,98 +249,132 @@ self.ShoreLight=(()=>{
       const bounce=(indirect+(.98-indirect)*sat((l-13)*.006))*strength;
       let diffuse=sat(l*.006+(l-75)*.00035);
       diffuse=diffuse*(.33+.67*diffuse)*(.73+.22*upper)+rim*(.091+.22*upper);
-      const spec=(wet?.27:snow?.35:.11)*rim*(.23+upper*.77);
+      const spec=(wet?.23:snow?.28:.10)*rim*(.23+upper*.77);
+      const grazing=warm*sat(.53*rim+.004*(fy+fx))*(.43+.57*upper);
+      const diffuseDay=1-.23*occult-.047*dim-.11*sat((l-166)/72)-.052*cloud;
       for(let ch=0;ch<3;ch++){
         const raw=p[i+ch],skyLit=base[ch]+lit[ch]*(ambient*diffuse*pane+spec+glaze)*(1-.66*occult);
         const radiance=skyLit+lamp[ch]*bounce+Math.max(0,l-166)*.22*strength;
         // Roll off each highlight smoothly, keeping a small white core and the glass rib highlights.
-        const light=radiance<152?radiance:152+104*(radiance-152)/(radiance-152+93);
-        const colored=raw*(1-.23*occult-.047*dim-.11*sat((l-166)/72))+spec*lit[ch]+bounce*lamp[ch]*(.09+.22*dim);
+        const light=radiance<150?radiance:150+104*(radiance-150)/(radiance-150+104);
+        const incident=spec*lit[ch]+grazing*sun[ch]+bounce*lamp[ch]*(.09+.22*dim);
+        const colored=raw*diffuseDay+incident*(1-.83*(raw/255)**2);
         p[i+ch]=mix(colored,light,night);
       }
     }
   }
+  // The glow kernels do not depend on a scene, viewport or clock. One small
+  // strip serves both prepaint and the live Canvas path, including pin lights.
+  let kernels;
+  const kernelSize=128;
+  function glowStrip(){
+    const colors=['#ffb47c','#ffebc5','#6c93cd','#abd7ff','#ef996a'];
+    const tile=sheet(kernelSize*colors.length,kernelSize),g=tile.getContext('2d');
+    const r=kernelSize/2;
+    colors.forEach((color,i)=>{
+      const a=g.createRadialGradient(i*kernelSize+r,r,0,i*kernelSize+r,r,r);
+      for(const [stop,alpha] of [[0,'ff'],[.11,'cb'],[.29,'76'],[.51,'32'],[.76,'0b'],[1,'00']])
+        a.addColorStop(stop,color+alpha);
+      g.fillStyle=a;g.fillRect(i*kernelSize,0,kernelSize,kernelSize);
+    });
+    return tile;
+  }
+  const windows=[[1299,392,89,78,.235],[873,600,116,72,.28],[874,617,122,32,.53],[1355,674,94,43,.28],
+    [1577,672,74,29,.34],[1170,463,24,76,.19],[763,650,44,56,.2],[1279,771,48,71,.16]];
+  const rail=[[436,646,.41],[607,639,.48],[754,635,.58],[792,818,.38],[1060,810,.42],
+    [1170,749,.88],[1362,747,.49],[1571,655,.72],[1706,642,.59]];
   function scatter(g,w,t,c,scale,fill){
-    const q=.11+.86*c.night+.42*c.dusk+.2*c.dawn;
     if(fill<.015)return;
+    const night=c.night||0,dusk=c.dusk||0,dawn=c.dawn||0,cloud=cover(c);
+    const q=g.globalAlpha*fill*(.09+.81*night+.45*dusk+.23*dawn);
+    const clock=c.elapsed??t,spread=1+.33*cloud;
+    kernels??=glowStrip();
     g.save();g.translate(-w*.042,631);g.scale(scale,scale);g.translate(-1304,-860);
     g.globalCompositeOperation='screen';
-    const glow=(x,y,rx,ry,color,a)=>{
-      g.save();g.translate(x,y);g.scale(rx,ry);
-      const gradient=g.createRadialGradient(0,0,0,0,0,1);
-      gradient.addColorStop(0,color);gradient.addColorStop(.23,color+'91');gradient.addColorStop(.57,color+'2b');gradient.addColorStop(1,color+'00');
-      g.globalAlpha=a*fill*q;g.fillStyle=gradient;g.fillRect(-1,-1,2,2);g.restore();
+    const glow=(x,y,rx,ry,channel,a)=>{
+      g.globalAlpha=sat(a*q);
+      g.drawImage(kernels,channel*kernelSize,0,kernelSize,kernelSize,x-rx,y-ry,2*rx,2*ry);
     };
-    for(const [x,y,rx,ry,s] of [[1299,392,89,78,.235],[873,600,116,72,.28],[874,617,122,32,.53],[1355,674,94,43,.28],[1577,672,74,29,.34],[1170,463,24,76,.19],[763,650,44,56,.2],[1279,771,48,71,.16]]){
-      glow(x,y,rx,ry,'#ffbf8d',s);glow(x,y,rx*.25,ry*.25,'#ffedd0',.48*s);
+    for(const [x,y,rx,ry,s] of windows){
+      glow(x,y,rx*spread,ry*spread,0,s*(1-.19*cloud));
+      glow(x,y,rx*.23,ry*.23,1,.44*s);
     }
-    if(c.night>.03||c.dusk>.03){
-      const clock=c.elapsed??t;
-      // Seawater diffuses weak blue light into the rock, stronger beneath the right opening.
-      glow(787,816,559,114,'#657da7',.086);glow(1499,851,430,96,'#5b85c9',.112);
-      glow(1198,494,54,139,'#ffaf7f',.131);glow(776,654,123,136,'#ffb679',.175);
-      // Pin lights along the existing handrail and the bent stair, with restrained halos.
-      for(const [x,y,a] of [[436,646,.41],[607,639,.48],[754,635,.58],[792,818,.38],[1060,810,.42],[1170,749,.88],[1362,747,.49],[1571,655,.72],[1706,642,.59]]){
-        const energy=a*(.94+.052*Math.sin(clock*3.7+x));
-        glow(x,y,26,33,'#ffb875',energy*.45);
-        glow(x,y,4.6,7.9,'#fff4d7',energy*.92);
+    const low=smooth((night+dusk+dawn)*4);
+    if(low>0){
+      // Grazing, elongated reflections stay under their source as the tide moves.
+      const swell=Math.sin(clock*1.37);
+      glow(787,816,559,114,2,.09*low);glow(1499,851,430,96,2,.14*low);
+      glow(1198,494,54,139,4,.12*low);glow(776,654,123,136,4,.16*low);
+      glow(1340,858+2*swell,485,37*spread,3,low*(.064+.035*cloud));
+      for(const [x,y,a] of rail){
+        const energy=a*low*(.94+.052*Math.sin(clock*3.7+x));
+        glow(x,y,26*spread,33*spread,0,energy*.43);
+        glow(x,y,4.6,7.9,1,energy*.91);
+        if(y>700)glow(x,866+3*Math.sin(x+clock),34+6*swell,5.4,0,energy*.17);
       }
       const angle=Math.sin((t-1.48)*1.94);
-      glow(1303,378,8,24,'#ffe4b4',.52+.17*angle);
-      glow(1303+42*angle,354,13,43,'#a8d4ff',.24);
-      glow(1372,449,132,8,'#9ac4fa',.26);
+      glow(1303,378,8,24,1,(.49+.15*angle)*low);
+      glow(1303+42*angle,354,13,43,3,.24*low);
+      glow(1372,449,132,8,3,.21*low);
     }
     g.restore();
   }
-  // Map the light falloff onto the two existing rays. The lamp, sweep and ray endpoints are unchanged.
+  // Both renderers sample this same cone. The aperture follows the actual
+  // endpoints (-260, +62), even when the sweep reverses through zero.
   const cones=new WeakMap();
   function beam(g,x,y,length,c){
     if(Math.abs(length)<.01)return '#ffffff00';
-    let brush=cones.get(g);
-    if(!brush){
-      const lamp=document.createElement('canvas'),w=lamp.width=480,h=lamp.height=162;
-      const s=lamp.getContext('2d'),image=s.createImageData(w,h),p=image.data;
-      const wet=c.weather!=='clear';
-      const density=(wet?1.18:.92)-.11*c.night;
-      const tint=[255-14*c.night,252-6*c.night,226+29*c.night];
+    const cloud=cover(c),night=c.night||0,warm=(c.dusk||0)+.52*(c.dawn||0);
+    const w=480,h=162;
+    let cached=cones.get(g);
+    if(!cached||cached.cloud!==cloud||cached.night!==night||cached.warm!==warm){
+      const lamp=sheet(w,h),s=lamp.getContext('2d'),image=s.createImageData(w,h),p=image.data;
       for(let i=0;i<w;i++){
-        const u=(i+.5)/w,extinction=(1-u)**1.52*density;
-        const spread=1/(u+.018);
+        const u=(i+.5)/w,travel=Math.exp(-u*(1.54+.91*cloud))*(1-smooth((u-.43)/.57));
+        const extinction=travel*(.76+.53*cloud-.04*night);
+        const softness=.42+.31*u+.23*cloud;
         for(let j=0;j<h;j++){
           const k=(j*w+i)*4;
-          const v=((j+.5)/h-260/322)*spread+.5;
-          const off=Math.abs(v),roll=sat((.5-off)*5.2);
-          const penumbra=roll*roll*(3-2*roll);
-          const beam=.46+.42*sat(1-off*2.25)**2+.046*Math.cos(v*42)+.024*Math.cos(v*117);
-          const haze=.075*(.5+.5*Math.sin(i*.094+j*.037)+.28*Math.sin(i*.22+j*.31));
-          p[k]=tint[0];p[k+1]=tint[1];p[k+2]=tint[2];
-          p[k+3]=255*extinction*penumbra*(beam+haze);
+          const v=((j+.5)/h-260/322)/u+260/322;
+          if(v<=0||v>=1)continue;
+          const edge=Math.abs(2*v-1),penumbra=smooth((1-edge)/softness);
+          const axial=1/(1+17*(v-.55)**2);
+          const rays=.043*Math.cos(39*v)+.018*Math.cos(96*v);
+          const haze=(.044+.033*cloud)*Math.sin(i*.059+j*.094)*Math.sin(i*.021-j*.12);
+          const radiance=extinction*penumbra*(.38+.54*axial+rays+haze);
+          p[k]=255-21*night-17*edge-11*cloud;
+          p[k+1]=244+5*night-14*warm-9*edge;
+          p[k+2]=218+37*night-30*warm+16*edge+11*cloud;
+          p[k+3]=255*radiance+dither(i,j);
         }
       }
       s.putImageData(image,0,0);
-      brush=g.createPattern(lamp,'no-repeat');cones.set(g,brush);
+      cached={cloud,night,warm,brush:g.createPattern(lamp,'no-repeat')};
+      cones.set(g,cached);
     }
-    brush.setTransform(new DOMMatrix([length/480,0,0,322/162,x,y-260]));
-    return brush;
+    // DOMMatrix2DInit also works in a worker with no DOMMatrix constructor.
+    cached.brush.setTransform({a:length/w,d:322/h,e:x,f:y-260});
+    return cached.brush;
   }
 
   // During the transition the same sky diffuses through the title. Fade the ridgeline before the type.
   function veil(ctx,w,t,c){
     if(c.night<=.04)return;
-    const a=sat((t-1.74)/.76)*c.night;
+    const a=smooth((t-1.74)/.76)*c.night;
     if(a<.001)return;
-    ctx.save();ctx.globalAlpha=.93*a;
+    const cloud=cover(c),opacity=ctx.globalAlpha*a;
+    ctx.save();ctx.globalAlpha=.93*opacity;
     const field=ctx.createRadialGradient(-w*.07,139,0,0,400,w*.66);
-    field.addColorStop(0,'#556b91');field.addColorStop(.31,'#2e3e5a');
+    field.addColorStop(0,cloud?'#415676':'#536e99');field.addColorStop(.31,'#2e3e5a');
     field.addColorStop(.68,'#192741');field.addColorStop(1,'#101728');
     ctx.fillStyle=field;ctx.fillRect(-w*.5,0,w,1000);
-    self.ShoreHarbor.title(ctx,w,t,c,a);
+    self.ShoreHarbor?.title?.(ctx,w,t,c,opacity);
     ctx.fillStyle='#d7e8ff';
     for(let i=0;i<369;i++){
       const u=i*953%1367/1367-.5,v=i*113%971/971;
       const r=.58+1.17*((i*79%233)/233)**4;
       const depth=1-v*.92;
-      ctx.globalAlpha=a*depth*(.08+.28*(.5+.5*Math.cos(i*.74+t*1.67)));
+      ctx.globalAlpha=opacity*depth*(1-.74*cloud)*(.065+.24*(.5+.5*Math.cos(i*.74+t*1.67)));
       ctx.fillRect(u*w+(t-2.4)*depth*3.4,1000*v,r,r*1.33);
     }
     ctx.restore();
