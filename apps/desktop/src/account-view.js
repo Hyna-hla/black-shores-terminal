@@ -18,7 +18,10 @@
     external:'M6 18L19 5M7 5H19V17',shield:'M12 2L21 6L20 14Q18 20 12 22Q4 19 4 14L3 6ZM8 12L11 15 16 9',
     folder:'M2 6H10L12 8H22V20H2ZM2 11H22',edit:'M3 21L8 20 21 7 17 3 4 16ZM14 6L18 10',
     tune:'M3 7H7M11 7H21M3 17H13M17 17H21M11 7a2 2 0 1 0-4 0 2 2 0 1 0 4 0M17 17a2 2 0 1 0-4 0 2 2 0 1 0 4 0',
-    swap:'M3 8H20L15 3M21 16H4L9 21', tick:'M4 12L10 18 20 6',more:'M5 12h.1M12 12h.1M19 12h.1'
+    swap:'M3 8H20L15 3M21 16H4L9 21', tick:'M4 12L10 18 20 6',more:'M5 12h.1M12 12h.1M19 12h.1',
+    time:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2',
+    trash:'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7',
+    arrow:'M9 5l7 7-7 7'
   };
   const node=(type,cls='',text='')=>{
     const el=document.createElement(type);if(cls)el.className=cls;
@@ -31,6 +34,8 @@
     path.setAttribute('d',shapes[id]);svg.append(path);return svg;
   }
   page.querySelectorAll('[data-ac-icon]').forEach(el=>el.replaceWith(icon(el.dataset.acIcon)));
+  page.querySelector('.ac-title h2').textContent='AI 账号中心';
+  $('filter').setAttribute('aria-keyshortcuts','Control+f Meta+f');
   const button=(op,text,id='',cls='',glyph='')=>{
     const b=node('button','ac-btn '+cls,text);b.type='button';b.dataset.op=op;
     if (id)b.dataset.id=id;
@@ -68,6 +73,25 @@
   const when=(ts)=>new Date(ts).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
   const active=()=>document.querySelector('.app')?.dataset.active==='accounts';
   const query=()=>$('filter').value.toLowerCase().trim();
+  // Highlight literal matches only. Normalized aliases are still handled by hits().
+  function highlight(el){
+    const words=query().split(/\s+/).filter(Boolean);
+    if(!words.length)return el;
+    const text=el.textContent, lower=text.toLowerCase(), parts=[];
+    let start=0;
+    while(start<text.length){
+      let pos=text.length,end=text.length;
+      for(const word of words){
+        const i=lower.indexOf(word,start);
+        if(i>=0&&(i<pos||i===pos&&i+word.length>end)){pos=i;end=i+word.length;}
+      }
+      parts.push(text.slice(start,pos));
+      if(pos<text.length)parts.push(node('mark','',text.slice(pos,end)));
+      start=end;
+    }
+    el.replaceChildren(...parts);
+    return el;
+  }
   function feedback(msg,err=false){
     clearTimeout(clearNotice);
     alertMsg=msg;problem=err;
@@ -123,17 +147,18 @@
     list.replaceChildren();
     groups.forEach((group,i)=>{
       if (!group.length)return;
-      const title=node('div','ac-group',['已置顶','我的平台','已找到应用','更多平台'][i]);
+      const title=node('div','ac-group',['已置顶','我的平台','已安装应用','更多平台'][i]);
+      title.prepend(icon(['star','case','box','grid'][i]));
       title.append(node('span','',String(group.length).padStart(2,'0')));
       list.append(title,...group);
     });
     if (!list.childElementCount)list.append(node('p','ac-zero','没有匹配项'));
     list.scrollTop=old;return results;
   }
-  function status(a) {
+  function status(a,compact=false) {
     if(nativeAccount(a)&&hasCLI(a)||a.status&&['agy','claude'].includes(a.method)) {
       const s=a.status;
-      if (s?.state==='in')return [s.identity||'ChatGPT',s.plan,'登录已确认'].filter(Boolean).join(' · ');
+      if (s?.state==='in')return [s.identity||'ChatGPT',s.plan,!compact&&'登录已确认'].filter(Boolean).join(' · ');
       return s?.state==='out'?'未登录':a.opened?'登录待检查':'待登录';
     }
     if(a.temporary)return '上次使用无痕窗口 · 暂不在托盘显示';
@@ -153,6 +178,29 @@
     star.setAttribute('aria-pressed',String(p.pinned));
     $('head').replaceChildren(h,num,star,button('clients','启动方式','','ac-plain','tune'));
   }
+  let quotaTimer;
+  function updateResets(){
+    clearTimeout(quotaTimer);
+    if(!active()||document.hidden)return;
+    let next=Infinity;
+    const now=Date.now();
+    for(const time of $('hero').querySelectorAll('time[data-reset]')){
+      const ms=Number(time.dataset.reset)-now, card=time.closest('.ac-limit');
+      if(ms<=0){
+        card.dataset.level='stale';
+        card.querySelector('.ac-left').textContent='待刷新';
+        card.querySelector('.ac-meter').hidden=true;
+        time.textContent='已到重置时间，请刷新额度';
+        continue;
+      }
+      const mins=Math.ceil(ms/60000),hours=Math.floor(mins/60),days=Math.floor(hours/24);
+      const span=days?[days+' 天',hours%24&&hours%24+' 小时']:hours?[hours+' 小时',mins%60&&mins%60+' 分']:[mins+' 分钟'];
+      time.textContent=span.filter(Boolean).join(' ')+'后重置';
+      next=Math.min(next,ms);
+    }
+    // One bounded timer for the visible hero, including clients with many model limits.
+    if(Number.isFinite(next))quotaTimer=setTimeout(updateResets,Math.min(60000,next+30));
+  }
   function limits(a,hero) {
     const info=a?.status;
     if(!info?.limits?.length)return;
@@ -160,22 +208,36 @@
     for (const q of info.limits) {
       const n=q.minutes;
       const title=q.title||(!n?'当前周期': n%1440===0?n/1440+' 天':n%60===0?n/60+' 小时':n+' 分钟');
-      const stale=q.resets&&q.resets<=Date.now();
-      const w=node('div','ac-limit'),line=node('div','');
-      line.append(node('b','',title),node('span','',stale?'待刷新':'剩余 '+Number(q.left.toFixed(1))+'%'));
+      const left=Math.min(100,Math.max(0,q.left)), pct=Number(left.toFixed(1))+'%';
+      const w=node('div','ac-limit'),line=node('div','ac-limit-head');
+      w.dataset.level=left<20?'low':left<50?'mid':'high';
+      const label=node('b','',title);label.title=title;
+      const value=node('span','ac-left','剩余 ');
+      value.append(node('strong','',pct));
+      line.append(label,value);
       const meter=node('div','ac-meter'),bar=node('i','');
-      bar.style.width=(stale?0:q.left)+'%';meter.append(bar);w.append(line,meter);
-      if(q.resets)w.append(node('small','',when(q.resets)+(stale?' 已重置，请刷新':' 重置')));
+      meter.setAttribute('role','meter');
+      meter.setAttribute('aria-label',title+'剩余额度');
+      meter.setAttribute('aria-valuemin','0');meter.setAttribute('aria-valuemax','100');
+      meter.setAttribute('aria-valuenow',String(left));meter.setAttribute('aria-valuetext',pct);
+      bar.style.transform='scaleX('+left/100+')';meter.append(bar);w.append(line,meter);
+      if(q.resets){
+        const reset=node('small','ac-reset'),time=node('time');
+        time.dateTime=new Date(q.resets).toISOString();time.dataset.reset=q.resets;
+        reset.append(icon('time'),time,node('span','',when(q.resets)));
+        w.append(reset);
+      }
       strip.append(w);
     }
     hero.append(strip);
+    updateResets();
   }
   function mainAction(a,current){
     const useAuth=nativeAccount(a)&&hasCLI(a);
     const login=useAuth && a.status?.state!=='in' && (!a.opened||a.status?.state==='out');
     const op=login?'login':'open';
     const label=login?'登录':a.temporary?(current?'常规打开':'切换并常规打开'):
-      current?'打开'+(a.method==='codex'?' CLI':a.method==='t3'?' CLI':method(a.method).type==='web'?'网页':'应用'):'切换并打开';
+      current?'打开'+(method(a.method).type==='cli'?' CLI':method(a.method).type==='web'?'网页':'应用'):'切换并打开';
     return button(op,label,a.id,current?'ac-light':'ac-go',login?'external':current?'external':'swap');
   }
   function hero(p,a){
@@ -187,10 +249,15 @@
       h.append(area);
       return;
     }
-    const kick=node('div','ac-kicker','当前账号   /   '+shortLabel(a));
+    const kick=node('div','ac-kicker');
+    kick.append(node('span','ac-signal','当前账号'),node('span','ac-launch',shortLabel(a)));
     const name=node('h3','',a.name); name.title=a.name;
-    area.append(kick,name,node('p','',status(a)));
-    if(a.tag)area.append(node('strong','ac-tag',a.tag));
+    const identity=node('div','ac-identity');
+    identity.append(name);
+    if(a.tag){const tag=node('strong','ac-tag',a.tag);tag.title=a.tag;identity.append(tag);}
+    const state=node('p','ac-status',status(a));
+    if(!a.temporary&&(a.status?.state==='in'||a.confirmed))state.prepend(icon('shield'));
+    area.append(kick,identity,state);
     stack.append(mainAction(a,true));
     if(nativeAccount(a)&&hasCLI(a)||a.method==='claude'){
       stack.append(button('check','检查登录',a.id,'ac-ghost','reload'));
@@ -202,13 +269,17 @@
   }
   function item(a){
     const r=node('div','ac-row'),chosen=data.current[a.platform]===a.id;
+    r.classList.toggle('ac-selected',chosen);
     const badge=node('span','ac-badge',Array.from(a.name)[0].toUpperCase());
     const text=node('div','ac-info'),line=node('div','ac-name'),name=node('b','',a.name);
-    name.title=a.name;line.append(name);
-    if(chosen)line.append(node('strong','ac-current','当前'));
-    if(a.tag)line.append(node('strong','ac-cat',a.tag));
+    name.title=a.name;line.append(highlight(name));
+    if(chosen){
+      const current=node('strong','ac-current','当前');
+      current.prepend(icon('tick'));line.append(current);
+    }
+    if(a.tag){const tag=node('strong','ac-cat',a.tag);tag.title=a.tag;line.append(highlight(tag));}
     const brief=node('span','ac-small',shortLabel(a)+' · '+(chosen&&a.opened&&!a.temporary?'上次打开 '+when(a.opened):status(a)));
-    brief.title=brief.textContent;text.append(line,brief);r.append(badge,text);
+    brief.title=brief.textContent;text.append(line,highlight(brief));r.append(badge,text);
     const tools=node('div','ac-tools');
     if (!chosen) {
       tools.append(button('select','设为当前',a.id,'ac-plain'),mainAction(a,false));
@@ -234,7 +305,7 @@
       for(const {p,items} of results){
         const box=node('section','ac-rowbox ac-hits');
         const b=button('platform','',p.id,'ac-board-name ac-plain');
-        b.append(mark(p),node('b','',p.name),node('span','ac-small',items.length?'管理平台  ›':'查看启动方式  ›'));
+        b.append(mark(p),highlight(node('b','',p.name)),node('span','ac-small',items.length?items.length+' 个账号 · 管理平台':'查看启动方式'),icon('arrow'));
         box.append(b);
         for(const a of [...items].sort((x,y)=>y.opened-x.opened))box.append(item(a));
         rows.append(box);
@@ -259,7 +330,7 @@
     }
     const hero=$('hero'),area=node('div','ac-hcopy');
     const count=Object.keys(data.current).length;
-    hero.className='ac-fresh';
+    hero.className='ac-fresh ac-overview-hero';
     area.append(node('div','ac-kicker','BLACK SHORES   /   ACCOUNTS'),
       node('h3','',count?count+' 个平台 · '+data.items.length+' 个账号':'从左侧选择平台'),
       node('p','',count?'点击平台管理账号，或直接打开当前选择。':'可按名称、地区或用途搜索，把常用平台置顶。'));
@@ -267,10 +338,17 @@
     const box=node('div','ac-rowbox ac-board');
     for(const {p,a} of shown){
       const line=node('div','ac-row'),b=button('platform','',p.id,'ac-plain ac-board-name');
-      const copy=node('div','ac-info');
-      copy.append(node('b','',p.name+' · '+a.name),node('span','ac-small',shortLabel(a)+' · '+status(a)));
+      const copy=node('div','ac-info'),name=node('b','',p.name+' · '+a.name);
+      name.title=name.textContent;
+      const detail=node('span','ac-small',shortLabel(a)+' · '+status(a,true));
+      detail.title=shortLabel(a)+' · '+status(a);
+      copy.append(name,detail);
       b.append(mark(p),copy);b.title=p.hint;
-      line.append(b,button('platform','管理',p.id,'ac-plain'));
+      const verified=!a.temporary&&a.status?.state==='in';
+      const state=node('span','ac-check',verified?'登录已确认':a.temporary?'无痕窗口':a.confirmed?'手动确认':a.status?.state==='out'?'未登录':'待确认');
+      state.dataset.state=verified?'verified':a.temporary||a.confirmed?'manual':'pending';
+      state.prepend(icon(verified?'shield':a.confirmed?'tick':'time'));
+      line.append(b,state,button('platform','管理',p.id,'ac-plain','edit'));
       const go=mainAction(a,true);
       go.classList.remove('ac-light');go.classList.add('ac-go');
       line.append(go);box.append(line);
@@ -284,6 +362,7 @@
   }
   function render(){
     if(!data)return;
+    clearTimeout(quotaTimer);
     const p=platform(), items=data.items.filter(a=>a.platform===pid);
     const a=items.find(r=>r.id===data.current[pid]);
     $('summary').textContent=data.items.length+' 个账号 · '+data.platforms.length+' 个平台';
@@ -391,7 +470,8 @@
         }
         label.append(select);body.append(label);
       } else {
-        body.append(node('p','ac-hint',shortLabel(a)+' · '+status(a)));
+        const summary=node('p','ac-hint ac-account-status',shortLabel(a)+' · '+status(a));
+        summary.prepend(mark(p));body.append(summary);
       }
       const addInput=(title,id,value,limit,placeholder)=>{
         const label=node('label','ac-field',title),input=node('input');input.id='ac-'+id;
@@ -423,7 +503,7 @@
         else if(a.opened&&!a.temporary)controls.append(button('confirm',a.confirmed?'取消手动标记':'手动确认已登录',a.id,'ac-plain'));
         if(m.type==='web')controls.append(button('private','无痕窗口',a.id,'ac-plain','shield'));
         body.append(controls);
-        actions.append(button('remove','移除账号',a.id,'ac-plain ac-remove'));
+        actions.append(button('remove','移除账号',a.id,'ac-plain ac-remove','trash'));
       }
       const save=button('save',a?'保存':'添加账号','','ac-dark');save.type='submit';
       actions.append(button('dismiss','取消','','ac-plain'),save);
@@ -436,9 +516,12 @@
     $('error').classList.remove('ac-saved');$('error').textContent=text||'操作失败，请重试。';$('error').hidden=false;
   }
   function navigate(next,focus=false){
+    const fromRail=document.activeElement?.matches('.ac-platform');
     pid=next;$('filter').value='';feedback('');$('detail').scrollTop=0;render();
-    $('platforms').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest'});
+    const target=page.querySelector('.ac-platform[aria-pressed=true]');
+    target?.scrollIntoView({block:'nearest'});
     if(focus)$('filter').focus({preventScroll:true});
+    else if(fromRail)target?.focus({preventScroll:true});
   }
   async function run(op,payload,el,silent=false){
     inFlight=true;el.disabled=true;
@@ -519,5 +602,6 @@
     }
   },true);
   api.onAccountChange(()=>{if(active())call('list',{},true);});
-  window.ShoreAccounts={enter(){call();},dismiss};
+  document.addEventListener('visibilitychange',updateResets);
+  window.ShoreAccounts={enter(){updateResets();call();},dismiss(){clearTimeout(quotaTimer);dismiss();}};
 })();

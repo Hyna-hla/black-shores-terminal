@@ -7,7 +7,12 @@
   const dayKey = d => [d.getFullYear(), pad(d.getMonth() + 1), pad(d.getDate())].join('-');
   const asDate = key => new Date(key + 'T12:00:00');
   let model, selected, month, dirty = false, saving = false, revision = 0;
-  let midnight;
+  let midnight, saved = false;
+  const saveLabel = $('ckSave').textContent;
+  $('ckSave').setAttribute('aria-live', 'polite');
+  $('ckMonth').setAttribute('aria-description', '回到今天');
+  $('ckDays').setAttribute('role', 'group');
+  $('ckDays').setAttribute('aria-description', '用方向键按天或按周查看，Home 和 End 跳到本月首尾。');
 
   function describe(key) {
     const d = model.days[key] || {};
@@ -22,11 +27,22 @@
     return labels.join(' · ') || (key === model.today ? '暂无今日记录' : '未记录活动');
   }
 
-  function choose(key) {
+  function choose(key, focus = false) {
     selected = key;
-    for (const cell of $('ckDays').querySelectorAll('button')) cell.setAttribute('aria-pressed', String(cell.dataset.date === key));
+    for (const cell of $('ckDays').querySelectorAll('button')) {
+      const pressed = cell.dataset.date === key;
+      cell.setAttribute('aria-pressed', String(pressed));
+      cell.tabIndex = pressed ? 0 : -1;
+      if (pressed && focus) cell.focus();
+    }
     const date = asDate(key);
-    $('ckDetail').textContent = (date.getMonth() + 1) + ' 月 ' + date.getDate() + ' 日　' + describe(key);
+    const label = document.createElement('time');
+    label.dateTime = key;
+    label.textContent = (date.getMonth() + 1) + ' 月 ' + date.getDate() + ' 日';
+    const detail = document.createElement('span');
+    detail.textContent = describe(key);
+    $('ckDetail').replaceChildren(label, detail);
+    $('ckDetail').classList.toggle('ck-today', key === model.today);
   }
 
   function drawMonth() {
@@ -40,6 +56,7 @@
     const limit = asDate(model.today);
     limit.setMonth(limit.getMonth() - 12, 1);
     $('ckPrev').disabled = month <= [earliest.slice(0,7), dayKey(limit).slice(0,7)].sort()[0];
+    const restoreFocus = $('ckDays').contains(document.activeElement);
     const list = document.createDocumentFragment();
     for (const day of '一二三四五六日') {
       const head = document.createElement('span');
@@ -62,20 +79,36 @@
       if (record.active) cell.classList.add('ck-active');
       if (record.checked) cell.classList.add('ck-signed');
       const issue = record.human || record.login || record.unbound || record.failed;
-      if (issue || record.checked) {
+      function stamp(className, text) {
         const marker = document.createElement('i');
-        marker.className = issue ? 'ck-alert' : 'ck-tick';
-        marker.textContent = issue ? '!' : '✓';
+        marker.className = className;
+        marker.textContent = text;
         marker.setAttribute('aria-hidden', 'true');
         cell.append(marker);
       }
-      cell.onclick = () => choose(key);
+      if (record.checked) stamp('ck-tick', '✓');
+      if (issue) stamp('ck-alert', '!');
       list.append(cell);
     }
     $('ckDays').replaceChildren(list);
     if (!selected || selected.slice(0,7) !== month) selected = month === current ? model.today : month + '-01';
-    choose(selected);
+    choose(selected, restoreFocus);
   }
+
+  $('ckDays').addEventListener('click', event => {
+    const cell = event.target.closest('.ck-day:enabled');
+    if (cell) choose(cell.dataset.date);
+  });
+  $('ckDays').addEventListener('keydown', event => {
+    if (!event.target.matches('.ck-day') || event.altKey || event.ctrlKey || event.metaKey) return;
+    const steps = { ArrowLeft:-1, ArrowRight:1, ArrowUp:-7, ArrowDown:7 };
+    const cells = [...$('ckDays').querySelectorAll('.ck-day:enabled')];
+    const index = cells.indexOf(event.target);
+    const target = event.key === 'Home' ? 0 : event.key === 'End' ? cells.length - 1 : index + steps[event.key];
+    if (!Number.isInteger(target)) return;
+    event.preventDefault();
+    if (cells[target]) choose(cells[target].dataset.date, true);
+  });
 
   function shiftMonth(amount) {
     const d = asDate(month + '-01');
@@ -89,6 +122,9 @@
     $('ckTime').disabled = saving || mode !== 'daily';
     $('ckNotify').disabled = saving || mode === 'manual';
     $('ckSave').disabled = saving || !dirty;
+    $('ckPlan').setAttribute('aria-busy', String(saving));
+    $('ckSave').textContent = saving ? '保存中…' : saved ? '已保存' : saveLabel;
+    $('ckSave').classList.toggle('ck-saved', saved);
   }
   function status() {
     const { mode, time } = model.config;
@@ -98,6 +134,7 @@
       : model.retryAt ? pad(retry.getHours()) + ':' + pad(retry.getMinutes()) + ' 重试'
       : mode !== 'manual' && model.attempts ? '今日已执行' : '';
     $('ckStatus').textContent = [plan, state].filter(Boolean).join(' · ');
+    $('ckStatus').dataset.state = model.running ? 'running' : model.retryAt || !model.accounts ? 'waiting' : 'ready';
     $('ckHint').textContent = mode === 'manual' ? '每日有账号签到即记一天。同行天数按终端活跃记录计算。'
       : '终端运行时按本机时间执行，当天错过会补签。失败后隔 5、20 分钟各重试一次，验证需手动完成。';
   }
@@ -113,7 +150,7 @@
         month = selected.slice(0, 7);
       }
       model = response;
-      if (config) dirty = false;
+      if (config) { dirty = false; saved = true; }
       if (!dirty) {
         $('ckMode').value = model.config.mode;
         $('ckTime').value = model.config.time;
@@ -121,6 +158,7 @@
       }
       $('ckSigned').textContent = model.checkedStreak;
       $('ckActive').textContent = model.activeStreak;
+      $('ckSigned').closest('.ck-figures').classList.toggle('ck-long', Math.max(model.checkedStreak, model.activeStreak) >= 100);
       status();
       drawMonth();
       clearTimeout(midnight);
@@ -128,9 +166,10 @@
       tomorrow.setHours(24,0,1,0);
       midnight = setTimeout(refreshVisible, Math.max(1000, tomorrow - Date.now()));
     } catch (error) {
+      saved = false;
       $('ckStatus').textContent = error.message || '未能保存签到计划';
-      $('ckSpread').hidden = false;
-      $('ckFold').setAttribute('aria-expanded','true');
+      $('ckStatus').dataset.state = 'error';
+      fold(false);
     } finally {
       if (config) saving = false;
       syncInputs();
@@ -148,12 +187,15 @@
     month = selected.slice(0,7);
     drawMonth();
   };
-  $('ckFold').onclick = () => {
-    $('ckSpread').hidden = !$('ckSpread').hidden;
-    $('ckFold').setAttribute('aria-expanded', String(!$('ckSpread').hidden));
-  };
+  function fold(collapsed) {
+    $('ckSpread').inert = collapsed;
+    $('ckSpread').hidden = collapsed;
+    $('ckFold').setAttribute('aria-expanded', String(!collapsed));
+  }
+  $('ckFold').onclick = () => fold(!$('ckSpread').hidden);
   $('ckPlan').oninput = () => {
     dirty = true;
+    saved = false;
     syncInputs();
   };
   $('ckPlan').onsubmit = event => {

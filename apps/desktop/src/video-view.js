@@ -19,6 +19,14 @@
     user: 'M12 12a4 4 0 1 0 0-8 4 4 0 1 0 0 8ZM4 21v-1a6 6 0 0 1 16 0v1',
     shield: 'M12 2L20 6V12C20 17 16.5 20.5 12 22C7.5 20.5 4 17 4 12V6Z',
     video: 'M3 6H16V18H3ZM16 10L21 7V17L16 14Z',
+    audio: 'M9 17V5l12-2v12M9 17a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0M21 15a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0',
+    clock: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2',
+    check: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6',
+    error: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v6m0 3v.3',
+    merge: 'M5 3v5l7 6 7-6V3M12 14v7M8 17l4 4 4-4',
+    fold: 'M5 15l7-7 7 7',
+    bilibili: 'M8 6 5 3m11 3 3-3M5 6h14a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V9a3 3 0 0 1 3-3Zm3 5v3m8-3v3',
+    douyin: 'M14 4v11a5 5 0 1 1-5-5m5-6c1 4 3.5 6 7 6',
   };
 
   const el = (tag, cls = '', text = '') => {
@@ -69,9 +77,13 @@
     return `${Math.round(n / 1024)} KB`;
   }
 
+  const timestamp = new Intl.DateTimeFormat('zh-CN', {
+    month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit', hour12:false,
+  });
   function formatTime(ts) {
     if (!ts) return '';
-    return new Date(ts).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
+    const date = new Date(ts);
+    return Number.isFinite(date.getTime()) ? timestamp.format(date) : '';
   }
 
   function actionMeta(action) {
@@ -86,39 +98,97 @@
   }
 
   let snap = null;
-  let parsing = false;
-  let parsedItem = null;
-  let parseError = null;
-  let inlineEnqueueErr = null;
-  let selectedQualityId = 'best';
-  let selectedEpisodeIndex = 1;
-  let noticeTimer = 0;
-  let noticeText = '';
-  let noticeIsError = false;
-  let lastParsedRaw = '';
+  let batch = [], selected = 0;
+  const noticeTimers = new WeakMap();
   let lastPreviewKey = '';
+  const current = () => batch[selected];
+  const siteName = site => site === 'bilibili' ? 'B站' : site === 'douyin' ? '抖音' : '链接';
+  const covers = new Map();
+  const input = $('url');
+  input.setAttribute('aria-label', '视频链接、BV 号或分享口令');
+  input.placeholder = '粘贴视频链接、BV 号或分享口令，可一次添加多条';
+  page.querySelector('.vd-head h2').textContent = '视频下载工坊';
+  page.querySelector('.vd-sub').textContent = '仅下载公开或账号有权访问的视频';
+  page.querySelector('[data-op=clear-input]').setAttribute('aria-label', '清空输入');
+  $('set-proxy').setAttribute('aria-label', '网络代理（选填）');
+  $('set-savedir').setAttribute('aria-label', '默认保存目录');
+  $('preview').setAttribute('aria-label', '解析结果');
+  $('preview').setAttribute('role', 'region');
+  $('clear-history').textContent = '清空历史';
+  $('clear-history').title = '移除已完成、失败和取消的记录，保留本地文件';
+  const sources = el('div', 'vd-sources');
+  const inputBox = el('div', 'vd-input-box');
+  input.before(inputBox);
+  inputBox.append(input, sources);
+  const inputStatus = el('span', 'vd-input-status');
+  inputStatus.setAttribute('role', 'status');
+  sources.append(inputStatus, el('span', 'vd-keys', 'Enter 解析 · Shift + Enter 换行'));
+
+  function siteBadge(site, label = siteName(site)) {
+    const badge = el('span', 'vd-site ' + site, label);
+    badge.prepend(icon(site === 'bilibili' || site === 'douyin' ? site : 'link'));
+    return badge;
+  }
+
+  // Split share messages for the single-link IPC. Validation and redirects stay in video-links.cjs.
+  function linksFrom(text) {
+    const links = new Map();
+    const tokens = text.replace(/[,;](?=https?:\/\/)/gi, ' ').match(/https?:\/\/[^\s<>"'`\u3000-\u303f\uff00-\uffef]+|(?<![a-zA-Z0-9])BV[a-zA-Z0-9]{10}(?![a-zA-Z0-9])/gi) || [];
+    for (const token of tokens) {
+      const raw = token.replace(/[),.;!?'"}\]>，。！？、）】》；：“”‘’]+$/, '');
+      let site = '';
+      if (raw.startsWith('BV')) site = 'bilibili';
+      else {
+        try {
+          const host = new URL(raw).hostname;
+          if (/^(?:(?:www\.|m\.)?bilibili\.com|b23\.tv)$/.test(host)) site = 'bilibili';
+          if (/^(?:(?:www\.|m\.|v\.)?douyin\.com|(?:www\.)?iesdouyin\.com)$/.test(host)) site = 'douyin';
+        } catch { /* Let the service explain malformed URLs. */ }
+      }
+      if (!links.has(raw)) links.set(raw, { raw, site });
+    }
+    return [...links.values()];
+  }
+
+  function updateSources() {
+    const links = linksFrom(input.value);
+    inputStatus.replaceChildren();
+    for (const site of ['bilibili', 'douyin', '']) {
+      const count = links.filter(link => link.site === site).length;
+      if (count) inputStatus.append(siteBadge(site, `${siteName(site)} × ${count}`));
+      else if (!links.length && site) inputStatus.append(siteBadge(site));
+    }
+  }
+  input.addEventListener('input', () => {
+    updateSources();
+    if (!input.value.trim() && batch.length) resetPreview();
+  });
+  updateSources();
 
   const isActive = () => document.querySelector('.app')?.dataset.active === 'videos';
 
   function showNotice(msg, isErr = false) {
-    clearTimeout(noticeTimer);
-    noticeText = msg || '';
-    noticeIsError = Boolean(isErr);
-    renderNotice();
-    if (noticeText && !isErr) {
-      noticeTimer = setTimeout(() => {
-        noticeText = '';
-        renderNotice();
-      }, 5200);
-    }
+    const box = dialog.open ? dialogNotice : $('notice');
+    clearTimeout(noticeTimers.get(box));
+    box.hidden = !msg;
+    box.classList.toggle('vd-alert', Boolean(isErr));
+    box.textContent = msg || '';
+    if (msg && !isErr) noticeTimers.set(box, setTimeout(() => { box.hidden = true; }, 5200));
   }
 
-  function renderNotice() {
-    const box = $('notice');
-    if (!box) return;
-    box.hidden = !noticeText;
-    box.classList.toggle('vd-alert', noticeIsError);
-    box.textContent = noticeText;
+  const dialogNotice = el('div', 'vd-dialog-notice');
+  dialogNotice.hidden = true;
+  dialogNotice.setAttribute('role', 'status');
+  dialog.querySelector('.vd-dh').after(dialogNotice);
+
+  function setSnapshot(next) {
+    snap = next;
+    if (snap.runtime?.canMux) {
+      for (const entry of batch) {
+        if (entry.enqueueError?.action === 'install-ffmpeg') entry.enqueueError = null;
+      }
+    }
+    if (isActive()) renderAll();
   }
 
   async function call(op, payload = {}) {
@@ -128,100 +198,168 @@
     } catch {
       res = { ok: false, error: '无法连接到视频下载服务。' };
     }
-    if (res?.snapshot) {
-      snap = res.snapshot;
-      if (inlineEnqueueErr?.action === 'install-ffmpeg' && snap?.runtime?.canMux) {
-        inlineEnqueueErr = null;
-      }
-      renderAll();
-    }
+    if (res?.snapshot) setSnapshot(res.snapshot);
     return res || { ok: false, error: '未收到响应。' };
   }
 
+  const clampPercent = value => Math.min(100, Math.max(0, Number(value) || 0));
+  function progressBar(label) {
+    const track = el('div', 'vd-meter');
+    track.setAttribute('role', 'progressbar');
+    track.setAttribute('aria-label', label);
+    track.append(el('i'));
+    return track;
+  }
+  function setProgress(track, value) {
+    const pct = clampPercent(value);
+    if (track.getAttribute('aria-valuenow') === String(pct)) return;
+    track.setAttribute('aria-valuenow', String(pct));
+    track.firstChild.style.transform = `scaleX(${pct / 100})`;
+  }
+
+  const settingsRuntime = el('div', 'vd-install');
+  dialog.querySelector('[data-op=install-runtime]').parentElement.after(settingsRuntime);
+  function runtimeProgress(host, prog) {
+    let wrap = host.querySelector('.vd-rt-progress');
+    if (!wrap) {
+      wrap = el('div', 'vd-rt-progress');
+      const body = el('div', 'vd-rt-body');
+      body.append(el('span', 'vd-small'), progressBar('下载内核安装进度'));
+      wrap.append(body, btn('cancel-runtime', '取消', 'vd-plain vd-sm'));
+      host.replaceChildren(wrap);
+    }
+    const label = wrap.querySelector('.vd-small');
+    const detail = prog.detail || '处理中…';
+    const pct = prog.percent && !detail.includes('%') ? Math.round(clampPercent(prog.percent)) + '% · ' : '';
+    label.textContent = `${prog.tool || '内核'} · ${pct}${detail}`;
+    label.title = label.textContent;
+    setProgress(wrap.querySelector('.vd-meter'), prog.percent);
+  }
+
+  // Download snapshots arrive every 150 ms. Keep buttons and their keyboard focus in place.
+  let lastHeaderKey = '';
   function renderHeader() {
-    const rtBox = $('runtime');
-    if (!rtBox) return;
-    rtBox.replaceChildren();
-
-    const rt = snap?.runtime;
-    const prog = snap?.runtimeProgress;
-
+    const rtBox = $('runtime'), rt = snap?.runtime, prog = snap?.runtimeProgress;
     if (prog) {
-      const wrap = el('div', 'vd-rt-progress');
-      const txt = el('span', 'vd-small', `${prog.tool || '内核'} · ${prog.detail || '处理中…'}`);
-      const cancelB = btn('cancel-runtime', '取消', 'vd-plain vd-sm');
-      wrap.append(txt, cancelB);
-      rtBox.append(wrap);
-    } else if (!rt?.ytDlp?.found) {
-      rtBox.append(btn('install-runtime', '一键准备内核', 'vd-dark', 'download'));
-    } else if (!rt?.ffmpeg?.found) {
-      const b = btn('install-runtime', '补全 ffmpeg', 'vd-warn', 'download');
-      b.title = `yt-dlp ${rt.ytDlp.version || ''} 已就绪，缺少 ffmpeg 无法合并高清音视频`;
-      rtBox.append(b);
-    } else {
-      const pill = el('button', 'vd-btn vd-rt-ok');
-      pill.type = 'button';
-      pill.dataset.op = 'open-settings';
-      pill.title = `yt-dlp ${rt.ytDlp.version || ''} (${rt.ytDlp.source}) · ffmpeg ${rt.ffmpeg.version || ''} (${rt.ffmpeg.source})`;
-      const dot = el('i', 'vd-dot ok');
-      const label = el('span', '', `内核就绪 · ${rt.ytDlp.version || 'yt-dlp'}`);
-      pill.append(dot, label);
-      rtBox.append(pill);
+      runtimeProgress(rtBox, prog);
     }
-
-    const biliBtn = $('auth-bili');
-    if (biliBtn) {
-      const st = snap?.auth?.bilibili;
-      biliBtn.replaceChildren(
-        el('i', 'vd-dot ' + (st?.loggedIn ? 'ok' : 'off')),
-        el('span', '', st?.loggedIn ? 'B站已登录' : 'B站登录'),
-      );
-      biliBtn.title = st?.loggedIn ? '已在本机隔离分区登录 B站（可下载 1080P+ 画质）' : '打开隔离 B站网页扫码登录，Cookie 仅存本机';
+    settingsRuntime.hidden = !prog;
+    const key = JSON.stringify([rt, Boolean(prog), snap?.auth]);
+    if (key === lastHeaderKey) return;
+    lastHeaderKey = key;
+    if (!prog) {
+      if (!rt?.ytDlp?.found) {
+        rtBox.replaceChildren(btn('install-runtime', '一键准备内核', 'vd-dark', 'download'));
+      } else if (!rt?.ffmpeg?.found) {
+        const b = btn('install-runtime', '补全 ffmpeg', 'vd-warn', 'download');
+        b.title = `yt-dlp ${rt.ytDlp.version || ''} 已就绪，缺少 ffmpeg 无法合并高清音视频`;
+        rtBox.replaceChildren(b);
+      } else {
+        const pill = btn('open-settings', '', 'vd-rt-ok');
+        pill.title = `yt-dlp ${rt.ytDlp.version || ''} (${rt.ytDlp.source}) · ffmpeg ${rt.ffmpeg.version || ''} (${rt.ffmpeg.source})`;
+        pill.append(el('i', 'vd-dot ok'), el('span', '', '内核就绪'), el('span', 'vd-version', rt.ytDlp.version || 'yt-dlp'));
+        rtBox.replaceChildren(pill);
+      }
     }
-
-    const dyBtn = $('auth-douyin');
-    if (dyBtn) {
-      const st = snap?.auth?.douyin;
-      const cls = st?.loggedIn ? 'ok' : st?.hasVisitorCookies ? 'mid' : 'off';
-      dyBtn.replaceChildren(
-        el('i', 'vd-dot ' + cls),
-        el('span', '', st?.loggedIn ? '抖音已登录' : st?.hasVisitorCookies ? '抖音访客就绪' : '抖音登录/验证'),
-      );
-      dyBtn.title = '打开隔离抖音网页获取访客 Cookie、手动滑块验证或登录账号，Cookie 仅存本机';
+    for (const site of ['bilibili', 'douyin']) {
+      const bili = site === 'bilibili', b = $(bili ? 'auth-bili' : 'auth-douyin');
+      const st = snap?.auth?.[site], visitor = !bili && st?.hasVisitorCookies;
+      const state = st?.loggedIn ? 'ok' : visitor ? 'mid' : 'off';
+      const label = st?.loggedIn ? '已登录' : visitor ? '访客就绪' : bili ? '登录' : '登录/验证';
+      b.replaceChildren(icon(site), el('span', '', siteName(site) + label), el('i', 'vd-dot ' + state));
+      b.title = bili ? '在隔离窗口登录 B站，Cookie 仅存本机' : '在隔离窗口完成抖音验证或登录，Cookie 仅存本机';
+      const status = $(bili ? 'set-bili-st' : 'set-dy-st');
+      status.dataset.state = state;
+      status.textContent = st?.label || '未登录';
     }
   }
 
-  function computePreviewKey() {
-    return JSON.stringify([
-      parsing,
-      parseError ? `${parseError.error || ''}|${parseError.action || ''}` : '',
-      parsedItem ? `${parsedItem.url}|${parsedItem.videoId}|${parsedItem.episodes?.length || 0}` : '',
-      Boolean(snap?.runtime?.canMux ?? parsedItem?.canMux),
-      snap?.prefs?.saveDir || '',
-      inlineEnqueueErr ? `${inlineEnqueueErr.error || ''}|${inlineEnqueueErr.action || ''}` : '',
-    ]);
+  const switcher = el('div', 'vd-switcher');
+  const previewTools = el('div', 'vd-preview-tools');
+  const previewToggle = btn('toggle-preview', '', 'vd-sm vd-plain');
+  previewToggle.setAttribute('aria-controls', 'vd-preview');
+  const previewSummary = el('span', 'vd-preview-summary');
+  previewSummary.setAttribute('role', 'status');
+  let collapsed = false;
+  function setCollapsed(value) {
+    collapsed = value;
+    previewToggle.setAttribute('aria-expanded', String(!value));
+    previewToggle.replaceChildren(icon('fold'), value ? '展开预览' : '收起预览');
+    $('preview').hidden = value || !current();
+  }
+  setCollapsed(false);
+  switcher.setAttribute('role', 'group');
+  switcher.setAttribute('aria-label', '切换视频预览');
+  previewTools.append(switcher, previewSummary, previewToggle);
+  $('preview').before(previewTools);
+  previewTools.hidden = true;
+  switcher.hidden = true;
+  function renderSwitcher() {
+    previewTools.hidden = !batch.length;
+    const finished = batch.filter(entry => entry.item || entry.error).length;
+    const failed = batch.filter(entry => entry.error).length;
+    previewSummary.textContent = batch.length > 1
+      ? `已解析 ${finished - failed}/${batch.length}${failed ? ' · 失败 ' + failed : ''}`
+      : current()?.error ? '解析失败' : current()?.item ? (current().added ? '已加入队列' : '解析预览') : '正在解析…';
+    switcher.hidden = batch.length < 2;
+    if (switcher.hidden) { switcher.replaceChildren(); return; }
+    batch.forEach((entry, index) => {
+      const b = entry.button;
+      const state = entry.error ? 'error' : entry.added ? 'added' : entry.item ? 'ready' : entry.parsing ? 'parsing' : 'waiting';
+      const [glyph, label] = {
+        error:['error','解析失败'], ready:['check','已解析'], added:['check','已加入'],
+        parsing:['link','解析中'], waiting:['clock','待解析'],
+      }[state];
+      if (b.dataset.state !== state) {
+        b.dataset.state = state;
+        b.replaceChildren(icon(glyph), `${index + 1} · ${siteName(entry.item?.site || entry.site)}${state === 'added' ? ' · 已加入' : ''}`);
+        b.title = `${label} · ${entry.item?.title || entry.raw}`;
+        b.setAttribute('aria-label', `第 ${index + 1} 条，${b.title}`);
+      }
+      b.setAttribute('aria-pressed', String(index === selected));
+    });
+  }
+
+  function loadCover(frame, src) {
+    if (typeof src !== 'string' || !src.startsWith('data:image/') || frame.dataset.loaded) return;
+    frame.dataset.loaded = 'true';
+    const img = el('img');
+    img.alt = '';
+    img.decoding = 'async';
+    img.onerror = () => img.remove();
+    img.src = src;
+    frame.append(img);
+  }
+
+  function thumbnail(site, src, duration, isAudio = false) {
+    const frame = el('div', 'vd-thumb ' + site);
+    frame.setAttribute('aria-hidden', 'true');
+    const fallback = el('div', 'vd-thumb-ph');
+    fallback.append(icon(isAudio ? 'audio' : site === 'douyin' ? 'douyin' : 'bilibili'));
+    frame.append(fallback);
+    loadCover(frame, src);
+    const dur = formatDuration(duration);
+    if (dur) frame.append(el('span', 'vd-dur', dur));
+    return frame;
   }
 
   function renderPreview(force = false) {
-    const host = $('preview');
-    if (!host) return;
-    const key = computePreviewKey();
+    const host = $('preview'), entry = current();
+    const parsedItem = entry?.item, parseError = entry?.error, inlineEnqueueErr = entry?.enqueueError;
+    const canMux = Boolean(snap?.runtime?.canMux ?? parsedItem?.canMux);
+    const key = JSON.stringify([selected, Boolean(entry?.parsing), entry?.raw, parsedItem?.url,
+      parseError?.error, canMux, snap?.prefs?.saveDir, inlineEnqueueErr?.error]);
     if (!force && key === lastPreviewKey) return;
     lastPreviewKey = key;
+    const focusId = host.contains(document.activeElement) ? document.activeElement.id : '';
     host.replaceChildren();
-
-    if (parsing) {
-      host.hidden = false;
-      const card = el('div', 'vd-card vd-loading');
-      card.append(el('span', 'vd-spinner'), el('span', '', '正在解析视频信息与可选画质，请稍候…'));
-      host.append(card);
-      return;
-    }
-
+    host.hidden = collapsed || !entry;
+    host.setAttribute('aria-busy', String(Boolean(entry?.parsing)));
+    if (!entry) return;
     if (parseError) {
-      host.hidden = false;
       const card = el('div', 'vd-card vd-err-card');
       const copy = el('div', 'vd-err-copy');
+      copy.setAttribute('role', 'alert');
       copy.append(el('b', '', '解析未完成'), el('p', '', parseError.error || '解析失败。'));
       const actions = el('div', 'vd-actions');
       const act = actionMeta(parseError.action);
@@ -231,32 +369,19 @@
       host.append(card);
       return;
     }
-
     if (!parsedItem) {
-      host.hidden = true;
+      const card = el('div', 'vd-card vd-loading');
+      card.setAttribute('role', 'status');
+      card.append(entry.parsing ? el('span', 'vd-spinner') : icon('clock'),
+        el('span', '', entry.parsing ? '正在解析视频信息与可选画质…' : '正在等待前面的链接解析完成…'));
+      host.append(card);
       return;
     }
-
-    host.hidden = false;
     const card = el('div', 'vd-card vd-preview-card');
-
-    const thumbWrap = el('div', 'vd-thumb');
-    if (parsedItem.coverDataUrl) {
-      const img = el('img');
-      img.src = parsedItem.coverDataUrl;
-      img.alt = parsedItem.title || '';
-      thumbWrap.append(img);
-    } else {
-      const ph = el('div', 'vd-thumb-ph');
-      ph.append(icon('video'), el('span', '', parsedItem.siteLabel || '视频'));
-      thumbWrap.append(ph);
-    }
-    const dur = formatDuration(parsedItem.duration);
-    if (dur) thumbWrap.append(el('span', 'vd-dur', dur));
-
+    const thumbWrap = thumbnail(parsedItem.site, parsedItem.coverDataUrl, parsedItem.duration);
     const body = el('div', 'vd-preview-body');
     const metaTop = el('div', 'vd-meta-row');
-    metaTop.append(el('span', 'vd-site ' + parsedItem.site, parsedItem.siteLabel));
+    metaTop.append(siteBadge(parsedItem.site, parsedItem.siteLabel));
     if (parsedItem.author) metaTop.append(el('span', 'vd-author', parsedItem.author));
     if (parsedItem.videoId) metaTop.append(el('span', 'vd-mono', parsedItem.videoId));
 
@@ -270,26 +395,52 @@
     const qSel = el('select', 'vd-select');
     qSel.id = 'vd-quality';
     const qualities = parsedItem.qualities || [];
-    const canMux = Boolean(snap?.runtime?.canMux ?? parsedItem.canMux);
+    const isAudio = q => Boolean(q.mode?.startsWith('audio'));
+    const groups = [el('optgroup'), el('optgroup')];
+    groups[0].label = '视频'; groups[1].label = '仅音频';
     for (const q of qualities) {
       const opt = el('option');
       opt.value = q.id;
       const sizeTxt = q.sizeBytes ? ` · ${formatSize(q.sizeBytes)}` : '';
       const muxWarn = q.needsFfmpeg && !canMux ? '（需 ffmpeg）' : '';
       opt.textContent = `${q.label}${sizeTxt}${muxWarn}`;
-      qSel.append(opt);
+      groups[isAudio(q) ? 1 : 0].append(opt);
     }
-    if (!qualities.some((q) => q.id === selectedQualityId)) {
-      selectedQualityId = qualities[0]?.id || 'best';
-    }
-    qSel.value = selectedQualityId;
-    qSel.addEventListener('change', () => {
-      selectedQualityId = qSel.value;
-      if (inlineEnqueueErr) {
-        inlineEnqueueErr = null;
-        renderPreview();
+    for (const group of groups) if (group.childElementCount) qSel.append(group);
+    const modes = el('div', 'vd-modes');
+    modes.setAttribute('role', 'group');
+    modes.setAttribute('aria-label', '下载类型');
+    const syncMode = () => {
+      const q = qualities.find(q => q.id === entry.quality);
+      const audio = Boolean(q && isAudio(q));
+      for (const b of modes.children) b.setAttribute('aria-pressed', String((b.dataset.mode === 'audio') === audio));
+      qSel.value = entry.quality;
+      qSel.title = qSel.selectedOptions[0]?.textContent || '';
+    };
+    const changeQuality = value => {
+      const old = qualities.find(q => q.id === entry.quality);
+      if (old) entry[isAudio(old) ? 'audio' : 'video'] = old.id;
+      entry.quality = value;
+      syncMode();
+      if (entry.enqueueError) {
+        entry.enqueueError = null;
+        renderPreview(true);
       }
-    });
+    };
+    if (groups.every(group => group.childElementCount)) {
+      for (const audio of [false, true]) {
+        const b = btn('format', audio ? '仅音频' : '视频', 'vd-sm', audio ? 'audio' : 'video', { mode:audio ? 'audio' : 'video' });
+        b.onclick = () => {
+          if (b.getAttribute('aria-pressed') === 'true') return;
+          const other = qualities.find(q => isAudio(q) === audio);
+          changeQuality(entry[b.dataset.mode] || other.id);
+        };
+        modes.append(b);
+      }
+      metaTop.append(modes);
+    }
+    syncMode();
+    qSel.addEventListener('change', () => changeQuality(qSel.value));
     qWrap.append(qSel);
     controls.append(qWrap);
 
@@ -304,11 +455,12 @@
         opt.textContent = `P${ep.index} · ${ep.title}`;
         epSel.append(opt);
       }
-      if (!selectedEpisodeIndex || selectedEpisodeIndex > parsedItem.episodes.length) {
-        selectedEpisodeIndex = parsedItem.selectedEpisode || 1;
-      }
-      epSel.value = String(selectedEpisodeIndex);
-      epSel.addEventListener('change', () => { selectedEpisodeIndex = Number(epSel.value) || 1; });
+      epSel.value = String(entry.episode);
+      epSel.title = epSel.selectedOptions[0]?.textContent || '';
+      epSel.addEventListener('change', () => {
+        entry.episode = Number(epSel.value) || 1;
+        epSel.title = epSel.selectedOptions[0]?.textContent || '';
+      });
       epWrap.append(epSel);
       controls.append(epWrap);
     }
@@ -322,11 +474,13 @@
     dirBtn.append(icon('folder'), el('span', '', curDir || '选择保存目录'));
 
     const dlBtn = btn('start-download', '开始下载', 'vd-dark', 'download');
+    dlBtn.disabled = Boolean(entry.adding);
     footer.append(dirBtn, dlBtn);
 
     body.append(metaTop, titleEl, controls);
     if (inlineEnqueueErr) {
       const inlineBar = el('div', 'vd-inline-err');
+      inlineBar.setAttribute('role', 'alert');
       inlineBar.append(el('span', '', inlineEnqueueErr.error || '加入队列失败'));
       const act = actionMeta(inlineEnqueueErr.action);
       if (act) inlineBar.append(btn(act.op, act.label, 'vd-dark vd-sm'));
@@ -335,17 +489,23 @@
     body.append(footer);
     card.append(thumbWrap, body);
     host.append(card);
+    if (focusId) document.getElementById(focusId)?.focus({ preventScroll:true });
   }
 
-  function statusMeta(task) {
-    switch (task.status) {
-      case 'queued': return { label: '排队中', cls: 'mid' };
-      case 'downloading': return { label: `${Math.round(task.percent || 0)}%`, cls: 'run' };
-      case 'merging': return { label: '合并中', cls: 'run' };
-      case 'done': return { label: '已完成', cls: 'ok' };
-      case 'error': return { label: '失败', cls: 'err' };
-      default: return { label: '已取消', cls: 'off' };
-    }
+  const states = {
+    queued: ['排队中', 'mid', 'clock'], parsing: ['解析中', 'parse', 'link'],
+    downloading: ['下载中', 'run', 'download'], merging: ['合并中', 'merge', 'merge'],
+    done: ['已完成', 'ok', 'check'], error: ['失败', 'err', 'error'], canceled: ['已取消', 'off', 'close'],
+  };
+  const working = task => ['queued', 'parsing', 'downloading', 'merging'].includes(task.status);
+
+  function taskSummary(task) {
+    if (task.status === 'error') return task.error || '下载失败';
+    if (task.status === 'done') return [formatTime(task.finishedAt || task.createdAt), task.outputPath].filter(Boolean).join(' · ');
+    if (task.status !== 'downloading') return task.stageText || '';
+    const size = [formatSize(task.downloadedBytes), formatSize(task.totalBytes)].filter(Boolean).join(' / ');
+    const bytes = task.totalBytes && !task.downloadedBytes ? '共 ' + size : size;
+    return [task.speed, bytes, task.eta && '剩余 ' + task.eta].filter(Boolean).join('   ·   ') || task.stageText || '正在连接视频流…';
   }
 
   function buildTaskRow(task) {
@@ -354,49 +514,56 @@
 
     const info = el('div', 'vd-row-info');
     const top = el('div', 'vd-row-top');
-    const siteEl = el('span', 'vd-site ' + task.site, task.siteLabel || (task.site === 'bilibili' ? 'B站' : '抖音'));
     const nameEl = el('b', 'vd-row-title', task.title || '未命名视频');
     nameEl.title = task.title || '';
-    top.append(siteEl, nameEl);
-    if (task.episodeIndex) top.append(el('span', 'vd-chip', `P${task.episodeIndex}`));
-    if (task.qualityLabel) top.append(el('span', 'vd-chip', task.qualityLabel));
     const pillEl = el('span', 'vd-pill-st');
-    top.append(pillEl);
+    top.append(pillEl, nameEl);
 
-    const meterEl = el('div', 'vd-meter');
-    const barEl = el('i');
-    meterEl.append(barEl);
+    const meta = el('div', 'vd-meta-row');
+    meta.append(siteBadge(task.site, task.siteLabel));
+    if (task.episodeIndex) {
+      const ep = el('span', 'vd-chip', `P${task.episodeIndex}`);
+      ep.title = task.episodeTitle || '';
+      meta.append(ep);
+    }
+    if (task.qualityLabel) meta.append(el('span', 'vd-chip', task.qualityLabel));
+    const percent = el('strong', 'vd-percent');
+    meta.append(percent);
 
+    const meterEl = progressBar((task.title || '视频') + '下载进度');
     const subEl = el('div', 'vd-row-sub');
-    info.append(top, meterEl, subEl);
-
+    info.append(top, meta, meterEl, subEl);
     const opsEl = el('div', 'vd-row-ops');
-    row.append(info, opsEl);
-    row._refs = { pillEl, meterEl, barEl, subEl, opsEl };
+    const thumb = thumbnail(task.site, null, 0, task.mode?.startsWith('audio'));
+    row.append(thumb, info, opsEl);
+    row._refs = { thumb, pillEl, meterEl, percent, subEl, opsEl };
     return row;
   }
 
   function updateTaskRow(row, task) {
-    row.className = 'vd-row vd-st-' + task.status;
-    const { pillEl, meterEl, barEl, subEl, opsEl } = row._refs;
-    const sm = statusMeta(task);
-    pillEl.className = 'vd-pill-st ' + sm.cls;
-    pillEl.textContent = sm.label;
-
-    const isWorking = task.status === 'queued' || task.status === 'downloading' || task.status === 'merging';
-    meterEl.hidden = !isWorking;
-    if (isWorking) {
-      barEl.style.width = `${Math.max(2, Math.min(100, Number(task.percent) || 0))}%`;
+    const { thumb, pillEl, meterEl, percent, subEl, opsEl } = row._refs;
+    loadCover(thumb, task.coverDataUrl || covers.get(task.id));
+    const isWorking = working(task);
+    if (row.dataset.status !== task.status) {
+      row.dataset.status = task.status;
+      row.className = 'vd-row vd-st-' + task.status;
+      const [label, cls, glyph] = states[task.status] || states.canceled;
+      pillEl.className = 'vd-pill-st ' + cls;
+      pillEl.replaceChildren(icon(glyph), label);
+      subEl.classList.toggle('is-err', task.status === 'error');
+      meterEl.hidden = percent.hidden = !['downloading','merging'].includes(task.status);
     }
-
-    const subText = task.status === 'error'
-      ? (task.error || '下载失败')
-      : task.status === 'done'
-        ? `${formatTime(task.finishedAt || task.createdAt)}${task.outputPath ? ` · ${task.outputPath}` : ''}`
-        : (task.stageText || '');
-    subEl.className = 'vd-row-sub' + (task.status === 'error' ? ' is-err' : '');
-    subEl.textContent = subText;
-    subEl.title = subText;
+    if (!meterEl.hidden) {
+      const value = clampPercent(task.percent);
+      setProgress(meterEl, value);
+      const text = value.toFixed(1) + '%';
+      if (percent.textContent !== text) percent.textContent = text;
+    }
+    const summary = taskSummary(task);
+    if (summary !== subEl.textContent) {
+      subEl.textContent = summary;
+      subEl.title = summary;
+    }
 
     // Only rebuild action buttons when status/action actually changes, so clicks never get swallowed during 150ms ticks
     const opsKey = `${task.status}|${task.action || ''}`;
@@ -428,10 +595,9 @@
     if (!list) return;
 
     const tasks = snap?.tasks || [];
-    const activeCount = tasks.filter((t) => t.status === 'queued' || t.status === 'downloading' || t.status === 'merging').length;
-    if (count) {
-      count.textContent = activeCount > 0 ? `进行中 ${activeCount} · 共 ${tasks.length} 条` : `共 ${tasks.length} 条记录`;
-    }
+    const activeCount = tasks.filter(working).length;
+    const summary = activeCount ? `进行中 ${activeCount} · 共 ${tasks.length} 条` : `共 ${tasks.length} 条记录`;
+    if (count && count.textContent !== summary) count.textContent = summary;
 
     const clearBtn = $('clear-history');
     if (clearBtn) {
@@ -441,15 +607,17 @@
     if (!tasks.length) {
       if (!list.querySelector('.vd-empty')) {
         list.replaceChildren();
+        covers.clear();
         const empty = el('div', 'vd-empty');
+        const illustration = el('span', 'vd-illustration');
+        illustration.setAttribute('aria-hidden', 'true');
         empty.append(
-          el('span', 'vd-illustration', ''),
+          illustration,
           el('b', '', '还没有下载记录'),
-          el('p', '', '粘贴视频链接或分享口令，按 Enter 解析后选择画质。'),
+          el('p', '', '粘贴链接后按 Enter 解析，选择画质或仅保存音频。'),
         );
-        const start = el('button','vd-btn vd-plain','输入链接　↗');
-        start.type = 'button';
-        start.onclick = () => $('url').focus();
+        const start = btn('focus-input', '输入链接', 'vd-go', 'link');
+        start.onclick = () => input.focus();
         empty.append(start);
         list.append(empty);
       }
@@ -463,7 +631,7 @@
     }
     const wantedIds = new Set(tasks.map((t) => t.id));
     for (const [id, node] of existing.entries()) {
-      if (!wantedIds.has(id)) node.remove();
+      if (!wantedIds.has(id)) { covers.delete(id); node.remove(); }
     }
 
     for (let i = 0; i < tasks.length; i++) {
@@ -492,8 +660,11 @@
     $('set-ffmpeg-info').textContent = rt.ffmpeg?.found
       ? `${rt.ffmpeg.version || '已检测到'} · ${rt.ffmpeg.source} · ${rt.ffmpeg.path}`
       : '未安装（B站高清与 MP3 需要 LGPL 版 ffmpeg）';
-    $('set-bili-st').textContent = snap.auth?.bilibili?.label || '未登录';
-    $('set-dy-st').textContent = snap.auth?.douyin?.label || '未登录';
+    for (const el of [$('set-ytdlp-info'), $('set-ffmpeg-info')]) el.title = el.textContent;
+    for (const button of dialog.querySelectorAll('[data-op=install-runtime],[data-op=update-runtime]')) {
+      button.disabled = Boolean(snap.runtimeProgress);
+    }
+    if (snap.runtimeProgress) runtimeProgress(settingsRuntime, snap.runtimeProgress);
   }
 
   function renderAll() {
@@ -501,49 +672,84 @@
     renderPreview();
     renderQueue();
     renderSettingsDialog();
-    renderNotice();
   }
 
-  async function doParse(rawInput) {
-    const text = String(rawInput ?? $('url')?.value ?? '').trim();
-    if (!text) {
-      showNotice('请先粘贴 B站 或 抖音 视频链接。', true);
-      return;
+  async function parseOne(entry) {
+    entry.parsing = true;
+    entry.error = null;
+    renderSwitcher();
+    if (entry === current()) renderPreview(true);
+    const res = await call('parse', { input: entry.raw });
+    if (!batch.includes(entry)) return;
+    entry.parsing = false;
+    if (!res.ok || !res.item) entry.error = res;
+    else {
+      entry.item = res.item;
+      const choices = res.item.qualities || [];
+      entry.quality = choices.find(q => q.id === snap?.prefs?.defaultQuality)?.id || choices[0]?.id || 'best';
+      entry.episode = res.item.selectedEpisode || 1;
     }
-    lastParsedRaw = text;
-    parsing = true;
-    parseError = null;
-    inlineEnqueueErr = null;
-    parsedItem = null;
-    renderPreview(true);
+    renderSwitcher();
+    if (entry === current()) renderPreview(true);
+  }
 
-    const res = await call('parse', { input: text });
-    parsing = false;
-    if (!res.ok) {
-      parseError = res;
-      renderPreview(true);
+  function resetPreview() {
+    batch = [];
+    selected = 0;
+    showNotice('');
+    renderSwitcher();
+    renderPreview(true);
+  }
+
+  async function doParse(rawInput = input.value) {
+    const text = rawInput.trim();
+    if (!text) {
+      showNotice('请先粘贴 B站或抖音视频链接。', true);
+      input.focus();
       return;
     }
-    parsedItem = res.item;
-    selectedQualityId = snap?.prefs?.defaultQuality || parsedItem.qualities?.[0]?.id || 'best';
-    selectedEpisodeIndex = parsedItem.selectedEpisode || 1;
-    renderPreview(true);
+    showNotice('');
+    const links = linksFrom(text);
+    const entries = links.length ? links : [{ raw:text, site:'' }];
+    if (batch.some(entry => entry.parsing) && entries.length === batch.length &&
+        entries.every((entry, i) => entry.raw === batch[i].raw)) {
+      setCollapsed(false);
+      return;
+    }
+    batch = entries;
+    selected = 0;
+    setCollapsed(false);
+    switcher.replaceChildren();
+    if (entries.length > 1) {
+      entries.forEach((entry, index) => {
+        entry.button = btn('select-parse', '', 'vd-sm', '', { index });
+        switcher.append(entry.button);
+      });
+      switcher.scrollLeft = 0;
+    }
+    // A new paste or clear invalidates late results without changing the IPC contract.
+    for (const entry of entries) {
+      if (entries !== batch) break;
+      await parseOne(entry);
+    }
   }
 
   async function doStartDownload() {
-    if (!parsedItem) return;
-    inlineEnqueueErr = null;
-    const q = (parsedItem.qualities || []).find((x) => x.id === selectedQualityId) || parsedItem.qualities?.[0];
+    const entry = current(), parsedItem = entry?.item;
+    if (!parsedItem || entry.adding) return;
+    entry.enqueueError = null;
+    entry.adding = true;
+    const start = $('preview').querySelector('[data-op=start-download]');
+    start.disabled = true;
+    const q = (parsedItem.qualities || []).find(x => x.id === entry.quality) || parsedItem.qualities?.[0];
     let targetUrl = parsedItem.url;
     let epIndex = null;
     let epTitle = '';
     if (Array.isArray(parsedItem.episodes) && parsedItem.episodes.length > 1) {
-      const ep = parsedItem.episodes.find((e) => e.index === selectedEpisodeIndex) || parsedItem.episodes[0];
-      if (ep) {
-        epIndex = ep.index;
-        epTitle = ep.title;
-        targetUrl = ep.url || targetUrl;
-      }
+      const ep = parsedItem.episodes.find(e => e.index === entry.episode) || parsedItem.episodes[0];
+      epIndex = ep.index;
+      epTitle = ep.title;
+      targetUrl = ep.url || targetUrl;
     }
 
     const res = await call('download', {
@@ -559,17 +765,29 @@
       episodeTitle: epTitle,
     });
 
+    entry.adding = false;
+    if (entry === current()) $('preview').querySelector('[data-op=start-download]').disabled = false;
     if (!res.ok) {
-      inlineEnqueueErr = res;
-      showNotice(res.error || '加入下载队列失败。', true);
-      renderPreview(true);
+      entry.enqueueError = res;
+      if (entry === current()) renderPreview(true);
+      else showNotice(res.error || '加入下载队列失败。', true);
       return;
     }
+    entry.added = true;
+    if (entry === current() && $('preview').querySelector('.vd-inline-err')) renderPreview(true);
+    if (res.taskId && parsedItem.coverDataUrl) {
+      // The service persists no cover. Reuse its local preview for this session only.
+      covers.set(res.taskId, parsedItem.coverDataUrl);
+      if (covers.size > 100) covers.delete(covers.keys().next().value);
+      if (isActive()) renderQueue();
+    }
+    renderSwitcher();
     showNotice('已加入下载队列。');
   }
 
   function dismissDialog() {
     if (dialog?.open) dialog.close();
+    dialogNotice.hidden = true;
   }
 
   page.addEventListener('click', async (ev) => {
@@ -583,33 +801,42 @@
     } else if (op === 'paste-parse') {
       const clip = await call('clipboard');
       if (clip.ok && clip.text?.trim()) {
-        $('url').value = clip.text.trim();
+        input.value = clip.text.trim();
+        updateSources();
         await doParse(clip.text.trim());
       } else {
         showNotice('剪贴板为空，请先复制视频链接或分享文案。', true);
       }
     } else if (op === 'clear-input') {
-      $('url').value = '';
-      parsedItem = null;
-      parseError = null;
-      inlineEnqueueErr = null;
+      input.value = '';
+      resetPreview();
+      updateSources();
+      input.focus();
+    } else if (op === 'toggle-preview') {
+      setCollapsed(!collapsed);
+    } else if (op === 'select-parse') {
+      selected = Number(target.dataset.index);
+      setCollapsed(false);
+      renderSwitcher();
       renderPreview(true);
-      $('url').focus();
+      target.scrollIntoView({ block:'nearest', inline:'nearest' });
     } else if (op === 'retry-parse') {
-      await doParse(lastParsedRaw || $('url').value);
+      if (current()?.error) await parseOne(current());
     } else if (op === 'start-download') {
       await doStartDownload();
     } else if (op === 'pick-dir') {
       const r = await call('pickSaveDir');
       if (r.ok) showNotice('已更新默认保存目录。');
+      else if (!r.canceled) showNotice(r.error || '未能更改保存目录。', true);
     } else if (op === 'open-root-folder') {
       const r = await call('openFolder');
       if (!r.ok) showNotice(r.error || '无法打开下载目录。', true);
     } else if (op === 'clear-history') {
-      await call('clearHistory');
-      showNotice('已清空已完成与已终止记录。');
+      const r = await call('clearHistory');
+      showNotice(r.ok ? '已清空历史记录，本地文件已保留。' : (r.error || '清理记录失败。'), !r.ok);
     } else if (op === 'cancel-task') {
-      await call('cancel', { taskId: id });
+      const r = await call('cancel', { taskId: id });
+      if (!r.ok) showNotice(r.error || '取消任务失败。', true);
     } else if (op === 'retry-task') {
       const r = await call('retry', { taskId: id });
       if (!r.ok) showNotice(r.error || '重试失败。', true);
@@ -620,7 +847,8 @@
       const r = await call('openFolder', { taskId: id });
       if (!r.ok) showNotice(r.error || '无法打开目录。', true);
     } else if (op === 'remove-task') {
-      await call('remove', { taskId: id, deleteFile: false });
+      const r = await call('remove', { taskId: id, deleteFile: false });
+      if (!r.ok) showNotice(r.error || '无法移除记录。', true);
     } else if (op === 'install-runtime') {
       showNotice('正在准备并校验下载内核…');
       const r = await call('runtime.install');
@@ -633,17 +861,23 @@
       await call('runtime.cancel');
       showNotice('已取消内核下载。');
     } else if (op === 'auth-bili') {
-      await call('auth.open', { site: 'bilibili' });
+      const r = await call('auth.open', { site: 'bilibili' });
+      if (!r.ok) showNotice(r.error || '无法打开 B站登录窗口。', true);
     } else if (op === 'auth-douyin') {
-      await call('auth.open', { site: 'douyin', url: parsedItem?.site === 'douyin' ? parsedItem.url : '' });
+      const parsedItem = current()?.item;
+      const r = await call('auth.open', { site: 'douyin', url: parsedItem?.site === 'douyin' ? parsedItem.url : '' });
+      if (!r.ok) showNotice(r.error || '无法打开抖音登录窗口。', true);
     } else if (op === 'clear-auth-bili') {
-      await call('auth.clear', { site: 'bilibili' });
-      showNotice('已清除本机 B站 Cookie。');
+      const r = await call('auth.clear', { site: 'bilibili' });
+      showNotice(r.ok ? '已清除本机 B站 Cookie。' : (r.error || '清除登录状态失败。'), !r.ok);
     } else if (op === 'clear-auth-douyin') {
-      await call('auth.clear', { site: 'douyin' });
-      showNotice('已清除本机抖音 Cookie。');
+      const r = await call('auth.clear', { site: 'douyin' });
+      showNotice(r.ok ? '已清除本机抖音 Cookie。' : (r.error || '清除登录状态失败。'), !r.ok);
     } else if (op === 'open-settings') {
-      if (!snap) await call('status');
+      if (!snap) {
+        const r = await call('status');
+        if (!r.ok) return showNotice(r.error || '加载设置失败。', true);
+      }
       dialog.showModal();
       renderSettingsDialog();
     } else if (op === 'close-settings') {
@@ -678,17 +912,13 @@
     }
   });
 
-  api.onVideoChange((nextSnap) => {
-    snap = nextSnap;
-    if (inlineEnqueueErr?.action === 'install-ffmpeg' && snap?.runtime?.canMux) {
-      inlineEnqueueErr = null;
-    }
-    if (isActive()) renderAll();
-  });
+  api.onVideoChange(setSnapshot);
 
   window.ShoreVideos = {
     enter() {
-      call('status');
+      call('status').then(r => {
+        if (!r.ok && isActive()) showNotice(r.error || '读取下载状态失败。', true);
+      });
     },
     dismiss: dismissDialog,
   };
