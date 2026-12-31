@@ -13,6 +13,7 @@
   const chatPanel = document.getElementById('chatPanel');
   const chatLog = document.getElementById('chatLog');
   const chatTitle = document.getElementById('chatTitle');
+  const chatProvider = document.getElementById('chatProvider');
   const chatChips = document.getElementById('chatChips');
   const hudText = document.getElementById('hudText');
   const stamina = hudText.querySelector('.stamina');
@@ -20,7 +21,19 @@
   let historyOpen = false;
   let chatOpen = false;
   let chatBusy = false;
-  let localTurn=0;
+  let localTurn = 0;
+  let chatSession = 0;
+  let focusFrame = 0;
+
+  function syncTheme() {
+    try {
+      document.documentElement.dataset.theme = localStorage.getItem('omni-ui-theme') === 'paper' ? 'paper' : 'dark';
+    } catch { /* A window without storage keeps the default charcoal palette. */ }
+  }
+  syncTheme();
+  window.addEventListener('storage', e => {
+    if (!e.key || e.key === 'omni-ui-theme') syncTheme();
+  });
 
   pet.unbindTracking?.();
 
@@ -46,12 +59,14 @@
   ];
   let reactionIdx = 0;
   let toastTimer = 0;
+  let gazeTimer = 0;
+  let companionTimer = 0;
 
   // Let the rig carry the expression. Only show the item that was actually fed.
   const emoteLayer = document.getElementById('emote-layer');
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   function canAnimateUI() {
-    return !document.hidden && !reducedMotion.matches && !stage.closest('[data-motion="off"]') &&
+    return !document.hidden && !petMotionReduced(reducedMotion) &&
       !stage.matches('.peeking, .paused, .ghost');
   }
   function showFood(x, y, crop) {
@@ -79,13 +94,17 @@
   }
 
   function closeBubble() {
+    clearTimeout(toastTimer);
+    toastTimer = 0;
     const wasActionable = bubble.classList.contains('actionable');
     bubble.inert = true;
     bubble.classList.remove('visible', 'actionable');
     if (wasActionable) updateZones();
   }
 
-  bubble.addEventListener('pointerdown',e=>{if(bubble.classList.contains('actionable'))e.stopPropagation()});
+  bubble.addEventListener('pointerdown', e => {
+    if (bubble.classList.contains('actionable')) e.stopPropagation();
+  });
   function renderBubble(text, duration, action = null) {
     if (!text || currentState.peek) return;
     const wasActionable = bubble.classList.contains('actionable');
@@ -97,10 +116,8 @@
       btn.type = 'button';
       btn.className = 'bubble-act-btn primary';
       btn.textContent = action.label;
-      btn.addEventListener('pointerdown', (e) => e.stopPropagation());
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
-        clearTimeout(toastTimer);
         closeBubble();
         window.petAPI.openSettings?.(action.tab);
       });
@@ -116,7 +133,21 @@
     const baseMs = typeof duration === 'number'
       ? duration
       : Math.min(7200, Math.max(2200, 1500 + String(text).length * 55));
-    toastTimer = setTimeout(closeBubble, action ? Math.max(5600, baseMs) : baseMs);
+    // Passive speech is click-through. Page long lines in place so the ending
+    // is readable without a wheel target or an enlarged hit rectangle.
+    function advance() {
+      if (!bubble.classList.contains('actionable') && txtSpan.clientHeight &&
+          txtSpan.scrollTop + txtSpan.clientHeight < txtSpan.scrollHeight - 1) {
+        const previous = txtSpan.scrollTop;
+        txtSpan.scrollTop += txtSpan.clientHeight;
+        if (txtSpan.scrollTop > previous) {
+          toastTimer = setTimeout(advance, Math.min(4200, baseMs));
+          return;
+        }
+      }
+      closeBubble();
+    }
+    toastTimer = setTimeout(advance, action ? Math.max(5600, baseMs) : baseMs);
   }
 
   // System notices: visual bubble ONLY, never mechanically read by TTS
@@ -148,7 +179,8 @@
     const active = { waves: false, rain: false, chime: false };
     const nodes = {};
     let masterGain = null;
-    let masterVol = Math.max(0.05, Math.min(1, Number(localStorage.getItem('omni-ambient-vol')) || 0.55));
+    let masterVol = 0.55;
+    try { masterVol = Math.max(0.05, Math.min(1, Number(localStorage.getItem('omni-ambient-vol')) || 0.55)); } catch {}
     let duckMul = 1;
     let duckTimer = 0;
     let chimeTimer = 0;
@@ -210,7 +242,8 @@
           stop() {
             try {
               gain.gain.linearRampToValueAtTime(0.0001, ac.currentTime + 0.35);
-              setTimeout(() => { try { src.stop(); lfo.stop(); src.disconnect(); gain.disconnect(); } catch {} }, 380);
+              src.stop(ac.currentTime + 0.38);
+              lfo.stop(ac.currentTime + 0.38);
             } catch {}
           },
         };
@@ -231,13 +264,14 @@
           stop() {
             try {
               gain.gain.linearRampToValueAtTime(0.0001, ac.currentTime + 0.3);
-              setTimeout(() => { try { src.stop(); src.disconnect(); gain.disconnect(); } catch {} }, 340);
+              src.stop(ac.currentTime + 0.34);
             } catch {}
           },
         };
       } else if (kind === 'chime') {
         const scale = [523.25, 622.25, 698.46, 783.99, 932.33, 1046.5];
         const ringOnce = () => {
+          chimeTimer = 0;
           if (!active.chime || suspended || !audioCtx) return;
           const now = audioCtx.currentTime + 0.02;
           const freq = scale[Math.floor(Math.random() * scale.length)];
@@ -294,6 +328,9 @@
           syncGain(0.08);
           report();
         } else if (op === 'stop') {
+          clearTimeout(duckTimer);
+          duckMul = 1;
+          syncGain();
           for (const k of Object.keys(active)) {
             active[k] = false;
             if (nodes[k]) { nodes[k].stop(); delete nodes[k]; }
@@ -309,6 +346,7 @@
         duckMul = 0.36;
         syncGain(0.06);
         duckTimer = setTimeout(() => {
+          duckTimer = 0;
           duckMul = 1;
           syncGain(0.32);
         }, 1070);
@@ -317,10 +355,16 @@
         if (suspended === Boolean(on)) return;
         suspended = Boolean(on);
         syncGain(0.12);
+        if (suspended) nodes.chime?.stop();
         if (!suspended && active.chime && !chimeTimer) {
           if (nodes.chime) { nodes.chime.stop(); delete nodes.chime; }
           startTrack('chime');
         }
+      },
+      dispose() {
+        clearTimeout(duckTimer);
+        for (const track of Object.values(nodes)) track.stop();
+        audioCtx?.close().catch(() => {});
       },
     };
   })();
@@ -331,10 +375,20 @@
     ambientEngine.duck();
   };
   window.petAPI.onAmbient?.((op, val) => ambientEngine.command(op, val));
-  window.addEventListener('pagehide', () => {
+  window.addEventListener('pagehide', e => {
+    cancelAnimationFrame(focusFrame);
+    cancelPress();
+    clearGazeTimers();
+    closeBubble();
+    cancelChatTurn();
     voice.stop();
     ++soundRequest;
     stopSfx();
+    if (!e.persisted) {
+      maskObserver.disconnect();
+      motionObserver.disconnect();
+      ambientEngine.dispose();
+    }
   });
 
   let pokeCombo = 0;
@@ -574,9 +628,10 @@
     img.src = detail.flat;
   });
   pet.canvas.addEventListener('webglcontextlost', () => window.petAPI.graphicsLost(), { once: true });
-  new ResizeObserver(() => {
+  const maskObserver = new ResizeObserver(() => {
     if (silhouette) publishMask();
-  }).observe(pet.canvas);
+  });
+  maskObserver.observe(pet.canvas);
   window.addEventListener('resize', () => {
     if (silhouette) publishMask();
     updateZones();
@@ -646,9 +701,18 @@
     chatLog.scrollTop = chatLog.scrollHeight;
   }
 
+  // An IPC reply can settle after closing, clearing, or changing characters.
+  // It must neither write to nor unlock a subsequent conversation.
+  function cancelChatTurn() {
+    ++chatSession;
+    chatLog.querySelector('.thinking')?.remove();
+    if (chatBusy) setChatBusy(false);
+  }
+
   function clearChatMessages(notifyMain) {
+    cancelChatTurn();
     chatLog.textContent = '';
-    localTurn=0;
+    localTurn = 0;
     const empty = document.getElementById('chatWelcome').content.cloneNode(true);
     empty.querySelector('span').textContent = currentState.chatReady
       ? '写下第一句话，或选一个话题。' : '离线轻聊 · 试试问我哪些作物熟了，或者我们认识多久了。';
@@ -675,6 +739,7 @@
 
   function toggleChatCapsule(force) {
     dial.close();
+    cancelAnimationFrame(focusFrame);
     chatOpen = typeof force === 'boolean' ? force : !chatOpen;
     chatCapsule.classList.toggle('open', chatOpen);
     chatCapsule.inert = !chatOpen;
@@ -684,12 +749,13 @@
       if (!chatLog.childElementCount) clearChatMessages(false);
       chatTitle.textContent = currentState.characterName.split(' (')[0];
       if (!currentState.chatReady) showToast('离线轻聊，问问我今天的进度吧。', 2600);
-      requestAnimationFrame(() => {
+      focusFrame = requestAnimationFrame(() => {
         if (!chatOpen) return;
-        chatInput.focus();
+        chatInput.focus({ preventScroll: true });
         scrollChatToEnd();
       });
     } else {
+      cancelChatTurn();
       chatInput.blur();
       closeBubble();
       window.petAPI.chatClosed?.();
@@ -697,7 +763,7 @@
   }
   chatHistory.addEventListener('click', () => {
     setHistory(!historyOpen);
-    chatInput.focus();
+    chatInput.focus({ preventScroll: true });
   });
   document.getElementById('chatClose').addEventListener('click', () => toggleChatCapsule(false));
   window.petAPI.onChatReset(() => clearChatMessages(false));
@@ -732,78 +798,78 @@
     chatBusy = busy;
     for (const panel of [chatCapsule, chatPanel]) panel.setAttribute('aria-busy', String(busy));
     chatSend.title = busy ? '等待回复' : '发送';
+    chatSend.setAttribute('aria-label', chatSend.title);
     chatInput.placeholder = busy ? '共鸣信号传输中…' : currentState.chatReady ? '和我聊聊…' : '离线轻聊…';
     for (const chip of chatChips.children) chip.disabled = busy;
     syncSend();
   }
 
+  function appendLocalReply(msg, { reply, clip, jump, minutes }) {
+    appendMessage('user', msg);
+    const message = appendMessage('pet', reply);
+    motion.play(clip);
+    sayLine(reply, jump === 'community' ? 4600 : 4200);
+    if (!jump) return;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'chip';
+    button.textContent = {
+      community: '打开体力便笺', garden: '打开菜圃', focus: '陪我专注', history: '同行足迹',
+      now: '记录心情', prefs: '设置称呼', trial: '前往试炼',
+    }[jump];
+    const tab = jump === 'garden' || jump === 'community' ? jump : 'journal-' + jump + (minutes ? '-' + minutes : '');
+    button.onclick = () => window.petAPI.openSettings(tab);
+    message.append(document.createElement('br'), button);
+    scrollChatToEnd();
+  }
+
   async function submitChat(raw) {
     const msg = String(raw || '').trim();
-    if (!msg || chatBusy) return;
+    if (!chatOpen || !msg || chatBusy) return;
+    const session = chatSession;
+    const offline = !currentState.chatReady;
     chatInput.value = '';
-    syncSend();
-    if (!currentState.chatReady) {
-      const owner=currentState.character;
-      const session=currentState.chatRevision;
-      if (/体力|波片|树脂|开拓力|理智|电量|活力|便笺/.test(msg)) {
-        const notes = Array.isArray(currentState.notesSummary) ? currentState.notesSummary : [];
-        const reply = notes.length
-          ? '实时便笺：' + notes.slice(0, 4).map((n) => `${n.gameName} ${n.cur}/${n.max}${n.isFull ? '(已满)' : ''}`).join(' · ')
-          : '还没有已同步的游戏体力便笺，点下方按钮去登录或手动校准吧~';
-        appendMessage('user', msg);
-        appendMessage('pet', reply);
-        motion.play(notes.some((n) => n.isFull) ? 'surprised' : 'happy');
-        sayLine(reply, 4600);
-        const jump = document.createElement('button');
-        jump.type = 'button';
-        jump.className = 'chip';
-        jump.textContent = '打开体力便笺';
-        jump.onclick = () => window.petAPI.openSettings('community');
-        chatLog.lastElementChild.append(document.createElement('br'), jump);
-        scrollChatToEnd();
+    setChatBusy(true);
+    let pendingEl;
+    try {
+      if (offline) {
+        if (/体力|波片|树脂|开拓力|理智|电量|活力|便笺/.test(msg)) {
+          const notes = Array.isArray(currentState.notesSummary) ? currentState.notesSummary : [];
+          const reply = notes.length
+            ? '实时便笺：' + notes.slice(0, 4).map(n => `${n.gameName} ${n.cur}/${n.max}${n.isFull ? '(已满)' : ''}`).join(' · ')
+            : '还没有已同步的游戏体力便笺，点下方按钮去登录或手动校准吧~';
+          appendLocalReply(msg, { reply, clip: notes.some(n => n.isFull) ? 'surprised' : 'happy', jump: 'community' });
+        } else {
+          const view = await shore.act('read');
+          if (session !== chatSession) return;
+          appendLocalReply(msg, window.shoreReply(view || shore.value, chatTitle.textContent, msg, localTurn++));
+        }
         return;
       }
-      const view=await shore.act('read');
-      if(owner!==currentState.character||session!==currentState.chatRevision||!chatOpen)return;
-      const result=window.shoreReply(view||shore.value,currentState.characterName.split(' (')[0],msg,localTurn++);
-      appendMessage('user',msg);
-      appendMessage('pet',result.reply);
-      motion.play(result.clip);
-      sayLine(result.reply,4200);
-      if(result.jump){
-        const jump=document.createElement('button');
-        jump.type='button';jump.className='chip';
-        jump.textContent=({garden:'打开菜圃',focus:'陪我专注',history:'同行足迹',now:'记录心情',prefs:'设置称呼'})[result.jump];
-        jump.onclick=()=>window.petAPI.openSettings(result.jump==='garden'?result.jump:'journal-'+result.jump+(result.minutes?'-'+result.minutes:''));
-        chatLog.lastElementChild.append(document.createElement('br'),jump);
-        scrollChatToEnd();
-      }
-      return;
-    }
-    setChatBusy(true);
-    appendMessage('user', msg);
-    const pendingEl = appendMessage('pet', '', 'thinking');
-    try {
+      appendMessage('user', msg);
+      pendingEl = appendMessage('pet', '', 'thinking');
       const res = await window.petAPI.askChat(msg);
-      pendingEl.remove();
-      if (res && res.ok) {
+      if (session !== chatSession) return;
+      if (res?.ok) {
         const replyText = String(res.reply || '')
           .replace(/^\[(happy|cheer|shy|wink|angry|sleepy|surprised|dizzy)\]\s*/i, '')
           .trim();
         appendMessage('pet', replyText || '……');
-      } else if (res && res.cancelled) {
-        // 角色或人设已切换，面板已被清空，不再追加旧回复
-      } else {
-        appendMessage('sys', (res && res.error) || '请检查外接模型设置和网络连接');
+      } else if (!res?.cancelled) {
+        appendMessage('sys', res?.error || '请检查外接模型设置和网络连接');
         if (res?.error) showToast(res.error, 3600);
       }
     } catch {
-      pendingEl.remove();
-      appendMessage('sys', '请检查外接模型设置和网络连接');
-      showToast('请检查外接模型设置和网络连接', 2600);
+      if (session !== chatSession) return;
+      const error = offline ? '暂时无法读取轻聊内容，请稍后再试。' : '请检查外接模型设置和网络连接';
+      appendMessage('sys', error);
+      showToast(error, 2600);
     } finally {
-      setChatBusy(false);
-      scrollChatToEnd();
+      pendingEl?.remove();
+      if (session === chatSession) {
+        setChatBusy(false);
+        scrollChatToEnd();
+      }
     }
   }
 
@@ -899,7 +965,6 @@
   let pointerDownPos = null;
   let holdTimer;
   let lastTapTime = -Infinity;
-  let singleTapTimer;
   let snackReady = 0;
 
   function cuddle() {
@@ -925,6 +990,13 @@
     if (wasDragging && bubble.matches('.visible.actionable')) updateZones();
   }
 
+  function cancelPress() {
+    if (!pointerDownPos) return;
+    stopPress();
+    window.petAPI.stopDrag('cancel');
+  }
+  window.addEventListener('blur', cancelPress);
+
   window.addEventListener('pointerdown', e => {
     if (dial.visible) return;
     if (currentState.lockedClickThrough || currentState.suspended || pointerDownPos) return;
@@ -934,7 +1006,7 @@
       return;
     }
     if (e.button !== 0) return;
-    e.target.setPointerCapture(e.pointerId);
+    try { e.target.setPointerCapture(e.pointerId); } catch { return; }
     const box = pet.getBoundingClientRect();
     const press = pointerDownPos = {
       x: e.screenX, y: e.screenY, lastX: e.screenX, dir: 0, flips: 0, id: e.pointerId,
@@ -946,7 +1018,6 @@
     motion.nudge(0.055);
     holdTimer = setTimeout(() => {
       press.held = true;
-      clearTimeout(singleTapTimer);
       cuddle();shore.touch('cuddle');
     }, 520);
   });
@@ -957,7 +1028,6 @@
     if (!press.drag && Math.hypot(e.screenX - press.x, e.screenY - press.y) > 5) {
       press.drag = true;
       clearTimeout(holdTimer);
-      clearTimeout(singleTapTimer);
       stage.classList.add('dragging');
       pet.classList.add('dragging');
       if (bubble.matches('.visible.actionable')) updateZones();
@@ -988,7 +1058,6 @@
     }
     const now = performance.now();
     if (now - lastTapTime < 240) {
-      clearTimeout(singleTapTimer);
       lastTapTime = -Infinity;
       motion.play('wink');
       playRilingCue('double');
@@ -1058,6 +1127,27 @@
   });
 
   const tally = document.getElementById('input-tally');
+  function clearGazeTimers() {
+    if (gazeTimer || companionTimer) pet.rest?.();
+    clearTimeout(gazeTimer);
+    clearTimeout(companionTimer);
+    gazeTimer = companionTimer = 0;
+  }
+  // CSS cannot stop Web Animations already running when the preference changes.
+  function syncEffects() {
+    if (canAnimateUI()) return;
+    emoteLayer.replaceChildren();
+    for (const animation of tally.getAnimations({ subtree: true })) animation.cancel();
+  }
+  const motionObserver = new MutationObserver(syncEffects);
+  motionObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-motion'] });
+  reducedMotion.addEventListener('change', syncEffects);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      cancelPress();
+      syncEffects();
+    }
+  });
   function paintCounts(counts, animate) {
     for (const id of ['keys', 'clicks']) {
       const value = document.getElementById('tally-' + id);
@@ -1087,10 +1177,10 @@
     if (st.suspended) window.stopMusic?.();
     if (st.suspended || st.peek || st.lockedClickThrough) pet.relay?.clear();
     const switched = previous.character !== st.character || previous.packVersion !== st.packVersion;
-    if (st.suspended || st.lockedClickThrough) stopPress();
+    if (st.suspended || st.lockedClickThrough) cancelPress();
     if (switched || st.suspended || st.lockedClickThrough || (st.peek && !previous.peek)) {
-      clearTimeout(singleTapTimer);
       clearTimeout(holdTimer);
+      clearGazeTimers();
       lastTapTime = -Infinity;
       voice.stop();
       ++soundRequest;
@@ -1099,8 +1189,8 @@
       emoteLayer.replaceChildren();
     }
     if (switched || st.chatRevision !== previous.chatRevision) clearChatMessages(false);
-    if (st.characterName) chatTitle.textContent = st.characterName.split(' (')[0];
-    document.getElementById('chatProvider').textContent = st.chatReady ? st.provider : '离线轻聊';
+    if (st.characterName) chatTitle.title = chatTitle.textContent = st.characterName.split(' (')[0];
+    chatProvider.title = chatProvider.textContent = st.chatReady ? st.provider : '离线轻聊';
     if (!chatBusy) chatInput.placeholder = st.chatReady ? '和我聊聊…' : '离线轻聊…';
     pet.maxFps = shore.value?.prefs.economy ? 24 : (st.maxFps ?? 60);
     shore.identify(st.character,st.characterName);
@@ -1109,11 +1199,14 @@
       if (bubble.matches('.visible.actionable')) updateZones();
     }
     if (st.peek && chatOpen) toggleChatCapsule(false);
-    stage.classList.toggle('ghost', st.lockedClickThrough);
+    stage.classList.toggle('ghost', Boolean(st.lockedClickThrough));
     stage.classList.toggle('auto-game', Boolean(st.autoGameGhost));
     stage.classList.toggle('crowned', Boolean(st.hasCrown));
     stage.dataset.halo = st.activeHalo || 'origin';
     stage.classList.toggle('peeking', Boolean(st.peek));
+    if (st.peek) stage.dataset.edge = st.peek.edge;
+    else delete stage.dataset.edge;
+    if (st.peek || st.lockedClickThrough || st.suspended) syncEffects();
     if (st.peek || st.lockedClickThrough || st.suspended || switched) dial.close();
     motion.configure(st);
     if (!st.followCursor && previous.followCursor) pet.rest?.();
@@ -1135,11 +1228,15 @@
     if(clip==='happy'&&crop?.companion){
       if(pointerDownPos||dial.visible||chatOpen||currentState.lockedClickThrough)return;
       pet.lookAt?.(crop.x,crop.y);
-      setTimeout(()=>{if(!currentState.followCursor)pet.lookAt?.(innerWidth/2,innerHeight/2)},1400);
+      clearTimeout(companionTimer);
+      companionTimer = setTimeout(() => {
+        companionTimer = 0;
+        if (!currentState.followCursor) pet.lookAt?.(innerWidth / 2, innerHeight / 2);
+      }, 1400);
     }
     if(clip==='paper')return window.petAPI.paperReady(crop,paperAvailable()?pet.getBoundingClientRect().width:0);
     if(clip==='paper-contact'){
-      if(paperAvailable()&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+      if (paperAvailable() && canAnimateUI()) {
         motion.nudge(.1);motion.play('happy');
       }
       return;
@@ -1171,7 +1268,7 @@
   });
 
   window.petAPI.onHavenPrompt?.(notice => {
-    if (!paperAvailable() || currentState.isBuddy || currentState.lockedClickThrough ||
+    if (!notice?.text || !paperAvailable() || currentState.isBuddy || currentState.lockedClickThrough ||
         pointerDownPos || dial.visible || bubble.classList.contains('visible')) return;
     const isNote=notice.kind==='note';
     renderBubble(notice.text, isNote?24_000:20_000);
@@ -1185,14 +1282,14 @@
       const btn=document.createElement('button');
       btn.className=id==='done'?'bubble-act-btn primary':'bubble-act-btn';btn.type='button';btn.textContent=label;
       if(isNote)btn.title=({dismiss:'这次先收起，之后照常提醒',later:'推迟 10 分钟再提醒',done:'完成这条便签，不再提醒'})[id];
-      btn.onpointerdown=e=>e.stopPropagation();
       btn.onclick=async e=>{
         e.stopPropagation();
         if (busy || !row.isConnected) return;
         busy=true;
         if(id==='dismiss'){closeBubble();return}
+        for (const option of row.children) option.disabled = true;
         const ok=await window.petAPI.answerHaven(notice.ticket,id).catch(()=>false);
-        if (!row.isConnected) return;
+        if (!row.isConnected || bubble.inert) return;
         closeBubble();
         showToast(!ok?'提醒已更新，去小站看看吧。':id==='later'?'好，稍后再提醒你。':isNote?'便签已完成，不再提醒啦。':'好，今天的小站里记下了。',2400);
       };
@@ -1212,7 +1309,11 @@
     pet.setGaze?.(info.yaw || 0, info.pitch || 0);
     if (info.clip) motion.play(info.clip);
     motion.nudge(0.14);
-    setTimeout(() => pet.rest?.(), 2600);
+    clearTimeout(gazeTimer);
+    gazeTimer = setTimeout(() => {
+      gazeTimer = 0;
+      pet.rest?.();
+    }, 2600);
   });
 
   // 桌宠动作桥接命令：agent 状态 / 果冻戳 / 语音振幅包络
