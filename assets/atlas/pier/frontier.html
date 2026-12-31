@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-3nCfZ8homaOmXELd3O3ubshfcdI0wnfKok31ls1FpTw=' 'sha256-tmAfelftJpys5qVrJR+3rg+En8vr6N7GCuOazNznE0U=' 'sha256-FCdkyNZz6AMnMneXQ6J02/vTL9bKeXs5M+aInVSICD0=' 'sha256-cBDI9TQh5vxAJDuQSeR3j8Ywk0Mt4CLqatpvFMtxLLk='; style-src 'sha256-uIZb80WssDACGHUR5ax+bwM+M+qwWh57Ze1XnISv8hc='; style-src-attr 'none'; script-src-attr 'none'; connect-src 'none'; img-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-NxSv8WXhBJWxvAZQLSYIiiHQDnBgPLYpyF995yoQSH8=' 'sha256-gsCcvc+Gu+UXzxEDvS42+VST74GK9JDf2b5Z972W5Eg=' 'sha256-VXLoIgS0XnEazMvM2hmEwQr1Rrji0tTxsWBBXp2uVTs=' 'sha256-Kj2gluEJvoyLYeRURFFWxoqXkRB+ZzgTofmQ1kcoqbw='; style-src 'sha256-th9OzRfW95O+JK4h4bCALyrgk4SWYgaRkhepcqKlVD8='; style-src-attr 'none'; script-src-attr 'none'; connect-src 'none'; img-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>星际推进纪元：多级火箭与深空殖民 · Space Frontier: Modular Ascension</title>
 <style>
@@ -506,6 +506,168 @@ textarea { font:12px/1.6 var(--mono); resize:vertical; width:100%; min-height:13
   #dock { padding:10px; gap:8px; bottom:8px; }
   #trigger { min-height:44px; }
 }
+/* Permanent flight systems use the existing modal, focus trap and telemetry palette. */
+#nav { display:grid; grid-template-columns:repeat(9,minmax(0,1fr)); gap:2px; padding-inline:2vw; }
+#nav button { min-width:0; gap:7px; font-size:clamp(12px,1.03vw,15px); letter-spacing:.03em; }
+#nav .fleet-link { color:var(--blue); background:linear-gradient(180deg,#69c8ff0a,transparent); }
+#nav .fleet-link:disabled { color:#718392; }
+#nav .fleet-link:hover:not(:disabled) { color:var(--gold); }
+#panel.fleet-panel { width:min(100%,1000px); }
+.fleet-panel .headline .tiny { letter-spacing:.15em; }
+.fleet-panel .headend .small-btn { color:var(--blue); }
+.fleet-panel .tabs button { min-height:38px; }
+.fleet-panel .status-line { padding:7px var(--inset); border-bottom:1px solid #554432; color:#ffd595; background:#312819; text-align:center; font-size:13px; }
+#panelBody .f-stack { display:grid; grid-template-columns:minmax(0,1fr); gap:13px; align-content:start; }
+#panelBody .f-split { display:grid; grid-template-columns:minmax(0,1.04fr) minmax(0,1fr); gap:16px; align-items:start; }
+#panelBody .f-choices { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+.f-choices .small-btn { font-size:13px; padding:7px 4px; line-height:1.45; }
+.f-choices .selected,.fleet-panel button.chosen { background:#193749; border-color:#78bcd6; color:#dcf6ff; }
+.fleet-panel .cell { padding:14px 16px; }
+.fleet-panel .row-actions { margin-top:0; gap:8px; }
+.fleet-panel .f-stack .between { flex-wrap:wrap; gap:5px 10px; }
+.fleet-panel .f-stack .between p { flex:1 1 140px; }
+@media (min-width:706px) { .f-mobile { display:none; } }
+.f-hero { position:relative; isolation:isolate; overflow:hidden; border:1px solid #3b586c; background:#091625; border-radius:6px; }
+.f-hero canvas { display:block; width:100%; height:198px; }
+.f-hero .art-label { position:absolute; inset:0 auto 0 0; width:60%; display:flex; flex-direction:column; align-items:flex-start; justify-content:center; padding:16px 0 16px clamp(12px,2vw,26px); gap:8px; }
+#panelBody .art-label h3 { font:600 clamp(21px,2.35vw,31px)/1.33 var(--title); color:#faf5e5; letter-spacing:.08em; }
+#panelBody .art-label p { max-width:31em; color:#d0dee7; }
+.f-hero .tiny { color:var(--blue); }
+.f-supplies { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-start; gap:5px 20px; }
+.f-supplies span { color:var(--sub); font-size:12px; }
+.f-supplies b { color:var(--ink); font:500 17px/1.4 var(--num),var(--ui); padding-left:5px; }
+.f-odds { display:grid; gap:12px; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); align-items:center; }
+.f-counter { font:500 22px/1.22 var(--num),var(--ui); }
+.f-draw { display:grid; grid-template-columns:1fr 1fr; gap:9px; }
+.f-draw button { min-height:48px; }
+.f-pilots { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+.f-pilots button,.f-slot { position:relative; display:grid; align-content:center; grid-template-columns:minmax(0,1fr); justify-items:center; gap:2px; background:#0b1a27; border-radius:5px; border:1px solid #2b4355; padding:7px 5px 9px; color:var(--ink); font-size:13px; }
+.f-pilots canvas,.f-slot canvas { display:block; height:55px; width:100%; }
+.f-pilots button:hover,.f-slot:hover,.f-list button:hover { border-color:#7bb6cc; }
+.f-pilots small,.f-slot small { font-size:11px; }
+.f-row { display:flex; gap:10px; align-items:center; justify-content:space-between; padding:9px 0; border-bottom:1px solid #23384a; font-size:13px; }
+.f-row:last-child { border-bottom:0; }
+.f-row b { font-weight:500; }
+.f-row>span:last-child { text-align:right; }
+.f-slotbar { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:7px; }
+.f-slot { min-height:57px; color:var(--blue); }
+.f-slot strong { font-weight:500; }
+.f-slot .badge { font:500 12px var(--mono); color:var(--gold); }
+.f-line { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+.f-line span { display:inline-block; color:#c8deeb; padding:3px 7px; background:#172b3b; font-size:12px; border-radius:3px; }
+.fleet-panel select { width:100%; padding:6px 23px 6px 9px; min-height:36px; background:#0a1724; border:1px solid #375369; border-radius:4px; color:#deebf1; font-size:13px; }
+.f-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:end; gap:10px; }
+.f-fields.triple { grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; }
+.f-field { display:grid; color:var(--sub); font-size:12px; gap:5px; }
+.f-list { display:grid; grid-template-columns:minmax(0,1fr); gap:6px; padding:2px 4px 2px 2px; }
+.f-list button { display:flex; justify-content:space-between; gap:10px; text-align:left; border:1px solid #294156; background:#0d1d2b; border-radius:4px; padding:9px 11px; min-height:45px; font-size:13px; }
+.f-list button>span:last-child { text-align:right; }
+.f-sub { display:grid; grid-template-columns:1fr 1fr; gap:5px 10px; font-size:12px; color:#c7dce9; }
+.f-sub span { display:flex; justify-content:space-between; gap:4px; background:#0a1724; border-radius:3px; padding:6px; }
+.f-sub .jump { background:#523e1d; color:#ffda88; box-shadow:inset 0 0 0 1px #a57b3d; }
+.f-grade { font:600 22px/1.2 var(--num); letter-spacing:.04em; }
+.f-power { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px 15px; }
+.f-power label { display:block; color:var(--sub); font-size:12px; }
+.f-power b { font:500 18px/1.5 var(--num),var(--ui); color:var(--blue); }
+.f-power small { font-size:11px; }
+.f-stage canvas { display:block; width:100%; height:clamp(220px,42vh,400px); border:1px solid #435a70; border-radius:6px; }
+.f-cards { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px; }
+.f-cards.single { grid-template-columns:minmax(0,260px); justify-content:center; }
+.f-card { --a:#86ccfb; display:grid; text-align:center; justify-items:center; align-content:center; gap:4px; border:1px solid color-mix(in srgb,var(--a) 55%,#142639); border-top:3px solid var(--a); background:radial-gradient(ellipse at 50% 32%,color-mix(in srgb,var(--a) 20%,#0d1d2b),#0b1927 82%); border-radius:5px; padding:12px 5px; }
+.f-card[data-stars="5"] { --a:#ffd578; box-shadow:0 0 21px #f4bd4c27,inset 0 -18px 40px #b575201c; }
+.f-card[data-stars="4"] { --a:#c1a3ff; }
+.f-card canvas { width:100%; height:72px; }
+.f-card .stars { color:var(--a); font-size:12px; letter-spacing:.12em; }
+.f-card small { color:#c3d6df; font-size:12px; }
+.f-card strong { color:var(--a); font-size:14px; }
+.f-cards.single canvas { height:160px; }
+.fleet-panel .f-stage .row-actions,.fleet-panel .f-cards+.row-actions { justify-content:center; }
+.f-stage .row-actions button,.f-cards+.row-actions button { max-width:250px; }
+.f-beam canvas { height:clamp(155px,31vh,305px); }
+.f-beam.ancient { border-color:#dc94ac; }
+.f-audit { border-left:2px solid #8dbcd3; padding-left:12px; }
+.f-audit b { color:var(--blue); }
+@keyframes reveal-card { from { opacity:.14; transform:translateY(12px) scale(.97); } to { opacity:1; transform:none; } }
+@keyframes open-fleet { from { opacity:.5; transform:translateX(16px); } to { opacity:1; transform:none; } }
+@keyframes critical-roll { from { box-shadow:0 0 13px #f6ba58; } to { box-shadow:inset 0 0 0 1px #a57b3d; } }
+.fleet-panel.animated { animation:open-fleet .18s ease-out; }
+.fleet-panel.animated .f-card { animation:reveal-card .33s ease-out both; }
+.fleet-panel.animated .f-card:nth-child(even) { animation-delay:.085s; }
+.fleet-panel.animated .f-sub .jump { animation:critical-roll .75s ease-out; }
+@media (max-width:1010px) {
+  #nav button { flex-direction:column; gap:3px; }
+  .f-hero canvas { height:178px; }
+  .fleet-panel .cell { padding:12px; }
+  #panelBody .f-split { gap:12px; }
+  .f-sub { gap:5px; }
+  .f-odds { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+}
+@media (max-height:750px) and (min-width:706px) {
+  .fleet-panel #panelHead { padding-top:14px; }
+  .fleet-panel .headline { padding-bottom:10px; }
+  .fleet-panel #panelBody { padding-block:16px; }
+  .fleet-panel .f-hero canvas { height:164px; }
+  #panelBody .f-stack { gap:10px; }
+  .fleet-panel .f-stage canvas { height:300px; }
+  .f-card canvas { height:62px; }
+}
+@media (max-width:705px) {
+  #app { grid-template-rows:92px minmax(0,1fr) 101px; }
+  #nav { grid-template-columns:repeat(6,minmax(0,1fr)); grid-template-rows:42px 1fr; padding:0 5px; gap:0; }
+  #nav button { font-size:11px; gap:3px; letter-spacing:0; }
+  #nav .fleet-link { grid-row:1; grid-column:span 2; flex-direction:row; gap:6px; font-size:12px; border-bottom:1px solid #263746; }
+  #nav .fleet-link svg { width:17px; height:17px; }
+  .fleet-panel .tabs button { font-size:12px; }
+  .fleet-panel .headend .small-btn { min-height:30px; padding:4px 8px; }
+  #panelBody .f-split,.f-odds { grid-template-columns:minmax(0,1fr); }
+  #panelBody .f-stack { gap:10px; }
+  .fleet-panel .f-hero canvas { height:168px; }
+  .fleet-panel .f-hero .art-label { width:61%; gap:5px; }
+  #panelBody .art-label h3 { font-size:20px; }
+  #panelBody .art-label p { font-size:11.5px; line-height:1.58; }
+  .f-choices .small-btn { font-size:11.5px; }
+  .f-supplies { gap:5px 13px; }
+  .f-supplies b { font-size:15px; }
+  .f-slotbar { gap:4px; }
+  .f-slot { min-height:58px; padding-inline:1px; font-size:11px; }
+  .f-slot canvas { height:41px; }
+  .f-slot small { font-size:10px; }
+  .f-pilots { gap:5px; }
+  .f-pilots canvas { height:46px; }
+  .f-row,.f-list button { font-size:12px; }
+  .f-row { align-items:flex-start; }
+  .f-power { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .f-cards { grid-template-columns:1fr 1fr; gap:6px; }
+  .f-cards:not(.single) .f-card { grid-template-columns:42px minmax(0,1fr); grid-template-rows:auto auto auto; padding:7px 4px; gap:1px 3px; }
+  .f-cards:not(.single) canvas { grid-column:1; grid-row:1/4; height:46px; }
+  .f-cards:not(.single) .stars { font-size:10px; }
+  .f-cards:not(.single) strong { font-size:12px; }
+  .f-cards:not(.single) small { font-size:11px; }
+  .f-stage canvas { height:39vh; }
+  .f-pilots { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  .f-pilots button { font-size:12px; padding:4px 2px; }
+  .f-pilots canvas { height:35px; }
+  .f-pilots small { font-size:10px; }
+  .fleet-panel .f-row { padding:6px 0; }
+  .fleet-panel .f-list button { padding:5px 8px; min-height:39px; }
+  .f-fields.triple { grid-template-columns:1.12fr 1fr .92fr; gap:5px; }
+  .f-fields.triple label:last-of-type { grid-column:auto; }
+  .f-fields.triple select { font-size:12px; padding:5px 3px; }
+  .fleet-panel .f-hero .art-label { width:56%; }
+  .fleet-panel[data-view="craft"] .f-hero canvas,.fleet-panel[data-view="forge"] .f-hero canvas { height:112px; }
+  .fleet-panel[data-view="pillar"] .f-hero canvas { height:123px; }
+  .fleet-panel[data-view="pillar"] .f-list br { display:none; }
+  .fleet-panel[data-view="pillar"] .f-list small { margin-left:8px; }
+  .fleet-panel[data-view="forge"] .f-audit { font-size:11px; }
+  #panel[data-view="inventory"] #panelBody .f-stack { gap:7px; }
+  #panel[data-view="inventory"] .f-fields select { min-height:32px; }
+  #panel[data-view="inventory"] .small-btn { padding-block:4px; min-height:30px; }
+  .f-wide { display:none; }
+}
+@media (max-height:730px) and (max-width:705px) {
+  #app { grid-template-rows:84px minmax(0,1fr) 94px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,*::before,*::after { animation:none!important; transition:none!important; scroll-behavior:auto!important; }
 }
@@ -578,14 +740,18 @@ textarea { font:12px/1.6 var(--mono); resize:vertical; width:100%; min-height:13
     <button data-action="home" data-tab="home" aria-current="page"><i data-icon="launch"></i><span>发射台</span></button>
     <button data-action="open" data-tab="hangar"><i data-icon="tools"></i><span>装配台</span><em id="upgradeDot" hidden></em></button>
     <button data-action="open" data-tab="map"><i data-icon="orbit"></i><span>星际航图</span></button>
+    <button data-action="open" class="fleet-link" data-tab="wish"><i data-icon="wish"></i><span>深空跃迁</span><em id="wishDot" hidden></em></button>
+    <button data-action="open" class="fleet-link" data-tab="shipyard"><i data-icon="shipyard"></i><span>深渊船坞</span><em id="abyssDot" hidden></em></button>
+    <button data-action="open" class="fleet-link" data-tab="quantum"><i data-icon="quantum"></i><span>量子核芯</span></button>
     <button data-action="open" data-tab="ledger"><i data-icon="chart"></i><span>乘区账本</span></button>
     <button data-action="open" data-tab="log"><i data-icon="log"></i><span>深空纪事</span></button>
-    <button data-action="open" data-tab="warp"><i data-icon="warp"></i><span>跃迁</span><em id="warpDot" hidden></em></button>
+    <button data-action="open" data-tab="warp"><i data-icon="warp"></i><span>纪元跃迁</span><em id="warpDot" hidden></em></button>
   </nav>
 </div>
 <div id="shade" hidden>
   <section id="panel" role="dialog" aria-modal="true" aria-labelledby="panelTitle">
     <div id="panelHead"></div>
+    <div id="fleetNotice" class="status-line" role="status" aria-live="polite" hidden></div>
     <div id="panelBody"></div>
   </section>
 </div>
@@ -770,13 +936,386 @@ const Frontier = (() => {
     ['t10','最后的航标','威胁 10 抵达前哨',s=>+(s.threat===10 && s.front===LAST),1]
   ].map(([id,name,desc,value,goal])=>({id,name,desc,value,goal}));
 
+  // Permanent flight hardware. Numeric attributes come only from these tables.
+  // Synchronisation 0 activates the base. Each duplicate scales it by 20%.
+  // Even ranks add a cumulative flight rule, including at rank six.
+  const PILOT_CORES=[
+    ['nova','燧星','领航员',5,{crit:.055},[{pulse:.15},{critDmg:.28},{pulse:.32}]],
+    ['bulwark','弦月','领航员',5,{window:.055},[{shield:1},{veil:1},{slings:1}]],
+    ['meridian','天枢','领航员',5,{gate:.09},[{align:.14},{pierce:.085},{gate:.32}]],
+    ['helios','日珥引擎','原型主核',5,{twr:.054},[{critDmg:.24},{pulse:.14},{amp:.18}]],
+    ['kepler','引力井','原型主核',5,{fuel:.06},[{slings:1},{deep:.2},{slings:1}]],
+    ['orchard','繁星母机','原型主核',5,{colony:.13},[{harvest:.28},{refund:.1},{harvest:.42}]],
+    ['igniter','岚','工程师',4,{flat:2},[{twr:.02},{fuel:.04},{pulse:.09}]],
+    ['rivet','铆钉','工程师',4,{fuel:.022},[{shield:1},{window:.025},{veil:1}]],
+    ['echoes','回声','工程师',4,{align:.034},[{gate:.04},{gate:.07},{pierce:.055}]],
+    ['lumen','流萤','工程师',4,{critDmg:.065},[{crit:.025},{crit:.035},{pulse:.1}]],
+    ['tide','潮生','工程师',4,{colony:.055},[{harvest:.1},{refund:.04},{all:.05}]],
+    ['drift','泊舟','工程师',4,{deep:.052},[{fuel:.03},{all:.04},{slings:1}]],
+    ['plate','钛晶合金','强化材料',3,{alloy:12}],
+    ['shard','量子微粒','强化材料',3,{flux:9}],
+    ['gem','核心宝珠','强化材料',3,{jewels:1}]
+  ].map(([id,name,role,stars,base,rules=[]])=>({id,name,role,stars,base,rules}));
+  const PILOT=index(PILOT_CORES);
+  const WARP_BANNERS=[
+    {id:'standard',name:'深空先驱池',pool:'standard',up:null},
+    {id:'flare',name:'脉冲爆发 UP',pool:'theme',up:'nova'},
+    {id:'voyage',name:'护盾远航 UP',pool:'theme',up:'bulwark'}
+  ];
+  const BANNER=index(WARP_BANNERS);
+  const SHIP_SLOTS=[
+    ['主推进喷口',{twr:.032}],['助推分离环',{crit:.035}],['量子航电',{gate:.068,align:.03}],
+    ['偏导护盾舱',{shield:1,window:.023}],['深空载荷仓',{colony:.085,deep:.035}]
+  ].map(([name,base],id)=>({id,name,base}));
+  const SHIP_SETS=[
+    ['burst','脉冲连爆套',{crit:.065},{critDmg:.32},{pulse:.42}],
+    ['ram','星门破障套',{align:.12},{pierce:.13},{gate:.48}],
+    ['glide','引力滑行套',{fuel:.085},{slings:1},{deep:.42,veil:1}],
+    ['mine','深空采掘套',{colony:.2},{harvest:.35},{refund:.2,all:.12}]
+  ].map(([id,name,two,three,five])=>({id,name,tiers:{2:two,3:three,5:five}}));
+  const SHIP_SET=index(SHIP_SETS);
+  const CHIPS=[
+    ['thrust','焚风',{twr:.026}],['spark','离子',{crit:.025}],['breach','破军',{gate:.055}],
+    ['safe','定轨',{window:.043}],['extract','丰饶',{colony:.09}]
+  ].map(([id,name,fx])=>({id,name,fx}));
+  const CHIP=index(CHIPS);
+  const QUANTUM_SLOTS=[
+    ['脉冲核心',['flat']],['护盾电容',['shield']],['导航陀螺',['twr','fuel','gate']],
+    ['过载棱镜',['crit','critDmg','window']],['引力阵列',['all','pierce','colony']]
+  ].map(([name,mains],id)=>({id,name,mains}));
+  const QUANTUM_SETS=[
+    ['solar','恒星风',{crit:.05},{critDmg:.25,pulse:.2}],
+    ['axis','天穹轴',{window:.075},{align:.16,gate:.24}],
+    ['sail','光帆',{twr:.065},{fuel:.12,slings:1}],
+    ['harbor','回港灯',{colony:.16},{all:.085,refund:.1}]
+  ].map(([id,name,two,four])=>({id,name,tiers:{2:two,4:four}}));
+  const QSET=index(QUANTUM_SETS);
+  // Each main is [start, gain/level]. Substats are discrete rolls, never saved percentages.
+  const MAIN={flat:[5,.9],shield:[1,.1],twr:[.04,.006],fuel:[.05,.0065],gate:[.08,.012],
+    crit:[.045,.006],critDmg:[.09,.012],window:[.055,.008],all:[.035,.005],
+    pierce:[.055,.008],colony:[.11,.018]};
+  const SUB={crit:.027,critDmg:.054,twr:.021,fuel:.024,gate:.04,window:.025,pierce:.03,colony:.06,deep:.033};
+  const STAT_NAMES={flat:'推力',shield:'船体耐久',twr:'推重比',fuel:'燃料效率',gate:'星门破障',
+    crit:'暴击率',critDmg:'暴击伤害',window:'完美窗口',all:'全伤害与收益',pierce:'穿透',colony:'殖民产出',
+    deep:'无尽增推',slings:'应急弹弓',pulse:'刀锋二次喷射',amp:'独立增幅',veil:'过载免损',
+    align:'星门窗口',harvest:'殖民暴击率',refund:'信标返还率'};
+  const CURRENCY={stars:'跃迁星核',tickets:'跃迁券',embers:'星尘余烬',beacons:'深渊信标票',signals:'已定位残骸柱',
+    alloy:'钛晶合金',wards:'船坞保护券',jewels:'核心宝珠',flux:'量子微粒',directives:'定向核芯模组',crates:'待取核芯'};
+  const EMBER_SHOP={tickets:5,wards:3,directives:12};
+  const FLEET_LIMIT=120, HISTORY_LIMIT=100, SAVE_LIMIT=360000;
+  const CONTRACTS=[
+    ['trial6','烈度 6+ · 欧米茄星门极轨试航',6,9,4],
+    ['trial8','烈度 8+ · 恩克拉多斯极轨试航',8,12,6],
+    ['trial10','烈度 10 · 夜阑前哨极轨试航',10,15,10],
+    ['void16','暗星云 · 连续 16 段',0,16,5],
+    ['void24','暗星云 · 连续 24 段',0,24,8],
+    ['void40','暗星云 · 连续 40 段',0,40,12]
+  ].map(([id,name,threat,goal,tickets])=>({id,name,threat,goal,tickets}));
+  function newFleet(seed){
+    const rng={};
+    for(const [i,key] of ['wish','abyss','dock','quantum','flight'].entries())
+      rng[key]={seed:(seed^Math.imul(i+1,0x9e3779b9))>>>0};
+    return {...zeroes(Object.keys(CURRENCY)),rng,standard:{count:0,total:0},theme:{count:0,total:0,guaranteed:false,losses:0},
+      units:{},fragments:{},history:[],parts:[],cores:[],serial:0,claims:{},sorties:0,pillars:0};
+  }
+  function grant(f,amounts){
+    for(const [id,n] of Object.entries(amounts))f[id]=add(f[id],n);
+  }
+  const pick=(rng,rows)=>rows[Math.floor(random(rng)*rows.length)];
+  function warpOdds(next){
+    const n=int(next,1,80),five=n===80?1:(6+60*Math.max(0,n-69))/1000;
+    return {five,four:n===80?0:.051,three:n===80?0:1-five-.051};
+  }
+  function syncPilot(f,unit){
+    const {id,stars}=unit;
+    if(stars===3){grant(f,unit.base);return 'material';}
+    if(f.units[id]===6){
+      grant(f,{embers:stars===5?30:6});return 'overflow';
+    }
+    f.units[id]=(f.units[id]??-1)+1;
+    return 'sync';
+  }
+  const warpBudget=f=>f.tickets+Math.floor(f.stars/160);
+  function wish(s,bannerId,count){
+    const f=s.fleet;
+    if(!idle(s)||![1,10].includes(count)||!validId(BANNER,bannerId)||warpBudget(f)<count)return false;
+    const banner=BANNER[bannerId],pool=f[banner.pool],rng=f.rng.wish,results=[];
+    const used=Math.min(count,f.tickets);
+    f.tickets-=used;f.stars-=(count-used)*160;
+    for(let i=0;i<count;i++){
+      const at=pool.count+1,{five,four}=warpOdds(at),r=random(rng);
+      const stars=r<five?5:r<five+four?4:3;
+      pool.total=add(pool.total,1);pool.count=stars===5?0:at;
+      let source='normal',unit;
+      if(stars===5&&banner.up){
+        // A guaranteed win is not a 50/50. Only the next small pity can
+        // end a losing streak, even when the pilot switches featured pools.
+        if(pool.guaranteed){
+          source='guarantee';pool.guaranteed=false;
+        }else if(pool.losses===2){
+          source='capture';pool.losses=0;
+        }else if(random(rng)<.5){
+          source='up';pool.losses=0;
+        }else{
+          source='miss';pool.guaranteed=true;pool.losses++;
+        }
+        if(source!=='miss')unit=PILOT[banner.up];
+      }
+      unit??=pick(rng,PILOT_CORES.filter(x=>x.stars===stars&&x.id!==banner.up));
+      const kind=syncPilot(f,unit);
+      const item={id:unit.id,banner:bannerId,at,source,kind,rank:f.units[unit.id]??0};
+      f.history.unshift(item);results.push(item);
+    }
+    f.history.length=Math.min(f.history.length,HISTORY_LIMIT);
+    log(s,banner.name+' · '+count+' 次跃迁 · '+results.map(r=>PILOT[r.id].name).join('、'));
+    return results;
+  }
+  function exchange(s,id){
+    const f=s.fleet;
+    if(!idle(s))return false;
+    if(validId(EMBER_SHOP,id)){
+      if(f.embers<EMBER_SHOP[id]||f[id]>=MAX)return false;
+      f.embers-=EMBER_SHOP[id];f[id]++;return true;
+    }
+    if(!validId(PILOT,id)||PILOT[id].stars===3||f.units[id]===6)return false;
+    const price=PILOT[id].stars===5?10:2;
+    if(f.embers<price)return false;
+    f.embers-=price;f.fragments[id]=(f.fragments[id]||0)+1;
+    if(f.fragments[id]===3){f.fragments[id]=0;syncPilot(f,PILOT[id]);}
+    return true;
+  }
+
+  // A blueprint is unique per set and slot. A second copy refines its
+  // rarity in place or is salvaged. Neither path touches its inscription.
+  const partKey=(set,slot)=>set+'-'+slot;
+  const getPart=(f,key)=>f.parts.find(p=>partKey(p.set,p.slot)===key);
+  function summon(s){
+    const f=s.fleet;
+    if(!idle(s)||!f.signals&&!f.beacons)return false;
+    const rng=f.rng.abyss,power=fleetPower(s),free=f.signals>0;
+    if(free)f.signals--;else f.beacons--;
+    f.pillars=add(f.pillars,1);
+    const slot=pick(rng,SHIP_SLOTS).id,set=pick(rng,SHIP_SETS).id,ancient=random(rng)<.08;
+    const key=partKey(set,slot);
+    let part=getPart(f,key),salvaged=false,refined=false;
+    if(!part){
+      part={set,slot,ancient,level:0,blessing:0,chip:'',worn:false};
+      f.parts.push(part);
+    }else if(ancient&&!part.ancient){
+      part.ancient=refined=true;
+    }else salvaged=true;
+    const refund=random(rng)<power.refund&&!free;
+    const gains={beacons:+refund,alloy:16+(salvaged?(ancient?32:16):0),flux:12,
+      jewels:+(ancient||salvaged||f.pillars%3===0),wards:+(f.pillars%5===0),directives:+(f.pillars%10===0)};
+    grant(f,gains);
+    const core=makeCore(f);
+    if(!core)grant(f,{crates:1});
+    log(s,'深渊残骸柱 · '+(ancient?'太初':'史诗')+' · '+SHIP_SET[set].name+' / '+SHIP_SLOTS[slot].name+(refund?' · 信标已返还':''));
+    return {key,ancient,refined,salvaged,refund,free,core,gains};
+  }
+  function mountPart(s,key,inherit=false){
+    const f=s.fleet,next=getPart(f,key);
+    if(!idle(s)||!next||next.worn)return false;
+    const old=f.parts.find(p=>p.slot===next.slot&&p.worn);
+    if(inherit){
+      if(!old)return false;
+      // Swap both complete inscriptions, even when the target already had one.
+      for(const k of ['level','chip','blessing'])[old[k],next[k]]=[next[k],old[k]];
+    }
+    if(old)old.worn=false;
+    next.worn=true;return true;
+  }
+  function enhanceQuote(part){
+    const n=part.level;
+    const chance=n>=15?0:n<10||part.blessing>=100?1:[.7,.5,.35,.22,.12][n-10];
+    return {chance,cost:n>=15?0:2+Math.floor(n/2)+(n>=10?4:0)};
+  }
+  function enhance(s,key,protect=false){
+    const f=s.fleet,part=getPart(f,key);
+    if(!idle(s)||!part||part.level>=15)return false;
+    const {cost,chance}=enhanceQuote(part);
+    if(f.alloy<cost||protect&&!f.wards&&chance<1)return false;
+    const success=chance===1||random(f.rng.dock)<chance;
+    const covered=!success&&protect;
+    if(covered)f.wards--;else f.alloy-=cost;
+    if(success){part.level++;part.blessing=0;}
+    else part.blessing=Math.min(100,part.blessing+25);
+    return {success,covered,level:part.level,blessing:part.blessing};
+  }
+  function enchant(s,key,id){
+    const f=s.fleet,part=getPart(f,key);
+    if(!idle(s)||!part||!f.jewels||!validId(CHIP,id)||part.chip===id)return false;
+    f.jewels--;part.chip=id;return true;
+  }
+  const getCore=(f,id)=>f.cores.find(c=>c.id===id);
+  const canRecycle=c=>!!c&&!c.worn&&!c.lock;
+  const isCrit=id=>id==='crit'||id==='critDmg';
+  function mainValue(c){
+    const [base,step]=MAIN[c.main],value=base+c.level*step;
+    return c.main==='shield'?Math.floor(value):value;
+  }
+  function coreScore(c){
+    const both=['crit','critDmg'].every(k=>c.subs.some(a=>a.id===k));
+    const score=c.subs.reduce((sum,a)=>sum+a.rolls*(isCrit(a.id)?10:['twr','fuel','pierce'].includes(a.id)?7:4),both?8:0);
+    return {score,grade:score>=80?'ACE':score>=64?'S':score>=47?'A':score>=30?'B':'C',both};
+  }
+  function rollLines(rng,main,chosen=[],exclude=[]){
+    const ids=[...chosen];
+    while(ids.length<4)ids.push(pick(rng,Object.keys(SUB).filter(k=>k!==main&&!ids.includes(k)&&!exclude.includes(k))));
+    return ids.map(id=>({id,rolls:1}));
+  }
+  function makeCore(f,set,slot,main,lines=[]){
+    if(f.cores.length>=FLEET_LIMIT)return false;
+    const rng=f.rng.quantum;
+    set??=pick(rng,QUANTUM_SETS).id;
+    slot??=pick(rng,QUANTUM_SLOTS).id;
+    main??=pick(rng,QUANTUM_SLOTS[slot].mains);
+    do{f.serial=f.serial%MAX+1;}while(getCore(f,f.serial));
+    const c={id:f.serial,slot,set,main,level:0,subs:rollLines(rng,main,lines),worn:false,lock:!!lines.length};
+    f.cores.unshift(c);return c;
+  }
+  function openCrate(s){
+    const f=s.fleet;
+    if(!idle(s)||!f.crates||f.cores.length>=FLEET_LIMIT)return false;
+    f.crates--;return makeCore(f);
+  }
+  function wearCore(s,id){
+    const f=s.fleet,c=getCore(f,id);
+    if(!idle(s)||!c)return false;
+    const on=!c.worn;
+    for(const a of f.cores)if(a.slot===c.slot)a.worn=false;
+    c.worn=on;return true;
+  }
+  function lockCore(s,id){
+    const c=getCore(s.fleet,id);
+    if(!idle(s)||!c)return false;
+    c.lock=!c.lock;return true;
+  }
+  const coreCost=level=>level>=20?0:1+Math.floor(level/4);
+  function train(s,id,count=1){
+    const f=s.fleet,c=getCore(f,id);
+    if(!idle(s)||!c||c.level===20||!Number.isInteger(count)||count<1||count>20)return false;
+    const jumps=[],from=c.level;
+    while(c.level<20&&c.level<from+count&&f.flux>=coreCost(c.level)){
+      f.flux-=coreCost(c.level);
+      if(++c.level%4===0){
+        const a=pick(f.rng.quantum,c.subs);a.rolls++;
+        jumps.push({level:c.level,id:a.id,crit:isCrit(a.id)});
+      }
+    }
+    return c.level>from?{from,level:c.level,jumps}:false;
+  }
+  // Batch feed only blank, low-rated, single-crit-or-worse items. Never
+  // consume a locked, equipped or already upgraded piece through this path.
+  function fodder(f,id){
+    return f.cores.filter(c=>c.id!==id&&canRecycle(c)&&!c.level&&!coreScore(c).both&&coreScore(c).score<47);
+  }
+  function feed(s,id){
+    const f=s.fleet,c=getCore(f,id),food=fodder(f,id);
+    if(!idle(s)||!c||c.level>=20||!food.length)return false;
+    const removed=new Set(food);
+    f.cores=f.cores.filter(a=>!removed.has(a));grant(f,{flux:food.length*6});
+    return {...train(s,id,20),consumed:food.length};
+  }
+  function rebuild(s,ids,set){
+    const f=s.fleet;
+    if(!idle(s)||!validId(QSET,set)||!Array.isArray(ids)||ids.length!==3||new Set(ids).size!==3||
+      !ids.every(id=>canRecycle(getCore(f,id))))return false;
+    f.cores=f.cores.filter(c=>!ids.includes(c.id));return makeCore(f,set);
+  }
+  function validPair(pair){
+    return Array.isArray(pair)&&pair.length===2&&pair[0]!==pair[1]&&pair.every(k=>validId(SUB,k));
+  }
+  function calibrate(s,set,slot,main,pair){
+    const f=s.fleet;
+    if(!idle(s)||!f.directives||f.cores.length>=FLEET_LIMIT||!validId(QSET,set)||!Number.isInteger(slot)||
+      !QUANTUM_SLOTS[slot]?.mains.includes(main)||!validPair(pair)||pair.includes(main))return false;
+    f.directives--;return makeCore(f,set,slot,main,pair);
+  }
+  function reforge(s,id,pair){
+    const f=s.fleet,c=getCore(f,id);
+    if(!idle(s)||!c||!f.jewels||f.flux<8||!validPair(pair)||!pair.every(k=>c.subs.some(a=>a.id===k)))return false;
+    const fresh=rollLines(f.rng.quantum,c.main,pair,c.subs.map(a=>a.id)).slice(2);
+    f.jewels--;f.flux-=8;
+    for(const a of c.subs)if(!pair.includes(a.id))a.id=fresh.pop().id;
+    return true;
+  }
+
+  function pilotEffects(unit,rank){
+    const result=mix({},unit.base,1+.2*rank);
+    unit.rules.forEach((rule,i)=>{if(rank>=2*(i+1))mix(result,rule);});
+    return result;
+  }
+  function partEffects(p){
+    const fx=mix({},SHIP_SLOTS[p.slot].base,(1+.075*p.level)*(p.ancient?1.5:1));
+    if(p.slot===3)fx.shield=1+Number(p.level>=10)+Number(p.ancient);
+    fx.twr=(fx.twr||0)+p.level*.003+(p.ancient?.015:0);
+    if(p.level>=13)fx.amp=[.055,.095,.15][p.level-13];
+    if(p.chip)mix(fx,CHIP[p.chip].fx);
+    return fx;
+  }
+  function coreEffects(c){
+    const fx={[c.main]:mainValue(c)};
+    for(const a of c.subs)fx[a.id]=SUB[a.id]*a.rolls;
+    return fx;
+  }
+  const FLEET_CAPS={flat:60,twr:1.1,fuel:.7,gate:1,crit:.92,critDmg:2.5,window:.64,all:.53,
+    pierce:.57,colony:1.8,deep:.9,pulse:1,amp:.95,align:.72,harvest:.86,refund:.45};
+  function fleetPower(s){
+    const f=s.fleet,fx={},ships=zeroes(Object.keys(SHIP_SET)),sets=zeroes(Object.keys(QSET));
+    let flame=0;
+    for(const [id,rank] of Object.entries(f.units))mix(fx,pilotEffects(PILOT[id],rank));
+    for(const p of f.parts)if(p.worn){
+      ships[p.set]++;mix(fx,partEffects(p));flame=Math.max(flame,p.level);
+    }
+    for(const c of f.cores)if(c.worn){sets[c.set]++;mix(fx,coreEffects(c));}
+    for(const [table,counts] of [[SHIP_SETS,ships],[QUANTUM_SETS,sets]]){
+      for(const set of table)for(const [n,bonus] of Object.entries(set.tiers))if(counts[set.id]>=+n)mix(fx,bonus);
+    }
+    // Critical damage always has a way to proc, even as the first owned attribute.
+    if(fx.critDmg)fx.crit=(fx.crit||0)+.04;
+    const out={ships,sets,flame};
+    for(const [key,cap] of Object.entries(FLEET_CAPS))out[key]=soft(fx[key]||0,cap);
+    for(const key of ['shield','veil','slings'])out[key]=int(fx[key],0,key==='shield'?8:key==='slings'?6:3);
+    return out;
+  }
+
+  function fleetRewards(s,f,first,trial,record,m){
+    const fleet=s.fleet,items={};
+    const pay=(key,n)=>{if(n)items[key]=(items[key]||0)+n;};
+    fleet.sorties=add(fleet.sorties,1);
+    if(first){pay('tickets',2);pay('stars',160);pay('beacons',1);}
+    if(trial){pay('tickets',1);pay('beacons',2);}
+    // Each third successful expedition is a repeatable mission. Fully synced
+    // anomalies and beacon bosses provide an additional, player-timed drop.
+    if(fleet.sorties%3===0){pay('tickets',1);pay('beacons',1);}
+    if((first&&PLANETS[s.target].beacon)||(m.beats&&f.eventHits===m.beats))pay('signals',1);
+    if(s.threat>=4)pay('stars',10*s.threat);
+    if(record){pay('stars',80);pay('beacons',1);}
+    for(const p of PLANETS){
+      const key='colony'+p.id;
+      if(active(s,p.id)&&!fleet.claims[key]){
+        fleet.claims[key]=true;pay('stars',320);pay('beacons',2);
+      }
+    }
+    for(const t of CONTRACTS){
+      if(fleet.claims[t.id])continue;
+      const met=t.threat?trial&&s.threat>=t.threat&&s.target===t.goal:s.endless&&f.wave+1>=t.goal;
+      if(!met)continue;
+      fleet.claims[t.id]=true;
+      pay('tickets',t.tickets);pay('directives',1);pay('wards',2);
+      log(s,'深空试炼达成 · '+t.name);
+    }
+    grant(fleet,items);return items;
+  }
+
   const MAX_TRAITS=8;
   const mapOf=(rows,fn)=>Object.fromEntries(rows.map(row=>[row.id,fn(row)]));
   const zeroes=keys=>Object.fromEntries(keys.map(key=>[key,0]));
   const SETTINGS = {soundOn:true, gentle:false, assist:true, autoRelaunch:false};
   function fresh(now=Date.now(),seed=now) {
     return {
-      version:2, credits:45, stardust:0, warpCores:0, lastTickAt:now, ...SETTINGS,
+      version:2, fleet:newFleet((seed>>>0)||42339), credits:45, stardust:0, warpCores:0, lastTickAt:now, ...SETTINGS,
       seed:(seed>>>0)||42339, upgrades:mapOf(CORES,c=>c.min), warpTechs:mapOf(WARP_TECHS,()=>0),
       modulesOwned:zeroes(Object.values(STOCK)), equipped:{...STOCK,prototype:[]},
       presets:Array.from({length:3},()=>({...STOCK,prototype:[]})), activePresetIdx:0, skinOverrideMk:0,
@@ -840,7 +1379,7 @@ const Frontier = (() => {
     for(const [id,n] of Object.entries(sets)) if(n>=2){
       mix(modules,({pulse:{precise:.06},mass:{load:.18},ai:{eventAim:.18},reclaim:{salvage:.25}})[id],n>=4?2:1);
     }
-    return {modules,draft,schools,sets,fx:mix({...modules},draft),hazard:threat(s.threat)};
+    return {modules,draft,schools,sets,fx:mix({...modules},draft),hazard:threat(s.threat),fleet:fleetPower(s)};
   }
   const active=(s,i)=>s.planets[i].discovered&&s.planets[i].colonists>=PLANETS[i].milestone;
   const mastered=(s,i)=>s.strataXp[COSMIC_STRATA[i].id]>=100;
@@ -875,9 +1414,10 @@ const Frontier = (() => {
     const chassis=79*(1+.069*(lv-1)+.09*(mk-1));
     const efficiency=1-(e.fx.taxFree?0:e.hazard.tax||0);
     const payloadMass=1+soft(Math.max(0,crew-2)*.0025,.085);
-    const thrust=chassis*l.power*efficiency/payloadMass;
-    const twr=(1.42+.21*(mk-1)+.54*(l.power-1))*efficiency/payloadMass;
-    return {lv,mk,stages,crew,chassis,thrust,payloadMass,name:HULLS[mk-1],twr};
+    const z=e.fleet,engine=(1+z.twr)*(1+z.amp)*(1+z.flat/chassis);
+    const thrust=chassis*l.power*efficiency/payloadMass*engine;
+    const twr=(1.42+.21*(mk-1)+.54*(l.power-1))*efficiency/payloadMass*engine;
+    return {lv,mk,stages,crew,chassis,thrust,payloadMass,name:HULLS[mk-1],twr,flame:z.flame};
   }
   function cap(s,i){
     return Math.round((PLANETS[i].baseCap+s.planets[i].domeLv*(10+2*i))*(1+s.warpTechs.wt_dome*.12));
@@ -886,7 +1426,7 @@ const Frontier = (() => {
     let credits=0,dust=0;
     const sites=PLANETS.map(p=>{
       const ps=s.planets[p.id], n=ps.discovered?Math.min(ps.colonists,cap(s,p.id)):0;
-      const output=(1+.085*ps.beaconLv+.12*Number(ps.trialCleared))*(1+soft(e.fx.industry||0,.8));
+      const output=(1+.085*ps.beaconLv+.12*Number(ps.trialCleared))*(1+soft(e.fx.industry||0,.8))*(1+e.fleet.colony)*(1+e.fleet.all);
       const c=p.rate*Math.pow(n,.76)*output*l.cash;
       const d=ps.drillLv&&n ? .00085*(1+p.id*.11)*Math.pow(ps.drillLv,.78)*output*l.dust:0;
       credits+=c; dust+=d;
@@ -1010,7 +1550,7 @@ const Frontier = (() => {
     const gain=singularities(s);
     if(!idle(s)||!gain||!Number.isInteger(nextThreat)||nextThreat<0||nextThreat>10)return false;
     const reset=fresh(Math.max(now,s.lastTickAt),s.seed);
-    for(const key of ['warpTechs','warpCores','stats','medals','strataXp','modulesOwned','equipped','presets','activePresetIdx','skinOverrideMk','stardust','log',...Object.keys(SETTINGS)])reset[key]=s[key];
+    for(const key of ['fleet','warpTechs','warpCores','stats','medals','strataXp','modulesOwned','equipped','presets','activePresetIdx','skinOverrideMk','stardust','log',...Object.keys(SETTINGS)])reset[key]=s[key];
     reset.warpCores=add(s.warpCores,gain);
     reset.stats.prestigeCount=add(s.stats.prestigeCount,1);
     reset.stats.bestAltitude=0;
@@ -1052,7 +1592,7 @@ const Frontier = (() => {
   }
 
   const gradeNames={insane:'刀锋',perfect:'精准',good:'稳定',early:'过早',miss:'过热',saved:'保护'};
-  const LEG_KM=8000000;
+  const LEG_KM=8000000,MAX_WAVES=Math.floor((MAX_KM-PLANETS[LAST].altitude)/LEG_KM);
   function navigate(s,target,mode='route'){
     if(!idle(s)||!['route','trial','endless'].includes(mode)||!Number.isInteger(target)||target<1||target>Math.min(LAST,s.front+1))return false;
     if(mode==='endless'&&(target!==LAST||s.front!==LAST))return false;
@@ -1062,6 +1602,7 @@ const Frontier = (() => {
   }
   const trialHits=i=>Math.min(5,2+Math.floor(i/4));
   function mission(s,wave=0,e=effects(s)){
+    wave=int(wave,0,MAX_WAVES-1);
     const p=PLANETS[s.target],a=PLANETS[s.activeBasePlanetId],{fx,hazard:h}=e;
     const from=s.endless?a.altitude+wave*LEG_KM:a.altitude;
     const to=s.endless?from+LEG_KM:p.altitude;
@@ -1074,17 +1615,23 @@ const Frontier = (() => {
     // Never ask for more beats than can occur in this leg. After the first
     // circuit, fuel alone no longer suffices to cross the signal horizon.
     const required=s.endless?Math.min(beats,Math.floor((wave+1)/4)):0;
-    return {from,to,need,events,cold:hazards.includes('cryo'),required,beats};
+    // Keep the original impulse curve. Beyond the first 12 sectors, the
+    // signal barrier absorbs extra impulse without waiving mandatory beats.
+    const depth=Math.max(0,wave-11);
+    const barrier=need*(s.endless?soft(.19*depth+.018*depth*depth,19):
+      s.trial&&s.threat>=6&&s.target>=9?(s.threat-5)*.36+(s.target-9)*.27:0);
+    return {from,to,need,barrier,events,cold:hazards.includes('cryo'),required,beats};
   }
   function leg(s,wave=0){
     const e=effects(s),m=mission(s,wave,e),v=ship(s,e);
     return {
       wave,stage:0,stages:v.stages,phase:'burn',elapsed:0,time:0,progress:0,
-      from:m.from,to:m.to,need:m.need,alt:m.from,velocity:0,twr:v.twr,
+      from:m.from,to:m.to,need:m.need+m.barrier,alt:m.from,velocity:0,twr:v.twr,
       impulse:0,drift:0,boost:0,bonus:0,refund:0,cryo:false,
       eventIndex:0,beat:0,hits:0,eventHits:0,history:[],crossed:[],combo:0,perfect:0,
       credits:0,dust:0,guarded:0,fixed:0,iceUsed:false,carryUsed:false,
-      shield:e.hazard.shield?2-(e.hazard.fragile||0)+(e.fx.armor||0):0,
+      shield:(e.hazard.shield?2-(e.hazard.fragile||0)+(e.fx.armor||0):0)+e.fleet.shield,
+      slings:0,veils:0,crits:0,pulses:0,breach:0,
       overheated:false,spentReserve:s.reserve,reason:'',settleStart:0
     };
   }
@@ -1099,26 +1646,28 @@ const Frontier = (() => {
   const flightCache=new WeakMap();
   function telemetry(s){
     const f=s.flight,token=s.stats.anomaliesCaptured;
-    const cached=flightCache.get(f);
+    const cached=f&&flightCache.get(f);
     if(cached&&cached.token===token&&cached.traits===s.traits.join('|')&&cached.medals===Object.keys(s.medals).length)return cached;
-    const e=effects(s),l=ledger(s,e),v=ship(s,e,l),m=mission(s,f.wave,e);
+    const e=effects(s),l=ledger(s,e),v=ship(s,e,l),m=mission(s,f?.wave||0,e);
     const data={e,l,v,m,token,traits:s.traits.join('|'),medals:Object.keys(s.medals).length};
-    flightCache.set(f,data);return data;
+    if(f)flightCache.set(f,data);
+    return data;
   }
   function windowFor(s){
     const f=s.flight;
-    const {e:{fx,hazard:h},l,m}=telemetry(s);
+    const {e:{fx,hazard:h,fleet:z},l,m}=telemetry(s);
     const event=f.phase==='gate'?EVENTS[m.events[f.eventIndex]]:null;
     const hard=s.endless?soft(f.wave*.022,.36):0;
     const pace=(1+(h.fast||0)+(fx.fast||0)+hard+(s.trial?.22:0))/(1+(fx.slow||0)+.035*active(s,5));
     if(event){
-      return {event,center:event.beats[f.beat],width:.118*(1+(fx.eventAim||0))*(1-(h.narrow||0))*(1-hard*.8),
+      return {event,center:event.beats[f.beat],width:.118*(1+z.align)*(1+(fx.eventAim||0))*(1-(h.narrow||0))*(1-hard*.8),
         inner:.043,duration:Math.max(1.18,(event===EVENTS.sling?2.45:1.95)/pace),flare:false};
     }
-    const width=.121*l.aim*(1-(f.stage>0?h.gust||0:0))*(s.trial?.81:1)*(1-hard*.65);
+    const aligned=s.target===9&&f.stage===f.stages-1?1+z.align:1;
+    const width=.121*l.aim*(1+z.window)*aligned*(1-(f.stage>0?h.gust||0:0))*(s.trial?.81:1)*(1-hard*.65);
     const drift=s.endless?hard*.19*Math.sin(f.wave*1.7+f.stage*4.19):0;
     const center=clamp(.851+(h.shift?(f.stage%2?.052:-.074):0)+drift,.69,.912);
-    const inner=Math.min(width*.80,.042*l.aim*(1+(fx.edgeAim||0))*(1-(f.stage>0?h.gust||0:0)));
+    const inner=Math.min(width*.80,.042*l.aim*(1+z.window)*(1+(fx.edgeAim||0))*(1-(f.stage>0?h.gust||0:0)));
     const environment= s.target===3?1.055:s.target===5?.935:s.target===7?1.07:1;
     const duration=clamp((2.12-f.stage*.088-.012*s.front)/(pace*environment),1,3.2);
     const flare=!!h.flare&&!fx.screen&&f.stage%2===1&&f.progress>.36&&f.progress<.672;
@@ -1134,8 +1683,9 @@ const Frontier = (() => {
   }
   const weight=(f,i)=>(1+.092*i)/(f.stages*(1+.046*(f.stages-1)));
   function stageFuel(s){
-    const f=s.flight,{e:{fx},v}=telemetry(s);
-    return v.thrust*weight(f,f.stage)*(1+f.bonus+(f.cryo?.13+(fx.cold||0):0)+f.spentReserve);
+    const f=s.flight,{e:{fx,fleet:z},v}=telemetry(s);
+    return v.thrust*weight(f,f.stage)*(1+f.bonus+(f.cryo?.13+(fx.cold||0):0)+f.spentReserve)*
+      (1+z.fuel)*(1+z.all)*(s.endless?1+z.deep:1);
   }
   function tip(s,kind,detail={}){
     return {kind,...detail,stage:s.flight?.stage||0};
@@ -1146,24 +1696,28 @@ const Frontier = (() => {
   }
   function harm(s){
     const f=s.flight;
+    if(s.threat>=4&&f.veils<telemetry(s).e.fleet.veil){f.veils++;return false;}
     if(s.threat>=4&&--f.shield<=0){
       f.shield=0;beginCoast(s,'热盾失效');return true;
     }
     return false;
   }
+  const barrierStrike=(m,z)=>m.need*(z.gate+z.pierce)*(1+z.all)*(1+z.amp);
   function gate(s,auto=false){
-    const f=s.flight,w=windowFor(s),{e:{fx,hazard:h},m}=telemetry(s);
+    const f=s.flight,w=windowFor(s),{e:{fx,hazard:h,fleet:z},m}=telemetry(s);
     const id=m.events[f.eventIndex];
     let hit=!auto&&Math.abs(f.progress-w.center)<=w.width, corrected=false;
     if(!hit&&id==='ice'&&fx.iceGuard&&!f.iceUsed){
       hit=corrected=f.iceUsed=true;
     } else if(!hit&&f.fixed<(fx.fix||0)&&s.assist){f.fixed++; hit=corrected=true;}
+    const breach=hit?barrierStrike(m,z)/Math.max(1,m.beats):0;
     if(hit) {
+      f.breach+=breach;f.impulse+=breach;
       f.hits++;f.eventHits++;
       f.credits+=12+5*s.target;
     } else if(h.fragile&&harm(s))return tip(s,'break',{id});
     const last=++f.beat>=w.event.beats.length;
-    const notice=tip(s,'beat',{id,hit,corrected,last,beat:f.beat,hits:f.hits});
+    const notice=tip(s,'beat',{id,hit,corrected,last,beat:f.beat,hits:f.hits,breach});
     if(last){
       const ratio=f.hits/w.event.beats.length;
       if(ratio===1){
@@ -1189,14 +1743,18 @@ const Frontier = (() => {
     if(!f||s.drafts.length)return null;
     if(f.phase==='gate')return gate(s,auto);
     if(f.phase!=='burn')return null;
-    const w=windowFor(s),{e:{fx},l,v}=telemetry(s);
-    let result=grade(w,f.progress),protect=false;
+    const w=windowFor(s),{e:{fx,fleet:z},l,v,m}=telemetry(s);
+    let result=grade(w,f.progress),protect=false,sling=false;
     if(auto&&result==='insane')result='perfect';
     if(auto&&!fx.auto&&fx.rescue&&f.progress<1)result='good';
     if((result==='miss'||result==='early')&&s.assist&&f.fixed<(fx.fix||0)){
       f.fixed++;result='perfect';protect=true;
     }else if(result==='miss'&&f.guarded<(fx.guard||0)){
       f.guarded++;result='saved';protect=true;
+    }else if(result==='miss'&&f.slings<z.slings){
+      f.slings++;result='saved';sling=protect=true;
+    }else if(result==='miss'&&s.threat<4&&f.shield>0){
+      f.shield--;result='saved';protect=true;
     }
     if(result==='miss'){
       f.history.push(result);beginCoast(s,'燃烧超时');return tip(s,'break',{result});
@@ -1218,7 +1776,17 @@ const Frontier = (() => {
     const boost=quality+soft(chain+aim+special+control+payload+(f.combo>=3&&precise?fx.streak||0:0)+f.refund,1.8);
     const fuel=stageFuel(s);
     // A fraction has already been delivered continuously during the burn.
-    const kick=fuel*Math.max(0,boost-.235*Math.pow(f.progress,1.48));
+    const critical=precise&&z.crit>0&&random(s.fleet.rng.flight)<z.crit;
+    const pulse=edge?fuel*z.pulse:0;
+    if(critical)f.crits++;
+    if(pulse)f.pulses++;
+    const overload=(precise?1+z.amp:1)*(critical?1.5+z.critDmg:1);
+    // Omega has no scheduled rhythm encounter at low Threat. Its final
+    // precision separation itself is the gate, without inserting another beat.
+    const breach=s.target===9&&precise&&f.stage===f.stages-1?barrierStrike(m,z):0;
+    f.breach+=breach;
+    const kick=(fuel*Math.max(0,boost-.235*Math.pow(f.progress,1.48))*overload+
+      pulse+(sling?fuel*.55:0))*(1+z.pierce)+breach;
     f.impulse+=kick; f.boost=kick; f.refund=result==='early'?0:(fx.refund||0);
     const payout=(12+3.4*s.target+1.6*f.stage)*(quality+.18)*l.salvage*l.cash*
       (1+(edge?fx.edgeCash||0:0)+.08*mastered(s,1));
@@ -1228,7 +1796,7 @@ const Frontier = (() => {
     f.history.push(result);f.stage++; f.phase='transfer';f.elapsed=f.progress=0;
     if(result==='early'&&harm(s))return tip(s,'break',{result});
     award(s);
-    return tip(s,'separate',{result,auto,protect,kick,combo:f.combo,credits:payout});
+    return tip(s,'separate',{result,auto,protect,kick,combo:f.combo,credits:payout,critical,pulse,sling,breach});
   }
   function eventDue(f,m){
     return f.eventIndex<m.events.length&&f.stage>=Math.ceil(f.stages*(f.eventIndex+1)/(m.events.length+1));
@@ -1248,11 +1816,12 @@ const Frontier = (() => {
   }
 
   function finish(s){
-    const f=s.flight,{l,v,m,e:{fx}}=telemetry(s),id=s.target,p=s.planets[id];
+    const f=s.flight,{l,v,m,e:{fx,fleet:z}}=telemetry(s),id=s.target,p=s.planets[id];
     const signalLost=s.endless&&f.eventHits<m.required;
     const success=!f.overheated&&!signalLost&&f.impulse>=f.need;
     const trial=success&&s.trial&&f.perfect>=trialHits(id);
     const first=success&&!p.discovered&&!s.endless;
+    const record=s.endless&&f.wave+1>s.stats.endlessBest;
     const ratio=clamp(f.impulse/f.need,0,1);
     const bounty=(40+14*id+2.9*id*id)*l.cash;
     const keep=f.overheated?Math.min(.95,.38+(fx.insurance||0)):1;
@@ -1283,6 +1852,12 @@ const Frontier = (() => {
       a.colonists+=returned;
       s.reserve=fx.refly||0;
     }
+    const spoils=success?fleetRewards(s,f,first,trial,record,m):{};
+    const harvest=success&&z.harvest>0&&random(s.fleet.rng.flight)<z.harvest;
+    if(harvest){
+      const r=rates(s);credits+=Math.ceil(r.credits*60);dust+=Math.ceil(r.dust*60);
+    }
+    credits=Math.floor(credits*(1+z.all));dust=Math.floor(dust*(1+z.all));
     deposit(s,credits,dust);
     const peak=Math.min(MAX_KM,Math.max(f.from,f.alt));
     s.stats.bestAltitude=Math.max(s.stats.bestAltitude,peak);
@@ -1290,7 +1865,7 @@ const Frontier = (() => {
     const reason=f.reason||(signalLost?'同步次数不足':!success?'推进冲量不足':s.trial&&!trial?'精准次数不足':'');
     s.result={success,first,reason,credits,dust,crew,peak,target:id,history:f.history,
       wave:s.endless?f.wave+1:0,trial,wasTrial:s.trial,perfect:f.perfect,ratio,impulse:f.impulse,need:f.need,
-      eventHits:f.eventHits,required:m.required};
+      eventHits:f.eventHits,required:m.required,spoils,harvest,crits:f.crits,pulses:f.pulses,breach:f.breach};
     log(s,(s.endless?'无尽 '+(f.wave+1)+' 段':PLANETS[id].name)+' · '+(success?'抵达':'返航')+' · '+credits+' 星币');
     if(first&&id<LAST){s.target=id+1;s.activeBasePlanetId=id;}
     if(trial)s.trial=false;
@@ -1302,7 +1877,7 @@ const Frontier = (() => {
     if(!s.result)return false;
     const next=s.result.wave,pass=s.result.success;
     s.result=null;
-    if(next&&pass&&again){
+    if(next&&next<MAX_WAVES&&pass&&again){
       s.flight=leg(s,next);s.reserve=0;
       if(next%3===0)offer(s,'无尽航道 · 第 '+next+' 段补给');
     }else if(again&&!s.drafts.length)launch(s);
@@ -1371,16 +1946,58 @@ const Frontier = (() => {
   const unique=(array,valid,limit)=>Array.isArray(array)?[...new Set(array.filter(valid))].slice(0,limit):[];
   const clipText=(v,max=96)=>typeof v==='string'?v.slice(0,max):'';
   const historyOf=x=>Array.isArray(x)?x.filter(k=>validId(gradeNames,k)).slice(0,7):[];
+  function restoreFleet(raw,seed){
+    const f=newFleet(seed);
+    if(!raw||typeof raw!=='object')return f;
+    for(const k of [...Object.keys(CURRENCY),'serial','sorties','pillars'])f[k]=int(raw[k]);
+    for(const key of Object.keys(f.rng))f.rng[key].seed=int(raw.rng?.[key]?.seed,0,4294967295,f.rng[key].seed);
+    for(const key of ['standard','theme']){
+      f[key].count=int(raw[key]?.count,0,79);f[key].total=int(raw[key]?.total);
+    }
+    f.theme.losses=int(raw.theme?.losses,0,2);f.theme.guaranteed=raw.theme?.guaranteed===true;
+    for(const u of PILOT_CORES)if(u.stars>3){
+      if(Number.isInteger(raw.units?.[u.id])&&raw.units[u.id]>=0)f.units[u.id]=int(raw.units[u.id],0,6);
+      if(Number.isInteger(raw.fragments?.[u.id]))f.fragments[u.id]=int(raw.fragments[u.id],0,2);
+    }
+    for(const id of [...CONTRACTS.map(t=>t.id),...PLANETS.map(p=>'colony'+p.id)])
+      if(raw.claims?.[id]===true)f.claims[id]=true;
+    if(Array.isArray(raw.history))for(const a of raw.history.slice(0,HISTORY_LIMIT)){
+      if(!validId(PILOT,a?.id)||!validId(BANNER,a.banner))continue;
+      f.history.push({id:a.id,banner:a.banner,at:int(a.at,1,80),
+        source:['up','miss','guarantee','capture'].includes(a.source)?a.source:'normal',
+        kind:PILOT[a.id].stars===3?'material':a.kind==='overflow'?'overflow':'sync',rank:int(a.rank,0,6)});
+    }
+    if(Array.isArray(raw.parts))for(const a of raw.parts.slice(0,SHIP_SETS.length*SHIP_SLOTS.length)){
+      if(!validId(SHIP_SET,a?.set)||!Number.isInteger(a.slot)||!SHIP_SLOTS[a.slot]||getPart(f,partKey(a.set,a.slot)))continue;
+      f.parts.push({set:a.set,slot:a.slot,ancient:a.ancient===true,level:int(a.level,0,15),
+        blessing:25*Math.floor(int(a.blessing,0,100)/25),chip:validId(CHIP,a.chip)?a.chip:'',
+        worn:a.worn===true&&!f.parts.some(b=>b.slot===a.slot&&b.worn)});
+    }
+    if(Array.isArray(raw.cores))for(const a of raw.cores.slice(0,FLEET_LIMIT)){
+      if(!Number.isInteger(a?.id)||a.id<1||a.id>MAX||getCore(f,a.id)||!validId(QSET,a.set)||
+        !Number.isInteger(a.slot)||!QUANTUM_SLOTS[a.slot]?.mains.includes(a.main)||!Array.isArray(a.subs)||a.subs.length!==4)continue;
+      const subs=[],level=int(a.level,0,20);
+      for(const line of a.subs){
+        if(!validId(SUB,line?.id)||line.id===a.main||subs.some(b=>b.id===line.id))break;
+        subs.push({id:line.id,rolls:int(line.rolls,1,6)});
+      }
+      if(subs.length!==4||subs.reduce((n,b)=>n+b.rolls,0)!==4+Math.floor(level/4))continue;
+      f.cores.push({id:a.id,slot:a.slot,set:a.set,main:a.main,level,subs,lock:a.lock===true,
+        worn:a.worn===true&&!f.cores.some(b=>b.slot===a.slot&&b.worn)});
+    }
+    return f;
+  }
+
   function restoreFlight(s,raw){
     if(!raw||!['burn','transfer','gate','interval','coast','entry'].includes(raw.phase))return;
-    const f=leg(s,s.endless?int(raw.wave,0,Math.floor((MAX_KM-PLANETS[LAST].altitude)/LEG_KM)-1):0),m=mission(s,f.wave);
+    const f=leg(s,s.endless?int(raw.wave,0,MAX_WAVES-1):0),m=mission(s,f.wave);
     f.stage=int(raw.stage,0,f.stages);
     f.phase=raw.phase; f.history=historyOf(raw.history);
     if(f.stage===f.stages&&f.phase==='burn')return;
     for(const key of ['time','elapsed','progress','impulse','velocity','boost','bonus','refund','combo','perfect',
-      'credits','dust','eventHits','guarded','fixed','shield','spentReserve']){
-      const limits={time:3600,elapsed:10,progress:1,impulse:10000,velocity:1e10,boost:10000,bonus:1,refund:.5,
-        combo:7,perfect:7,credits:1e6,dust:1e4,eventHits:32,guarded:8,fixed:8,shield:12,spentReserve:1};
+      'credits','dust','eventHits','guarded','fixed','shield','spentReserve','slings','veils','crits','pulses','breach']){
+      const limits={time:3600,elapsed:10,progress:1,impulse:1e7,velocity:1e10,boost:1e7,bonus:1,refund:.5,
+        combo:7,perfect:7,credits:1e6,dust:1e4,eventHits:32,guarded:8,fixed:8,shield:16,spentReserve:1,slings:6,veils:3,crits:7,pulses:7,breach:1e6};
       f[key]=num(raw[key],key==='bonus'?-.5:0,limits[key],f[key]);
     }
     for(const key of ['cryo','overheated','iceUsed','carryUsed'])f[key]=raw[key]===true;
@@ -1395,8 +2012,11 @@ const Frontier = (() => {
     s.flight=f;
   }
   function restore(raw,now=Date.now()){
-    if(!raw||typeof raw!=='object'||![1,2].includes(raw.version)||!raw.upgrades||!raw.planets)throw Error('无法识别这份航行档案');
+    if(!raw||![1,2].includes(raw.version)||!raw.upgrades||typeof raw.upgrades!=='object'||Array.isArray(raw.upgrades)||
+      !raw.planets||typeof raw.planets!=='object')throw Error('无法识别这份航行档案');
     const s=fresh(now,int(raw.seed,0,4294967295,now));
+    if(raw.seed===0)s.seed=0;
+    s.fleet=restoreFleet(raw.fleet,s.seed);
     for(const key of ['credits','stardust','warpCores'])s[key]=num(raw[key],0,MAX,s[key]);
     if(Number.isSafeInteger(raw.lastTickAt)&&raw.lastTickAt>0&&raw.lastTickAt<=8640000000000000)s.lastTickAt=raw.lastTickAt;
     for(const key of Object.keys(SETTINGS))if(typeof raw[key]==='boolean')s[key]=raw[key];
@@ -1437,14 +2057,17 @@ const Frontier = (() => {
     restoreFlight(s,raw.flight);
     if(!s.flight&&raw.result){
       const r=raw.result;
-      s.result={reason:clipText(r.reason,24),history:historyOf(r.history),target:int(r.target,1,LAST)};
+      s.result={reason:clipText(r.reason,24),history:historyOf(r.history),target:int(r.target,1,LAST),
+        harvest:r.harvest===true,crits:int(r.crits,0,7),pulses:int(r.pulses,0,7),breach:num(r.breach,0,1e6),spoils:{}};
+      for(const key of Object.keys(CURRENCY))if(int(r.spoils?.[key]))s.result.spoils[key]=int(r.spoils[key]);
       for(const key of ['success','first','trial','wasTrial'])s.result[key]=r[key]===true;
-      for(const key of ['credits','dust','crew','peak','wave','perfect','ratio','impulse','need','required','eventHits'])s.result[key]=num(r[key],0,key==='peak'?MAX_KM:MAX);
+      s.result.wave=s.endless?int(r.wave,0,MAX_WAVES):0;
+      for(const key of ['credits','dust','crew','peak','perfect','ratio','impulse','need','required','eventHits'])s.result[key]=num(r[key],0,key==='peak'?MAX_KM:MAX);
     }
     award(s);return s;
   }
   function decode(raw,now){
-    if(typeof raw!=='string'||raw.length>400000)throw Error('档案过大或格式错误');
+    if(typeof raw!=='string'||raw.length>SAVE_LIMIT)throw Error('档案过大或格式错误');
     let text=raw.trim();
     if(text.startsWith('SFA_V1_')){
       const bytes=Uint8Array.from(atob(text.slice(7)),x=>x.charCodeAt(0));
@@ -1454,9 +2077,14 @@ const Frontier = (() => {
   }
   return {EXPANSIONS,PLANETS,COSMIC_STRATA,MODULES,ORBIT_DRAFTS,THREAT_MUTATORS,WARP_TECHS,MEDALS,
     MOD,CARD,TECH,SLOTS,SCHOOLS,CORES,BUILDINGS,EVENTS,HULLS,AXES,SOURCES,MAX,MAX_KM,LAST,MAX_TRAITS,
+    WARP_BANNERS,PILOT_CORES,BANNER,PILOT,SHIP_SETS,SHIP_SLOTS,SHIP_SET,CHIPS,CHIP,QUANTUM_SETS,QUANTUM_SLOTS,
+    QSET,MAIN,SUB,STAT_NAMES,CURRENCY,EMBER_SHOP,FLEET_LIMIT,HISTORY_LIMIT,SAVE_LIMIT,CONTRACTS,FLEET_CAPS,
+    wish,warpOdds,warpBudget,exchange,summon,getPart,partKey,mountPart,enhanceQuote,enhance,enchant,
+    getCore,canRecycle,coreScore,mainValue,coreCost,openCrate,wearCore,lockCore,train,fodder,feed,rebuild,calibrate,reforge,
+    fleetPower,pilotEffects,partEffects,coreEffects,
     gradeNames,clamp,fresh,log,award,effects,threat,ledger,ship,mission,cap,rates,accrue,offlineLimit,offline,stamp,
     residents,loadout,rackSize,moduleCost,buyModule,equip,preset,quote,costAt,upgrade,building,build,techCost,research,
-    singularities,ascend,offer,choose,navigate,launch,windowFor,grade,separate,step,dismiss,restore,decode,idle,trialHits};
+    singularities,ascend,offer,choose,navigate,launch,telemetry,windowFor,grade,separate,step,dismiss,restore,decode,idle,trialHits};
 })();
 </script>
 <script>
@@ -1476,6 +2104,7 @@ const PierLink=(()=>{
       try{
         const data=hooks.serialize();
         if(typeof data!=='string')return;
+        if(data.length>Frontier.SAVE_LIMIT)throw Error('存档超出终端上限');
         if(embedded)post('save',{data,seq:++seq});
         else{win.localStorage.setItem(key,data);hooks.saved(true);}
       }catch{hooks.saved(false);post('writeError');}
@@ -1483,6 +2112,7 @@ const PierLink=(()=>{
     function start(data,msg={}){
       if(begun||left)return;
       try{
+        if(data!=null&&typeof data!=='string')throw Error('存档数据格式错误');
         hooks.start(data,msg);begun=true;post('ready');
         save();
       }catch{post('failed',{reason:'无法初始化航行档案'});hooks.failed();}
@@ -2067,6 +2697,211 @@ const Observatory=(()=>{
     for(let i=0;i<4;i++)poly(c,[0,8+i*12,3,15+i*12,0,21+i*12,-3,15+i*12],'#ffffe9b0');
     c.restore();
   }
+  const flameColor=level=>level>=15?'#ff548f':level>=13?'#8563ff':level>=10?'#ffa615':'';
+  function plasma(c,x,y,size,t,reduced,level,fallback='#79cbff'){
+    const color=flameColor(level)||fallback;
+    if(level<10){exhaust(c,x,y,size,t,reduced,color);return;}
+    c.save();c.translate(x,y);c.scale(size,size);
+    const cold=level===15?'#ffcf61':level>=13?'#59eaff':'#ffde52';
+    const H=(level>=13?139:119)*(reduced?1:1+.044*Math.sin(t*34));
+    glow(c,0,28,50,color,.49);glow(c,0,67,38,color,.28);
+    const paints=[linear(c,0,0,0,H,color,[.57,color+'e6'],color+'00'),
+      linear(c,0,0,0,H*.83,'#fff5c3',cold,color+'77'),linear(c,0,0,0,H*.57,'#ffffff','#fff9de',cold+'00')];
+    for(let i=0;i<3;i++){
+      const d=14.5-i*4.2,h=H*(1-i*.185);
+      poly(c,[-d*.73,0,-d,15,-d*.64,41,0,h,d*.64,41,d,15,d*.73,0],paints[i]);
+    }
+    for(const sign of [-1,1])for(let i=0;i<3;i++){
+      const x=sign*(11+3*i),h=H*(.59+.13*i);
+      line(c,x*.8,6,x*1.16,h,color+'96',1.2);
+      line(c,x*1.25,h*.28,x*1.36,h*.94,cold+'ab',.8);
+    }
+    for(let i=0;i<5;i++){
+      const q=10+i*15,a=5-i*.7;
+      poly(c,[0,q-7,-a,q,0,q+7,a,q],'#fffce8d4');
+    }
+    c.restore();
+  }
+
+  // Flight patches and instrument drawings share the same rings, materials and
+  // starfield as the observatory. All noise below is visual-only.
+  function radar(c,x,y,r,color,angle=0){
+    c.save();c.translate(x,y);c.rotate(angle);
+    for(const k of [.77,1,1.12])circle(c,0,0,r*k,null,color+(k===1?'91':'4a'),.8);
+    for(let i=0;i<72;i++){
+      c.rotate(TAU/72);line(c,0,-r,0,-r*(i%6?1.032:1.103),color+(i%6?'67':'cc'),i%6?.65:1.5);
+    }
+    for(let i=0;i<3;i++){
+      c.rotate(TAU/3);c.beginPath();c.arc(0,0,r*.9,.1,1.6);
+      c.strokeStyle=color+'91';c.lineWidth=1.7;c.stroke();
+      circle(c,r,0,2,color);
+    }
+    c.restore();
+  }
+  function starField(c,w,h,color,seed){
+    const r=seeded(seed);
+    rect(c,0,0,w,h,linear(c,0,0,w,h,'#06101d','#101e34','#091523'));
+    glow(c,w*.72,h*.45,h*1.12,color,.21);
+    for(let i=0;i<180;i++){
+      const x=w*r(),y=h*r();
+      if(i%28)rect(c,x,y,.52+1.14*r(),.5+r(),i%3?'#d8edff78':color+'a5');
+      else sparkle(c,x,y,.42+.51*r(),color);
+    }
+  }
+  function helmet(c,color,variant){
+    const metal=linear(c,-39,-42,32,36,'#f9f7e3','#b4cdda','#57748d','#25394e');
+    const visor=linear(c,-6,-34,-11,23,'#092236','#152a48',color,'#17263e','#070e19');
+    c.save();c.rotate(-.12);
+    poly(c,[-49,44,-22,26,19,22,52,41,58,60,-61,60],'#152434','#7091a1');
+    poly(c,[-49,44,-27,34,-15,46,-20,60,-61,60],metal);
+    poly(c,[14,35,28,27,54,41,62,60,35,60,27,47],metal);
+    for(let i=0;i<3;i++)line(c,-16,39+i*5,24,36+i*5,'#57748d',2);
+    poly(c,[20,32,34,-19,45,-12,44,21,33,32],'#26394f','#a6c5d1',1.2);
+    circle(c,1,-5,39,metal,'#e7f3ff',1.4);
+    c.beginPath();c.moveTo(-37,-24);
+    c.bezierCurveTo(-53,-11,-42,16,-29,24);c.lineTo(6,20);c.lineTo(22,-18);
+    c.bezierCurveTo(8,-29,-25,-30,-37,-24);c.fillStyle=visor;c.fill();
+    c.lineWidth=3.5;c.strokeStyle='#0c1b31';c.stroke();
+    poly(c,[-39,-17,-19,-22,-5,-20,-30,-14,-40,-6],'#e8fbff84');
+    poly(c,[-37,4,-20,1,-3,-3,9,-7,-7,2,-22,3],color+'c0');
+    c.beginPath();c.arc(-12,43,42,4.07,5.31);c.strokeStyle='#ffeaca';c.lineWidth=1.1;c.stroke();
+    sparkle(c,-21,1,1.52,'#ffefd4');
+    poly(c,[-32,-31,-12,-47,15,-43,32,-31,20,-25,5,-31,-12,-33],metal,'#ecf7f7',1);
+    poly(c,[1,-42,12,-41,28,-30,19,-26],color);
+    poly(c,[-38,18,-24,25,-3,20,12,6,31,11,22,32,-13,39,-35,31],metal,'#d9e7e7',1.2);
+    poly(c,[-32,25,-16,29,4,25,-5,32,-23,33],'#152b41');
+    for(let i=0;i<4;i++)line(c,-24+i*4,28,-22+i*4,31,'#8bb3c2',.8);
+    circle(c,22,-2,16,'#13233a','#e1eeee',1.4);
+    circle(c,22,-2,12,metal,'#667d96',1);circle(c,22,-2,8,'#102237',color,2);
+    if(variant%2)poly(c,[17,-1,23,-9,21,-2,27,-4,20,6,22,0],color);
+    else poly(c,[17,-6,27,-6,26,0,22,5,18,0],null,color,1.4);
+    line(c,36,-12,41,-39,'#a6bac5',1.7);circle(c,41,-39,1.8,color);
+    line(c,31,21,40,38,'#0b1424',5);line(c,31,21,40,38,color,1.2);
+    c.restore();
+  }
+  function crystal(c,x,y,r,color,kind){
+    c.save();c.translate(x,y);c.scale(r,r);
+    const n=[6,5,3,4,8][kind%5],a=(i,k)=>[Math.sin(i*TAU/n)*k,-Math.cos(i*TAU/n)*k];
+    const base=linear(c,-.6,-.9,.5,1,'#ffffff',color,'#233e59');
+    for(let i=0;i<n;i++){
+      poly(c,[...a(i,.95),...a(i+1,.95),...a(i+.5,.48)],i%2?color+'a3':base,color,.018);
+      poly(c,[...a(i,.95),...a(i-.5,.48),...a(i+.5,.48)],i%2?'#172f49':color+'56',color,.018);
+    }
+    for(let i=0;i<n;i++)poly(c,[0,0,...a(i-.5,.48),...a(i+.5,.48)],i%2?base:color,color,.012);
+    c.restore();glow(c,x,y,r*.62,color,.5);sparkle(c,x-r*.12,y-r*.12,r*.056,'#ffffff');
+  }
+  function wreck(c,w,h,k,ancient){
+    const color=ancient?'#ff91b6':'#ffce70',x=w*.5,y=h*.53,span=Math.min(h*.34,w*.26);
+    starField(c,w,h,color,723);
+    const r=seeded(933);
+    const shake=3*Math.sin(k*53)*Math.sin(Math.PI*k)*(1-k);
+    c.save();c.translate(x+shake,y);c.scale(span/92,span/92);
+    radar(c,0,0,83,color,k*.45);
+    for(let i=0;i<22;i++){
+      const v=r()*TAU,d=53+r()*84+k*38;
+      const x=Math.cos(v)*d,y=Math.sin(v)*d*.57;
+      poly(c,[x-4,y-5,x+4,y-2,x+9,y+4,x,y+4],'#263349','#9f92804a');
+    }
+    for(const sign of [-1,1]){
+      c.save();c.scale(sign,1);c.translate(7+22*k,0);c.rotate(.19*k);
+      poly(c,[0,-87,22,-63,24,-21,15,-10,28,14,23,57,0,88],linear(c,0,0,29,0,'#685544','#192538','#485165','#151f30'),color+'a1',1.1);
+      for(let i=0;i<5;i++)line(c,1,-55+25*i,20,-47+25*i,'#96a7b4aa',1);
+      line(c,1,-83,1,84,color,2);line(c,8,-65,8,51,color+'73',1);
+      c.restore();
+    }
+    glow(c,0,0,80,color,.49);
+    crystal(c,0,0,24+7*k,color,3);
+    if(k>0){
+      c.globalCompositeOperation='lighter';
+      for(const [d,tint] of [[55,color],[20,'#ffbd41'],[6,'#fff4b9']]){
+        const a=d*(.4+.6*k),paint=linear(c,-a,0,a,0,tint+'00',tint+'c9',tint+'00');
+        rect(c,-a,-320,a*2,640,paint);
+      }
+      for(let i=0;i<62;i++){
+        const v=r()*TAU,d=(14+r()*190)*k,dx=Math.cos(v),dy=Math.sin(v);
+        line(c,dx*d,dy*d,dx*(d+12*r()),dy*(d+12*r()),i%2?'#ffefbd':color,1.3);
+        if(i%6===0)sparkle(c,dx*d,dy*d,.9,color);
+      }
+      for(const sign of [-1,1])line(c,sign*22,-210,sign*22,185,color,1.4);
+      glow(c,0,0,60,'#ffb76c',.56);
+      if(ancient){
+        c.globalCompositeOperation='source-over';
+        for(const sign of [-1,1]){
+          line(c,sign*29,-235,sign*29,235,'#ff659c',1.6);
+          line(c,sign*10,-235,sign*10,235,'#ffd874',2.9);
+          sparkle(c,sign*29,sign*67,1.6,'#ffdf9e');
+        }
+      }
+      line(c,-199,0,199,0,'#ffe2a2a3',1.8);
+    }
+    c.restore();
+  }
+  function transit(canvas,type,tier,k){
+    const view=fit(canvas);if(!view)return;
+    const {c,w,h}=view;
+    if(type==='pillar'){wreck(c,w,h,k,tier===6);return;}
+    const color=tier===5?'#ffc15e':tier===4?'#b490ff':'#5ec6ff',r=seeded(3803);
+    starField(c,w,h,color,56);
+    c.translate(w*.5,h*.5);
+    const R=Math.min(w,h);
+    radar(c,0,0,R*(.15+.23*k),color,k*.7);
+    c.globalCompositeOperation='lighter';
+    for(let i=0;i<126;i++){
+      const a=r()*TAU,d=R*(.035+((r()+k*1.3)%1)**2),l=d*(.06+.58*r())+3;
+      const x=Math.cos(a),y=Math.sin(a);
+      line(c,x*d,y*d,x*(d+l),y*(d+l),i%4?color+'9b':'#e7f6ff8f',.5+1.8*r());
+    }
+    c.rotate(-.31);
+    for(let i=0;i<15;i++){
+      const y=(i-7)*R*.011,x=R*(.085+.46*r());
+      line(c,-x*3,y,x,y,linear(c,-x*3,y,x,y,color+'00',color+'88','#fff9e9',color+'00'),i===7?3.1:.8);
+    }
+    glow(c,0,0,R*.57,color,.52);glow(c,0,0,R*.16,'#fef4db',.76);
+    sparkle(c,0,0,R*(.009+.01*k),'#fff3cf');
+  }
+  function flightPatch(c,w,h,unit,banner){
+    const idx=G.PILOT_CORES.indexOf(unit),color=unit.id==='bulwark'?'#83e2ff':
+      unit.stars===5?'#ffbf6a':unit.stars===4?'#c4a3ff':'#6bbdee';
+    const x=banner?w*.76:w*.5,y=h*(banner?.49:.48),scale=Math.min(h*.0068,w*(banner?.0031:.0066));
+    if(banner){
+      starField(c,w,h,color,idx+90);
+      glow(c,x,y,h*.91,color,.26);
+      for(let i=0;i<7;i++){
+        c.beginPath();c.ellipse(x,y,h*(.84+i*.18),h*(.16+i*.043),-.38,0,TAU);
+        c.strokeStyle=color+(i%3?'44':'87');c.lineWidth=.81;c.stroke();
+      }
+      const arc=h*3.1;
+      circle(c,w*.61,h*1.1+arc,arc+h*.27,linear(c,x,h*.83,x,h,color,'#32516b','#0a1420'),'#f7f5e7',1.4);
+    }
+    c.save();c.translate(x,y);c.scale(scale,scale);
+    radar(c,0,0,58,color,idx*.37);glow(c,0,0,69,color,.22);
+    if(unit.role==='领航员'||unit.role==='工程师'){
+      const enamel=['#ffbb59','#86ddff','#82efc0','#f69584','#ae98ff','#92d8ff','#f5936c','#85e2d1','#bda0ff','#f99dd0','#69bdec','#e3c379'];
+      helmet(c,enamel[idx],idx+1);
+      if(idx>1){
+        c.save();c.rotate(-.12);
+        for(let i=0;i<1+idx%3;i++)poly(c,[-13+i*6,-44,-10+i*6,-44,-5+i*6,-34,-8+i*6,-34],enamel[idx]);
+        c.restore();
+      }
+    }
+    else crystal(c,0,0,46,color,idx%5);
+    c.restore();
+    if(banner)rect(c,0,0,w,h,linear(c,0,0,w,0,'#091521','#091521d8',[.6,'#09152136'],'#09152100'));
+  }
+  function dockView(c,w,h,level,s){
+    const v=G.ship(s),color=flameColor(level)||'#73bfef';
+    starField(c,w,h,color,423);
+    for(let i=0;i<16;i++)line(c,w*i/16,0,w*i/16,h,'#b2e5ff0e');
+    for(let i=0;i<8;i++)line(c,0,h*i/8,w,h*i/8,'#b2e5ff0e');
+    radar(c,w*.55,h*.48,Math.min(w*.16,h*.36),color,-.6);
+    c.save();c.translate(w*.37,h*.61);c.rotate(1.32);
+    const scale=Math.min(w/464,h/182);c.scale(scale,scale);
+    plasma(c,0,-8,1.02,0,true,level);
+    for(const sign of [-1,1])plasma(c,sign*25,-10,.62,0,true,level);
+    rocket(c,v.stages,s.skinOverrideMk||v.mk,0,s.equipped);c.restore();
+    for(const sign of [-1,1])crosshair(c,w*.5+w*.43*sign,h*.5,5,'#bcdded');
+  }
+
   function drawLander(c,t,k,success,reduced){
     c.save();c.scale(k,k);
     if(!reduced){
@@ -2220,6 +3055,7 @@ const Observatory=(()=>{
       }
       shake=Math.max(shake,intense?.34:.17);
       shocks.push({x,y,age:0,color,star:false});
+      if(n.pulse)shocks.push({x,y:y-26*scale,age:-.14,color:'#7bebfa',star:true});
     }
     function paintFx(c,dt){
       for(const b of debris){
@@ -2241,6 +3077,7 @@ const Observatory=(()=>{
       c.globalAlpha=1;
       for(const a of shocks){
         a.age+=dt;
+        if(a.age<0)continue;
         const t=clamp(a.age/(a.star?.94:.63),0,1);
         c.save();c.translate(a.x,a.y);c.scale(1,a.star?.44:.29);
         c.globalAlpha=(1-t)*.7;
@@ -2339,7 +3176,7 @@ const Observatory=(()=>{
       }
       if(f?.phase==='gate')encounter(c,s,w,pad,t,reduced);
       if(!reduced)paintFx(c,dt);
-      const V=G.ship(s);
+      const V=f?G.telemetry(s).v:G.ship(s);
       const detached=f?Math.min(f.stage,f.stages-1):0;
       const len=153/V.stages,topShift=detached*len;
       const offset=f&&!reduced?Math.sin(t*1.81)*2:0;
@@ -2355,8 +3192,11 @@ const Observatory=(()=>{
         if(f&&!f.overheated){
           const strength=f.phase==='burn'?.86+f.progress*.32:.57;
           const hue=f.cryo?'#6be1f4':s.equipped.nozzle==='nozzle_ion'?'#79cbff':'#ff9950';
-          exhaust(c,0,-topShift-8,strength,t,reduced,hue);
-          if(detached===0){exhaust(c,-25,-10,strength*.66,t,reduced,hue);exhaust(c,25,-10,strength*.66,t,reduced,hue);}
+          const level=V.flame;
+          const room=(dock.offsetTop-axisY)/k+topShift;
+          const plume=level>=10?Math.min(strength,Math.max(.2,room/146)):strength;
+          plasma(c,0,-topShift-8,plume,t,reduced,level,hue);
+          if(detached===0)for(const x of [-25,25])plasma(c,x,-10,plume*.66,t,reduced,level,hue);
         }
         rocket(c,V.stages,s.skinOverrideMk||V.mk,detached,s.equipped);
       }
@@ -2385,7 +3225,14 @@ const Observatory=(()=>{
     const data=fit(canvas);if(!data)return;
     const {c,w,h}=data,mid=w*.5,y=h*.5;
     const r=seeded(533+Number(id||0));
-    if(kind==='planet'||kind==='route'){
+    if(kind==='banner'||kind==='patch')flightPatch(c,w,h,G.PILOT[id],kind==='banner');
+    else if(kind==='wreck')wreck(c,w,h,0,false);
+    else if(kind==='beam')wreck(c,w,h,1,id==='6');
+    else if(kind==='dock')dockView(c,w,h,Number(id),s);
+    else if(kind==='crystal'){
+      const color=['#ffba67','#8fe4ff','#82e1b4','#c3a5f6','#fa96ad'][Number(id)];
+      radar(c,mid,y,h*.38,color);crystal(c,mid,y,h*.3,color,Number(id));
+    }else if(kind==='planet'||kind==='route'){
       const p=G.PLANETS[id];
       glow(c,w*.66,y,h*.83,p.color,.18);
       for(let i=0;i<172;i++)rect(c,r()*w,r()*h,r()*1.24,.91,'#d8ebff90');
@@ -2449,7 +3296,7 @@ const Observatory=(()=>{
       drawPlanet(c,15,mid,y,h*.34);
     }
   }
-  return {makeScene,diagram};
+  return {makeScene,diagram,transit};
 })();
 
 // Low, band-limited engine noise and transient cues share one smoothed master.
@@ -2505,12 +3352,14 @@ const Sound=(()=>{
   function cue(kind,power=1){
     if(!ctx||!audible)return;
     const tones={
+      jump:[64,1260,1.18,.13,2600],ding:[1460,1450,1.09,.17,0],glass:[2970,2915,.62,.064,0],
       launch:[95,34,.78,.21,410],separate:[154,43,.27,.24,1700],insane:[288,664,.32,.15,1560],
       fail:[115,46,.49,.16,220],pass:[410,718,.26,.112,0],layer:[250,444,.55,.091,0],
       land:[190,383,.62,.14,310],tick:[684,732,.09,.063,0],click:[421,374,.082,.058,0],
       warp:[332,58,1.55,.17,752],entry:[120,58,.64,.125,810],
       ice:[1014,637,.27,.083,1990],pulse:[216,818,.26,.10,0],sling:[149,42,.68,.14,180],yaw:[460,298,.28,.10,0]
     };
+    if(kind==='ding')cue('glass',power);
     const [a,b,time,level,hz]=tones[kind]||tones.click,now=ctx.currentTime;
     const env=ctx.createGain(),signal=ctx.createOscillator();
     env.gain.setValueAtTime(.0001,now);
@@ -2535,6 +3384,9 @@ const Sound=(()=>{
   const G=Frontier,$=id=>document.getElementById(id);
   const {PLANETS,EXPANSIONS,MOD,MODULES,CARD,SCHOOLS,SLOTS,TECH,LAST}=G;
   const icons={
+    wish:'M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z M19 2v5m-2.5-2.5h5M4 17v4m-2-2h4',
+    shipyard:'M4 4v8l8 8 8-8V4M8 3h8l-1 8-3 3-3-3zM3 21h18M5 8H2m17 0h3',
+    quantum:'M12 2l9 5v10l-9 5-9-5V7zM12 6l5 6-5 6-5-6zM7 12h10M12 6v12',
     coin:'M3 8 12 3 21 8v9l-9 5-9-5z M3 8l9 5 9-5M12 13v9M7.5 5.5l9 5',
     dust:'M12 2 6 9l6 12 6-12z M6 9l6 3 6-3M12 2v10m-8 2H2m1-1v2m17 2h2m-1-1v2',
     warp:'M5 12 12 2l7 10-7 10z M2 17C0 13 19 4 22 7s-16 14-20 10ZM12 8v8',
@@ -2619,6 +3471,9 @@ const Sound=(()=>{
     }
     $('upgradeDot').hidden=!G.idle(s)||!G.CORES.some(c=>{const q=G.quote(s,c.id);return q.n&&s.credits>=q.cost;});
     $('warpDot').hidden=!G.singularities(s);
+    $('wishDot').hidden=!G.idle(s)||!G.warpBudget(s.fleet);
+    $('abyssDot').hidden=!G.idle(s)||!(s.fleet.signals||s.fleet.beacons);
+    for(const el of $('nav').querySelectorAll('.fleet-link'))el.disabled=!G.idle(s);
   }
   function paint(force=false){
     if(!s)return;
@@ -2628,8 +3483,9 @@ const Sound=(()=>{
     }
   }
   function hud(){
-    const f=s.flight,v=G.ship(s),m=G.mission(s,f?.wave||0),p=PLANETS[s.target],burn=f?.phase==='burn',gate=f?.phase==='gate';
-    const w=f?G.windowFor(s):{center:.851,width:.121*G.ledger(s).aim,inner:.042*G.ledger(s).aim};
+    const f=s.flight,{e,l,v,m}=G.telemetry(s),p=PLANETS[s.target],burn=f?.phase==='burn',gate=f?.phase==='gate';
+    const aim=l.aim*(1+e.fleet.window);
+    const w=f?G.windowFor(s):{center:.851,width:.121*aim,inner:.042*aim};
     const event=w.event,phase=f?.phase;
     const stage=f?Math.min(f.stages,f.stage+1):1;
     const flare=w.flare&&burn;
@@ -2645,7 +3501,8 @@ const Sound=(()=>{
     $('waypoint').disabled=!!f;
     const notes=[];
     if(s.threat)notes.push('威胁 '+s.threat);
-    if(f&&s.threat>=4)notes.push('热盾 '+f.shield);
+    if(f&&(s.threat>=4||f.shield))notes.push((s.threat>=4?'热盾 ':'偏导盾 ')+f.shield);
+    if(m.barrier)notes.push('屏障 '+fmt(m.barrier));
     if(f?.cryo)notes.push('低温增压');
     if(s.trial)notes.push('精准 '+(f?.perfect||0)+'/'+G.trialHits(s.target));
     if(s.endless){
@@ -2653,7 +3510,7 @@ const Sound=(()=>{
       if(m.required)notes.push('同步 '+(f?.eventHits||0)+'/'+m.required);
     }
     if(!f&&s.reserve)notes.push('复飞 +'+percent(s.reserve));
-    if(s.assist&&G.effects(s).fx.auto)notes.push('自动分离');
+    if(s.assist&&e.fx.auto)notes.push('自动分离');
     write('conditions',notes.join(' · '));
     write('stageNo',pad(gate?f.beat+1:stage));write('stageTotal',pad(gate?event.beats.length:v.stages));
     write('stageLabel',gate?'信号 / BEAT':'箭级 / STAGE');
@@ -2693,12 +3550,17 @@ const Sound=(()=>{
 
   // Panel helpers keep all labels and prices tied to the rules used on purchase.
   const panelNames={
+    power:['战力总览','FLIGHT PERFORMANCE'],wish:['深空跃迁','DEEP SPACE WISH'],shipyard:['深渊船坞','ORBITAL SHIPYARD'],
+    quantum:['量子核芯','QUANTUM ARRAY'],reveal:['回收报告','SIGNAL ACQUIRED'],
     hangar:['装配台','VEHICLE ASSEMBLY'],map:['星际航图','ORBITAL CHART'],ledger:['六维乘区账本','FLIGHT ACCOUNTING'],
-    log:['深空纪事','EXPEDITION LOG'],warp:['深空跃迁','ASCENSION'],draft:['轨道异常','ORBITAL ANOMALY'],
+    log:['深空纪事','EXPEDITION LOG'],warp:['纪元跃迁','ASCENSION'],draft:['轨道异常','ORBITAL ANOMALY'],
     result:['航次报告','MISSION REPORT'],pause:['航行暂停','ON STANDBY'],settings:['设置与存档','SYSTEMS'],
     offline:['离线报告','COLONY DISPATCH'],archive:['航行档案','SAVE DATA'],confirm:['确认跃迁','JUMP SEQUENCE']
   };
   const tabsFor={
+    wish:[['draw','跃迁祈愿'],['sync','同步阶'],['shop','余烬商店'],['history','记录'],['tasks','任务']],
+    shipyard:[['pillar','残骸柱'],['forge','强化铭刻'],['sets','舰装套装']],
+    quantum:[['loadout','五槽配装'],['inventory','核芯仓'],['rebuild','重构台'],['craft','定向模组'],['qsets','套装图鉴']],
     hangar:[['core','整备升级'],['modules','模块装配'],['traits','实验挂载'],['kits','方案与外观']],
     log:[['records','航行记录'],['medals','开拓勋章'],['strata','空域图鉴'],['cards','实验图鉴']],
     map:[['origin','主航线'],['ice','DLC 1 · 冰巨星群'],['dark','DLC 2 · 暗星云']],
@@ -2727,7 +3589,7 @@ const Sound=(()=>{
   }
   function openPanel(key,tab='',reset=true){
     clearTimeout(toastTimer);$('toast').hidden=true;
-    if(!panelNames[key]||!s||hostPaused)return;
+    if(!panelNames[key]||!s||hostPaused||fleetModes.includes(key)&&!G.idle(s))return;
     if(!mode)previousFocus=document.activeElement;
     if(key==='map'){
       selected=s.target;chapter=tab||PLANETS[selected].expansion;
@@ -2744,16 +3606,24 @@ const Sound=(()=>{
   }
   function renderPanel(reset=false){
     if(!mode)return;
-    const [title,subtitle]=panelNames[mode],tabs=tabsFor[mode],body=$('panelBody'),top=body.scrollTop;
+    const [title,subtitle]=mode==='reveal'&&reveal.type==='wish'?['跃迁回响','WARP SIGNAL']:panelNames[mode];
+    const tabs=tabsFor[mode],body=$('panelBody'),top=body.scrollTop;
     const focused=document.activeElement,oldAction=focused?.dataset?.action,oldId=focused?.dataset?.id;
-    const mandatory=['result','draft'].includes(mode)||loadError&&mode==='archive';
+    const listTop=body.querySelector('.f-list')?.scrollTop||0;
+    const mandatory=['result','draft','reveal'].includes(mode)||loadError&&mode==='archive';
+    const system=fleetModes.includes(mode);
+    $('panel').classList.toggle('fleet-panel',system);
+    $('panel').classList.toggle('animated',system&&!reduced());
+    $('fleetNotice').hidden=true;
+    $('fleetNotice').textContent='';
     const counters=['hangar','map','ledger'].includes(mode)?rewardIcon('credits',s.credits)+rewardIcon('dust',s.stardust):
-      mode==='warp'?rewardIcon('cores',s.warpCores):'';
+      mode==='warp'?rewardIcon('cores',s.warpCores):system&&mode!=='reveal'?action('power','战力总览','',false,'small-btn'):'';
     $('panel').dataset.mode=mode;
+    $('panel').dataset.view=sub;
     $('panelHead').innerHTML=`<div class="headline"><div>${tiny(subtitle)}<h2 id="panelTitle">${title}</h2></div>
       <div class="headend">${counters}${mandatory?'':action('close',icon('close'),'aria-label="关闭面板"',false,'close')}</div></div>
       ${tabs?`<div class="tabs" role="tablist" aria-label="${title}">${tabs.map(([key,name])=>`<button data-action="tab" role="tab" data-id="${key}" aria-selected="${key===sub}">${name}</button>`).join('')}</div>`:''}`;
-    const panels={hangar:hangarPanel,map:mapPanel,ledger:ledgerPanel,log:logPanel,warp:warpPanel,
+    const panels={power:fleetSummary,wish:wishPanel,shipyard:yardPanel,quantum:quantumPanel,reveal:revealPanel,hangar:hangarPanel,map:mapPanel,ledger:ledgerPanel,log:logPanel,warp:warpPanel,
       confirm:confirmPanel,draft:draftPanel,result:resultPanel,settings:settingsPanel,archive:archivePanel,
       pause:pausePanel,offline:offlinePanel};
     body.innerHTML=panels[mode]();
@@ -2764,6 +3634,8 @@ const Sound=(()=>{
       if(accent)el.style.setProperty('--accent',accent);
     }
     body.scrollTop=reset?0:top;
+    const list=body.querySelector('.f-list');
+    if(list&&!reset)list.scrollTop=listTop;
     redrawDiagrams();
     const match=!reset&&oldAction&&[...$('panel').querySelectorAll('button')].find(b=>b.dataset.action===oldAction&&b.dataset.id===oldId&&!b.disabled);
     const focus=match||$('panel').querySelector('[aria-selected="true"],.close,.choice,button:not([disabled])');
@@ -2786,6 +3658,8 @@ const Sound=(()=>{
   }
   function cancelPanel(){
     if(suspended())return;
+    if(mode==='reveal'){if(reveal.done)endReveal();else revealNow();return;}
+    if(mode==='power'&&view.returnTo){const [key,tab]=view.returnTo;view.returnTo=null;openPanel(key,tab);return;}
     if(mode==='draft'||mode==='archive'&&loadError){if(embedded)link.back();return;}
     if(mode==='result'){act('dismiss',{});return;}
     if(mode==='confirm'){mode='warp';sub='threat';renderPanel(true);return;}
@@ -2810,6 +3684,415 @@ const Sound=(()=>{
       b.disabled=!G.idle(s)||s[b.dataset.wallet]<Number(b.dataset.price);
     }
   }
+  const fleetModes=['wish','shipyard','quantum','reveal'];
+  function fleetView(){
+    return {banner:'flare',unit:'nova',part:'',partSlot:0,chip:'thrust',protect:false,core:0,
+      slot:'any',set:'any',lock:'any',recipe:'solar',picked:[],target:0,main:'flat',
+      line1:'crit',line2:'critDmg',keep1:'',keep2:'',fragment:'nova',jumps:[],page:0,reroll:false};
+  }
+  let view=fleetView(),reveal=null;
+  const money=(...keys)=>`<div class="f-supplies">${keys.map(k=>`<span>${G.CURRENCY[k]} <b>${fmt(s.fleet[k])}</b></span>`).join('')}</div>`;
+  const gainsText=items=>Object.entries(items).filter(([,n])=>n).map(([k,n])=>G.CURRENCY[k]+' +'+n).join(' · ');
+  const unitColor=u=>u.stars===5?'gold':u.stars===4?'violet':'blue';
+  const statValue=(k,n)=>['shield','veil','slings'].includes(k)?n+(k==='shield'?' 格':' 次'):
+    k==='flat'?+fixed(n,1):+fixed(n*100,1)+'%';
+  const statText=(k,n)=>G.STAT_NAMES[k]+' +'+statValue(k,n);
+  const fxText=fx=>Object.entries(fx).map(([k,n])=>statText(k,n)).join(' · ');
+  const fRow=(left,right)=>`<div class="f-row"><span>${left}</span><span>${right}</span></div>`;
+  const fPanel=html=>`<div class="cell f-stack">${html}</div>`;
+  const fList=rows=>`<div class="f-list">${rows.join('')||'<p>当前没有符合条件的物品。</p>'}</div>`;
+  function paged(rows,history=false){
+    const n=innerWidth<=705?(history?8:3):(history?7:5);
+    const pages=Math.max(1,Math.ceil(rows.length/n)),page=view.page=G.clamp(view.page,0,pages-1);
+    const list=rows.slice(page*n,page*n+n);
+    const pager=pages===1?'':`<div class="between pager">${action('turnPage','上一页',tag(page-1),!page,'small-btn')}
+      <small>${page+1} / ${pages}</small>${action('turnPage','下一页',tag(page+1),page===pages-1,'small-btn')}</div>`;
+    return (history?'<div>'+list.join('')+'</div>':fList(list))+pager;
+  }
+  const fSelect=(k,label,rows)=>`<label class="f-field">${label}<select data-field="${k}" aria-label="${label}">${rows.map(([id,name])=>
+    `<option value="${id}" ${String(view[k])===String(id)?'selected':''}>${name}</option>`).join('')}</select></label>`;
+  const named=rows=>rows.map(x=>[x.id,x.name]);
+  const fPick=(key,id,content,selected=false,cls='',disabled=false)=>action(key,content,tag(id)+' aria-pressed="'+selected+'"',disabled,cls+(selected?' chosen':''));
+  const fOptions=(key,items,value)=>`<div class="f-choices">${items.map(([id,name])=>option(key,name,id,id===value)).join('')}</div>`;
+  const sourceNames={normal:'',capture:'捕获明光',miss:'偏离 UP',up:'命中 UP',guarantee:'大保底'};
+  function resultName(a){
+    const u=G.PILOT[a.id];
+    if(a.kind==='material')return gainsText(u.base).replace(u.name,'').trim();
+    if(a.kind==='overflow')return (sourceNames[a.source]?sourceNames[a.source]+' · ':'')+'余烬 +'+(u.stars===5?30:6);
+    return (sourceNames[a.source]?sourceNames[a.source]+' · ':'')+(a.rank?'同步 '+a.rank+' 阶':'初获 0 阶');
+  }
+  function fleetSummary(){
+    const z=G.fleetPower(s),v=G.ship(s),m=G.mission(s,s.flight?.wave||0);
+    const rows=[
+      ['实际推重比',fixed(v.twr)],['独立增幅','×'+fixed(1+z.amp)],['推力 / 燃效',fixed(v.thrust,1)+' / +'+percent(z.fuel)],
+      ['分离暴击',percent(z.crit)+' ×'+fixed(1.5+z.critDmg)],['完美窗口','+'+percent(z.window)],['刀锋二次喷射','+'+percent(z.pulse)],
+      ['星门破障 / 穿透',percent(z.gate)+' / '+percent(z.pierce)],['星门窗口','+'+percent(z.align)],
+      ['偏导盾 / 免损',z.shield+' 格 / '+z.veil+' 次'],['应急弹弓',z.slings+' 次'],['殖民产出 / 暴击','+'+percent(z.colony)+' / '+percent(z.harvest)],
+      ['全伤害与收益','+'+percent(z.all)],['无尽增推','+'+percent(z.deep)],['信标返还率',percent(z.refund)],
+      ['已同步 / 船体 / 核芯',Object.keys(s.fleet.units).length+' / '+s.fleet.parts.filter(p=>p.worn).length+' / '+s.fleet.cores.filter(c=>c.worn).length],
+      ['本段屏障',fmt(m.barrier)]
+    ];
+    return `<div class="cell f-stack"><div class="f-power">${rows.map(([k,v])=>`<div><label>${k}</label><b>${v}</b></div>`).join('')}</div>
+      <p>同步、舰装与核芯相加后按属性收束。独立增幅同时提高推重比与精准分离冲量。暴击只在精准或刀锋时触发。穿透提高分离与破障冲量。</p>
+      <p>威胁 4 起，偏导盾补充热盾，过载免损先抵消破损。低威胁时可消耗偏导盾挽救超时。殖民暴击额外结算 60 秒产出。</p></div>`;
+  }
+  function wishPanel(){
+    const f=s.fleet,b=G.BANNER[view.banner],pool=f[b.pool],u=G.PILOT[b.up||'helios'];
+    if(sub==='sync'){
+      const a=G.PILOT[view.unit],rank=f.units[a.id]??-1;
+      const choices=G.PILOT_CORES.filter(q=>q.stars>3).map(q=>fPick('unit',q.id,
+        plate('patch',q.id)+`<b class="${unitColor(q)}">${q.name}</b><small>${q.stars}★ · ${f.units[q.id]===undefined?'未入队':f.units[q.id]+' 阶'}</small>`,view.unit===q.id)).join('');
+      const steps=Array.from({length:7},(_,i)=>fRow(`<b class="${i<=rank?'green':''}">${i} 阶${i<=rank?' ✓':''}</b>`,
+        i===0?fxText(a.base):'基础 +20%'+(i%2?'':' · '+fxText(a.rules[i/2-1])))).join('');
+      return `<div class="f-split"><div class="f-pilots">${choices}</div>
+        <div class="cell f-stack"><div class="between"><h3>${a.name} · ${a.role}</h3>${pill(a.stars+'★ '+(rank<0?'未入队':rank+' 阶'),unitColor(a))}</div>
+        <p class="f-audit">${rank<0?'首次获得立即生效，全员同时出战。':'当前贡献 · '+fxText(G.pilotEffects(a,rank))}</p>
+        <div>${steps}</div><p>重复获得自动升阶，各阶效果累加。满阶后再获转为星尘余烬，五星 30、四星 6。</p></div></div>`;
+    }
+    if(sub==='shop'){
+      const id=view.fragment,unit=G.PILOT[id],price=unit.stars===5?10:2;
+      const shop=Object.entries(G.EMBER_SHOP).map(([k,cost],i)=>fRow(`<b>${G.CURRENCY[k]}</b><br><small>${['任选卡池跃迁 1 次','仅失败时消耗，保留全部合金','自选套装、部位、主属性与两条副属性'][i]}</small>`,
+        action('exchange','兑换 · '+cost+' 余烬',tag(k),f.embers<cost,'small-btn'))).join('');
+      return `<div class="f-stack">${money('embers','tickets','wards','directives')}<div class="f-split">
+        <div class="cell"><h3>余烬商店</h3>${shop}</div>
+        ${fPanel(`<h3>指定碎片</h3>${fSelect('fragment','选择领航员、主核或工程师',G.PILOT_CORES.filter(q=>q.stars>3).map(q=>[q.id,q.stars+'★ '+q.name+' · '+(f.fragments[q.id]||0)+'/3']))}
+          <p>每 3 枚自动合成一次。未获得时激活 0 阶，已有时同步升阶。</p>
+          ${primary('exchange',f.units[id]===6?'已满阶':'兑换 1 枚 · '+price+' 余烬',tag(id),f.embers<price||f.units[id]===6)}`)}
+        </div></div>`;
+    }
+    if(sub==='history')return `<div class="f-stack"><div class="between"><h3>跃迁记录 · 最近 ${G.HISTORY_LIMIT} 抽</h3>
+      <small>先驱 ${f.standard.total} 抽 · 主题 ${f.theme.total} 抽</small></div>${f.history.length?paged(f.history.map(a=>{
+        const u=G.PILOT[a.id];return fRow(`<b class="${unitColor(u)}">${u.stars}★ ${u.name}</b><br><small>${G.BANNER[a.banner].name} · 第 ${a.at} 抽</small>`,resultName(a));
+      }),true):'<p>尚未跃迁。每次跃迁后将记录卡池、保底抽数及同步结果。</p>'}</div>`;
+    if(sub==='tasks')return `<div class="f-split">
+      ${fPanel(`<h3>航行委托</h3><div>
+        ${fRow('每 3 次成功着陆 · '+f.sorties%3+'/3','跃迁券 ×1 · 信标 ×1')}
+        ${fRow('航段首通','跃迁券 ×2 · 星核 ×160 · 信标 ×1')}
+        ${fRow('极轨试航首通','跃迁券 ×1 · 信标 ×2')}
+        ${fRow('殖民达标 · '+PLANETS.filter(p=>f.claims['colony'+p.id]).length+'/'+PLANETS.length,'星核 ×320 · 信标 ×2')}
+        ${fRow('威胁 4+ 成功着陆','星核 × 威胁等级 ×10')}
+        ${fRow('刷新暗星云纪录','星核 ×80 · 信标 ×1')}
+        ${fRow('首通跃迁节点或全拍同步','免费残骸柱 ×1')}</div><p>随航次自动结算，160 星核可替代 1 张跃迁券。</p>`)}
+      ${fPanel(`<h3>深空试炼 · 纪录 ${s.stats.endlessBest} 段</h3><div>${G.CONTRACTS.map(t=>fRow(t.name,
+        f.claims[t.id]?'<b class="green">已领取</b>':'跃迁券 ×'+t.tickets)).join('')}</div>
+        <p>每项目标另奖定向模组 ×1、保护券 ×2。高烈度后期试航和无尽第 13 段起出现额外屏障，仍须完成指定同步。</p>`)}
+      </div>`;
+    const next=G.warpOdds(pool.count+1),budget=G.warpBudget(f);
+    const pending=!b.up?'常驻全员等概率':pool.guaranteed?'大保底 · 下个五星必为 UP':pool.losses===2?'捕获明光 · 下个五星必为 UP':'小保底 · 五星 50% 为 UP';
+    return `<div class="f-stack">
+      ${fOptions('banner',named(G.WARP_BANNERS),b.id)}
+      <div class="f-hero">${plate('banner',u.id)}
+        <div class="art-label">${tiny(b.up?'FEATURED  /  0'+(b.id==='flare'?1:2):'PERMANENT  /  00')}
+          <h3>${b.up?u.name+' · '+u.role:'深空先驱池'}</h3>
+          <div class="gold">${b.up?'★★★★★　主题跃迁池':'常驻跃迁　/　全员集结'}</div>
+          <p>${b.up?(b.id==='flare'?'分离暴击率提升。同步 2 阶后，刀锋分离触发二次脉冲喷射。':'扩大完美窗口。同步后获得偏导盾、过载免损与应急弹弓。'):'6 位五星领航员与原型主核、6 位四星工程师及 3 种强化材料。'}</p></div>
+      </div>
+      <div class="f-odds"><div class="cell"><div class="between"><strong>${pending}</strong><b class="f-counter gold">${pool.count} / 80</b></div>
+        ${meter(pool.count/80,'var(--gold)')}<div class="between"><small>下一抽五星 ${+fixed(next.five*100,1)}%</small><small>${b.up?'小保底偏离 '+pool.losses+'/2':'常驻独立计数'}</small></div></div>
+        <div class="f-stack">${money('tickets','stars','embers')}<div class="f-draw">
+        ${action('wish','跃迁 1 次',tag(1),budget<1)}${primary('wish','十连跃迁',tag(10),budget<10)}</div></div>
+      </div>
+      <p class="f-audit">优先用券，缺券时每抽消耗 160 星核。五星基础 0.6%，四星 5.1%。第 70 抽起每抽加 6 个百分点，80 抽必出五星。两个主题共享保底，偏离后下个五星必中。连续两次小保底偏离，再下一次小保底触发明光。</p>
+    </div>`;
+  }
+
+  function setEffects(list,counts,all=false){
+    return list.filter(q=>all||counts[q.id]>=2).map(q=>{
+      const n=counts[q.id];
+      return `<div class="cell"><div class="between"><h4>${q.name}</h4>${pill(n+' 件',n>=2?'green':'')}</div>
+        ${Object.entries(q.tiers).filter(([k])=>all||n>=+k).map(([k,fx])=>fRow(
+          '<b class="'+(n>=+k?'green':'')+'">'+k+' 件'+(n>=+k?' ✓':'')+'</b>',fxText(fx))).join('')}</div>`;
+    }).join('');
+  }
+  const flameName=n=>n>=15?'粉金等离子':n>=13?'蓝紫等离子':n>=10?'金焰喷口':'常规尾焰';
+  const partTitle=p=>(p.ancient?'太初':'史诗')+' · '+G.SHIP_SET[p.set].name;
+  const partDetail=p=>'+'+p.level+' · '+(p.chip?G.CHIP[p.chip].name+'芯片':'未附魔');
+  const keyOf=p=>G.partKey(p.set,p.slot);
+  function partActions(p){
+    if(p.worn)return pill('正在服役','green');
+    const old=s.fleet.parts.find(q=>q.slot===p.slot&&q.worn);
+    return `<div class="row-actions">${action('mount',old?'仅换装':'装配部件',tag(keyOf(p)))}
+      ${old?primary('inherit','铭刻继承并换装',tag(keyOf(p))):''}</div>`;
+  }
+  function yardPanel(){
+    const f=s.fleet,z=G.fleetPower(s);
+    if(sub==='sets')return `<div class="f-stack"><p>不同部位计件，达到 2 / 3 / 5 件时效果逐层累加。太初强化基础属性，与史诗混搭计件。</p>
+      <div class="f-split">${setEffects(G.SHIP_SETS,z.ships,true)}</div></div>`;
+    const worn=i=>f.parts.find(p=>p.worn&&p.slot===i);
+    if(sub==='pillar'){
+      return `<div class="f-split"><div class="f-stack">
+        <div class="f-hero">${plate('wreck')}</div>
+        <div class="between"><h3>星海深渊残骸柱</h3>${tiny('SALVAGE / '+pad(f.pillars,3))}</div>
+        ${money('beacons','alloy','jewels')}
+        ${primary('summon',f.signals?'免费击破 · 已定位 '+f.signals+' 根':'召唤并击破 · 1 张信标票','',!f.beacons&&!f.signals)}
+        <p>必掉 1 件史诗船体和 1 枚量子核芯，太初概率 8%。同款优先晋升太初，其余回收为合金与宝珠。每 5 柱送保护券，每 10 柱送定向模组。</p>
+        <p class="f-audit">首通跃迁节点或异常全拍同步，免费定位一根。也可消耗 1 张信标票召唤。</p>
+      </div><div class="f-stack">
+        <div class="between"><h3>在役舰装 · ${f.parts.filter(p=>p.worn).length}/5</h3>${tiny('T/W '+fixed(G.ship(s).twr))}</div>
+        ${fList(G.SHIP_SLOTS.map(q=>{
+          const p=worn(q.id),num=f.parts.filter(a=>a.slot===q.id).length;
+          return fPick('partSlot',q.id,`<span>${q.name}<br><small>已收集 ${num}/4</small></span><span class="${p?'gold':''}">${p?G.SHIP_SET[p.set].name+' +'+p.level:'未装配'} ${icon('next')}</span>`);
+        }))}
+        <div class="f-line">${G.SHIP_SETS.filter(a=>z.ships[a.id]>=2).map(a=>'<span>'+a.name+' · '+z.ships[a.id]+' 件</span>').join('')||'<p>同套 2 / 3 / 5 个部位激活逐级叠加的套装效果。</p>'}</div>
+      </div></div>`;
+    }
+    const items=f.parts.filter(p=>p.slot===view.partSlot),old=worn(view.partSlot);
+    const p=items.find(a=>keyOf(a)===view.part)||old||items[0];
+    const slots=G.SHIP_SLOTS.map(q=>fPick('partSlot',q.id,`<strong>${q.name}</strong><small>${worn(q.id)?'强化 +'+worn(q.id).level:'库存 '+f.parts.filter(a=>a.slot===q.id).length}</small>`,view.partSlot===q.id,'f-slot')).join('');
+    const bar=`<div class="f-slotbar">${slots}</div>`;
+    if(!p)return `<div class="f-stack">${bar}<div class="f-hero">${plate('dock',z.flame)}</div><p>该部位尚无舰装。击破残骸柱可回收五种部件。</p>${action('tab','前往残骸柱',tag('pillar'))}</div>`;
+    const key=view.part=keyOf(p),{cost,chance}=G.enhanceQuote(p),max=p.level===15;
+    return `<div class="f-stack">${bar}
+      <div class="f-split"><div class="f-stack">
+        <div class="between"><h3>${G.SHIP_SLOTS[p.slot].name} +${p.level}</h3>${pill(flameName(p.level),p.level>=10?'gold':'blue')}</div>
+        <div class="f-hero">${plate('dock',p.level)}</div>
+        <div class="f-mobile">${fSelect('part','选择同部位舰装',items.map(a=>[keyOf(a),partTitle(a)+' '+partDetail(a)+(a.worn?' ✓':'')]))}</div>
+        <div class="f-wide">${fList(items.map(a=>fPick('part',keyOf(a),`<span class="${a.ancient?'violet':'gold'}">${partTitle(a)}${a.worn?' ✓':''}</span><span>${partDetail(a)}</span>`,p===a)))}</div>
+      </div><div class="f-stack">
+        ${money('alloy','wards','jewels')}
+        ${fPanel(`<div class="between"><h4 class="gold">${partTitle(p)} +${p.level}</h4>${p.worn?pill('已装配','green'):pill('库存')}</div>
+          <p>${fxText(G.partEffects(p))}</p>
+          ${!p.worn&&old?'<p>继承来源 · '+partDetail(old)+'。等级、祝福和芯片完整互换。</p>':''}
+          ${p.worn?'':partActions(p)}
+          <div><div class="between"><b>祝福 ${p.blessing} / 100</b><span class="gold">${max?'已达上限':'成功率 '+percent(chance)}</span></div>${meter(p.blessing/100,'var(--gold)')}</div>
+          <div class="row-actions">${action('protect',view.protect?'保护券已启用':'使用保护券','aria-pressed="'+view.protect+'"',chance===1||max||!f.wards,'small-btn'+(view.protect?' selected':''))}
+          ${primary('enhance',max?'强化 +15':'强化 +'+(p.level+1)+' · '+cost+' 合金',tag(key),max||f.alloy<cost)}</div>
+          <div class="f-fields">${fSelect('chip','芯片 · '+(p.chip?G.CHIP[p.chip].name:'未附魔'),G.CHIPS.map(a=>[a.id,a.name+' '+fxText(a.fx).replace(' +','')]))}
+          ${action('enchant','附魔 · 1 宝珠',tag(key),!f.jewels||p.chip===view.chip)}</div>`)}
+      </div></div>
+      <p class="f-audit">+1 至 +10 必成，+10 点燃金焰，+13 起独立增幅推重比与过载冲量。失败保级并积累 25 祝福，满值下一次必成。保护券仅失败时消耗并返还合金。飞行采用在役最高级尾焰。</p>
+    </div>`;
+  }
+
+  const coreName=c=>G.QSET[c.set].name+' · '+G.QUANTUM_SLOTS[c.slot].name;
+  const lineChoices=keys=>keys.map(k=>[k,G.STAT_NAMES[k]]);
+  function fixPair(a,b,keys){
+    if(!keys.includes(view[a]))view[a]=keys[0];
+    if(!keys.includes(view[b])||view[b]===view[a])view[b]=keys.find(k=>k!==view[a]);
+  }
+  function coreInfo(c){
+    const grade=G.coreScore(c);
+    return `<div class="between"><h3>${coreName(c)} +${c.level}</h3><b class="f-grade ${grade.score>=64?'gold':'blue'}">${grade.grade} · ${grade.score}</b></div>
+      <div class="between"><b class="gold">${statText(c.main,G.mainValue(c))}</b>
+      <small>${c.worn?'在役':'库存'} · ${c.lock?'已锁定':'未锁定'}${grade.both?' · 双暴':''}</small></div>
+      <div class="f-sub">${c.subs.map(a=>`<span class="${view.jumps.includes(a.id)?'jump':''}">${G.STAT_NAMES[a.id]} <b>+${statValue(a.id,G.SUB[a.id]*a.rolls)}</b></span>`).join('')}</div>`;
+  }
+  function coreButton(c,key,chosen){
+    const grade=G.coreScore(c);
+    return fPick(key,c.id,`<span>${coreName(c)}<br><small>${statText(c.main,G.mainValue(c))} · +${c.level}</small></span>
+      <span class="${grade.score>=64?'gold':'blue'}">${c.lock?'锁 ':''}${c.worn?'在役 ':''}${grade.grade} ${grade.score}${chosen?' ✓':''}</span>`,chosen);
+  }
+  function quantumPanel(){
+    const f=s.fleet,z=G.fleetPower(s);
+    const kit=`<div class="f-slotbar">${G.QUANTUM_SLOTS.map(q=>{
+      const a=f.cores.find(c=>c.worn&&c.slot===q.id);
+      return fPick('coreSlot',q.id,plate('crystal',q.id)+`<strong>${q.name}</strong><small>${a?G.QSET[a.set].name:'空槽'}</small>
+        <span class="badge">${a?G.coreScore(a).grade+' +'+a.level:'—'}</span>`,view.slot===String(q.id),'f-slot');
+    }).join('')}</div>`;
+    if(sub==='qsets')return `<div class="f-split">${setEffects(G.QUANTUM_SETS,z.sets,true)}</div>`;
+    if(sub==='loadout'){
+      const actual=G.ship(s);
+      return `<div class="f-stack"><div class="between"><h3>五槽配装</h3><small>已装配 ${f.cores.filter(c=>c.worn).length}/5 · 仓储 ${f.cores.length}/${G.FLEET_LIMIT}</small></div>
+        ${kit}<div class="f-split"><div class="f-stack">
+        ${fPanel(`<div class="between"><h4>推进遥测</h4>${tiny('T/W '+fixed(actual.twr))}</div>
+          <div>${G.QUANTUM_SLOTS.map(q=>{
+            const a=f.cores.find(c=>c.worn&&c.slot===q.id);
+            return fRow(q.name,a?'<span class="blue">'+statText(a.main,G.mainValue(a))+'</span>':'未装配');
+          }).join('')}</div>`)}
+        <div class="row-actions">${action('allCores','核芯仓 · '+f.cores.length)}${f.crates?primary('crate','取回待取核芯 ×'+f.crates,'',f.cores.length>=G.FLEET_LIMIT):action('yard','前往深渊船坞')}</div>
+        </div><div class="f-stack"><h3>共鸣套装</h3>${setEffects(G.QUANTUM_SETS,z.sets)||'<p>同一套装达到 2 件或 4 件时激活效果，也可混搭 2 + 2。点击上方部位查看可装配核芯。</p>'}</div></div>
+      </div>`;
+    }
+    if(sub==='craft'){
+      const keys=Object.keys(G.SUB).filter(k=>k!==view.main);
+      fixPair('line1','line2',keys);
+      const slot=G.QUANTUM_SLOTS[view.target];
+      return `<div class="f-split">
+        ${fPanel(`<h3>定向自选核芯模组</h3>${money('directives')}
+          <div class="f-fields">${fSelect('recipe','目标套装',named(G.QUANTUM_SETS))}${fSelect('target','部位',named(G.QUANTUM_SLOTS))}</div>
+          ${fSelect('main','主词条',lineChoices(slot.mains))}
+          <div class="f-fields">${fSelect('line1','指定副词条 1',lineChoices(keys))}${fSelect('line2','指定副词条 2',lineChoices(keys.filter(k=>k!==view.line1)))}</div>
+          ${primary('calibrate',f.cores.length>=G.FLEET_LIMIT?'核芯仓已满':'制造并锁定 · 1 模组','',!f.directives||f.cores.length>=G.FLEET_LIMIT)}
+          <p>每 10 根残骸柱、试炼里程碑或余烬商店可获模组。额外生成两条随机副词条。</p>`)}
+        <div class="f-stack"><div class="f-hero">${plate('crystal',slot.id)}</div>
+        ${fPanel(`<h3>${G.QSET[view.recipe].name} · ${slot.name}</h3>
+          <b class="gold">${statText(view.main,G.MAIN[view.main][0])}</b>
+          <p>${[view.line1,view.line2].map(k=>statText(k,G.SUB[k])).join(' · ')}<br>随机副词条 ×2</p>`)}</div></div>`;
+    }
+    if(sub==='rebuild'){
+      const pool=f.cores.filter(G.canRecycle);
+      view.picked=view.picked.filter(id=>pool.some(c=>c.id===id));
+      return `<div class="f-split"><div class="f-stack"><div class="between"><h3>三合一 · 核芯重构台</h3>${pill('可投入 '+pool.length+' 枚')}</div>
+        ${paged(pool.map(c=>coreButton(c,'pickCore',view.picked.includes(c.id))))}<p>仅列出未锁定且未装配的核芯。再次选择可撤回。</p></div>
+        ${fPanel(`${fSelect('recipe','定向转套装',named(G.QUANTUM_SETS))}
+          <div>${[0,1,2].map(i=>{const c=G.getCore(f,view.picked[i]);return fRow('投入 '+(i+1),c?coreName(c)+' +'+c.level:'待选择');}).join('')}</div>
+          <p>消耗上方三枚核芯，重构为指定套装的全新 +0 核芯。部位与词条随机，不保留强化。</p>
+          ${primary('rebuild','重构 · '+view.picked.length+' / 3','',view.picked.length!==3)}`)}
+      </div>`;
+    }
+    const pool=f.cores.filter(c=>(view.slot==='any'||+view.slot===c.slot)&&(view.set==='any'||view.set===c.set)&&
+      (view.lock==='any'||c.lock===(view.lock==='yes')));
+    const c=pool.find(a=>a.id===view.core)||pool[0];
+    view.core=c?.id||0;
+    let inspector='<div class="cell f-stack"><h3>暂无可选核芯</h3><p>击破深渊残骸柱必得一枚核芯。也可使用定向模组自选套装和词条。</p>'+action('yard','前往深渊船坞')+'</div>';
+    if(c){
+      const n=G.fodder(f,c.id).length,lines=c.subs.map(a=>a.id),cost=G.coreCost(c.level);
+      fixPair('keep1','keep2',lines);
+      const tuning=`<div class="row-actions">${action('wear',c.worn?'卸下':'装配',tag(c.id))}${action('lockCore',c.lock?'解锁':'锁定',tag(c.id))}
+        ${primary('train',cost?'强化 · '+cost:'已满级',tag(c.id),!cost||f.flux<cost)}</div>
+        <div class="row-actions">${action('jump','强化至下次跳点',tag(c.id),!cost||f.flux<cost,'small-btn')}
+        ${action('feed','一键投入 '+n+' 枚',tag(c.id),!n||!cost,'small-btn')}</div>
+        <p>每 4 级强化一条副词条。一键投入仅消耗未锁定、未装配、非双暴的 +0 低阶胚子，每枚折 6 微粒，剩余留存。</p>`;
+      const reroll=`<div class="f-fields">${fSelect('keep1','锁定词条 1',lineChoices(lines))}${fSelect('keep2','锁定词条 2',lineChoices(lines.filter(k=>k!==view.keep1)))}</div>
+        ${action('reforge','双锁重铸 · 1 宝珠 + 8 微粒',tag(c.id),!f.jewels||f.flux<8)}
+        <p>保留所选词条和所有跳点次数，重铸其余两条。</p>`;
+      inspector=fPanel(`${coreInfo(c)}${view.reroll?reroll:tuning}
+        ${action('switchTune',view.reroll?'返回强化与装配':'双词条锁定重铸','',false,'small-btn')}`);
+    }
+    return `<div class="f-split"><div class="f-stack">${money('flux','jewels')}
+      <div class="f-fields triple">${fSelect('slot','部位',[['any','全部部位'],...named(G.QUANTUM_SLOTS)])}
+      ${fSelect('set','套装',[['any','全部套装'],...named(G.QUANTUM_SETS)])}
+      ${fSelect('lock','锁定',[['any','全部'],['yes','已锁定'],['no','未锁定']])}</div>
+      ${paged(pool.map(a=>coreButton(a,'core',a===c)))}
+      <small>共 ${pool.length} 枚 · C 0 / B 30 / A 47 / S 64 / ACE 80 分</small>
+    </div>${inspector}</div>`;
+  }
+
+  function revealPanel(){
+    const a=reveal;
+    if(!a.done)return `<div class="f-stage f-stack">
+      <div class="between"><h3>${a.type==='wish'?'正在穿越星门':'残骸柱解体'}</h3>${tiny(a.type==='wish'?'HYPERSPACE':'ABYSS SIGNAL')}</div>
+      <canvas id="transit" aria-label="${a.type==='wish'?'超空间跃迁光束':'深渊残骸光柱'}"></canvas>
+      <div class="row-actions">${action('skip','跳过演出')}</div></div>`;
+    if(a.type==='wish')return `<div class="f-stack"><div class="between"><h3>${G.BANNER[view.banner].name} · 跃迁成功</h3>${money('tickets','stars')}</div>
+      <div class="f-cards ${a.items.length===1?'single':''}">${a.items.map(item=>{
+        const u=G.PILOT[item.id];
+        return `<div class="f-card" data-stars="${u.stars}">${plate('patch',u.id)}<span class="stars">${'★'.repeat(u.stars)}</span>
+          <strong>${u.name}</strong><small>${resultName(item)}</small></div>`;
+      }).join('')}</div><div class="row-actions">${primary('done','完成')}</div></div>`;
+    const {key,gains,ancient,refined,salvaged,core}=a.drop,p=G.getPart(s.fleet,key);
+    return `<div class="f-stack">
+      <div class="f-hero f-beam ${ancient?'ancient':''}">${plate('beam',ancient?6:5)}</div>
+      <div class="between"><h3>${ancient?'太初':'史诗'} · ${G.SHIP_SET[p.set].name}</h3><b class="gold">${G.SHIP_SLOTS[p.slot].name}</b></div>
+      <p>${refined?'太初晋升 · 保留原铭刻。':salvaged?'同款已回收为合金与宝珠。':'已收入船坞。'}${fxText(G.partEffects(p))}</p>
+      <p class="f-audit">${core?coreName(core)+' · '+G.coreScore(core).grade+' 级':'核芯仓已满 · 已存至待取区'}<br>${gainsText(gains)}${a.drop.refund?' · 已返还信标票':''}</p>
+      ${p.worn||salvaged?'':partActions(p)}
+      <div class="row-actions">${action('inspectDrop','强化铭刻')}${primary('done','完成')}</div></div>`;
+  }
+  function showReveal(data){
+    reveal={...data,elapsed:0,done:reduced()};
+    openPanel('reveal');
+    if(!reveal.done){
+      Observatory.transit($('transit'),data.type,data.tier,0);
+      Sound.cue(data.type==='wish'?'jump':'warp');
+    }else Sound.cue(data.type==='wish'?'pass':'ding');
+  }
+  function revealNow(){
+    if(!reveal||reveal.done)return;
+    reveal.done=true;renderPanel(true);
+    if(!reveal.struck)Sound.cue(reveal.tier>=5?'ding':'pass');
+  }
+  function tickReveal(dt){
+    if(!reveal||reveal.done)return;
+    const k=(reveal.elapsed+=dt)/(reveal.type==='wish'?1.68:1.1);
+    if(reduced()||k>=1){revealNow();return;}
+    if(reveal.type==='pillar'&&!reveal.struck&&k>=.22){reveal.struck=true;Sound.cue('ding');}
+    Observatory.transit($('transit'),reveal.type,reveal.tier,reveal.type==='pillar'?Math.max(0,(k-.22)/.78):k);
+  }
+  function endReveal(inspect=false){
+    if(!reveal)return;
+    const type=reveal.type;reveal=null;
+    openPanel(type==='wish'?'wish':'shipyard',inspect?'forge':'');
+  }
+  function fleetMessage(text){
+    write('fleetNotice',text);$('fleetNotice').hidden=false;
+  }
+  function inspectCore(c){
+    view.page=0;view.reroll=false;view.core=c.id;view.slot=view.set=view.lock='any';
+    view.keep1=view.keep2='';view.jumps=[];sub='inventory';
+  }
+  function trainText(r){
+    const lines=r.jumps.map(a=>'+'+a.level+' '+G.STAT_NAMES[a.id]+(a.crit?' · 金色跳点':''));
+    view.jumps=r.jumps.filter(a=>a.crit).map(a=>a.id);
+    if(view.jumps.length)Sound.cue('ding');
+    return (r.consumed?'投入 '+r.consumed+' 枚 · ':'')+(lines.join(' / ')||'强化至 +'+r.level);
+  }
+  function fleetAction(key,id){
+    const f=s.fleet,i=Number(id);
+    if(key==='skip'){revealNow();return;}
+    if(key==='done'||key==='inspectDrop'){endReveal(key==='inspectDrop');return;}
+    if(!G.idle(s))return;
+    if(key==='yard'){openPanel('shipyard');return;}
+    view.jumps=[];
+    if(['unit','part','banner'].includes(key)){view[key]=id;renderPanel();return;}
+    if(key==='partSlot'){view.partSlot=i;view.part='';sub='forge';renderPanel(true);return;}
+    if(key==='protect'){view.protect=!view.protect;renderPanel();return;}
+    if(key==='switchTune'){view.reroll=!view.reroll;renderPanel();return;}
+    if(key==='turnPage'){view.page=i;renderPanel(true);return;}
+    if(key==='coreSlot'||key==='allCores'){
+      sub='inventory';view.page=0;view.reroll=false;view.set=view.lock='any';view.slot=key==='coreSlot'?id:'any';
+      view.core=key==='coreSlot'?f.cores.find(c=>c.worn&&c.slot===i)?.id||0:0;
+      renderPanel(true);return;
+    }
+    if(key==='core'){
+      view.core=i;view.keep1=view.keep2='';renderPanel();
+      if(innerWidth<=705)$('panelBody').querySelector('.f-split>.cell')?.scrollIntoView({block:'nearest'});
+      return;
+    }
+    if(key==='pickCore'){
+      if(view.picked.includes(i))view.picked=view.picked.filter(n=>n!==i);
+      else if(view.picked.length<3)view.picked.push(i);
+      else{fleetMessage('已选择三枚核芯，可点选已选项撤回。');return;}
+      renderPanel();return;
+    }
+    if(key==='wish'){
+      const items=G.wish(s,view.banner,i);if(!items)return;
+      link.save();link.progress('wish');wallet();dirty=true;
+      showReveal({type:'wish',tier:Math.max(...items.map(a=>G.PILOT[a.id].stars)),items});return;
+    }
+    if(key==='summon'){
+      const drop=G.summon(s);if(!drop)return;
+      view.part=drop.key;view.partSlot=G.getPart(f,drop.key).slot;
+      link.save();link.progress('abyss');wallet();dirty=true;
+      showReveal({type:'pillar',tier:drop.ancient?6:5,drop});return;
+    }
+    let msg='',reset=false;
+    if(key==='exchange'&&G.exchange(s,id)){
+      msg=G.CURRENCY[id]?G.CURRENCY[id]+' +1':G.PILOT[id].name+(f.fragments[id]?' · 碎片 '+f.fragments[id]+'/3':' · 已合成至 '+f.units[id]+' 阶');
+    }
+    if((key==='mount'||key==='inherit')&&G.mountPart(s,id,key==='inherit')){
+      msg=(key==='inherit'?'铭刻完整继承 · ':'已装配 · ')+partDetail(G.getPart(f,id));
+      if(mode==='reveal'){reveal=null;mode='shipyard';sub='forge';reset=true;}
+    }
+    if(key==='enhance'){
+      const r=G.enhance(s,id,view.protect&&f.wards>0);
+      if(r){
+        msg=r.success?'强化成功 · +'+r.level+' · '+flameName(r.level):
+          '强化未成功 · 保留 +'+r.level+' · 祝福 '+r.blessing+'/100'+(r.covered?' · 保护券已返还合金':'');
+        if(r.success)Sound.cue(r.level>=10?'ding':'pass');
+        if(!f.wards)view.protect=false;
+      }
+    }
+    if(key==='enchant'&&G.enchant(s,id,view.chip))msg='芯片已接入 · '+fxText(G.CHIP[view.chip].fx);
+    if(key==='lockCore'&&G.lockCore(s,i))msg=G.getCore(f,i).lock?'已锁定，不能投入或重构':'锁定已解除';
+    if(key==='wear'&&G.wearCore(s,i))msg=(G.getCore(f,i).worn?'装配完成':'已卸下')+' · 推重比 '+fixed(G.ship(s).twr);
+    if(['train','jump','feed'].includes(key)){
+      const c=G.getCore(f,i),r=key==='feed'?G.feed(s,i):c&&G.train(s,i,key==='jump'?4-c.level%4:1);
+      if(r)msg=trainText(r);
+    }
+    if(key==='reforge'&&G.reforge(s,i,[view.keep1,view.keep2]))msg='已保留 '+G.STAT_NAMES[view.keep1]+' 和 '+G.STAT_NAMES[view.keep2]+' · 其余词条已重铸';
+    if(['rebuild','calibrate','crate'].includes(key)){
+      const c=key==='crate'?G.openCrate(s):key==='rebuild'?G.rebuild(s,view.picked,view.recipe):
+        G.calibrate(s,view.recipe,view.target,view.main,[view.line1,view.line2]);
+      if(c){
+        if(key==='rebuild')view.picked=[];
+        inspectCore(c);msg='获得 '+coreName(c)+(c.lock?' · 已自动锁定':'');reset=true;
+      }
+    }
+    if(!msg)return;
+    link.save();link.progress(key);wallet();dirty=true;renderPanel(reset);fleetMessage(msg);
+  }
+
   function hangarPanel(){
     const v=G.ship(s),l=G.ledger(s),e=G.effects(s);
     const freeze=G.idle(s)?'':'<p class="gold">飞行已暂停。此航次结束后可调整装配。</p>';
@@ -2888,7 +4171,7 @@ const Sound=(()=>{
     }).join('');
     const left=`<div><div class="itinerary">${itinerary}</div>
       ${chapter!=='origin'?`<div class="section cell"><h4>星域原型</h4><p>${MODULES.filter(q=>q.unlock&&PLANETS[q.unlock].expansion===chapter).map(q=>q.name+' · '+PLANETS[q.unlock].name).join('<br>')}</p>
-      ${chapter==='dark'?`<div class="section">${primary('route','无尽深空 · 极限航程','data-id="endless"',s.front!==LAST||!canAct)}</div><p class="bonus">抵达夜阑前哨后开启。每 3 段补给实验模组，从第 4 段起须满足同步次数。</p>`:''}</div>`:''}</div>`;
+      ${chapter==='dark'?`<div class="section">${primary('route','无尽深空 · 极限航程','data-id="endless"',s.front!==LAST||!canAct)}</div><p class="bonus">抵达夜阑前哨后开启。每 3 段补给实验模组，第 4 段起须同步，第 13 段起叠加屏障。</p>`:''}</div>`:''}</div>`;
     const tags=p.events.map(id=>pill(id==='cryo'?'低温增效':G.EVENTS[id].name,'blue')).join('');
     const portrait=`<div class="planet-hero">${plate('planet',selected)}<div>${tiny('NODE '+pad(selected)+' · '+p.title)}
       <h3>${p.name}</h3><span class="mono">${p.altitude.toLocaleString('en-US')} km</span>
@@ -2923,7 +4206,8 @@ const Sound=(()=>{
         ${meter((item.value-1)/item.cap,'var(--'+tone+')')}<div class="parts">${parts}</div></div>`;
     }).join('');
     return `<div class="readings top-rates">${row('实际基础冲量',fixed(v.thrust,1))}${row('星币 / 秒','+'+fixed(r.credits,3))}${row('星尘 / 秒','+'+fixed(r.dust,4))}</div>
-      <div class="ledger">${cards}</div>
+      <div class="between"><h3>六维乘区</h3>${action('power','战力总览','',false,'small-btn')}</div>
+      <div class="ledger section">${cards}</div>
       <p class="section">同一项内先加总，再用指数曲线收束。色条显示已使用的加成空间。分离质量、燃料税和事件修正在飞行中单独结算。</p>`;
   }
   function logPanel(){
@@ -2953,7 +4237,7 @@ const Sound=(()=>{
     const claim=G.singularities(s);
     return `<div class="warp-summary">${plate('warp')}<div><div class="datum">+${claim} <small>跃迁奇点</small></div>
         <p>${claim?'本纪元威胁 '+s.threat+' · 收益 ×'+fixed(G.threat(s.threat).mult):'抵达伊奥后可跃迁 · 第 03 节点'}</p></div>
-        ${primary('confirm',icon('warp')+' 深空跃迁','',!claim||!G.idle(s))}</div>
+        ${primary('confirm',icon('warp')+' 纪元跃迁','',!claim||!G.idle(s))}</div>
       <div class="between"><h3>下一纪元 · 威胁 ${threatPick}</h3><span class="gold mono">奇点 ×${fixed(G.threat(threatPick).mult)}</span></div>
       <div class="threat-picks">${Array.from({length:11},(_,i)=>option('threat',i,i,i===threatPick)).join('')}</div>
       <div class="threat-list">${G.THREAT_MUTATORS.map(x=>`<div class="threat-row ${x.level<=threatPick?'active':''}"><strong>${pad(x.level)} · ${x.name}</strong>${x.desc}</div>`).join('')}</div>
@@ -2962,7 +4246,7 @@ const Sound=(()=>{
   function confirmPanel(){
     return `<div class="stack"><div class="summary violet">+${G.singularities(s)} 跃迁奇点</div>
       <p>下一纪元威胁 ${threatPick}，奇点收益 ×${fixed(G.threat(threatPick).mult)}。火箭将从盖亚重新出发。</p>
-      <div class="cell stack"><p><strong class="green">保留</strong>　星尘、永久科技、模块与精炼、方案、勋章、空域适应度和生涯纪录。</p>
+      <div class="cell stack"><p><strong class="green">保留</strong>　星尘、永久科技、模块与精炼、方案、勋章、空域适应度、生涯纪录、祈愿保底、全员同步阶、船坞与核芯库存。</p>
       <p><strong class="gold">重置</strong>　星币、工程等级、殖民地、航线、复飞储能与本纪元实验挂载。</p></div></div>
       <div class="row-actions">${action('close','返回调整')}${primary('ascend','确认跃迁')}</div>`;
   }
@@ -3001,6 +4285,8 @@ const Sound=(()=>{
     return `<div class="summary ${r.success?'green':'gold'}">${title}</div>
       <p class="result-guide">${guide}</p>
       <div class="cell readings">${row('星币','+'+fmt(r.credits))}${row('星尘','+'+fmt(r.dust))}${row(r.wave?'连续纪录':'新增驻员',r.wave?s.stats.endlessBest:'+'+r.crew)}</div>
+      ${Object.keys(r.spoils).length?'<p class="f-audit gold">'+gainsText(r.spoils)+'</p>':''}
+      ${r.crits||r.pulses||r.harvest||r.breach?'<p>分离暴击 '+r.crits+' · 二次喷射 '+r.pulses+' · 破障 +'+fmt(r.breach)+(r.harvest?' · 殖民暴击 +60 秒':'')+'</p>':''}
       <div class="history">${history}</div><div class="between"><small>峰值 ${fmt(r.peak)} km</small><small>冲量 ${fixed(r.impulse,1)} / ${Math.ceil(r.need)}</small></div>
       ${r.first&&p.beacon?'<p class="section"><strong class="violet">跃迁节点已点亮，可在跃迁台兑换奇点。</strong></p>':''}
       <div class="row-actions">${buttons}</div>`;
@@ -3026,7 +4312,8 @@ const Sound=(()=>{
       <p>轨道异常出现时飞行暂停，点选一枚模组继续。三选一按 1 / 2 / 3，随时按 P 暂停。飞行中也能点按星空分离。</p>
       <h4>殖民与整备</h4><p>冲量足够即着陆，首次着陆铺设信标，下一航次自动前往相邻星体。可在星图选择已去过的目的地补给、升级殖民站或挑战极轨试航。飞行失败仍有回收金。</p>
       <p>星币用于整备和基建，星尘用于钻井与模块。装配台可保存三套方案。自动分离会在精准区提前触发，关闭航电辅助可全程手动。</p>
-      <h4>跃迁与扩展星域</h4><p>抵达伊奥后可兑换跃迁奇点。跃迁将清除本轮实验挂载与殖民地，永久研究和模块保留。也可沿主航线抵达欧米茄星门，穿越冰环与暗星云，挑战无尽深空。</p>
+      <h4>深空养成</h4><p>在「深空跃迁」用玩法奖励祈愿，全员同步阶自动生效。首通跃迁节点或异常全拍同步可免费击破残骸柱。前往「深渊船坞」装配舰装，再到「量子核芯」分配五槽。每个面板都能查看实际战力。</p>
+      <h4>纪元跃迁与扩展星域</h4><p>抵达伊奥后可兑换跃迁奇点。跃迁将清除本轮实验挂载与殖民地，永久研究和模块保留。也可沿主航线抵达欧米茄星门，穿越冰环与暗星云，挑战无尽深空。</p>
       </div>`;
     return `${toggle('soundOn','飞行声音',hostSound?'引擎、分离、同步与再入提示音。':'宿主已静音。')}
       ${toggle('gentle','减少动态效果',media.matches||hostGentle?'当前已按系统或宿主设置减弱。':'关闭镜头震动、动态星轨、残骸和粒子。')}
@@ -3055,6 +4342,7 @@ const Sound=(()=>{
     const id=data.id,i=Number(id);
     if(key==='home'){if(!s.flight)toast('发射台就绪 · 点按金色按钮升空');return;}
     if(key==='open'){returnPanel='';openPanel(data.tab);return;}
+    if(key==='power'){view.returnTo=[mode,sub];openPanel('power');return;}
     if(key==='sound'){s.soundOn=!s.soundOn;syncSound();if(s.soundOn){Sound.unlock();Sound.cue('click');}link.save();return;}
     if(key==='pause'){openPanel('pause');link.save();return;}
     if(key==='back'){link.back();return;}
@@ -3064,8 +4352,10 @@ const Sound=(()=>{
       if(mode==='map'){
         chapter=id;selected=PLANETS[s.target].expansion===id?s.target:PLANETS.find(x=>x.expansion===id).id;
       }
+      view.page=0;view.reroll=false;view.jumps=[];
       sub=id;renderPanel(true);return;
     }
+    if(fleetModes.includes(mode))return fleetAction(key,id);
     if(key==='archive'){openPanel('archive');return;}
     if(key==='file'){$('fileData').click();return;}
     if(key==='read'){readArchive($('jsonData').value);return;}
@@ -3082,6 +4372,7 @@ const Sound=(()=>{
     if(key==='import'||key==='new'){
       if(key==='import'&&!imported)return;
       s=imported||G.fresh();loadError=false;imported=null;returnPanel='';
+      view=fleetView();reveal=null;
       report=G.offline(s);link.save();closePanel();syncSound();
       if(report.time>=60)openPanel('offline');else{advancePanel();if(s.flight&&!mode)openPanel('pause');}
       toast('航行档案已载入');return;
@@ -3137,6 +4428,15 @@ const Sound=(()=>{
     }
   }
   document.addEventListener('change',async ev=>{
+    const field=ev.target.dataset.field;
+    if(field&&fleetModes.includes(mode)&&Object.hasOwn(view,field)){
+      view[field]=field==='target'?Number(ev.target.value):ev.target.value;
+      if(['slot','set','lock'].includes(field)){view.page=0;view.core=0;}
+      if(field==='target')view.main=G.QUANTUM_SLOTS[view.target].mains[0];
+      view.jumps=[];renderPanel();
+      $('panelBody').querySelector('select[data-field="'+field+'"]')?.focus({preventScroll:true});
+      return;
+    }
     if(ev.target.id==='replace'){replace=Number(ev.target.value);renderPanel();}
     if(ev.target.id==='fileData'){
       const file=ev.target.files?.[0];if(!file)return;
@@ -3157,7 +4457,7 @@ const Sound=(()=>{
       const hot=n.result==='insane';
       const good=n.result==='perfect'||hot;
       const word=hot?'INSANE':n.result==='perfect'?'PERFECT':n.result==='good'?'GOOD':n.result==='saved'?'SAFE':'EARLY';
-      callout(G.gradeNames[n.result]+' · '+word,(n.protect?'修正 · ':n.auto?'自动 · ':'')+'冲量 +'+Math.round(n.kick)+(n.combo>1?'   连击 ×'+n.combo:''),hot?'gold':good?'blue':n.result==='early'?'red':'green');
+      callout(G.gradeNames[n.result]+' · '+word,(n.sling?'引力弹弓 · ':n.protect?'修正 · ':n.auto?'自动 · ':'')+(n.critical?'暴击 · ':'')+(n.breach?'星门破障 · ':n.pulse?'二次喷射 · ':'')+'冲量 +'+Math.round(n.kick)+(n.combo>1?'   连击 ×'+n.combo:''),hot?'gold':good?'blue':n.result==='early'?'red':'green');
       gradeUntil=performance.now()+940;
       Sound.cue('separate');if(hot)Sound.cue('insane',.66);
       if(good)link.progress(hot?'insane':'perfect');
@@ -3174,7 +4474,7 @@ const Sound=(()=>{
     }else if(n.kind==='signal'){
       Sound.cue(n.id);
     }else if(n.kind==='beat'){
-      callout(n.corrected?'自动校正':n.hit?'信号吻合':'偏离信号',G.EVENTS[n.id].name+'  '+n.hits+' / '+n.beat,n.hit?'green':'red',740);
+      callout(n.corrected?'自动校正':n.hit?'信号吻合':'偏离信号',G.EVENTS[n.id].name+'  '+n.hits+' / '+n.beat+(n.breach?' · 破障 +'+fmt(n.breach):''),n.hit?'green':'red',740);
       Sound.cue(n.hit?'pass':'fail');
     }else if(n.kind==='break'){
       callout('紧急返航',s.flight.reason,'red');Sound.cue('fail');
@@ -3201,6 +4501,7 @@ const Sound=(()=>{
     const dt=Math.max(0,Math.min(.12,(now-(lastFrame||now))/1000));
     lastFrame=now;
     if(!suspended()){
+      if(mode==='reveal')tickReveal(dt);
       if(!mode&&s.flight){
         let remaining=now>=resumeAt?dt:0;
         while(remaining>0&&!mode&&s.flight){
