@@ -120,6 +120,33 @@ window.ShoreDawn=(()=>{
   const duration=5.92+extra,prepare=3.98+extra,depart=4.18+extra,arrive=5.80+extra;
   const flightTime=t=>Math.min(t,Math.max(fullTitle,t-extra));
   function flight(args){
+    const {stage,renderer}=args,cover=stage.parentElement;
+    const playback=renderer.playback||window.ShoreSky.playback(stage);
+    // Explicit replay can bypass the transport's automatic reduced-motion check.
+    // Release its lock even in manual seek mode without starting a GPU warm-up.
+    function end(){
+      if(cover.isConnected && cover.style.pointerEvents!=='none' && !playback.allowed()){
+        cover.style.visibility='hidden';
+        window.ShoreOpening?.skip?.();
+      }
+    }
+    if(!playback.allowed()||renderer.still){
+      cover.style.visibility='hidden';
+      queueMicrotask(end);
+      return {duration:.01,prepare:0,layout(){},show(){},next(){return .01},freeze(){},dispose(){}};
+    }
+    const route=animate({...args,playback});
+    const disconnect=playback.observe(()=>{
+      if(!playback.allowed())end();
+      else if(!playback.visible())route.freeze();
+    });
+    return {...route,
+      show(t,manual){if(playback.visible())route.show(t,manual)},
+      next(t,dt){return !playback.allowed()?route.duration:playback.visible()?route.next(t,dt):t},
+      dispose(){disconnect();route.dispose()}
+    };
+  }
+  function animate(args){
     const {logo,home,stage,skip,progress,renderer}=args;
     const cover=stage.parentElement;
     if(renderer?.cape)return {...window.ShoreCape.flight(args,setCovered),lock};

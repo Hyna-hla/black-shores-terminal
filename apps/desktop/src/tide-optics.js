@@ -82,9 +82,14 @@ vec3 ditherTPDF(vec2 fragCoord, int frame) {
 const vec2 LENS=vec2(-.075,.41567);
 const float HORIZON=.568;
 const vec3 LAMP=vec3(1.,.69,.375);
+// Mount both celestial sources on the wide film gate. Their water paths below
+// use the inverse of the very same mount, including the tighter night lens.
+const vec2 SUN=vec2(.228,.475);
+const vec2 MOON=vec2(.348,.226);
+const vec3 SILVER=vec3(.57,.808,1.);
 float bell(float d){return exp(-d*d);}
 
-vec2 rndField(vec2 pos){return texture(grains,pos).rg-.5;}
+vec2 rndField(vec2 pos){return textureLod(grains,pos,0.).rg-.5;}
 float n2(vec2 p){return rndField(p/256.).x;}
 vec2 plane(vec2 p,float s,float offset) {return (p-vec2(offset,.535))/s+vec2(0.,HORIZON);}
 vec4 bounded(sampler2D layer,vec2 uv) {
@@ -111,12 +116,12 @@ vec4 foreshore(vec2 p) {
     return bounded(reef,vec2(.5+p.x/2.25,p.y));
 }
 vec3 apply(vec3 under,vec4 top){return under*(1.-top.a)+top.rgb;}
-// Each rain impact expands on the water plane. Fade subpixel rings into the roughness term.
 float sunPath(float u,float k,float tilt,float depth){
     float focus=0.008+depth*.075;
     float band=bell((u-k+tilt*(.64+depth*2.9))/focus);
     return band;
 }
+// Each rain impact expands on the water plane. Fade subpixel rings into the roughness term.
 float impact(vec2 planePt,float t,float fp){
     if(fp>.083)return 0.;
     vec2 cell=floor(planePt);
@@ -131,6 +136,10 @@ vec3 sea(vec2 p,float t,float resolve,vec3 horizon) {
     float rough=.628+.122*wet;
     vec2 seaPt=vec2(p.x*z/1.5,z);
     float fp=z*1.11/(iResolution.y*cam.x);
+    // Project a pixel along the ray as well as across it. The foreshortened
+    // far field cannot resolve the shortest crests or individual rain impacts.
+    float footprint=fp*inversesqrt(max(.003,a));
+    float detail=1.-smoothstep(.085,.48,footprint);
     vec4 swell=waterWaveD(seaPt,t*.72,vec2(.27,.85),5.57,.025,4.8,fp)
              +waterWaveD(seaPt,t*.72,vec2(-.45,.49),3.31,.013,3.3,fp)
              +waterWaveD(seaPt,t*.68,vec2(.9,-.39),1.59,.0065,3.1,fp);
@@ -138,8 +147,8 @@ vec3 sea(vec2 p,float t,float resolve,vec3 horizon) {
     vec2 curl=rndField(q*.177+vec2(.341,t*.003));
     vec2 slope=rndField(q*.39+curl*.014+vec2(.22,-.006*t))*.42;
     slope+=rndField(q*.73+vec2(.011*t,t*.006)+slope*.018)*.63;
-    slope+=rndField(q*1.61+slope*.016-vec2(.003*t,.012*t))*.47;
-    slope+=rndField(q*3.57+vec2(.023*t,-.008*t))*.29;
+    slope+=rndField(q*1.61+slope*.016-vec2(.003*t,.012*t))*(.24+.23*detail);
+    slope+=rndField(q*3.57+vec2(.023*t,-.008*t))*(.29*detail);
     slope=slope*vec2(.047,.081)+swell.yz*.54;
     slope*=rough*smoothstep(.001,.095,a);
     vec3 N=normalize(vec3(slope.x,1.,slope.y));
@@ -157,9 +166,9 @@ vec3 sea(vec2 p,float t,float resolve,vec3 horizon) {
     h=mix(h,nearby,.31);
     h.rgb+=h.a*vec3(.071,.127,.188)*(1.-night*.8);
     reflected=mix(reflected,apply(reflected,h),resolve*smoothstep(.061,.084,a));
-    vec3 albedo=mix(vec3(.042,.146,.198),vec3(.104,.304,.316),curl.x+.48);
-    albedo=mix(albedo,vec3(.031,.077,.124),night);
-    albedo=mix(albedo,vec3(.082,.161,.23),wet*.49);
+    vec3 albedo=mix(vec3(.022,.161,.231),vec3(.058,.365,.371),curl.x+.5);
+    albedo=mix(albedo,vec3(.021,.082,.158),night);
+    albedo=mix(albedo,vec3(.082,.161,.23),wet*.42);
     vec3 C=mix(albedo,reflected*vec3(.74,.864,.97),clamp(.14+.82*F,.1,1.));
     float high=smoothstep(.018,.072,-slope.y);
     C+=high*.043*(1.-night*.71);
@@ -174,12 +183,23 @@ vec3 sea(vec2 p,float t,float resolve,vec3 horizon) {
     C+=vec3(.35,.43,.5)*smoothstep(.034,.083,-ripple)*.19;
     C+=vec3(.064,.049,.047)*dusk;
     C=mix(C,horizon*.71,(.116+dusk*.12)*smoothstep(.076,.4,a));
-    // Break the solar reflection into wavelets, with a narrow core at the horizon.
+    // One bright ribbon, a softly scattered skirt and isolated glints on facing facets.
     float glint=pow(clamp(.48+9.2*slope.y+2.8*slope.x,0.,1.),5.);
-    float path=sunPath(p.x,.232,slope.x,a*1.56);
-    C+=vec3(.98,.793,.592)*path*(.074+.368*glint)*(1.-night)*(1.-wet*.84)*smoothstep(.021,.114,a);
-    float hot=bell((p.x-.229+slope.x*1.4)/(.018+.143*a));
-    C+=hot*vec3(.97,.72,.47)*(.19+high*.78)*(1.-night)*(.92-.76*wet);
+    float axis=(mix(SUN.x*1.095+.00764,MOON.x,night)-.002)*cam.w/cam.x;
+    float path=sunPath(p.x,axis,slope.x,a*1.39);
+    float spread=bell((p.x-axis+slope.x*1.26)/(.026+.166*a));
+    float facets=smoothstep(.019,.054,-slope.y+.41*slope.x+.009*curl.x);
+    float sheen=(.072+.56*glint+.52*facets)*path+spread*(.065+.27*high);
+    vec3 light=mix(vec3(1.,.847,.651)-dusk*vec3(.0,.152,.225),SILVER,night);
+    C+=light*sheen*(1.-wet*.79)*(1.-night*.18)*smoothstep(.016,.088,a);
+    // The night close-up looks through the gap between the jetty and the reef.
+    // Keep the silver path in that gap as the long swells flatten in the distance.
+    if(night>.0){
+        float sliver=bell((p.x-axis+.63*slope.x)/(.014+.17*a));
+        float crest=n2(p*vec2(83.,613.)+vec2(.32,-.73)*t)+.32*curl.x;
+        float flecks=smoothstep(.11,.48,crest)*smoothstep(.009,.035,a)*(1.-smoothstep(.09,.17,a));
+        C+=SILVER*night*((.61*sliver+.117*spread)*flecks*(1.-.81*wet)+.042*high);
+    }
     float amber=bell((p.x+.075+1.1*slope.x)/(.004+.043*a));
     C+=amber*LAMP*(.176+high*.64)*resolve*smoothstep(.065,.19,a);
     float shallows=smoothstep(.162,.44,a);
@@ -188,7 +208,7 @@ vec3 sea(vec2 p,float t,float resolve,vec3 horizon) {
     float glitter=pow(clamp(-slope.y*13.+.19+strata*.21,0.,1.),5.);
     C+=vec3(.037,.074,.081)*shallows*strata*(1.-night*.67);
     C+=vec3(.021,.036,.064)*sin(slope.y*62.+.12*strata)*(.16+.69*shallows);
-    C+=vec3(.227,.283,.322)*glitter*mix(.5,1.,shallows);
+    C+=vec3(.206,.261,.307)*glitter*mix(.24,1.,shallows)*(.36+.64*detail);
     // The bottom of the channel is still. Only the refracted light moves with the swell.
     float bed=clamp(.5+.67*n2(seaPt*6.38)+.37*n2(seaPt*24.3),0.,1.);
     float stone=abs(n2(seaPt*4.2)+.37*n2(seaPt*14.5));
@@ -196,8 +216,8 @@ vec3 sea(vec2 p,float t,float resolve,vec3 horizon) {
     C+=bell(stone/.024)*vec3(.018,.029,.039)*shallows*(1.-.76*night);
     C+=glint*shallows*vec3(.073,.081,.083)*(1.-.41*night);
     if(wet>ice && a>.14){
-        float rings=impact(seaPt*.84,t,fp*.84)+.63*impact(seaPt*1.23+11.45,t+.417,fp*1.23);
-        C+=vec3(.36,.51,.66)*rings*.315*smoothstep(.14,.286,a);
+        float rings=impact(seaPt*.76,t,fp*.76)+.58*impact(seaPt*1.11+11.45,t+.417,fp*1.11);
+        C+=vec3(.36,.51,.66)*rings*.38*smoothstep(.14,.286,a);
     }
     C=mix(horizon*.834,C,smoothstep(.0,.036,a));
 #if DEBUG_MODE == 2
@@ -232,43 +252,66 @@ void mainImage(out vec4 color,in vec2 fc){
     float arrive=.19+.81*smoothstep(.457,1.566,t-delay);
     float bright=smoothstep(.533,1.72,t);
     vec3 horizon=skyAt(vec2(S.x,.552));
+    vec2 lightAxis=S-SUN;
+    float sunDist=length(lightAxis);
     vec3 C=skyAt(S);
-    C=mix(C,C*vec3(.77,.79,.86),night);
+    // Diffuse the baked solar disc into its cloud bank on overcast plates.
+    if(wet>.0 && sunDist<.036){
+        vec3 cover=skyAt(S+vec2(.042,.006));
+        C=mix(C,cover,.94*(1.-smoothstep(.016,.036,sunDist)));
+    }
+    float zenith=1.-smoothstep(.12,.53,S.y);
+    float day=(1.-night)*(1.-dusk);
+    // Thin blue sky between bright cloud tops, grading through apricot to violet.
+    float holes=smoothstep(.017,.188,C.b-C.r);
+    C+=vec3(-.137,-.006,.091)*zenith*day*(.38+.62*holes)*(1.-.68*wet);
+    C+=vec3(.109,.024,-.026)*dusk*bell((S.y-.458+.012*wisp)/.13);
+    C=mix(C,C*vec3(.68,.784,.962),night);
     // The scattered core of the Milky Way sits directly behind the lantern.
     if(portrait>.001){
         float magnitude=smoothstep(.482,.761,C.b)*smoothstep(.328,.65,C.g);
-        C+=vec3(.48,.61,.86)*magnitude*(.244+.096*sin(t*3.3+dot(S,vec2(408.21,526.73))))*portrait;
+        C+=vec3(.48,.61,.86)*magnitude*(.31+.079*sin(t*2.1+dot(S,vec2(408.21,526.73))))*portrait;
         C+=vec3(.076,.091,.123)*bell((S.x+.13-.12*S.y)/.166)*exp(-6.8*S.y)*portrait;
+        vec2 q=gate-MOON;
+        float d=length(q);
+        float pixel=1./(iResolution.y*cam.w);
+        float disc=1.-smoothstep(.025-pixel,.025+pixel,d);
+        float cut=smoothstep(.024-pixel,.024+pixel,length(q+vec2(.010,.007)));
+        float moon=smoothstep(.34,.92,night)*(1.-.887*wet);
+        C+=moon*SILVER*(.084*bell(d/.141)+.114*bell(d/.051));
+        C+=moon*disc*cut*vec3(.81,1.03,1.27);
     }
     // The low sun is occluded by the upper cloud bank and the foreground.
-    vec2 lightAxis=S-vec2(.228,.475);
-    vec3 cloud=skyAt(S+vec2(.022,.004));
-    C=mix(C,cloud,wet*.87*(1.-night)*(1.-smoothstep(.011,.02,length(lightAxis))));
-    float openSky=(1.-night)*(.78-.58*wet);
+    float openSky=(1.-night)*(.89-.68*wet);
     float skySpread=bell(length(lightAxis*vec2(2.44,3.16)));
-    float skyAngle=lightAxis.x/(.08+length(lightAxis));
+    float skyAngle=lightAxis.x/(.08+sunDist);
     float shafts=n2(vec2(skyAngle*6.,3.7))+.44*n2(vec2(skyAngle*21.1,6.341))+.21*n2(vec2(skyAngle*73.1,.6));
     vec3 scatter=mix(vec3(.928,.785,.562),vec3(.684,.839,1.),wet);
-    C+=scatter*openSky*skySpread*(.05+.087*shafts)*smoothstep(.01,.056,length(lightAxis));
+    C+=scatter*openSky*skySpread*(.047+.097*shafts)*smoothstep(.01,.056,sunDist);
+    float clearSun=(1.-wet)*(1.-smoothstep(.08,.66,night));
+    float rim=bell(sunDist/.043)+.31*bell(sunDist/.121);
+    float globe=1.-smoothstep(.0115,.015,sunDist);
+    C+=clearSun*(vec3(.084,.053,.024)*rim+vec3(.34,.26,.146)*globe);
+    C+=vec3(.164,.073,.026)*wet*dusk*bell((S.y-.509+.016*wisp)/.076);
     C+=vec3(.058,.066,.102)*bell((S.y-.49+.024*wisp)/.031)*(.62+wisp*.57)*night;
     C+=vec3(.095,.112,.159)*portrait*exp(-15.*length((S-vec2(-.126,.042))*vec2(1.,.54)));
     if(P.y>HORIZON) C=mix(C,sea(P,t,bright,horizon),smoothstep(HORIZON,HORIZON+.018,P.y));
     vec4 land=coastAt(Q);
-    float farFog=clamp(.251+.118*wet+.087*night+.148*smoothstep(.39,.594,Q.y),0.,.72);
+    float farFog=clamp(.218+.15*wet+.068*night+.186*smoothstep(.39,.594,Q.y),0.,.72);
     vec3 haze=mix(horizon,vec3(.34,.461,.647),.39+.24*wet);
     haze=mix(haze,vec3(.087,.127,.199),night*.67);
     land.rgb=mix(land.rgb*.924,haze*land.a,farFog);
     C=apply(C,land);
     vec4 island=station(P);
     vec3 lightSide=mix(vec3(.24,.366,.524),vec3(.096,.134,.221),night);
-    float fog=.047+.11*wet+.152*smoothstep(.45,.64,P.y);
+    float fog=.031+.092*wet+.141*smoothstep(.45,.64,P.y);
     vec3 smoke=mix(lightSide,haze,.29);
     island.rgb=mix(island.rgb,smoke*island.a,fog);
     island.rgb+=vec3(.017,.044,.101)*wet*island.a;
     C=mix(C,haze,.22*bell((P.y-.586)/.026)*mist);
     vec3 marine=mix(mix(horizon,vec3(.67,.803,.839),.37),vec3(.238,.298,.467),night);
     float bank=bell((P.y-.592+wisp*.021)/.043)*clamp(.51+wisp*.84,0.,1.);
-    C=mix(C,marine,.346*bank);
+    C=mix(C,marine,(.321+.14*wet)*bank);
     float lowHaze=bell((P.y-.55+wisp*.017)/.086)*clamp(.483+wisp*.8,0.,1.);
     C=mix(C,marine,.131*lowHaze);
     C+=vec3(.061,.086,.145)*bell((P.y-.503)/.077)*wet*mist;
@@ -344,23 +387,25 @@ void mainImage(out vec4 color,in vec2 fc){
     C=mix(C,vec3(dot(C,vec3(.239,.667,.094))),.153*night+.083*wet);
     // Soft aerial shaft, tight Fresnel hotspot and a restrained horizontal ghost.
     float aim=(t-2.658)*1.334;
-    float width=.004+.092*abs(lamp.x);
-    float beam=bell((lamp.y+lamp.x*(.036+.065*sin(t*2.03)))/width);
+    float width=.004+.085*abs(lamp.x);
+    float beamY=(lamp.y+lamp.x*(.036+.065*sin(t*2.03)))/width;
+    float beam=bell(beamY)+.28*bell(beamY*.41);
     float reach=exp(-dist*2.27)*smoothstep(.0,.066,abs(lamp.x));
     float side=smoothstep(-.054,.054,lamp.x*aim);
     float pulse=bell(aim/.498);
     float power=smoothstep(.54,1.33,t)*(1.-smoothstep(2.82,3.61,outTime));
     vec3 tungsten=mix(vec3(1.,.778,.492),vec3(.69,.839,1.),.39*wet);
-    float shaft=side*beam*reach*(.046+.124*mist)*(1.-.86*pulse);
-    float bloom=exp(-49.*dist)*.382+exp(-15.*dist)*.088+exp(-230.*dist)*.741;
-    float flare=bell(lamp.y/.0012)*exp(-7.5*abs(lamp.x))*(.009+.128*pulse);
+    float scatterPower=.093+.136*mist+.079*wet+.036*night;
+    float shaft=side*beam*reach*scatterPower*(1.-.79*pulse)*(.85+.24*wisp);
+    float bloom=exp(-54.*dist)*.408+exp(-14.*dist)*(.076+.058*wet)+exp(-238.*dist)*.86;
+    float flare=bell(lamp.y/.00113)*exp(-7.5*abs(lamp.x))*(.006+.116*pulse);
     // Soft warm return from the bridge and lower gallery, under the moving beam.
     vec2 aprons=(P-vec2(-.221,.527))*vec2(1.,1.29);
     vec2 gallery=(P-vec2(.027,.526))*vec2(1.,1.58);
     float mistLight=.22*exp(-32.*length(aprons))+.13*exp(-35.*length(gallery));
     C+=LAMP*mistLight*(.46+.67*night)*arrive*(1.-front.a);
     C+=tungsten*power*(bloom*(.39+.36*pulse)+shaft+flare)*(1.-front.a);
-    float vignette=1.-.34*smoothstep(.21,.74,length((screen-.5)*vec2(1.06,.9)));
+    float vignette=1.-.25*smoothstep(.21,.74,length((screen-.5)*vec2(1.06,.9)));
     C*=vignette*exposure;
     // Split the cool mids from warm practical lights, roll bright values gently.
     float Y=dot(C,vec3(.2126,.7152,.0722));
