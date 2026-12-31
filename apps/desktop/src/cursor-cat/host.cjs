@@ -8,9 +8,9 @@ const { createDesktopTheatre } = require('./desktop-theatre.cjs');
 
 // One click-through surface on the pointer's display. Chromium only animates
 // the rig and small prop canvases, never a desktop-sized 2D drawing buffer.
-function createCursorCat({ BrowserWindow, screen, onCounts, allowed, onFailure, onApproach }) {
+function createCursorCat({ BrowserWindow, screen, onCounts, allowed, onFailure, onApproach, onPracticed }) {
   let overlay, observer, current, bounds, refreshRate, config;
-  let ready = false, hidden = false, mode = '', lastVisibleCheck = 0;
+  let ready = false, hidden = false, mode = '', lastVisibleCheck = 0, practice='';
 
   const desktop=createDesktopTheatre({BrowserWindow,screen,allowed});
   let pulse,turn=0,pointer=false,visibleUntil=0,lastPoint=null;
@@ -142,6 +142,7 @@ function createCursorCat({ BrowserWindow, screen, onCounts, allowed, onFailure, 
 
   function closeOverlay() {
     ready = false;
+    practice='';
     const old = overlay;
     overlay = bounds = null;
     if (old && !old.isDestroyed()) old.destroy();
@@ -162,6 +163,12 @@ function createCursorCat({ BrowserWindow, screen, onCounts, allowed, onFailure, 
     window.setIgnoreMouseEvents(true);
     window.setAlwaysOnTop(true, 'screen-saver');
     const contents = window.webContents;
+    contents.on('ipc-message',(e,channel,coat)=>{
+      if(channel!=='cat:practiced'||!practice||window!==overlay||e.senderFrame!==contents.mainFrame||
+        practice!==coat||config.coat!==coat||hidden||config.suspended)return;
+      practice='';
+      onPracticed?.(coat);
+    });
     contents.setWindowOpenHandler(() => ({ action: 'deny' }));
     contents.on('will-navigate', e => e.preventDefault());
     const failed = () => {
@@ -174,6 +181,7 @@ function createCursorCat({ BrowserWindow, screen, onCounts, allowed, onFailure, 
     contents.once('did-finish-load', () => {
       if (window !== overlay) return;
       ready = true;
+      if(practice)contents.send('cat:practice',practice);
       if (config.suspended) {
         hidden = true;
         contents.send('cat:suspended', true);
@@ -189,6 +197,7 @@ function createCursorCat({ BrowserWindow, screen, onCounts, allowed, onFailure, 
   }
 
   function configure(target, show, count, next) {
+    if(practice&&(!show||next.coat!==practice||next.pin||next.quiet||next.suspended))watchPractice('');
     const suspendChanged = !!config?.suspended !== !!next.suspended;
     if (suspendChanged && next.suspended) cancelShow();
     const typing=next.typing && !(show && next.pin);
@@ -247,8 +256,12 @@ function createCursorCat({ BrowserWindow, screen, onCounts, allowed, onFailure, 
     }
   }
 
+  function watchPractice(coat){
+    practice=pointer&&coat===config?.coat&&!config.pin&&!config.quiet&&!config.suspended?coat:'';
+    if(ready&&overlay&&!overlay.isDestroyed())overlay.webContents.send('cat:practice',practice);
+  }
   return {
-    configure, track, cancelShow, refresh() { cancelShow();bounds = null; },
+    configure, track, cancelShow, watchPractice, refresh() { cancelShow();bounds = null; },
     perform(action) {
       if(action==='type')return beginShow();
       if (!ready || hidden || !overlay || overlay.isDestroyed() || config.pin || config.suspended) return false;

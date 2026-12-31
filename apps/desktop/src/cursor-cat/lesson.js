@@ -87,4 +87,86 @@
     }
   }
   window.CursorLesson=CursorLesson;
+
+  // These marks only guide the hand. The actual rig, including its normal
+  // tolerances and cooldowns, decides whether a gesture succeeded.
+  class CursorPractice {
+    constructor(coat,live){
+      this.kind=CursorLesson.label(coat);
+      this.live=live;
+      this.coat=coat;
+      this.drag=this.kind==='牵手'||this.kind==='推球';
+      this.done=false;
+    }
+    hint(scene){
+      if(this.done){
+        if(this.drag&&scene?.down)return this.kind==='牵手'?'牵住啦，松开左键就好':'松开左键，让毛线球滚出去';
+        return {画圈:'画成啦，菲比捧起了星星',摸头:'摸到啦，爱心冒出来了',牵手:'牵手成功，她跟上你啦',推球:'毛线球滚起来啦'}[this.kind];
+      }
+      if(this.live)return {画圈:'松开鼠标按键，在桌面上画一圈',摸头:'等桌面伙伴站稳，轻扫头顶',牵手:'在空白处按住左键，拖动牵手',推球:'在空白处按住左键，拖动推球'}[this.kind];
+      if(this.drag)return scene?.down?'按住左键，继续拖动':'按住左键，沿虚线拖动';
+      if(this.kind==='画圈')return '不按鼠标，沿虚线画一圈';
+      const c=scene?.cat;
+      if(!c||c.born==null||scene.lastTime-(c.activeAt??c.born)<650)return '先等伙伴站稳';
+      return c.pet?.entered!=null?'往回扫一遍，轻轻摸摸头':'在金色标记处来回轻扫';
+    }
+    place(scene){
+      if(this.kind!=='画圈'||this.live)return;
+      // Keep the guide and the brim in separate halves. Only the gaze
+      // follows the user's hand while the real circle recognizer listens.
+      const {width:w,height:h,scale:s,cat:c}=scene;
+      const r=this.radius=Math.min(49,w*.148,h*.205);
+      this.cx=Math.max(r+12,(w-r-64*s-16)/2);
+      this.cy=h*.51;
+      c.tx=w-this.cx;
+      c.ty=this.cy;
+    }
+    draw(ctx,scene,time){
+      if(this.done||this.live)return;
+      const {width:w,height:h,cat:c,scale:s}=scene;
+      const line=(path,dotted=false,color='#ffe49d')=>{
+        ctx.setLineDash(dotted?[4,5]:[]);
+        ctx.strokeStyle='#102342bb';ctx.lineWidth=3.6;ctx.stroke(path);
+        ctx.strokeStyle=color;ctx.lineWidth=1.7;ctx.stroke(path);
+      };
+      const ring=(x,y,r)=>{
+        const p=new Path2D();
+        p.arc(x,y,r,0,Math.PI*2);
+        line(p);ctx.fillStyle='#ffdf8940';ctx.fill(p);
+      };
+      const arrow=(x,y,dir)=>{
+        const p=new Path2D();
+        p.moveTo(x-5*dir,y-4);p.lineTo(x,y);p.lineTo(x-5*dir,y+4);
+        line(p);
+      };
+      ctx.save();ctx.lineCap=ctx.lineJoin='round';
+      const path=new Path2D();
+      if(this.kind==='画圈'){
+        const {radius:r,cx:x,cy:y}=this;
+        path.arc(x,y,r,0,Math.PI*2);line(path,true);
+        ring(x+r,y,4);
+        const trail=new Path2D();
+        let pen=false;
+        for(const q of c.gestures.points){
+          if(q.now<time-1250||Math.hypot(q.x-x,q.y-y)>r+19){pen=false;continue}
+          if(pen)trail.lineTo(q.x,q.y);
+          else trail.moveTo(q.x,q.y);
+          pen=true;
+        }
+        line(trail,false,'#9ffff0');
+      }else if(this.kind==='摸头'){
+        const pig=this.coat==='pig';
+        const x=c.x+(pig?18*Math.sin(c.yaw)*s:0),y=c.y-(pig?32:35)*s;
+        const r=Math.max(15,24*s);
+        path.moveTo(x-r,y);path.quadraticCurveTo(x,y-6,x+r,y);
+        line(path,true);arrow(x-r,y,-1);arrow(x+r,y,1);
+      }else{
+        const y=h*.55,l=w*.22,r=w*.78;
+        path.moveTo(l+10,y);path.lineTo(r,y);
+        line(path,true);ring(l,y,7);arrow(r,y,1);
+      }
+      ctx.restore();
+    }
+  }
+  window.CursorPractice=CursorPractice;
 })();

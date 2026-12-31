@@ -746,6 +746,10 @@ ipcMain.handle('settings:life',async(ev,op,data)=>{
 });
 let companionNear=false, lastCompanionHello=-Infinity;
 const cursorCat = createCursorCat({
+  onPracticed(coat){
+    if(settingsWin&&!settingsWin.isDestroyed()&&settingsWin.isVisible())
+      settingsWin.webContents.send('settings:cursor-practiced',coat);
+  },
   onApproach(point,now){
     if(!win||win.isDestroyed()||!state.cursorCat||state.catPins?.[state.catCoat]||
        petHidden||pauses.size||isGhost()||dragTarget||focusPaused||pomodoroEndsAt>now||travel?.active||state.dock)return false;
@@ -772,6 +776,11 @@ const cursorCat = createCursorCat({
     rebuildTrayMenu();
     notifyDesktopOrTray('指针伙伴', message);
   },
+});
+
+ipcMain.on('settings:cursor-practice',(ev,coat)=>{
+  if(ev.sender===settingsWin?.webContents&&ev.senderFrame===ev.sender.mainFrame)
+    cursorCat.watchPractice(coat);
 });
 
 function syncInput() {
@@ -1869,6 +1878,7 @@ function openSettingsWindow(page) {
   settingsWin.on('focus', () => sendSettingsSnapshot());
   settingsWin.on('close', () => session.defaultSession.flushStorageData());
   settingsWin.on('closed', () => {
+    cursorCat.watchPractice('');
     reportGames.resetWindow();
     accountCenter.cancel();
     connectionTest?.cancel();

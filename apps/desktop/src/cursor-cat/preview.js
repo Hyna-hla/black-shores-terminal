@@ -4,7 +4,7 @@
   const canvas = document.getElementById('catPreview');
   const ctx = canvas.getContext('2d');
   const section = canvas.closest('.scroll');
-  let scene, options, visible, frame, timer, deadline=0, lesson;
+  let scene, options, visible, frame, timer, deadline=0, lesson, practice, completion;
   const stage=canvas.parentElement;
   const demo=document.getElementById('catDemo'),label=demo.querySelector('span');
   const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -40,11 +40,17 @@
     const period = 1000 / options.fps;
     deadline = time - deadline > period ? time + period : deadline + period;
     if(lesson){
-      if(!lesson.advance(time)){stopLesson();sync();return}
+      if(!lesson.advance(time)){startPractice();return}
       progress.style.transform='scaleX('+lesson.age/lesson.end+')';
       if(lastHint!==lesson.hint)stageHint.textContent=lastHint=lesson.hint;
-    }else scene.step(time);
-    if(!lesson&&!scene.fixed&&!options.live){
+    }else{
+      practice?.place(scene);
+      scene.step(time);
+    }
+    if(practice){
+      if(scene.practiced())confirmPractice();
+      showPracticeHint();
+    }else if(!lesson&&!scene.fixed&&!options.live){
       const state=scene.state;
       const reactions=scene.coat==='phoebe'?caption:palCaptions[scene.coat]||petCaptions[scene.coat]||catCaptions;
       const reaction=reactions[state];
@@ -57,12 +63,20 @@
       }
     }
     ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if(lesson){
+      // Keep the recorded gesture in its original coordinate system across
+      // resizes. Restarting midway loses the first half of a circle or grip.
+      const w=canvas.width/devicePixelRatio,h=canvas.height/devicePixelRatio;
+      const k=Math.min(1,w/scene.width,h/scene.height);
+      ctx.save();ctx.translate((w-scene.width*k)/2,(h-scene.height*k)/2);ctx.scale(k,k);
+    }
+    if(practice?.drag)practice.draw(ctx,scene,time);
     scene.drawCat(ctx);
     if (scene.ball) scene.drawBall(ctx);
-    if(lesson)lesson.draw(ctx);
-    if (!lesson&&(scene.state === 'sleep'||scene.pose?.rest===1)) timer = setTimeout(wake, 70);
-    else if(!lesson&&scene.state==='idle'&&time-scene.activity>1600&&!scene.down&&!scene.ball)
-      timer=setTimeout(wake,34);
+    if(lesson){lesson.draw(ctx);ctx.restore()}
+    if(practice&&!practice.drag)practice.draw(ctx,scene,time);
+    const rest=!lesson&&scene.restRate(time);
+    if(rest)timer=setTimeout(wake,1000/Math.min(options.fps,rest)-8);
     else frame = requestAnimationFrame(draw);
   }
   function wake() {
@@ -70,23 +84,66 @@
     if (!frame) frame = requestAnimationFrame(draw);
   }
   function stopLesson(release=false){
-    if(!lesson)return;
-    if(isPal(lesson.scene.coat)&&(release||options.live))window.PalRenderer.release();
-    lesson=scene=null;
+    if(practice){
+      clearTimeout(completion);
+      if(practice.live)window.settingsAPI?.watchCursorPractice?.('');
+      else if(scene?.coat==='phoebe'){
+        scene.cat.interactivePreview=false;
+        scene.x=scene.width/2;scene.y=scene.height/2;
+        scene.cat.pointerMove(scene.x,scene.y,performance.now(),true);
+      }
+      practice=null;
+      delete stage.dataset.practice;
+      stageHint.removeAttribute('aria-live');
+    }else{
+      if(!lesson)return;
+      if(isPal(lesson.scene.coat)&&(release||options.live))window.PalRenderer.release();
+      lesson=scene=null;
+    }
     delete stage.dataset.lesson;
+    demo.title='演示后可以亲手试一试';
     demo.setAttribute('aria-pressed','false');
     label.textContent='演示'+CursorLesson.label(options.coat);
     stageHint.textContent=options.defaultHint;
     lastHint='';
   }
+  function showPracticeHint(){
+    const hint=practice.hint(scene);
+    if(hint!==lastHint)stageHint.textContent=lastHint=hint;
+  }
+  function startPractice(){
+    stopLesson();
+    practice=new CursorPractice(options.coat,options.live);
+    stage.dataset.practice='try';
+    stageHint.setAttribute('aria-live','polite');
+    demo.setAttribute('aria-pressed','true');
+    demo.title='退出练习 (Esc)';
+    label.textContent='退出练习';
+    showPracticeHint();
+    if(practice.live)window.settingsAPI?.watchCursorPractice?.(practice.coat);
+    sync();
+  }
+  function confirmPractice(){
+    if(!practice||practice.done)return;
+    practice.done=true;
+    stage.dataset.practice='done';
+    label.textContent='完成';
+    demo.title='结束练习 (Esc)';
+    showPracticeHint();
+    completion=setTimeout(()=>{stopLesson();sync()},1900);
+  }
+  window.settingsAPI?.onCursorPracticed?.(coat=>{
+    if(practice?.live&&practice.coat===coat)confirmPractice();
+  });
   demo.onclick=()=>{
-    if(lesson)stopLesson();
+    if(lesson||practice)stopLesson();
     else{
       delete stage.dataset.low;
       progress.style.transform='scaleX(0)';
       stage.dataset.lesson='true';
       demo.setAttribute('aria-pressed','true');
       label.textContent='结束演示';
+      demo.title='结束演示 (Esc)';
       lesson=new CursorLesson(options.coat,canvas.clientWidth,canvas.clientHeight,options.size);
       scene=null;
     }
@@ -94,13 +151,13 @@
   };
   // A manually requested desktop action replaces the guided example too.
   stage.closest('.paws').addEventListener('click',event=>{
-    if(lesson&&options.live&&event.target.closest('.companion-actions button:not([aria-pressed])')){
+    if((lesson||practice)&&options.live&&event.target.closest('.companion-actions button:not([aria-pressed])')){
       stopLesson();
       sync();
     }
   },true);
   document.addEventListener('keydown',e=>{
-    if(e.key!=='Escape'||!lesson||e.defaultPrevented||document.querySelector('dialog[open],#v37-cmd-wrap.open'))return;
+    if(e.key!=='Escape'||(!lesson&&!practice)||e.defaultPrevented||document.querySelector('dialog[open],#v37-cmd-wrap.open'))return;
     e.preventDefault();e.stopPropagation();stopLesson();sync();
   });
   reduced.addEventListener('change',()=>{
@@ -119,7 +176,8 @@
     const clip = section.getBoundingClientRect();
     visible = box.bottom > clip.top && box.top < clip.bottom && w > 0 && h > 0;
     if (!visible || (live&&!options.pin&&!lesson) || !w || !h || hidden() || options.paused) {
-      stopLesson(true);
+      if(!practice||!visible||hidden()||options.paused)stopLesson(true);
+      window.CursorResources?.use();
       delete stage.dataset.low;
       clearTimeout(timer); cancelAnimationFrame(frame); frame=deadline=0;
       if(scene&&isPal(scene.coat))window.PalRenderer.release();
@@ -128,26 +186,31 @@
       return;
     }
     const scale = Math.min(size / 100, h / 153, isPal(coat) ? Math.min(w/202,h/178) : coat==='phoebe' ? w/225 : coat==='lucille' ? w/135 : coat==='yaya' ? w/219 : 1);
-    const redraw=!scene || scene.width!==w || scene.height!==h ||
+    const redraw=!scene || (!lesson&&(scene.width!==w||scene.height!==h)) ||
       canvas.width!==Math.round(w*devicePixelRatio) || canvas.height!==Math.round(h*devicePixelRatio);
     if (redraw) {
       canvas.width = Math.round(w * devicePixelRatio);
       canvas.height = Math.round(h * devicePixelRatio);
       ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
       if(lesson){
-        if(lesson.scene.width!==w||lesson.scene.height!==h)lesson=new CursorLesson(coat,w,h,size);
         scene=lesson.scene;
         wake();return;
       }
       const now = performance.now();
-      if(scene?.coat===coat&&(coat==='phoebe'||isPal(coat))&&!scene.fixed&&!options.pin){
+      if(scene?.coat===coat){
         // Changing window size or DPI should not restart a performance.
         const actor=scene.cat;
         scene.resize(w,h,scale);
-        if(!actor.interactivePreview&&!scene.down){
+        if(actor.motion&&!actor.interactivePreview&&!scene.down&&!scene.fixed&&!actor.den&&!actor.trip){
+          const dx=w*.5-actor.px,dy=h*.5-actor.py;
+          actor.x+=dx;actor.y+=dy;
           scene.x=actor.px=w*.5;scene.y=actor.py=h*.5;
+          if(actor.action){actor.ax+=dx;actor.ay+=dy}
           actor.aim();
-          if(actor.special?.seated){actor.anchorX=actor.px;actor.anchorY=actor.py}
+          if(actor.special?.seated){
+            actor.anchorX=actor.px;actor.anchorY=actor.py;
+            actor.tx+=dx;actor.ty+=dy;
+          }
         }
       }else{
         if(scene&&isPal(scene.coat)&&!isPal(coat))window.PalRenderer.release();
@@ -167,9 +230,9 @@
       }
       scene.resize(w,h,scale);
     }
-    scene.loop = options.loop;
-    scene.autoFish = options.fish;
-    scene.phoebeSit=options.sit;
+    scene.loop = !practice&&options.loop;
+    scene.autoFish = !practice&&options.fish;
+    scene.phoebeSit=!practice&&options.sit;
     scene.setQuiet(options.quiet,performance.now());
     scene.pinTo(options.pin,options.corner,performance.now());
     if(redraw&&coat==='phoebe'){
@@ -197,7 +260,7 @@
     if (!scene||lesson||(event.pointerType==='touch'&&!event.isPrimary)) return;
     const box = canvas.getBoundingClientRect();
     const x=(event.clientX-box.left)*scene.width/box.width,y=(event.clientY-box.top)*scene.height/box.height;
-    if(scene.coat==='phoebe'||isPal(scene.coat))scene.cat.interactivePreview=true;
+    if(scene.coat==='phoebe'||isPal(scene.coat))scene.cat.interactivePreview=!practice;
     scene.input({x:Math.max(0,Math.min(scene.width,x)),y:Math.max(0,Math.min(scene.height,y)),action,delta},performance.now());
     wake();
   }
@@ -237,7 +300,7 @@
   document.addEventListener('visibilitychange', sync);
   new MutationObserver(sync).observe(document.documentElement,{attributes:true,attributeFilter:['data-window-hidden','data-game-paused']});
   window.updateCatPreview = cur => {
-    if(lesson&&(cur.catCoat!==options.coat||cur.catSize!==options.size||!!cur.quiet||
+    if((lesson||practice)&&(cur.catCoat!==options.coat||cur.catSize!==options.size||!!cur.quiet||
        cur.catPins?.[cur.catCoat]||cur.cursorCat!==options.live||cur.inputPaused)){
       stopLesson(cur.catCoat!==options.coat||!!cur.cursorCat);
     }
@@ -248,7 +311,10 @@
     options.quiet=!!cur.quiet;
     options.sit=cur.phoebeSit!==false;
     demo.hidden=!!(options.pin||options.quiet||options.paused||reduced.matches);
-    if(!lesson)label.textContent='演示'+CursorLesson.label(options.coat);
+    if(!lesson&&!practice){
+      label.textContent='演示'+CursorLesson.label(options.coat);
+      demo.title='演示后可以亲手试一试';
+    }
     canvas.setAttribute('aria-label',options.paused?'指针伙伴已暂停':options.pin?'固定动作预览':
       options.live?'指针伙伴正在跟随桌面鼠标':'在这里移动鼠标、点按或拖动，与指针伙伴互动');
     canvas.parentElement.dataset.phoebe=String(phoebe);
@@ -293,7 +359,7 @@
       }));
     }
     options.defaultHint=options.paused?'已随桌宠暂停':hint;
-    if(!lesson)stageHint.textContent=options.defaultHint;
+    if(!lesson&&!practice)stageHint.textContent=options.defaultHint;
     lastHint='';
     delete canvas.parentElement.dataset.reaction;
     sync();

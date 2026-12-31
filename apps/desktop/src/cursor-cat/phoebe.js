@@ -8,29 +8,88 @@
   const env=(t,a,b,c,d)=>smooth((t-a)/(b-a))*(1-smooth((t-c)/(d-c)));
   const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)');
   let player,loading,lastFrame,due,failed=false,previous,owner;
-  let atlas,gameAtlas;
+  let atlas,gameAtlas,frame,anchorsLoading=false;
   function sheet(name){
     const image=new Image();
     image.src=new URL(name,base).href;
     return image;
   }
-  function prepare(){
-    if(loading)return;
-    atlas=sheet('phoebe-fallback.webp');
-    const points=document.createElement('script');
-    points.src=new URL('phoebe-anchors.js',base).href;
-    document.head.append(points);
-    loading=new Promise((resolve,reject)=>{
+  function moduleForWindow(){
+    if(window.PhoebeGL)return Promise.resolve(window.PhoebeGL);
+    if(frame?.contentWindow?.PhoebeGL)return Promise.resolve(frame.contentWindow.PhoebeGL);
+    return new Promise((resolve,reject)=>{
+      // The settings shell owns Three r166. The skinned player and its shader
+      // use r180. A disposable, same-origin child owns only the latter.
+      if(window.__THREE__){
+        const host=frame=document.createElement('iframe');
+        host.hidden=true;
+        host.title='菲比模型';
+        host.src=new URL('phoebe-renderer.html',base).href;
+        host.onload=()=>{
+          try{resolve(host.contentWindow.PhoebeGL)}catch(e){reject(e)}
+        };
+        host.onerror=()=>reject(Error('Phoebe frame failed to load'));
+        document.body.append(host);
+        return;
+      }
       const script=document.createElement('script');
       script.src=new URL('phoebe-player.js',base).href;
-      script.onerror=()=>reject(Error('Phoebe renderer failed to load'));
-      script.onload=()=>resolve(window.PhoebeGL);
+      script.onerror=()=>{script.remove();reject(Error('Phoebe renderer failed to load'))};
+      script.onload=()=>{script.remove();resolve(window.PhoebeGL)};
       document.head.append(script);
-    }).then(mod=>mod.create(225)).then(result=>{
+    });
+  }
+  function prepare(){
+    if(loading)return;
+    const job=loading={};
+    moduleForWindow().then(mod=>{
+      if(loading===job)return mod.create(225);
+    }).then(result=>{
+      if(loading!==job){dispose(result);return}
       player=result;
-      player.canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();failed=true});
-      player.canvas.addEventListener('webglcontextrestored',()=>{failed=false;previous=null});
-    }).catch(e=>{failed=true;console.warn('菲比使用预渲染动作',e.message)});
+      failed=false;previous=atlas=gameAtlas=null;
+      player.canvas.addEventListener('webglcontextlost',e=>{
+        if(player!==result)return;
+        e.preventDefault();
+        // Three rebuilds its renderer on restore, but the ink pass and
+        // skinned materials still hold handles from the lost context.
+        // Dispose them now, while the old context still owns those handles.
+        failed=true;player=null;
+        result.dispose();
+      },{once:true});
+      player.canvas.addEventListener('webglcontextrestored',()=>{
+        retire(result.canvas);
+        if(loading===job){loading=null;prepare()}
+      },{once:true});
+    }).catch(e=>{
+      if(loading!==job)return;
+      failed=true;
+      console.warn('菲比使用预渲染动作',e.message);
+    });
+  }
+  function retire(canvas){
+    const gl=canvas.getContext('webgl2');
+    if(gl&&!gl.isContextLost())gl.getExtension('WEBGL_lose_context')?.loseContext();
+  }
+  function dispose(old){
+    if(!old)return;
+    old.dispose();
+    retire(old.canvas);
+  }
+  function release(){
+    const old=player;
+    loading=player=previous=owner=atlas=gameAtlas=null;
+    failed=false;
+    dispose(old);
+    frame?.remove();frame=null;
+  }
+  function loadAnchors(){
+    if(anchorsLoading||window.PhoebeAnchors)return;
+    anchorsLoading=true;
+    const points=document.createElement('script');
+    points.src=new URL('phoebe-anchors.js',base).href;
+    points.onload=points.onerror=()=>points.remove();
+    document.head.append(points);
   }
   // Keep at most one short stroke. A shake and a loop must be distinguishable
   // even when a high-polling-rate mouse sends many points per display frame.
@@ -199,13 +258,16 @@
         this.gestures.reset(x,y);return;
       }
       const act=this.gestures.move(x,y,now);
-      if(act)this.play(act,now);
+      if(act){
+        this.play(act,now);
+        this.special.gesture=true;
+      }
     }
     play(action,now,pinned=false){
       if(!pinned&&(action==='bubble'||action==='peek')){
         this.cancel(now);
         this.game=PhoebeGames.create(action,now);
-        if(!player||failed)gameAtlas??=sheet('phoebe-games.webp');
+        if(failed)gameAtlas??=sheet('phoebe-games.webp');
         this.gameX=this.px+this.side*90*this.scale;
         this.gameY=this.py+12*this.scale;
         this.aim();
@@ -375,7 +437,9 @@
   }
   function backup(ctx,p,unit) {
     const {clip,time,weight,phase,hit}=p.pose;
-    const image=hit.game?(gameAtlas??=sheet('phoebe-games.webp')):atlas;
+    // Avoid decoding the 3510 × 3600 fallback during a healthy GPU startup.
+    if(failed)loadAnchors();
+    const image=failed?(hit.game?(gameAtlas??=sheet('phoebe-games.webp')):(atlas??=sheet('phoebe-fallback.webp'))):null;
     if(!image?.naturalWidth){
       window.CursorPostures?.draw(ctx,'phoebe',p.x,p.y,p.scale);
       return;
@@ -398,6 +462,7 @@
     }
   }
   window.drawPhoebe=(ctx,p)=>{
+    if(!loading)prepare();
     const {clip,time,hit,weight,phase,now}=p.pose;
     const unit=103*p.scale;
     ctx.save();
@@ -423,4 +488,5 @@
     if(hit.game)PhoebeGames.draw(ctx,hit.game,anchors,hit.calm);
     ctx.restore();
   };
+  window.drawPhoebe.release=release;
 })();

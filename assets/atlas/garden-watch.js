@@ -1,5 +1,5 @@
 import { bedsPerIsland } from './farm.cjs';
-import { islands } from './islands.js';
+import { islands } from './island-info.js';
 import { plantArt } from './produce.js';
 
 // Keep only the timers and the three crop IDs. This view never writes to the save.

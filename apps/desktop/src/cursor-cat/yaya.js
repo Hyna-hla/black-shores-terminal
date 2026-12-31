@@ -520,6 +520,15 @@
       this.height = height;
       this.aim();
       if (this.x === undefined) { this.x = this.tx; this.y = this.ty; }
+      const q=this.trip;
+      if(q&&(this.preview||this.pinDir)){
+        // Keep the pole, seat and bobber on the same cast when the canvas
+        // changes size. Moving only the target makes the seated rig run.
+        const {x,y}=this.fishSpot(this.workArea,q.dir);
+        const dx=x-q.x,dy=y-q.y;
+        this.x+=dx;this.y+=dy;
+        q.fromX+=dx;q.fromY+=dy;q.x=x;q.y=y;
+      }
     }
     setScale(s) { this.scale = s; this.aim(); }
     aim(now,passive) { this.motion.aimBeside(this,now,passive); }
@@ -571,14 +580,19 @@
         this.motion.press(this,button,x,y,now);
       }else if(button==='right')this.play('tea',now);
     }
-    goFish(now,area,manual=false) {
-      if (this.carry || (this.trip && this.trip.home>now)) return;
+    fishSpot(area,dir) {
       const w=this.width,h=this.height,s=this.scale;
       const a=area||{x:0,y:0,width:w,height:h};
-      const dir=this.pinDir || (this.x<=a.x+a.width*.5?1:-1);
       const pad=this.preview?Math.max(61*s,(w-94*s)/2):68*s+12;
       const x=dir>0?a.x+pad:a.x+a.width-pad;
       const y=Math.min(h-74*s,a.y+a.height-76*s-(this.preview?0:9));
+      return {x,y};
+    }
+    goFish(now,area,manual=false) {
+      if (this.carry || (this.trip && this.trip.home>now)) return;
+      const a=area||{x:0,width:this.width},s=this.scale;
+      const dir=this.pinDir || (this.x<=a.x+a.width*.5?1:-1);
+      const {x,y}=this.fishSpot(area,dir);
       const distance=Math.hypot(x-this.x,y-this.y);
       const span=clamp(410+distance*1.43,520,Math.max(3150,distance/(1.13*s)));
       this.cancel(now);

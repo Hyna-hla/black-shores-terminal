@@ -1,6 +1,6 @@
 import {dishes,favorite} from './kitchen.cjs';
 import {plotAction,bedsPerIsland} from './farm.cjs';
-import {islands} from './islands.js';
+import {islands} from './island-info.js';
 import {plantArt} from './produce.js';
 import {charmSVG,plate} from '../shore/keepsakes.js';
 import css from './supper.css';

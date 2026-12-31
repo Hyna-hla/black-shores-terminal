@@ -1,5 +1,5 @@
 import {stampTape,tapeDeck} from './cassette.js';
-import {islandOf,islands,seq} from './islands.js';
+import {islandOf,islands,seq} from './island-info.js';
 import {wheelScroll} from './feedback.js';
 
 

@@ -1,4 +1,4 @@
-import {islands, seq, clamp} from './islands.js';
+import {islands, seq, clamp} from './island-info.js';
 
 import { plotAction, bedsPerIsland, rowMix } from './farm.cjs';
 import { nextGardenSite, gardenChanged } from './garden-watch.js';

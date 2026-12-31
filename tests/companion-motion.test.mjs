@@ -40,13 +40,57 @@ test('Playground lessons earn the actual gesture in narrow and wide windows and 
     for(const [w,h,size,hz] of [[248,216,56,30],[310,232,78,45],[420,270,100,60]]){
       const demo=new CursorLesson(coat,w,h,size),s=demo.scene;
       const states=new Set();
+      let practiced=false;
       for(let i=0;demo.advance(i*1000/hz);i++){
         assert.ok(i<300&&demo.x>=0&&demo.x<w&&demo.y>=0&&demo.y<h);
         states.add(s.state);
+        practiced ||= s.practiced();
       }
       assert.ok(states.has(action),coat+' '+size+' '+[...states]);
+      assert.ok(practiced,coat+' practice feedback at '+size);
       assert.ok(!s.down&&!s.ball&&!s.cat.motion?.stroke,coat+' released');
     }
+  }
+});
+test('Manual Wish playback cannot complete a circle lesson',()=>{
+  const {CursorCatScene}=loadActors(false,['phoebe-light','phoebe-games','phoebe']);
+  const stage=new CursorCatScene(410,232,'phoebe',1,true);
+  stage.input({x:208,y:115},0);stage.step(0);
+  stage.input({x:208,y:115,action:'wish'},50);
+  assert.equal(stage.step(250),'wish');
+  assert.equal(stage.practiced(),false);
+});
+test('Losing the release event during fullscreen leaves no held hand, yarn or stale double tap',()=>{
+  for(const coat of companions){
+    const {c,at,advance}=scene(coat,.78);
+    advance(400);at('left');at(null,487,530);advance(145);
+    assert.ok(c.down&&(c.holding||c.cat.motion?.stroke.drag),coat);
+    c.suspend(c.lastTime);
+    assert.ok(!c.holding&&!c.down&&!c.ball&&!c.cat.motion?.stroke,coat);
+    at(null,600,540);advance(45);at('left');advance(55);
+    assert.ok(c.down&&!c.holding&&!c.cat.motion?.stroke?.pair,coat);
+    assert.equal(c.restRate(c.lastTime),0);
+  }
+});
+test('Resize keeps the fishing clock, sleep pose and pinned actions in progress',()=>{
+  const {CursorCatScene}=loadActors(false,['phoebe-light','phoebe-games','phoebe']);
+  for(const [coat,mode] of [['yaya','fish'],['lucille','nap'],['phoebe','sit'],['orange','knead'],['aemeath','console']]){
+    const stage=new CursorCatScene(440,244,coat,1,true);
+    stage.pinTo(mode,'left',0);
+    for(let t=0;t<=3400;t+=20)stage.step(t);
+    const actor=stage.cat,phase=stage.state,clock=actor.trip?.arrival??actor.den?.born??actor.special?.start??stage.pinAt;
+    stage.resize(288,216,.78);
+    stage.pinTo(mode,'left',3401);
+    stage.step(3420);
+    assert.equal(stage.cat,actor,coat);
+    assert.equal(stage.state,phase,coat);
+    assert.equal(actor.trip?.arrival??actor.den?.born??actor.special?.start??stage.pinAt,clock,coat);
+    if(mode==='fish'){
+      assert.ok(stage.pose.pose.fish.sit>.99);
+      assert.ok(Math.abs(stage.pose.x-(144-47*.78))<1);
+    }
+    if(mode==='nap')assert.ok(stage.pose.pose.doze>.98);
+    if(mode==='knead')assert.ok(Math.abs(stage.pose.x+stage.dx-144)<1);
   }
 });
 test('Wheel packets preserve the held grip, and quiet mode releases it without re-arming',()=>{

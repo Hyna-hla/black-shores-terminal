@@ -7,7 +7,7 @@
   const side = 288;
   const props=ShorePaper.surface();
   cat.style.zIndex='2';
-  let showing=false, suspended=false;
+  let showing=false, suspended=false, practice='',previousGesture=false;
   function prepare() {
     for (const canvas of [cat, ball]) {
       canvas.width = canvas.height = Math.ceil(side * devicePixelRatio);
@@ -42,6 +42,14 @@
     if (time + .6 < due) { raf = requestAnimationFrame(tick); return; }
     const now = performance.now();
     const state = scene.step(now);
+    if(practice===scene.coat){
+      const recognized=scene.practiced();
+      if(recognized&&!previousGesture){
+        window.catInput.practiced(practice);
+        practice='';
+      }
+      previousGesture=recognized;
+    }
     const p = scene.pose;
     if(cat.dataset.state!==state)cat.dataset.state=state;
     if(scene.menu||cat.style.opacity)cat.style.opacity=scene.menuOpacity===1?'':String(+scene.menuOpacity.toFixed(2));
@@ -56,15 +64,11 @@
       const center = scene.ballCenter();
       paint(ball, center.x, center.y, ctx => scene.drawBall(ctx));
     }
-    const parked=scene.menu&&scene.menu.exit==null&&now-scene.menu.start>150;
-    const settled=(scene.coat==='lucille'||scene.coat==='yaya')&&state==='idle'&&
-      !scene.fixed&&!scene.down&&now-scene.activity>1600;
-    if((p.rest===1||settled)&&!scene.show&&(!scene.menu||parked)){
+    const rest=scene.restRate(now);
+    if(rest){
       // Keep idle breathing alive without repainting the mesh at monitor rate.
       // Pointer IPC interrupts this wait instead of waiting for a slow frame.
-      timer=setTimeout(wake, 1000/(settled?24:12)-8);
-    } else if (state=== 'sleep' && !scene.ball && !scene.show && now - scene.activity > 1000) {
-      timer = setTimeout(wake, 65);
+      timer=setTimeout(wake,1000/Math.min(rest,fps||rest)-8);
     } else {
       // Auto follows requestAnimationFrame. Explicit limits apply to every rig.
       const limit=scene.fixed?Math.min(60,fps||60):fps;
@@ -83,17 +87,19 @@
     }
   }
 
+  window.catInput.onPractice(coat=>{
+    practice=coat;
+    previousGesture=scene?.coat===coat&&scene.practiced();
+  });
   window.catInput.onSuspend(value => {
     suspended = value;
     cancelAnimationFrame(raf);
     clearTimeout(timer);
     raf = due = 0;
     if (suspended) {
-      if(scene?.coat==='phoebe'||scene?.cat instanceof PalController){
-        scene.cancelDrag(performance.now());
-        scene.lastTap=-Infinity;
-        if(!scene.fixed)scene.cat?.cancel(performance.now());
-      }
+      practice='';
+      window.CursorResources?.use();
+      scene?.suspend(performance.now());
       hideProps();
     }
     else if (!document.hidden) wake();
