@@ -1,271 +1,486 @@
-/* One selector in the launcher and in the atlas shadow root. */
-.library-modes{
+/* The roster lives in the desktop document, the tape deck in the atlas
+   shadow root. Keep both palettes local to the library. */
+#tab-roster,:host([desktop]) #tab-shelf {
+  --lib-bg:#f3f6f8;
+  --lib-card:#fdfefe;
+  --lib-well:#e8edf0;
+  --lib-hover:#e2e9ee;
+  --lib-line:#d8dfe4;
+  --lib-ink:#1d303d;
+  --lib-note:#4e6371;
+  --lib-solid:#283f4f;
+  --lib-on:#fff;
+  --lib-focus:#286688;
+  --lib-danger:#a3363e;
+  --lib-font:"Segoe UI","Microsoft YaHei UI","Microsoft YaHei",sans-serif;
+}
+html[data-theme="paper"] #tab-roster,:host([desktop][data-theme="paper"]) #tab-shelf {
+  --lib-bg:#f6f4ee;
+  --lib-card:#fffefa;
+  --lib-well:#eeece4;
+  --lib-hover:#e6e4da;
+  --lib-line:#dedbd0;
+  --lib-ink:#30332e;
+  --lib-note:#5e5f55;
+  --lib-solid:#393f39;
+  --lib-focus:#426458;
+}
+html[data-tone="low"]:not([data-theme="paper"]) #tab-roster,
+:host([desktop][data-tone="low"]:not([data-theme="paper"])) #tab-shelf {
+  --lib-bg:#1e2023;
+  --lib-card:#292c30;
+  --lib-well:#353a40;
+  --lib-hover:#41474e;
+  --lib-line:#42484e;
+  --lib-ink:#e5e9ec;
+  --lib-note:#bbc4cb;
+  --lib-solid:#dbe3e8;
+  --lib-on:#192329;
+  --lib-focus:#bad8ec;
+  --lib-danger:#ffadb3;
+  color-scheme:dark;
+}
+.library-modes {
   display:inline-flex;align-items:center;vertical-align:middle;gap:2px;flex:none;
-  padding:3px;border-radius:100px;border:1px solid var(--c-line,#9bc2dc52);
-  background:var(--c-glass,#091b37ae);white-space:nowrap;-webkit-app-region:no-drag;
-  box-shadow:inset 0 1px 3px #0b274714,0 1px #fff9;
+  padding:3px;border-radius:100px;white-space:nowrap;-webkit-app-region:no-drag;
+  background:var(--lib-well,var(--c-soft,#e8edf0));
 }
-:is(#tab-roster,#roster,#tab-shelf) .library-modes button{
+:is(#tab-roster,#roster,#tab-shelf) .library-modes button {
   display:inline-flex;justify-content:center;align-items:center;gap:6px;
-  background:transparent;box-shadow:none;border:none;border-radius:inherit;cursor:pointer;
+  background:transparent;box-shadow:none;border:0;border-radius:inherit;cursor:pointer;
   padding:0 14px;width:auto;min-width:0;min-height:32px;height:32px;
-  font:600 13px/1.2 "Microsoft YaHei UI","Microsoft YaHei",sans-serif;
-  color:var(--c-note,#daedff);letter-spacing:.02em;
+  font:550 13px/1.2 "Microsoft YaHei UI","Microsoft YaHei",sans-serif;
+  color:var(--lib-note,var(--c-note,#4e6371));letter-spacing:0;
 }
-:is(#tab-roster,#roster,#tab-shelf) .library-modes button[aria-pressed=true]{
-  color:#fff;cursor:default;
-  background:linear-gradient(145deg,color-mix(in srgb,var(--c-deep,#22699c) 78%,#4c99be),var(--c-deep,#22699c));
-  box-shadow:0 3px 8px -4px #08253896,inset 0 1px #ffffff45;
+:is(#tab-roster,#roster,#tab-shelf) .library-modes button[aria-pressed=true] {
+  color:var(--lib-ink,var(--c-ink,#1d303d));cursor:default;
+  background:var(--lib-card,#fff);box-shadow:0 1px 3px #0c1a241c;
 }
-:is(.library-modes,.library-search,.deck-empty,.roster-empty,.tape-link) svg{
-  display:block;flex:none;width:17px !important;height:17px !important;
+:is(.library-modes,.library-search,.deck-empty,.roster-empty,.tape-link) svg {
+  display:block;flex:none;width:16px !important;height:16px !important;
   fill:none !important;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;
 }
-#tab-roster{scrollbar-gutter:stable}
-#tab-roster .phead .titlewrap{display:flex !important;align-items:center;gap:16px}
-#tab-roster .phead .titlewrap .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-#tab-roster .phead{gap:12px !important;align-items:center}
-#tab-roster .phead .phead-l{flex:none}
-#tab-roster .phead .phead-acts{gap:8px !important}
-#tab-roster .library-search{
-  display:flex;align-items:center;gap:7px;min-width:0;width:clamp(164px,16vw,252px);height:36px;
-  border-radius:12px;padding:0 9px 0 11px;cursor:text;color:var(--c-note);border:1px solid var(--c-line);
-  box-shadow:0 1px #ffffffa6,inset 0 1px 3px #1437560a;background:var(--c-glass);
+#pages>section#tab-roster.tab:not(#tab-home) {
+  padding:clamp(16px,2.4vh,26px) clamp(19px,2.2vw,38px) 24px !important;
+  background:var(--lib-bg) !important;backdrop-filter:none !important;
+  color:var(--lib-ink);font-family:var(--lib-font);
+  scrollbar-gutter:stable;scroll-padding-block:14px;scrollbar-color:var(--lib-note) transparent;
 }
-#tab-roster .library-search:focus-within{
-  background:var(--c-paper);border-color:var(--c-blue);color:var(--c-deep);
-  box-shadow:0 0 0 3px color-mix(in srgb,var(--c-blue) 13%,transparent);
+#tab-roster :is(button,input),#tab-shelf :is(button,input,select) {-webkit-app-region:no-drag}
+#pages>section#tab-roster.tab .phead {
+  padding:0 !important;margin:0 !important;gap:12px 16px !important;
+  border:0 !important;align-items:center;
 }
-#tab-roster .phead-acts .library-search #rosterSearch{
+#tab-roster .phead-l,#tab-roster .phead .titlewrap {
+  display:flex !important;align-items:center;gap:10px;margin:0;flex:none;
+}
+#tab-roster .titlewrap .sr-only {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#pages>section#tab-roster .phead .titlewrap h2.title {
+  margin:0;letter-spacing:.01em !important;color:var(--lib-ink) !important;
+  font:650 clamp(24px,2.1vw,31px)/1.3 var(--lib-font) !important;
+}
+#tab-roster .titlewrap #rosterCountChip {
+  color:var(--lib-note);font:500 15px/1.4 var(--lib-font);letter-spacing:0;
+  padding:0;margin-right:9px;border:0;background:none;box-shadow:none;
+}
+#tab-roster .phead .phead-acts {display:flex;gap:8px !important;align-items:center;justify-content:flex-end;min-width:0}
+#tab-roster .phead .phead-acts .sq.txt,#tab-roster .library-search {
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  padding:0 13px !important;height:37px !important;min-height:0;white-space:nowrap;
+  border-radius:11px !important;border:1px solid var(--lib-line) !important;
+  color:var(--lib-ink) !important;background:var(--lib-card) !important;
+  font:500 13px/1.3 var(--lib-font);letter-spacing:0;box-shadow:none !important;
+}
+#tab-roster .phead .phead-acts .sq.txt {flex:none;cursor:pointer;transform:none !important}
+#tab-roster .phead .phead-acts .sq.txt svg {width:16px;height:16px;color:inherit}
+#tab-roster .library-search {width:clamp(190px,17vw,264px);min-width:0;cursor:text}
+#tab-roster .library-search svg {color:var(--lib-note)}
+#tab-roster .phead-acts .library-search #rosterSearch {
   border:0 !important;width:0 !important;min-width:0 !important;flex:1;height:100% !important;
   background:none !important;padding:0 !important;outline:none !important;box-shadow:none !important;
-  font:500 12px/1.4 "Microsoft YaHei UI",sans-serif;color:var(--c-ink);
+  font:400 13px/1.4 var(--lib-font);color:var(--lib-ink) !important;user-select:text;
 }
-#tab-roster #rosterSearch::placeholder{color:var(--c-note)}
-#tab-roster #rosterSearch::-webkit-search-cancel-button{cursor:pointer}
-#tab-roster .library-hits{flex:none;white-space:nowrap;font-size:11px;font-weight:600;color:var(--c-deep);font-variant-numeric:tabular-nums}
+#tab-roster #rosterSearch::placeholder {color:var(--lib-note);opacity:1}
+#tab-roster #rosterSearch::-webkit-search-cancel-button {cursor:pointer}
+#tab-roster .library-hits {flex:none;white-space:nowrap;font-size:12px;color:var(--lib-note)}
+#tab-roster #rosterFilters {
+  display:flex;flex-wrap:wrap;align-items:center;gap:6px 5px !important;
+  margin:18px 0 0;padding:0 0 14px !important;border-bottom:1px solid var(--lib-line);
+}
+#tab-roster #rosterFilters .ul {display:none}
+#tab-roster #rosterFilters .filter-pill {
+  padding:0 clamp(8px,.8vw,14px);border:0;border-radius:99px;
+  height:33px;gap:6px !important;font:500 13px/1.35 var(--lib-font);
+  color:var(--lib-note) !important;background:transparent;letter-spacing:0;cursor:pointer;
+}
+#tab-roster #rosterFilters .filter-pill small,
+#tab-roster #rosterFilters .filter-pill.active small {
+  font:500 12px/1.2 var(--lib-font);color:inherit;opacity:1;
+  background:transparent;min-width:2ch;padding:0;text-align:center;
+}
+#tab-roster #rosterFilters .filter-pill.active {color:var(--lib-on) !important;background:var(--lib-solid);font-weight:600}
 
-/* The active pill owns its highlight, so wrapping never moves a line through the label. */
-#tab-roster #rosterFilters{gap:5px clamp(3px,.42vw,8px) !important;padding:0 0 10px !important;margin:11px 0 0;align-items:center}
-#tab-roster #rosterFilters .ul{display:none}
-#tab-roster #rosterFilters .filter-pill{
-  padding:0 clamp(7px,.68vw,12px);border:1px solid transparent;border-radius:99px;
-  line-height:1.3;gap:5px !important;min-height:32px;letter-spacing:0;cursor:pointer;
+/* Fixed preview and action rows reserve space before any portrait decodes.
+   Auto-fill keeps a single search result the same width as a full row. */
+#tab-roster #charGrid {
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,188px),1fr));
+  gap:clamp(11px,1vw,16px) !important;margin:16px 0 0;align-items:stretch;
 }
-#tab-roster #rosterFilters .filter-pill small{
-  min-width:21px;padding:2px 4px;text-align:center;border-radius:100px;opacity:1;
-  font:600 11px/1.2 Consolas,monospace;color:var(--c-note);background:var(--c-glass);
+#tab-roster #charGrid .char-card {
+  --lib-actions:45px;
+  --lib-name:40px;
+  --lib-height:clamp(218px,25vh,260px);
+  position:relative;display:grid;grid-template-rows:minmax(0,1fr) var(--lib-actions);
+  min-width:0;height:var(--lib-height);padding:0;
+  content-visibility:auto;contain-intrinsic-block-size:var(--lib-height);
+  color:var(--lib-ink);scroll-margin-block:6px;
 }
-#tab-roster #rosterFilters .filter-pill.active{
-  color:#fff !important;background:var(--c-deep);box-shadow:0 3px 8px -5px #00274680,inset 0 1px #fff3;
+#tab-roster #charGrid .char-card .shore-preview {
+  display:grid;grid-template-rows:36px minmax(0,1fr) var(--lib-name);
+  position:relative;inset:auto;z-index:1;min-width:0;min-height:0;height:100%;width:100%;padding:0;
+  cursor:pointer;color:inherit;border-radius:14px 14px 6px 6px;
 }
-#tab-roster #rosterFilters .filter-pill.active small{color:#fff;background:#ffffff30;padding:2px 4px}
-#tab-roster #rosterFilters [data-code="FLT-STAR"]:not(.active) small{color:#835016;background:#fff1d8}
-#tab-roster #rosterFilters [data-code="FLT-STAR"].active{background:#89591d}
-#tab-roster #charGrid .roster-empty{
-  display:grid;justify-items:center;align-content:center;gap:7px;min-height:clamp(175px,32vh,370px);
-  padding:26px 24px !important;border:1px dashed var(--c-line);border-radius:20px;
-  background:linear-gradient(150deg,var(--c-glass),transparent);color:var(--c-ink) !important;
-  font-size:16px !important;font-weight:600;overflow-wrap:anywhere;
+#tab-roster #charGrid .char-card :is(.head,.pic,.nm) {
+  position:relative;inset:auto !important;width:100%;min-width:0;height:auto;
 }
-#tab-roster .roster-empty svg,#tab-shelf .deck-empty svg{
-  width:30px !important;height:30px !important;stroke-width:1.45;margin-bottom:6px;color:var(--c-note,#9ed9ff);
+#tab-roster #charGrid .char-card .head {
+  display:flex;justify-content:space-between;align-items:center;padding:0 41px 0 13px !important;gap:4px;
 }
-#tab-roster .roster-empty small{font-size:13px;font-weight:400;color:var(--c-note)}
-#tab-roster .roster-empty button{
-  padding:9px 20px;border-radius:100px;font:600 13px/1.4 "Microsoft YaHei UI",sans-serif;
-  color:#fff;background:var(--c-deep);margin:10px auto 0;cursor:pointer;
+#tab-roster #charGrid .char-card .head .tag {
+  color:var(--lib-note) !important;font:500 12px/1.35 var(--lib-font) !important;
+  min-width:0;letter-spacing:0;white-space:normal;text-wrap:balance;
 }
-#tab-roster #charGrid{margin-top:14px}
-#tab-roster #charGrid .char-card{
-  --tint:.11;
-  background:radial-gradient(ellipse 78% 57% at 50% 30%,rgba(var(--pigment),var(--tint)),transparent),
-             linear-gradient(162deg,var(--c-paper),color-mix(in srgb,var(--c-soft) 77%,transparent)) !important;
+#tab-roster #charGrid .head .v38-role-badge {
+  white-space:nowrap;letter-spacing:0;font:600 11px/1.35 var(--lib-font);
+  border:0;border-radius:6px;padding:2px 6px !important;box-shadow:none !important;
+  background:var(--lib-well);color:var(--lib-ink);
 }
-#tab-roster #charGrid .char-card.main-active{
-  background:linear-gradient(145deg,var(--c-paper),color-mix(in srgb,var(--c-blue) 10%,var(--c-soft))) !important;
+#tab-roster #charGrid .char-card .head .is-main {background:var(--lib-solid) !important;color:var(--lib-on)}
+#tab-roster #charGrid .char-card .head .v38-crown-chip {
+  position:absolute;top:36px;right:10px;padding:2px 5px;
+  background:var(--lib-well) !important;color:var(--lib-ink) !important;box-shadow:none !important;
 }
-#tab-roster #charGrid .char-card .nm{padding-right:61px !important}
-#tab-roster #charGrid .char-card .nm b{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#charGrid .char-card .tape-link,#cards .role .tape-link{
-  position:absolute;right:10px;bottom:62px;display:flex;align-items:center;justify-content:center;
-  border:1px solid var(--c-line);border-radius:100px;background:var(--c-glass);color:var(--c-deep);
-  box-shadow:0 2px 4px -3px #133c5d42,inset 0 1px #fffd;font:600 12px/1.3 "Microsoft YaHei UI","Microsoft YaHei",sans-serif;
-  gap:4px;letter-spacing:.02em;cursor:pointer;padding:2px 9px;
-  min-height:30px;height:auto;z-index:2;white-space:nowrap;
+#tab-roster #charGrid .char-card .pic {display:grid;place-items:center;min-height:0;z-index:1}
+#tab-roster #charGrid .char-card .pic img {
+  width:100%;height:100%;max-width:90%;min-height:0;object-fit:contain;
+  filter:none;transform:none !important;pointer-events:none;
 }
-#tab-roster #charGrid .cast-pin[aria-pressed=true],#cards .role>.cast-pin[aria-pressed=true]{
-  background:radial-gradient(circle,#fff7d9 42%,#ffdf93 52%,#edb74d29 55%,transparent 69%);color:#945612;
+#tab-roster #charGrid .char-card .nm {
+  display:flex;align-items:center;padding:0 76px 0 13px !important;
 }
-#tab-roster :is(.library-modes button,.filter-pill,.tape-link,.roster-empty button):focus-visible,
-#roster :is(.library-modes button,.tape-link):focus-visible{outline:2px solid var(--c-blue) !important;outline-offset:2px !important}
-#charGrid .char-card.tape-return,#cards .role.tape-return{outline:2px solid #c48328 !important;outline-offset:-2px !important}
-:is(#charGrid .char-card,#cards .role).tape-return .tape-link{
-  background:#ffefc8;color:#74440e;border-color:#e7b75c;box-shadow:0 3px 12px -5px #9a5b16a6;
+#tab-roster #charGrid .char-card .nm b {
+  font:600 16px/1.4 var(--lib-font);letter-spacing:0;min-width:0;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--lib-ink) !important;
 }
-#cards .role .portrait strong{grid-column:1/-1;padding-right:55px}
-#cards .role .tape-link{
+#tab-roster #charGrid .char-card>.cast-pin {
+  position:absolute;top:2px;right:4px;width:34px;height:34px;
+  border-radius:50%;border:0;background:none;color:var(--lib-note);
+  box-shadow:none;transform:none;cursor:pointer;
+}
+#tab-roster #charGrid .char-card>.cast-pin[aria-pressed=true] {color:var(--lib-solid);background:none}
+#tab-roster #charGrid .cast-pin[aria-pressed=true] svg {fill:currentColor}
+#tab-roster #charGrid .char-card>.tape-link,#cards .role .tape-link {
+  position:absolute;z-index:2;display:flex;align-items:center;justify-content:center;
+  right:9px;bottom:calc(var(--lib-actions) + (var(--lib-name) - 30px)/2);height:30px;
+  gap:4px;font:500 12px/1.3 "Microsoft YaHei UI",sans-serif;letter-spacing:0;white-space:nowrap;
+  border-radius:99px;padding:0 9px;cursor:pointer;border:0;
+  background:var(--lib-well,var(--c-glass));color:var(--lib-ink,var(--c-deep));box-shadow:none;
+}
+#tab-roster #charGrid .char-card .char-card-actions {
+  position:relative;inset:auto;display:flex;align-items:center;gap:4px;
+  margin:0 9px;padding:5px 0 6px;border:0;border-top:1px solid var(--lib-line) !important;
+}
+#tab-roster #charGrid .char-card .char-card-actions button {
+  flex:1;min-width:0;height:33px;padding:0 2px;border:0;border-radius:8px !important;cursor:pointer;
+  color:var(--lib-note) !important;background:transparent;box-shadow:none;
+  font:500 12px/1.35 var(--lib-font) !important;letter-spacing:0;white-space:nowrap;
+}
+#tab-roster #charGrid .char-card .char-card-actions button[aria-pressed=true] {
+  background:var(--lib-well) !important;color:var(--lib-ink) !important;font-weight:600 !important;
+}
+#tab-roster #charGrid .char-card.main-active [data-code="SET-MAIN"][aria-pressed=true] {
+  color:var(--lib-on) !important;background:var(--lib-solid) !important;cursor:default;
+}
+#tab-roster #charGrid .char-card .char-card-actions button.danger {color:var(--lib-danger) !important;flex:0 0 42px}
+#tab-roster #charGrid .char-card-actions:has(.danger) button {font-size:11px !important}
+#tab-roster #charGrid .char-card:has(.danger) .char-card-actions {margin-inline:6px;gap:2px}
+#tab-roster #charGrid .char-card :is(.cast-orbit,.craft-glaze-clip),
+#tab-roster #charGrid .char-card .pic::before,
+#tab-roster #charGrid .char-card::before,#tab-roster #charGrid .char-card::after {display:none !important}
+
+/* Keep outlines independent from the active, hover and return states. */
+@layer shore-shell {
+  #tab-roster .phead-acts button.sq.txt {
+    box-shadow:none !important;background:var(--lib-card) !important;
+    color:var(--lib-ink) !important;border:1px solid var(--lib-line) !important;
+  }
+  #tab-roster #charGrid .head .v38-role-badge {box-shadow:none !important}
+  #tab-roster #charGrid .char-card {
+    border:1px solid var(--lib-line) !important;border-radius:16px !important;
+    background:var(--lib-card) !important;box-shadow:none !important;transform:none !important;
+    outline:0 !important;transition:border-color .16s,box-shadow .16s !important;
+  }
+  #tab-roster #charGrid .char-card.buddy-active {border-color:var(--lib-note) !important}
+  #tab-roster #charGrid .char-card.main-active {
+    border-color:var(--lib-solid) !important;box-shadow:inset 0 0 0 1px var(--lib-solid) !important;
+  }
+  #tab-roster #charGrid .char-card.tape-return {
+    outline:2px solid var(--lib-focus) !important;outline-offset:2px !important;
+  }
+  #tab-roster :is(button,.filter-pill):focus-visible,#tab-roster .library-search:focus-within {
+    outline:2px solid var(--lib-focus) !important;outline-offset:2px !important;
+  }
+  #tab-roster #charGrid .shore-preview:focus-visible {outline-offset:-4px !important}
+  #tab-roster #charGrid .char-card-actions button:focus-visible {outline-offset:0 !important}
+  @media (hover:hover) {
+    #tab-roster #charGrid .char-card:not(.main-active):hover {border-color:var(--lib-note) !important}
+    #tab-roster .phead-acts button.sq.txt:hover,
+    #tab-roster .library-modes button[aria-pressed=false]:hover,
+    #tab-roster #rosterFilters .filter-pill:not(.active):hover,
+    #tab-roster #charGrid :is(.tape-link,.cast-pin,.char-card-actions button[aria-pressed=false]):hover {
+      background:var(--lib-hover) !important;color:var(--lib-ink) !important;
+    }
+  }
+}
+#tab-roster #charGrid .roster-empty,#tab-shelf .deck-empty {
+  display:grid;justify-items:center;align-content:center;gap:9px;
+  border-radius:16px;overflow-wrap:anywhere;color:var(--lib-ink,#1d303d) !important;
+  background:var(--lib-card,#fff);border:1px solid var(--lib-line,#d8dfe4);
+  font:600 16px/1.5 "Microsoft YaHei UI",sans-serif !important;letter-spacing:0;
+}
+#tab-roster #charGrid .roster-empty {min-height:clamp(186px,36vh,390px);padding:28px !important}
+#tab-roster .roster-empty svg,#tab-shelf .deck-empty svg {
+  width:30px !important;height:30px !important;stroke-width:1.45;margin-bottom:6px;color:var(--lib-note,#4e6371);
+}
+#tab-roster .roster-empty small {font-size:13px;font-weight:400;color:var(--lib-note)}
+#tab-roster .roster-empty button,#tab-shelf .library-rule .deck-clear {
+  display:block;padding:9px 20px;border-radius:100px;font:600 13px/1.4 "Microsoft YaHei UI",sans-serif;
+  color:var(--lib-on,#fff);background:var(--lib-solid,#283f4f);margin:8px auto 0;cursor:pointer;
+}
+#tab-roster :is(.library-hits,#rosterCountChip,#rosterSummary,.filter-pill small),
+#tab-shelf :is(#volumes,#bookPosition,.caseHeader,.caseSide span,.tapeText small) {font-variant-numeric:tabular-nums !important}
+@media (max-width:1199px) {
+  #tab-roster .phead .phead-acts {gap:6px !important}
+  #tab-roster .phead .phead-acts .sq.txt {padding-inline:10px !important}
+  #tab-roster .library-modes button {padding-inline:10px}
+  #tab-roster #rosterFilters {gap:5px 3px !important}
+  #tab-roster #rosterFilters .filter-pill {padding-inline:7px;gap:4px !important}
+}
+@media (max-width:1100px) {
+  #tab-roster .phead .phead-acts .sq.txt {min-width:0 !important;padding-inline:9px !important;font-size:12px}
+  #tab-roster .phead .phead-acts .sq.txt svg {display:none !important}
+  #tab-roster #rosterFilters .filter-pill {font-size:12px !important}
+  #tab-roster #rosterFilters .filter-pill small {font-size:11px}
+}
+@media (max-width:980px) {
+  #pages>section#tab-roster.tab .phead {gap:10px !important}
+  #tab-roster .phead .phead-acts {width:100%;justify-content:flex-start}
+  #tab-roster .library-search {flex:1;min-width:170px}
+  #tab-roster .phead .phead-acts .sq.txt svg {display:inline-block !important}
+  #tab-roster #rosterFilters {margin-top:12px;padding-bottom:11px !important;column-gap:2px !important}
+  #tab-roster #rosterFilters .filter-pill {padding-inline:5px}
+  #tab-roster #charGrid {margin-top:12px}
+}
+@media (max-height:680px) {
+  #pages>section#tab-roster.tab:not(#tab-home) {padding-block:12px 16px !important}
+  #tab-roster #rosterFilters {margin-top:10px;padding-bottom:9px !important}
+  #tab-roster #charGrid {margin-top:11px}
+  #tab-roster #charGrid .char-card {--lib-height:207px;--lib-name:36px;--lib-actions:42px}
+}
+
+/* The same library also mounts in the mobile launcher. Its cards have a
+   different structure and spacing from the desktop preview buttons. */
+#cards .role .portrait strong {grid-column:1/-1;padding-right:55px}
+#cards .role .tape-link {
   right:7px;bottom:auto;top:calc(9px + clamp(132px,35.6vw,173px) - 28px);
   font-size:11px;min-height:30px;gap:3px;padding-inline:5px;
 }
-#cards .role .tape-link::before{content:"";position:absolute;inset:-7px -3px -2px}
-#cards .role .tape-link svg{width:15px !important;height:15px !important}
+#cards .role .tape-link::before {content:"";position:absolute;inset:-7px -3px -2px}
+#cards .role .tape-link svg,#roster .library-modes button svg {width:15px !important;height:15px !important}
+#cards .role.tape-return,#roster :is(.library-modes button,.tape-link):focus-visible {
+  outline:2px solid var(--c-blue) !important;outline-offset:-2px !important;
+}
 #roster .titleRow {gap:7px}
-#roster .titleRow .library-modes{margin-right:auto}
-#roster .titleRow h1{margin:0;max-width:118px}
-#roster .library-modes button{min-height:34px;height:34px;padding-inline:10px}
-#roster .library-modes button svg{width:15px !important;height:15px !important}
-#roster .titleRow :is(#tsRosterHall,#importPack){padding-inline:10px}
-@media(max-width:1199px){
-  #tab-roster .phead .titlewrap{gap:10px}
-  #tab-roster .library-modes button{padding:0 9px}
-  #tab-roster .phead .phead-acts{gap:6px !important}
-  #tab-roster #rosterFilters{column-gap:3px !important}
-  #tab-roster #rosterFilters .filter-pill{padding-inline:6px}
+#roster .titleRow .library-modes {margin-right:auto}
+#roster .titleRow h1 {margin:0;max-width:118px}
+#roster .library-modes button {min-height:34px;height:34px;padding-inline:10px}
+#roster .titleRow :is(#tsRosterHall,#importPack) {padding-inline:10px}
+@media (max-width:489px) {
+  #roster .titleRow :is(#tsRosterHall,#importPack) {min-width:40px;width:40px;padding:0}
+  #roster .titleRow :is(#tsRosterHall,#importPack) span {display:none}
+  #roster .titleRow h1 {max-width:105px}
+  #roster .library-modes button {padding:0 8px;font-size:12px;gap:4px}
 }
-@media(max-width:1090px){
-  #tab-roster .phead .phead-acts .sq.txt{padding-inline:9px !important;min-width:0 !important}
-  #tab-roster .phead .phead-acts .sq.txt svg{display:none !important}
-  #tab-roster #rosterFilters .filter-pill{padding-inline:5px;gap:4px !important;font-size:12px !important}
-  #tab-roster #rosterFilters .filter-pill small{min-width:19px;font-size:10.5px}
+@media (max-width:359px) {
+  #roster .library-modes button svg {display:none}
+  #roster .titleRow {gap:5px}
+  #roster .library-modes button {padding:0 9px}
 }
-@media(max-width:982px){
-  #tab-roster .phead{flex-wrap:wrap !important;gap:8px !important}
-  #tab-roster .phead .phead-acts{flex:1;justify-content:flex-end}
-  #tab-roster .library-search{width:147px;gap:5px;padding-inline:7px}
-  #tab-roster .library-modes button{gap:4px;padding-inline:7px;font-size:12px}
-  #tab-roster #rosterFilters{gap:4px 2px !important}
-  #tab-roster #rosterFilters .filter-pill{padding-inline:4px;gap:3px !important}
+@media (max-height:740px) and (orientation:portrait) {
+  #cards .role .tape-link {top:104px}
 }
-@media(max-width:489px){
-  #roster .titleRow :is(#tsRosterHall,#importPack){min-width:40px;width:40px;padding:0}
-  #roster .titleRow :is(#tsRosterHall,#importPack) span{display:none}
-  #roster .titleRow h1{max-width:105px}
-  #roster .library-modes button{padding:0 8px;font-size:12px;gap:4px}
-}
-@media(max-width:359px){
-  #roster .library-modes button svg{display:none}
-  #roster .titleRow{gap:5px}
-  #roster .library-modes button{padding:0 9px}
-}
-@media(max-height:740px) and (orientation:portrait){
-  #cards .role .tape-link{top:104px}
-}
-/* Match the tape jacket foils without filtering any of the 3D parents. */
-#tab-shelf{--deck-glass:linear-gradient(135deg,#1e405ee6,#0b203bde);--deck-ink:#132f49;--deck-paper:#ecf8ff;--deck-glow:#9cd9ff}
-:host([data-theme="paper"]) #tab-shelf{--deck-glass:linear-gradient(135deg,#334849ed,#122637e6);--deck-ink:#293c40;--deck-paper:#fff5db;--deck-glow:#f9cd8d}
-#tab-shelf .library-title{display:flex !important;align-items:center;gap:16px;min-width:0}
-#tab-shelf .library-title h2{white-space:nowrap;font:800 clamp(22px,3.1cqw,38px)/1.28 "Microsoft YaHei UI","Microsoft YaHei",sans-serif;letter-spacing:.03em}
-#tab-shelf .library-modes{
-  background:#061830d9 !important;border:1px solid #cbe3fd61 !important;box-shadow:0 3px 12px #020e2636,inset 0 1px 5px #0003;
-}
-#tab-shelf .library-modes button{color:#ecf6ff !important;padding-inline:11px}
-#tab-shelf .library-modes button[aria-pressed=true]{
-  color:var(--deck-ink) !important;background:linear-gradient(160deg,#fff,var(--deck-paper)) !important;
-  box-shadow:0 1px 9px color-mix(in srgb,var(--deck-glow) 25%,transparent);
-}
-#tab-shelf .shelf-tools{gap:9px !important;min-width:0}
-#tab-shelf .shelf-tools label{min-width:0}
-:host([desktop]) #tab-shelf .shelf-tools label:has(#collection,#findRole),#tab-shelf .deck-pin button{
-  background:var(--deck-glass) !important;border:1px solid #c6e4ff66 !important;
-  box-shadow:inset 0 1px #ffffff12,0 4px 10px -6px #071126ab !important;
-  color:#f1f8ff !important;border-radius:100px !important;
-}
-:host([desktop]) #tab-shelf .shelf-tools label:has(#collection,#findRole){padding-inline:13px;height:38px !important}
-#tab-shelf .shelf-tools label:focus-within{
-  outline:2px solid var(--deck-glow) !important;outline-offset:2px !important;
-}
-#tab-shelf .shelf-tools :is(#findRole,#collection):focus{outline:0 !important;box-shadow:none !important}
-#tab-shelf .shelf-tools #collection{width:clamp(80px,10vw,145px);text-overflow:ellipsis;min-width:0;cursor:pointer}
-#tab-shelf #collection optgroup,#tab-shelf #collection option{font:14px "Microsoft YaHei",sans-serif;color:#f0f8ff;background:#193550}
-#tab-shelf .shelf-tools .lookup{width:clamp(116px,13vw,208px)}
-#tab-shelf #findRole{min-width:0;width:100%;color-scheme:dark}
-#tab-shelf .deck-pin button{display:grid;place-items:center;width:38px;height:38px;padding:0;cursor:pointer}
-#tab-shelf .deck-pin svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
-#tab-shelf .deck-pin button[aria-pressed=true]{color:#ffd984 !important;background:linear-gradient(150deg,#754621,#302031) !important;border-color:#ffd692bb !important}
-#tab-shelf .deck-pin button[aria-pressed=true] svg{fill:currentColor}
-#tab-shelf .library-rule:has(.deck-empty:not([hidden])){position:static;display:flex}
-#tab-shelf .deck-empty{
+
+/* Match the atlas controller's named layer. Only finish the flat faces.
+   No filter, containment or transform on the moving 3D parents. */
+#tab-shelf .library-title {display:flex !important;align-items:center;gap:18px;min-width:0}
+#tab-shelf .library-title h2 {white-space:nowrap;margin:0}
+#tab-shelf .shelf-tools {min-width:0;gap:9px}
+#tab-shelf .shelf-tools label {min-width:0}
+#tab-shelf .shelf-tools #collection {text-overflow:ellipsis;min-width:0;cursor:pointer}
+#tab-shelf .shelf-tools #findRole {min-width:0;width:100%}
+#tab-shelf .deck-pin button {display:grid;place-items:center;width:38px;height:38px;padding:0;cursor:pointer}
+#tab-shelf .deck-pin svg {width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+#tab-shelf .deck-pin button[aria-pressed=true] svg {fill:currentColor}
+#tab-shelf .library-rule:has(.deck-empty:not([hidden])) {position:static;display:flex}
+#tab-shelf .deck-empty {
   position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:20;
-  display:grid;justify-items:center;gap:12px;min-width:min(79%,290px);padding:24px 28px;
-  font:600 16px/1.45 "Microsoft YaHei UI",sans-serif;letter-spacing:0;
-  color:var(--deck-paper);background:var(--deck-glass);border:1px solid #f4faff52;
-  border-radius:21px;box-shadow:inset 0 1px #fff3,0 14px 34px #02122445;
+  min-width:min(79%,290px);padding:24px 28px;white-space:normal;
 }
-#tab-shelf .deck-empty svg{color:var(--deck-glow);margin:0}
-#tab-shelf .library-rule .deck-clear{background:var(--deck-paper);color:var(--deck-ink);padding:9px 20px;border-radius:100px;cursor:pointer;font:600 13px/1.3 "Microsoft YaHei UI",sans-serif}
-#tab-shelf :is(.deck-empty,.deck-clear,.deck-pin)[hidden]{display:none!important}
-#tab-shelf #deckHint{font-size:12px;letter-spacing:0;white-space:nowrap}
-#tab-shelf :is(.library-modes button,.deck-pin button,.deck-clear):focus-visible{outline:2px solid #ffcf77;outline-offset:2px}
-@container (max-width:875px) {
-  #tab-shelf .library-title{gap:9px}
-  #tab-shelf .library-modes button{gap:4px;font-size:12px;padding-inline:8px}
-  #tab-shelf .shelf-tools{gap:6px !important}
-  #tab-shelf #volumes{display:none !important}
-  :host([desktop]) #tab-shelf .shelf-tools label:has(#collection,#findRole){padding-inline:9px}
+#tab-shelf :is(.deck-empty,.deck-clear,.deck-pin)[hidden] {display:none !important}
+#tab-shelf #deckHint {white-space:nowrap}
+:host([desktop]) #tab-shelf.active {
+  --white:var(--lib-ink);--soft:var(--lib-note);--ice:var(--lib-focus);
+  --rim-line:var(--lib-line);--key-shadow:none;--key-face:var(--lib-card);
+  --deck-paper:var(--lib-card);--deck-ink:var(--lib-ink);
+  --sans:var(--lib-font);--mono:var(--lib-font);
 }
-@container (max-height:440px){
-  #tab-shelf .deck-empty{grid-template-columns:auto auto;align-items:center;padding:12px 19px;gap:9px 14px;font-size:14px}
-  #tab-shelf .deck-empty svg{display:none}
+:host([desktop]) #tab-shelf .shelf-foot {
+  background:var(--lib-card);border:1px solid var(--lib-line);box-shadow:none;
 }
-:host([mobile]) #tab-shelf .library-head .library-title{width:100%;justify-content:space-between}
-:host([mobile]) #tab-shelf .shelf-tools{width:100%;gap:7px !important}
-:host([mobile]) #tab-shelf .shelf-tools .lookup{flex:1;min-width:80px}
-:host([mobile]) #tab-shelf .shelf-tools #collection{width:80px}
-:host([mobile]) #tab-shelf .library-rule{font-size:0 !important;gap:6px;letter-spacing:0}
-:host([mobile]) #tab-shelf #collectionID{font:600 10px/1.3 monospace}
-:host([mobile]) #tab-shelf #deckHint{font-size:11px;letter-spacing:0;text-align:right}
-@media(orientation:landscape){
-  :host([mobile]) #tab-shelf .library-head .library-title{width:auto;gap:10px}
-  :host([mobile]) #tab-shelf .shelf-tools{width:auto}
-  :host([mobile]) #tab-shelf .shelf-tools .lookup{width:130px}
+:host([desktop]) #tab-shelf .library-rule::after {display:none}
+:host([desktop]) #tab-shelf #bookcase {margin-inline:0}
+:host([desktop]) #tab-shelf .shelf-tools :is(#collection,#findRole) {color-scheme:inherit}
+:host([desktop]) #tab-shelf #collection :is(option,optgroup) {
+  background:var(--lib-card) !important;color:var(--lib-ink) !important;
 }
-@media(max-width:359px){
-  :host([mobile]) #tab-shelf #collectionID{display:none}
-  :host([mobile]) #tab-shelf .shelf-tools #collection{width:72px;margin-right:5px}
+:host([desktop]) #tab-shelf #bookName {
+  font:600 clamp(19px,2.3cqw,27px)/1.3 var(--lib-font) !important;color:var(--lib-ink) !important;letter-spacing:0;
 }
-@media(hover:hover) and (pointer:fine){
-  #tab-roster #rosterFilters .filter-pill:not(.active):hover{color:var(--c-ink) !important;background:var(--c-glass);border-color:var(--c-line)}
-  #tab-roster #charGrid .char-card:is(:hover,:focus-within){
-    background:radial-gradient(ellipse 88% 68% at 48% 25%,rgba(var(--pigment),.24),transparent),var(--c-paper) !important;
-    box-shadow:inset 0 0 0 1.5px rgba(var(--pigment),.73),0 9px 22px -10px rgba(var(--pigment),.65) !important;
+:host([desktop]) #tab-shelf #bookcase .books-track::after,
+:host([desktop]) #tab-shelf #bookcase .caseFace::before {display:none}
+:host([desktop]) #tab-shelf #bookcase .volume:not(.handling)::before {opacity:.24}
+:host([desktop]) #tab-shelf #bookcase .caseHeader i {box-shadow:none}
+@layer tape-console {
+  :host([desktop]):has(.main[data-page="shelf"]) {top:var(--toph,64px) !important}
+  :host([desktop]) #tab-shelf.active {
+    background:var(--lib-bg) !important;color:var(--lib-ink) !important;
+    padding:clamp(15px,3cqh,28px) clamp(18px,3cqw,36px) clamp(16px,3cqh,28px) !important;
   }
-  #charGrid .char-card .tape-link:hover,#cards .role .tape-link:hover{color:#fff;background:var(--c-deep);border-color:transparent}
-  #tab-shelf .library-modes button[aria-pressed=false]:hover{background:#ffffff20}
-  #tab-shelf .deck-pin button:hover{border-color:var(--deck-glow) !important}
-  #tab-roster .library-modes button[aria-pressed=false]:hover{color:var(--c-ink);background:var(--c-soft)}
+  :host([desktop]) #tab-shelf.active::before,:host([desktop]) #tab-shelf.active::after,
+  :host([desktop]) #tab-shelf #bookcase:not(.covers) .books-track::before {display:none !important}
+  :host([desktop]) #tab-shelf .library-title h2 {
+    font:650 clamp(23px,2.5cqw,31px)/1.3 var(--lib-font) !important;letter-spacing:.01em;
+    color:var(--lib-ink) !important;
+  }
+  :host([desktop]) #tab-shelf .library-modes {
+    border:0 !important;border-radius:99px !important;background:var(--lib-well) !important;box-shadow:none !important;
+  }
+  :host([desktop]) #tab-shelf .library-modes button {border-radius:99px !important;color:var(--lib-note) !important}
+  :host([desktop]) #tab-shelf .library-modes button[aria-pressed=true] {
+    color:var(--lib-ink) !important;background:var(--lib-card) !important;
+  }
+  :host([desktop]) #tab-shelf .shelf-tools :is(label,#gridMode,.deck-pin button),
+  :host([desktop]) #tab-shelf .shelf-foot :is(button,#ejectVolume,#readVolume) {
+    background:var(--lib-card) !important;border:1px solid var(--lib-line) !important;
+    color:var(--lib-ink) !important;border-radius:11px !important;box-shadow:none !important;
+  }
+  :host([desktop]) #tab-shelf .shelf-tools :is(#gridMode,.deck-pin button)[aria-pressed=true],
+  :host([desktop]) #tab-shelf .shelf-foot #ejectVolume[aria-pressed=true] {
+    color:var(--lib-solid) !important;border-color:var(--lib-note) !important;background:var(--lib-well) !important;
+  }
+  :host([desktop]) #tab-shelf .shelf-foot #useVolume {
+    color:var(--lib-on) !important;border:1px solid var(--lib-solid) !important;
+    background:var(--lib-solid) !important;border-radius:11px !important;box-shadow:none !important;
+  }
+  :host([desktop]) #tab-shelf .shelf-foot button:enabled:hover,
+  :host([desktop]) #tab-shelf .shelf-tools :is(label,button):hover {
+    border-color:var(--lib-note) !important;filter:none;
+  }
+  :host([desktop]) #tab-shelf .shelf-tools :is(#findRole,#collection),
+  :host([desktop]) #tab-shelf .shelf-foot :is(#bookPosition,#bookName,#bookName .ql-name) {color:var(--lib-ink) !important}
+  :host([desktop]) #tab-shelf .library-rule,:host([desktop]) #tab-shelf :is(#collectionID,#deckHint,#volumes,#bookLocation),
+  :host([desktop]) #tab-shelf .shelf-tools #findRole::placeholder {color:var(--lib-note) !important}
+  :host([desktop]) #tab-shelf .library-rule::before {background:var(--lib-line) !important}
+  :host([desktop]) #tab-shelf :is(#bookPosition,#volumes) {font-variant-numeric:tabular-nums !important}
+  :host([desktop]) #tab-shelf .index-track>div {background:var(--lib-line) !important;box-shadow:none}
+  :host([desktop]) #tab-shelf .index-track>div::before,
+  :host([desktop]) #tab-shelf .index-track>div::after {
+    background:linear-gradient(90deg,var(--lib-line) 1px,transparent 1px) 0 0/var(--tick) 100% !important;
+  }
+  :host([desktop]) #tab-shelf #bookFill,:host([desktop]) #tab-shelf #bookMarker::before {
+    background:var(--lib-solid) !important;box-shadow:none !important;border:0;
+  }
+  :host([desktop]) #tab-shelf #bookMarker::before {border-radius:5px}
+  :host([desktop]) #tab-shelf :is(.library-modes button,.shelf-tools button,.shelf-foot button,.deck-clear):focus-visible,
+  :host([desktop]) #tab-shelf .shelf-tools label:focus-within,
+  :host([desktop]) #tab-shelf .index-track:has(:focus-visible) {
+    outline:2px solid var(--lib-focus) !important;outline-offset:2px !important;
+  }
+  :host([desktop]) #tab-shelf #bookcase .caseHull {--foil:#cdd5d9 !important;--shine:transparent !important}
+  :host([desktop]) #tab-shelf #bookcase .caseSide {
+    background:#ccd2d5 !important;color:#24323a !important;box-shadow:inset -1px 0 #0003 !important;
+  }
+  :host([desktop]) #tab-shelf #bookcase .caseCap {background:#aab2b7 !important;box-shadow:none !important}
+  :host([desktop]) #tab-shelf #bookcase .caseFace {
+    background:#293137 !important;box-shadow:inset 0 0 0 .18em #191e21,0 .45em .85em #12171a40 !important;
+  }
+  :host([desktop]) #tab-shelf #bookcase .volume[aria-pressed=true] .caseFace {
+    box-shadow:inset 0 0 0 .12em #dce1e3,0 .6em 1.2em #12171a52 !important;
+  }
+  :host([desktop]) #tab-shelf #bookcase .main-pet .caseSide i {
+    background:#293137 !important;box-shadow:0 0 0 .12em #f0f4f6 !important;
+  }
 }
-@media(prefers-reduced-motion:no-preference){
-  :is(.library-search,.library-modes button,.tape-link,.deck-pin button,.deck-clear,.cast-pin svg){
-    transition:background-color .17s,color .17s,box-shadow .18s,border-color .18s,transform .18s;
+@container (max-width:930px) {
+  #tab-shelf .library-title {gap:10px}
+  #tab-shelf .library-modes button {gap:4px;font-size:12px;padding-inline:8px}
+  #tab-shelf .shelf-tools {gap:6px !important}
+  #tab-shelf .shelf-tools label {padding-inline:9px}
+}
+@container (max-width:790px) {
+  :host([desktop]) #tab-shelf .library-head {flex-wrap:wrap;gap:10px}
+  :host([desktop]) #tab-shelf .shelf-tools {flex:1;justify-content:flex-end}
+  :host([desktop]) #tab-shelf .shelf-tools label {gap:5px;padding-inline:8px}
+  :host([desktop]) #tab-shelf .shelf-foot {
+    display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;
   }
-  :is(.library-modes button[aria-pressed=false],.tape-link,.deck-pin button,.deck-clear):active{transform:scale(.95)}
-  :is(#charGrid,#cards,#tab-shelf) .cast-pin:active svg{transform:rotate(-15deg) scale(.82)}
-  :is(#charGrid .char-card,#cards .role).tape-return::after,
-  :is(#charGrid .char-card,#cards .role).tape-return::before{
-    content:"";position:absolute;pointer-events:none;z-index:4;
+  :host([desktop]) #tab-shelf .volume-info {
+    grid-column:1/-1;display:flex;gap:14px;align-items:center;
   }
-  :is(#charGrid .char-card,#cards .role).tape-return::after{
-    inset:0;border-radius:inherit;
-    box-shadow:inset 0 0 0 2px #ffcf70,inset 0 0 30px #ffbf5680;
-    background:radial-gradient(ellipse 69% 59% at 75% 22%,#ffe6a65c,transparent);
-    animation:library-glint 1.55s ease-out both;
+  :host([desktop]) #tab-shelf .book-controls {justify-content:flex-start}
+  :host([desktop]) #tab-shelf #bookName {margin:0}
+}
+@container (max-height:440px) {
+  #tab-shelf .deck-empty {grid-template-columns:auto auto;align-items:center;padding:12px 19px;gap:9px 14px;font-size:14px}
+  #tab-shelf .deck-empty svg {display:none}
+}
+:host([mobile]) #tab-shelf .library-head .library-title {width:100%;justify-content:space-between}
+:host([mobile]) #tab-shelf .library-modes button {color:#ecf6ff}
+:host([mobile]) #tab-shelf .shelf-tools {width:100%;gap:7px !important}
+:host([mobile]) #tab-shelf .shelf-tools .lookup {flex:1;min-width:80px}
+:host([mobile]) #tab-shelf .shelf-tools #collection {width:80px}
+:host([mobile]) #tab-shelf .library-rule {font-size:0 !important;gap:6px;letter-spacing:0}
+:host([mobile]) #tab-shelf #collectionID {font:600 10px/1.3 monospace}
+:host([mobile]) #tab-shelf #deckHint {font-size:11px;letter-spacing:0;text-align:right}
+@media (orientation:landscape) {
+  :host([mobile]) #tab-shelf .library-head .library-title {width:auto;gap:10px}
+  :host([mobile]) #tab-shelf .shelf-tools {width:auto}
+  :host([mobile]) #tab-shelf .shelf-tools .lookup {width:130px}
+}
+@media (max-width:359px) {
+  :host([mobile]) #tab-shelf #collectionID {display:none}
+  :host([mobile]) #tab-shelf .shelf-tools #collection {width:72px;margin-right:5px}
+}
+@layer shore-motion {
+  html:is([data-motion=off],[data-motion=reduced],[data-window-hidden]) :is(#tab-roster,#roster,#tab-roster *,#roster .library-modes *,#roster .tape-link),
+  :host(:is([data-motion=off],[data-motion=reduced],[data-window-hidden])) #tab-shelf *,
+  :host-context(html[data-motion=off]) #tab-shelf *,
+  #tab-shelf[data-still] * {
+    animation:none !important;transition:none !important;scroll-behavior:auto !important;scale:none !important;
   }
-  :is(#charGrid .char-card,#cards .role).tape-return::before{
-    top:20%;right:15%;width:23px;height:32px;background:linear-gradient(45deg,#f3a643,#fffce6 55%,#ffbc42);
-    clip-path:polygon(50% 0,63% 38%,100% 50%,63% 61%,50% 100%,37% 61%,0 50%,37% 38%);
-    animation:library-star 1.4s cubic-bezier(.22,.61,.36,1) both;
+  @media (prefers-reduced-motion:reduce) {
+    #tab-roster,#tab-roster *,#roster .library-modes *,#roster .tape-link,#tab-shelf * {
+      animation:none !important;transition:none !important;scroll-behavior:auto !important;scale:none !important;
+    }
   }
 }
-@keyframes library-glint{0%{opacity:.1}18%{opacity:1}46%{opacity:.36}62%{opacity:.67}100%{opacity:0}}
-@keyframes library-star{0%{opacity:0;transform:scale(.2) rotate(-24deg)}24%{opacity:1;transform:scale(1.15)}100%{opacity:0;transform:translateY(-16px) scale(.48) rotate(24deg)}}
-@media(prefers-reduced-motion:reduce){
-  :is(#tab-roster,#roster,#tab-shelf) :is(.library-modes button,.library-search,.filter-pill,.char-card,.cast-pin,.cast-pin svg,.tape-link,.deck-clear){
-    animation:none !important;transition:none !important;transform:none !important;
-  }
-}
-[data-motion="off"] :is(#tab-roster,#roster) :is(.library-modes button,.library-search,.filter-pill,.char-card,.cast-pin,.cast-pin svg,.tape-link),
-:host([data-motion="off"]) #tab-shelf :is(.library-modes button,.deck-pin button,.cast-pin svg,.deck-clear){
-  animation:none !important;transition:none !important;transform:none !important;
-}
-[data-motion="off"] .tape-return::before,[data-motion="off"] .tape-return::after{content:none !important;animation:none !important}

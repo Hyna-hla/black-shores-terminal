@@ -1,270 +1,318 @@
-/* The record stays in its own gesture surface. Only the queue can shrink or scroll. */
+/* The shell supplies the theme. Scope the record's neutral materials to
+   the modal so the compact player and the pet's audio owner stay untouched. */
 dialog.to-radio.musicSheet[open] {
-  --fog:#b0c8d8;--frost:#f2f8fb;--gold:#ffda9d;--aqua:#8fe0de;
-  --row:54px;--rows:5;--row-gap:5px;--gap:7px;--wave:43px;
-  width:min(930px,95vw)!important;height:fit-content!important;
-  grid-template-columns:minmax(0,.95fr) minmax(0,1.08fr);
+  --tide-card:var(--tide-panel);
+  --tide-accent:#283f4f;
+  --tide-key:#f0f4f7;
+  --tide-active:#e5edf2;
+  --to-tray:#edf2f5;
+  --radio-track:#83929b;
+  --radio-focus:#286688;
+  --row:56px;
+  --rows:5;
+  --row-gap:3px;
+  --gap:8px;
+  --wave:40px;
+  --mix:48px;
+  --search:38px;
+  width:min(960px,calc(100vw - 46px)) !important;
+  height:fit-content !important;
+  grid-template-columns:minmax(0,.94fr) minmax(0,1.06fr);
   grid-template-rows:auto minmax(0,1fr);
-  padding:19px 25px 23px!important;gap:18px 27px;overflow:hidden;
-  border-color:#bbdfef4a!important;
-  background:radial-gradient(ellipse at 3% 0%,#30577873,transparent 52%),
-    radial-gradient(ellipse at 92% 20%,#173d4d52,transparent 52%),
-    linear-gradient(132deg,#112941,#0a1a2c 62%,#081825)!important;
-  box-shadow:0 28px 98px #000e2199,inset 0 1px #ffffff12,0 0 0 5px #10253832!important;
+  gap:20px 28px;
+  padding:20px 26px 23px !important;
+  overflow:hidden;
+  -webkit-app-region:no-drag;
+  font-family:"Segoe UI","Microsoft YaHei UI",sans-serif;
 }
-dialog.to-radio.musicSheet .musicHead {gap:13px;padding:0 0 14px!important}
-dialog.to-radio.musicSheet .musicHead h2 {margin:0!important;letter-spacing:.09em}
+html[data-theme="paper"] dialog.to-radio.musicSheet[open] {
+  --tide-accent:#393f39;
+  --tide-key:#f3f1ea;
+  --tide-active:#ebe9de;
+  --to-tray:#f1efe8;
+  --radio-track:#8b8b7f;
+  --radio-focus:#426458;
+}
+html[data-tone="low"]:not([data-theme="paper"]) dialog.to-radio.musicSheet[open] {
+  --tide-accent:#dbe3e8;
+  --tide-key:#33373c;
+  --tide-active:#3c434a;
+  --to-tray:#1e2124;
+  --radio-track:#8c979e;
+  --radio-focus:#bad8ec;
+  color-scheme:dark;
+}
+dialog.to-radio.musicSheet .musicHead {
+  gap:12px;justify-content:flex-start;padding:0 0 15px !important;
+}
+dialog.to-radio.musicSheet .musicHead h2 {
+  margin:0 !important;font-size:20px !important;letter-spacing:.01em;
+}
 .to-radio .coast-icon {
-  display:block;width:16px;height:16px;flex:none;fill:none!important;
+  display:block;flex:none;width:16px;height:16px;fill:none;
   stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;
 }
-.to-radio .musicHead .coast-count {
-  color:#cae4f0;background:#79ccee12;border:1px solid #c6efff29;
-  font:600 12px/1.25 Consolas,monospace;letter-spacing:.04em;padding:5px 10px;border-radius:20px;
+.to-radio .coast-count {
+  font-size:13px;font-weight:500;white-space:nowrap;letter-spacing:.025em;
 }
-dialog.to-radio.musicSheet .musicHead button.coast-mode {
-  --mode:#9bdeef;--wash:#59bada16;
-  width:auto!important;height:34px!important;margin:0 0 0 auto!important;
-  padding:0 14px!important;gap:8px;font-size:13px;border-radius:22px!important;
-  background:var(--wash)!important;color:var(--mode)!important;
-  border-color:color-mix(in srgb,var(--mode) 37%,transparent)!important;
+dialog.to-radio.musicSheet .musicHead .coast-mode {
+  width:auto;height:34px;gap:7px;margin-left:auto;padding:0 13px;
+  border:1px solid transparent;border-radius:99px !important;font-size:13px;
 }
-dialog.to-radio.musicSheet .musicHead .coast-mode[data-mode=shuffle] {--mode:#97ecda;--wash:#41c6a91a}
-dialog.to-radio.musicSheet .musicHead .coast-mode[data-mode=one] {--mode:#ffda9d;--wash:#f8bd661a}
-dialog.to-radio.musicSheet .musicHead .coast-mode:hover {box-shadow:inset 0 0 0 1px var(--mode)}
-dialog.to-radio.musicSheet .musicHead .coast-mode+button {margin:0!important}
-dialog.to-radio.musicSheet .coast-mode:focus-visible {outline-color:var(--mode)!important;outline-offset:2px}
-dialog.to-radio.musicSheet button {transition:background-color .17s,color .17s,box-shadow .17s,border-color .17s,scale .15s}
-dialog.to-radio.musicSheet :is(.musicHead,.to-mix,.to-drive) button:active {scale:.95}
+dialog.to-radio.musicSheet button {
+  transition:background-color .15s,color .15s,border-color .15s,scale .14s;
+}
+dialog.to-radio.musicSheet :is(.musicHead,.to-mix,.to-drive) button:enabled:active {scale:.96}
 
-/* A frosted sleeve under the dial picks up the artwork of the current song. */
+/* Only the label turns. The concentric grooves, spindle and tonearm are fixed. */
 .to-radio .to-turntable {
-  isolation:isolate;align-items:center;justify-content:center;min-height:0;
-  gap:14px;border:1px solid #bfe2fa26;border-radius:19px;overflow:hidden;
-  background:#081727;box-shadow:inset 0 1px #ffffff0e,0 9px 25px -16px #020811de;
+  container-type:size;
+  align-items:center;justify-content:center;min-height:0;gap:18px;
 }
-.to-radio .to-turntable:before,.to-radio .to-turntable:after {
-  content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
-}
-.to-radio .to-turntable:before {
-  background:var(--sleeve) center/cover;filter:blur(18px) saturate(.96);opacity:.54;inset:-30px;
-}
-.to-radio .to-turntable:after {
-  background:radial-gradient(ellipse at 40% 39%,transparent 17%,#07182929 50%,#061522a6 95%),
-    linear-gradient(160deg,#bed8ff16,#0a1c2b31 56%,#051421c9);
-  border-radius:inherit;box-shadow:inset 0 1px #ffffff12;
-}
-.to-radio .to-plinth {width:94%;flex:none}
+.to-radio .to-plinth {width:min(94%,100cqh - 110px);flex:none}
 .to-radio button.to-vinyl {
-  box-shadow:0 13px 25px #020911a8,0 5px 0 #091624,0 6px 1px #bdcfdf8c,0 0 0 2px #a1b5c6,
-    0 0 0 6px #061422,0 0 0 7px #e4c18691,0 0 0 12px #091a2c70;
+  inset:5% auto auto 8%;width:84%;height:auto;aspect-ratio:1;
 }
-.to-radio .to-stamp {box-shadow:0 0 0 3px #080f19,0 0 0 4px #dcad6478}
-.to-radio .to-needle {right:3%;top:2.5%;border-color:#9eaebb}
-.to-radio .to-needle i {height:clamp(115px,14vh,136px)}
+.to-radio .to-grooves {
+  background:
+    radial-gradient(circle closest-side,transparent 54%,#ffffff14 54.6%,transparent 55.2% 76%,#ffffff16 76.6%,transparent 77.2% 92%,#ffffff1a 92.7%,transparent 93.5%),
+    repeating-radial-gradient(circle closest-side,#181b1e 0 1px,#303438 1.7px,#1c2023 2.8px);
+}
+.to-radio .to-sheen {
+  background:conic-gradient(from 25deg,transparent 10%,#e3e8ec28 24%,transparent 36% 60%,#f2f4f623 74%,transparent 85%);
+}
+.to-radio .to-print {
+  background:repeating-conic-gradient(#e7edef50 0 .27deg,transparent .35deg 6deg);
+}
+.to-radio .to-stamp i {filter:saturate(.72)}
+.to-radio .to-stamp b {
+  bottom:18%;background:#15191dda;font-size:clamp(6px,2cqw,8px);letter-spacing:.045em;white-space:nowrap;
+}
+.to-radio .to-hole {inset:47.5%;border:2px solid #bcc2c5;background:#363d42;box-shadow:0 0 0 2px #15181b}
+.to-radio .to-needle {right:3%;top:2.5%;width:clamp(24px,8cqw,34px);background:#b8bec2;border:2px solid #777e83}
+.to-radio .to-needle i {height:clamp(92px,34cqw,148px);box-shadow:2px 3px 4px #0003}
 .to-radio .coast-caption {
-  width:82%;display:flex;align-items:center;justify-content:center;gap:14px;color:#ffe3b5;
-  font:italic 19px/1.45 Georgia,serif;letter-spacing:.03em;text-shadow:0 1px 8px #041428;white-space:nowrap;
+  display:flex;align-items:center;justify-content:center;gap:15px;
+  width:78%;font-size:18px;line-height:1.35;letter-spacing:.005em;font-weight:550;white-space:nowrap;
 }
-.to-radio .coast-caption:before,.to-radio .coast-caption:after {
-  content:"";height:1px;flex:1;background:linear-gradient(90deg,transparent,#f6d6a382);
-}
-.to-radio .coast-caption:after {transform:scaleX(-1)}
-.to-radio .to-drive {gap:12px;color:#d2e2ee;flex:none}
-.to-radio .to-drive button {height:30px;background:#091c2c50;border-color:#daf2ff40}
-.to-radio .to-drive .to-spin {width:31px;padding:0}
-.to-radio .to-drive button.to-motor[aria-pressed=true] {background:#ffdf9717;border-color:#f7d69e87}
-.to-radio .to-drive button:disabled {opacity:.6}
+.to-radio .coast-caption::before,.to-radio .coast-caption::after {content:"";height:1px;flex:1}
+.to-radio .to-drive {gap:10px;flex:none}
+.to-radio .to-drive button {height:32px;font-size:12px;padding:0 12px}
+.to-radio .to-drive .to-spin {width:32px;padding:0}
+.to-radio .to-drive button:disabled {cursor:default}
+.to-radio .to-drive .to-icon {width:16px;height:16px}
 
+/* Anchor the time labels to the transport row. Only the queue scrolls. */
 dialog.to-radio.musicSheet .to-studio {
-  display:grid;min-width:0;min-height:0;padding:0;
+  display:grid;align-items:center;min-width:0;min-height:0;
   grid-template-columns:auto minmax(0,1fr);
-  grid-template-rows:auto auto auto auto auto auto minmax(var(--row),1fr) auto;
-  gap:var(--gap) 16px;align-items:center;
+  grid-template-rows:auto auto var(--wave) 21px var(--mix) var(--search) minmax(var(--row),1fr) auto;
+  gap:var(--gap) 18px;
 }
 .to-radio .to-studio>:not(.syncDance,.trackGain) {grid-column:1/-1}
 .to-radio .to-studio>small {
-  display:flex;align-items:center;gap:8px;color:var(--fog);
-  font:500 12px/1.4 "Microsoft YaHei UI",sans-serif;letter-spacing:.055em;
+  display:flex;align-items:center;gap:7px;font-size:12px;line-height:1.4;font-weight:500;
 }
-.to-radio .to-studio>small:before {
-  content:"";width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 0 3px #c6def01a;margin-left:3px;
+.to-radio .to-studio>small::before {
+  content:"";width:7px;height:7px;box-sizing:border-box;border-radius:50%;border:1.5px solid currentColor;
 }
-.to-radio[data-playing=true] .to-studio>small {color:var(--aqua)}
-.to-radio[data-playing=true] .to-studio>small:before {box-shadow:0 0 8px #74f0ed99,0 0 0 3px #7adedc21}
-.to-radio .coast-now {display:flex;gap:10px;align-items:center;justify-content:space-between;min-width:0;flex-wrap:wrap}
-.to-radio .coast-now strong {
-  color:var(--frost);font-size:clamp(22px,2.1vw,27px);line-height:1.25;letter-spacing:.045em;font-weight:650;
+.to-radio[data-playing=true] .to-studio>small::before {background:currentColor}
+.to-radio .coast-now {
+  display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;flex-wrap:wrap;
 }
-.to-radio .coast-id {display:flex;align-items:center;gap:6px;font-size:12px;white-space:nowrap}
-.to-radio .coast-id span {
-  border:1px solid #a7dfeb33;background:#5cb9cc12;color:#ade5ed;
-  padding:3px 9px;border-radius:22px;font-weight:500;line-height:1.35;
-}
-.to-radio .coast-id .coast-bpm {font:600 12px/1.35 Consolas,monospace;color:var(--gold);background:#ffc25c0e;border-color:#ffcd7b38}
+.to-radio .coast-now strong {font-size:clamp(22px,2vw,27px);line-height:1.3;font-weight:650;letter-spacing:.012em}
+.to-radio .coast-id {display:flex;align-items:center;gap:9px;font-size:12px;line-height:1.4;white-space:nowrap}
+.to-radio .coast-id .coast-bpm {padding-left:9px;border-left:1px solid var(--tide-edge)}
 .to-radio .to-studio .to-eq {
-  position:relative;isolation:isolate;display:flex;align-items:center;gap:3px;
-  height:var(--wave);margin:2px 7px 0;min-width:0;
-  background:linear-gradient(90deg,#b4e7ff30,#86bac71c) center/100% 1px no-repeat;
+  display:flex;align-items:center;gap:3px;position:relative;min-width:0;height:100%;
+  margin:0 7px;pointer-events:none;
 }
-.to-radio .to-studio .to-eq i {
-  animation:none;flex:1;min-width:0;opacity:1;border-radius:4px;
-  background:linear-gradient(#5996b0,#97d9e7 49%,#4c90aa);
+.to-radio .to-eq i {flex:1;min-width:0;opacity:1}
+.to-radio .to-eq::after {
+  content:"";position:absolute;left:var(--played,0%);top:0;bottom:0;width:2px;
+  transform:translateX(-50%);border-radius:2px;
 }
-.to-radio .to-studio .to-eq i.played {
-  background:linear-gradient(#ecae55,#ffe5a9 45%,#f4b865);box-shadow:0 0 7px #f0bb6736;
+.to-radio.to-on-air .to-eq i.played:has(+i:not(.played)) {animation:coast-pulse 1.15s ease-in-out infinite}
+@keyframes coast-pulse {50%{transform:scaleY(1.1)}}
+dialog.to-radio.musicSheet .to-studio :is(.trackGain,.timeline) {
+  display:flex;align-items:center;min-width:0;gap:9px;margin:0;line-height:1.25;
 }
-.to-radio .to-eq:after {
-  content:"";position:absolute;left:var(--played,0%);top:0;bottom:0;width:2px;border-radius:2px;
-  transform:translateX(-50%);background:#ffefd3;box-shadow:0 0 6px #ffc5699c,0 0 16px 2px #ffbe622e;
+dialog.to-radio.musicSheet .to-studio .timeline {position:relative;height:21px}
+dialog.to-radio.musicSheet .to-studio output {
+  flex:none;color:var(--tide-note) !important;font:500 13px/1.4 "Segoe UI",sans-serif;
 }
-dialog.to-radio.musicSheet .to-studio :is(.trackGain,.timeline) {min-width:0;min-height:27px;gap:9px;line-height:1.2}
-dialog.to-radio.musicSheet .to-studio .timeline {position:relative;margin-top:-6px!important}
-dialog.to-radio.musicSheet .to-studio output {flex:none;font:12px/1.4 Consolas,monospace}
 dialog.to-radio.musicSheet .timeline output {
-  position:absolute;top:calc(100% + var(--gap) + 11px);width:auto;text-align:left;
+  position:absolute;top:calc(100% + var(--gap) + var(--mix)/2);translate:0 -50%;pointer-events:none;
 }
-dialog.to-radio.musicSheet .timeline output:last-child {right:0;color:var(--fog)!important}
-dialog.to-radio.musicSheet .timeline output:first-child {left:0;color:var(--gold)!important}
+dialog.to-radio.musicSheet .timeline output:last-child {right:1px}
+dialog.to-radio.musicSheet .timeline output:first-child {left:1px;color:var(--tide-ink) !important}
+dialog.to-radio.musicSheet .trackGain output {min-width:4.6ch;text-align:right}
+dialog.to-radio.musicSheet .trackGain svg {flex:none;margin:0}
 dialog.to-radio.musicSheet .to-studio input[type=range] {
-  flex:1;min-width:0;width:0;height:26px!important;min-height:26px!important;
-  background:none!important;appearance:none;cursor:pointer;
+  flex:1;min-width:0;width:0;height:30px;appearance:none;cursor:pointer;touch-action:pan-y;
+  margin:0 !important;padding:0;border:0;background:none !important;border-radius:6px;
 }
-/* Extend the native seek target over the wave without moving the track or adding another slider. */
 dialog.to-radio.musicSheet .to-studio .timeline input[type=range] {
-  --reach:calc(var(--wave) + var(--gap) - 6px);
-  box-sizing:border-box;margin-top:calc(-1 * var(--reach))!important;
-  height:calc(26px + var(--reach))!important;padding-top:var(--reach)!important;
+  /* Extend the original slider over the waveform without adding another seek handler. */
+  --reach:calc(var(--wave) + var(--gap));
+  box-sizing:border-box;margin-top:calc(-1 * var(--reach)) !important;
+  height:calc(21px + var(--reach)) !important;padding-top:var(--reach) !important;
 }
-dialog.to-radio.musicSheet .to-studio .timeline input:disabled {cursor:default}
-dialog.to-radio.musicSheet .to-studio input[type=range]::-webkit-slider-runnable-track {
-  height:3px!important;border-radius:3px;
-  background:linear-gradient(90deg,#f6bd6c,#ffe1a8 var(--amount),#456077 var(--amount))!important;
+dialog.to-radio.musicSheet .timeline input:disabled {cursor:default;opacity:.55}
+dialog.to-radio.musicSheet .to-studio .to-mix {gap:21px;margin:0;justify-self:center}
+dialog.to-radio.musicSheet .to-mix button {width:36px;height:36px}
+dialog.to-radio.musicSheet .to-mix button.to-play {width:var(--mix);height:var(--mix)}
+.to-radio .to-mix .to-play .to-icon {width:22px;height:22px;stroke-width:2}
+dialog.to-radio.musicSheet .to-studio .syncDance {
+  width:auto;height:34px;white-space:nowrap;border-radius:99px !important;
 }
-dialog.to-radio.musicSheet .to-studio input[type=range]::-webkit-slider-thumb {
-  margin-top:-5px!important;width:13px!important;height:13px!important;box-shadow:0 0 0 3px #ffd28224,0 2px 4px #00101d!important;
-}
-dialog.to-radio.musicSheet .to-studio .to-mix {gap:23px;margin:0 0 4px}
-dialog.to-radio.musicSheet .to-mix button {width:36px;height:36px;background:#d0eeff09;border-color:#c6e5ff35}
-dialog.to-radio.musicSheet .to-mix .to-play {
-  width:44px;height:44px;color:#142335;background:linear-gradient(140deg,#ffebc9,#ffc77b);box-shadow:0 4px 18px #f5bd6326;
-}
-dialog.to-radio.musicSheet .to-studio .syncDance {min-height:30px;gap:10px;color:#c9dcea!important;white-space:nowrap}
-dialog.to-radio.musicSheet .to-studio .syncDance i {width:8px;height:8px;flex:none}
-dialog.to-radio.musicSheet .trackGain svg {margin:0}
-
+dialog.to-radio.musicSheet .to-studio .syncDance i {flex:none}
 dialog.to-radio.musicSheet .coast-filter {
-  display:flex;align-items:center;gap:9px;background:#86c2e30b;border:1px solid #b9e6fc33;
-  border-radius:12px;color:#aac6d8;padding:0 12px;height:37px;transition:border-color .16s,box-shadow .16s;
-}
-dialog.to-radio.musicSheet .coast-filter:focus-within {
-  border-color:#96e2e6a8;box-shadow:0 0 0 3px #74cde817;background:#a3dfff0c;color:#caedff;
+  display:flex;align-items:center;gap:9px;height:100%;min-width:0;
+  border-radius:12px;padding:0 12px;border:1px solid transparent;
 }
 dialog.to-radio.musicSheet input.coast-search {
-  flex:1;min-width:0;width:100%;border:0!important;outline:0!important;background:none!important;
-  box-shadow:none;color:var(--frost);font:13px/1.5 "Microsoft YaHei UI",sans-serif;padding:4px 0;
+  flex:1;min-width:0;width:100%;border:0 !important;outline:none !important;
+  background:none !important;box-shadow:none !important;color:var(--tide-ink);
+  font:400 13px/1.5 "Segoe UI","Microsoft YaHei UI",sans-serif;padding:4px 0;user-select:text;
 }
 .to-radio .coast-search::-webkit-search-cancel-button {display:none}
-.to-radio .coast-search::placeholder {color:#abc1d3}
-.to-radio .coast-hits {border-left:1px solid #bde1ff33;padding-left:10px;font-size:12px;white-space:nowrap}
-dialog.to-radio.musicSheet .coast-filter .coast-clear {
-  width:23px;height:23px;border-radius:50%;background:#a6dbf118;padding:0;color:#e4f5ff;
-}
-dialog.to-radio.musicSheet .coast-filter .coast-clear:hover {background:#bfeaff32}
-.to-radio .coast-empty {color:var(--fog);font-size:13px;text-align:center;padding:24px 8px}
+.to-radio .coast-search::placeholder {opacity:1}
+.to-radio .coast-hits {border-left:1px solid;padding-left:11px;font-size:12px;white-space:nowrap}
+dialog.to-radio.musicSheet .coast-filter .coast-clear {width:25px;height:25px;border-radius:50%;padding:0}
+.to-radio .coast-empty {color:var(--tide-note);font-size:13px;text-align:center;padding:24px 8px}
 .to-radio .coast-songs {
   position:relative;align-self:stretch;min-height:var(--row);
-  height:calc(var(--rows) * (var(--row) + var(--row-gap)) - var(--row-gap) + 4px);max-height:100%;
-  padding:2px 8px 2px 2px;margin:0 -7px 0 -2px;overflow-y:auto;overflow-x:hidden;
-  scrollbar-width:thin;scrollbar-color:#83aec577 transparent;scroll-padding-block:2px;
-  overscroll-behavior:contain;scroll-snap-type:y proximity;
+  height:calc(var(--rows) * (var(--row) + var(--row-gap)) - var(--row-gap));max-height:100%;
+  overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+  scrollbar-width:thin;scrollbar-color:var(--tide-edge) transparent;
 }
 dialog.to-radio.musicSheet .to-studio .coast-songs button.song {
-  position:relative;display:flex;align-items:center;gap:12px;scroll-snap-align:start;
-  width:100%;min-height:var(--row);height:var(--row);padding:5px 12px!important;
-  border-color:transparent!important;border-radius:11px!important;background:#eff9ff05!important;
+  display:flex;align-items:center;position:relative;gap:12px;width:100%;height:var(--row);
+  padding:4px 12px !important;border:1px solid transparent !important;border-radius:11px !important;
 }
-dialog.to-radio.musicSheet .to-studio .coast-songs button.song+.song {margin-top:var(--row-gap)!important}
-dialog.to-radio.musicSheet .to-studio .coast-songs .song:focus-visible {outline-offset:-2px!important}
-dialog.to-radio.musicSheet .to-studio .coast-songs button.song:hover {background:#c9f1ff12!important;border-color:#c9eaff38!important}
-dialog.to-radio.musicSheet .to-studio .coast-songs button.song[aria-pressed=true] {
-  background:linear-gradient(105deg,#ffca7729,#ffd99411)!important;border-color:#ffdb954d!important;
-}
-.to-radio .coast-songs .song[aria-pressed=true]:before {
-  content:"";position:absolute;inset:21% auto 21% 0;width:3px;border-radius:4px;
-  background:#ffda91;box-shadow:0 0 10px #ffbd6199;
-}
+dialog.to-radio.musicSheet .coast-songs .song+.song {margin-top:var(--row-gap) !important}
 dialog.to-radio.musicSheet .coast-songs .song>i {
-  width:calc(var(--row) - 14px);height:calc(var(--row) - 14px);position:relative;
-  border-radius:8px;background-size:cover;background-position:center;flex:none;
-  box-shadow:inset 0 0 0 1px #e4f4ff30,0 3px 10px -3px #010b1aaa;
+  width:calc(var(--row) - 16px);height:calc(var(--row) - 16px);flex:none;
+  border-radius:8px;background-position:center;background-size:cover;
 }
-.to-radio .coast-num {
-  position:absolute;inset:auto 0 0 auto;border-radius:6px 0 8px 0;background:#061322e6;
-  font:600 11px/1.44 Consolas,monospace;color:#fff6dc;padding:0 4px;
+.to-radio .coast-num {order:-1;flex:none;width:2.3ch;font-size:12px;color:var(--tide-note);text-align:center}
+dialog.to-radio.musicSheet .coast-songs .song>span:not(.coast-time,.coast-num) {
+  display:grid;align-items:center;flex:1;min-width:0;gap:1px;text-align:left;
 }
-dialog.to-radio.musicSheet .coast-songs .song>span:not(.coast-time) {display:grid;min-width:0;flex:1;text-align:left;gap:1px}
-dialog.to-radio.musicSheet .coast-songs .song b {font:600 14px/1.44 "Microsoft YaHei UI",sans-serif;letter-spacing:.055em}
-dialog.to-radio.musicSheet .coast-songs .song[aria-pressed=true] :is(b,.coast-time) {color:var(--gold)!important}
+dialog.to-radio.musicSheet .coast-songs .song b {font:600 14px/1.4 "Microsoft YaHei UI",sans-serif;letter-spacing:0}
 dialog.to-radio.musicSheet .coast-songs .song small {
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:400 12px/1.4 "Segoe UI","Microsoft YaHei UI",sans-serif!important;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:400 12px/1.4 "Segoe UI","Microsoft YaHei UI",sans-serif !important;
 }
-dialog.to-radio.musicSheet .coast-songs .coast-time {flex:none;font:12px/1.2 Consolas,monospace;color:#b4cadb}
-dialog.to-radio.musicSheet .to-studio .coast-songs .song svg {flex:none;margin:0;width:15px;height:15px}
-dialog.to-radio.musicSheet .to-studio :is(.coast-clear,.coast-empty,.coast-songs button.song)[hidden] {display:none!important}
-@media(max-height:730px){
-  dialog.to-radio.musicSheet[open] {--rows:4;--gap:6px;gap:14px 24px;padding:16px 22px 18px!important}
+.to-radio .coast-time {flex:none;font-size:13px}
+dialog.to-radio.musicSheet .to-studio .coast-songs .song svg {flex:none;margin:0;width:16px;height:16px}
+.to-radio .coast-songs .song:not([aria-pressed=true]) svg {color:var(--tide-note)}
+dialog.to-radio.musicSheet .to-studio :is(.coast-clear,.coast-empty,.coast-songs button.song)[hidden] {display:none !important}
+dialog.to-radio.musicSheet :is(.coast-count,.coast-num,.coast-bpm,.coast-hits,.coast-time,.timeline output,.trackGain output,.to-stamp b) {
+  font-variant-numeric:tabular-nums;
 }
-@media(max-height:685px){
-  dialog.to-radio.musicSheet[open] {--gap:5px;--row:49px;--row-gap:4px;--wave:32px;padding:14px 21px 15px!important;gap:12px 23px}
-  dialog.to-radio.musicSheet .musicHead {padding-bottom:10px!important}
-  dialog.to-radio.musicSheet .to-studio .to-mix {gap:20px;margin-bottom:2px}
-  dialog.to-radio.musicSheet .to-studio .to-mix .to-play {height:40px;width:40px}
-  dialog.to-radio.musicSheet .coast-filter {height:34px}
-  .to-radio .to-turntable {gap:10px}
-  .to-radio .to-plinth {width:min(93%,calc(100vh - 215px))}
-  .to-radio .coast-caption {font-size:17px}
-}
-@media(max-height:575px){
-  dialog.to-radio.musicSheet[open] {--rows:3}
-  .to-radio .coast-caption {display:none}
-  .to-radio .to-plinth {width:min(92%,calc(100vh - 190px))}
-}
-@media(max-width:880px){
-  dialog.to-radio.musicSheet[open] {grid-template-columns:minmax(0,.88fr) minmax(342px,1.12fr);gap:13px 19px}
-  .to-radio .coast-now strong {font-size:20px}
-  .to-radio .coast-id span {padding-inline:7px}
-  .to-radio .to-studio .to-eq {gap:2px}
-}
-@media(max-width:735px){
+
+/* Reuse the common shell layer, which also styles the compact record browser. */
+@layer shore-shell {
   dialog.to-radio.musicSheet[open] {
-    grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);
-    max-width:510px;padding-inline:16px!important;gap:11px;--rows:4;
+    border-color:var(--tide-line) !important;
+    box-shadow:0 24px 64px -20px #0d16205c !important;
+  }
+  dialog.to-radio.musicSheet .musicHead .coast-count,
+  dialog.to-radio.musicSheet .coast-id span {
+    color:var(--tide-note) !important;background:none !important;
+  }
+  dialog.to-radio.musicSheet :is(.to-mix,.to-drive) button:not([aria-pressed=true],.to-play) {
+    border-color:transparent !important;
+  }
+  dialog.to-radio.musicSheet .to-drive button:not([aria-pressed=true]) {background:var(--tide-panel) !important}
+  dialog.to-radio.musicSheet .syncDance {
+    background:transparent !important;border:1px solid var(--tide-line) !important;
+  }
+  dialog.to-radio.musicSheet .syncDance[aria-pressed=true] {background:var(--tide-key) !important}
+  dialog.to-radio.musicSheet .to-turntable .to-vinyl {
+    box-shadow:0 8px 14px -5px #070c124f,0 0 0 1px #43484c,0 0 0 3px #181b1e !important;
+  }
+  dialog.to-radio.musicSheet .coast-songs .song[aria-pressed=true] {border-color:transparent !important}
+  dialog.to-radio.musicSheet .coast-filter {color:var(--tide-note) !important}
+  dialog.to-radio.musicSheet :is(.to-mix,.musicHead,.to-drive,.coast-filter) button:enabled:hover:not(.to-play,[aria-pressed=true]) {
+    background:var(--tide-hover) !important;border-color:var(--tide-edge) !important;
+  }
+  dialog.to-radio.musicSheet .coast-filter:focus-within,
+  dialog.to-radio.musicSheet button:focus-visible,
+  dialog.to-radio.musicSheet input[type=range]:focus-visible {
+    outline:2px solid var(--radio-focus) !important;outline-offset:2px !important;
+  }
+  dialog.to-radio.musicSheet .coast-songs button.song:focus-visible {outline-offset:-2px !important}
+  dialog.to-radio.musicSheet button.to-vinyl:focus-visible {outline-offset:6px !important}
+  dialog.to-radio.musicSheet input[type=range]::-webkit-slider-runnable-track {
+    background:linear-gradient(90deg,var(--tide-accent) var(--amount),var(--radio-track) var(--amount)) !important;
+  }
+  dialog.to-radio.musicSheet input[type=range]::-webkit-slider-thumb {
+    transition:scale .13s,box-shadow .13s;
+  }
+  dialog.to-radio.musicSheet input[type=range]:enabled:hover::-webkit-slider-thumb {scale:1.12}
+  dialog.to-radio.musicSheet input[type=range]:enabled:active::-webkit-slider-thumb {
+    scale:1.22;box-shadow:0 0 0 2px var(--tide-panel),0 0 0 4px var(--tide-edge) !important;
+  }
+}
+@media (max-width:920px) {
+  dialog.to-radio.musicSheet[open] {
+    grid-template-columns:minmax(0,.87fr) minmax(342px,1.13fr);
+    gap:16px 20px;padding-inline:20px !important;
+  }
+  .to-radio .to-studio .to-eq {gap:2px}
+  .to-radio .to-drive {gap:7px}
+  .to-radio .coast-caption {font-size:16px;gap:10px}
+  dialog.to-radio.musicSheet .to-studio .coast-songs button.song {gap:10px;padding-inline:9px !important}
+}
+@media (max-height:740px) {
+  dialog.to-radio.musicSheet[open] {--rows:4;--gap:7px;gap:15px 22px;padding-block:16px 18px !important}
+}
+@media (max-height:665px) {
+  dialog.to-radio.musicSheet[open] {
+    --row:49px;--gap:5px;--wave:31px;--mix:40px;--search:34px;
+    padding-block:13px 15px !important;gap:12px 20px;
+  }
+  dialog.to-radio.musicSheet .musicHead {padding-bottom:10px !important}
+  .to-radio .to-turntable {gap:11px}
+  .to-radio .to-plinth {width:min(92%,100cqh - 86px)}
+  .to-radio .coast-caption {font-size:16px}
+}
+@media (max-height:565px) {
+  dialog.to-radio.musicSheet[open] {--rows:3}
+}
+@media (max-width:735px) {
+  dialog.to-radio.musicSheet[open] {
+    width:min(510px,calc(100vw - 24px)) !important;grid-template-columns:minmax(0,1fr);
+    grid-template-rows:auto auto minmax(0,1fr);gap:12px;padding-inline:16px !important;--rows:4;
   }
   .to-radio .to-turntable {
-    display:grid;grid-template-columns:84px 1fr;grid-template-rows:auto auto;
-    gap:0 7px;padding:8px 12px;justify-items:center;
+    container-type:normal;display:grid;grid-template-columns:84px minmax(0,1fr);
+    grid-template-rows:auto auto;gap:0 7px;padding:8px 12px;justify-items:center;
   }
   .to-radio .to-plinth {grid-row:1/3;width:84px}
   .to-radio .to-needle,.to-radio .to-stamp b {display:none}
-  .to-radio .to-hole {border-width:1px;box-shadow:0 0 0 2px #bbd5ee}
-  .to-radio button.to-vinyl {box-shadow:0 0 0 3px #102233,0 0 0 4px #e4c18691,0 4px 9px #0008}
-  .to-radio .coast-caption {display:flex;gap:9px;font-size:16px}
+  .to-radio .to-hole {border-width:1px}
+  .to-radio .coast-caption {gap:9px;font-size:16px}
   .to-radio .to-drive {gap:5px}
   .to-radio .to-drive>span {min-width:0}
-  .to-radio .coast-now {gap:5px}
 }
-@media(max-width:735px) and (max-height:705px){
+@media (max-width:735px) and (max-height:705px) {
   dialog.to-radio.musicSheet[open] {--rows:3}
 }
-@media(max-width:735px) and (max-height:605px){
-  dialog.to-radio.musicSheet[open] {--rows:2;gap:8px;padding-block:10px!important}
+@media (max-width:735px) and (max-height:605px) {
+  dialog.to-radio.musicSheet[open] {--rows:2;gap:8px;padding-block:10px !important}
 }
-@media(prefers-reduced-motion:reduce){
-  dialog.to-radio.musicSheet,dialog.to-radio.musicSheet * {animation:none!important;transition:none!important;scroll-behavior:auto!important}
-  dialog.to-radio.musicSheet button:active {scale:none!important}
+@layer shore-motion {
+  html:is([data-motion=off],[data-motion=reduced],[data-window-hidden],[data-tide-paused]) .to-radio,
+  html:is([data-motion=off],[data-motion=reduced],[data-window-hidden],[data-tide-paused]) .to-radio *,
+  html:is([data-motion=off],[data-motion=reduced]) .to-radio input::-webkit-slider-thumb {
+    animation:none !important;transition:none !important;scroll-behavior:auto !important;scale:none !important;
+  }
+  @media (prefers-reduced-motion:reduce) {
+    .to-radio,.to-radio *,.to-radio input::-webkit-slider-thumb {
+      animation:none !important;transition:none !important;scroll-behavior:auto !important;scale:none !important;
+    }
+  }
 }
-[data-motion=off] dialog.to-radio.musicSheet,[data-motion=off] dialog.to-radio.musicSheet * {
-  animation:none!important;transition:none!important;scroll-behavior:auto!important;
-}
-[data-motion=off] dialog.to-radio.musicSheet button:active {scale:none!important}

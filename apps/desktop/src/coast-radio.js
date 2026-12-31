@@ -108,7 +108,15 @@ window.CoastRadio = (() => {
     const code=studio.querySelector('small');
     const caption=make('div','coast-caption'),deck=$('.to-turntable');
     deck.querySelector('.to-drive').before(caption);
-    const eq=$('.to-eq'),timeline=$('.timeline input'),host=document.getElementById('radio');
+    const eq=$('.to-eq'),timeline=$('.timeline input'),gain=$('.trackGain input');
+    const host=document.getElementById('radio');
+    const play=$('.to-play'),prev=$('.to-prev'),next=$('.to-next');
+    play.autofocus=true;
+    for(const [button,key] of [[play,'Space'],[prev,'ArrowLeft'],[next,'ArrowRight']]){
+      button.setAttribute('aria-keyshortcuts',key);
+    }
+    deck.setAttribute('aria-label','黑胶唱机');
+    studio.setAttribute('aria-label','播放控制与曲目');
     const meter=Array.from(eq.querySelectorAll('i'));
     eq.setAttribute('aria-hidden','true');
     // Keep the waveform, native seek control and transport together, above the scrollable queue.
@@ -122,7 +130,7 @@ window.CoastRadio = (() => {
       subtitle.textContent=info[i].style+' · '+en;
       t.title=t.querySelector('b').textContent+' / '+en+' · '+info[i].style+' · '+clockTag.textContent;
       t.lastElementChild.before(clockTag);
-      t.querySelector('i').append(make('span','coast-num',pad(i+1)));
+      t.querySelector('i').after(make('span','coast-num',pad(i+1)));
       list.append(t);
     });
     const normalize=s=>s.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().trim();
@@ -130,7 +138,7 @@ window.CoastRadio = (() => {
     const empty=make('p','coast-empty','没有匹配的曲目，试试其他曲名或曲风');
     list.append(empty);
     let active=-1,lastProgress=-1;
-    studio.querySelector('.to-next').addEventListener('click',e=>{
+    next.addEventListener('click',e=>{
       if(readMode()!=='shuffle')return;
       e.preventDefault();
       e.stopImmediatePropagation();
@@ -154,13 +162,31 @@ window.CoastRadio = (() => {
     }
     clear.onclick=resetSearch;
     search.oninput=filterSongs;
+    // Use the existing buttons for every skip, including shuffle. Keep native
+    // text editing, range adjustments and the platter's directional gestures.
     d.addEventListener('keydown',e=>{
-      if(!e.isComposing&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='f'){
-        e.preventDefault();e.stopPropagation();search.focus();search.select();
+      if(!d.open||e.defaultPrevented||e.isComposing||e.keyCode===229||e.altKey||e.shiftKey)return;
+      if(e.ctrlKey||e.metaKey){
+        if(e.key.toLowerCase()==='f'){
+          e.preventDefault();e.stopPropagation();search.focus();search.select();
+        }
+        return;
       }
+      if(e.key==='Escape'){
+        e.preventDefault();e.stopPropagation();
+        if(!e.repeat)d.close();
+        return;
+      }
+      if(e.target.closest('input,textarea,select,[contenteditable],.to-vinyl'))return;
+      const space=e.key===' ';
+      if(space&&e.target.closest('button:not(.to-play,.to-prev,.to-next)'))return;
+      const action=space?play:e.key==='ArrowLeft'?prev:e.key==='ArrowRight'?next:null;
+      if(!action)return;
+      e.preventDefault();e.stopPropagation();
+      if(!e.repeat)action.click();
     });
     search.onkeydown=e=>{
-      if(e.isComposing)return;
+      if(e.isComposing||e.keyCode===229||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
       if(e.key==='Escape'&&search.value){e.preventDefault();e.stopPropagation();resetSearch()}
       if(e.key==='ArrowDown'||e.key==='Enter'){
         e.preventDefault();tracks.find(t=>!t.hidden)?.focus();
@@ -178,6 +204,8 @@ window.CoastRadio = (() => {
     // The audio owner already publishes the seek position on the range. No polling or second clock.
     function progress(){
       const value=Math.max(0,Math.min(1,Number(timeline.value)/Number(timeline.max)||0));
+      const time=timeline.previousElementSibling.textContent+' / '+timeline.nextElementSibling.textContent;
+      if(timeline.getAttribute('aria-valuetext')!==time)timeline.setAttribute('aria-valuetext',time);
       if(value===lastProgress)return;
       const head=Math.floor(value*meter.length);
       if(head!==Math.floor(lastProgress*meter.length)){
@@ -185,10 +213,11 @@ window.CoastRadio = (() => {
       }
       lastProgress=value;
       eq.style.setProperty('--played',value*100+'%');
-      timeline.setAttribute('aria-valuetext',timeline.previousElementSibling.textContent+' / '+timeline.nextElementSibling.textContent);
     }
     const seekObserver=new MutationObserver(progress);
     timeline.addEventListener('input',progress);
+    // Paint immediately while the audio window acknowledges the volume change.
+    gain.addEventListener('input',()=>{gain.nextElementSibling.textContent=gain.value+'%'});
     function update(){
       if(!d.open){active=lastProgress=-1;seekObserver.disconnect();return}
       const playing=host.classList.contains('playing');
@@ -197,19 +226,21 @@ window.CoastRadio = (() => {
       const index=tracks.findIndex(t=>t.getAttribute('aria-pressed')==='true');
       if(index<0 || index===active)return;
       const changed=active>=0;
-      if(!changed)seekObserver.observe(timeline,{attributes:true,attributeFilter:['style']});
+      if(!changed){
+        seekObserver.observe(timeline,{attributes:true,attributeFilter:['style','disabled']});
+        seekObserver.observe(timeline.nextElementSibling,{childList:true});
+      }
       active=index;
       remember(index);
       const data=info[index];
       count.textContent=pad(index+1)+' / '+pad(tracks.length);
       caption.textContent=editions[index];
-      deck.style.setProperty('--sleeve',tracks[index].querySelector('i').style.backgroundImage);
       style.textContent=data.style;tempo.textContent=data.bpm+' BPM';
       const peaks=data.peaks||Array.from(host.querySelectorAll('.bars i'),el=>parseFloat(el.style.height));
       meter.forEach((el,i)=>{
         if(!el.dataset.base)el.dataset.base=el.style.height;
         const peak=peaks[Math.floor(i*peaks.length/meter.length)];
-        el.style.height=Number.isFinite(peak)?Math.max(9,Math.min(96,(peak-54)*2.45))+'%':el.dataset.base;
+        el.style.height=Number.isFinite(peak)?Math.max(10,Math.min(90,(peak-52)*2.35))+'%':el.dataset.base;
       });
       lastProgress=-1;progress();reveal(changed);
     }
@@ -219,6 +250,7 @@ window.CoastRadio = (() => {
     obs.observe(d,{attributes:true,attributeFilter:['open']});
     obs.observe(host,{attributes:true,attributeFilter:['class']});
     list.addEventListener('keydown',e=>{
+      if(e.isComposing||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
       const shown=tracks.filter(t=>!t.hidden);
       const i=shown.indexOf(e.target);
       if(i<0)return;
