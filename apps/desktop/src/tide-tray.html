@@ -4,11 +4,12 @@
 <link rel="stylesheet" href="tide-tray.css"><title>黑海岸 · 快捷面板</title></head>
 <body>
 <main id="surface">
+<div class="tray-body">
 <header>
  <div class="titleline"><i data-icon="star"></i>黑海岸终端</div>
  <button id="name" class="n" data-op="home" title="打开陪伴主页"></button>
  <span id="status"></span>
- <div class="orbit"></div><button id="portrait" data-op="roster" title="打开角色库" aria-label="打开角色库"><img id="face" alt=""></button>
+ <div class="orbit" aria-hidden="true"><i data-icon="star"></i></div><button id="portrait" data-op="roster" title="打开角色库" aria-label="打开角色库"><img id="face" alt=""></button>
  <button class="sq back" data-op="prev" title="上一位角色" aria-label="上一位角色" data-icon="left"></button>
  <button class="sq forward" data-op="next" title="下一位角色" aria-label="下一位角色" data-icon="right"></button>
 </header>
@@ -22,13 +23,13 @@
 <section class="focus">
  <button class="focusLabel" data-op="journal-focus" title="打开同行手记 · 专注"><i data-icon="timer"></i><span><b id="phase">专注</b><time id="time">25:00</time></span></button>
  <button id="duration" data-menu="duration" title="选择专注时长" data-icon="down">时长</button>
- <button data-op="clock" id="clock">开始</button>
+ <button data-op="clock" id="clock"><i data-icon="play"></i><span>开始</span></button>
  <button id="end" data-menu="end" hidden title="结束本段专注">结束</button>
 </section>
 <section class="station" aria-label="潮间小站">
  <button id="finish" title="完成待办" aria-label="完成待办" data-icon="check" hidden></button>
  <button id="task" data-op="haven">今日待办已清空 · 去记一件</button>
- <button id="water" data-op="haven-water">喝水 +1 <span id="cups"></span></button>
+ <button id="water" data-op="haven-water"><svg aria-hidden="true" class="ti" viewBox="0 0 24 24"><path d="M12 2C9 7 5 10 5 14a7 7 0 0 0 14 0c0-4-4-7-7-12ZM9 14q0 3 3 3"/></svg>喝水 +1 <span id="cups"></span></button>
 </section>
 <section class="states">
  <button id="visibility" data-op="display"><i data-icon="eye"></i>显示桌宠<span class="tag" id="visibleKey">Ctrl Shift H</span><b class="knob"></b></button>
@@ -36,7 +37,7 @@
  <button id="resize" data-menu="sizes"><i data-icon="scale"></i>桌宠尺寸<span id="size"></span><i data-icon="right"></i></button>
 </section>
 <section class="air" aria-label="海岸电台">
- <button id="music" data-op="music" title="播放配乐" aria-label="播放配乐" data-icon="music"><span id="song"></span></button>
+ <button id="music" data-op="music" title="播放配乐" aria-label="播放配乐" data-icon="music"><span id="song"></span><i data-icon="play"></i></button>
  <button data-op="music-next" title="下一首" aria-label="下一首">下一首<i data-icon="right"></i></button>
 </section>
 <footer><button data-op="advanced" data-icon="more">完整菜单</button><div></div>
@@ -45,6 +46,7 @@
  <button class="sq" data-op="appearance" title="外观与互动" aria-label="外观与互动" data-icon="settings"></button>
  <button class="sq power" data-menu="quit" title="退出桌宠" aria-label="退出桌宠" data-icon="power"></button>
 </footer>
+</div>
 <div id="veil" hidden><section id="sub" role="dialog" aria-modal="true" aria-labelledby="heading"><h2 id="heading"></h2><div id="options"></div></section></div>
 <div id="tip" role="status" hidden></div>
 </main><script src="tide-icons.js"></script><script src="tide-tray.js"></script>

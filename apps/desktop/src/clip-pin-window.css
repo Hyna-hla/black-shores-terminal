@@ -1,29 +1,122 @@
-:root{
-  --pin-bg:#132d44;
-  --pin-top:#0b2238ee;
-  --pin-ink:#f3fbff;
-  --pin-muted:#b8ddf7;
-  --pin-accent:#93d9f7;
-  --pin-panel:#183b59;
-  --pin-paper:#eff8fd;
-  --pin-line:#74b7d177;
+:root {
+  color-scheme: dark;
+  --pin-accent: #9ae6ff;
+  --pin-line: #b8e5ff35;
+  --ease-out: cubic-bezier(.23, 1, .32, 1);
+  --ease-drawer: cubic-bezier(.32, .72, 0, 1);
 }
-*{box-sizing:border-box}
-html,body{height:100%;margin:0;background:var(--pin-bg);color:var(--pin-ink);font:13px "Microsoft YaHei UI","Microsoft YaHei",sans-serif;overflow:hidden}
-body{display:flex;flex-direction:column}
-header{height:38px;display:flex;align-items:center;justify-content:space-between;padding:0 7px 0 11px;background:var(--pin-top);border-bottom:1px solid #77b9db33;flex:none;-webkit-app-region:drag;box-shadow:0 1px 0 #ffffff12 inset}
-header b{font:600 12px Consolas;color:var(--pin-muted);letter-spacing:.05em}
-header div,header button{-webkit-app-region:no-drag}
-button{appearance:none;border:1px solid transparent;color:#dff6ff;background:transparent;cursor:pointer;font-size:12px;line-height:1;padding:6px;border-radius:7px;transition:background-color .14s ease,border-color .14s ease,color .14s ease,transform .14s ease}
-button:hover{background:#93d9f72b;border-color:#93d9f733}button:focus-visible{outline:2px solid var(--pin-accent);outline-offset:1px}
-#remove,#opacity{font-size:16px}#remove{color:#ffd9d1}#remove:hover{background:#d6685a44}
-main{min-height:0;flex:1;position:relative}
-#viewport{display:flex;width:100%;height:100%;overflow:auto;scrollbar-width:thin;scrollbar-color:#8fc6df88 transparent;background:radial-gradient(circle at 50% 30%,#1b4664,var(--pin-bg) 70%)}
-#picture{display:block;margin:auto;flex:none;object-fit:contain;user-select:none;-webkit-user-drag:none;filter:drop-shadow(0 12px 18px #06162380)}
-#hint{position:absolute;z-index:2;left:9px;bottom:9px;max-width:calc(100% - 18px);padding:6px 10px;border:1px solid #8ed4ef55;border-radius:8px;background:#071b2dee;color:#d9f3ff;font-size:12px;box-shadow:0 8px 20px -15px #020d16}
-#result:not([hidden]){position:absolute;inset:0;display:flex;flex-direction:column;padding:7px;background:linear-gradient(145deg,#183b59,#102d46);box-shadow:inset 0 1px 0 #ffffff19}
-#text{min-height:0;flex:1;resize:none;padding:9px;border:1px solid #73afd044;border-radius:7px;background:var(--pin-paper);color:#18374d;font:13px/1.55 Consolas,"Microsoft YaHei UI",sans-serif;outline:none}
-#text:focus{border-color:var(--pin-accent);box-shadow:0 0 0 3px #93d9f733}
-#result>div{display:flex;gap:6px;padding-top:7px}
-#result button{background:#1b638d;border-color:#77c1df55}#result button:hover{background:#287daa}
-@media(prefers-reduced-motion:reduce){button{transition:none!important}}
+* { box-sizing: border-box }
+html, body { height: 100%; margin: 0; overflow: hidden }
+body {
+  display: flex; flex-direction: column; color: #effaff; background: #0c2134;
+  font: 13px/1.45 "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+}
+[hidden] { display: none !important }
+/* pin-window.cjs reserves exactly 38 px, including at the 270 × 120 minimum. */
+header {
+  flex: none; height: 38px; position: relative; z-index: 1; -webkit-app-region: drag; user-select: none;
+  display: flex; align-items: center; justify-content: space-between; padding: 0 6px 0 10px;
+  border-bottom: 1px solid var(--pin-line); background: linear-gradient(115deg, #1c435ee8, #102c45ed 56%, #0b223bea);
+  box-shadow: inset 0 1px #ffffff23, 0 2px 6px #0312204d; backdrop-filter: blur(14px);
+}
+#zoom {
+  font: 600 12px/20px Consolas, monospace; font-variant-numeric: tabular-nums;
+  color: #b8eaff; text-align: center; min-width: 47px; padding-inline: 6px;
+  background: #071d3270; border: 1px solid var(--pin-line); border-radius: 7px; box-shadow: inset 0 1px 3px #06172936;
+}
+.pin-actions, .result-actions, .result-head { display: flex; align-items: center }
+header div, header button { -webkit-app-region: no-drag }
+.pin-actions { gap: 2px }
+button {
+  display: inline-flex; gap: 5px; justify-content: center; align-items: center;
+  font: 500 12px/1 "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  white-space: nowrap; padding: 0 8px; height: 28px; border: 1px solid transparent; border-radius: 7px;
+  color: #e2f5ff; background: transparent; user-select: none; cursor: pointer;
+}
+button:focus-visible { outline: 2px solid var(--pin-accent); outline-offset: 0 }
+button:disabled { opacity: .55; cursor: default }
+button svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.75 }
+#opacity, #remove { width: 29px; padding: 0 }
+#opacity { margin-left: 8px; position: relative }
+#opacity::before { content: ""; position: absolute; left: -6px; height: 15px; width: 1px; background: var(--pin-line) }
+:is(#opacity, #remove) svg { width: 17px; height: 17px }
+#remove { color: #ffbeb1 }
+#ocr[aria-expanded="true"], #ocr[aria-busy="true"] { color: #acf4e9; background: #91ead619; border-color: #aeffec2e }
+main { min-height: 0; position: relative; flex: 1; overflow: hidden }
+#viewport {
+  display: flex; width: 100%; height: 100%; overflow: auto; scrollbar-width: thin; scrollbar-color: #8fc6df88 transparent;
+  background: repeating-conic-gradient(#96d9ff09 0 25%, transparent 0 50%) 50% / 20px 20px,
+    radial-gradient(ellipse at 32% 0%, #1b425e, #102c43 65%, #0d253b);
+  box-shadow: inset 0 0 0 1px #bbe6ff1c;
+}
+#picture {
+  display: block; margin: auto; flex: none; object-fit: contain; user-select: none; -webkit-user-drag: none;
+  box-shadow: 0 3px 12px -5px #030f1fc9, 0 0 0 1px #c4ecff16;
+}
+#viewport.pan { cursor: grab }
+#viewport.pan:active { cursor: grabbing }
+#hint {
+  position: absolute; z-index: 2; top: 9px; left: 50%; transform: translateX(-50%); pointer-events: none;
+  width: max-content; max-width: calc(100% - 16px); padding: 5px 12px; border: 1px solid #b5e5ff50;
+  border-radius: 15px; background: #071c30f5; color: #dbf6ff; font-size: 12px; text-align: center;
+  font-variant-numeric: tabular-nums; overflow-wrap: anywhere; box-shadow: 0 4px 13px #03101f52, inset 0 1px #ffffff12;
+}
+#hint[data-kind="error"] { color: #ffdbcf; border-color: #ec977b99 }
+#hint[data-kind="success"] { color: #b8ffec; border-color: #7fe8cb88 }
+#result {
+  position: absolute; inset: 0; display: flex; flex-direction: column; gap: 9px; padding: 11px;
+  background: linear-gradient(145deg, #1b3f5bf5, #102a42fc); box-shadow: inset 0 1px #ffffff19;
+}
+.result-head { justify-content: space-between; gap: 6px; padding-inline: 2px }
+.result-head b { font-size: 13px; letter-spacing: .04em }
+#count { color: #b7d8ef; font-size: 12px; font-variant-numeric: tabular-nums }
+#text {
+  flex: 1; min-height: 0; width: 100%; resize: none; outline: none; padding: 10px 12px;
+  background: #f3faff; color: #143551; caret-color: #126e95; border: 1px solid #93c4d6; border-radius: 9px;
+  box-shadow: inset 0 1px 4px #14375715; font: 14px/1.65 "Microsoft YaHei UI", sans-serif;
+  scrollbar-width: thin; scrollbar-color: #86abc5 transparent;
+}
+#text:focus { border-color: var(--pin-accent); box-shadow: 0 0 0 2px #8cdeff38 }
+.result-actions { flex: none; gap: 6px }
+.result-actions button { border-color: var(--pin-line); background: #ceeaff0e; padding: 0 11px; height: 31px }
+#copyText { background: linear-gradient(#c7efff, #91d9fa); color: #0b3552; font-weight: 600; min-width: 74px }
+#copyText.copied { background: #a0efd9 }
+#back { margin-left: auto }
+button:enabled:active { background-color: #d9f4ff29 }
+@media (hover: hover) and (pointer: fine) {
+  button:enabled:hover { background-color: #a7e3ff21; border-color: var(--pin-line) }
+  #remove:hover { background: #ab443c7a; border-color: #f7a38c55; color: #fff }
+  #copyText:enabled:hover { background: #c7f3ff }
+}
+@media (max-width: 365px) {
+  header { padding-inline: 8px 5px }
+  .pin-actions { gap: 1px }
+  .pin-actions button { padding-inline: 6px }
+  .pin-actions button:not(#remove, #opacity) svg { display: none }
+  .result-actions button { padding-inline: 9px }
+}
+@media (max-height: 204px) {
+  #result { padding: 7px; gap: 6px }
+  .result-head { display: none }
+  #text { padding: 6px 8px; font-size: 13px; line-height: 1.45 }
+  .result-actions button { height: 28px }
+  #hint { top: 5px; padding-block: 3px }
+}
+@media (max-height: 145px) {
+  #result { padding: 5px; gap: 4px }
+  #text { padding-block: 3px; line-height: 1.35 }
+  .result-actions button { height: 25px }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="off"]) body:not([data-motion="off"]) {
+    & button { transition: transform 130ms var(--ease-out) }
+    & button:enabled:active { transform: scale(.97) }
+    & #hint { transition: opacity 150ms var(--ease-out) }
+    & #result { transition: transform 210ms var(--ease-drawer), opacity 160ms var(--ease-out), display 210ms allow-discrete }
+    & #result[hidden] { opacity: 0; pointer-events: none; transform: translateY(12%) }
+    @starting-style {
+      & #hint { opacity: 0 }
+      & #result { transform: translateY(12%); opacity: 0 }
+    }
+  }
+}

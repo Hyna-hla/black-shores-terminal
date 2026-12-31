@@ -1,37 +1,168 @@
-:root{
-  --sys-surface:color-mix(in srgb,var(--c-glass) 82%,var(--c-paper));
-  --sys-raised:color-mix(in srgb,var(--c-paper) 88%,var(--c-glass));
-  --sys-hover:color-mix(in srgb,var(--c-water) 52%,var(--c-paper));
-  --sys-shadow:0 14px 32px -28px var(--c-deep);
+.sys-tool {
+  --sys-accent: var(--coast-blue, var(--c-deep));
+  --sys-tint: color-mix(in srgb, var(--sys-accent) 9%, var(--c-paper));
+  --sys-border: color-mix(in srgb, var(--sys-accent) 26%, transparent);
+  --sys-key: color-mix(in srgb, var(--c-paper) 90%, var(--c-glass));
+  --sys-card: linear-gradient(132deg, var(--c-glass), transparent 75%), color-mix(in srgb, var(--c-paper) 76%, transparent);
+  --sys-shadow: inset 0 1px #fffc, 0 3px 9px -6px color-mix(in srgb, var(--c-deep) 26%, transparent);
+  --sys-mono: Consolas, "Microsoft YaHei UI", monospace;
+  container: system / inline-size; width: min(1180px, 100%); min-width: 0; margin: auto; padding: 22px 28px 26px;
+  color: var(--c-ink); font: 14px/1.5 var(--cn, "Microsoft YaHei UI", sans-serif); font-variant-numeric: tabular-nums;
 }
-.sys-tool{color:var(--c-ink);padding:2px 2px 24px;line-height:1.55;font-size:13px;max-width:1180px;margin:auto;min-width:0}
-.sys-tool *{box-sizing:border-box}
-.sys-tool .sys-actions,.sys-residue-bottom{display:flex;align-items:center;gap:10px 15px;flex-wrap:wrap;margin:0 0 11px}
-.sys-tool .sys-actions label{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--c-note)}
-.sys-tool .sys-actions input[type=checkbox]{accent-color:var(--c-deep);width:16px;height:16px;margin:0 1px 0 0}
-.sys-tool button.sys-btn,.sys-tool select{appearance:auto;border:1px solid var(--c-line,#bad4e4);background:var(--sys-raised);color:var(--c-deep);border-radius:10px;padding:7px 13px;min-height:35px;cursor:pointer;line-height:1.4;font-family:inherit;font-size:13px;font-weight:700;transition:background-color .15s ease,border-color .15s ease,color .15s ease,transform .15s ease}
-.sys-tool .sys-actions>.sys-btn:first-child{background:var(--c-deep);color:var(--c-paper);border-color:var(--c-deep)}
-.sys-tool button.sys-btn:hover,.sys-tool select:hover{box-shadow:0 8px 17px -17px var(--c-deep);border-color:var(--c-blue)}
-.sys-tool button.sys-btn:disabled,.sys-tool :disabled{opacity:.58;cursor:wait}
-.sys-tool button.sys-warn{color:#994729}.sys-tool .sys-note,.sys-tool small{font-size:12px;color:var(--c-note);font-weight:400;line-height:1.65}.sys-tool .sys-note{margin:6px 0 12px}
-.sys-tool .sys-status{min-height:23px;font-size:12px;margin:5px 0 7px;color:var(--c-deep);overflow-wrap:anywhere}.sys-tool .sys-status.is-error{color:#a54526}
-.sys-tool .sys-empty{color:var(--c-note);background:var(--sys-surface);text-align:center;padding:34px 20px;border:1px dashed var(--c-line);border-radius:14px;margin:2px 0 0}
-.sys-tool .sys-drives{display:grid;grid-template-columns:repeat(auto-fit,minmax(225px,1fr));gap:12px}
-.sys-tool .sys-drive,.sys-tool .sys-residue{background:var(--sys-surface);border:1px solid var(--c-line,#bad4e4);border-radius:14px;padding:16px;min-width:0;box-shadow:var(--sys-shadow);transition:background-color .15s ease,border-color .15s ease,transform .15s ease}
-.sys-tool .sys-drive{display:grid;grid-template-columns:1fr auto;gap:7px 10px;align-items:center}.sys-tool .sys-drive b,.sys-tool .sys-drive small,.sys-tool .sys-residue b,.sys-tool .sys-residue small,.sys-tool .sys-residue code{display:block;overflow-wrap:anywhere}.sys-tool .sys-drive b{font-size:15px;margin-bottom:3px}
-.sys-tool .sys-drive em{font-style:normal;color:var(--c-deep);font:700 19px/1.1 Consolas,monospace}
-.sys-tool .sys-bar{grid-column:1/-1;background:color-mix(in srgb,var(--c-soft) 88%,var(--c-paper));border-radius:99px;overflow:hidden;height:9px;box-shadow:inset 0 1px 2px color-mix(in srgb,var(--c-deep) 14%,transparent)}
-.sys-tool .sys-bar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#4e9cca,#67cbbf);box-shadow:0 0 9px -4px #277f9e}
-.sys-tool h3,.sys-tool summary{cursor:pointer;font-size:14px;font-weight:700;margin:0;line-height:1.6}.sys-tool h3{margin:19px 0 6px;cursor:default}
-.sys-tool .sys-details{border-top:1px solid var(--c-line,#bad4e4);padding:12px 0}.sys-tool .sys-details[open] summary{margin-bottom:9px}
-.sys-tool .sys-row,.sys-tool .sys-proc{font-size:12px;gap:12px;padding:9px 5px;border-top:1px solid var(--c-line,#bad4e4);font-variant-numeric:tabular-nums}
-.sys-tool .sys-row{display:flex;justify-content:space-between;flex-wrap:wrap}.sys-tool .sys-row b,.sys-tool .sys-proc b{overflow-wrap:anywhere;font-weight:600;min-width:0}.sys-tool .sys-row span,.sys-tool .sys-proc span{color:var(--c-note);text-align:right}
-.sys-tool .sys-proc{display:grid;align-items:center;grid-template-columns:minmax(150px,1.6fr) minmax(45px,.6fr) repeat(3,minmax(80px,1fr))}
-.sys-tool .sys-proc b,.sys-tool .sys-proc span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sys-tool .sys-proc span{font-family:Consolas,monospace}
-.sys-tool .sys-labels{background:var(--sys-raised);border-radius:8px 8px 0 0;font-weight:700;border:none;color:var(--c-deep)}
-.sys-tool .sys-network{background:var(--sys-surface);border:1px solid var(--c-line);border-radius:10px;display:flex;align-items:center;flex-wrap:wrap;gap:7px 14px;padding:10px 14px;margin:7px 0;font-size:13px;color:var(--c-deep);box-shadow:var(--sys-shadow)}
-.sys-tool .sys-app-net:empty{display:none}.sys-tool .sys-app-net .sys-details{border:1px solid var(--c-line,#bad4e4);border-radius:12px;background:var(--sys-surface);padding:12px 16px;margin:0 0 14px;max-height:280px;overflow:auto}
-.sys-tool .sys-residue{margin-bottom:10px}.sys-tool .sys-residue code{font:12px/1.6 Consolas,monospace;color:var(--c-deep);margin:5px 0;user-select:text}.sys-tool .sys-residue-bottom{justify-content:space-between;margin:9px 0 0}.sys-tool .sys-residue summary{font-size:12px;color:var(--c-note)}
-@media (hover:hover) and (pointer:fine){.sys-tool .sys-drive:hover,.sys-tool .sys-residue:hover{border-color:color-mix(in srgb,var(--c-blue) 46%,var(--c-line));background:var(--sys-hover);transform:translateY(-1px);box-shadow:0 15px 30px -25px var(--c-deep)}.sys-tool .sys-proc:not(.sys-labels):hover{background:var(--sys-hover)}}
-@media(max-width:740px){.sys-tool .sys-proc{gap:5px;font-size:11px;grid-template-columns:minmax(80px,1.5fr) .6fr 1fr 1fr 1fr}.sys-tool .sys-proc span{overflow-wrap:anywhere;white-space:normal}}
-@media(prefers-reduced-motion:reduce){.sys-tool *{transition:none!important}.sys-tool .sys-drive:hover,.sys-tool .sys-residue:hover{transform:none}}
+.sys-tool, .sys-tool * { box-sizing: border-box }
+.sys-icon {
+  width: 16px; height: 16px; flex: none; stroke: currentColor; fill: none;
+  stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7; pointer-events: none;
+}
+.sys-heading, .sys-title, .sys-actions, .sys-actions label, .sys-residue-bottom, .sys-group h3, .sys-residue > b, .sys-network b {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+}
+.sys-heading { justify-content: space-between; gap: 14px; padding-bottom: 16px; border-bottom: 1px solid var(--c-line) }
+.sys-title { gap: 10px }
+.sys-title .sys-icon {
+  width: 38px; height: 38px; padding: 8px; color: var(--sys-accent); border: 1px solid var(--c-line);
+  border-radius: 12px; background: var(--sys-tint); box-shadow: var(--sys-shadow);
+}
+.sys-tool .sys-title h2 { margin: 0; color: var(--c-ink); font: 700 21px/1.35 var(--cn, "Microsoft YaHei UI", sans-serif); letter-spacing: .015em }
+.sys-tool .sys-actions label { position: relative; color: var(--c-deep); font-weight: 500; font-size: 13px }
+.sys-tool label.sys-toggle { min-height: 34px; margin-left: 7px; cursor: pointer; white-space: nowrap }
+.sys-toggle input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer }
+.sys-toggle i {
+  width: 36px; height: 21px; position: relative; border-radius: 99px; background: color-mix(in srgb, var(--c-note) 28%, var(--c-paper));
+  box-shadow: inset 0 1px 3px #09244227; pointer-events: none;
+}
+.sys-toggle i::after {
+  content: ""; position: absolute; inset: 3px auto auto 3px; width: 15px; height: 15px;
+  background: white; border-radius: 50%; box-shadow: 0 1px 3px #00162946;
+}
+.sys-toggle input:checked + i { background: var(--sys-accent) }
+.sys-toggle input:checked + i::after { transform: translateX(15px) }
+.sys-tool .sys-btn, .sys-tool select {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 12px; min-height: 35px;
+  background: var(--sys-key); border: 1px solid var(--c-line); color: var(--c-deep); border-radius: 10px;
+  cursor: pointer; white-space: nowrap; font: 600 13px/1.4 var(--cn, "Microsoft YaHei UI", sans-serif);
+  box-shadow: var(--sys-shadow);
+}
+.sys-tool select { max-width: 100%; min-width: 0; padding: 5px 9px; font-weight: 500 }
+.sys-tool .sys-heading .sys-btn:first-child {
+  color: white; background: linear-gradient(120deg, var(--c-deep), var(--sys-accent)); border-color: var(--c-deep);
+  box-shadow: inset 0 1px #fff3, 0 4px 9px -5px color-mix(in srgb, var(--c-deep) 56%, transparent);
+}
+.sys-tool .sys-btn.sys-warn { color: #9b332b; border-color: #e3bdb3; background: #fff6f2 }
+#tab-tools .sys-tool :is(button, select):disabled, .sys-toggle:has(:disabled) { opacity: .58; cursor: wait }
+.sys-tool :is(button, select, summary):focus-visible, .sys-toggle input:focus-visible + i { outline: 2px solid var(--c-blue); outline-offset: 2px }
+.sys-tool small, .sys-note { font-size: 12px; color: var(--c-note); line-height: 1.6; font-weight: 400 }
+.sys-note { font-size: 13px; margin: 11px 1px 14px; text-wrap: pretty }
+.sys-status:not(:empty) {
+  display: flex; align-items: center; gap: 9px; color: var(--c-deep); font-size: 13px; line-height: 1.5;
+  margin: 0 0 13px; padding: 8px 12px; border: 1px solid var(--c-line); border-radius: 10px;
+  background: color-mix(in srgb, var(--c-glass) 62%, var(--c-water)); box-shadow: inset 0 1px #fffa; overflow-wrap: anywhere;
+}
+.sys-status:not(:empty)::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: #178673; box-shadow: 0 0 0 3px #17867314 }
+.sys-status.is-loading { color: var(--sys-accent); background: var(--sys-key) }
+.sys-status.is-loading::before { background: transparent; border: 2px solid currentColor; border-right-color: transparent; box-shadow: none }
+.sys-status.is-error { color: #9b332b; border-color: #d39681; background: #fff1ed }
+.sys-status.is-error::before { background: currentColor; box-shadow: none }
+.sys-empty {
+  grid-column: 1 / -1; display: grid; justify-items: center; gap: 12px; padding: clamp(28px, 7vh, 64px) 20px;
+  border: 1px dashed var(--sys-border); border-radius: 16px; background: color-mix(in srgb, var(--c-glass) 56%, transparent);
+  text-align: center; color: var(--c-note);
+}
+.sys-empty .sys-icon { width: 36px; height: 36px; color: var(--sys-accent); stroke-width: 1.4 }
+.sys-empty p { max-width: 37em; margin: 0; line-height: 1.8; text-wrap: balance }
+.sys-drives, .sys-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 228px), 1fr)); gap: 12px }
+.sys-drive, .sys-group, .sys-residue, .sys-network, .sys-table, .sys-app-net .sys-details {
+  min-width: 0; background: var(--sys-card); border: 1px solid var(--c-line); border-radius: 15px; box-shadow: var(--sys-shadow);
+}
+.sys-drive { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 12px; padding: 15px 16px }
+.sys-drive b { display: flex; align-items: center; gap: 8px; font-size: 15px; overflow-wrap: anywhere }
+.sys-drive .sys-icon, .sys-network .sys-icon, .sys-group h3 .sys-icon, .sys-residue .sys-icon { width: 19px; height: 19px; color: var(--sys-accent) }
+.sys-drive em { font: 700 23px/1.15 var(--sys-mono); color: var(--c-deep) }
+.sys-drive :is(small, span, progress) { grid-column: 1 / -1 }
+.sys-drive span { font-size: 13px; color: var(--c-note) }
+.sys-drive strong { color: var(--c-ink); font-weight: 600 }
+.sys-bar { display: block; width: 100%; height: 8px; margin: 5px 0; border: 0; border-radius: 99px; background: transparent; appearance: none }
+.sys-bar::-webkit-progress-bar { background: var(--sys-tint); border-radius: 99px; box-shadow: inset 0 1px 2px #091f3718 }
+.sys-bar::-webkit-progress-value { background: linear-gradient(90deg, var(--sys-accent), #46b9b4); border-radius: 99px }
+.sys-drive.is-full { border-color: #dba05282; background: linear-gradient(135deg, #fffcf3, #fff5e6ca 90%) }
+.sys-drive.is-full :is(em, .sys-icon) { color: #8b510c }
+.sys-drive.is-full .sys-bar::-webkit-progress-value { background: linear-gradient(90deg, #d58930, #f0b752) }
+.sys-group { padding: 14px 17px; margin-top: 13px }
+.sys-group h3 { font-size: 15px; font-weight: 700; margin: 0 0 9px; color: var(--c-deep) }
+.sys-group h3 small { margin-left: auto }
+.sys-group .sys-note { margin-bottom: 6px }
+.sys-tool summary { font-size: 14px; line-height: 1.6; color: var(--c-deep); cursor: pointer; font-weight: 600; overflow-wrap: anywhere }
+.sys-tool summary::marker { color: var(--sys-accent); font-size: .82em }
+.sys-tool details[open] > summary { margin-bottom: 9px }
+.sys-group > .sys-details { padding-top: 10px; margin-top: 7px; border-top: 1px solid var(--c-line) }
+.sys-row { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 5px 18px; font-size: 13px; padding: 9px 0; border-top: 1px solid var(--c-line) }
+.sys-row b, .sys-row span, .sys-residue b, .sys-residue code { min-width: 0; overflow-wrap: anywhere }
+.sys-row b { font-weight: 600; user-select: text }
+.sys-row span { color: var(--c-note); margin-left: auto; text-align: right }
+.sys-body > .sys-actions { gap: 10px 20px; margin-bottom: 13px }
+.sys-metrics { grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)) }
+.sys-network { display: grid; align-content: start; gap: 7px; padding: 14px 16px; color: var(--c-deep) }
+.sys-network span { font-size: 13px; line-height: 1.65; overflow-wrap: anywhere; color: var(--c-ink) }
+.sys-table { overflow: hidden }
+.sys-proc {
+  display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(54px, .6fr) repeat(3, minmax(87px, 1fr));
+  align-items: center; gap: 10px; padding: 10px 15px; font-size: 13px; border-top: 1px solid var(--c-line);
+}
+.sys-proc b { display: flex; min-width: 0; align-items: baseline; gap: 7px; font-weight: 600 }
+.sys-proc b span { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; user-select: text }
+.sys-proc b small { font-family: var(--sys-mono) }
+.sys-proc > span { color: var(--c-note); text-align: right; font: 13px/1.5 var(--sys-mono); overflow-wrap: anywhere }
+.sys-labels { border-top: 0; background: var(--sys-tint); color: var(--c-deep); font-size: 12px }
+.sys-labels > span { font: 600 12px/1.5 var(--cn, "Microsoft YaHei UI", sans-serif) }
+.sys-table[data-sort="cpu"] .sys-proc > :nth-child(2),
+.sys-table[data-sort="memory"] .sys-proc > :nth-child(3),
+.sys-table[data-sort="read"] .sys-proc > :nth-child(4),
+.sys-table[data-sort="write"] .sys-proc > :nth-child(5) { font-weight: 700; color: var(--sys-accent) }
+.sys-app-net .sys-details { padding: 12px 16px; margin-bottom: 14px; max-height: 280px; overflow: auto; scrollbar-width: thin }
+.sys-residue { padding: 16px 18px; margin-bottom: 12px }
+.sys-residue > b { font-size: 15px }
+.sys-residue > small { display: block; overflow-wrap: anywhere; margin-block: 5px 8px }
+.sys-residue code {
+  display: block; padding: 7px 10px; color: var(--c-deep); font: 13px/1.6 var(--sys-mono);
+  border-radius: 8px; background: var(--sys-tint); user-select: text; margin-block: 4px;
+}
+.sys-residue-bottom { justify-content: space-between; align-items: flex-start; margin-top: 11px }
+.sys-residue-bottom details { min-width: 0; flex: 1 1 170px }
+.sys-residue-bottom summary { line-height: 34px; font-size: 13px; color: var(--c-note) }
+.sys-residue-bottom .sys-btn { margin-left: auto }
+.sys-tool .sys-warn .sys-icon { color: inherit; width: 16px; height: 16px }
+@media (hover: hover) and (pointer: fine) {
+  .sys-tool .sys-btn:enabled:hover, .sys-tool select:enabled:hover { border-color: var(--sys-accent) }
+  .sys-tool .sys-btn.sys-warn:enabled:hover { background: var(--err-bg, #ffebea); border-color: #dc907c }
+  .sys-tool summary:hover { color: var(--sys-accent) }
+  .sys-tool .sys-proc:not(.sys-labels):hover { background: var(--sys-tint) }
+  .sys-drive:not(.is-full):hover, .sys-residue:hover { border-color: var(--sys-border); box-shadow: var(--c-rest) }
+}
+@container system (max-width: 710px) {
+  .sys-heading { gap: 12px; padding-bottom: 12px }
+  .sys-title { width: 100% }
+  .sys-tool label.sys-toggle { margin-left: 0 }
+  .sys-tool .sys-btn { padding-inline: 10px }
+  .sys-proc { gap: 8px; padding-inline: 12px }
+  .sys-proc > span { font-size: 12px }
+}
+@container system (max-width: 555px) {
+  .sys-drives { grid-template-columns: minmax(0, 1fr); gap: 9px }
+  .sys-drive { padding: 12px 14px; gap: 5px 9px }
+  .sys-drive em { font-size: 20px }
+  .sys-group { padding: 12px 14px }
+  .sys-tool .sys-labels { display: none }
+  .sys-proc { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 12px; gap: 6px 14px }
+  .sys-proc:first-child { border-top: 0 }
+  .sys-proc b { grid-column: 1 / -1 }
+  .sys-proc > span { display: flex; align-items: baseline; gap: 6px; justify-content: space-between; flex-wrap: wrap }
+  .sys-proc > span::before { content: attr(data-label); color: var(--c-note); font: 12px/1.45 var(--cn, "Microsoft YaHei UI", sans-serif) }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sys-tool:not([data-motion="off"], [data-motion="off"] *) {
+    & .sys-btn, & .sys-toggle i::after { transition: transform 160ms var(--ease-out, ease) }
+    & button:enabled:active { transform: scale(.97) }
+    & .sys-status.is-loading::before { animation: sys-read 900ms linear 2 }
+  }
+}
+@keyframes sys-read { to { transform: rotate(1turn) } }
