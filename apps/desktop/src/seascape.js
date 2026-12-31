@@ -123,7 +123,7 @@ window.SeaParticles = (() => {
   let gl, program, texture, previous, current, loading, dirty = false;
   let moonlit = 0, previousMoonlit = 0;
   let key = '', frame = 0, timer = 0, start = null, draws = 0, failed = false;
-  let blurred = !document.hasFocus(), suspended = false;
+  let blurred = false, suspended = false;
   const paused = () => suspended || blurred || document.hidden ||
     root.matches('[data-game-paused],[data-window-hidden]');
   function init() {
@@ -299,7 +299,7 @@ window.SeaParticles = (() => {
   window.addEventListener('blur',()=>{blurred=true;visibility()},{signal});
   window.addEventListener('focus',()=>{blurred=false;visibility()},{signal});
   window.addEventListener('pageshow',()=>{
-    suspended=false;blurred=!document.hasFocus();visibility();
+    suspended=false;blurred=false;visibility();
   },{signal});
   window.addEventListener('pagehide',event=>{
     suspended=true;visibility();

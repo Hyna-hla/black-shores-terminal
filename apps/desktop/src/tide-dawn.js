@@ -129,7 +129,7 @@ window.ShoreDawn=(()=>{
   function flight(args){
     const {stage,renderer}=args,cover=stage.parentElement;
     const policy=renderer.playback||window.ShoreSky.playback(stage);
-    let blurred=!document.hasFocus(),sleeping=false,time=0,manual=false;
+    let blurred=false,sleeping=false,time=0,manual=false;
     const playback={...policy,visible:()=>!blurred&&policy.visible()};
     // Explicit replay can bypass the transport's automatic reduced-motion check.
     // Release its lock even in manual seek mode without starting a GPU warm-up.
