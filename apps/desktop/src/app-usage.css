@@ -1,112 +1,187 @@
+/* Both dialogs are loaded together by the control center. Keep the palette local
+   so the host's scene, calendar and other dialogs retain their own materials. */
+:is(#usageDialog, #reportDialog) {
+  --stat-bg:#fdfefe; --stat-ink:#1d242b; --stat-note:#58636f; --stat-rule:#dfe4e8;
+  --stat-soft:#eff2f5; --stat-hover:#e6ebef; --stat-track:#e1e6eb;
+  --stat-mid:#667582; --stat-light:#9ca9b4; --stat-error:#923528;
+  --stat-font:"Segoe UI Variable","Segoe UI","Microsoft YaHei UI","Microsoft YaHei",sans-serif;
+  color-scheme:light;
+  position:fixed; inset:0; margin:auto; padding:0; max-width:none; max-height:none;
+  border:1px solid var(--stat-rule); border-radius:20px; overflow:hidden; isolation:isolate;
+  color:var(--stat-ink); background:var(--stat-bg); box-shadow:0 14px 54px #11182026;
+  font:400 14px/1.5 var(--stat-font); letter-spacing:normal; font-variant-numeric:tabular-nums;
+  -webkit-app-region:no-drag;
+}
+:root[data-theme=paper] :is(#usageDialog, #reportDialog) {
+  --stat-bg:#fbfaf6; --stat-ink:#262622; --stat-note:#66655e; --stat-rule:#e1dfd7;
+  --stat-soft:#efeee8; --stat-hover:#e8e6de; --stat-track:#e2e0d7;
+  --stat-mid:#737268; --stat-light:#aaa89c;
+}
+:root[data-tone=low]:not([data-theme=paper]) :is(#usageDialog, #reportDialog) {
+  color-scheme:dark;
+  --stat-bg:#202224; --stat-ink:#eeeef0; --stat-note:#b4bac1; --stat-rule:#3b3e42;
+  --stat-soft:#2d3034; --stat-hover:#383c40; --stat-track:#41464a;
+  --stat-mid:#a8afb5; --stat-light:#797f85; --stat-error:#f7b7a8;
+}
+:is(#usageDialog, #reportDialog)::backdrop {background:#13171c66; backdrop-filter:blur(5px)}
+:is(#usageDialog, #reportDialog), :is(#usageDialog, #reportDialog) * {box-sizing:border-box}
+:is(#usageDialog, #reportDialog):not([open]), :is(#usageDialog, #reportDialog) [hidden] {display:none!important}
+:is(#usageDialog, #reportDialog) :is(h2,p,button,input,summary) {
+  margin:0; letter-spacing:normal; text-transform:none; text-shadow:none; font-variant-numeric:tabular-nums;
+}
+:is(#usageDialog, #reportDialog) h2 {color:inherit; font:650 22px/1.35 var(--stat-font)}
+:is(#usageDialog, #reportDialog) button {
+  appearance:none; display:inline-flex; justify-content:center; align-items:center; gap:6px;
+  border:0; border-radius:8px; padding:0; cursor:pointer; white-space:nowrap;
+  font:500 13px/1.4 var(--stat-font); font-variant-numeric:tabular-nums;
+  background:transparent; color:inherit; box-shadow:none; -webkit-app-region:no-drag;
+}
+:is(#usageDialog, #reportDialog) button:disabled {opacity:.46; cursor:default}
+:is(#usageDialog, #reportDialog) svg {
+  width:18px; height:18px; flex:none; stroke:currentColor; stroke-width:1.8;
+  stroke-linecap:round; stroke-linejoin:round; fill:none;
+}
+:is(#usageDialog, #reportDialog) :is(input,button,summary,[tabindex]):focus-visible {
+  outline:2px solid var(--stat-ink); outline-offset:2px;
+}
+:is(#usageDialog, #reportDialog) :is(#uaClose,#drClose) {
+  width:34px; height:34px; flex:none; border-radius:50%; background:var(--stat-soft);
+}
+:is(#usageDialog, #reportDialog) :is(.ua-switch,.dr-switch) {
+  display:flex; flex:none; gap:2px; padding:3px; border-radius:11px; background:var(--stat-soft);
+}
+:is(#usageDialog, #reportDialog) :is(.ua-switch,.dr-switch) button {
+  height:32px; flex:1; min-width:0; padding:0 14px; color:var(--stat-note); font-weight:550;
+}
+:is(#usageDialog, #reportDialog) button[aria-pressed=true]:is([data-range],[data-period]) {
+  color:var(--stat-bg); background:var(--stat-ink); font-weight:600;
+}
+#usageDialog #uaEnabled, #reportDialog #drIncludeApps {
+  width:16px; height:16px; flex:none; accent-color:var(--stat-ink); cursor:pointer; appearance:auto;
+}
+@media (hover:hover) and (pointer:fine) {
+  :is(#usageDialog, #reportDialog) button:enabled:not([aria-pressed=true]):hover {background:var(--stat-hover)}
+}
+@media (prefers-reduced-motion:no-preference) {
+  html[data-motion=full]:not([data-window-hidden]) :is(#usageDialog, #reportDialog) button {
+    transition:background-color 150ms ease,color 150ms ease;
+  }
+}
+
 #usageDialog {
-  --ua-pad:clamp(18px,3vw,30px);--ua-accent:var(--coast-blue);
-  --ua-field:color-mix(in srgb,var(--c-soft) 60%,var(--c-paper));
-  margin:auto;padding:0;width:min(754px,94vw);height:min(754px,93vh);max-height:93vh;
-  border:1px solid var(--c-glass);border-radius:23px;overflow:hidden;color:var(--c-ink);background:var(--c-paper);
-  font:14px/1.5 "Microsoft YaHei UI","Microsoft YaHei",sans-serif;letter-spacing:0;
-  box-shadow:0 32px 100px -16px #00182e88,0 3px 14px #00182e24;-webkit-app-region:no-drag;
+  --ua-pad:clamp(20px,3.5vw,34px);
+  width:min(824px,100vw - 40px); height:min(754px,100dvh - 48px); flex-direction:column;
 }
-:root[data-theme=qinglan][data-tone=low] #usageDialog {--c-paper:#e8f2fb;--c-soft:#d6e7f5}
-#usageDialog[open] {display:flex;flex-direction:column}
-#usageDialog::backdrop {background:#061d369e;backdrop-filter:blur(7px)}
-#usageDialog button {
-  appearance:none;cursor:pointer;background:transparent;color:inherit;border:0;padding:0;font:inherit;
-  letter-spacing:0;line-height:1.4;display:flex;align-items:center;justify-content:center;border-radius:9px;
+#usageDialog[open] {display:flex}
+#usageDialog .ua-line {display:flex; align-items:center; justify-content:space-between; gap:14px}
+#usageDialog .ua-head {padding:20px var(--ua-pad); border-bottom:1px solid var(--stat-rule)}
+#usageDialog h2 {margin-right:auto}
+#usageDialog .ua-switch button {min-width:80px}
+#usageDialog .ua-summary {padding:20px var(--ua-pad) 21px; gap:24px}
+#usageDialog .ua-summary > div {min-width:0}
+#uaTotal {
+  display:flex; align-items:baseline; flex-wrap:wrap; gap:0 7px; font-size:clamp(30px,4vw,40px);
+  line-height:1.3; font-weight:600; letter-spacing:-.035em; font-variant-numeric:tabular-nums;
+  overflow-wrap:anywhere; user-select:text;
 }
-#usageDialog :is(button,input,#uaList):focus-visible {outline:2px solid var(--ua-accent);outline-offset:2px}
-#usageDialog .ua-banner button:focus-visible {outline-color:#ffe3a2}
-#usageDialog #uaList:focus-visible {outline-offset:-3px}
-#usageDialog button:disabled {opacity:.4;cursor:default}
-#usageDialog :is(p,h2) {margin:0}
-#usageDialog .ua-line {display:flex;align-items:center;gap:12px;justify-content:space-between}
-#usageDialog .ua-banner {
-  background:linear-gradient(96deg,#061e3df5,#082a4bd4 40%,#0d395425 82%),linear-gradient(0deg,#001f3b69,transparent 65%),
-    url(./landscapes/haven-night.png) center 23%/cover;color:white;padding:18px var(--ua-pad) 21px;
-}
-:root[data-theme=paper] #usageDialog .ua-banner {
-  background:linear-gradient(96deg,#0b3649f0,#113d52c9 43%,#1741541f 84%),linear-gradient(0deg,#052d4778,transparent 72%),
-    url(./landscapes/haven-day.png) center 23%/cover;
-}
-#usageDialog h2 {display:flex;align-items:center;gap:8px;font-size:17px;font-weight:600;line-height:1.4;letter-spacing:.035em;color:inherit}
-#usageDialog svg {width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
-#usageDialog h2 svg {color:#ffe4a9;width:20px;height:20px}
-#usageDialog #uaClose {border-radius:50%;width:33px;height:33px;color:#fff;background:#082844ab;border:1px solid #ffffff66}
-#usageDialog .ua-summary {align-items:flex-end;margin-top:5px;flex-wrap:wrap}
-#uaTotal {font:650 clamp(25px,3.4vw,34px)/1.4 "Segoe UI",var(--cn);font-variant-numeric:tabular-nums;color:#ffe3a9}
-#uaCount {font-size:13px;color:#eff9ff;margin-top:5px!important;font-variant-numeric:tabular-nums}
-#usageDialog .ua-switch {
-  position:relative;isolation:isolate;display:flex;background:#092943ce;color:#e7f6ff;border:1px solid #e8f7ff59;
-  border-radius:14px;padding:4px;backdrop-filter:blur(10px);
-}
-#usageDialog .ua-switch::before {
-  content:"";position:absolute;inset:4px auto 4px 4px;width:calc(50% - 4px);border-radius:10px;
-  background:var(--c-paper);box-shadow:0 2px 4px #041b3052;z-index:-1;
-}
-#usageDialog .ua-switch:has([data-range=week][aria-pressed=true])::before {transform:translateX(100%)}
-#usageDialog .ua-switch button {min-width:79px;font-weight:600;height:33px;font-size:13px}
-#usageDialog .ua-switch [aria-pressed=true] {color:var(--ua-accent)}
-#usageDialog .ua-tools {padding:16px var(--ua-pad);flex-wrap:wrap}
-#usageDialog .ua-date {display:flex;align-items:center;gap:6px}
+#uaTotal small {font-size:15px; font-weight:500; letter-spacing:normal; color:var(--stat-note); margin-right:5px}
+#usageDialog #uaCount {margin-top:4px; font-size:13px; color:var(--stat-note)}
+#usageDialog .ua-distribution {width:clamp(200px,32%,260px); flex:none; font-size:13px; color:var(--stat-note)}
+#usageDialog .ua-distribution strong {font-size:18px; font-weight:600; color:var(--stat-ink)}
+#usageDialog .ua-stack {display:flex; height:9px; margin-top:10px; background:var(--stat-track); overflow:hidden; border-radius:4px}
+#usageDialog .ua-stack i {background:var(--stat-ink); box-shadow:inset -2px 0 var(--stat-bg)}
+#usageDialog .ua-stack i:nth-child(2) {background:var(--stat-mid)}
+#usageDialog .ua-stack i:nth-child(3) {background:var(--stat-light)}
+#usageDialog .ua-tools {padding:0 var(--ua-pad) 18px; flex-wrap:wrap}
+#usageDialog .ua-date {display:flex; align-items:center; gap:5px}
 #usageDialog input:not([type=checkbox]) {
-  box-sizing:border-box;font:inherit;font-size:13px;letter-spacing:0;color:var(--c-ink);user-select:text;
-  background:var(--ua-field);border:1px solid var(--coast-line);border-radius:10px;padding:0 11px;height:36px;color-scheme:light;
+  height:36px; min-width:0; border:1px solid var(--stat-rule); border-radius:9px; padding:0 11px;
+  color:inherit; background:var(--stat-bg); font:inherit; font-size:13px; font-variant-numeric:tabular-nums; user-select:text;
 }
-#usageDialog .ua-search {position:relative;display:flex;align-items:center}
-#usageDialog .ua-search svg {position:absolute;left:12px;width:16px;height:16px;color:var(--c-note);pointer-events:none}
-#usageDialog #uaSearch {width:min(230px,34vw);padding-left:35px}
-#usageDialog #uaSearch::placeholder {color:var(--c-note)}
-#usageDialog .ua-date button {color:var(--ua-accent);padding:0 10px;font-weight:600;font-size:13px;height:36px}
-#usageDialog .ua-date button:not(#uaToday) {font:25px/1 "Segoe UI";width:30px}
-#usageDialog #uaToday {border:1px solid var(--coast-line)}
+#usageDialog .ua-search {display:flex; align-items:center; position:relative; width:min(244px,35vw)}
+#usageDialog .ua-search svg {position:absolute; left:12px; width:17px; height:17px; color:var(--stat-note); pointer-events:none}
+#usageDialog #uaSearch {width:100%; padding-left:36px; background:var(--stat-soft); border-color:transparent}
+#usageDialog #uaSearch::placeholder {color:var(--stat-note); opacity:1}
+#usageDialog .ua-date button {width:33px; height:36px}
+#usageDialog #uaToday {width:auto; padding:0 13px; border:1px solid var(--stat-rule)}
 #usageDialog .ua-grid {
-  display:grid;align-items:center;grid-template-columns:44px minmax(0,1.14fr) minmax(0,1fr) 95px;gap:16px;
-  padding-inline:var(--ua-pad);font-variant-numeric:tabular-nums;
+  display:grid; align-items:center; grid-template-columns:36px minmax(0,1.1fr) minmax(0,1fr) 108px;
+  gap:22px; padding-inline:var(--ua-pad); font-variant-numeric:tabular-nums;
 }
-#usageDialog .ua-grid>:last-child {text-align:right}
-#usageDialog .ua-legend {background:var(--ua-field);padding-block:9px;color:var(--c-note);font-size:12px;font-weight:600;border-block:1px solid var(--coast-line)}
-#usageDialog .ua-legend span:first-child,#usageDialog .ua-row>span {text-align:center}
-#usageDialog .ua-row {padding-block:11px;border-bottom:1px solid color-mix(in srgb,var(--coast-line) 62%,transparent)}
+#usageDialog .ua-grid > :last-child {text-align:right; justify-self:end}
+#usageDialog .ua-legend {
+  flex:none; color:var(--stat-note); font-size:12px; font-weight:500; min-height:39px;
+  border-block:1px solid var(--stat-rule); background:var(--stat-soft);
+}
+#usageDialog #uaSort {height:28px; padding:0 5px; margin-right:-5px; font-size:12px; gap:4px; color:var(--stat-ink)}
+#usageDialog #uaSort svg {width:13px; height:13px}
+#usageDialog #uaSort[data-order=asc] svg {transform:rotate(180deg)}
+#uaList {
+  flex:1; min-height:0; overflow:auto; overscroll-behavior:contain; container:usage-list / size;
+  scrollbar-width:thin; scrollbar-color:var(--stat-light) transparent;
+}
+#usageDialog :is(#uaList,.ua-row):focus-visible {outline-offset:-3px}
+/* Fit complete rows between the column headings and the fixed privacy control. */
+#usageDialog .ua-row {
+  min-height:clamp(54px,100cqh / var(--ua-visible,5),66px);
+  padding-block:6px; border-bottom:1px solid var(--stat-rule);
+}
+@container usage-list (min-height:324px) {#uaList .ua-row {--ua-visible:6}}
+@container usage-list (min-height:378px) {#uaList .ua-row {--ua-visible:7}}
+@container usage-list (min-height:432px) {#uaList .ua-row {--ua-visible:8}}
 #usageDialog .ua-row:last-child {border-bottom:0}
-#usageDialog .ua-row>span {
-  justify-self:center;min-width:30px;padding:4px;font:600 13px/1.3 "Segoe UI",sans-serif;
-  font-variant-numeric:tabular-nums;border-radius:9px;color:var(--c-note);
-}
-#usageDialog .ua-row[data-rank="1"] {--rank-ink:#795020;--rank-bg:#ffefd0;--rank-bar:linear-gradient(90deg,#cc803a,#f1b648)}
-#usageDialog .ua-row[data-rank="2"] {--rank-ink:#096658;--rank-bg:#d6f3ed;--rank-bar:linear-gradient(90deg,#147870,#4fbdaa)}
-#usageDialog .ua-row[data-rank="3"] {--rank-ink:#245c96;--rank-bg:#dceeff;--rank-bar:linear-gradient(90deg,#296aa6,#63b1da)}
-#usageDialog .ua-row[data-rank]>span {color:var(--rank-ink);background:var(--rank-bg);box-shadow:inset 0 0 0 1px #143f5410}
-#usageDialog .ua-row :is(small,b) {display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;user-select:text}
+#usageDialog .ua-row:is(:hover,:focus-visible) {background:var(--stat-soft)}
+#usageDialog .ua-row > span {font-size:13px; font-weight:500; color:var(--stat-note)}
+#usageDialog .ua-row :is(small,b) {display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; user-select:text}
 #usageDialog .ua-row b {font-weight:600}
-#usageDialog .ua-row small {font:12px/1.6 "Segoe UI",var(--cn);color:var(--c-note)}
-#usageDialog .ua-row time {font:600 15px "Segoe UI",var(--cn);font-variant-numeric:tabular-nums;white-space:nowrap}
-#usageDialog .ua-part {display:grid;grid-template-columns:1fr 53px;align-items:center;font-size:12px;gap:8px;text-align:right;color:var(--c-note)}
-#usageDialog .ua-part i {height:8px;background:var(--c-soft);border-radius:9px;overflow:hidden;box-shadow:inset 0 1px 2px #0829420a}
-#usageDialog .ua-part em {
-  height:100%;min-width:2px;display:block;border-radius:9px;
-  background:var(--rank-bar,linear-gradient(90deg,var(--ua-accent),#67a6b7));
+#usageDialog .ua-row small {font-size:12px; color:var(--stat-note); line-height:1.55}
+#usageDialog .ua-row time {font-weight:600; font-size:15px; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; user-select:text}
+#usageDialog .ua-part {
+  display:grid; grid-template-columns:minmax(0,1fr) 57px; align-items:center; gap:12px; text-align:right;
+  color:var(--stat-note); font-size:13px; white-space:nowrap;
 }
-#uaList {min-height:0;overflow:auto;overscroll-behavior:contain;flex:1;scrollbar-width:thin;scrollbar-color:#7496a77a transparent}
-#usageDialog .ua-empty {display:grid;place-items:center;color:var(--c-note);height:100%;min-height:80px}
-#usageDialog .ua-base {font-size:12px;line-height:1.6;color:var(--c-note);border-top:1px solid var(--coast-line);padding:16px var(--ua-pad)}
-#usageDialog .ua-base label {display:flex;align-items:center;gap:7px;cursor:pointer;font-size:13px;font-weight:600;color:var(--ua-accent);white-space:nowrap}
-#usageDialog #uaEnabled,#reportDialog #drIncludeApps {margin:0;width:16px;height:16px;flex:none;accent-color:var(--coast-blue);cursor:pointer;appearance:auto}
-@media(max-height:700px) {
-  #usageDialog .ua-banner {padding-block:12px}
-  #usageDialog .ua-tools,#usageDialog .ua-base {padding-block:11px}
-  #usageDialog .ua-summary {margin-top:0}
-  #usageDialog .ua-row {padding-block:8px}
+#usageDialog .ua-part i {height:6px; background:var(--stat-track); border-radius:4px; overflow:hidden}
+#usageDialog .ua-part em {display:block; height:100%; border-radius:inherit; background:var(--stat-ink)}
+#usageDialog .ua-empty {
+  display:grid; justify-items:center; align-content:center; gap:7px; padding:20px; min-height:100%;
+  font-size:13px; text-align:center; color:var(--stat-note);
 }
-@media(max-width:630px) {
-  #usageDialog .ua-grid {grid-template-columns:35px minmax(0,1fr) minmax(58px,.65fr) 82px;gap:8px}
-  #usageDialog .ua-part {grid-template-columns:1fr;gap:3px}
-  #usageDialog .ua-search,#usageDialog #uaSearch {width:100%}
+#usageDialog .ua-empty b {font-size:16px; font-weight:600; color:var(--stat-ink)}
+#usageDialog .ua-empty button {margin-top:6px; background:var(--stat-soft); color:var(--stat-ink); padding:8px 14px}
+#usageDialog .ua-base {padding:16px var(--ua-pad); border-top:1px solid var(--stat-rule); font-size:12px; color:var(--stat-note)}
+#usageDialog .ua-base label {display:flex; gap:8px; align-items:center; cursor:pointer; color:var(--stat-ink); font-size:13px; white-space:nowrap}
+#uaList[aria-busy=true] {cursor:progress}
+#tab-haven #hvAppTotal, #tab-haven #hvAppRows strong {font-variant-numeric:tabular-nums}
+#tab-haven #hvAppRows i b {background:currentColor}
+#tab-haven #hvAppRows strong {overflow:hidden; text-overflow:ellipsis}
+
+@media (max-height:710px) {
+  #usageDialog {height:calc(100dvh - 24px)}
+  #usageDialog .ua-head, #usageDialog .ua-summary, #usageDialog .ua-base {padding-block:12px}
+  #usageDialog .ua-tools {padding-bottom:12px}
+  #uaTotal {font-size:31px}
 }
-@media(hover:hover) and (pointer:fine) {
-  #usageDialog #uaClose:hover {background:#092e4a}
-  #usageDialog .ua-date button:enabled:hover,#usageDialog .ua-row:hover {background:var(--ua-field)}
+@media (max-width:700px) {
+  #usageDialog {width:calc(100vw - 20px); --ua-pad:17px}
+  #usageDialog .ua-grid {grid-template-columns:29px minmax(0,1fr) minmax(68px,.75fr) 83px; gap:10px}
+  #usageDialog .ua-head {gap:8px}
+  #usageDialog .ua-switch button {min-width:62px; padding:0 8px}
+  #usageDialog .ua-distribution {display:none}
+  #usageDialog h2 {font-size:18px}
 }
-@media(prefers-reduced-motion:no-preference) {
-  html[data-motion=full]:not([data-window-hidden]) #usageDialog button {transition:transform 140ms var(--ease-out),background-color 150ms ease}
-  html[data-motion=full]:not([data-window-hidden]) #usageDialog button:enabled:active {transform:scale(.975)}
-  html[data-motion=full]:not([data-window-hidden]) #usageDialog .ua-switch::before {transition:transform 220ms var(--ease-in-out)}
+@media (max-width:560px) {
+  #usageDialog .ua-head {flex-wrap:wrap}
+  #usageDialog .ua-switch {order:1; flex-basis:100%}
+  #usageDialog .ua-part {grid-template-columns:1fr; gap:4px}
+  #usageDialog .ua-search {width:100%}
+  #usageDialog .ua-tools {gap:9px}
+  #usageDialog .ua-date {width:100%; justify-content:space-between}
+}
+@media (max-height:500px) {
+  #usageDialog[open] {display:block; overflow:auto}
+  #uaList {height:58vh}
+}
+html[data-motion=off] #usageDialog *, html[data-motion=reduced] #usageDialog * {transition:none; animation:none}
+@media (prefers-reduced-motion:reduce) {
+  #usageDialog * {transition:none; animation:none; scroll-behavior:auto}
 }
