@@ -4,11 +4,20 @@
 window.HallArt=(()=>{
   const cols=6, bays=2, size=1320, tall=1100, margin=59;
   // Finish on a mullion, two complete runs of the catalogue from the entrance.
-  const units={cols,bays,size,tall,margin,origin:3.36,pitch:4.55,width:2.5,height:4.4,eye:1.68,focal:.70,end:21.56};
+  const units={cols,bays,size,tall,margin,origin:3.36,pitch:4.55,width:2.5,height:4.4,eye:1.68,focal:.70,end:21.56,
+    pier:.157,relief:.105};
   const paper=(w,h)=>{const b=document.createElement('canvas');b.width=w;b.height=h;return b};
-  const load=src=>new Promise(resolve=>{
-    if(!src)return resolve(null);const im=new Image();
-    im.onload=()=>resolve(im);im.onerror=()=>resolve(null);im.src=src;
+  // All of these surfaces are read back by drawImage/texImage2D. Avoid a GPU round trip per cover.
+  const paint=b=>b.getContext('2d',{alpha:false,willReadFrequently:true});
+  const load=(src,signal)=>new Promise(resolve=>{
+    if(!src||signal.aborted)return resolve(null);
+    const im=new Image();
+    function finish(result){
+      signal.removeEventListener('abort',cancel);im.onload=im.onerror=null;resolve(result);
+    }
+    function cancel(){finish(null);im.removeAttribute('src')}
+    signal.addEventListener('abort',cancel,{once:true});
+    im.onload=()=>finish(im);im.onerror=()=>finish(null);im.src=src;
   });
   function random(seed){return ()=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296}}
   function fill(p,c,x,y,w,h){p.fillStyle=c;p.fillRect(x,y,w,h)}
@@ -37,11 +46,13 @@ window.HallArt=(()=>{
     ['#2b4072','#81a6ff','#211141'],['#8b661e','#feecab','#482422'],['#4272aa','#f9e8cf','#1f3257'],
     ['#1e8199','#bbff74','#17364d'],['#5e2994','#c496ff','#211c6d'],['#dc532b','#fff5be','#912131']
   ];
-  async function poster(item,back){
-    const c=paper(388,416),p=c.getContext('2d',{alpha:false}),n=item.index,role=item.kind==='role';
+  async function poster(item,back,signal){
+    const n=item.index,role=item.kind==='role';
     const [a,b,d]=palettes[(n*7+Math.floor(n/12)*3)%palettes.length];
     const src=role?await TideViews.portrait(item.entry).catch(()=>''):item.poster||'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(item.art.replace(/^<svg\b[^>]*>/i, tag => tag.replace(/\s+(?:xmlns|width|height)="[^"]*"/gi, '')).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="720" height="450" '));
-    const im=await load(src);
+    const im=await load(src,signal);
+    if(signal.aborted)return;
+    const c=paper(388,416),p=paint(c);
     fill(p,linear(p,0,0,220,395,a,b,d),0,0,388,416);
     p.globalAlpha=.55;cover(p,back[n%4],0,0,388,416,(n%5)*.25);p.globalAlpha=1;
     if(role){
@@ -65,7 +76,7 @@ window.HallArt=(()=>{
       p.save();p.globalCompositeOperation='overlay';fill(p,linear(p,0,0,300,200,b+'55',a+'5a'),0,0,388,416);p.restore();
     }
     // A varnished face, recessed hinge and two rules of stamped foil.
-    fill(p,linear(p,30,0,320,416,'#fff6e835','#fffaff06','#fcebd61c','#17193305','#070e273d'),0,0,388,416);
+    fill(p,linear(p,30,0,320,416,'#fff6e823','#fffaff04','#fcebd611','#17193305','#070e273d'),0,0,388,416);
     fill(p,linear(p,0,207,0,410,'#080b1800',d+'70','#0e1123ed','#090c18'),0,207,388,209);
     fill(p,linear(p,0,0,31,0,'#0c0710da','#ffffff65','#0f0c2377','#fcf1d62b','#fff6e100'),0,0,31,416);
     const foil=linear(p,0,0,388,416,'#ffeccf','#c9995a','#fff5d9','#b58251','#ffebae');
@@ -81,7 +92,7 @@ window.HallArt=(()=>{
     for(const x of [39,331])fill(p,foil,x,377,19,1.8);
     return c;
   }
-  const brass=['#483526','#bd9054','#ffe5a2','#9d7042','#3b2217'];
+  const brass=['#493428','#b58a54','#f5d49a','#986c42','#38251c'];
   function wood(p,x,y,w,h,v,rand){
     fill(p,linear(p,x,y,x+(v?w:0),y+(v?0:h),'#241616','#553329','#3b211c','#241718'),x,y,w,h);
     for(let i=0;i<(v?w:h)*.7;i++){
@@ -128,8 +139,29 @@ window.HallArt=(()=>{
     const pitch=(size-2*margin)/cols;
     return {side,bay,col,row,x:(side?cols-1-col:col)*pitch+margin+5,y:462+row*155,w:pitch-10,h:137};
   }
+  // Two mirrored half-columns meet across the repeating texture seam.
+  function pilaster(p,x,side,rand){
+    p.save();p.translate(x,0);p.scale(side,1);
+    wood(p,0,0,52,tall,true,rand);
+    fill(p,linear(p,0,0,52,0,'#df97642e','#090b1570','#fac88921','#110d17b0'),0,0,52,tall);
+    for(const u of [6,19,32]){
+      fill(p,linear(p,u,0,u+10,0,'#150e13','#382324','#6b4230','#241718'),u,69,10,953);
+      fill(p,'#ecc28152',u+8,76,1,940);
+    }
+    fill(p,linear(p,43,0,50,0,...brass),43,0,7,tall);
+    for(const y of [32,405,923,1026]){
+      fill(p,linear(p,0,y,0,y+50,'#100c13','#654231','#32201f','#160f16','#1b101100'),0,y,52,50);
+      fill(p,linear(p,0,y+6,0,y+15,...brass),0,y+6,52,9);
+      fill(p,'#cd995d',0,y+27,52,2);
+    }
+    for(const y of [112,369,486,877]){
+      fill(p,'#1b1015',0,y-19,14,38);
+      star(p,0,y,16,'#c59660');star(p,0,y,9,'#ffecbf');
+    }
+    p.restore();
+  }
   function frame(side,arr){
-    const box=paper(size*bays,tall),p=box.getContext('2d',{alpha:false}),rand=random(591+side);
+    const box=paper(size*bays,tall),p=paint(box),rand=random(591+side);
     for(let i=0;i<bays;i++){
       p.save();p.translate(i*size,0);
       fill(p,'#150f13',0,0,size,tall);
@@ -178,37 +210,36 @@ window.HallArt=(()=>{
       for(let row=0;row<3;row++){
         const y=458+row*155;
         fill(p,linear(p,0,y-9,0,y-3,...brass),x+33,y-9,size-66,6);
-        fill(p,'#fdcf89',x+33,y-4,size-66,3);
-        fill(p,linear(p,0,y,0,y+64,'#ffbf623d','#ebb26609','#ffaa0000'),x+36,y,size-72,64);
+        fill(p,'#e4b778',x+33,y-4,size-66,3);
+        fill(p,linear(p,0,y,0,y+64,'#ffbf622b','#ebb26609','#ffaa0000'),x+36,y,size-72,64);
       }
-      for(let sx of [x,x+size-51]){
-        wood(p,sx,0,51,tall,true,rand);
-        fill(p,linear(p,sx,0,sx+8,0,...brass),sx+2,0,6,tall);
-        rect(p,'#ba7b4d9a',sx+15,83,25,902,1.7);
-        for(const y of [113,373,487,877])star(p,sx+27,y,13,'#e4b574b3');
-        for(let y of [35,406,923,1033]){
-          wood(p,sx,y,51,34,false,rand);fill(p,linear(p,0,y+6,0,y+14,...brass),sx,y+6,51,8);
-        }
-      }
+      pilaster(p,x,1,rand);pilaster(p,x+size,-1,rand);
       wood(p,x,0,size,31,false,rand);
       fill(p,'#ffffd7',x,26,size,3);fill(p,'#ffe49b',x,402,size,4);
     }
     return box;
   }
   function windowEnd(sky){
-    const b=paper(1024,896),p=b.getContext('2d'),r=random(244);
+    const b=paper(1024,896),p=paint(b),r=random(244);
     const arch=new Path2D('M82 850V484a430 430 0 0 1 860 0v366Z');
     const stroke=(path,color,width)=>{p.strokeStyle=color;p.lineWidth=width;p.stroke(path)};
     for(let i=0;i<9;i++)wood(p,114*i,0,114,896,true,r);
     fill(p,linear(p,0,0,0,896,'#08091bad','#1a1d336e','#07091887'),0,0,1024,896);
     const rim=linear(p,0,0,0,855,'#ffe2a6','#8c6245','#ffcf81','#a28056','#eed0a3');
-    for(const [w,c] of [[90,'#100e19'],[76,rim],[66,'#38222a'],[44,'#120f1d'],[23,rim]])stroke(arch,c,w);
+    for(const [w,c] of [[108,'#0b0c16'],[95,'#76543a'],[88,'#19121b'],[76,rim],[66,'#38222a'],[44,'#120f1d'],[20,rim]])stroke(arch,c,w);
+    p.save();p.translate(512,484);
+    for(let i=0;i<=60;i++){
+      if(i%10===0)star(p,-457,0,11,'#f8d5a0');
+      else fill(p,'#d5ba8b',-463,-1.25,i%5===0?17:9,2.5);
+      p.rotate(Math.PI/60);
+    }
+    p.restore();
     p.save();p.clip(arch);
     fill(p,linear(p,0,0,0,860,'#0c1844','#3766a6','#c2e9ff','#172d63'),0,0,1024,896);
     cover(p,sky,0,-3,1024,906);
     fill(p,linear(p,0,45,0,832,'#071234b9','#0b288439','#80bee526','#071a4880'),0,0,1024,896);
     p.globalCompositeOperation='screen';
-    aura(p,512,585,312,'#81e5ff94');aura(p,512,301,186,'#55bcffe8');
+    aura(p,512,585,312,'#81e5ff57');aura(p,512,301,186,'#55bcffad');
     for(let i=0;i<250;i++){
       const x=80+864*r(),y=56+436*r();
       if(i%16===0)star(p,x,y,5+r()*8,'#c5ebff');
@@ -234,8 +265,8 @@ window.HallArt=(()=>{
     fill(p,linear(p,0,849,0,864,...brass),32,849,960,15);return b;
   }
   function noise(){
-    const b=paper(512,512),p=b.getContext('2d'),r=random(432);
-    const tile=paper(514,514),ctx=tile.getContext('2d');
+    const b=paper(512,512),p=paint(b),r=random(432);
+    const tile=paper(514,514),ctx=paint(tile);
     p.fillStyle='#808080';p.fillRect(0,0,512,512);
     for(const scale of [8,16,32,64,128,256,512]){
       const data=ctx.createImageData(scale,scale);
@@ -252,19 +283,24 @@ window.HallArt=(()=>{
       const unit=512/scale;
       p.drawImage(tile,0,0,scale+2,scale+2,-unit,-unit,512+2*unit,512+2*unit);
     }
+    tile.width=tile.height=0;
     return b;
   }
-  async function prepare(items,signal){
-    const back=await Promise.all(['shores.png','mist.webp','rinascita.jpg','beacon.png'].map(f=>load('../vendor/scenes/'+f)));
+  async function prepare(items,signal,existing=undefined){
+    const scenes=existing?['shores.png']:['shores.png','mist.webp','rinascita.jpg','beacon.png'];
+    const back=await Promise.all(scenes.map(f=>load('../vendor/scenes/'+f,signal)));
     if(signal.aborted)return;
-    let i=0;
-    const all=[];
+    const all=existing||[];
+    let i=all.length;
     await Promise.all(Array.from({length:5},async()=>{
       while(i<items.length&&!signal.aborted){
-        const j=i++;all[j]=await poster(items[j],back);
+        const j=i++;all[j]=await poster(items[j],back,signal);
       }
     }));
-    if(signal.aborted)return;
+    if(signal.aborted){
+      for(const c of all)if(c)c.width=c.height=0;
+      return;
+    }
     return {all,textures:[frame(0,all),frame(1,all),windowEnd(back[0]),noise()]};
   }
   return {units,slot,prepare,indexFor};

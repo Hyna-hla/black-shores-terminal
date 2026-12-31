@@ -1,216 +1,224 @@
-/* The glass shares the brass edge of the cabinets and the blue-black of the window. */
+/* Neutral glass keeps the timber, brass and blue window in the scene itself. */
 #tsHall .hall {
-  --ivory:#fff9ef; --gold:#ffda99; --muted:#dfd2c4;
-  --glass:linear-gradient(124deg,#fff4d816,#a5d4ff06 58%,#ffffff08),#110f18b8;
-  --edge:1px solid #f9dcb545;
-  --bar:clamp(18px,3.4vh,38px); --x:clamp(24px,3.7vw,90px); --h:clamp(39px,5.35vh,46px);
-  position:absolute; inset:0; isolation:isolate; overflow:hidden; user-select:none;
-  color:var(--ivory); font:13px/1.45 "Microsoft YaHei UI",sans-serif; text-align:left;
-  background:radial-gradient(ellipse at 50% 43%,#584135,#17151b 72%);
+  --ink:#f8f9fa; --quiet:#d1d3d8; --rule:#fff3; --edge:1px solid #ffffff26;
+  --glass:linear-gradient(150deg,#ffffff0b,transparent 64%),#17191dc7;
+  --bar:clamp(18px,3.3vh,36px); --x:clamp(22px,3.45vw,76px); --h:clamp(42px,5.4vh,46px);
+  position:absolute;inset:0;isolation:isolate;overflow:hidden;user-select:none;color-scheme:dark;
+  color:var(--ink);font:13px/1.45 "Segoe UI Variable","Segoe UI","Microsoft YaHei UI",sans-serif;text-align:left;
+  background:radial-gradient(ellipse at 50% 46%,#2c313b,#101115 76%);
 }
 #tsHall .hall * {box-sizing:border-box;-webkit-app-region:no-drag}
 #tsHall .hall [hidden] {display:none!important}
-#tsHall .hr,#tsHall .hshade {position:absolute;inset:0;width:100%;height:100%}
-#tsHall .hr {cursor:grab;touch-action:none;opacity:0;transition:opacity .36s}
-#tsHall .ready .hr {opacity:1}
-#tsHall .hshade {
-  pointer-events:none;z-index:1;
-  background:linear-gradient(180deg,#08060c99,transparent 22%,transparent 66%,#070614b0),
-    radial-gradient(ellipse at center,transparent 57%,#11090b45);
+#tsHall .hr {
+  position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none;
+  opacity:0;transition:opacity .24s ease-out;
 }
+#tsHall .ready .hr {opacity:1}
 #tsHall .hall button,#tsHall .hall input {
   all:unset;box-sizing:border-box;font:inherit;letter-spacing:inherit;color:inherit;
 }
-#tsHall .hall :is(.hbrand,.hbar,.htop,.hsteps,.hactions,.htip,.hnotice,.hfilters) {
-  display:flex;align-items:center;justify-content:center;gap:5px;
-  background:var(--glass);backdrop-filter:blur(20px) saturate(125%);
-  border:var(--edge);border-radius:40px;box-shadow:inset 0 1px #fff1,0 5px 20px #06050e40;
-  min-height:var(--h);white-space:nowrap;padding:3px;
+#tsHall .hall :is(.hbar,.htop,.hsteps,.hactions,.htip,.hnotice,.hfilters) {
+  display:flex;align-items:center;justify-content:center;gap:3px;
+  background:var(--glass);backdrop-filter:blur(13px) saturate(.78);
+  border:var(--edge);border-radius:calc(var(--h)/2);box-shadow:inset 0 1px #ffffff09,0 3px 12px #06070b29;
+  min-height:var(--h);white-space:nowrap;padding:4px;
 }
 #tsHall .hall button {
   display:inline-flex;align-items:center;justify-content:center;gap:7px;
-  height:calc(var(--h) - 8px);border-radius:40px;cursor:pointer;
+  height:calc(var(--h) - 10px);border-radius:22px;cursor:pointer;
   font-weight:500;white-space:nowrap;padding:0 14px;
-  transition:background-color .16s,color .16s,box-shadow .16s,transform .18s;
+  transition:background-color .14s,color .14s,transform .16s ease-out;
 }
-#tsHall .hall button:hover:enabled,#tsHall .hall button[aria-expanded=true] {background-color:#ffdeaa23;color:var(--gold)}
-#tsHall .hall button:focus-visible,#tsHall .hbar:has(input:focus) {outline:2px solid #ffe2ab;outline-offset:3px}
-#tsHall .hall button:active:enabled {background-color:#ffd79e38;transform:scale(.965)}
-#tsHall .hall button:disabled {opacity:.42;cursor:default}
+#tsHall .hall button:hover:enabled,#tsHall .hall button[aria-expanded=true] {background-color:#ffffff1d;color:white}
+#tsHall .hall button:focus-visible,#tsHall .hbar:has(input:focus-visible),#tsHall .hdetail p:focus-visible {
+  outline:2px solid #fff;outline-offset:2px;box-shadow:0 0 0 5px #0a101a9e;
+}
+#tsHall .hall button:active:enabled {background-color:#fff3;transform:scale(.97)}
+#tsHall .hall button:disabled {opacity:.39;cursor:default}
 #tsHall .hall svg {
-  width:17px;height:17px;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;
+  width:17px;height:17px;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;
   stroke-linejoin:round;fill:none;flex:none;
 }
 #tsHall .hpre,#tsHall .hnotice,#tsHall .htip {position:absolute;z-index:5;left:50%;pointer-events:none}
-#tsHall .hpre {top:50%;transform:translate(-50%,-50%);letter-spacing:.2em}
-#tsHall .hall .hnotice {transform:translateX(-50%);bottom:21%;background-color:#17151ef5;padding:8px 18px}
+#tsHall .hpre {top:50%;transform:translate(-50%,-50%);letter-spacing:.1em;color:var(--quiet)}
+#tsHall .hall .hnotice {transform:translateX(-50%);bottom:24%;background-color:#191b20ef;padding:8px 18px}
 #tsHall .hall .htip {
-  padding:10px 15px;display:grid;justify-items:start;gap:2px;border-radius:7px 15px 15px 7px;
-  border-left:2px solid var(--gold);background-color:#14121cf0;max-width:min(288px,85%);
-  overflow-wrap:anywhere;white-space:normal;box-shadow:0 6px 24px #0b051179;
+  padding:11px 15px;display:grid;justify-items:start;gap:3px;border-radius:14px;
+  background-color:#15171ce8;max-width:min(264px,32%);width:max-content;
+  overflow-wrap:anywhere;white-space:normal;box-shadow:0 5px 18px #05071045;
 }
-#tsHall .htip strong {font-size:15px;letter-spacing:.04em}
-#tsHall .htip small {font-size:12px;color:var(--gold)}
+#tsHall .htip strong {font-size:15px;letter-spacing:.015em;font-weight:600}
+#tsHall .htip small {font-size:12px;color:var(--quiet)}
 #tsHall .htip .hbadge {margin-top:4px}
 #tsHall :is(.hbrand,.htop,.hbar,footer) {position:absolute;z-index:4;top:var(--bar)}
 #tsHall .hall .hbrand {
-  left:var(--x);gap:11px;padding:7px 18px 7px 12px;border-radius:10px 24px 24px 10px;
-  border-left:2px solid #efc886;transform:translateY(-4px);
+  left:var(--x);display:flex;align-items:center;gap:11px;height:var(--h);
+  color:#fff;pointer-events:none;text-shadow:0 1px 4px #090b1380;
 }
-#tsHall .hbrand svg {width:31px;height:31px;stroke:var(--gold);stroke-width:1.22;filter:drop-shadow(0 0 6px #e9ae5f55)}
-#tsHall .hbrand strong {font:700 20px/1.12 SimSun,serif;letter-spacing:.14em;display:block}
-#tsHall .hbrand small {display:block;font:9px/1.15 Georgia,serif;letter-spacing:.21em;color:#ffdeac;margin-top:4px}
+#tsHall .hbrand svg {width:32px;height:32px;stroke-width:1.25}
+#tsHall .hbrand strong {font-size:18px;font-weight:600;line-height:1.2;letter-spacing:.105em;display:block}
+#tsHall .hbrand small {display:block;font-size:9px;font-weight:500;line-height:1.1;letter-spacing:.2em;color:#e0e2e6;margin-top:4px}
 #tsHall .htop {right:var(--x)}
-#tsHall :is(.htop,.hsteps,.hactions) button:not([data-h=list]),#tsHall .hdetail :is([data-h=hide],[data-h=star]) {
-  width:calc(var(--h) - 8px);padding:0;
+#tsHall :is(.htop,.hsteps,.hactions) button:not([data-h=list],[data-h=exit]),
+#tsHall .hdetail :is([data-h=hide],[data-h=star]) {width:calc(var(--h) - 10px);padding:0}
+#tsHall .htop [data-h=exit] {gap:5px;padding-inline:10px 13px}
+#tsHall .htop [data-h=exit] svg {width:15px;height:15px}
+#tsHall .htop [data-h=exit],#tsHall .hbar [data-h=filter] {position:relative;margin-left:5px}
+#tsHall .htop [data-h=exit]::before,#tsHall .hbar [data-h=filter]::before {
+  content:"";position:absolute;left:-5px;width:1px;height:16px;background:var(--rule);pointer-events:none;
 }
-#tsHall .htop button[data-h=exit]:hover {background-color:#b9525161;color:#fff4dc}
 #tsHall .hbar {left:50%;transform:translateX(-50%)}
 #tsHall .hbar label {
-  display:flex;align-items:center;gap:10px;width:clamp(242px,26vw,475px);
-  height:calc(var(--h) - 8px);cursor:text;padding:0 11px 0 14px;
+  display:flex;align-items:center;gap:9px;width:clamp(264px,24vw,402px);
+  height:calc(var(--h) - 10px);cursor:text;padding:0 11px 0 12px;
 }
-#tsHall .hbar label>svg {color:var(--gold)}
-#tsHall .hbar input {flex:1;min-width:0;height:100%;cursor:text;color-scheme:dark}
-#tsHall .hbar input::placeholder {color:#eee7dece}
+#tsHall .hbar label>svg {color:var(--quiet)}
+#tsHall .hbar input {flex:1;min-width:0;height:100%;cursor:text;user-select:text}
+#tsHall .hbar input::placeholder {color:#d1d3d8}
 #tsHall .hbar input::-webkit-search-cancel-button {cursor:pointer}
 #tsHall .hall kbd {
-  font:500 11px/1.65 "Segoe UI",sans-serif;border:1px solid #ffedce40;border-radius:5px;
-  padding:0 5px;color:#fff8e8;background:#fff5ed0b;
+  font:500 11px/1.6 "Segoe UI",sans-serif;border:1px solid #ffffff36;border-radius:5px;
+  padding:0 5px;color:#eeeef1;background:#ffffff10;
 }
 #tsHall .hbar input:not(:placeholder-shown)+kbd {display:none}
-#tsHall .hbar [data-h=filter] {color:var(--gold);background-color:#efcc9914}
+#tsHall .hbar [data-h=filter] {padding-inline:11px 13px}
 #tsHall .hall .hfilters {
-  display:grid;grid-template-columns:1fr;position:absolute;right:0;top:calc(100% + 11px);gap:3px;align-items:stretch;
-  background-color:#17151dfa;padding:7px;border-radius:19px;min-width:180px;
+  display:grid;grid-template-columns:1fr;position:absolute;right:0;top:calc(100% + 10px);gap:3px;align-items:stretch;
+  background-color:#191b21f5;padding:7px;border-radius:17px;min-width:184px;
+  max-height:calc(100vh - var(--bar)*2 - var(--h) - 12px);overflow-y:auto;
 }
-#tsHall .hfilters button {justify-content:flex-start;border-radius:12px;height:38px}
-#tsHall .hfilters small {margin-left:auto;font:12px Consolas,monospace;color:#d4c7b9}
-#tsHall .hfilters button[aria-pressed=true] {background:#ffda9a24;color:var(--gold)}
-#tsHall .hfilters button[aria-pressed=true] small {color:inherit}
-#tsHall .hall button[aria-pressed=true] svg {fill:#ffd5a3;stroke:#ffdbaf}
+#tsHall .hfilters button {justify-content:flex-start;border-radius:11px;height:38px}
+#tsHall .hfilters small {margin-left:auto;font-size:12px;color:var(--quiet)}
+#tsHall .hfilters button[aria-pressed=true] {background:#ffffff21;color:white}
+#tsHall .hall button[aria-pressed=true] svg {fill:currentColor}
 #tsHall .hall footer {
   display:flex;align-items:center;justify-content:space-between;top:auto;bottom:var(--bar);
   left:var(--x);right:var(--x);pointer-events:none;border:none;background:none;padding:0;margin:0;height:var(--h);
 }
-#tsHall footer>div {display:flex;align-items:center;gap:9px;pointer-events:auto}
-#tsHall .hinfo {color:var(--muted);text-shadow:0 2px 5px #150e08;font-size:12px}
-#tsHall .hinfo b {font:19px Georgia,serif;letter-spacing:.04em;color:var(--gold)}
-#tsHall .hinfo i,#tsHall .hhint i {width:3px;height:3px;transform:rotate(45deg);background:#e7c594;margin-inline:6px}
+#tsHall footer>div {display:flex;align-items:center;gap:7px;pointer-events:auto}
+#tsHall .hinfo {color:var(--quiet);text-shadow:0 1px 4px #05081180;font-size:12px}
+#tsHall .hinfo b {font-size:17px;line-height:1;font-weight:550;color:var(--ink)}
+#tsHall .hinfo i,#tsHall .hhint i {width:1px;height:12px;background:#ffffff47;margin-inline:7px}
 #tsHall .hsteps,#tsHall .hhint {position:absolute;left:50%;transform:translateX(-50%);font-size:12px}
-#tsHall .hsteps {padding:0 3px}
-#tsHall .hroute {display:flex;align-items:center;gap:11px}
-#tsHall .hroute b {font:600 13px/1 "Segoe UI",sans-serif;font-variant-numeric:tabular-nums;color:var(--gold);letter-spacing:.06em}
-#tsHall .hroute small {width:42px;text-align:center;font-size:12px;font-variant-numeric:tabular-nums}
-#tsHall .hrail {position:relative;display:flex;--tick:clamp(17px,1.6vw,24px)}
-#tsHall .hrail:before {
+#tsHall .hroute {display:flex;align-items:center;gap:12px}
+#tsHall .hroute b {font-size:13px;line-height:1;font-weight:600;letter-spacing:.035em;min-width:50px;text-align:center}
+#tsHall .hroute small {width:45px;text-align:center;font-size:12px;color:var(--quiet)}
+#tsHall .hrail {position:relative;display:flex;--tick:clamp(19px,1.65vw,26px)}
+#tsHall .hrail::before {
   content:"";position:absolute;inset:50% calc(var(--tick)/2) auto;height:1px;
-  background:linear-gradient(to right,#ffda98 var(--travel),#fff5e34a var(--travel));pointer-events:none;
+  background:linear-gradient(to right,#e1e4e9 var(--travel),#ffffff4a var(--travel));pointer-events:none;
 }
 #tsHall .hsteps .hrail button:hover,#tsHall .hsteps .hrail button {width:var(--tick);position:relative;background:none}
-#tsHall .hrail button:before {
-  content:"";width:5px;height:5px;transform:rotate(45deg);background:#b6a393;
-  border:1px solid #281f22;transition:background-color .18s,box-shadow .18s;
+#tsHall .hrail button::before {
+  content:"";width:5px;height:5px;border-radius:50%;background:#8b8e94;box-shadow:0 0 0 2px #22242a;
+  transition:background-color .15s,transform .15s;
 }
-#tsHall .hrail button[aria-current=step]:before,#tsHall .hrail button:hover:before {
-  width:8px;height:8px;background:#ffdda0;border-color:#fff0c6;box-shadow:0 0 9px #ffc979c4;
-}
+#tsHall .hrail button[aria-current=step]::before {width:9px;height:9px;background:#fff}
+#tsHall .hrail button:hover::before {background:white;transform:scale(1.18)}
 #tsHall .hall .hhint {
-  bottom:calc(var(--h) + 11px);color:#f6ebdd;pointer-events:none;white-space:nowrap;
-  gap:5px;text-shadow:0 1px 5px #080410;padding:4px 21px;
-  background:linear-gradient(90deg,transparent,#100d1996 16% 84%,transparent);
+  bottom:calc(var(--h) + 12px);color:#e6e7eb;pointer-events:none;white-space:nowrap;
+  gap:5px;text-shadow:0 1px 4px #020409;padding:5px 20px;
+  background:linear-gradient(90deg,transparent,#0c0d1673 16% 84%,transparent);
 }
 #tsHall .hhint kbd {font-size:11px;min-width:19px;text-align:center;padding:0 3px}
-#tsHall .hactions [data-h=list] {background:#f5d49821;color:#ffe6be}
+#tsHall .hactions [data-h=list] {background:#ffffff17}
 #tsHall .hlist {
   position:absolute;inset:calc(var(--bar)*2 + var(--h)) 0;z-index:2;padding:0 var(--x) 30px;overflow:auto;
-  background:radial-gradient(ellipse at 55% 0%,#46567938,transparent 68%),linear-gradient(#181720bf,#12111ace);
-  border-block:1px solid #fad8af23;scrollbar-color:#e8bc8180 transparent;scrollbar-width:thin;overscroll-behavior:contain;
+  background:linear-gradient(#1c1e23b8,#111318cf);border-block:1px solid #ffffff17;
+  scrollbar-color:#ffffff52 transparent;scrollbar-width:thin;overscroll-behavior:contain;
 }
-#tsHall .listing:before {content:"";position:absolute;inset:0;background:#100e16ba;z-index:2;backdrop-filter:blur(24px)}
+#tsHall .listing::before {content:"";position:absolute;inset:0;background:#101217c9;z-index:2;backdrop-filter:blur(14px)}
 #tsHall .listing :is(.hhint,.hsteps) {display:none}
-#tsHall .hsummary {display:flex;align-items:center;gap:12px;font-size:16px;letter-spacing:.07em;color:#ffe0ae;margin:19px 0}
-#tsHall .hsummary span {font-size:12px;letter-spacing:.02em;color:#e4dbd1;border-radius:14px;padding:2px 9px;background:#fff1d912}
-#tsHall .hsummary:after {content:"";height:1px;flex:1;background:linear-gradient(90deg,#ffdeac40,transparent)}
+#tsHall .listing .hpre {display:none}
+#tsHall .hsummary {display:flex;align-items:center;gap:12px;font-size:16px;font-weight:600;margin:19px 0}
+#tsHall .hsummary span {font-size:12px;font-weight:400;color:var(--quiet);border-radius:14px;padding:2px 9px;background:#ffffff10}
+#tsHall .hsummary::after {content:"";height:1px;flex:1;background:#ffffff1c}
 #tsHall .hcards {display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:20px 17px}
 #tsHall .hcards button.hcard {
-  position:relative;display:flex;flex-direction:column;gap:3px;padding:6px 6px 12px;
-  border:1px solid #ffedcf2e;border-radius:13px;background:#ffecd009;height:auto;align-items:stretch;justify-content:flex-start;
-  overflow:hidden;content-visibility:auto;contain-intrinsic-size:auto 240px;backdrop-filter:none;
-  box-shadow:0 9px 22px -10px #0008,inset 0 1px #fff1;
+  position:relative;display:flex;flex-direction:column;gap:3px;padding:6px 6px 13px;
+  border:1px solid #ffffff1c;border-radius:15px;background:#ffffff08;height:auto;align-items:stretch;justify-content:flex-start;
+  overflow:hidden;content-visibility:auto;contain-intrinsic-size:auto 240px;
 }
-#tsHall .hcards button.hcard:hover {
-  transform:translateY(-3px);border-color:#ebc488a3;background-color:#e7b66d1a;
-  box-shadow:0 12px 28px -9px #04030cc4,inset 0 1px #fff2;
-}
-#tsHall .hcard canvas {width:100%;height:auto;aspect-ratio:388/416;background:#514039;border-radius:8px}
-#tsHall .hcard svg {position:absolute;top:13px;right:14px;fill:#fce3b7;filter:drop-shadow(0 1px 3px #361818)}
-#tsHall .hcard strong,#tsHall .hcard small {padding-inline:6px;overflow:hidden;text-overflow:ellipsis}
-#tsHall .hcard strong {margin-top:5px;font-size:15px}
-#tsHall .hcard small {color:#d3c8c0;font-size:12px;white-space:normal;overflow-wrap:anywhere;text-wrap:balance}
+#tsHall .hcards button.hcard:hover {transform:translateY(-2px);border-color:#fff6;background-color:#ffffff13}
+#tsHall .hcard canvas {width:100%;height:auto;aspect-ratio:388/416;background:#28292e;border-radius:9px}
+#tsHall .hcard svg {position:absolute;top:13px;right:14px;fill:#fff;stroke:#282b33;stroke-width:1.2}
+#tsHall .hcard strong,#tsHall .hcard small {padding-inline:6px;white-space:normal;overflow-wrap:anywhere;text-wrap:balance}
+#tsHall .hcard strong {margin-top:5px;font-size:15px;font-weight:600}
+#tsHall .hcard small {color:var(--quiet);font-size:12px}
 #tsHall .hempty {grid-column:1/-1;min-height:220px;display:flex;align-items:center;justify-content:center;gap:16px}
-#tsHall .hempty button {background:#f5d49821;color:#ffe6be}
+#tsHall .hempty button {background:#ffffff17}
 #tsHall .hdetail {
-  all:revert;box-sizing:border-box;isolation:isolate;color:var(--ivory);font:inherit;
-  background:radial-gradient(ellipse at 7% 14%,#b5845438,transparent 58%),linear-gradient(135deg,#30262a,#16151f 82%);
-  border:1px solid #f1d7aa60;border-radius:24px;max-width:94vw;width:710px;max-height:92vh;
-  padding:31px;box-shadow:0 20px 90px #0703139e,inset 0 1px #ffffff15;scrollbar-width:thin;
+  all:revert;box-sizing:border-box;isolation:isolate;color:var(--ink);font:inherit;
+  background:linear-gradient(140deg,#292b30f7,#181a1ff7 84%);
+  border:1px solid #ffffff30;border-radius:25px;max-width:94vw;width:714px;max-height:92vh;
+  padding:32px;box-shadow:0 22px 75px #05060980,inset 0 1px #ffffff0a;scrollbar-width:thin;
 }
-#tsHall .hdetail[open] {display:flex;gap:34px;align-items:center}
-#tsHall .hdetail::backdrop {backdrop-filter:blur(12px) saturate(.85);background:#070511a1}
-#tsHall .hdetail [data-h=hide] {position:absolute;right:14px;top:14px;border:var(--edge);background:#ffffff08}
-#tsHall .hpicture {border-radius:10px;padding:5px;background:linear-gradient(135deg,#b18861,#32272c 60%,#92816a);box-shadow:0 14px 32px #06020470}
-#tsHall .hpicture canvas {display:block;border-radius:6px;width:clamp(186px,24vw,248px)}
+#tsHall .hdetail[open] {display:flex;gap:32px;align-items:center}
+#tsHall .hdetail::backdrop {backdrop-filter:blur(10px) saturate(.74);background:#06080d96}
+#tsHall .hdetail [data-h=hide] {position:absolute;right:14px;top:14px;background:#ffffff0e}
+#tsHall .hpicture {border-radius:14px;padding:4px;background:#ffffff21;box-shadow:0 9px 28px #08091057}
+#tsHall .hpicture canvas {display:block;border-radius:10px;width:clamp(192px,24vw,246px);aspect-ratio:388/416}
 #tsHall .hdetail section {min-width:0;flex:1}
-#tsHall .hmeta {display:flex;align-items:center;gap:12px;flex-wrap:wrap;color:var(--gold);margin-right:27px}
-#tsHall .hdetail .hcode {font:italic 16px Georgia,serif;letter-spacing:.06em;padding-right:12px;border-right:1px solid #f5ddaf5c}
-#tsHall .hdetail small {letter-spacing:.055em;font-size:12px;overflow-wrap:anywhere}
-#tsHall .hdetail h2 {font:700 33px/1.3 SimSun,serif;color:inherit;margin:15px 0 9px;overflow-wrap:anywhere}
+#tsHall .hmeta {display:flex;align-items:center;gap:11px;flex-wrap:wrap;color:var(--quiet);margin-right:30px}
+#tsHall .hdetail .hcode {font-size:13px;font-weight:550;padding-right:11px;border-right:1px solid var(--rule)}
+#tsHall .hdetail small {font-size:12px;overflow-wrap:anywhere}
+#tsHall .hdetail h2 {font-size:clamp(25px,2.3vw,31px);font-weight:600;line-height:1.32;color:inherit;margin:13px 0 9px;overflow-wrap:anywhere}
 #tsHall .hdetail p {
-  white-space:normal;line-height:1.8;font-size:14px;color:#e9e1d9;max-height:7.2em;overflow:auto;
-  margin:0 0 21px;overflow-wrap:anywhere;scrollbar-width:thin;
+  white-space:normal;line-height:1.75;font-size:14px;color:#dcdee2;max-height:7em;overflow:auto;
+  margin:0 0 22px;overflow-wrap:anywhere;scrollbar-width:thin;
 }
 #tsHall .hbuttons {display:flex;flex-wrap:wrap;gap:9px}
-#tsHall .hbuttons button {background:#ffffff09;border:var(--edge);height:38px}
-#tsHall .hbuttons button.hgo {color:#362314;background:linear-gradient(116deg,#fff0c9,#e9b878);font-weight:700;border:0;padding:0 22px}
-#tsHall .hbuttons button.hgo:hover {color:#291710;filter:brightness(1.08)}
-#tsHall .hbuttons button.hgo:disabled {opacity:.75}
+#tsHall .hbuttons button {background:#ffffff0c;border:var(--edge);height:38px}
+#tsHall .hbuttons button.hgo {color:#17191e;background:#f1f2f4;font-weight:600;border:0;padding:0 22px}
+#tsHall .hbuttons button.hgo:hover {color:#111216;background-color:#fff}
+#tsHall .hbuttons button.hgo:disabled {opacity:.74}
 #tsHall .hbuttons button[data-h=star] {width:38px}
-#tsHall .hbrowse {display:flex;align-items:center;gap:8px;margin-top:21px;font:13px Consolas,monospace;color:#e9cfaa}
-#tsHall .hbrowse:before {content:"";height:1px;background:linear-gradient(90deg,#f5d19463,#f5d1940d);flex:1;margin-right:5px}
-#tsHall .hbrowse button {width:30px;height:30px;padding:0;background:#f4e6d00b}
-#tsHall .hbrowse span {min-width:58px;text-align:center}
+#tsHall .hbrowse {display:flex;align-items:center;gap:8px;margin-top:20px;font-size:13px;color:var(--quiet)}
+#tsHall .hbrowse::before {content:"";height:1px;background:#ffffff21;flex:1;margin-right:6px}
+#tsHall .hbrowse button {width:32px;height:32px;padding:0;background:#ffffff0c}
+#tsHall .hbrowse span {min-width:55px;text-align:center}
 #tsHall .hbadge,#tsHall .hprogress {
-  display:inline-block;max-width:100%;color:#bcf6e9;font:500 12px/1.55 "Microsoft YaHei UI",sans-serif;
-  letter-spacing:.01em;background:linear-gradient(110deg,#133735f5,#122b30f2);border:1px solid #93dfca50;
-  border-radius:8px;padding:3px 8px;text-shadow:none;
+  display:inline-block;max-width:100%;color:#f4f4f6;font-size:12px;font-weight:500;line-height:1.55;
+  background:#ffffff0d;border:1px solid #ffffff26;border-radius:8px;padding:3px 8px;
 }
-#tsHall .hbadge:before {content:"✦";margin-right:5px;color:#ffdb9e}
 #tsHall .hcard .hbadge {
-  position:absolute;inset:12px auto auto 11px;max-width:calc(100% - 22px);border-radius:6px;
-  white-space:normal;text-align:left;font-size:11px;padding:3px 6px;box-shadow:0 2px 9px #160f105c;overflow-wrap:anywhere;
+  position:absolute;inset:12px auto auto 11px;max-width:calc(100% - 22px);border-radius:7px;background:#11141be6;
+  white-space:normal;text-align:left;font-size:11px;padding:3px 6px;overflow-wrap:anywhere;
 }
 #tsHall .hcard:has(svg) .hbadge {top:37px}
 #tsHall .hdetail .htrail {display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:-5px 0 20px;white-space:normal;overflow-wrap:anywhere}
-#tsHall .hprogress {color:#ffdca0;border-color:#ffcd7d55;background:#ffcd7d10}
+#tsHall .hall :is(.hroute,.hinfo,.hcode,.htip,.hbrowse,.hfilters small,.hsummary,.hbadge,.hprogress) {
+  font-variant-numeric:tabular-nums;
+}
+/* On software compositors every backdrop blur re-rasterizes the moving canvas. */
+#tsHall .hall.software :is(.hbar,.htop,.hsteps,.hactions) {backdrop-filter:none;background-color:#191b20dc}
+@media(max-width:1024px){
+  #tsHall .hall {--x:clamp(18px,2.5vw,26px)}
+  #tsHall .hroute {gap:8px}
+  #tsHall .hinfo {gap:5px}
+  #tsHall .hactions [data-h=list] {padding-inline:11px}
+}
 @media(max-width:880px){
   #tsHall .hall {--x:18px}
-  #tsHall .hsteps .hrail {--tick:15px}
-  #tsHall .hinfo {gap:5px}
-  #tsHall .hactions [data-h=list] {padding-inline:9px}
+  #tsHall .hsteps .hrail {--tick:17px}
+  #tsHall .hbrand strong {font-size:17px}
+  #tsHall .hbrand small {font-size:8px}
+  #tsHall .hdetail[open] {padding:26px;gap:25px}
 }
-@media(max-width:740px){
-  #tsHall .hall .hbrand {padding-inline:7px;border-radius:15px}
-  #tsHall .hbrand div,#tsHall .hhint,#tsHall .hinfo {display:none}
+@media(max-width:760px){
+  #tsHall .hbrand div,#tsHall .hhint,#tsHall .hinfo,#tsHall .htop [data-h=exit] span {display:none}
   #tsHall .hsteps {left:0;transform:none}
   #tsHall .hactions {margin-left:auto}
-  #tsHall .hbar label {width:clamp(145px,29vw,224px)}
+  #tsHall .hbar label {width:clamp(145px,29vw,215px)}
   #tsHall .hbar kbd {display:none}
   #tsHall .hdetail[open] {padding:21px;gap:22px}
 }
-@media(prefers-reduced-motion:reduce){
-  #tsHall .hall *,#tsHall .hall *:before {transition:none!important;animation:none!important}
-  #tsHall .hall button:is(:active,:hover) {transform:none!important}
+@media(prefers-reduced-motion: reduce){
+  #tsHall .hall *,#tsHall .hall *::before,#tsHall .hall *::after {transition:none!important;animation:none!important}
+  #tsHall .hall button:is(:active,:hover),#tsHall .hrail button:hover::before {transform:none!important}
 }
-[data-motion=off] #tsHall .hall *,[data-motion=off] #tsHall .hall *:before {transition:none!important;animation:none!important}
-[data-motion=off] #tsHall .hall button:is(:active,:hover) {transform:none!important}
+html[data-motion=off] #tsHall .hall *::before,
+html[data-motion=off] #tsHall .hall *::after,
+html[data-motion=off] #tsHall .hall * {transition:none!important;animation:none!important}
+html[data-motion=off] #tsHall .hall button:is(:active,:hover),
+html[data-motion=off] #tsHall .hrail button:hover::before {transform:none!important}
