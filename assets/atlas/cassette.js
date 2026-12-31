@@ -16,7 +16,7 @@ export function stampTape(btn,c,i,name){
       '<div class="tapeText"><small>BS &nbsp; / &nbsp; '+serial+'</small><strong></strong><div class="edition"></div>'+
         '<svg viewBox="0 0 96 24" aria-hidden="true"><path stroke="currentColor" stroke-width="1.2" d="'+trace+'"/></svg></div>'+
       '<div class="tapeMark">A</div></div>'+
-    '<div class="winder"><i></i><span></span><i></i></div>'+
+    '<div class="winder" aria-hidden="true"><i></i><span></span><i></i></div>'+
     '<div class="lowerLip"><b></b><i></i><i></i><b></b></div>'+
     '<div class="foil"></div></div>'+
     '<i class="edge upper"></i><i class="edge lower"></i><i class="edge left"></i><i class="edge right"></i><i class="rear"></i></div>'+
@@ -36,20 +36,19 @@ export function stampTape(btn,c,i,name){
 // Both the button and pointer path move the same solid and use the same
 // latch. Only a seated, latched tape may change the application snapshot.
 
-export function tapeDeck({root,desktop,row,books,showToast}){
+export function tapeDeck({root,desktop,row,books,motion,showToast}){
   const $=id=>root.getElementById(id);
   const put=$('ejectVolume'),use=$('useVolume');
-  const reduce=matchMedia('(prefers-reduced-motion:reduce)');
   const deck=document.createElement('div');
   deck.className='deck';
   deck.innerHTML='<div class="housing">'+
-    '<div class="deckTop"><i></i><b>BS</b> &nbsp; / &nbsp; DECK &nbsp; 01 <span></span></div>'+
+    '<div class="deckTop" aria-hidden="true"><i></i><b>BS</b> &nbsp; / &nbsp; DECK &nbsp; 01 <span></span></div>'+
     '<div class="deckSocket"><div class="well"><i class="axle"></i><i class="axle"></i>'+
     '<div class="dropMark"><svg viewBox="0 0 64 40" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 2 H55 Q60 2 60 7 V33 Q60 38 55 38 H9 Q4 38 4 33 V7 Q4 2 9 2 Z M13 38L17 31 H47 L51 38 M22 22 H42 A5 5 0 0 0 42 12 H22 A5 5 0 0 0 22 22 Z"/><circle cx="22" cy="17" r="2"/><circle cx="42" cy="17" r="2"/></svg></div>'+
     '<div class="guide leftRail"></div><div class="guide rightRail"></div>'+
     '<div class="tapeHead"><b></b><i></i><b></b></div></div></div>'+
-    '<div class="pilot"><i></i><i></i><i></i></div><div class="deckReadout" role="status"></div>'+
-    '<div class="meter"><i></i><i></i><i></i><i></i><i></i></div></div>';
+    '<div class="pilot" aria-hidden="true"><i></i><i></i><i></i></div><div class="deckReadout" role="status" aria-atomic="true"></div>'+
+    '<div class="meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>';
   const status=deck.querySelector('.deckReadout');
   const latch=document.createElement('div');
   latch.className='deckFront';
@@ -58,7 +57,7 @@ export function tapeDeck({root,desktop,row,books,showToast}){
   shade.className='tapeShadow';
   const guide=document.createElement('div');
   guide.className='travelGuide';
-  guide.innerHTML='<svg viewBox="0 0 120 36" fill="none" stroke="currentColor"><path d="M1 18H109 M99 12l11 6-11 6 M89 12l11 6-11 6"/><path d="M21 18C39 18 47 3 62 15Q73 22 92 18 M21 18C39 18 47 33 62 21Q73 14 92 18" opacity=".52"/><path d="M14 18L19 14L24 18L19 22Z" fill="currentColor"/></svg>';
+  guide.innerHTML='<svg viewBox="0 0 120 36" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M14 18h48 M72 7l11 11-11 11M93 7l11 11-11 11" vector-effect="non-scaling-stroke" stroke-width="1.5"/><path d="M8 18l6-6 6 6-6 6Z" fill="currentColor"/></svg>';
   for(const obj of [shade,latch,guide])obj.setAttribute('aria-hidden','true');
   row.append(shade,deck,latch,guide);
 
@@ -68,7 +67,7 @@ export function tapeDeck({root,desktop,row,books,showToast}){
   const idle=()=>phase==='boxed';
   const latching=()=>['align','feed','lock'].includes(phase);
   const isMain=()=>desktop.snapshot?.current.character===selected?.dataset.id;
-  const animating=()=>!reduce.matches&&!document.hidden;
+  const animating=()=>motion()&&!document.hidden;
   function layout(){
     if(!selected||grid)return;
     bounds=row.getBoundingClientRect();
@@ -97,12 +96,12 @@ export function tapeDeck({root,desktop,row,books,showToast}){
     const open=!idle()&&phase!=='return';
     put.hidden=grid;
     put.disabled=!selected||awaiting;
-    put.textContent=open?'放回卡带':'取出卡带';
+    put.textContent=phase==='loaded'?'弹出卡带':open?'放回卡带':'取出卡带';
     put.setAttribute('aria-pressed',String(open));
     if(selected){
       const text=selected.querySelector('strong').textContent;
       selected.title=grid?'查看档案':idle()?'按住抽出，拖至读带器':phase==='loaded'?'点击退带':'拖入读带器，或点击放回';
-      selected.setAttribute('aria-label',text+'，'+(grid?'查看档案':put.textContent));
+      selected.setAttribute('aria-label',text+(isMain()?'，桌面主宠':'')+'，'+(grid?'查看档案':put.textContent));
     }
     use.disabled=!selected||!!request||latching()||awaiting;
     row.dataset.transport=phase;
@@ -113,11 +112,7 @@ export function tapeDeck({root,desktop,row,books,showToast}){
     row.classList.toggle('reading',latching());
     row.classList.toggle('inserted',phase==='lock'||phase==='loaded');
     row.classList.toggle('online',phase==='loaded'&&isMain());
-    const text=phase==='loaded'?'主宠已装载':phase==='lock'?'锁定中':phase==='feed'?'自动进带':phase==='pull'?'抽出卡带':
-      phase==='align'||near?'已对准':g?.stacked?'拖入下方槽口':'拖入读带器';
-    const hint=phase==='loaded'?'已装载　·　点击卡带退回':near||phase==='align'?'导轨对准　·　自动吸入':
-      phase==='bench'||phase==='hand'?(g.stacked?'向下拖入读带器':'向右拖入读带器　·　靠近自动吸附'):
-      phase==='feed'||phase==='lock'?'读带器正在装载':'按住抽出　·　拖入读带器自动装载';
+    const [text,hint]=readout(phase,grid,near,g?.stacked);
     if($('deckHint').textContent!==hint)$('deckHint').textContent=hint;
     if(status.textContent!==text)status.textContent=text;
     deck.setAttribute('aria-hidden',String(idle()));
@@ -192,9 +187,13 @@ export function tapeDeck({root,desktop,row,books,showToast}){
     const sign=Number(prev?.dataset.was)>0?1:-1;
     const dest=pose(sign*g.width*.425,g.height*.14,-g.tape*.4,-20,48,-88,.49);
     const coast=pose(g.x+sign*g.size*.28,g.y-g.size*.24,g.tape*.18,-25,34,-24,g.bay.s*.93);
-    const at=(p,offset,opacity)=>({offset,opacity,transform:'translate(-50%,-50%) '+transform(p,g.lens)});
-    ghost.animate([at(g.bay,0,1),at(g.gate,.28,1),at(coast,.58,.93),at(dest,1,0)],
-     {duration:560,easing:'cubic-bezier(.3,.05,.37,1)',fill:'forwards'}).onfinish=()=>ghost.remove();
+    // Fade each flat face, never the preserve-3d assembly.
+    const at=(p,offset)=>({offset,transform:'translate(-50%,-50%) '+transform(p,g.lens)});
+    for(const face of ghost.firstElementChild.children){
+      face.animate([{opacity:1},{opacity:0}],{duration:210,delay:350,fill:'forwards'});
+    }
+    ghost.animate([at(g.bay,0),at(g.gate,.28),at(coast,.58),at(dest,1)],
+      {duration:560,easing:'cubic-bezier(.3,.05,.37,1)',fill:'forwards'}).onfinish=()=>ghost.remove();
   }
   function free(){
     if(!idle()&&phase!=='pull')return;
@@ -268,8 +267,9 @@ export function tapeDeck({root,desktop,row,books,showToast}){
   function release(commit){
     if(!point)return;
     const {from,broken,hit,x,y}=point;
+    const guided=near;
     point=null;dwell=0;near=false;
-    if(commit&&hit){align(false);return;}
+    if(commit&&hit){align(false,guided);return;}
     if(!broken||(!commit&&from==='boxed')){
       if(!broken){stage('recoil');return;}
       returnToBox();return;
@@ -284,10 +284,10 @@ export function tapeDeck({root,desktop,row,books,showToast}){
     else return false;
     return true;
   }
-  function align(greet){
+  function align(greet,guided=near){
     point=null;near=false;
     request={id:selected.dataset.id,greet,rev:++revision};
-    mechanical('guide');
+    if(!guided)mechanical('guide');
     stage('align');
   }
   async function save(job){
@@ -323,7 +323,7 @@ export function tapeDeck({root,desktop,row,books,showToast}){
     if(!idle())reset();
     if(inspection)return;
     const id=++revision;
-    if(animating()){
+    if(!grid&&animating()){
       inspection=hull.animate([{transform:getComputedStyle(hull).transform},
         {transform:'rotateX(-7deg) rotateY(84deg) scale(1.09)'}],{duration:315,easing:'ease-in',fill:'forwards'});
       try{await inspection.finished;}catch{return;}
@@ -430,6 +430,31 @@ export function tapeDeck({root,desktop,row,books,showToast}){
   }
   window.addEventListener('blur',()=>{if(point||latching())abort();});
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&(point||latching()))abort();});
-  reduce.addEventListener('change',wake);
-  return {select,stop,apply,inspect,toggle,grab,drag,release,abort};
+  function syncMotion(){
+    if(!motion()){
+      removeGhost();
+      inspection?.finish();
+      selected?.querySelector('.caseFace .foil').getAnimations().forEach(a=>a.cancel());
+    }
+    wake();
+  }
+  return {select,stop,apply,inspect,toggle,grab,drag,release,abort,syncMotion};
+}
+
+// "Near" still permits withdrawal. Only the latch's completed save is online.
+function readout(phase,grid,near,stacked){
+  if(grid)return ['','选择封面 · 再按一次查看档案'];
+  if(near)return ['磁吸捕捉','已靠近导轨 · 松手或停留装载'];
+  switch(phase){
+    case 'pull':return ['正在出带','继续向上抽出 · 松手回弹'];
+    case 'hand':
+    case 'bench':return ['等候进带',stacked?'向下拖入卡槽 · 靠近吸附':'向右拖入卡槽 · 靠近吸附'];
+    case 'align':return ['磁吸对准','导轨已对准 · 即将进带'];
+    case 'feed':return ['自动进带','卡带正在滑入 · 等待锁紧'];
+    case 'lock':return ['锁紧中','卡带已入槽 · 正在锁紧'];
+    case 'loaded':return ['主宠在线','卡带已锁紧 · 点按卡带退带'];
+    case 'recoil':
+    case 'return':return ['退带','卡带正在归位'];
+    default:return ['','按住抽出 · 拖入卡槽装载主宠'];
+  }
 }
