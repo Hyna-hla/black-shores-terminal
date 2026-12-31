@@ -8,11 +8,12 @@ import machineCSS from './machine.css';
 
 export function installShelf({root, desktop, settingsAPI, instruments}) {
   const $=id=>root.getElementById(id);
-  const row=$('bookcase'),filter=$('collection'),search=$('findRole'),view=$('gridMode');
+  const shelf=$('tab-shelf'),row=$('bookcase'),filter=$('collection'),search=$('findRole'),view=$('gridMode');
   const nameOf=c=>c.name.split(' (')[0];
   const active=()=>desktop.page==='shelf';
   let choices=[],index=-1,grid=false,signature,reflection;
   const reduced=matchMedia('(prefers-reduced-motion:reduce)');
+  const hover=matchMedia('(hover:hover) and (pointer:fine)');
   const motion=()=>!reduced.matches&&!root.host.matches('[data-motion="off"],[data-motion="reduced"]')&&
     !document.documentElement.matches('[data-motion="off"],[data-motion="reduced"]');
   const track=document.createElement('div');
@@ -63,16 +64,37 @@ export function installShelf({root, desktop, settingsAPI, instruments}) {
   const shelfLabel=row.getAttribute('aria-label');
   function syncMotion(){
     const still=!motion();
-    $('tab-shelf').toggleAttribute('data-still',still);
+    if(still===shelf.hasAttribute('data-still'))return;
+    shelf.toggleAttribute('data-still',still);
     if(still){
       stopScroll();
       clearReflection();
+      track.style.transform='';
+      // A native smooth scroll and the host's WAAPI lettering outlive CSS transitions.
+      if(grid)row.scrollTo({top:row.scrollTop,behavior:'instant'});
+      for(const title of shelf.querySelectorAll('.ql-title,.ql-name')){
+        for(const animation of title.getAnimations({subtree:true})){
+          if(animation.effect.getComputedTiming().endTime<Infinity)animation.finish();
+        }
+      }
     }
     deck.syncMotion();
   }
+  // The Windows bundle scopes these sheets to .main. Mirror the host's material
+  // preferences inside that boundary, including WebView's document-only theme.
+  function syncPreferences(){
+    const host=root.host.dataset,html=document.documentElement.dataset;
+    shelf.dataset.theme=host.theme||html.theme||'qinglan';
+    shelf.dataset.tone=host.tone||html.tone||'soft';
+    syncMotion();
+  }
+  const preferenceObserver=new MutationObserver(syncPreferences);
+  for(const el of [root.host,document.documentElement]){
+    preferenceObserver.observe(el,{attributes:true,attributeFilter:['data-theme','data-tone','data-motion']});
+  }
   reduced.addEventListener('change',syncMotion);
-  window.addEventListener('v37-prefs',syncMotion);
-  syncMotion();
+  window.addEventListener('v37-prefs',syncPreferences);
+  syncPreferences();
   function makeBook(c,i){
     const btn=document.createElement('button');
     btn.className='volume';
@@ -132,12 +154,14 @@ export function installShelf({root, desktop, settingsAPI, instruments}) {
       $('bookMarker').style.transform='translateX('+ratio*100+'%)';
     }
     const label=n?nameOf(selected):'没有找到角色';
-    if(!motion() || window.Lettering && root.host?.hasAttribute('desktop') && (!n || ruler.classList.contains('seeking'))){
-      const name = $('bookName');
+    const name=$('bookName');
+    name.title=label;
+    if(n&&motion()&&!ruler.classList.contains('seeking')&&window.Lettering&&root.host.hasAttribute('desktop')){
+      window.Lettering.name(name,label,30);
+    }else{
       name.removeAttribute('aria-label');
-      name.textContent = label;
-    }else if(ruler.classList.contains('seeking'))$('bookName').textContent=label;
-    else ShoreInk.replace($('bookName'),label);
+      name.textContent=label;
+    }
     $('collectionID').textContent=n?(grid?'INDEX':'TAPE DECK'):'EMPTY';
     $('deckHint').hidden=!n;
     $('bookLocation').textContent=n?[islands[islandOf(selected.id)].name,selected.builtin?'内置角色':'自定义角色',isMain?'桌面主宠':'预览中'].join('　·　'):'试试其他关键词或驻岛';
@@ -165,8 +189,6 @@ export function installShelf({root, desktop, settingsAPI, instruments}) {
       book.style.setProperty('--distance',Math.abs(offset));
       book.style.setProperty('--side',Math.sign(offset));
       book.style.zIndex=offset===0?20:String(12+offset);
-      book.querySelector('.edition').textContent=(c.builtin?c.name.match(/\((.*)\)$/)?.[1]:null)||nameOf(c);
-      book.querySelector('.caseTitle').textContent=book.querySelector('.edition').textContent;
       const near=grid||Math.abs(offset)<=3;
       book.style.visibility=near?'':'hidden';
       book.inert=!near;
@@ -218,7 +240,7 @@ export function installShelf({root, desktop, settingsAPI, instruments}) {
     reflection=null;
   }
   row.addEventListener('pointermove',e=>{
-    if(grid||swipe||!motion()||e.pointerType==='touch')return;
+    if(grid||swipe||!motion()||e.pointerType==='touch'||!hover.matches)return;
     const target=e.target.closest('.volume[aria-pressed=true]');
     const plane=target?.querySelector(target.matches('.handling')?'.jacket':'.caseFace');
     if(reflection!==plane){
@@ -297,6 +319,7 @@ export function installShelf({root, desktop, settingsAPI, instruments}) {
     }
   });
   function interrupt(){
+    clearReflection();
     if(swipe)clickUntil=performance.now()+340;
     const id=swipe?.id;
     cancelGesture();

@@ -1,10 +1,8 @@
 import {Inertia,clamp,mix,ease,between,pose,dimensions,railTravel,field,inHand,transform,contain} from './transport.js';
 import {playEffect,mechanical} from './foley.js';
 
-const palette=['#99ddeb','#f8afc0','#65ded0','#d4b4f5','#f2adc9','#82badc','#f2ce78','#88d3bc','#bdabea','#ffbf8c','#cfda8c','#fcad94','#b59cdf','#a9ced9','#9bd8c7','#9ab8fd','#eb8ab0','#aace92','#fa956d','#bca5fe','#e5d0a4','#8ddad6','#e5a5a4'];
 export function stampTape(btn,c,i,name){
   const serial=String(i+1).padStart(2,'0');
-  btn.style.setProperty('--tint',palette[i%palette.length]);
   let trace='';
   for(let n=0;n<=47;n++){
     const h=1+Math.abs(Math.sin((n+1)*(.68+i*.04))*Math.sin(n*.25+i)*Math.sin(n/47*Math.PI))*10;
@@ -31,6 +29,11 @@ export function stampTape(btn,c,i,name){
         '<small>BS &nbsp;·&nbsp; R'+serial+'</small><div class="foil"></div></div></div>';
   for(const text of btn.querySelectorAll('strong'))text.textContent=name;
   btn.querySelector('.tapeText').classList.toggle('long',Array.from(name).length>4);
+  const edition=(c.builtin?c.name.match(/\((.*)\)$/)?.[1]:null)||name;
+  for(const node of btn.querySelectorAll('.edition,.caseTitle')){
+    node.textContent=edition;
+    node.classList.toggle('long',edition.length>14);
+  }
 }
 
 // Both the button and pointer path move the same solid and use the same
@@ -63,7 +66,7 @@ export function tapeDeck({root,desktop,row,books,motion,showToast}){
 
   let selected,carriage,hull,cap,g,bounds,point,grid=false,phase='boxed';
   let travel,body,center,frame=0,time=0,stamp=0,revision=0,awaiting=false;
-  let request=null,near=false,dwell=0,previous,inspection;
+  let request=null,near=false,dwell=0,previous,inspection,glint;
   const idle=()=>phase==='boxed';
   const latching=()=>['align','feed','lock'].includes(phase);
   const isMain=()=>desktop.snapshot?.current.character===selected?.dataset.id;
@@ -84,8 +87,18 @@ export function tapeDeck({root,desktop,row,books,motion,showToast}){
   new ResizeObserver(([entry])=>{
     const {width,height}=entry.contentRect;
     if(!width||!height)return;
+    if(grid){
+      // Keep whole rows in view. Let the last few percent of card width flex
+      // when another row almost fits, without shrinking the label indefinitely.
+      const style=getComputedStyle(row);
+      const gap=parseFloat(style.rowGap);
+      const natural=parseFloat(style.gridTemplateColumns)/Number(style.getPropertyValue('--tape-ratio'));
+      const rows=Math.max(1,Math.floor((height+gap)/(natural*.9+gap)));
+      row.style.setProperty('--cell-height',((height+gap)/rows-gap)+'px');
+      return;
+    }
     row.style.setProperty('--room',Math.floor(height*.765)+'px');
-    if(idle()||grid||!g)return;
+    if(idle()||!g)return;
     if(Math.abs(g.width-width)<.5&&Math.abs(g.height-height)<.5)return;
     if(!awaiting&&(point||latching()))abort();
     layout();
@@ -93,7 +106,7 @@ export function tapeDeck({root,desktop,row,books,motion,showToast}){
     wake();
   }).observe(row);
   function label(){
-    const open=!idle()&&phase!=='return';
+    const open=!idle()&&phase!=='return'&&phase!=='recoil';
     put.hidden=grid;
     put.disabled=!selected||awaiting;
     put.textContent=phase==='loaded'?'弹出卡带':open?'放回卡带':'取出卡带';
@@ -130,6 +143,7 @@ export function tapeDeck({root,desktop,row,books,motion,showToast}){
     ++revision;
     cancelAnimationFrame(frame);frame=0;stamp=0;
     inspection?.cancel();inspection=null;
+    glint?.cancel();glint=null;
     removeGhost();
     if(selected){
       selected.classList.remove('handling','turnFile');
@@ -154,9 +168,9 @@ export function tapeDeck({root,desktop,row,books,motion,showToast}){
       carriage=btn.querySelector('.carriage');hull=btn.querySelector('.caseHull');cap=btn.querySelector('.caseCap');
       if(!grid&&!fast){
         playEffect('turn');
-        if(animating())btn.querySelector('.caseFace .foil').animate(
+        if(animating())glint=btn.querySelector('.caseFace .foil').animate(
           [{transform:'translateX(-95%)'},{transform:'translateX(88%)'}],
-          {duration:730,easing:'ease-out'});
+          {duration:380,easing:'cubic-bezier(.32,.72,0,1)'});
       }
     }
     label();
@@ -174,7 +188,7 @@ export function tapeDeck({root,desktop,row,books,motion,showToast}){
     if(!prev||prev===selected||!animating())return;
     const ghost=document.createElement('div');
     ghost.className='oldTape';ghost.setAttribute('aria-hidden','true');
-    for(const key of ['--tint','--landscape'])ghost.style.setProperty(key,prev.style.getPropertyValue(key));
+    ghost.style.setProperty('--landscape',prev.style.getPropertyValue('--landscape'));
     const old=prev.querySelector('.carriage').cloneNode(true);
     old.style.transform='none';ghost.append(old);row.append(ghost);
     ghost.style.transform='translate(-50%,-50%) '+transform(g.bay,g.lens);
@@ -193,7 +207,10 @@ export function tapeDeck({root,desktop,row,books,motion,showToast}){
       face.animate([{opacity:1},{opacity:0}],{duration:210,delay:350,fill:'forwards'});
     }
     ghost.animate([at(g.bay,0),at(g.gate,.28),at(coast,.58),at(dest,1)],
-      {duration:560,easing:'cubic-bezier(.3,.05,.37,1)',fill:'forwards'}).onfinish=()=>ghost.remove();
+      {duration:560,easing:'cubic-bezier(.3,.05,.37,1)',fill:'forwards'}).onfinish=()=>{
+        ghost.remove();
+        if(previous===ghost)previous=null;
+      };
   }
   function free(){
     if(!idle()&&phase!=='pull')return;
@@ -211,9 +228,14 @@ export function tapeDeck({root,desktop,row,books,motion,showToast}){
   }
   function toggle(){
     if(!selected||grid||awaiting)return;
-    if(phase==='recoil')reset();
     inspection?.cancel();inspection=null;
     if(idle())free();
+    // Reverse in place. Remounting here would teleport the sleeve and discard velocity.
+    else if(phase==='return'||phase==='recoil'){
+      if(phase==='recoil')ejectPrevious();
+      mechanical('release');
+      stage('bench');
+    }
     else returnToBox();
   }
   put.onclick=toggle;
@@ -308,7 +330,7 @@ export function tapeDeck({root,desktop,row,books,motion,showToast}){
   }
   function apply(c){
     if(!selected||selected.dataset.id!==c.id||awaiting||request||point)return;
-    if(phase==='return'||phase==='recoil')reset();
+    if(phase==='return'||phase==='recoil')toggle();
     const greet=isMain();
     if(grid||phase==='loaded'){
       if(greet)desktop.runAction('greet');
@@ -325,7 +347,8 @@ export function tapeDeck({root,desktop,row,books,motion,showToast}){
     const id=++revision;
     if(!grid&&animating()){
       inspection=hull.animate([{transform:getComputedStyle(hull).transform},
-        {transform:'rotateX(-7deg) rotateY(84deg) scale(1.09)'}],{duration:315,easing:'ease-in',fill:'forwards'});
+        {transform:'rotateX(-7deg) rotateY(84deg) scale(1.04)'}],
+        {duration:230,easing:'cubic-bezier(.23,1,.32,1)',fill:'forwards'});
       try{await inspection.finished;}catch{return;}
       inspection.cancel();inspection=null;
       if(id!==revision)return;
@@ -434,7 +457,7 @@ export function tapeDeck({root,desktop,row,books,motion,showToast}){
     if(!motion()){
       removeGhost();
       inspection?.finish();
-      selected?.querySelector('.caseFace .foil').getAnimations().forEach(a=>a.cancel());
+      glint?.cancel();glint=null;
     }
     wake();
   }

@@ -7,8 +7,6 @@
 }
 .app { position:relative; }
 h1,h2,p { margin:0; }
-#toCommunity { display:flex;align-items:center;gap:6px;font-weight:bold;padding:10px; }
-#toCommunity:hover { color:#151515;background:var(--yellow); }
 #bookcase:not(.covers) { touch-action:pan-y; }
 #teamLine button { width:29%; }
 #teamLine button img { object-fit:contain; }
@@ -18,56 +16,48 @@ h1,h2,p { margin:0; }
 #bookcase .volume { text-align:left; }
 #bookcase .jacket { text-align:center; }
 #modelThumbnails,.roster,#teamLine { overscroll-behavior:contain; }
-@media(max-width:1040px) {
-  .mast { padding-inline:14px; }
-  .brand h1 { font-size:16px; }
-  .brand svg { width:32px; }
-  #optionsBtn,#toCommunity { padding-inline:6px;font-size:13px; }
-  nav { gap:3px; }
-  nav .nav-item { padding-inline:8px;gap:5px; }
+/* Keep a single row on small desktop windows. The narrow WebView gets its
+   own navigation row without losing the audio or close icon. */
+@media(max-width:790px) {
+  .app {--mast-height:96px;--footer-height:30px}
+  .app>.mast {display:grid;grid-template-columns:1fr auto;grid-template-rows:50px 45px;gap:0}
 }
-@media(max-width:875px) {
-  .app { grid-template-rows:94px minmax(0,1fr) 23px; }
-  #lightTable { inset:94px 0 23px; }
-  .mast { display:grid;grid-template-columns:1fr auto;grid-template-rows:50px 44px;gap:0;padding:0 3.7vw; }
-  .brand { gap:6px; }
-  .brand svg { width:27px; }
-  .brand h1 { font-size:15px;letter-spacing:0; }
-  .brand small { font-size:8px;letter-spacing:.5px; }
-  .head-tools { grid-column:2;grid-row:1; }
-  .head-tools .symbol:not(#closeBtn .symbol) { display:none; }
-  #closeBtn { width:32px; }
-  #closeBtn .symbol { width:24px;height:24px; }
-  .mast nav { grid-column:1/-1;width:100%;height:100%;justify-content:space-between;gap:0; }
-  .mast nav .nav-item { padding:0 1.8vw;font-size:clamp(12px,3.4vw,15px);height:100%; }
-  .mast nav .symbol { display:none; }
-  footer { gap:8px;padding:0 12px;font-size:10px; }
-  footer i { width:24px; }
-  footer #currentPet { font-size:11px; }
-  .toast,.app:has(#tab-garden.active) .toast { max-width:90%;min-width:70%;left:50%;bottom:28px;font-size:13px;text-align:center; }
+@media(max-height:590px) and (orientation:landscape) {
+  .app {--mast-height:52px;--footer-height:0px}
+  .app>.mast {display:flex}
+  .mast .brand,.app>footer {display:none}
+}
+@layer atlas-shell {
+  @media(max-width:1100px) {
+    .app>.mast {padding-inline:16px!important;gap:8px}
+    .mast .brand h1 {font-size:16px}
+    .app .mast button {font-size:13px!important;padding-inline:8px!important;gap:5px}
+    .mast nav {gap:2px}
+    .mast nav .symbol {display:none}
+  }
+  @media(max-width:920px) {
+    .mast .head-tools :is(#optionsBtn,#toCommunity) .symbol {display:none}
+    .mast .brand .seal {width:29px}
+    .app .mast button {padding-inline:6px!important}
+  }
+  @media(max-width:790px) {
+    .app>.mast {padding:0 clamp(10px,3.7vw,22px)!important}
+    .mast .brand {gap:6px}
+    .mast .brand h1 {font-size:15px;letter-spacing:0!important}
+    .mast .brand small {font-size:9px!important;letter-spacing:.06em!important}
+    .mast .head-tools {grid-column:2;grid-row:1}
+    .mast .head-tools :is(#closeBtn,#atlasMusic) {width:32px}
+    .mast nav {grid-column:1/-1;width:100%;justify-content:space-between;gap:0}
+    .app .mast nav .nav-item {padding-inline:1.45vw!important;font-size:clamp(12px,3.4vw,14px)!important;height:34px}
+    .app>footer {gap:8px;padding:0 12px!important;font-size:11px}
+    .toast {bottom:36px;min-width:65%;font-size:13px;text-align:center}
+  }
+  @media(max-height:590px) and (orientation:landscape) {
+    .app .mast nav {width:auto}
+    .app .mast nav .nav-item {padding-inline:5px!important;font-size:12px!important}
+  }
 }
 @media(max-width:720px) {
-  #tab-shelf.active { padding:3cqh 5cqw; }
-  .library-head { flex-direction:column;align-items:stretch;gap:2.7cqh; }
-  .library-title h2 { font-size:clamp(22px,6.8cqw,35px); }
-  .library-title small { margin-top:4px;font-size:10px; }
-  .shelf-tools { justify-content:space-between;gap:1.8cqw; }
-  .shelf-tools label,#gridMode { padding:0 10px;height:38px; }
-  .shelf-tools label .symbol { width:16px;flex:none; }
-  #tab-shelf #collection { margin:0;width:22cqw;font-size:12px; }
-  #tab-shelf #findRole { width:16cqw;min-width:0;font-size:12px; }
-  #volumes { font-size:12px;white-space:nowrap; }
-  #gridMode { width:38px; }
-  #bookcase { --bh:min(36cqh,46cqw);--step:10.5cqw; }
-  #bookcase:not(.covers) .volume { --x:calc(-50% + var(--offset)*var(--step) + var(--side)*var(--cw)*.41); }
-  #bookcase:not(.covers) .volume[aria-pressed=true] { --y:-63%; }
-  #bookcase.covers { grid-template-columns:repeat(3,1fr);gap:12px; }
-  .shelf-foot { display:grid;grid-template-columns:1fr 1fr;gap:2.3cqh 3cqw;padding-top:max(22px,3cqh); }
-  .volume-info { width:100%;min-width:0; }
-  .volume-info h3 { font-size:clamp(19px,5.8cqw,28px); }
-  #bookLocation { font-size:11px;white-space:nowrap; }
-  .book-controls { justify-content:flex-end; }
-  #readVolume,#useVolume { height:clamp(38px,6.4cqh,52px); }
   #tab-map { background:radial-gradient(ellipse at 54% 26%,#c1dcef,#e1eef2 55%,#f7f7f0 87%); }
   #sea,#pins { inset:8% 0 32%; }
   #chartTools { top:2%;right:4%; }
@@ -148,17 +138,21 @@ h1,h2,p { margin:0; }
   .roster { gap:6px;padding:6px; }
 }
 @media(max-height:590px) {
-  .app { grid-template-rows:52px minmax(0,1fr); }
-  .mast { display:flex; }
-  .mast .brand,footer { display:none; }
-  .mast nav .nav-item { padding-inline:6px;font-size:12px; }
-  .app .mast nav { width:auto; }
-  .atlas-key,.record,.seed-paper { overflow:auto;max-height:100%; }
-  #tab-shelf.active { padding-block:2cqh; }
-  .library-title small,.library-rule { display:none; }
-  .library-head { flex-direction:row;align-items:center; }
-  .shelf-foot { padding-top:18px; }
-  #bookcase { --bh:32cqh; }
-  #tab-shelf.active { grid-template-rows:auto minmax(0,1fr) auto; }
+  .atlas-key,.record,.seed-paper {overflow:auto;max-height:100%}
 }
-@media(prefers-reduced-motion:reduce) { *,*::before,*::after { transition:none!important;animation:none!important; } }
+:host(:is([data-motion=off],[data-motion=reduced])) .app,
+:host-context(html[data-motion=off]) .app,
+:host-context(html[data-motion=reduced]) .app {
+  --press:0s;--slide:0s;
+}
+:host(:is([data-motion=off],[data-motion=reduced])) :is(.mast button,.toast,#lightTable,.main),
+:host-context(html[data-motion=off]) :is(.mast button,.toast,#lightTable,.main),
+:host-context(html[data-motion=reduced]) :is(.mast button,.toast,#lightTable,.main) {
+  animation:none!important;transition:none!important;view-transition-name:none!important;scale:none!important;
+}
+:host-context(html[data-motion=off]) #lightTable,
+:host-context(html[data-motion=reduced]) #lightTable {display:none!important}
+@media(prefers-reduced-motion:reduce) {
+  *,*::before,*::after {transition:none!important;animation:none!important;scroll-behavior:auto!important}
+  .mast button,.main {scale:none!important;view-transition-name:none!important}
+}
