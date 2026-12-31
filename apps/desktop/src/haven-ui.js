@@ -32,7 +32,7 @@
   const lowMotion=()=>document.documentElement.dataset.motion!=='full'||matchMedia('(prefers-reduced-motion: reduce)').matches;
   const idName=()=>{const s=window.__BS_CONTROL__.getSnapshot();return s?.characters.find(x=>x.id===s.current.character)?.name||'伙伴'};
   const dayPart=hr=>hr<6?'夜深了':hr<11?'早上好':hr<14?'中午好':hr<18?'下午好':'晚上好';
-  let current,shown=false,built=false,wakeTimer,restTimer,rest,restStart=0,restElapsed=0,restKind='',taskMode='today',dialogType='',pendingRead=0;
+  let current,shown=false,built=false,wakeTimer,restTimer,rest,restStart=0,taskMode='today',dialogType='',pendingRead=0;
   const dialog=document.createElement('dialog');dialog.id='havenDialog';
   dialog.setAttribute('aria-labelledby','havenTitle');document.body.append(dialog);
   function mount(){
@@ -54,7 +54,7 @@
         <div class="hv-col">
           <section class="hv-card hv-care">
             <header><h3>今日小憩</h3><button class="hv-link" id="hvPlan" data-hv="plan">${icon('bell')}设置提醒</button></header>
-            <div class="hv-habits">${Object.entries(rituals).map(([key,[title,unit]])=>`<button data-hv="log" data-kind="${key}" title="记录一次${title}" class="hv-ritual"><span class="hv-sign">${icon(key)}</span><span>${title}<strong><b id="hv-${key}">0</b> ${unit}</strong></span><i>+</i></button>`).join('')}</div>
+            <div class="hv-habits">${Object.entries(rituals).map(([key,[title,unit]])=>`<button data-hv="log" data-kind="${key}" title="记录一次${title}" class="hv-ritual"><span class="hv-sign">${icon(key)}</span><span>${title}<strong><b id="hv-${key}">0</b> ${unit}</strong></span><i aria-hidden="true">${icon('add')}</i></button>`).join('')}</div>
             <div class="hv-footnote"><span id="hvLast" role="status"></span><button id="hvUndo" data-hv="undo" hidden>撤销</button></div>
           </section>
           <section class="hv-card hv-tasks">
@@ -67,15 +67,21 @@
         </div>
         <div class="hv-col">
           <section class="hv-card hv-apps">
+            <svg class="hv-tide" viewBox="0 0 460 190" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M157 48 Q222 -8 298 22 T484 22M156 54 Q222 -1 298 29 T484 29M170 54 Q222 8 298 36 T484 36"/>
+              <path d="M-10 168 Q80 143 191 181 T472 150 M-10 176 Q80 151 191 189 T472 158 M-10 184 Q80 159 191 197 T472 166"/>
+            </svg>
             <header><h3>${icon('clock')}今日应用时长</h3><button type="button" class="hv-link" data-open-report="apps" aria-haspopup="dialog">查看全部 ${icon('next')}</button></header>
             <div id="hvAppTotal">读取中…</div><div id="hvAppRows"></div>
           </section>
-          <section class="hv-card hv-week"><header><h3>近七天</h3><button class="hv-link" data-hv="history">今日记录 ${icon('next')}</button></header>
-            <div id="hvWeek"></div><p id="hvWeekText"></p>
+          <section class="hv-card hv-week"><header><h3>近七天<small>小憩次数</small></h3><button class="hv-link" data-hv="history">今日记录 ${icon('next')}</button></header>
+            <div id="hvWeek" role="group" aria-label="近七天的小憩和专注，用左右方向键查看每天的记录"></div>
+            <p id="hvWeekText">${icon('wind')}小憩 <b></b> 次 <i></i>${icon('clock')}专注 <b></b> 分钟</p>
           </section>
         </div>
       </div></div>`;
     root.addEventListener('click',e=>dispatch(e.target.closest('[data-hv]')));
+    $('hvWeek').addEventListener('keydown',browseWeek);
     const quick=$('hvQuick');
     quick.addEventListener('keydown',async e=>{
       if(e.key!=='Enter'||e.isComposing||e.keyCode===229)return;
@@ -97,7 +103,10 @@
     const cove=root.querySelector('.hv-cove');
     cove.classList.toggle('night',night);
     const date=pad(d.getMonth()+1)+' 月 '+pad(d.getDate())+' 日　星期'+'日一二三四五六'[d.getDay()];
-    if($('hvDate').textContent!==date)$('hvDate').innerHTML=icon(night?'moon':'sun')+'<span>'+date+'</span>';
+    const stamp=$('hvDate');
+    if(stamp.textContent!==date||stamp.dataset.night!==String(night)){
+      stamp.dataset.night=String(night);stamp.innerHTML=icon(night?'moon':'sun')+'<span>'+date+'</span>';
+    }
     $('hvHello').textContent=dayPart(hr)+'，'+(night?'灯塔还亮着。':'海风正好。');
     $('hvSub').textContent=idName()+'陪你在岸边歇一会儿。';
   }
@@ -120,8 +129,9 @@
     row.classList.toggle('due',!!overdue);
     const detail=row.querySelector('small');
     detail.textContent=done?time(t.at)+' 完成':t.at?(overdue?'已到时间 · ':'')+dateTime(t.at,current.day):'';
+    detail.hidden=!detail.textContent;
     if(overdue){
-      const later=document.createElement('button');later.className='hv-link';later.dataset.hv='later';later.textContent='推迟 10 分钟';row.append(later);
+      const later=document.createElement('button');later.className='hv-link';later.dataset.hv='later';later.textContent='推迟 10 分钟';later.setAttribute('aria-label','推迟 10 分钟，'+t.title);row.append(later);
     }
     return row;
   }
@@ -131,15 +141,52 @@
     $('hvQuick').parentElement.hidden=!active;
     $('hvTaskCount').textContent=current.tasks.length;
     for(const b of $('hvTabs').children)b.setAttribute('aria-pressed',String(b.dataset.hv===taskMode));
-    const focused=list.contains(document.activeElement)?[document.activeElement.closest('.hv-task')?.dataset.id,document.activeElement.dataset.hv]:null;
+    const activeRow=document.activeElement.closest('.hv-task');
+    const index=Array.from(list.children).indexOf(activeRow);
+    const action=document.activeElement.dataset.hv;
     list.replaceChildren(...data.map(t=>taskRow(t,!active)));
     if(!data.length){
       list.innerHTML=active?`<button class="hv-empty" data-hv="add">${icon('add')}有件事想记下来…</button>`:'<p class="hv-blank">今天还没有完成的待办</p>';
     }
-    if(focused){
-      const row=Array.from(list.children).find(a=>a.dataset.id===focused[0]);
-      (row?.querySelector('[data-hv="'+focused[1]+'"]')||list.querySelector('button')||$('hvTabs').firstElementChild).focus({preventScroll:true});
+    if(index>=0){
+      const row=Array.from(list.children).find(a=>a.dataset.id===activeRow.dataset.id)||list.children[Math.min(index,list.childElementCount-1)];
+      const next=row.querySelector('[data-hv="'+action+'"]')||row.querySelector('button')||(active?$('hvQuick'):$('hvTabs').lastElementChild);
+      next.focus();
     }
+  }
+  function paintWeek(){
+    const week=$('hvWeek'),days=current.days;
+    const max=Math.max(3,...days.map(d=>d.count));
+    const focused=week.contains(document.activeElement);
+    const active=focused?Array.from(week.children).indexOf(document.activeElement):days.length-1;
+    week.replaceChildren(...days.map((d,i)=>{
+      const today=i===days.length-1,bar=document.createElement('span');
+      const label=today?'今':'日一二三四五六'[new Date(d.date+'T12:00').getDay()];
+      const tip=d.date.slice(5).replace('-','/')+'　小憩 '+d.count+' 次 · 专注 '+d.focus+' 分钟';
+      bar.className='hv-day'+(today?' now':'');
+      bar.tabIndex=i===active?0:-1;
+      bar.setAttribute('role','img');
+      bar.setAttribute('aria-label',d.date+'，小憩 '+d.count+' 次，专注 '+d.focus+' 分钟');
+      if(today)bar.setAttribute('aria-current','date');
+      bar.innerHTML='<span class="hv-track"><b></b><i></i></span><em></em><small class="hv-tip" aria-hidden="true"></small>';
+      bar.querySelector('b').textContent=d.count;
+      bar.querySelector('i').style.height=d.count?Math.max(4,d.count/max*100)+'%':'2px';
+      bar.querySelector('em').textContent=label;
+      bar.querySelector('small').textContent=tip;
+      return bar;
+    }));
+    if(focused)week.children[active]?.focus({preventScroll:true});
+    const [count,minutes]=$('hvWeekText').querySelectorAll('b');
+    count.textContent=days.reduce((sum,d)=>sum+d.count,0);
+    minutes.textContent=days.reduce((sum,d)=>sum+d.focus,0);
+  }
+  function browseWeek(e){
+    const week=e.currentTarget,from=Array.from(week.children).indexOf(e.target);
+    const to={ArrowLeft:from-1,ArrowRight:from+1,Home:0,End:week.childElementCount-1}[e.key];
+    if(from<0||to==null)return;
+    e.preventDefault();e.stopPropagation();
+    const next=week.children[Math.min(week.childElementCount-1,Math.max(0,to))];
+    e.target.tabIndex=-1;next.tabIndex=0;next.focus({preventScroll:true});
   }
   function paint(){
     if(!shown||!built||!current)return;
@@ -154,10 +201,7 @@
     $('hvPlan').title=next?'管理提醒 · 自动提醒在 23:00 至 07:00 静音':'设置自动提醒';
     $('hvNoteCount').textContent=current.notes.filter(n=>!n.done).length||'';
     paintTasks();
-    const max=Math.max(3,...current.days.map(d=>d.count));
-    $('hvWeek').innerHTML=current.days.map((d,i)=>`<span class="${i===6?'now':''}" title="${d.date}　小憩 ${d.count} 次，专注 ${d.focus} 分钟"><b>${d.count}</b><i style="height:${Math.max(3,Math.round(d.count/max*32))}px"></i>${i===6?'今':'日一二三四五六'[new Date(d.date+'T12:00').getDay()]}</span>`).join('');
-    const n=current.days.reduce((s,d)=>s+d.count,0),minutes=current.days.reduce((s,d)=>s+d.focus,0);
-    $('hvWeekText').textContent='小憩 '+n+' 次　·　专注 '+minutes+' 分钟';
+    paintWeek();
   }
   function apply(v,op){
     current=v;
@@ -221,8 +265,9 @@
     copy.title=n.done?'恢复这条便签':'编辑内容与提醒间隔';
     copy.querySelector('span').textContent=n.text;
     const detail=copy.querySelector('small');
-    if(n.done)detail.textContent='已完成 · 点击恢复';
-    else if(!n.minutes)detail.textContent='仅记录';
+    row.dataset.state=n.done?'done':!n.minutes?'saved':n.nextAt<=Date.now()?'waiting':'scheduled';
+    if(n.done){detail.innerHTML=icon('check');detail.append('已完成 · 点击恢复')}
+    else if(!n.minutes){detail.innerHTML=icon('sticky');detail.append('仅记录')}
     else {
       const frequency=noteChoices.find(([v])=>v===n.minutes)?.[1];
       const when=n.nextAt<=Date.now()?'等待桌宠空闲':'下次 '+dateTime(n.nextAt,current.day);
@@ -243,8 +288,11 @@
     list.hidden=!current.notes.length;
     if(current.warning)dialog.querySelector('.hv-d-error').textContent=current.warning;
     if(focused){
+      if(document.activeElement===completed.querySelector('summary'))return;
       const row=Array.from(list.querySelectorAll('[data-id]')).find(r=>r.dataset.id===focused[0]);
-      (row?.querySelector('[data-hv="'+focused[1]+'"]')||$('hvNoteText')).focus({preventScroll:true});
+      const folded=completed.contains(row)&&!completed.open;
+      const next=folded?completed.querySelector('summary'):row?.querySelector('[data-hv="'+focused[1]+'"]')||$('hvNoteText');
+      next.focus();
     }
   }
   function noteComposer(n){
@@ -281,11 +329,11 @@
     show('notes',`<span class="hv-note-emblem">${icon('sticky')}</span>桌宠便签`,`
       <form id="hvNoteForm">
         <div class="hv-note-paper">
-          <textarea id="hvNoteText" required rows="3" maxlength="96" aria-label="便签内容" placeholder="写下想让桌宠提醒你的事…" spellcheck="false"></textarea>
-          <span id="hvNoteLength" aria-hidden="true"></span>
+          <textarea id="hvNoteText" required rows="4" maxlength="96" aria-label="便签内容" placeholder="写下想让桌宠提醒你的事…" spellcheck="false"></textarea>
         </div>
         <div class="hv-note-actions">
           <label>${icon('bell')}<select id="hvNoteInterval" aria-label="便签提醒间隔">${noteChoices.map(([v,label])=>`<option value="${v}">${label}</option>`).join('')}</select></label>
+          <span id="hvNoteLength" aria-hidden="true"></span>
           <button type="button" class="hv-link" id="hvNoteCancel" data-hv="note-cancel" hidden>取消编辑</button>
           <button id="hvNoteSave" class="hv-primary" type="submit">记下</button>
         </div>
@@ -373,27 +421,44 @@
   function breakTick(){
     clearTimeout(restTimer);
     if(!dialog.open||!rest||hidden())return;
-    const elapsed=Date.now()-restStart+restElapsed;
+    const elapsed=Math.max(0,Date.now()-restStart);
     const left=Math.max(0,Math.ceil((rest-elapsed)/1000));
-    $('hvRemain').textContent=left?'还剩 '+left+' 秒':'休息结束';
+    $('hvRemain').textContent=left?String(left):'完成';
+    $('hvRestUnit').hidden=!left;
+    $('hvRestArc').style.strokeDashoffset=String(100*Math.min(1,elapsed/rest));
     $('hvRestMeter').style.transform='scaleX('+Math.min(1,elapsed/rest)+')';
+    const inhale=elapsed%10000<4000;
+    const cue=inhale?'慢慢吸气':'轻轻呼气';
     if(!left){
+      dialog.querySelector('.hv-rest-art').classList.add('finished');
+      $('hvBreath').textContent='休息结束';
       $('hvRestCopy').textContent='准备好就回来吧。';
       $('hvSaveRest').hidden=false;$('hvRestCancel').textContent='不记录';rest=0;
       return;
     }
+    if($('hvBreath').textContent!==cue)$('hvBreath').textContent=cue;
+    dialog.querySelector('.hv-orbit').classList.toggle('inhale',inhale);
     restTimer=setTimeout(breakTick,Math.max(30,(rest-elapsed)-(left-1)*1000+8));
   }
   function startRest(){
-    rest=20000;restKind='eyes';restElapsed=0;restStart=Date.now();
-    show('rest','远眺一会儿',`<div class="hv-rest-art"><div></div><strong id="hvRemain"></strong><p id="hvRestCopy">看看窗外，或闭上眼睛休息一下。</p><span><i id="hvRestMeter"></i></span></div><footer><button class="hv-muted" id="hvRestCancel" data-hv="close">提前结束</button><button id="hvSaveRest" class="hv-primary" data-hv="confirm-rest" hidden>记下这次远眺</button></footer>`);
+    rest=20000;restStart=Date.now();
+    show('rest','远眺一会儿',`<div class="hv-rest-art">
+      <div class="hv-orbit" role="timer" aria-label="远眺倒计时">
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          <circle cx="60" cy="60" r="54"/><circle cx="60" cy="60" r="54" pathLength="100" stroke-dasharray="100" id="hvRestArc"/>
+        </svg>
+        <div><strong id="hvRemain"></strong><small id="hvRestUnit">秒</small></div>
+      </div>
+      <div class="hv-guide"><b id="hvBreath" role="status"></b><p id="hvRestCopy">望向远处，放松双眼。</p></div>
+      <span class="hv-rest-track"><i id="hvRestMeter"></i></span>
+    </div><footer><button class="hv-muted" id="hvRestCancel" data-hv="close">提前结束</button><button id="hvSaveRest" class="hv-primary" data-hv="confirm-rest" hidden>记下这次远眺</button></footer>`);
     breakTick();
   }
   function pulse(b){
-    if(lowMotion()||!b)return;
-    b.querySelector('.hv-sign')?.animate([{transform:'scale(.84)'},{transform:'scale(1.14) translateY(-2px)'},{transform:'none'}],{duration:360,easing:'cubic-bezier(.2,.8,.3,1)'});
-    const n=document.createElement('span');n.className='hv-plus';n.textContent='+1';b.append(n);
-    const a=n.animate([{opacity:0,transform:'translateY(3px)'},{opacity:1,offset:.25},{opacity:0,transform:'translateY(-24px)'}],{duration:700,easing:'ease-out'});a.onfinish=a.oncancel=()=>n.remove();
+    if(lowMotion()||hidden()||!shown||!b)return;
+    b.querySelector('.hv-plus')?.remove();
+    const n=document.createElement('span');n.className='hv-plus';n.textContent='+1';n.setAttribute('aria-hidden','true');b.append(n);
+    n.onanimationend=n.onanimationcancel=()=>n.remove();
   }
   async function dispatch(b){
     if(!b||b.disabled||!current)return;
@@ -419,7 +484,14 @@
       case 'scene':window.dispatchEvent(new Event('haven-scene'));return;
       case 'plan':return setPlans();
       case 'rest':return startRest();
-      case 'confirm-rest':if(await change('log',{kind:restKind})){dialog.close();pulse(root.querySelector('[data-kind="eyes"]'))}return;
+      case 'confirm-rest':{
+        if(rest||dialogType!=='rest')return;
+        b.disabled=true;
+        const saved=await change('log',{kind:'eyes'});
+        b.disabled=false;
+        if(saved&&b.isConnected&&dialog.open){dialog.close();pulse(root.querySelector('[data-kind="eyes"]'))}
+        return;
+      }
       case 'clear':dialog.querySelectorAll('select').forEach(s=>s.value='0');return;
       case 'add':return taskEditor();
       case 'focus':{
@@ -455,8 +527,11 @@
   });
   dialog.addEventListener('close',()=>{if(!dialog.open){clearTimeout(restTimer);rest=0;dialogType='';editingNote=0}});
   function visibility(){
-    if(hidden()){clearTimeout(wakeTimer);clearTimeout(restTimer)}
-    else {refresh();if(shown)window.refreshHavenUsage?.();if(rest)breakTick()}
+    if(hidden()){clearTimeout(wakeTimer);clearTimeout(restTimer);return}
+    refresh();if(shown)window.refreshHavenUsage?.();
+    if(rest&&dialog.open){
+      breakTick();
+    }
   }
   document.addEventListener('visibilitychange',visibility);
   new MutationObserver(visibility).observe(document.documentElement,{attributes:true,attributeFilter:['data-window-hidden']});
