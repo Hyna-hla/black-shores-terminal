@@ -1,121 +1,154 @@
+/* Portrait, construction lines and bearing share the same square. Keep the
+   biography in flow so a long greeting can wrap without covering the folio. */
 #tab-archive.active {
-  height: 100%; display: grid; grid-template-rows: minmax(0,1fr) clamp(92px,15vh,148px);
-  background: var(--paper); padding: 0; max-width: none;
+  height: 100%; max-width: none; padding: 0; display: grid;
+  grid-template-rows: minmax(0, 1fr) clamp(100px, 15vh, 134px);
+  grid-template-columns: minmax(0, 1fr);
 }
-.poster {
-  container-type: size; position: relative; overflow: hidden;
-  background: linear-gradient(110deg,#fafbf7 13%,#eff3f2 54%,#e1e8ed);
+#poster {
+  container: poster / size; position: relative; isolation: isolate; overflow: hidden;
+  display: grid; grid-template-columns: 45% minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto;
 }
-.land { position: absolute; width: 100%; height: 100%; opacity: .52; }
-#terrain { opacity: .38; }
-.poster::before {
-  content: ""; position: absolute; inset: 0;
-  background: radial-gradient(circle, #40537645 .55px, transparent .85px) 0 0/4px 4px;
-  mask-image: linear-gradient(114deg,#000,transparent 14%,transparent 72%,#000);
+.land { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .105; z-index: -1; pointer-events: none; }
+#terrain { stroke: var(--ap-edge); }
+.bio {
+  min-width: 0; max-height: 100%; align-self: center;
+  padding: 4cqh 8px 2cqh clamp(24px, 6cqw, 88px); overflow: auto; scrollbar-width: thin;
 }
-.bio { position: absolute; left: 7.2%; top: 46%; width: 41%; transform: translateY(-50%); z-index: 2; }
-.file-line, .bio-actions, .signal, .guide, .folio, .roster { display: flex; align-items: center; }
-.file-line { gap: 14px; font: 700 clamp(11px,1.05vw,16px) var(--mono); letter-spacing: .09em; }
-.file-line span { background: var(--ink); color: white; padding: 4px 12px; display: flex; align-items: center; gap: 9px; }
-.file-line span::before {
-  content: ""; background: repeating-linear-gradient(-62deg,var(--yellow) 0 3px,transparent 3px 5px); width: 19px; height: 11px;
+.file-line, .bio-actions, .bio-actions button, .folio, .roster { display: flex; align-items: center; }
+.file-line {
+  gap: 12px; color: var(--ap-muted); font: 600 11px/1.5 var(--ap-numbers);
+  letter-spacing: .15em; font-variant-numeric: tabular-nums;
 }
-.file-line b { color: var(--blue); }
-#latinName {
-  font: normal min(10.6cqw,23cqh)/1 "Times New Roman", serif; letter-spacing: -.079em;
-  margin: 3.1cqh 0 1cqh -.038em; color: var(--blue); white-space: nowrap;
-}
-#latinName.long { font-size: min(8.3cqw,18cqh); }
+.file-line span { padding-right: 12px; border-right: 1px solid var(--ap-edge); }
+.identity { margin-top: clamp(14px, 4.8cqh, 44px); }
 #displayName {
-  font-size: clamp(24px,min(3.1cqw,7cqh),58px); font-weight: 900; letter-spacing: .1em;
-  overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  margin: 6px 0 0; color: var(--ap-text); font-size: clamp(32px, 5.2cqw, 64px);
+  font-weight: 650; line-height: 1.2; letter-spacing: -.02em; overflow-wrap: anywhere;
 }
-.trace { width: 70%; margin: 1.7cqh 0 1.2cqh; }
-.trace svg { display: block; width: 100%; height: min(4.5cqh,26px); stroke: var(--blue); stroke-width: 1.2; fill: none; }
-#greeting {
-  color: #37434e; font: 500 clamp(14px,min(1.58cqw,3.6cqh),25px)/1.55 var(--sans);
-  letter-spacing: .045em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+#displayName .ql-name { max-height: clamp(42px, 6cqw, 68px); }
+#tab-archive #latinName {
+  font-size: clamp(16px, 2.35cqw, 30px); font-weight: 500; line-height: 1.25;
+  text-transform: none; white-space: normal; overflow-wrap: anywhere; letter-spacing: -.02em;
 }
-.bio-actions { gap: 14px; margin-top: 5.4cqh; }
+#tab-archive #latinName.long { font-size: clamp(15px, 2.05cqw, 25px); }
+.trace { width: min(66%, 195px); margin: clamp(12px, 3cqh, 28px) 0; }
+.trace svg { display: block; width: 100%; stroke-width: 1.45; fill: none; }
+#greeting { font-size: clamp(14px, 1.45cqw, 18px); line-height: 1.7; overflow-wrap: anywhere; text-wrap: pretty; }
+.bio-actions { margin-top: clamp(18px, 5cqh, 42px); gap: 10px; flex-wrap: wrap; }
 .bio-actions button {
-  font-size: clamp(14px,1.48cqw,20px); justify-content: center; font-weight: 700; gap: 10px;
-  height: clamp(42px,9.8cqh,58px); transition: transform var(--press);
+  --key-size: clamp(13px, 1.25cqw, 16px);
+  min-height: clamp(40px, 7.6cqh, 48px); justify-content: center; gap: 7px;
+  padding-inline: clamp(12px, 1.8cqw, 24px); white-space: nowrap;
 }
-.signal {
-  background: var(--yellow); width: clamp(148px,16cqw,224px);
-  clip-path: polygon(0 0,100% 0,100% calc(100% - 13px),calc(100% - 13px) 100%,0 100%);
+#applyRole { min-width: min(134px, 48%); }
+.folio {
+  margin: 0 0 clamp(14px, 4.8cqh, 42px) clamp(24px, 6cqw, 88px);
+  grid-column: 1; gap: 12px; font: 600 14px/1.3 var(--ap-numbers);
 }
-.signal::after { content: "»"; margin-left: 4px; font: bold 22px Arial; }
-.signal .symbol { stroke-width: 2.4; }
-.signal:focus-visible { box-shadow: inset 0 0 0 3px var(--ink); }
-.guide { color: #3e4b58; padding-inline: 12px; }
-.guide[aria-pressed=true] { background: var(--blue); color: white; }
-.folio { position: absolute; bottom: 3%; left: calc(7.2% - 9px); gap: 14px; }
-.folio button { display: grid; place-items: center; width: 40px; height: 40px; }
-.folio .symbol { width: 23px; height: 23px; }
-#folioNow { font: 500 30px "Times New Roman", serif; }
-#folioTotal { font: bold 14px var(--mono); color: var(--muted); }
-.folio i { width: 48px; height: 1px; background: #8d9aa2; }
-
-/* Registration marks, foil and the isolated portrait share one square coordinate system. */
+.folio button { --key-radius: 50%; width: 36px; height: 36px; display: grid; place-items: center; }
+.folio i { width: clamp(22px, 4cqw, 58px); height: 1px; background: var(--ap-edge); }
+#folioNow { font-size: 19px; }
+#folioTotal { color: var(--ap-muted); }
 .plate {
-  position: absolute; top: 50%; left: 71.5%; transform: translate(-50%,-50%);
-  width: min(59cqw,119cqh); aspect-ratio: 1; color: var(--blue);
+  position: relative; grid-area: 1 / 2 / 3; place-self: center;
+  width: min(55cqw, 99cqh); aspect-ratio: 1;
 }
 .serial {
-  position: absolute; left: 52%; bottom: 12%; white-space: nowrap; color: transparent;
-  font: min(30cqw,60cqh)/.78 "Times New Roman",serif; letter-spacing: -.125em;
-  -webkit-text-stroke: 1px #163bd182; transform: translate(2px,2px);
+  position: absolute; top: 6%; right: 4%;
+  font: 300 min(10cqw, 18cqh)/1 var(--ap-numbers); font-variant-numeric: tabular-nums;
+  color: var(--ap-edge); opacity: .4; letter-spacing: -.06em;
 }
-.plate > .press, .plate > .press svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.plate > .press { transition: transform var(--slide); pointer-events: none; }
-.plate > .press svg { transform-origin: center; }
-.sprite { position: absolute; inset: 24.5%; display: grid; place-items: center; }
+.plate > .press, .press > svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.plate > .press { transition: var(--ap-transition, transform 160ms ease-out); }
+.sprite { position: absolute; inset: 19%; display: grid; place-items: center; }
 .sprite img, .sprite span { width: 100%; height: 100%; object-fit: contain; grid-area: 1 / 1; }
-.sprite img { filter: drop-shadow(0 5px 1px #0f20653b); }
-.sprite span { display: grid; place-items: center; color: white; }
-.sprite .symbol { width: 40%; height: 40%; stroke-width: .7; }
+.sprite img { filter: drop-shadow(0 6px 8px #10141a16); }
+.sprite span { display: grid; place-items: center; color: var(--ap-muted); }
+.sprite .symbol { width: 35%; height: 35%; stroke-width: .8; }
 .sprite:has(img:not([hidden])) span { visibility: hidden; }
-.disc, .sprite, .construction { transition: opacity var(--slide); }
+.disc, .sprite, .construction { transition: var(--ap-transition, opacity 160ms ease); }
 .construction { opacity: 0; }
-.technical .disc { opacity: .06; }
-.technical .sprite { opacity: .45; filter: grayscale(1); }
+.technical .disc { opacity: .3; }
+.technical .sprite { opacity: .3; filter: grayscale(1); }
 .technical .construction { opacity: 1; }
 .sticker {
-  position: absolute; left: 72%; top: 76%; width: 19%; background: #fafbf7; color: var(--ink); padding: 1.1%;
-  border: 1px solid var(--ink); transform: rotate(-6deg); box-shadow: 3px 3px 0 var(--blue);
+  position: absolute; right: 6%; bottom: 6%; padding: 7px 10px;
+  border: 1px solid var(--ap-line); border-radius: 8px; background: var(--ap-surface);
 }
 .sticker i {
-  display: block; height: 3cqh;
-  background: repeating-linear-gradient(90deg,currentColor 0 1px, transparent 1px 3px, currentColor 3px 6px,
-    transparent 6px 7px,currentColor 7px 9px, transparent 9px 12px,currentColor 12px 13px,transparent 13px 14px);
+  display: block; height: clamp(10px, 2.3cqh, 20px); opacity: .8;
+  background: repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px 3px,
+    currentColor 3px 5px, transparent 5px 7px, currentColor 7px 8px, transparent 8px 12px);
 }
-.sticker b { font: 700 clamp(10px,1.12cqw,18px) var(--mono); display: block; margin-top: 3px; letter-spacing: .12em; }
+.sticker b { display: block; margin-top: 4px; font-size: 11px; font-weight: 600; letter-spacing: .06em; }
 
-/* Keep seven covers in view and scroll the rest horizontally. */
-.roster {
-  gap: .8vw; padding: clamp(9px,1.8vh,20px) 2.7vw; background: #fafbf8; border-top: 1px solid #aab6c0;
-  overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--blue) transparent;
+/* A whole number of covers fits between the gutters at each breakpoint.
+   Only the strip scrolls, including when the active role is off screen. */
+#roster {
+  --covers: 7; --gap: clamp(7px, .9vw, 14px);
+  gap: var(--gap); min-width: 0; padding-block: clamp(10px, 1.7vh, 18px);
+  border-inline: clamp(16px, 3vw, 52px) solid var(--ap-surface);
+  border-top: 1px solid var(--ap-line); overflow-x: auto; overscroll-behavior: contain;
+  scrollbar-width: thin; scroll-snap-type: x proximity;
 }
-.roster button {
-  flex: 1 0 calc(13.6% - .2vw); height: 100%; position: relative; isolation: isolate; text-align: left;
-  overflow: hidden; background: linear-gradient(120deg,#e8eeef 45%,#d7dee4); color: var(--ink);
-  border: 1px solid #cdd6db; font-weight: 700; transition: transform var(--press);
+#roster button {
+  --key-bg: var(--ap-page); --key-line: transparent; --key-radius: 12px;
+  min-width: 0; flex: 0 0 calc((100% + var(--gap)) / var(--covers) - var(--gap));
+  height: 100%; padding: 8px; position: relative; isolation: isolate;
+  display: grid; grid-template-columns: minmax(0, 1fr) 48%; grid-template-rows: auto 1fr;
+  align-items: center; text-align: left; scroll-snap-align: start;
 }
-.roster img { position: absolute; width: 64%; height: 116%; right: -10%; top: 4%; object-fit: contain; z-index: -1; }
-.roster span {
-  position: absolute; left: 0; bottom: 8%; font-size: clamp(12px,1.3vw,18px); max-width: 90%; white-space: nowrap;
-  overflow: hidden; text-overflow: ellipsis; padding: 2px 6px 3px; background: #f8faf9ec;
+#roster button[aria-pressed=true] {
+  --key-bg: var(--ap-inset); --key-line: var(--ap-action); --key-hover-line: var(--ap-action);
+  --key-shadow: inset 0 0 0 .5px var(--ap-action);
 }
-.roster small { position: absolute; left: 8px; top: 9%; font: 600 clamp(11px,1.2vw,16px) var(--mono); }
-.roster button[aria-pressed=true] { color: white; background: var(--blue); border-color: var(--blue); }
-.roster button[aria-pressed=true] span { color: white; background: var(--ink); }
-.roster .current::after {
-  content: ""; position: absolute; top: 0; right: 0; border: 11px solid transparent;
-  border-top-color: var(--yellow); border-right-color: var(--yellow);
+#roster button small { font: 600 11px/1.3 var(--ap-numbers); color: var(--ap-muted); }
+#roster button img { grid-area: 1 / 2 / 3; width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+#roster button span {
+  align-self: end; font-weight: 600; line-height: 1.28; font-size: clamp(12px, 1vw, 14px);
+  overflow-wrap: anywhere; text-wrap: balance;
 }
-@media (hover:hover) and (pointer:fine) {
-  .signal:hover { background: #ffed68; }
-  .guide:not([aria-pressed=true]):hover, .folio button:hover { color: var(--blue); background: #dee5fb; }
-  .roster button:hover { border-color: var(--blue); transform: translateY(-3px); }
+#roster .current small::after {
+  content: ""; display: inline-block; vertical-align: 2px; margin-left: 5px;
+  width: 6px; height: 6px; border-radius: 50%; background: var(--ap-text);
 }
+@layer atlas-panels {
+  #poster { background: var(--ap-page) !important; color: var(--ap-text) !important; }
+  #poster .file-line span { background: none; color: var(--ap-muted); }
+  #poster .file-line b, #poster #greeting { color: var(--ap-secondary) !important; }
+  #poster #latinName {
+    color: var(--ap-secondary) !important; font-family: var(--ap-font) !important;
+    white-space: normal !important; text-transform: none !important; letter-spacing: -.02em !important;
+    font-size: clamp(16px, 2.35cqw, 30px) !important;
+  }
+  #poster .sticker { border-color: var(--ap-line) !important; }
+  #poster .plate, #poster .sticker { color: var(--ap-secondary) !important; box-shadow: none !important; }
+  #poster .trace svg { stroke: var(--ap-muted) !important; }
+  #poster .plate .disc { fill: var(--ap-surface) !important; }
+  #roster { background: var(--ap-surface) !important; border-top-color: var(--ap-line) !important; }
+  #roster button span { background: none !important; color: var(--ap-text) !important; max-width: none !important; }
+  #roster button img { width: 100% !important; height: 100% !important; }
+  #roster button { min-width: 0 !important; }
+  #poster :is(.file-line, .folio, .serial, .sticker) { font-variant-numeric: tabular-nums !important; }
+  #poster :is(.file-line span, .signal, .guide)::before, #poster .signal::after { content: none !important; }
+}
+@media (max-width: 1220px) { #roster { --covers: 6; } }
+@media (max-width: 1000px) { #roster { --covers: 5; } }
+@media (max-width: 780px) { #roster { --covers: 4; } }
+@container poster (max-width: 620px) {
+  .plate { position: absolute; inset: 1% auto auto 50%; grid-area: auto; width: min(90cqw, 55cqh); translate: -50% 0; }
+  .bio { grid-column: 1 / -1; align-self: end; width: 100%; max-height: 50%; padding: 4px 5cqw 8px; }
+  .identity, .bio-actions { margin-top: 6px; }
+  .trace, .file-line, .serial, .sticker { display: none; }
+  .folio { grid-column: 1 / -1; justify-self: end; margin: 0 5cqw 6px; gap: 8px; }
+  #greeting { margin: 6px 0; }
+  #displayName { font-size: 24px; }
+  #displayName .ql-name { max-height: 32px; }
+}
+@media (max-width: 540px) { #roster { --covers: 3; } }
+@media (max-width: 390px) { #roster { --covers: 2; } }
+@media (prefers-reduced-motion: reduce) {
+  #poster :is(.press, .disc, .sprite, .construction) { transition: none; }
+}
+:host-context(html[data-motion=off]) #poster .press { transform: none !important; }

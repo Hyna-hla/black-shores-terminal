@@ -1,7 +1,45 @@
 'use strict';
 
+// The desktop mirrors preferences to the shadow host. Android and the
+// standalone pet can also change the document preference directly.
+const systemMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+export function panelMotion(root) {
+  const still = () => systemMotion?.matches ||
+    [document.documentElement, root.host].some(el => ['off', 'reduced'].includes(el?.dataset.motion));
+  function onChange(callback) {
+    let old = still();
+    function sync() {
+      const next = still();
+      if (old === next) return;
+      old = next;
+      callback(next);
+    }
+    systemMotion?.addEventListener('change', sync);
+    const observer = new MutationObserver(sync);
+    for (const el of [document.documentElement, root.host]) {
+      if (el) observer.observe(el, { attributes: true, attributeFilter: ['data-motion'] });
+    }
+  }
+  return { still, onChange };
+}
+
 // One local set of line icons and graduated scales for both renderer windows.
 export function createInstruments(root) {
+  // The pet renderer already follows the shared theme and motion keys. Mirror
+  // the independent Qinglan tone as well, without writing any preferences.
+  if (root === document && window.petAPI && root.getElementById('quick')) {
+    const key = 'omni-ui-qinglan-tone';
+    function syncTone() {
+      try {
+        const tone = localStorage.getItem(key);
+        if (['low', 'soft', 'bright'].includes(tone)) root.documentElement.dataset.tone = tone;
+        else delete root.documentElement.dataset.tone;
+      } catch { /* Keep the host palette when storage is unavailable. */ }
+    }
+    syncTone();
+    window.addEventListener('storage', e => { if (!e.key || e.key === key) syncTone(); });
+  }
+
   const paths = {
     home:'M2 12h3l7-9 7 9h3M6 10v10h12V10M12 10v6m-3-3h6',
     calendar: 'M3 5h18v16H3z M3 10h18M7 3v4M17 3v4M8 15l3 3 5-5',
@@ -67,5 +105,16 @@ export function createInstruments(root) {
   }
 
   root.querySelectorAll('[data-icon]').forEach(el => el.prepend(icon(el.dataset.icon)));
-  return { icon, ticks };
+  const motion = panelMotion(root);
+  function name(el, text) {
+    if (window.Lettering && root.host?.hasAttribute('desktop')) {
+      if (el.getAttribute('aria-label') !== text || !el.querySelector('.ql-name')) {
+        // Keep the local lettering and skip the multicolour stroke reveal.
+        window.Lettering.render(el, text, { tier: 'name', size: el.id === 'displayName' ? 56 : 46, animate: false });
+        el.querySelector('.ql-name')?.setAttribute('preserveAspectRatio', 'xMinYMid meet');
+      }
+    } else if (motion.still()) el.textContent = text;
+    else ShoreInk.replace(el, text);
+  }
+  return { icon, ticks, motion, name };
 }

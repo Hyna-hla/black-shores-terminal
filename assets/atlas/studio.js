@@ -22,6 +22,7 @@ export function installStudio({root, desktop, settingsAPI, instruments}) {
     pitch=clamp(vertical,-9,9);
     range.value=yaw;
     $('angleValue').textContent=yaw+'°';
+    range.setAttribute('aria-valuetext', yaw+'°');
     range.style.setProperty('--fill',100*(yaw-range.min)/(range.max-range.min)+'%');
     preview?.setGaze(yaw,pitch);
   }
@@ -41,7 +42,7 @@ export function installStudio({root, desktop, settingsAPI, instruments}) {
     const latin=c.builtin?c.name.match(/\((.*)\)$/)?.[1]:'Custom';
     $('modelLatin').textContent=latin||'Resonator';
     $('modelLatin').classList.toggle('wide',latin?.length>8);
-    ShoreInk.replace($('modelName'),names(c));
+    instruments.name($('modelName'), names(c));
     $('modelName').title=c.name;
     $('modelToMap').replaceChildren(islands[site].name,instruments.icon('map'));
     $('modelCode').textContent='FIG. '+seq(chars.indexOf(c))+'  /  '+(c.builtin?'RESONATOR':'CUSTOM');
@@ -94,7 +95,8 @@ export function installStudio({root, desktop, settingsAPI, instruments}) {
       el.setAttribute('aria-pressed',String(active));
     }
     current?.scrollIntoView({block:'nearest',inline:'nearest',
-      behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+      behavior:instruments.motion.still()?'instant':'smooth'});
+    if(current && list.contains(root.activeElement))current.focus({preventScroll:true});
   }
   async function sync(){
     const page=desktop.page;
@@ -111,7 +113,7 @@ export function installStudio({root, desktop, settingsAPI, instruments}) {
     const current=pack;
     const data=await current;
     if(current!==pack||page!==desktop.page||c.id!==desktop.selected)return;
-    if(!data?.layers.face){
+    if(!data?.layers?.face){
       desktop.showToast('无法载入动态预览，已切换到角色图版',true);
       desktop.openPage('archive');
       return;

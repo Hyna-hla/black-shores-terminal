@@ -13,81 +13,192 @@
 #tab-map.active,#tab-model.active,#tab-garden.active,#tab-shelf.active {
   position:relative;height:100%;width:100%;max-width:none;padding:0;overflow:hidden;container-type:size;
 }
+
+/* The desktop island extension reparents the same controls into #isleBar and
+   #isleDock. Keep the standalone chart geometry out of that layout. */
 #tab-map {
-  background:radial-gradient(ellipse at 64% 46%,#c1dcef 0%,#e1eef2 50%,#f7f7f0 87%);
+  --chart-pad: clamp(14px, 2.4cqw, 34px);
+  --chart-width: clamp(210px, 27cqw, 308px);
+  --sea-left: calc(var(--chart-pad) + var(--chart-width) + 10px);
 }
-#tab-map::before {
-  content:"";position:absolute;inset:0;background:radial-gradient(#33598f5e .7px,transparent .95px) 0 0/5px 5px;
-  mask-image:linear-gradient(113deg,#000,transparent 28%,transparent 76%,#000);
-}
-#sea,#pins { position:absolute;inset:3% 0 5% 22%; }
-#sea { cursor:grab;touch-action:none;outline-offset:-3px; }
-#sea:active { cursor:grabbing; }
-#sea canvas { width:100%;height:100%;mask-image:radial-gradient(ellipse closest-side,#000 87%,#000 103%,transparent 143%); }
-#sea p { display:grid;place-items:center; height:100%;font-size:18px; }
-#pins { pointer-events:none; }
+#sea, #pins { position: absolute; }
+#sea { cursor: grab; touch-action: none; }
+#sea:active { cursor: grabbing; }
+#sea canvas { display: block; width: 100%; height: 100%; }
+#sea p { display: grid; place-content: center; height: 100%; font-size: 15px; line-height: 1.75; text-align: center; }
+#pins { pointer-events: none; }
 #pins button {
-  position:absolute;translate:-50% -50%;white-space:nowrap;gap:7px;pointer-events:auto;
-  background:#fbfcfa;color:#1c355a;box-shadow:0 2px 5px #173c6e2b;border:1px solid #192b4c;
-  padding:6px 12px;font-weight:700;font-size:clamp(12px,1.22cqw,18px);
+  position: absolute; translate: -50% -50%; white-space: nowrap; gap: 5px; pointer-events: auto;
+  --key-size: 12px; --key-radius: 18px; --key-shadow: var(--ap-shadow);
 }
-#pins button:before {
-  content:"";position:absolute;bottom:100%;left:50%;height:calc(var(--reach) - 50%);border-left:1px solid #182846;
+#pins .symbol { width: 15px; height: 15px; }
+#pins button::before {
+  content: ""; position: absolute; bottom: 100%; left: 50%; height: max(0px, var(--reach) - 50%);
+  border-left: 1px solid var(--ap-muted); pointer-events: none;
 }
-#pins button.above:before { bottom:auto;top:100%; }
-#pins button[aria-pressed=true] { background:var(--blue);color:white;box-shadow:3px 3px 0 var(--yellow);z-index:2; }
-#pins button:hover { border-color:var(--blue);box-shadow:0 0 0 3px white; }
-.atlas-key { position:absolute;left:3.8%;top:50%;translate:0 -50%;width:19.8%; }
-.atlas-id { font:700 clamp(10px,1.04cqw,14px) var(--mono);letter-spacing:.09em;gap:7px;color:var(--muted); }
-.atlas-id b { color:white;background:#182137;padding:4px 7px;letter-spacing:0; }
-.atlas-key h2 { font-size:4.2cqw;font-weight:900;letter-spacing:-.055em;margin:2.8cqh 0 .1em;line-height:1.05; }
-.atlas-key>i { font:italic 4.45cqw/.97 "Times New Roman",serif;color:var(--blue);white-space:nowrap;letter-spacing:-.06em; }
-#islandList { margin:3.3cqh 0 1.2cqh;border-top:2px solid var(--ink); }
-#zoomHall { display:flex;gap:8px;align-items:center;color:#1a43c5;font-weight:bold;height:5cqh;margin-bottom:2.2cqh; }
-#zoomHall:hover { text-decoration:underline; }
-.sliced #islandList { margin-bottom:4cqh; }
-#islandList button {
-  width:100%;height:clamp(36px,7.7cqh,68px);gap:13px;font-size:clamp(14px,1.56cqw,23px);font-weight:700;
-  border-bottom:1px solid #70809875;padding:0 9px;
+#pins .above::before { top: 100%; bottom: auto; }
+#pins [aria-pressed=true] { z-index: 2; }
+#tab-map:not([data-studio]) .atlas-key {
+  position: absolute; translate: 0 -50%; max-height: calc(100% - 2 * var(--chart-pad));
+  overflow: auto; scrollbar-width: thin; padding: clamp(14px, 2cqw, 24px);
+  background: var(--ap-surface); border-radius: var(--ap-radius); border: 1px solid var(--ap-line);
+  box-shadow: var(--ap-shadow);
 }
-#islandList small { font:700 .82em var(--mono);padding:2px; }
-#islandList span { margin-left:auto;font:italic 1.12em "Times New Roman"; }
-#islandList [aria-pressed=true] { background:#1d2b44;color:white; }
-#islandList [aria-pressed=true] small { color:var(--ink);background:var(--yellow); }
-#islandList button:not([aria-pressed=true]):hover { background:#fff; }
-.team>div:first-child { font-size:13px;font-weight:700;display:flex;justify-content:space-between; }
-#teamSize { font:12px var(--mono); }
-#teamLine { margin:1.2cqh 0 3.2cqh;gap:6px;overflow-x:auto;scrollbar-width:thin; }
-#teamLine button { display:grid;place-items:center;flex:none;width:31%;border-bottom:2px solid transparent; }
-#teamLine img { width:100%;height:min(8.8cqh,5cqw);object-fit:contain; }
-#teamLine span { overflow:hidden;white-space:nowrap;text-overflow:ellipsis;width:100%;font-size:clamp(11px,1.12vw,18px);padding:4px 0; }
-#teamLine button:hover,#teamLine [aria-pressed=true] { color:var(--blue);border-color:var(--blue);background:#ffffff85; }
-#visit { width:100%;justify-content:center;gap:12px;height:clamp(40px,8cqh,62px);font-size:clamp(14px,1.46cqw,22px);font-weight:700; }
-#visit::after { margin-left:7%; }
-#chartTools { position:absolute;top:4%;right:3%;gap:5px; }
-#chartTools button,#saveScan {
-  padding:0 14px;background:#fcfcf9ed;gap:6px;min-height:clamp(36px,6.7cqh,56px);font-weight:700;
-  font-size:clamp(12px,1.24cqw,18px);border-bottom:2px solid #a1b4ca;
+.atlas-key > i { display: block; margin-top: 4px; font-style: normal; }
+#islandList { display: grid; gap: 3px; }
+#islandList button { --key-bg: transparent; --key-line: transparent; width: 100%; gap: 12px; text-align: left; }
+#islandList button span { margin-left: auto; }
+#islandList button[aria-pressed=true] {
+  --key-bg: var(--ap-inset); --key-line: var(--ap-line); --key-hover-line: var(--ap-edge);
 }
-#chartTools #profile,#chartTools [aria-pressed=true] { background:#1d2b44;color:white;border-color:var(--yellow); }
-#chartTools #profile[aria-pressed=true],#saveScan { color:white;background:var(--blue); }
-#chartTools button:hover,#chartTools #profile:hover,#saveScan:hover,#visit:hover { background:var(--yellow);color:var(--ink); }
-#mapNote { position:absolute;bottom:3.4%;right:3%;color:#31445f;font:600 12px var(--sans);gap:20px; }
-#holding { font:700 13px var(--mono);white-space:pre; }
-#tab-map.sliced { background:linear-gradient(110deg,#f8f9f6,#e0e9f0); }
-.sliced #sea { inset:0 0 19% 23%; }
-.sliced #mapNote { bottom:8.5%;flex-direction:column;gap:5px; }
-.sliced #saveScan {position:absolute;bottom:16%;right:3%; }
-#waterline {
-  position:absolute;left:29%;bottom:3%;width:45%;padding:8px 14px;background:#fbfcf7c9;border-left:3px solid var(--blue);
+#islandList [aria-pressed=true]::after {
+  content: ""; width: 6px; height: 10px; border: solid currentColor; border-width: 0 1.7px 1.7px 0;
+  transform: translateY(-1px) rotate(45deg);
 }
-#waterline svg { display:block;width:100%;height:10cqh;background:repeating-linear-gradient(90deg,#7496b838 0 1px,transparent 1px 5%); }
-.sample-head { justify-content:space-between;font-weight:bold; }
-#sampleValue { font:bold 21px var(--mono);color:var(--blue); }
-#sampleFill { fill:var(--yellow); }
-#sampleTrace { fill:none;stroke:#173bbd;stroke-width:2.1px; }
-#sample { width:calc(100% - 52px);margin:10px 12px;vertical-align:middle;background:#1e395b; }
-#waterline label { font-size:12px; }
-@media(max-width:1020px) { .sliced #mapTip { max-width:160px;line-height:1.8; } .sliced #mapNote { bottom:3%; } }
-@media(max-aspect-ratio: 1/1) { .atlas-key { width:23%; } #sea,#pins { left:26%; } }
-@media(min-aspect-ratio: 2/1) { .atlas-key h2,.atlas-key>i { font-size:7cqh; } }
+#zoomHall, #visit { display: flex; gap: 7px; align-items: center; justify-content: center; width: 100%; }
+#zoomHall { --key-bg: transparent; --key-line: transparent; --key-ink: var(--ap-secondary); }
+#tab-map:not([data-studio]) .team { border-top: 1px solid var(--ap-line); padding-top: clamp(9px, 1.8cqh, 18px); }
+.team > div:first-child { display: flex; justify-content: space-between; align-items: center; }
+#teamLine { min-width: 0; overflow-x: auto; scrollbar-width: thin; overscroll-behavior: contain; }
+#teamLine button {
+  display: grid; grid-template-rows: auto 1fr; place-items: center; align-self: stretch;
+  flex: none; min-width: 0; --key-bg: var(--ap-page); --key-line: transparent;
+}
+#teamLine button[aria-pressed=true] { --key-bg: var(--ap-inset); --key-line: var(--ap-action); }
+#teamLine img { width: 100%; object-fit: contain; }
+#teamLine span { min-width: 0; overflow-wrap: anywhere; text-wrap: balance; }
+#teamLine .team-empty { grid-column: 1 / -1; margin: 0; width: 100%; padding: 16px 0; color: var(--ap-muted); font-size: 13px; text-align: center; }
+#chartTools { position: absolute; }
+#chartTools button, #saveScan { gap: 6px; white-space: nowrap; justify-content: center; }
+#chartTools button[aria-pressed=true], #chartTools [data-arcade] {
+  --key-bg: var(--ap-action); --key-ink: var(--ap-on-action); --key-line: transparent; --key-over: var(--ap-hover);
+}
+#mapNote { position: absolute; justify-content: flex-end; }
+#holding { font-variant-numeric: tabular-nums; white-space: pre; }
+#waterline { position: absolute; padding: 12px 16px; box-shadow: var(--ap-shadow); }
+#waterline svg { display: block; width: 100%; height: clamp(38px, 7.4cqh, 72px); margin-top: 5px; }
+.sample-head { justify-content: space-between; font-size: 13px; font-weight: 600; }
+#sampleTrace { fill: none; stroke-width: 1.7px; }
+#sample { width: calc(100% - 52px); margin: 5px 12px 0; height: 22px; vertical-align: middle; cursor: ew-resize; }
+#waterline label { font-size: 12px; color: var(--ap-secondary); }
+#saveScan { position: absolute; }
+@layer atlas-panels {
+  #tab-map::before, #mapNote::before { content: none !important; }
+  #tab-map:not([data-studio]) .atlas-key {
+    left: var(--chart-pad) !important; top: 50% !important; width: var(--chart-width) !important;
+  }
+  #tab-map:not([data-studio]) :is(#sea, #pins) { inset: 68px 0 54px var(--sea-left) !important; }
+  #tab-map:not([data-studio]).sliced #sea { bottom: clamp(178px, 29cqh, 230px) !important; }
+  #tab-map .atlas-id {
+    font: 600 11px/1.5 var(--ap-numbers) !important; letter-spacing: .09em !important;
+    color: var(--ap-muted) !important; gap: 6px !important;
+  }
+  #tab-map .atlas-id b {
+    padding: 0 !important; background: none !important; color: var(--ap-text) !important; font: inherit !important;
+  }
+  .atlas-key h2 {
+    margin: clamp(10px, 2cqh, 20px) 0 0 !important;
+    font: 650 clamp(24px, 3cqw, 34px)/1.2 var(--ap-font) !important;
+    color: var(--ap-text) !important; letter-spacing: 0 !important;
+  }
+  .atlas-key > i {
+    font: 500 13px/1.45 var(--ap-font) !important; color: var(--ap-muted) !important;
+    letter-spacing: .01em !important; text-transform: none !important;
+  }
+  #tab-map:not([data-studio]) #islandList { margin: clamp(12px, 2.5cqh, 26px) 0 4px !important; border: 0 !important; }
+  #tab-map:not([data-studio]) #islandList button {
+    padding: 0 10px !important; height: clamp(37px, 6.8cqh, 50px) !important;
+  }
+  #tab-map:not([data-studio]) #islandList :is(small, span) {
+    min-width: 0; opacity: 1 !important; color: var(--ap-muted) !important; background: none !important;
+    font: 500 12px/1.4 var(--ap-numbers) !important; font-variant-numeric: tabular-nums !important; letter-spacing: 0;
+  }
+  #tab-map:not([data-studio]) #zoomHall { height: 34px !important; margin: 0 0 clamp(8px, 1.7cqh, 18px) !important; }
+  #tab-map:not([data-studio]) .team > div:first-child, #teamSize {
+    font: 600 13px/1.5 var(--ap-font) !important; color: var(--ap-secondary) !important;
+    font-variant-numeric: tabular-nums !important; letter-spacing: normal !important; padding: 0;
+  }
+  #tab-map:not([data-studio]) #teamLine { gap: 6px !important; margin: 8px 0 clamp(10px, 2cqh, 20px) !important; padding: 0 0 3px; }
+  #tab-map:not([data-studio]) #teamLine button { width: calc((100% - 12px) / 3) !important; padding: 4px 2px !important; }
+  #tab-map:not([data-studio]) #teamLine img { height: clamp(32px, 6.5cqh, 54px) !important; }
+  #tab-map:not([data-studio]) #teamLine span { padding: 3px 0 0 !important; font: 500 11px/1.35 var(--ap-font) !important; }
+  #tab-map:not([data-studio]) #visit { height: clamp(38px, 6.8cqh, 46px) !important; padding: 0 10px !important; }
+  #tab-map:not([data-studio]) #chartTools {
+    top: var(--chart-pad) !important; right: var(--chart-pad) !important; gap: 6px !important;
+  }
+  #tab-map:not([data-studio]) :is(#chartTools button, #saveScan) {
+    min-height: 36px !important; height: auto !important; padding: 8px clamp(9px, 1.2cqw, 15px) !important;
+  }
+  #tab-map:not([data-studio]) #pins button { padding: 6px 11px !important; }
+  #pins button::before { border-color: var(--ap-edge) !important; }
+  #tab-map:not([data-studio]) #mapNote {
+    bottom: var(--chart-pad) !important; right: var(--chart-pad) !important;
+    color: var(--ap-secondary) !important; font: 500 12px/1.5 var(--ap-font) !important;
+    gap: 14px !important; padding: 0; border: 0; letter-spacing: 0;
+  }
+  #tab-map:not([data-studio]) #holding {
+    color: var(--ap-text) !important; font: 600 12px/1.5 var(--ap-numbers) !important;
+    font-variant-numeric: tabular-nums !important;
+  }
+  #tab-map:not([data-studio]) #waterline {
+    inset: auto calc(var(--chart-pad) + 122px) calc(var(--chart-pad) + 36px) var(--sea-left);
+    border-radius: var(--ap-radius) !important; background: var(--ap-surface) !important;
+    border: 1px solid var(--ap-line) !important; color: var(--ap-text) !important;
+  }
+  #tab-map:not([data-studio]) #saveScan { bottom: calc(var(--chart-pad) + 36px); right: var(--chart-pad); }
+  #tab-map:not([data-studio]) #sampleValue {
+    font: 600 16px/1.25 var(--ap-numbers) !important; font-variant-numeric: tabular-nums !important; color: var(--ap-text) !important;
+  }
+  #sampleFill { fill: var(--ap-inset) !important; }
+  #sampleTrace { stroke: var(--ap-secondary) !important; }
+
+  /* Use the same palette in the desktop dock without changing its hit boxes. */
+  #tab-map[data-studio] {
+    --glass: var(--ap-surface) !important; --hairline: var(--ap-line) !important;
+    --label: var(--ap-text) !important; --secondary: var(--ap-secondary) !important;
+    --chosen: var(--ap-action) !important; --active-ink: var(--ap-on-action) !important; --over: var(--ap-inset) !important;
+  }
+  /* Keep the count and action in reach when a large island needs scrolling. */
+  #tab-map[data-studio] #isleRoster:not([hidden]), #isleRoster .team {
+    display: flex; flex-direction: column; min-height: 0;
+  }
+  #isleRoster #teamLine {
+    --row: 66px; --gap: 5px;
+    /* Reserve space for the two docks, heading and action, then fit complete rows. */
+    max-height: max(var(--row), round(down, 100cqh - 250px, var(--row) + var(--gap)) - var(--gap));
+    grid-auto-rows: var(--row); gap: var(--gap) !important; padding-bottom: 0 !important;
+    overflow: hidden auto !important; scroll-snap-type: y mandatory;
+  }
+  #isleRoster #teamLine button { scroll-snap-align: start; }
+  #isleKit .isleHelp { word-break: keep-all; }
+  #isleRoster #visit, #isleRoster .team > div:first-child { flex: none; }
+  #tab-map[data-studio] #teamLine [aria-pressed=true] { box-shadow: inset 0 0 0 1px var(--ap-action) !important; }
+  #tab-map[data-studio] #islandList button small { opacity: 1 !important; }
+  #isleKit button:enabled:hover { background: var(--ap-inset); border-radius: 6px; }
+  #tab-map[data-studio] #isleActions button:enabled:hover { filter: none !important; background: var(--ap-over) !important; }
+  #tab-map[data-studio] #isleActions #isleFly:hover { background: var(--ap-hover) !important; color: var(--ap-on-action) !important; }
+  @media (max-width: 720px) {
+    #tab-map:not([data-studio]) .atlas-key { inset: auto 4% 2% !important; width: 92% !important; max-height: 46%; padding: 10px; }
+    #tab-map:not([data-studio]) :is(#sea, #pins) { inset: 52px 0 44% !important; }
+    #tab-map:not([data-studio]) #mapNote { bottom: auto !important; top: 52%; left: 4%; font-size: 10px !important; }
+    #tab-map:not([data-studio]) #chartTools { top: 8px !important; right: 4% !important; gap: 4px !important; }
+    #tab-map:not([data-studio]) #chartTools button { padding: 6px !important; --key-size: 12px; }
+    #tab-map:not([data-studio]) #islandList { display: flex; margin: 0 !important; }
+    #tab-map:not([data-studio]) #islandList button { gap: 4px; padding: 0 4px !important; }
+    #tab-map:not([data-studio]) #teamLine { margin: 0 !important; }
+    #tab-map:not([data-studio]) #teamLine button { width: calc((100% - 18px) / 4) !important; }
+    #tab-map:not([data-studio]) #zoomHall { margin: 0 !important; }
+    #tab-map:not([data-studio]) #waterline { inset: auto 4% 23% !important; width: auto; }
+    #tab-map:not([data-studio]) #saveScan { bottom: 24%; right: 6%; }
+  }
+}
+@container (max-width: 820px) {
+  #tab-map:not([data-studio]) #chartTools button { --key-size: 12px; gap: 4px; }
+  #tab-map:not([data-studio]) #mapTip { max-width: 280px; text-wrap: balance; }
+}
+@container (max-height: 550px) {
+  .atlas-key > i, .atlas-key .atlas-id { display: none; }
+  .atlas-key > h2 { margin-top: 0 !important; }
+}
+@media (prefers-reduced-motion: reduce) { #tab-map #pins button { transition: none !important; } }
+:host-context(html[data-motion=off]) #teamLine { scroll-behavior: auto; }

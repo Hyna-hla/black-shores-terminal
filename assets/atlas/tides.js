@@ -5,7 +5,7 @@ import {halls} from './pavilions.js';
 export function installTides({root, desktop, settingsAPI, instruments}) {
   const $=id=>root.getElementById(id);
   const field=$('sea'), map=$('tab-map');
-  const reduced=matchMedia('(prefers-reduced-motion:reduce)');
+  const {motion}=instruments;
   const pose={heading:-6,tilt:41,zoom:1,focus:0,site:islandOf(desktop.selected)};
   let world, drag, sliced=false, frame, glide, zoomTarget;
   const samples=[62,59,65];
@@ -17,17 +17,21 @@ export function installTides({root, desktop, settingsAPI, instruments}) {
     if(!visible()||!world)return;
     const positions=world.draw(pose);
     const w=field.clientWidth,h=field.clientHeight;
+    const labels=[];
     tags.forEach((tag,i)=>{
       const p=positions[i];
       tag.hidden=sliced || pose.focus>.5 || p.x<0||p.x>w||p.y<0||p.y>h;
       if(tag.hidden)return;
       const dx=clamp(p.x,60,w-60);
-      const far=p.y>h*.73;
-      const dy=clamp(p.y+(far?-1:1)*h*.114,62,h-56);
+      const home=clamp(p.y+(p.y>h*.73?-1:1)*h*.114,62,h-56);
+      // When two islands line up, move a label along its leader line.
+      const dy=[0,-40,40,-80,80].map(d=>home+d).find(y=>y>=30&&y<=h-30&&
+        !labels.some(a=>Math.abs(a.x-dx)<96&&Math.abs(a.y-y)<38))??home;
+      labels.push({x:dx,y:dy});
       tag.style.left=dx+'px';
       tag.style.top=dy+'px';
       tag.style.setProperty('--reach',Math.abs(dy-p.y)+'px');
-      tag.classList.toggle('above',far);
+      tag.classList.toggle('above',dy<p.y);
     });
     $('holding').textContent='AZ '+String((Math.round(pose.heading)+36000)%360).padStart(3,'0')+'°   /   '+Math.round(pose.tilt)+'°';
     $('aerial').setAttribute('aria-pressed',String(pose.tilt>79));
@@ -41,10 +45,10 @@ export function installTides({root, desktop, settingsAPI, instruments}) {
   function move(to,duration=250){
     cancelAnimationFrame(glide);
     zoomTarget=undefined;
-    if(reduced.matches){Object.assign(pose,to);redraw();return;}
+    if(motion.still()){Object.assign(pose,to);redraw();return;}
     const before={...pose}, t0=performance.now();
     function step(t){
-      const f=clamp((t-t0)/duration,0,1);
+      const f=motion.still()?1:clamp((t-t0)/duration,0,1);
       for(const k in to)pose[k]=before[k]+(to[k]-before[k])*(1-(1-f)**3);
       redraw();
       if(f<1&&visible())glide=requestAnimationFrame(step);
@@ -60,6 +64,7 @@ export function installTides({root, desktop, settingsAPI, instruments}) {
       const line=curve.map((y,i)=>[i*400/(curve.length-1),67-y*32].join(',')).join('L');
       $('sample').value=v;
       $('sampleValue').textContent=v+'%';
+      $('sample').setAttribute('aria-valuetext', v+'%');
       $('sampleTrace').setAttribute('d','M'+line);
       $('sampleFill').setAttribute('d','M'+line+'L400,74H0Z');
     }
@@ -71,6 +76,13 @@ export function installTides({root, desktop, settingsAPI, instruments}) {
     const group=$('teamLine');
     group.replaceChildren();
     $('teamSize').textContent=String(members.length).padStart(2,'0');
+    $('visit').disabled=!members.length;
+    if(!members.length){
+      const empty=document.createElement('p');
+      empty.className='team-empty';
+      empty.textContent='本岛暂无驻岛角色';
+      group.append(empty);
+    }
     for(const char of members){
       const btn=document.createElement('button');
       const img=new Image(); img.alt='';
@@ -111,6 +123,7 @@ export function installTides({root, desktop, settingsAPI, instruments}) {
     btn.append(index,s.name,label);
     const pin=document.createElement('button');
     pin.append(instruments.icon(['audio','send','star'][i]),s.name);
+    btn.setAttribute('aria-label',s.name);
     pin.onclick=btn.onclick=()=>choose(i,true);
     pin.title=btn.title='选取'+s.name+'，再次点击切换远近';
     sites.push(btn);tags.push(pin);
@@ -153,10 +166,11 @@ export function installTides({root, desktop, settingsAPI, instruments}) {
     return Math.max(1,Math.hypot(a.x-b.x,a.y-b.y));
   };
   let pinch;
-  const tip=()=>matchMedia('(pointer:coarse)').matches||field.clientWidth<720
-    ? '拖动旋转　/　双指缩放　/　再点岛标靠近'
-    : '拖动旋转　/　滚轮缩放　/　再点岛标靠近';
+  const tip=()=>matchMedia('(pointer:coarse)').matches
+    ? '拖动旋转 · 双指缩放 · 再点岛标靠近'
+    : '拖动旋转 · 滚轮缩放 · 再点岛标靠近';
   $('mapTip').textContent=tip();
+  $('sample').setAttribute('aria-label','剖面采样位置');
   field.onpointerdown=e=>{
     if(!world||e.button)return;
     cancelAnimationFrame(glide);
@@ -208,7 +222,7 @@ export function installTides({root, desktop, settingsAPI, instruments}) {
     if(e.ctrlKey||e.metaKey||!e.deltaY)return;
     e.preventDefault();
     const dy=e.deltaMode?Math.sign(e.deltaY)*100:e.deltaY;
-    const coarse=Math.abs(dy)>=64&&Number.isInteger(dy)&&!reduced.matches;
+    const coarse=Math.abs(dy)>=64&&Number.isInteger(dy)&&!motion.still();
     const base=coarse&&(zoomTarget-pose.zoom)*dy<0?zoomTarget:pose.zoom;
     const zoom=clamp(base*Math.exp(-dy*.0012),.66,1.85);
     if(coarse){
@@ -221,7 +235,7 @@ export function installTides({root, desktop, settingsAPI, instruments}) {
     }
   };
   window.addEventListener('keydown',e=>{
-    if(!visible()||e.ctrlKey||e.altKey||e.isComposing||(e.composedPath()[0].matches?.('input')&&e.key!=='Escape'))return;
+    if(!visible()||map.closest('[inert]')||e.ctrlKey||e.altKey||e.isComposing||(e.composedPath()[0].matches?.('input')&&e.key!=='Escape'))return;
     const k=e.key.toLowerCase();
     if(k==='escape'&&sliced)slice(false);
     else if(k==='escape'&&pose.focus>.5)reset();
