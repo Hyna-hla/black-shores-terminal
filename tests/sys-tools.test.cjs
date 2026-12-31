@@ -8,6 +8,37 @@ const {createSystemTools,safeDirectory,dateKey} = require('../apps/desktop/src/s
 const host = {name:'Existing Program',publisher:'Example'};
 const app = {name:'Example Widget',publisher:'Sample',version:'1.0'};
 const fake = data => ({stdout:JSON.stringify(data)});
+
+test('system tools keep the three local palettes, numeric alignment and keyboard affordances', () => {
+  const css = fs.readFileSync(path.join(__dirname,'../apps/desktop/src/sys-tools.css'),'utf8');
+  assert.match(css, /#tab-tools:has\(\.sys-tool\)/);
+  assert.match(css, /color-scheme:\s*light/); // qinglan
+  assert.match(css, /\[data-theme=paper\]/);
+  assert.match(css, /\[data-tone=low\]:not\(\[data-theme=paper\]\)/);
+  assert.match(css, /color-scheme:\s*dark/);
+  assert.match(css, /font-variant-numeric:\s*tabular-nums/);
+  assert.match(css, /input:focus-visible\s*\+\s*i/);
+  assert.match(css, /:is\(button, select, summary\):focus-visible/);
+  assert.match(css, /prefers-reduced-motion:\s*reduce\b/);
+  assert.match(css, /html\[data-motion=off\]/);
+  assert.doesNotMatch(css, /gradient\(|drop-shadow\(|url\(/i);
+});
+
+test('system renderer keeps the settings bridge, opt-in controls and explicit recycle confirmation', () => {
+  const read = name => fs.readFileSync(path.join(__dirname,'../apps/desktop/src',name),'utf8');
+  const js = read('sys-tools.js');
+  assert.match(read('settings-preload.cjs'), /tools:.*ipcRenderer\.invoke\('settings:tools',kind,op,payload\)/);
+  assert.match(js, /window\.settingsAPI\.tools\(scope,op,payload/);
+  assert.match(js, /return \{render,leave\}/);
+  for (const id of ['sysDiskRefresh','sysDiskScan','sysDiskEnabled','sysResidueScan','sysResourceRefresh',
+    'sysAppNetwork','sysResourceEnabled','sysTime','sysSort']) assert.ok(js.includes(id),id);
+  for (const op of ['disk-snapshot','disk-set-enabled','residue-view','residue-scan','residue-trash',
+    'resources-view','resources-snapshot','resources-set-enabled','app-network']) assert.ok(js.includes("'" + op + "'"),op);
+  assert.match(js, /window\.confirm\([\s\S]*?'residue-trash',\{paths:x\.paths,confirm:true\}/);
+  assert.match(js, /role="status" aria-live="polite"/);
+  assert.doesNotMatch(js, /ipcRenderer|require\(|\.innerHTML\s*=\s*(error|response)\./);
+});
+
 function fixture(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(),'bs-sys-test-'));
   t.after(() => fs.rmSync(dir,{recursive:true,force:true}));

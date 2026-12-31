@@ -3,6 +3,27 @@
  const $=id=>document.getElementById(id),api=window.tide;
  const body=document.querySelector('.tray-body'),focus=document.querySelector('.focus');
  let data=null,pick=25,prevKey='',tipTimer,clockTimer,anchor,menu='';
+ function preferences(){
+   try {
+     const root=document.documentElement;
+     root.dataset.theme=localStorage.getItem('omni-ui-theme')==='paper'?'paper':'qinglan';
+     root.dataset.tone=localStorage.getItem('omni-ui-qinglan-tone')==='low'?'low':'soft';
+     const level=localStorage.getItem('omni-ui-motion');
+     root.dataset.motion=['off','reduced'].includes(level)?level:'full';
+   } catch {}
+ }
+ preferences();
+ window.addEventListener('storage',e=>{if(!e.key||e.key.startsWith('omni-ui-'))preferences()});
+
+ // Playback belongs to the pet. Never infer an active mixer from the focus clock.
+ const ambient=typeof BroadcastChannel==='function'?new BroadcastChannel('shore-ambient-status'):null;
+ function showMix(state){
+   const tracks=['waves','rain','chime'];
+   const known=tracks.every(k=>typeof state?.[k]==='boolean');
+   const names=['海浪','微雨','风铃'].filter((_,i)=>state?.[tracks[i]]);
+   $('mix').textContent=known?(names.join('、')||'已关闭'):'在控制中心查看';
+ }
+ if(ambient)ambient.onmessage=({data})=>showMix(data);
  document.querySelectorAll('[data-icon]').forEach(el=>el.prepend(tideIcon(el.dataset.icon)));
  document.querySelectorAll('[data-menu]').forEach(b=>{
    b.setAttribute('aria-haspopup','dialog');
@@ -19,7 +40,8 @@
    $('veil').hidden=true;menu='';
    body.inert=false;
    anchor?.setAttribute('aria-expanded','false');
-   if(anchor?.isConnected)anchor.focus({preventScroll:true});anchor=null;
+   if(anchor?.isConnected)(anchor.hidden?$('clock'):anchor).focus({preventScroll:true});
+   anchor=null;
  }
  function clock(){
    clearTimeout(clockTimer);
@@ -36,7 +58,9 @@
    $('phase').textContent=data.left?'已暂停':active?'专注中':'专注';
    $('clock').querySelector('span').textContent=data.left?'继续':active?'暂停':'开始';
    playbackIcon('clock',state==='running');
+   const lostFocus=document.activeElement===(active?$('duration'):$('end'));
    $('duration').hidden=active;$('end').hidden=!active;
+   if(lostFocus)$('clock').focus({preventScroll:true});
  }
  document.addEventListener('visibilitychange',()=>{
    if(document.hidden)$('surface').classList.remove('opened');
@@ -46,7 +70,8 @@
    data=d;
    $('name').textContent=d.name;
    $('name').title=d.name+' · 打开陪伴主页';
-   $('status').textContent=[d.hidden?'桌宠已隐藏':d.ghost?'鼠标穿透中':'正在陪伴',d.size+' px'].join('   ·   ');
+   $('name').setAttribute('aria-label',$('name').title);
+   $('status').textContent=[d.hidden?'桌宠已隐藏':d.ghost?'鼠标穿透中':'正在陪伴',d.size+' px'].join(' · ');
    $('status').classList.toggle('muted',d.hidden||d.ghost);
    const key=d.id+'@'+d.version;
    if(key!==prevKey){
@@ -63,8 +88,9 @@
    $('music').classList.toggle('on',d.playing);
    playbackIcon('music',d.playing);
    const song=d.song||'海岸电台',task=d.nextTask;
-   $('song').textContent=(d.playing?'正在播放 · ':'')+song;
+   $('song').textContent=(d.playing?'播放中 · ':'待播放 · ')+song;
    $('music').title=(d.playing?'暂停配乐':'播放配乐')+' · '+song;
+   if(!task && document.activeElement===$('finish'))$('task').focus({preventScroll:true});
    $('finish').hidden=!task;
    $('finish').dataset.op=task?'haven-finish/'+task.id:'';
    $('finish').title=task?'完成待办 · '+task.title:'完成待办';
@@ -76,8 +102,8 @@
    $('water').title='今天已喝 '+d.water+' 杯，点击记一杯';
    $('music').setAttribute('aria-label',$('music').title);
    $('music').setAttribute('aria-pressed',String(d.playing));
-   $('visibleKey').textContent=$('visibleKey').title=d.hideKey;
-   $('ghostKey').textContent=$('ghostKey').title=d.ghostKey;
+   $('visibleKey').textContent=$('visibleKey').title=d.hideKey||'';
+   $('ghostKey').textContent=$('ghostKey').title=d.ghostKey||'';
    clock();
    if(anchor?.hidden)closeSheet();
  }
@@ -112,6 +138,7 @@
    initial.scrollIntoView({block:'nearest'});
  }
  async function act(name){
+   if(!data)return;
    const cmd=name==='clock'?(data.left?'resume':data.end?'pause':'start'+pick):name;
    const msg=await api.action(cmd).catch(()=>'面板暂时无法响应');
    if(msg){clearTimeout(tipTimer);$('tip').textContent=msg;$('tip').hidden=false;tipTimer=setTimeout(()=>$('tip').hidden=true,2300)}
@@ -123,16 +150,44 @@
    else if(b?.dataset.op)act(b.dataset.op);
  });
  document.addEventListener('keydown',e=>{
+   if(e.defaultPrevented||e.isComposing||e.altKey||e.ctrlKey||e.metaKey)return;
+   // Native buttons activate on Enter/Space. Holding a key must not accept a
+   // second action when a confirmation sheet opens or returns focus.
+   if(e.repeat&&['Enter',' ','Escape'].includes(e.key)){e.preventDefault();return}
    if(e.key==='Escape'){e.preventDefault();if(menu)closeSheet();else act('dismiss');return}
-   if(!['ArrowUp','ArrowDown','Tab','ArrowLeft','ArrowRight'].includes(e.key))return;
+   if(!['ArrowUp','ArrowDown','Tab','ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
    const list=Array.from((menu?$('options'):body).querySelectorAll('button')).filter(x=>!x.disabled&&x.offsetWidth);
-   const i=list.indexOf(document.activeElement),backward=e.shiftKey||['ArrowUp','ArrowLeft'].includes(e.key);
-   e.preventDefault();list[i===-1?(backward?list.length-1:0):(i+(backward?-1:1)+list.length)%list.length]?.focus();
+   if(!list.length)return;
+   e.preventDefault();
+   const i=list.indexOf(document.activeElement);
+   const step=e.key==='ArrowUp'||e.key==='ArrowLeft'||(e.key==='Tab'&&e.shiftKey)?-1:1;
+   let next=i<0?(step<0?list.at(-1):list[0]):list[(i+step+list.length)%list.length];
+   if(e.key==='Home')next=list[0];
+   if(e.key==='End')next=list.at(-1);
+   if(!menu && i>=0 && (e.key==='ArrowUp'||e.key==='ArrowDown')){
+     // Match the nearest column of the adjacent visual row, including short
+     // screens and the running clock's alternate controls.
+     const rows=[];
+     for(const button of list){
+       const rect=button.getBoundingClientRect(),y=rect.top+rect.height/2;
+       if(!rows.length||Math.abs(rows.at(-1)[0].y-y)>rect.height/2)rows.push([]);
+       rows.at(-1).push({button,x:rect.left+rect.width/2,y});
+     }
+     const row=rows.findIndex(group=>group.some(item=>item.button===list[i]));
+     const x=rows[row].find(item=>item.button===list[i]).x;
+     const adjacent=rows[(row+step+rows.length)%rows.length];
+     next=adjacent.reduce((a,b)=>Math.abs(a.x-x)<=Math.abs(b.x-x)?a:b).button;
+   }
+   next.focus({preventScroll:true});
+   next.scrollIntoView({block:'nearest',inline:'nearest'});
  });
  api.onStatus(sync);
  api.onOpen(s=>{
    closeSheet();$('tip').hidden=true;body.scrollTop=0;
    document.activeElement?.blur?.();
+   preferences();
+   showMix(null);
+   ambient?.postMessage('read');
    sync(s);
    $('surface').classList.add('opened');
  });

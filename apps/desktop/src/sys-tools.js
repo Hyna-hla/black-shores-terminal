@@ -1,4 +1,18 @@
 'use strict';
+// The tray preload has no mixer API. Share only the three playback flags while
+// the control centre is open, without persisting them or accepting commands.
+if (window.settingsAPI?.onAmbient && typeof BroadcastChannel === 'function') {
+  const channel = new BroadcastChannel('shore-ambient-status');
+  const publish = state => {
+    if (state) channel.postMessage({waves:!!state.waves, rain:!!state.rain, chime:!!state.chime});
+  };
+  window.settingsAPI.onAmbient(publish);
+  channel.onmessage = ({data}) => {
+    if (data === 'read') publish(window.ShoreRetention?.soundscape?.getTracks());
+  };
+  window.addEventListener('pagehide', () => { channel.postMessage(null); channel.close(); }, {once:true});
+}
+
 window.SystemTools = (() => {
   let active = null;
   const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[ch]));
@@ -26,19 +40,19 @@ window.SystemTools = (() => {
   const note = text => `<p class="sys-note">${esc(text)}</p>`;
   const empty = (text,mark='folder') => `<div class="sys-empty">${icon(mark)}<p>${esc(text)}</p></div>`;
   const button = (id,text,mark) => `<button type="button" class="sys-btn" id="${id}">${icon(mark)}${text}</button>`;
-  const toggle = (id,text) => `<label class="sys-toggle"><input type="checkbox" id="${id}"><i aria-hidden="true"></i>${text}</label>`;
+  const toggle = (id,text) => `<label class="sys-toggle"><input type="checkbox" role="switch" id="${id}"><i aria-hidden="true"></i>${text}</label>`;
   const valid = s => s === active && s.host.isConnected && s.host.contains(s.body);
   function status(s,text,failed=false) {
     if (!valid(s)) return;
     s.status.textContent = text;
     s.status.classList.toggle('is-error',failed);
-    s.status.classList.toggle('is-loading',s.busy && !failed);
+    s.status.classList.toggle('is-loading',!!text && s.busy && !failed);
   }
   function frame(s,controls,help) {
-    s.host.innerHTML = `<section class="sys-tool">
+    s.host.innerHTML = `<section class="sys-tool" aria-label="${titles[s.page]}">
       <div class="sys-heading"><div class="sys-title">${icon(s.page)}<h2>${titles[s.page]}</h2></div>
         <div class="sys-actions">${controls}</div></div>
-      ${note(help)}<div class="sys-status" role="status" aria-live="polite"></div><div class="sys-body"></div></section>`;
+      ${note(help)}<div class="sys-status" role="status" aria-live="polite" aria-atomic="true"></div><div class="sys-body"></div></section>`;
     s.body = s.host.querySelector('.sys-body');
     s.status = s.host.querySelector('.sys-status');
   }
@@ -86,12 +100,12 @@ window.SystemTools = (() => {
     const cards = r.drives.map(d => {
       const pct = d.total > 0 ? Math.max(0,Math.min(100,Math.round(d.used / d.total * 100))) : 0;
       const previous = old[d.root];
-      const diff = previous && previous.total === d.total ? '较上个记录日 ' + signed(d.used-previous.used) : '首条容量记录';
+      const diff = previous && previous.total === d.total ? '较上次记录 ' + signed(d.used-previous.used) : '首次记录';
       return `<article class="sys-drive${pct>=90?' is-full':''}">
-        <b>${icon('disk')}${esc(d.root)} ${esc(d.label)}</b><em>${pct}%</em>
+        <b>${icon('disk')}${esc(d.root)} ${esc(d.label)}</b><em><small>已用</small>${pct}%</em>
         <progress class="sys-bar" max="100" value="${pct}" aria-label="${esc(d.root)} 已用空间">${pct}%</progress>
         <span>可用 <strong>${size(d.free)}</strong> / ${size(d.total)}</span>
-        <small>${diff}</small></article>`;
+        <small>${pct >= 90 ? '<strong>空间紧张</strong> · ' : ''}${diff}</small></article>`;
     }).join('');
     const trail = r.history.slice().reverse().map(h => row(h.date,Object.entries(h.values)
       .map(([root,d]) => root+' 可用 '+size(d.free)).join('　'))).join('');
@@ -108,7 +122,7 @@ window.SystemTools = (() => {
   }
   function disk(s) {
     frame(s,button('sysDiskRefresh','刷新容量','refresh')+button('sysDiskScan','扫描目录','scan')+toggle('sysDiskEnabled','终端运行时每天自动扫描'),
-      '容量记录保留 120 天。扫描会跳过 Windows、链接和受限位置。受时间或深度限制的部分结果不参与增长比较。');
+      '容量记录保留 120 天。扫描跳过 Windows、链接和受限位置，未完整读取的目录不参与增长比较。');
     async function load(scan=false) {
       const r = await request(s,'disk-snapshot',{scan},scan ? '正在估算目录大小，每个磁盘最多约 6 秒…' : '正在读取磁盘容量…');
       if (r && valid(s)) drawDisk(s,r);
@@ -119,28 +133,40 @@ window.SystemTools = (() => {
     void load();
   }
   function drawResidue(s,r) {
-    status(s,`${stamp(r.scannedAt)} 已记录 ${r.installed} 项软件 · ${r.items.length} 个候选目录`);
+    status(s,`${stamp(r.scannedAt)} · 已记录 ${r.installed} 项软件 · ${r.items.length} 个候选目录`);
     s.body.innerHTML = r.items.map((x,i) => `<article class="sys-residue"><b>${icon('folder')}${esc(x.name)} ${esc(x.version)}</b>
       <small>${esc(x.publisher)}　${esc(x.evidence)}</small><code>${esc(x.paths[0])}</code>
       <div class="sys-residue-bottom"><details><summary>预览 · ${x.count} 项 / ${size(x.bytes)}</summary>
       ${x.preview.length ? x.preview.map(file => `<code>${esc(file)}</code>`).join('') : note('空目录')}</details>
-      <button type="button" class="sys-btn sys-warn" data-residue="${i}">${icon('trash')}移入回收站</button></div></article>`).join('') ||
+      <button type="button" class="sys-btn sys-warn" data-residue="${i}"
+        ${x.stale ? 'disabled' : `aria-label="将 ${esc(x.paths[0])} 移入回收站"`}>${x.stale ? '请重新扫描' : icon('trash')+'移入回收站'}</button></div></article>`).join('') ||
       empty(r.firstScan ? '已建立安装列表。下次扫描时会核对从列表消失的软件。' : '没有找到能核实归属的卸载残留。');
     for (const btn of s.body.querySelectorAll('[data-residue]')) btn.onclick = async () => {
       const x = r.items[Number(btn.dataset.residue)];
-      if (!x || !window.confirm(`确认将以下目录及其中的 ${x.count} 项移入回收站？\n\n${x.paths[0]}\n\n请先核对是否仍需保留其中的缓存或配置。`)) return;
+      if (!x || x.stale || !valid(s) || s.busy || x.paths.length !== 1) return;
+      if (!window.confirm(`将「${x.name}」的以下目录移入回收站？\n\n${x.paths[0]}\n\n共 ${x.count} 项，${size(x.bytes)}。请先核对是否仍需保留其中的缓存或配置。`)) {
+        status(s,'已取消，未移动任何文件。');
+        return;
+      }
       const moved = await request(s,'residue-trash',{paths:x.paths,confirm:true},'正在复核安装状态、路径和目录内容…');
       if (!valid(s)) return;
       if (moved) {
         r.items.splice(Number(btn.dataset.residue),1);
         drawResidue(s,r);
         status(s,'已移入回收站 · '+moved.moved[0]);
-      } else { btn.disabled = true; btn.textContent = '请重新扫描'; }
+      } else {
+        x.stale = true;
+        btn.disabled = true;
+        btn.textContent = '请重新扫描';
+        btn.removeAttribute('aria-label');
+      }
+      // Never put keyboard focus on the next destructive action after a redraw.
+      s.host.querySelector('#sysResidueScan').focus();
     };
   }
   async function residue(s) {
     frame(s,button('sysResidueScan','扫描已安装软件','scan'),
-      '首次手动扫描记录安装列表。后续仅列出已消失软件的同名应用数据目录下可核对的缓存、日志或配置。每次只处理一个目录。');
+      '首次扫描只记录安装列表。后续仅列出已卸载软件同名目录中的缓存、日志或配置。每次只处理一个目录。');
     s.host.querySelector('#sysResidueScan').onclick = async () => {
       const r = await request(s,'residue-scan',{},'正在核对卸载记录和候选目录…');
       if (r && valid(s)) drawResidue(s,r);
@@ -157,14 +183,16 @@ window.SystemTools = (() => {
       return;
     }
     const net = r.network;
-    const text = !net?.available ? '未读取到网卡计数' : net.since ?
-      `自 ${stamp(net.since)} 起　接收 ${size(net.received)}　发送 ${size(net.sent)}` :
-      '已读取网卡基线，再次采样后显示流量变化';
-    const options = r.history.slice().reverse().map(at => `<option value="${at}" ${r.at === at ? 'selected' : ''}>${stamp(at)}</option>`).join('');
-    const diskRate = r.disk ? `<div class="sys-network"><b>${icon('disk')}整机磁盘</b><span>读 ${size(r.disk.read)}/s　写 ${size(r.disk.write)}/s</span></div>` : '';
-    s.body.innerHTML = `<div class="sys-actions"><label>历史快照　<select id="sysTime">${options}</select></label>
-      <label>排序　<select id="sysSort"><option value="cpu">CPU</option><option value="memory">内存</option><option value="read">读取</option><option value="write">写入</option></select></label></div>
-      <div class="sys-metrics"><div class="sys-network"><b>${icon('network')}整机网卡</b><span>${esc(text)}</span></div>${diskRate}</div>
+    const metric = (label,bytes,unit='') => `<span>${label}<strong>${size(bytes)}${unit}</strong></span>`;
+    const transfer = !net?.available ? '未读取到网卡计数' : net.since ?
+      metric('接收',net.received)+metric('发送',net.sent) : '已建立网卡基线，再次采样可查看流量变化。';
+    const options = r.history.slice().reverse().map(at => `<option value="${esc(at)}" ${r.at === at ? 'selected' : ''}>${stamp(at)}</option>`).join('');
+    const diskRate = r.disk ? `<div class="sys-network"><b>${icon('disk')}整机磁盘</b>
+      <p>${metric('读取',r.disk.read,'/s')}${metric('写入',r.disk.write,'/s')}</p></div>` : '';
+    s.body.innerHTML = `<div class="sys-actions"><label>历史快照<select id="sysTime">${options}</select></label>
+      <label>排序<select id="sysSort"><option value="cpu">CPU</option><option value="memory">内存</option><option value="read">读取</option><option value="write">写入</option></select></label></div>
+      <div class="sys-metrics"><div class="sys-network"><b>${icon('network')}整机网卡${net?.available && net.since ? '<small>自 '+stamp(net.since)+' 起</small>' : ''}</b>
+      <p>${transfer}</p></div>${diskRate}</div>
       ${note(`当前快照保留 ${r.rows.length} 个高负载进程，共读取 ${r.total} 个。${r.foregroundExcluded ? '已排除前台窗口进程。' : '无法区分前台窗口，含所有可见进程。'}进程 I/O 可包含文件、网络和设备读写。`)}
       <div class="sys-table"><div class="sys-proc sys-labels"><b>进程 / PID</b><span>CPU</span><span>专用内存</span><span>I/O 读取</span><span>I/O 写入</span></div><div class="sys-process-list"></div></div>`;
     const sort = s.body.querySelector('#sysSort');
@@ -173,7 +201,7 @@ window.SystemTools = (() => {
       s.sort = sort.value;
       s.body.querySelector('.sys-table').dataset.sort=s.sort;
       s.body.querySelector('.sys-process-list').innerHTML = [...r.rows].sort((a,b) => b[s.sort]-a[s.sort]).map(x =>
-        `<div class="sys-proc"><b title="${esc(x.name)} · PID ${x.pid}"><span>${esc(x.name)}</span><small>${x.pid}</small></b>
+        `<div class="sys-proc"><b title="${esc(x.name)} · PID ${esc(x.pid)}"><span>${esc(x.name)}</span><small>${esc(x.pid)}</small></b>
          <span data-label="CPU">${x.cpu.toFixed(1)}%</span><span data-label="专用内存">${size(x.memory)}</span>
          <span data-label="I/O 读取">${size(x.read)}/s</span><span data-label="I/O 写入">${size(x.write)}/s</span></div>`).join('') || empty('这次采样没有可显示的进程。','resources');
     };
