@@ -23,6 +23,7 @@
     input.placeholder='搜索文件、应用或算式';input.autocomplete='off';input.spellcheck=false;input.maxLength=140;
     input.setAttribute('aria-label','搜索文件和应用，计算或换算单位');
     input.setAttribute('role','combobox');input.setAttribute('aria-autocomplete','list');
+    input.setAttribute('aria-keyshortcuts','ArrowUp ArrowDown Enter Shift+Enter Control+u');
     results.id='qs-results-'+(++instance);
     results.setAttribute('role','listbox');results.setAttribute('aria-label','搜索结果');
     input.setAttribute('aria-controls',results.id);
@@ -35,18 +36,22 @@
       esc.title='关闭快捷搜索';esc.setAttribute('aria-label',esc.title);esc.setAttribute('aria-keyshortcuts','Escape');
       esc.onclick=()=>call('close');bar.append(esc);
     }
-    status.setAttribute('role','status');status.setAttribute('aria-live','polite');
+    status.setAttribute('role','status');status.setAttribute('aria-live','polite');status.setAttribute('aria-atomic','true');
     foot.append(status,keys);list.append(content,results);box.append(bar,list,foot);host.append(box);
-    let mark=0,seq=0,wait,loading,choices=[];
+    let mark=0,seq=0,wait,loading,choices=[],scrolling=false;
     function fit(){
       list.style.maxHeight='';
       const frame=standalone?host.offsetHeight-list.clientHeight:0;
       let height=content.offsetHeight+results.offsetHeight;
       if(choices.length>1){
-        // Match the 490px native limit in quick-tools.cjs. Leave room for both list insets.
-        const room=standalone?490-frame:list.clientHeight,pad=choices[0].offsetTop;
-        const next=choices.find(row=>row.offsetTop+row.offsetHeight+pad>room);
-        if(next&&next!==choices[0])height=next.offsetTop+pad;
+        // Match quick-tools.cjs. End at a complete option, never a lone group heading.
+        const room=standalone?490-frame:list.clientHeight;
+        const top=results.getBoundingClientRect().top,pad=parseFloat(getComputedStyle(results).paddingBottom);
+        for(const row of choices){
+          const bottom=Math.ceil(row.getBoundingClientRect().bottom-top+pad);
+          if(bottom>room)break;
+          height=bottom;
+        }
         if(!standalone)list.style.maxHeight=height+'px';
       }
       if(standalone)void call('fit',{height:frame+height});
@@ -80,7 +85,7 @@
       if(detail)body.append(element('span','',detail));
       content.replaceChildren(body);
     }
-    function select(i,moveFocus=false){
+    function select(i,moveFocus=false,reveal=true){
       if(!choices.length)return;
       mark=(i+choices.length)%choices.length;
       choices.forEach((b,j)=>{
@@ -90,10 +95,31 @@
       const item=choices[mark];
       input.setAttribute('aria-activedescendant',item.id);
       if(moveFocus)item.focus({preventScroll:true});
-      item.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant',container:'nearest'});
+      if(!reveal)return;
+      scrolling=false;
+      // Keep the heading with the first option, without moving the surrounding settings page.
+      const heading=item.previousElementSibling;
+      const start=heading?.classList.contains('qs-group-head')?heading:item;
+      const area=list.getBoundingClientRect(),top=start.getBoundingClientRect().top-6,bottom=item.getBoundingClientRect().bottom+6;
+      if(top<area.top||bottom-top>area.height)list.scrollTop+=top-area.top;
+      else if(bottom>area.bottom)list.scrollTop+=bottom-area.bottom;
     }
+    // Let the wheel scroll natively. Once the active row leaves the viewport, move
+    // Enter to the nearest visible result without stealing focus from the input.
+    list.addEventListener('wheel',()=>{scrolling=true},{passive:true});
+    list.onscroll=()=>{
+      if(!scrolling||!choices.length||list.inert)return;
+      const area=list.getBoundingClientRect(),current=choices[mark].getBoundingClientRect();
+      if(current.bottom>area.top&&current.top<area.bottom)return;
+      const bounds=choices.map(row=>row.getBoundingClientRect());
+      const nearest=predicate=>current.bottom<=area.top?bounds.findIndex(predicate):bounds.findLastIndex(predicate);
+      let next=nearest(rect=>rect.top>=area.top-1&&rect.bottom<=area.bottom+1);
+      // A very long path can occupy the whole list on a narrow display.
+      if(next<0)next=nearest(rect=>rect.bottom>area.top&&rect.top<area.bottom);
+      if(next>=0)select(next,choices.includes(document.activeElement),false);
+    };
     function resetList(){
-      list.inert=false;list.removeAttribute('aria-busy');list.scrollTop=0;
+      scrolling=false;list.inert=false;list.removeAttribute('aria-busy');list.scrollTop=0;
       results.hidden=true;results.replaceChildren();content.replaceChildren();
     }
     function render(r,query,ticket){
@@ -108,6 +134,7 @@
         return hint(r.partial?'索引已达上限，可缩小搜索范围':'0 项结果',[['Ctrl + U','清空']]);
       }
       results.hidden=false;input.setAttribute('aria-expanded','true');
+      let group=results,kind,count,groupSize;
       for(const row of rows){
         const b=element('button',math?'qs-item qs-result':'qs-item');
         b.id=results.id+'-'+choices.length;b.setAttribute('role','option');
@@ -116,9 +143,21 @@
           top.append(element('span','qs-type','计算结果'),element('span','qs-go qs-result-copy','复制'));
           b.append(top,element('strong','qs-result-value',row.name),element('small','qs-result-expression',query));
         }else{
+          const app=row.type==='app';
+          if(kind!==row.type||group===results){
+            kind=row.type;
+            group=element('div','qs-group');
+            const heading=element('div','qs-group-head',app?'软件':'文件');
+            heading.id=results.id+'-group-'+choices.length;
+            count=element('span','qs-group-count');groupSize=0;
+            heading.append(count);group.append(heading);results.append(group);
+            group.setAttribute('role','group');group.setAttribute('aria-labelledby',heading.id);
+          }
+          count.textContent=String(++groupSize);
           const title=element('span','qs-desc');
           title.append(element('strong','',row.name),element('small','',row.path));title.title=row.path;
-          b.append(element('span','qs-type',row.type==='app'?'软件':'文件'),title,element('span','qs-go',row.reveal?'定位':'打开'));
+          const icon=svgIcon(app?'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z':'M6 3h8l5 5v13H6zM14 3v6h5M9 13h7M9 17h5','qs-file-icon');
+          b.append(icon,title,element('span','qs-go',row.reveal?'定位':'打开'));
         }
         const index=choices.length;
         b.onfocus=()=>{if(mark!==index)select(index)};
@@ -138,7 +177,7 @@
             hint('已复制到剪贴板',[],'success');
           }else if(!standalone)hint(e.shiftKey||row.reveal?'已在文件夹中定位':'已打开',[],'success');
         };
-        results.append(b);choices.push(b);
+        group.append(b);choices.push(b);
       }
       if(math)hint('计算与单位换算',[['Enter','复制结果']]);
       else hint(rows.length+' 项结果'+(r.partial?' · 索引已达上限':''),[['↑↓','选择'],['Enter','确认'],['Shift + Enter','定位']]);
@@ -215,10 +254,13 @@
       dial.querySelectorAll('.qs-sector').forEach((sector,index)=>sector.classList.toggle('active',index===i));
       pointer.setAttribute('transform','rotate('+(i*45)+' 100 100)');
       caption.textContent=i>=0?slots[i].label:label;
+      caption.scrollTop=0;
+      center.classList.toggle('qs-custom',i>=0&&!slots[i].action);
       center.title=i>=0?slots[i].label:'';
     }
     const spokes=slots.map((s,i)=>{
       const a=i*Math.PI/4,b=element('button','qs-spoke');
+      if(!s.action)b.classList.add('qs-custom');
       b.style.left=(50+35*Math.sin(a))+'%';b.style.top=(50-35*Math.cos(a))+'%';
       b.title=s.label;b.append(element('small','',String(i+1).padStart(2,'0')),element('span','',s.label));
       if(!extra)b.setAttribute('aria-keyshortcuts',String(i+1));
@@ -248,13 +290,15 @@
   function preferences(){
     try{
       root.dataset.theme=localStorage.getItem('omni-ui-theme')==='paper'?'paper':'qinglan';
+      const tone=localStorage.getItem('omni-ui-qinglan-tone');
+      root.dataset.tone=['low','bright'].includes(tone)?tone:'soft';
       const level=localStorage.getItem('omni-ui-motion');
       root.dataset.motion=['off','reduced'].includes(level)?level:'full';
     }catch{}
   }
   preferences();
   window.addEventListener('storage',e=>{
-    if(!e.key||e.key==='omni-ui-theme'||e.key==='omni-ui-motion')preferences();
+    if(!e.key||['omni-ui-theme','omni-ui-qinglan-tone','omni-ui-motion'].includes(e.key))preferences();
   });
   function close(){void call('close')}
   async function choose(i){

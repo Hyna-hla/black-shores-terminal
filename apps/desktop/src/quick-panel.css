@@ -1,41 +1,58 @@
-/* Both renderers load this sheet. Keep the palette local to the two tool surfaces. */
+/* The standalone launcher and the embedded preview share one palette.
+   Keep specificity low so the hosted clipboard, stash and system tools can opt out. */
 :where(#quickRoot, #tab-tools) {
-  color-scheme: dark;
-  --q-canvas: #151d24;
-  --q-paper: #1d2831;
-  --q-soft: #27343e;
-  --q-hover: #2b3944;
-  --q-selected: #304653;
-  --q-ink: #e4ecf0;
-  --q-note: #a8bac5;
-  --q-accent: #c0dce4;
-  --q-focus: #90d2eb;
-  --q-line: #bfdcec21;
-  --q-edge: #bfdcec33;
-  --q-good: #98dfc7;
-  --q-error: #ffb5ac;
-  --q-shadow: 0 5px 14px -8px #030b13a6;
+  color-scheme: light;
+  --q-canvas: #f3f6f8;
+  --q-paper: #fdfefe;
+  --q-soft: #e8edf0;
+  --q-hover: #e2e9ee;
+  --q-selected: #d9e3ea;
+  --q-ink: #1d303d;
+  --q-note: #495e6c;
+  --q-accent: #283f4f;
+  --q-focus: #286688;
+  --q-line: #d8dfe4;
+  --q-edge: #bac6cd;
+  --q-good: #215b4f;
+  --q-error: #963733;
+  --q-shadow: 0 4px 13px -6px #172b4138;
   --q-font: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
-  --q-mono: Consolas, "Microsoft YaHei UI", monospace;
+  --q-mono: "Segoe UI", "Microsoft YaHei UI", sans-serif;
   font-variant-numeric: tabular-nums;
   scrollbar-color: var(--q-edge) transparent;
 }
-:root[data-theme="paper"] :where(#quickRoot, #tab-tools) {
-  color-scheme: light;
-  --q-canvas: #f3f2ed;
-  --q-paper: #fdfcf8;
-  --q-soft: #eeeee8;
-  --q-hover: #e9ebe6;
-  --q-selected: #e1ebe8;
-  --q-ink: #252d30;
-  --q-note: #586362;
-  --q-accent: #315857;
-  --q-focus: #287577;
-  --q-line: #343d381f;
-  --q-edge: #343d3830;
-  --q-good: #21634e;
-  --q-error: #9c3d32;
-  --q-shadow: 0 5px 14px -9px #38352e52;
+html[data-theme="paper"] :where(#quickRoot, #tab-tools) {
+  --q-canvas: #f6f4ee;
+  --q-paper: #fffefa;
+  --q-soft: #eeece4;
+  --q-hover: #e9e7df;
+  --q-selected: #e3e1d7;
+  --q-ink: #30332e;
+  --q-note: #585a50;
+  --q-accent: #393f39;
+  --q-focus: #426458;
+  --q-line: #dedbd0;
+  --q-edge: #c9c6b9;
+  --q-good: #315b4a;
+  --q-error: #91392e;
+  --q-shadow: 0 4px 13px -6px #40392338;
+}
+html[data-tone="low"]:not([data-theme="paper"]) :where(#quickRoot, #tab-tools) {
+  color-scheme: dark;
+  --q-canvas: #1e2023;
+  --q-paper: #292c30;
+  --q-soft: #353a40;
+  --q-hover: #393e44;
+  --q-selected: #414951;
+  --q-ink: #e5e9ec;
+  --q-note: #c0c8ce;
+  --q-accent: #dbe3e8;
+  --q-focus: #bad8ec;
+  --q-line: #42484e;
+  --q-edge: #565e66;
+  --q-good: #add8c4;
+  --q-error: #ffb6b0;
+  --q-shadow: 0 4px 14px -6px #0007;
 }
 body:has(#quickRoot) {
   margin: 0;
@@ -59,6 +76,7 @@ body:has(#quickRoot) {
   border: 1px solid var(--q-edge);
 }
 #quickRoot > * { box-shadow: var(--q-shadow) }
+:is(.qs-box, .qs-ring) :is(button, input), .qs-failure { -webkit-app-region: no-drag }
 :is(.qs-box, .qs-ring) button {
   color: inherit;
   background: transparent;
@@ -78,7 +96,7 @@ body:has(#quickRoot) {
   flex-direction: column;
   min-height: 0;
   width: 100%;
-  border-radius: 16px;
+  border-radius: 17px;
 }
 .find-mode .qs-box { height: 100% }
 .qs-bar {
@@ -86,7 +104,7 @@ body:has(#quickRoot) {
   align-items: center;
   flex: none;
   gap: 10px;
-  padding: 8px 14px 8px 17px;
+  padding: 10px 16px 10px 19px;
   border-bottom: 1px solid var(--q-line);
   position: relative;
   cursor: text;
@@ -94,8 +112,8 @@ body:has(#quickRoot) {
 .qs-bar:has(input:focus-visible)::after {
   content: "";
   position: absolute;
-  inset: 5px;
-  border-radius: 11px;
+  inset: 6px;
+  border-radius: 12px;
   outline: 2px solid var(--q-focus);
   outline-offset: -2px;
   pointer-events: none;
@@ -122,11 +140,11 @@ body:has(#quickRoot) {
   user-select: text;
   caret-color: var(--q-focus);
   color: var(--q-ink);
-  font: 16px/1.5 var(--q-font);
+  font: 17px/1.5 var(--q-font);
   font-variant-numeric: tabular-nums;
 }
 .qs-input::placeholder { color: var(--q-note); opacity: 1 }
-.qs-box .qs-clear { padding: 6px; border-radius: 50%; color: var(--q-note) }
+.qs-box .qs-clear { padding: 7px; border-radius: 50%; color: var(--q-note) }
 .qs-clear[hidden], .qs-results[hidden] { display: none }
 .qs-cross { width: 16px; height: 16px }
 .qs-box kbd, .qs-box .qs-key-esc, .et-page kbd {
@@ -137,9 +155,9 @@ body:has(#quickRoot) {
   padding: 2px 6px;
   border: 1px solid var(--q-line);
   border-radius: 5px;
-  background: var(--q-soft);
+  background: var(--q-canvas);
   color: var(--q-note);
-  font: 600 12px/1.25 var(--q-mono);
+  font: 500 12px/1.25 var(--q-mono);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -152,11 +170,12 @@ body:has(#quickRoot) {
   overscroll-behavior: contain;
 }
 .qs-content:empty { display: none }
-.qs-title { margin: 0 0 11px; font-size: 13px; font-weight: 600 }
-.qs-content:has(.qs-eg) { padding: 16px 18px 18px }
+.qs-title, .qs-group-head { font-size: 13px; font-weight: 600; color: var(--q-note); line-height: 1.5 }
+.qs-title { margin: 0 0 10px }
+.qs-content:has(.qs-eg) { padding: 15px 19px 18px }
 .qs-eg { display: flex; flex-wrap: wrap; gap: 8px }
 .qs-eg .qs-example {
-  padding: 7px 11px;
+  padding: 7px 12px;
   border-radius: 8px;
   background: var(--q-soft);
   color: var(--q-accent);
@@ -169,7 +188,7 @@ body:has(#quickRoot) {
   align-content: center;
   justify-items: center;
   gap: 4px;
-  min-height: 94px;
+  min-height: 98px;
   padding: 16px;
   text-align: center;
   color: var(--q-note);
@@ -179,23 +198,41 @@ body:has(#quickRoot) {
 }
 .qs-none strong { font-size: 14px; color: var(--q-ink) }
 .qs-results { position: relative; padding: 7px }
+.qs-group + .qs-group { margin-top: 6px; border-top: 1px solid var(--q-line); padding-top: 4px }
+.qs-group-head { display: flex; align-items: baseline; gap: 7px; padding: 5px 12px; font-size: 12px }
+.qs-group-count { font-weight: 400; font-variant-numeric: tabular-nums }
+.qs-file-icon {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  fill: none;
+  color: var(--q-note);
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 .qs-box .qs-item {
   display: flex;
   align-items: center;
   gap: 13px;
   width: 100%;
-  padding: 10px 12px;
+  padding: 8px 12px;
   border-radius: 9px;
   scroll-margin: 6px;
 }
-.qs-item.focus { background: var(--q-selected) }
+.qs-box .qs-item.focus { background: var(--q-selected) }
+.qs-box .qs-item.focus:not(.qs-result) { box-shadow: inset 3px 0 var(--q-accent) }
+.qs-box .qs-item:focus-visible { outline-offset: -2px }
+.qs-item.focus .qs-file-icon { color: var(--q-accent) }
 .qs-item[aria-busy="true"] { cursor: progress }
 .qs-type, .qs-go, .qs-desc small { color: var(--q-note); font-size: 12px }
 .qs-type, .qs-go { flex: none; white-space: nowrap }
 .qs-type { color: var(--q-accent); font-weight: 600 }
 .qs-go { margin-left: auto }
 .qs-item.focus .qs-go { color: var(--q-accent); font-weight: 600 }
-.qs-desc { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere }
+.qs-desc { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; min-width: 0; overflow-wrap: anywhere }
+.qs-desc :is(strong, small) { unicode-bidi: plaintext }
 .qs-desc strong { font-size: 14px; font-weight: 600 }
 .qs-box .qs-result {
   display: grid;
@@ -222,7 +259,8 @@ body:has(#quickRoot) {
   min-height: 41px;
   padding: 9px 18px;
   border-top: 1px solid var(--q-line);
-  border-radius: 0 0 15px 15px;
+  border-radius: 0 0 16px 16px;
+  background: var(--q-canvas);
   color: var(--q-note);
   font-size: 12px;
   overflow-wrap: anywhere;
@@ -230,7 +268,7 @@ body:has(#quickRoot) {
 .qs-key { gap: 5px; white-space: nowrap }
 .qs-status:has(+ .qs-keys:empty) { text-wrap: balance }
 .qs-keys:empty { display: none }
-.qs-foot kbd { min-height: 19px; padding: 1px 4px; font-size: 11px }
+.qs-foot kbd { min-height: 20px; padding: 1px 5px; font-size: 11px; background: var(--q-paper); color: var(--q-accent) }
 @container search (max-width: 455px) {
   .qs-bar { padding: 6px 10px 6px 13px; gap: 7px }
   .qs-box .qs-input { font-size: 14px }
@@ -244,10 +282,7 @@ body:has(#quickRoot) {
   .qs-key { gap: 3px }
 }
 @container search (max-width: 355px) {
-  .qs-item:not(.qs-result) { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 8px }
-  .qs-desc { grid-area: 1 / 1 / 3 }
-  .qs-item:not(.qs-result) .qs-type { grid-area: 1 / 2 }
-  .qs-item:not(.qs-result) .qs-go { grid-area: 2 / 2; align-self: start }
+  .qs-file-icon { display: none }
   .qs-foot { gap: 6px }
   .qs-keys:has(:nth-child(3)) { width: 100%; justify-content: space-between }
 }
@@ -287,15 +322,16 @@ body:has(#quickRoot) {
 .qs-ring button span {
   max-width: 100%;
   min-width: 0;
-  flex: none;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
   overflow-wrap: anywhere;
+  text-wrap: balance;
   line-height: 1.23;
 }
-.qs-spoke small { font: 12px/1.25 var(--q-mono); color: var(--q-note); letter-spacing: .05em }
+.qs-ring .qs-custom span { font-size: clamp(11px, 3cqi, 12px) }
+.qs-ring .qs-spoke small { flex: none }
+.qs-spoke small { font: 12px/1.25 var(--q-mono); font-variant-numeric: tabular-nums; color: var(--q-note); letter-spacing: .05em }
 .qs-ring .qs-hub {
   left: 50%;
   top: 50%;
@@ -310,7 +346,8 @@ body:has(#quickRoot) {
   line-height: 1.35;
   overflow-wrap: anywhere;
 }
-.qs-ring .qs-spoke:focus-visible { outline-offset: -1px }
+.qs-ring .qs-spoke:focus-visible { outline-offset: -5px }
+.qs-sector:active { fill: var(--q-hover); stroke: var(--q-focus); stroke-width: 1 }
 .qs-ring.mini { width: min(100%, 400px) }
 .qs-failure { padding: 14px 18px; border-radius: 12px; cursor: pointer }
 @container wheel (max-width: 290px) {
@@ -320,11 +357,21 @@ body:has(#quickRoot) {
 }
 @media (hover: hover) and (pointer: fine) {
   .qs-eg .qs-example:hover, .qs-box :is(.qs-clear, .qs-key-esc, .qs-item:not(.focus)):hover,
-  .qs-ring .qs-hub:hover { background: var(--q-hover); color: var(--q-ink) }
+  .qs-ring .qs-hub:hover, .qs-failure:hover { background: var(--q-hover); color: var(--q-ink) }
 }
-.qs-box button:active, .qs-ring button:active { background: var(--q-selected) }
+.qs-box button:active, .qs-ring button:active, .qs-failure:active { background: var(--q-selected); box-shadow: inset 0 0 0 1px var(--q-focus) }
+.qs-box .qs-item.focus:active, .qs-box .qs-item.focus:not(.qs-result):active { box-shadow: inset 0 0 0 2px var(--q-focus) }
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-motion="off"], [data-motion="reduced"]) :is(.qs-box, .qs-ring) button {
     transition: background-color 120ms ease, color 120ms ease;
+  }
+}
+html[data-motion="off"] :is(.qs-box, .qs-ring, .qs-failure),
+html[data-motion="reduced"] :is(.qs-box, .qs-ring, .qs-failure) {
+  &, & *, & *::before, & *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; scale: none !important }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.qs-box, .qs-ring, .qs-failure) {
+    &, & *, & *::before, & *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; scale: none !important }
   }
 }

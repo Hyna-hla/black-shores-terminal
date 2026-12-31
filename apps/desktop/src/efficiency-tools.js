@@ -39,9 +39,13 @@ window.EfficiencyTools=(()=>{
   picker.onchange=()=>enter(picker.value);
   all.replaceChildren(icon('arrow'),'全部工具');
   all.title='返回全部工具 (Esc)';all.onclick=()=>enter();
+  all.setAttribute('aria-keyshortcuts','Escape');
+  picker.setAttribute('aria-controls',surface.id);
   function group(title,ids,key){
     const col=el('section','et-group '+key),list=el('div','et-list');
-    col.append(el('h2','',title),list);
+    const heading=el('h2','',title);
+    heading.id='et-'+key;col.setAttribute('aria-labelledby',heading.id);
+    col.append(heading,list);
     for(const id of ids){
       const [name,desc]=info[id];
       const row=btn('et-item','',()=>enter(id));row.dataset.tool=id;
@@ -71,8 +75,7 @@ window.EfficiencyTools=(()=>{
       if(e.isComposing||e.altKey||e.ctrlKey||e.metaKey)return;
       const step={ArrowUp:-1,ArrowDown:1,ArrowLeft:-1,ArrowRight:1}[e.key];
       if(!step)return;
-      const buttons=[...host.querySelectorAll('button')],i=buttons.indexOf(e.target);
-      if(i<0)return;
+      if(!e.target.matches('button'))return;
       e.preventDefault();
       const column=e.target.closest('.et-group');
       if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
@@ -81,7 +84,14 @@ window.EfficiencyTools=(()=>{
         const rows=target.querySelectorAll('.et-item');
         const index=[...column.querySelectorAll('.et-item')].indexOf(e.target);
         rows[Math.min(index,rows.length-1)].focus();
-      }else buttons[(i+step+buttons.length)%buttons.length].focus();
+      }else{
+        // Follow the visible column. In a single-column layout the two lists are consecutive.
+        const stacked=daily.offsetTop!==computer.offsetTop;
+        const list=stacked?groups:column||(e.target===settings?computer:daily);
+        const start=stacked?[find,settings]:[list===computer?settings:find];
+        const stops=[...start,...list.querySelectorAll('.et-item')];
+        stops[(stops.indexOf(e.target)+step+stops.length)%stops.length].focus();
+      }
     };
     if(previous){
       host.scrollTop=overviewScroll;
@@ -107,6 +117,8 @@ window.EfficiencyTools=(()=>{
     const count=el('span','et-count'),title=el('h3','','搜索范围');
     const add=btn('et-action','添加文件夹',()=>change('add-folder'));
     add.prepend(icon('plus'));title.append(count);
+    title.id='etFolderTitle';card.setAttribute('aria-labelledby',title.id);
+    count.setAttribute('aria-live','polite');
     async function change(op,index){
       if(card.ariaBusy==='true'||(op==='add-folder'&&state.extra.length>=6))return;
       card.ariaBusy='true';
@@ -124,6 +136,7 @@ window.EfficiencyTools=(()=>{
       list.replaceChildren();
       count.textContent=state.extra.length+' / 6';
       add.setAttribute('aria-disabled',String(state.extra.length>=6));
+      add.title=state.extra.length>=6?'已添加 6 个文件夹，移出一个后可继续添加':'';
       state.extra.forEach((dir,index)=>{
         const row=el('div','et-row'),remove=btn('et-link','移出范围',()=>change('remove-folder',index));
         remove.setAttribute('aria-label','移出搜索范围 '+dir);
@@ -155,7 +168,10 @@ window.EfficiencyTools=(()=>{
       state=r;drawWheel();
     });
     label.append(el('b','','快捷位置'),reset);
-    form.append(controls,el('p','',state.mouse?'按住约 0.4 秒呼出轮盘，原有的前进或后退操作仍然有效。':'本机暂不支持读取侧键，可使用快捷键呼出。'),label,slots);
+    const help=el('p','',state.mouse?'长按约 0.4 秒呼出轮盘，轻按仍可前进或后退。':'本机暂不支持读取侧键，可使用快捷键呼出。');
+    help.id='etSideHelp';side.setAttribute('aria-describedby',help.id);
+    slots.setAttribute('role','group');slots.setAttribute('aria-label','快捷位置');
+    form.append(controls,help,label,slots);
     function drawWheel(){
       const focusIndex=[...slots.querySelectorAll('select')].indexOf(document.activeElement);
       preview.replaceChildren();slots.replaceChildren();
