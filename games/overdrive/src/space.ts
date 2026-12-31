@@ -1,5 +1,6 @@
 import type {Arena,Block,P} from './maps/schema'
 export interface Vec { x:number;y:number;z:number }
+export type Surface={point:Vec;normal:Vec;style:Block['style'];distance:number;edge:number}
 export type Body=Vec&{vy:number;ground:boolean}
 export const clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n))
 export const distance=(a:Vec,b:Vec)=>Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z)
@@ -117,12 +118,35 @@ export class Space {
     if(y<=f+E&&a.vy<=0){a.y=f;a.vy=0;a.ground=true}
     else {a.y=y;a.ground=false}
   }
-  ray(o:Vec,d:Vec,max=100){
+  ray(o:Vec,d:Vec,max=100,contact?:{block?:Zone}){
     let dist=d.y<-.00001?Math.min(max,-o.y/d.y):max
     for(const b of this.blocks){
-      if(intersect(b,o,d,dist,this.tmp))dist=this.tmp[0]
+      if(!intersect(b,o,d,dist,this.tmp))continue
+      dist=this.tmp[0]
+      if(contact)contact.block=b
     }
     return dist
+  }
+  surface(o:Vec,d:Vec,max:number):Surface|undefined{
+    const contact:{block?:Zone}={}
+    const distance=this.ray(o,d,max,contact)
+    if(distance>=max||distance<.001)return
+    const point=at(o,d,distance),{x,y,z}=point,b=contact.block
+    if(!b){
+      if(Math.abs(x)>this.halfX||Math.abs(z)>this.halfZ)return
+      return {point,normal:{x:0,y:1,z:0},distance,style:'concrete',edge:Infinity}
+    }
+    const dx=b.w*.5-Math.abs(x-b.x),dz=b.d*.5-Math.abs(z-b.z)
+    const dy=Math.min(y-b.base,top(b,x,z)-y)
+    let normal:Vec,edge:number
+    if(dx<1e-6){normal={x:Math.sign(x-b.x),y:0,z:0};edge=Math.min(dy,dz)}
+    else if(dz<1e-6){normal={x:0,y:0,z:Math.sign(z-b.z)};edge=Math.min(dx,dy)}
+    else{
+      const k=1/Math.hypot(1,b.sx,b.sz)
+      normal=y-b.base<1e-6?{x:0,y:-1,z:0}:{x:-b.sx*k,y:k,z:-b.sz*k}
+      edge=Math.min(dx,dz)
+    }
+    return {point,normal,distance,edge,style:b.style}
   }
   occluded(a:Vec,b:Vec){
     const len=distance(a,b)

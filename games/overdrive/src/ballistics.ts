@@ -78,6 +78,19 @@ export function trace<T extends Target>(targets:readonly T[],origin:Vector3,dire
   return corrected
 }
 
+const clearLane:Cover={ray:(_o,_d,max=100)=>max,thickness:()=>0}
+export type CoverReading={target:Target;depth:number;power:number}
+// Only a confirmed, rendered pose under the actual sight can show a reading.
+// Do not use bullet magnetism or a projected screen rectangle for this test.
+export function readCover<T extends Target>(targets:readonly T[],origin:Vector3,direction:Vector3,
+  range:number,space:Cover,gun:WeaponId,breach:number,confirmed:(target:T)=>boolean):CoverReading|undefined {
+  if(space.ray(origin,direction,range)>=range)return
+  const hit=trace(targets,origin,direction,range,clearLane)[0]
+  if(!hit||!confirmed(hit.target))return
+  const depth=space.thickness(origin,direction,hit.distance)
+  if(depth>.0001)return {target:hit.target,depth,power:wallPower(breach,depth,gun)}
+}
+
 export function aimPoint(target:Target,head:boolean,out=new Vector3()){
   const model=target.model
   if(head)return model.head.getWorldPosition(out)
@@ -95,7 +108,7 @@ export function visibleAim(origin:Vector3,point:Vector3,range:number,cover:Cover
   return breach>0&&penetrates(breach,cover.thickness(origin,aim,len),gun)
 }
 export function acquire<T extends Target>(targets:readonly T[],origin:Vector3,forward:Vector3,range:number,
-  cover:Cover,lock:number,head:boolean,breach=0,previous?:T,scanRange=Infinity,trackingHead=false,eligible?:(target:T)=>boolean,gun:WeaponId='rail'):T|undefined {
+  cover:Cover,lock:number,head:boolean,breach=0,previous?:T,scanRange=Infinity,trackingHead:boolean|((target:T)=>boolean)=false,eligible?:(target:T)=>boolean,gun:WeaponId='rail'):T|undefined {
   if(!lock)return
   const halfAngle=aimRangeAt(lock)*Math.PI/180,limit=Math.cos(halfAngle)
   // Hold the same target across small pose changes while allowing deliberate
@@ -106,8 +119,11 @@ export function acquire<T extends Target>(targets:readonly T[],origin:Vector3,fo
     if(!target.alive||!target.model.root.visible)continue
     if(eligible&&!eligible(target))continue
     const held=target===previous
-    // A selected head can stay in the cone after the torso has left it.
-    for(let n=0;n<(held&&trackingHead&&!head?2:1);n++){
+    // A confirmed helmet can be the only exposed part of a new contact.
+    // Never widen the cone or roll for an unseen or occluded point.
+    const probe=typeof trackingHead==='function'?trackingHead:undefined
+    const checkHelmet=!head&&(probe||held&&trackingHead)
+    for(let n=0;n<(checkHelmet?2:1);n++){
       aimPoint(target,head||n===1,center)
       aim.subVectors(center,origin)
       const len=aim.length()
@@ -116,6 +132,7 @@ export function acquire<T extends Target>(targets:readonly T[],origin:Vector3,fo
       if(dot<limit-1e-12)continue
       const score=Math.acos(Math.max(-1,Math.min(1,dot)))-(held?bias:0)
       if(score>=nearest||!visibleAim(origin,center,range,cover,breach,scanRange,gun))continue
+      if(n===1&&probe&&!probe(target))continue
       nearest=score;result=target
     }
   }

@@ -150,7 +150,7 @@ function toLobby(){
 }
 function openShop(tab?:'gun'|'boost'){
   if(shopping||paused||modal())return
-  if(battle?.isRange){say('靶场使用基础枪械，按 1 – 8 或滚轮切枪');return}
+  if(battle?.isRange){if(active())battle.key('KeyB');return}
   if(battle?.op.mode==='relay'){say('接力使用本局配枪，完赛后可进入强化中心');return}
   if(battle?.inBreak||battle?.finished)return
   shopping=true

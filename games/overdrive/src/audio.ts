@@ -72,6 +72,7 @@ export class AudioBus {
   private lastReport=-1
   private markerReady=0
   private lastDryCue=-1
+  private lastSurface=-1
   private enabled=true
   private level=.48
 
@@ -187,6 +188,16 @@ export class AudioBus {
       this.cue({filter:4400,volume:.26,attack:.001,duration:.045,delay:.034})
       this.tone(2330,.044,.056,'triangle')
     }
+  }
+  impact(style:import('./maps/schema').Finish,distance:number,through:boolean){
+    if(distance>32)return
+    const ctx=this.output()
+    if(!ctx||ctx.currentTime-this.lastSurface<.064)return
+    this.lastSurface=ctx.currentTime
+    const metal=style==='metal'||style==='cargo'||style==='panel'||style==='plain'
+    const volume=(through?.15:.27)/(1+distance*.065),delay=.014+distance/343
+    this.cue({filter:metal?3320:style==='glass'?4720:1250,volume,delay,duration:metal?.073:.058,attack:.001,detune:this.variation()*135})
+    if(!through)this.cue({filter:metal?1070:565,volume:volume*.67,delay:delay+.012,duration:.085})
   }
   enemyShot(kind:string,scale=1,pan=0){
     const sound=kind==='sniper'?'rail':kind==='heavy'?'lmg':kind==='scout'?'smg':'rifle'

@@ -88,5 +88,9 @@ button.campaign-map{text-align:left;align-items:flex-start}
   #hud:has(#order-call:not([hidden])) #feed{top:180px}
   .magazine #ammo,.health #hp{font-size:21px}#weapon-outline{width:25%}
 }
+@media(max-width:970px){
+  #hud[data-mode=range] #hint{display:block;max-width:calc(100vw - 370px);width:max-content;white-space:nowrap;font-size:0;bottom:21px;padding:5px 8px}
+  #hud[data-mode=range] #hint:after{content:attr(data-compact);font-size:11px}
+}
 @media(max-width:735px){.health,.magazine{width:145px}#weapon-outline{display:none}#last-hit{font-size:12px}}
 @media(max-height:550px){#hud:has(#order-call:not([hidden])) #feed{display:none}.hud-top{padding-top:9px}}

@@ -38,6 +38,7 @@ export class Travel{
  get pose(){return this.sliding?Math.sin(this.elapsed*Math.PI*2):0}
  canSlide(t:number){return !this.sliding&&this.runUp>=1&&t>=this.ready}
  clear(){this.vx=this.vz=0;this.stopSlide()}
+ reset(){this.clear();this.ready=0}
  stopSlide(){this.runUp=0;this.elapsed=.5}
  running(dx:number,dz:number,eligible:boolean){
    if(this.sliding)return

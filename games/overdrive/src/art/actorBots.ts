@@ -314,12 +314,12 @@ export function createBot(kind:BotKind,ally:boolean) {
     pool.set(key,cached)
   }
   cached.count++
-  const geo=cached.parts,mat=paint()
+  const geo=cached.parts,mat=paint(),helmet=paint()
   const root=new THREE.Group(),hips=child(root),body=child(hips)
   const hitMeshes:THREE.Mesh[]=[]
   root.name=(ally?'ally':'rival')+' / '+kind
   const joint=(parent:THREE.Object3D,g:THREE.BufferGeometry,x=0,y=0,z=0)=>{
-    const model=new THREE.Mesh(g,mat)
+    const model=new THREE.Mesh(g,g===geo.helmet?helmet:mat)
     model.position.set(x*.001,y*.001,z*.001)
     // Only static scenery belongs in the one-shot sun shadow map.
     parent.add(model)
@@ -409,13 +409,19 @@ export function createBot(kind:BotKind,ally:boolean) {
       knee.rotation.x=kneeAngle
       foot.rotation.set(-hipAngle-kneeAngle+.16*lift*s*Math.sin(phase)+.62*drop,-s*.106,-s*.04)
     }
-    const shine=(state.flash??hit)**1.45,glow=state.qualityGlow??0;qualityTint.set(state.qualityColor??0);mat.emissive.setRGB(shine*1.15+qualityTint.r*glow,shine*(state.headHit?.63:.85)+qualityTint.g*glow,shine*(state.headHit?.20:.6)+qualityTint.b*glow)
+    // Keep the dark visor, joints and armour seams readable during bursts.
+    const shine=(state.flash??hit)**1.6,glow=state.qualityGlow??0
+    qualityTint.set(state.qualityColor??0).multiplyScalar(glow)
+    const bodyLight=shine*(state.headHit?.09:.43)
+    mat.emissive.setRGB(bodyLight,bodyLight*.67,bodyLight*.52).add(qualityTint)
+    const headLight=shine*(state.headHit?.88:.065)
+    helmet.emissive.setRGB(headLight,headLight*.51,headLight*.1).add(qualityTint)
   }
   let gone=false
   function dispose() {
     if(gone) return
     gone=true
-    mat.dispose()
+    mat.dispose();helmet.dispose()
     if(cached&&--cached.count===0) {
       Object.values(cached.parts).forEach(g=>g.dispose())
       pool.delete(key)

@@ -281,6 +281,15 @@ test('no lock or automatic trigger before rendered bones, after a range exit, or
  b.scanner.forget(e);check(false)
  b.profile.tuning.scan=0;showPose(b);check(false)
 })
+test('a slow confirmed head sweep holds automatic fire across the chest but leaves a manual tap live',()=>{
+ const b=scene('rifle',{scan:30,lock:10,head:50,trigger:50,stable:40})
+ b.enemies[0].model.head.position.set(0,1.88,-5)
+ showPose(b)
+ b.updateCamera(.01);assert.equal(b.lockHead,true);assert.equal(b.autoFire(),false)
+ b.pressFire();assert.equal(b.op.shots,1)
+ b.updateCamera(.12);assert.equal(b.autoFire(),true)
+})
+
 test('trigger needs uninterrupted exposure, starts tracking at 40 and fires without delay at 50',()=>{
  const b=scene('pistol',{trigger:1,scan:30})
  showPose(b)

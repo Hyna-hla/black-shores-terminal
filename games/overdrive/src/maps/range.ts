@@ -1,6 +1,36 @@
 import {screen} from './cover'
 import {Builder,type Arena} from './schema'
 
+// Flush printed rings. World dimensions stay meaningful through the scope
+// and all the ink sits behind the impact stamps, even at a grazing angle.
+function plate(b:Builder,x:number,z:number,depth:number){
+ const a=z+depth/2+.001,y=1.102
+ const accent=depth<.1?0x70efdc:0xffb06e,ink=0x152f40,mark=0x91abb1
+ const line=(u:number,v:number,w:number,h:number,c:number)=>b.box(x+u,v,a,w,h,.001,c,0,0,0,true)
+ const ring=(r:number,thick:number,c:number)=>{
+   const pt=(i:number,s:number):[number,number,number]=>[x+Math.cos(i*Math.PI/24)*s,y+Math.sin(i*Math.PI/24)*s,a+.001]
+   for(let i=0;i<48;i++){
+     b.tri(pt(i,r),pt(i+1,r),pt(i,r-thick),c,true)
+     b.tri(pt(i+1,r),pt(i+1,r-thick),pt(i,r-thick),c,true)
+   }
+ }
+ ring(.303,.012,mark);ring(.203,.009,mark);ring(.103,.014,accent)
+ line(0,y,.048,.048,accent)
+ for(const s of [-1,1]){
+   line(s*.273,y,.232,.012,accent);line(0,y+s*.267,.012,.219,accent)
+   line(s*.78,y,.45,.012,mark)
+   for(let n=0;n<5;n++)line(s*(.6+n*.1),y,.012,n%2?.048:.09,mark)
+   line(s*.985,.37,.084,.36,accent)
+   line(s*.872,.697,.31,.021,ink)
+   for(let n=0;n<3;n++)line(s*(.74+n*.12),1.431,.074,.032,accent)
+ }
+ const side=Math.sign(x)
+ // Offset the stencil toward the open side of each lane, clear of the
+ // rifle's reflex sight when arriving at the firing line.
+ b.text(x+side*.45,.39,a+.001,.928,.29,depth<.1?'06 CM':'60 CM',0xe2edf0,0,0,ink)
+ for(let i=0;i<8;i++)line(-side*(.15+i*.101),.39,.047,i%2?.151:.225,mark)
+}
+
 // An open coastal test quay with three independently moving carriages.
 export function rangeMap():Arena{
  const ink=0x172e41,steel=0x425f72,trim=0x9fb4bf,snow=0xdde9ec,signal=0xd4ff36,sea=0x0f7488,orange=0xff8146
@@ -14,7 +44,7 @@ export function rangeMap():Arena{
  for(const sign of [-1,1]){
    const depth=sign<0?.06:.6,x=sign*3.05,z=7.65
    screen(b,x,z,2.3,depth,0)
-   b.text(x,.38,z+depth/2+.015,1.55,.4,sign<0?'06 CM':'60 CM',snow,0,0,ink)
+   plate(b,x,z,depth)
  }
  const half=Math.PI/2
  b.box(0,-.65,0,60,.65,68,ink)

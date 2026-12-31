@@ -16,12 +16,14 @@ async function load(){
       export * from './src/profile'
       export * from './src/catalog'
       export {Space,relativeBearing} from './src/space'
+      export {ImpactMarks} from './src/art/impacts'
+      export {Calibration} from './src/calibration'
       export {arena} from './src/maps'
     `,resolveDir:fileURLToPath(new URL('../',import.meta.url))},platform:'node',format:'esm',bundle:true,outfile:file})
     return await import(pathToFileURL(file).href)
   }finally{rmSync(dir,{recursive:true,force:true})}
 }
-const {Vector3:V,createBot,trace,aimPoint,acquire,fresh,effective,buyPerk,decode,Space,arena,guns,magnetMeters,stats,settleKill,finishes,contractAward,unlockMap,chooseMap,categories,perks,relativeBearing,wallPower,reachAt,retentionAt,visibleAim,weapons,rangePower}=await load()
+const {Vector3:V,Calibration,ImpactMarks,createBot,trace,aimPoint,acquire,readCover,fresh,effective,buyPerk,decode,Space,arena,guns,magnetMeters,stats,settleKill,finishes,contractAward,unlockMap,chooseMap,categories,perks,relativeBearing,wallPower,reachAt,retentionAt,visibleAim,weapons,rangePower}=await load()
 test('every penetration rank improves finite depth and retained damage, including the capstone',()=>{
  for(const gun of weapons)for(let i=1;i<=50;i++){
    const level=i/10,prior=(i-1)/10,depth=reachAt(level,gun)
@@ -137,6 +139,60 @@ test('line of sight is checked on the actual bullet path, including a partially 
   const wall=new Space({...port,blocks:[{...block,h:3}]})
   same(shoot([target],0,1.69,fresh(),wall),undefined)
   same(shoot([target],.22,1.69,{...fresh(),levels:{magnet:40}},wall),undefined)
+})
+
+test('a confirmed exposed helmet can be acquired without a visible chest, never through a solid wall',t=>{
+  const target=bot(t),block={x:0,z:-8,w:4,d:.6,h:1.56,base:0}
+  const low=new Space({...port,blocks:[block]}),high=new Space({...port,blocks:[{...block,h:3}]})
+  const sight=aimPoint(target,true).sub(origin).normalize()
+  const probe=(cover,rolled,ready=true)=>acquire([target],origin,sight,27,cover,3,false,0,undefined,27,()=>rolled,()=>ready,'pistol')
+  same(probe(low,false),undefined,'body-only tracking')
+  same(probe(low,true,false),undefined,'no confirmed skeleton')
+  same(probe(low,true),target,'first lock on exposed helmet')
+  same(probe(high,true),undefined,'both points covered')
+  const measure=(gun,ready=true)=>readCover([target],origin,sight,27,high,gun,2,()=>ready)
+  same(measure('rifle',false),undefined,'no unauthorised return')
+  assert.equal(measure('pistol').power,0)
+  assert.ok(measure('rifle').depth>.6,'oblique path exceeds the nominal depth')
+  assert.equal(measure('rifle').power,trace([target],origin,sight,27,high,0,2,'rifle')[0].power)
+})
+
+test('the training plots preserve tuning and include every outgoing pellet on one 10 m plane',()=>{
+  const p=fresh();p.levels={breach:45,stable:40,scan:30};p.tuning={stable:0,breach:14}
+  const before=JSON.stringify(p),bench=new Calibration(structuredClone(p))
+  const aim=x=>new V(x,0,-1).normalize()
+  const a=bench.sample('rifle')
+  a.record([aim(0)],0);a.record([aim(.01)],30)
+  assert.deepEqual([a.hits,a.shots,a.damage],[1,2,30])
+  assert.ok(Math.abs(a.plot().diameter-10)<1e-7)
+  bench.select(true);assert.equal(bench.count,2);assert.equal(bench.fittedRank,14)
+  assert.equal(bench.sample('rifle').shots,0)
+  const sg=bench.sample('shotgun')
+  for(let i=0;i<13;i++)sg.record(Array.from({length:9},(_,j)=>aim((j-4)*.01)),15)
+  assert.equal(sg.plot().points.length,90)
+  assert.equal(sg.plot().points.filter(p=>p.latest).length,9)
+  sg.record([aim(.35)],10);assert.equal(sg.plot().rounds,1);assert.equal(sg.shots,14)
+  bench.select(false);assert.equal(bench.sample('rifle').shots,2)
+  assert.deepEqual(Array.from({length:7},()=>bench.cycle()),[1,10,20,30,40,45,0])
+  bench.clear();assert.equal(bench.sample('rifle').shots,0)
+  assert.equal(JSON.stringify(p),before)
+})
+
+test('surface marks use the first face, slope normal, physical edge and a bounded draw pool',()=>{
+  const map=new Space({...port,blocks:[{x:0,z:0,w:4,d:4,h:2,base:0,style:'metal',dir:'+x'}]})
+  const side=map.surface(new V(4,.75,0),new V(-1,0,0),10)
+  assert.equal(side.point.x,2);assert.equal(side.distance,2);assert.equal(side.normal.x,1)
+  const roof=map.surface(new V(0,4,0),new V(0,-1,0),10)
+  assert.equal(roof.point.y,1);assert.ok(Math.abs(roof.normal.y-2/Math.sqrt(5))<1e-8)
+  assert.equal(map.surface(new V(4,4,4),new V(0,1,0),10),undefined)
+  const stamps=new ImpactMarks()
+  stamps.add({...side,edge:0},'rail');assert.equal(stamps.mesh.count,0)
+  for(let i=0;i<2000;i++)stamps.add(roof,'shotgun')
+  assert.equal(stamps.mesh.count,stamps.mesh.instanceMatrix.count)
+  stamps.clear();assert.equal(stamps.mesh.count,0)
+  let freed=0
+  for(const part of [stamps.mesh,stamps.mesh.material,stamps.mesh.geometry])part.addEventListener('dispose',()=>freed++)
+  stamps.dispose();assert.equal(freed,3)
 })
 
 test('nearest living model wins independently of spawn order and range',t=>{

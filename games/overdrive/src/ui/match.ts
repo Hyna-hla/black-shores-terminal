@@ -5,6 +5,8 @@ import {aliases,modes,order,place,type Operation,type Result,type Round,type Row
 import {$} from './lobby'
 import {Radio} from '../engagement'
 import {silhouette} from './icons'
+import type {Calibration} from '../calibration'
+import {comparison} from './calibration'
 import {tactic,offSight,sniperHold,callTime,orderTime,type Order} from '../tactics'
 import {clockLabel,stageCount,supportLimit,supportRate} from '../campaign'
 
@@ -128,7 +130,7 @@ export class MatchHUD {
    this.radioLine.innerHTML=`<b>${script(id)}</b>　${line}`
    this.radioUntil=time+3.55
  }
- constructor(private op:Operation,map:string){
+ constructor(private op:Operation,map:string,private bench?:Calibration){
    this.map=map
    this.radioLine.hidden=true
    $('hud').dataset.mode=op.mode
@@ -151,7 +153,7 @@ export class MatchHUD {
      guard:'守住 A 点　·　进圈争夺，击倒写入者可打断',
      clash:'青色十字修复装甲　·　金色箭头提高射速',
      endless:'一命挑战　·　击杀即得赏金',
-     range:'1 – 8 试枪　·　橙色为横移靶　·　按 0 练习抢断'
+     range:'1 – 8 试枪　·　B 切换配装　·　按住 Tab 查看弹着'
    }
    this.notice(instructions[op.mode],0,3.4)
  }
@@ -174,11 +176,12 @@ export class MatchHUD {
    const metric=(name:string,value:string|number)=>`<div><span>${name}</span><strong>${value}</strong></div>`
    const c=o.campaign,techniques=o.techniques
    const detail=c?`<div class="badge-row"><span>本段支援 ${c.support}　·　任务奖 +${Math.round(Math.min(supportLimit,c.support)*supportRate*100)}%</span>${o.run.chosen.map(v=>'<span>'+v.name+(v.code==='rescue'&&o.run.rescued?' · 已用':'')+'</span>').join('')}</div>`:''
-   const table=o.timed?board(o.rows,death):o.mode==='guard'?rounds(o.rounds):o.mode==='relay'?`<div class="leg-grid">${weapons.map((id,i)=>`<div class="${o.run.splits[i]!==undefined?'cleared':''}"><span>0${i+1}　${guns[id].name}</span><b>${o.run.splits[i]!==undefined?'已完成':i===o.run.splits.length?'进行中':'—'}</b></div>`).join('')}</div>`:o.mode==='siege'?`<div class="badge-row">${o.run.chosen.map(c=>'<span>'+c.name+'</span>').join('')}</div>`:''
-   this.overlay.innerHTML=`<div><div class="table-head"><h2>${o.spec.name}</h2><span>${this.map}　/　${playTime(Math.round(o.elapsed))}</span></div>${table}
+   const paired=this.bench&&!o.drill
+   const table=paired?comparison(this.bench!,o.profile.gun):o.timed?board(o.rows,death):o.mode==='guard'?rounds(o.rounds):o.mode==='relay'?`<div class="leg-grid">${weapons.map((id,i)=>`<div class="${o.run.splits[i]!==undefined?'cleared':''}"><span>0${i+1}　${guns[id].name}</span><b>${o.run.splits[i]!==undefined?'已完成':i===o.run.splits.length?'进行中':'—'}</b></div>`).join('')}</div>`:o.mode==='siege'?`<div class="badge-row">${o.run.chosen.map(c=>'<span>'+c.name+'</span>').join('')}</div>`:''
+   this.overlay.innerHTML=`<div><div class="table-head"><h2>${paired?'实射对比':o.spec.name}</h2><span>${this.map}　/　${playTime(Math.round(o.elapsed))}</span></div>${table}
    <div class="field-data">${metric('击杀',o.player.kills)}${metric('命中',o.hits+' / '+o.shots)}${metric('爆头',o.player.heads)}${metric('命中率',formatRate(o.hits,o.shots))}${o.mode==='range'?metric('直击伤害',Number(o.totalDamage.toFixed(1))):metric('已获赏金',money(o.cash+o.objective))}</div>
    ${detail}${techniques.length?'<div class="badge-row">'+badges(techniques)+'</div>':''}
-   <p>${o.campaign?o.campaign.spec.plan.join(' → ')+'<br>当前目标　'+o.campaign.objective+'<br>':''}${o.spec.rule}</p></div>`
+   <p>${o.campaign?o.campaign.spec.plan.join(' → ')+'<br>当前目标　'+o.campaign.objective+'<br>':''}${paired?'B 切换配装　·　T 清空记录　·　按枪械分别统计。弹着图记录最近 10 发，转向超过 10° 另起一组。':o.spec.rule}</p></div>`
  }
  feed(killer:number,victim:number,head:boolean,t:number){
    const el=document.createElement('div')
