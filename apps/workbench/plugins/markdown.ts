@@ -48,6 +48,7 @@ export function codeBlock(inner: string, lang: string) {
 /** Where a link in docs/<lang>/<page>.md should point on the site. */
 function route(href: string, page: string): { href: string; external?: boolean } {
   if (/^[a-z][a-z\d+.-]*:/i.test(href)) return { href, external: true };
+  if (href.startsWith('#/')) return { href };
   if (href.startsWith('#')) return { href: `#/docs/${page}${href}` };
   const m = href.match(/^(?:\.\/)?([\w-]+)\.md(#.*)?$/);
   if (m) return { href: (m[1] === 'README' ? '#/docs' : `#/docs/${m[1]}`) + (m[2] ?? '') };

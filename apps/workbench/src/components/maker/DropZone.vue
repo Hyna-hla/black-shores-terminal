@@ -11,6 +11,7 @@ const props = defineProps<{ file: Blob | null; tag: string; title: string; picki
 const emit = defineEmits<{ file: [Blob]; color: [[number, number, number]]; clear: [] }>();
 
 const over = ref(false);
+const invalid = ref(false);
 const url = ref('');
 const img = ref<HTMLImageElement | null>(null);
 const input = ref<HTMLInputElement | null>(null);
@@ -18,6 +19,7 @@ const input = ref<HTMLInputElement | null>(null);
 watch(
   () => props.file,
   (f) => {
+    invalid.value = false;
     if (url.value) URL.revokeObjectURL(url.value);
     url.value = f ? URL.createObjectURL(f) : '';
   },
@@ -25,17 +27,22 @@ watch(
 );
 onBeforeUnmount(() => url.value && URL.revokeObjectURL(url.value));
 
+function accept(f?: File) {
+  invalid.value = !f?.type.startsWith('image/');
+  if (f && !invalid.value) emit('file', f);
+}
 function onChange() {
   const f = input.value?.files?.[0];
-  if (f) emit('file', f);
+  if (f) accept(f);
   if (input.value) input.value.value = '';
 }
 function onDrop(e: DragEvent) {
   over.value = false;
   const f = [...(e.dataTransfer?.files ?? [])].find((f) => f.type.startsWith('image/'));
-  if (f) emit('file', f);
+  accept(f);
 }
 function onKey(e: KeyboardEvent) {
+  if (e.target !== e.currentTarget || props.picking) return;
   if (e.key !== 'Enter' && e.key !== ' ') return;
   e.preventDefault();
   input.value?.click();
@@ -64,12 +71,14 @@ function onClick(e: MouseEvent) {
 
 <template>
   <label
-    class="drop" :class="{ over, filled: !!file, picking }" tabindex="0"
+    class="drop" :class="{ over, filled: !!file, picking, invalid, checker: !!file }"
+    tabindex="0" role="button" :aria-label="picking ? t('maker.step3.picking') : title"
     @dragover.prevent="over = true" @dragleave="over = false" @drop.prevent="onDrop" @keydown="onKey" @click="onClick"
   >
     <input ref="input" type="file" accept="image/*" hidden @change="onChange" />
     <img v-show="file" ref="img" :src="url || undefined" alt="" />
-    <span class="tag">{{ tag }}</span>
+    <span class="tag"><Icon name="check" :size="13" />{{ tag }}</span>
+    <span v-if="invalid" class="invalid-msg" role="alert">{{ t('maker.step2.invalid') }}</span>
     <button v-if="clearable && file" type="button" class="clear" :aria-label="t('maker.step2.remove')" :title="t('maker.step2.remove')" @click.prevent.stop="emit('clear')">
       <Icon name="x" :size="14" />
     </button>
@@ -82,30 +91,38 @@ function onClick(e: MouseEvent) {
 
 <style scoped>
 .drop {
-  position: relative; aspect-ratio: 1; border: 1.5px dashed var(--border-strong); border-radius: var(--radius-lg);
-  display: grid; place-items: center; text-align: center; cursor: pointer; overflow: hidden; color: var(--text-3);
-  font-size: 14px; background: var(--bg-soft); transition: border-color 0.15s, background-color 0.15s;
+  position: relative; min-width: 0; width: 100%; aspect-ratio: 1; min-height: 140px;
+  border: 1.5px dashed var(--brand-line); border-radius: var(--radius);
+  display: grid; place-items: center; text-align: center; cursor: pointer; overflow: hidden;
+  color: var(--text-3); font-size: 14px; background-color: var(--bg-soft);
+  transition: border-color var(--press), background-color var(--press), box-shadow var(--press);
 }
-.drop:hover, .drop.over { border-color: var(--brand); background: var(--brand-soft); }
-.drop.filled { border-style: solid; border-color: var(--border); background: var(--surface); }
+.drop > :not(.clear) { pointer-events: none; }
+.drop.filled { border-style: solid; border-color: var(--border-strong); }
+.drop:hover, .drop.over { border-color: var(--brand); background-color: var(--brand-soft); }
+.drop.over { box-shadow: 0 0 0 3px var(--brand-soft); }
 .drop img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .drop.filled .label { display: none; }
-.label { display: grid; justify-items: center; gap: 4px; padding: 12px; }
+.label { display: grid; justify-items: center; gap: 9px; padding: 9px; }
 .ic {
-  width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; margin-bottom: 6px;
-  background: var(--surface); border: 1px solid var(--border); color: var(--text-2);
+  width: 40px; height: 40px; display: grid; place-items: center; border-radius: 11px;
+  background: var(--surface); border: 1px solid var(--border); color: var(--brand-text); box-shadow: var(--shadow-sm);
 }
-.label b { color: var(--text); font-weight: 600; font-size: 14px; }
+.label b { color: var(--text-2); font-weight: 600; font-size: 13px; line-height: 1.45; }
 .tag {
-  position: absolute; left: 8px; top: 8px; font-size: 12px; background: rgba(0, 0, 0, 0.65); color: #fff;
-  padding: 2px 8px; border-radius: 999px; display: none;
+  position: absolute; left: 7px; bottom: 7px; font-size: 12px; background: var(--header-bg); color: var(--text);
+  padding: 3px 7px; border-radius: 7px; display: none; gap: 4px; align-items: center;
+  border: 1px solid var(--border); box-shadow: var(--shadow-sm);
 }
-.drop.filled .tag { display: block; }
+.tag .icon { color: var(--success); }
+.drop.filled .tag { display: inline-flex; }
 .clear {
-  position: absolute; right: 8px; top: 8px; width: 26px; height: 26px; display: grid; place-items: center; padding: 0;
-  border: 0; border-radius: 50%; background: rgba(0, 0, 0, 0.65); color: #fff; cursor: pointer;
+  position: absolute; right: 7px; top: 7px; width: 30px; height: 30px; display: grid; place-items: center; padding: 0;
+  border: 1px solid var(--border); border-radius: 50%; background: var(--surface); color: var(--text); cursor: pointer;
 }
-.clear:hover { background: rgba(0, 0, 0, 0.85); }
-.clear:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
-.drop.picking { cursor: crosshair; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
+.clear:hover { color: var(--danger); }
+.drop.picking { cursor: crosshair; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent); }
+.drop.picking .tag { display: none; }
+.drop.invalid { border-color: var(--danger); }
+.invalid-msg { position: absolute; bottom: 0; width: 100%; background: var(--surface); font-size: 12px; color: var(--danger); padding: 4px; }
 </style>

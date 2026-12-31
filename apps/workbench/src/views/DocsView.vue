@@ -15,6 +15,16 @@ const page = computed(() => String(route.params.page));
 const doc = shallowRef<DocPage | null>(null);
 const missing = ref(false);
 const menuOpen = ref(false);
+const menu = ref<HTMLButtonElement>();
+const sidebar = ref<HTMLElement>();
+watch(menuOpen, (open) => {
+  if (open) sidebar.value?.querySelector<HTMLElement>('a[aria-current="page"], a.on')?.focus({ preventScroll: true });
+}, { flush: 'post' });
+function closeMenu() {
+  if (!menuOpen.value) return;
+  menuOpen.value = false;
+  menu.value?.focus({ preventScroll: true });
+}
 const group = computed(() => DOC_GROUPS.find((g) => g.pages.includes(page.value)));
 
 let token = 0;
@@ -33,29 +43,29 @@ watch(
     if (mine !== token) return; // a newer page was asked for meanwhile
     doc.value = d;
     missing.value = false;
-    document.title = `${d.title} · bot-avatar`;
+    document.title = `${d.title} · ${t('site.brand')}`;
   },
   { immediate: true },
 );
 </script>
 
 <template>
-  <div class="docs">
+  <div class="container docs" @keydown.esc="closeMenu">
     <div class="mobilebar">
-      <button type="button" class="menu" :aria-expanded="menuOpen" @click="menuOpen = !menuOpen">
+      <button ref="menu" type="button" class="menu" aria-controls="doc-menu" :aria-expanded="menuOpen" @click="menuOpen = !menuOpen">
         <Icon :name="menuOpen ? 'x' : 'menu'" :size="16" /> {{ t('docs.menu') }}
       </button>
       <span v-if="doc" class="crumb">{{ doc.title }}</span>
     </div>
 
-    <aside class="sidebar" :class="{ open: menuOpen }">
-      <DocsSidebar :page="page" @navigate="menuOpen = false" />
+    <aside id="doc-menu" ref="sidebar" class="sidebar" :class="{ open: menuOpen }">
+      <DocsSidebar :page="page" @navigate="closeMenu" />
     </aside>
-    <div v-if="menuOpen" class="scrim" @click="menuOpen = false" />
+    <div v-if="menuOpen" class="scrim" @click="closeMenu" />
 
     <article class="content">
       <template v-if="doc">
-        <p v-if="group" class="eyebrow">{{ t(group.title) }}</p>
+        <p v-if="group" class="eyebrow"><Icon name="book" :size="15" />{{ t('nav.docs') }} <span>/</span> {{ t(group.title) }}</p>
         <h1>{{ doc.title }}</h1>
         <MarkdownContent :html="doc.html" />
         <DocsPager :page="page" />
@@ -73,45 +83,47 @@ watch(
 </template>
 
 <style scoped>
-.docs {
-  max-width: var(--page-w); margin: 0 auto; padding: 0 var(--gutter);
-  display: grid; grid-template-columns: 220px minmax(0, 1fr) 200px; gap: 40px;
-}
+.docs { display: grid; grid-template-columns: 200px minmax(0, 1fr) 188px; gap: clamp(30px, 4.2vw, 58px); }
 .sidebar, .toc-col {
-  position: sticky; top: var(--header-h); align-self: start; max-height: calc(100vh - var(--header-h));
-  overflow-y: auto; padding: 32px 0 40px;
+  position: sticky; top: var(--header-h); align-self: start; max-height: calc(100dvh - var(--header-h));
+  overflow-y: auto; padding: 44px 4px 38px;
 }
-.sidebar { padding-right: 8px; margin-left: -12px; }
-.toc-col { margin-right: -8px; }
-.content { min-width: 0; max-width: 760px; width: 100%; justify-self: center; padding: 40px 0 80px; }
-.eyebrow { font-size: 13px; font-weight: 650; color: var(--brand-text); margin-bottom: 8px; }
-h1 { font-size: clamp(30px, 4vw, 38px); font-weight: 760; letter-spacing: -0.03em; margin-bottom: 28px; color: var(--text); }
+.sidebar { margin-left: -4px; }
+.content { min-width: 0; max-width: 740px; width: 100%; justify-self: center; padding: 42px 0 72px; }
+.eyebrow {
+  display: flex; align-items: center; gap: 9px; font-size: 13px; font-weight: 600;
+  color: var(--brand-text); margin-bottom: 14px;
+}
+.eyebrow span { color: var(--border-strong); }
+h1 { font-size: clamp(30px, 3.1vw, 38px); font-weight: 735; margin-bottom: 16px; }
 .missing { display: grid; gap: 18px; justify-items: start; padding: 60px 0; color: var(--text-2); }
 .mobilebar, .scrim { display: none; }
-
-@media (max-width: 1180px) {
-  .docs { grid-template-columns: 220px minmax(0, 1fr); gap: 40px; }
+@media (max-width: 1100px) {
+  .docs { grid-template-columns: 190px minmax(0, 1fr); gap: 36px; }
   .toc-col { display: none; }
 }
 @media (max-width: 860px) {
-  .docs { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .docs { grid-template-columns: minmax(0, 1fr); gap: 0; --bar-h: 46px; }
   .mobilebar {
-    display: flex; align-items: center; gap: 12px; position: sticky; top: var(--header-h); z-index: 30;
-    margin: 0 calc(-1 * var(--gutter)); padding: 0 var(--gutter); height: 46px;
-    background: var(--header-bg); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 14px; position: sticky; top: var(--header-h); z-index: 30;
+    margin: 0 calc(-1 * var(--gutter)); padding: 0 var(--gutter); height: var(--bar-h);
+    background: var(--header-bg); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border);
   }
   .menu {
-    display: inline-flex; align-items: center; gap: 7px; border: 0; background: none; padding: 6px 0;
-    font: inherit; font-size: 13.5px; font-weight: 600; color: var(--text); cursor: pointer;
+    flex: none; display: inline-flex; align-items: center; gap: 7px; border: 0; background: none; padding: 7px 0;
+    font-size: 13px; font-weight: 600; color: var(--brand-text);
   }
-  .crumb { color: var(--text-3); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .crumb { color: var(--text-2); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .sidebar {
-    position: fixed; z-index: 45; top: calc(var(--header-h) + 46px); left: 0; bottom: 0; width: min(300px, 84vw);
-    max-height: none; align-self: stretch; margin: 0; padding: 24px 16px 40px 24px; background: var(--bg); border-right: 1px solid var(--border);
-    transform: translateX(-102%); transition: transform 0.22s var(--ease); box-shadow: var(--shadow-lg);
+    position: fixed; z-index: 45; top: calc(var(--header-h) + var(--bar-h)); left: 0; bottom: 0; width: min(310px, 85vw);
+    height: calc(100dvh - var(--header-h) - var(--bar-h)); max-height: none;
+    margin: 0; padding: 24px 20px 36px; background: var(--surface); border-right: 1px solid var(--border);
+    visibility: hidden; transform: translateX(-102%); overscroll-behavior: contain;
+    transition: transform .2s var(--ease), visibility 0s linear .2s;
   }
-  .sidebar.open { transform: none; }
-  .scrim { display: block; position: fixed; inset: 0; z-index: 44; background: rgba(0, 0, 0, 0.3); }
-  .content { padding-top: 28px; }
+  .sidebar.open { transform: none; visibility: visible; transition-delay: 0s; box-shadow: var(--shadow-lg); }
+  .scrim { display: block; position: fixed; inset: calc(var(--header-h) + var(--bar-h)) 0 0; z-index: 44; background: #04182f52; }
+  .content { padding-block: 28px 48px; }
+  .eyebrow { display: none; }
 }
 </style>

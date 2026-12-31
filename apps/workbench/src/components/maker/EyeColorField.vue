@@ -21,12 +21,12 @@ const pick = (ev: Event, e?: 0 | 1) => m.setEyeHex((ev.target as HTMLInputElemen
     <!-- the browser's own color picker, opened by the button around it -->
     <template v-if="m.eyeSplit.value">
       <UiButton v-for="e in [0, 1] as const" :key="e" label size="sm" icon="palette" class="pickEye" :title="t(e ? 'maker.step3.eyeRightTip' : 'maker.step3.eyeLeftTip')">
-        {{ t(e ? 'maker.step3.eyeRight' : 'maker.step3.eyeLeft') }}<input :id="e ? 'eyeColorR' : 'eyeColorL'" type="color" :value="hex(e)" @input="pick($event, e)" />
+        {{ t(e ? 'maker.step3.eyeRight' : 'maker.step3.eyeLeft') }}<input :id="e ? 'eyeColorR' : 'eyeColorL'" type="color" :aria-label="t(e ? 'maker.step3.eyeRightTip' : 'maker.step3.eyeLeftTip')" :value="hex(e)" @input="pick($event, e)" />
       </UiButton>
     </template>
     <template v-else>
       <UiButton label size="sm" icon="palette" class="pickEye">
-        {{ t('maker.step3.eyePick') }}<input id="eyeColor" type="color" :value="hex(0)" @input="pick($event)" />
+        {{ t('maker.step3.eyePick') }}<input id="eyeColor" type="color" :aria-label="t('maker.step3.eyeColor')" :value="hex(0)" @input="pick($event)" />
       </UiButton>
     </template>
     <UiButton v-if="m.eyeCanReset.value" id="autoEye" size="sm" variant="ghost" @click="m.eyeTint.value = null">{{ t('maker.step3.reset') }}</UiButton>

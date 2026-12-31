@@ -1,7 +1,7 @@
 // Everything the Maker page knows: the pictures, the built avatar, the slider values, the
 // eye/skin colors and saving. Created once by MakerView and shared with its parts through
 // provide/inject (useMaker()).
-import { computed, inject, onBeforeUnmount, onMounted, provide, reactive, ref, shallowRef, watch, type InjectionKey } from 'vue';
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, provide, reactive, ref, shallowRef, watch, type InjectionKey } from 'vue';
 import type { AvatarEyeStyle, AvatarPack } from '@omni-bot-pet/avatar-core';
 import { AvatarMaker, AvatarStore, type SavedAvatar, type SvgLayer, type SvgLayerRole } from '@omni-bot-pet/maker';
 import { refreshSaved, removeSaved, newId } from '../lib/saved';
@@ -25,6 +25,8 @@ interface Current {
   base: Rig;
   pack: AvatarPack;
   skin: RGB | null;
+  /** Always save the sources behind this preview, even if the user changes tabs. */
+  sources?: SavedAvatar['sources'];
   fileVer: number;
 }
 
@@ -36,7 +38,7 @@ interface Status {
   error?: boolean;
 }
 
-const LAYERS = ['backExtra', 'back', 'face', 'hair', 'eyes', 'frontExtra'] as const;
+const LAYERS = ['backExtra', 'back', 'face', 'eyes', 'hair', 'frontExtra'] as const;
 export const toHex = (c: RGB) => '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
 
 export function createMaker(initialMode: MakerMode = 'svg') {
@@ -49,6 +51,7 @@ export function createMaker(initialMode: MakerMode = 'svg') {
   const svgParsing = ref(false);
   // bumps whenever the core source changes (recolor / role toggles keep sliders intact)
   let fileVer = 0;
+  let parseId = 0;
   const canBuild = computed(() =>
     mode.value === 'svg' ? svgLayers.value.some((l) => l.role === 'face') : !!(files.front && files.nofront),
   );
@@ -70,7 +73,9 @@ export function createMaker(initialMode: MakerMode = 'svg') {
     srcVer.value++;
   }
   async function setSvg(f: Blob | null, savedRoles?: Record<string, SvgLayerRole>, autoBuild = true) {
+    const request = ++parseId;
     if (!f) {
+      svgParsing.value = false;
       svgFile.value = null;
       svgFileName.value = '';
       svgLayers.value = [];
@@ -83,6 +88,7 @@ export function createMaker(initialMode: MakerMode = 'svg') {
     notes.value = [];
     try {
       const parsed = await AvatarMaker.parseSvgLayers(f);
+      if (request !== parseId) return;
       if (savedRoles) {
         for (const l of parsed.layers) if (savedRoles[l.id]) l.role = savedRoles[l.id];
       }
@@ -91,15 +97,19 @@ export function createMaker(initialMode: MakerMode = 'svg') {
       svgLayers.value = parsed.layers;
       fileVer++;
       srcVer.value++;
-      if (autoBuild) {
+      if (!autoBuild && current.value) {
+        current.value.fileVer = fileVer;
+        builtVer.value = srcVer.value;
+        status.value = {};
+      } else if (mode.value === 'svg') {
         if (canBuild.value) await build();
         else status.value = { raw: '请至少指定一个图层作为「脸」', error: true };
       }
     } catch (err) {
-      console.error(err);
+      if (request !== parseId) return;
       status.value = { key: 'maker.step2.failed', raw: String((err as Error).message || err), error: true };
     } finally {
-      svgParsing.value = false;
+      if (request === parseId) svgParsing.value = false;
     }
   }
   function setSvgRole(id: string, role: SvgLayerRole) {
@@ -111,6 +121,7 @@ export function createMaker(initialMode: MakerMode = 'svg') {
     else status.value = { raw: '请至少指定一个图层作为「脸」', error: true };
   }
   function onPaste(e: ClipboardEvent) {
+    if (document.querySelector('dialog[open]') || svgParsing.value) return;
     const list = [...(e.clipboardData?.files ?? [])];
     if (mode.value === 'svg') {
       const f = list.find((f) => f.type === 'image/svg+xml' || f.name.toLowerCase().endsWith('.svg'));
@@ -136,9 +147,10 @@ export function createMaker(initialMode: MakerMode = 'svg') {
   /** Front extra physics mode ('veil' soft sway vs 'crown' anchored). */
   const frontExtraMode = ref<'veil' | 'crown'>('crown');
   /** Eye color picked by hand (null = the character's own pupil color, as detected). */
-  const eyeTint = ref<EyeTint | null>(null);
+  // Replace each RGB value as a unit, so IndexedDB receives cloneable arrays.
+  const eyeTint = shallowRef<EyeTint | null>(null);
   /** Face skin color picked by hand (null = the character's original face color). */
-  const faceTint = ref<RGB | null>(null);
+  const faceTint = shallowRef<RGB | null>(null);
   const recoloredFace = shallowRef<string | null>(null);
   let faceCache: FaceCache | null = null;
   let faceSeq = 0;
@@ -175,12 +187,22 @@ export function createMaker(initialMode: MakerMode = 'svg') {
     Object.assign(tweaks, tw);
   }
 
+  function previewSources(): SavedAvatar['sources'] {
+    if (mode.value === 'svg') {
+      if (!svgFile.value) return;
+      return { mode: 'svg', svg: svgFile.value, roles: Object.fromEntries(svgLayers.value.map((l) => [l.id, l.role])) };
+    }
+    const { front, nofront, recolor } = files;
+    if (front && nofront) return { mode: 'classic', front, nofront, ...(recolor ? { recolor } : {}) };
+  }
+
   async function build() {
     if (!canBuild.value) return;
     if (building.value) return void (again = true);
     building.value = true;
     notes.value = [];
     const sv = srcVer.value;
+    const sources = previewSources();
     try {
       const t0 = performance.now();
       const ver = fileVer;
@@ -199,8 +221,9 @@ export function createMaker(initialMode: MakerMode = 'svg') {
               onProgress: (m) => (status.value = { raw: m + '…' }),
             })
       ) as AvatarPack;
+      if (sv !== srcVer.value) return;
       adopt(
-        { id: current.value?.id || newId(), name: name.value.trim() || current.value?.name || '', base: structuredClone(pack.rig), pack, skin, fileVer: ver },
+        { id: current.value?.id || newId(), name: name.value.trim() || current.value?.name || '', base: structuredClone(pack.rig), pack, skin, sources, fileVer: ver },
         keep ? { ...tweaks } : defaultTweaks(pack.rig),
         keep ? eyeTint.value : null,
         keep ? faceTint.value : null,
@@ -212,10 +235,10 @@ export function createMaker(initialMode: MakerMode = 'svg') {
       status.value = { key: 'maker.step2.done', params: { s: ((performance.now() - t0) / 1000).toFixed(1) } };
       notes.value = pack.meta?.notes ?? [];
     } catch (err) {
-      console.error(err);
+      if (sv !== srcVer.value) return;
       status.value = { key: 'maker.step2.failed', raw: String((err as Error).message || err), error: true };
     } finally {
-      builtVer.value = sv; // (also after a failure: its error stays on screen)
+      if (sv === srcVer.value) builtVer.value = sv; // keep errors visible until the sources change
       building.value = false;
       if (again) (again = false), build();
     }
@@ -361,7 +384,7 @@ export function createMaker(initialMode: MakerMode = 'svg') {
 
   // skin color: pick it on picture ① if the automatic guess split hair and face wrongly
   const picking = ref(false);
-  const skinCss = computed(() => (draft.value?.meta?.skin ? `rgb(${draft.value.meta.skin.join(',')})` : 'transparent'));
+  const skinCss = computed(() => origSkin.value ? toHex(origSkin.value) : 'transparent');
   function pickedSkin(c: RGB) {
     picking.value = false;
     if (!current.value) return;
@@ -377,15 +400,15 @@ export function createMaker(initialMode: MakerMode = 'svg') {
   // ---------- save / export ----------
   watch(name, (n) => {
     if (current.value) current.value.name = n.trim();
-  });
+  }, { flush: 'sync' });
   const displayName = computed(() => name.value.trim() || (current.value ? t('maker.preview.newName') : 'Rin Bot'));
-  const fileName = computed(() => (current.value?.name || 'my-avatar').replace(/[\\/:*?"<>|\s]+/g, '-') + '.json');
+  const fileName = computed(() => (name.value.trim() || 'my-avatar').replace(/[\\/:*?"<>|\s]+/g, '-') + '.json');
   const embedCode = computed(
     () =>
       `<script src="bot-avatar.js"><\/script>\n\n` +
       `<!-- ${t('maker.step4.embedPage')} -->\n<bot-avatar pack="${fileName.value}" track="page" style="width: 200px"></bot-avatar>\n\n` +
       `<!-- ${t('maker.step4.embedHover')} -->\n` +
-      `<a data-bot-zone>\n  <bot-avatar pack="${fileName.value}"></bot-avatar> ${current.value?.name || t('maker.step4.embedName')}\n</a>`,
+      `<a data-bot-zone>\n  <bot-avatar pack="${fileName.value}"></bot-avatar> ${(name.value.trim() || t('maker.step4.embedName')).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')}\n</a>`,
   );
   async function buildExportPack(): Promise<AvatarPack> {
     if (faceTint.value) await updateRecoloredFace(++faceSeq);
@@ -401,55 +424,54 @@ export function createMaker(initialMode: MakerMode = 'svg') {
     return { ...pack, layers, name: current.value!.name, created: current.value!.pack.created };
   }
 
-  async function download() {
-    if (!draft.value) return;
-    const packed = await buildExportPack();
-    // 导出前跑一遍浏览器实时 9 宫格极限视角质检（提示不阻断，结果同时展示在质检面板）
-    try {
-      qaRunning.value = true;
-      const report = await runBrowser9GridQa(packed);
-      qaReport.value = report;
-      saveStatus.value = report.ok
-        ? { raw: `9 宫格质检通过 ✓（边界裁切 0px · 下巴暗碗 ${report.chinDarkBowlRatio}）` }
-        : { raw: `9 宫格质检未通过：边界裁切 ${report.borderClipPx}px · 下巴暗碗 ${report.chinDarkBowlRatio}（仍可导出，建议先调整）`, error: true };
-    } catch (err) {
-      console.error(err);
-    } finally {
-      qaRunning.value = false;
-    }
-    const blob = new Blob([JSON.stringify(packed)], { type: 'application/json' });
-    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: fileName.value });
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  }
-
   // ---------- browser 9-grid extreme-angle QA ----------
   const qaRunning = ref(false);
   const qaReport = shallowRef<QaReport | null>(null);
-  async function runQa() {
+
+  // A failed check is advisory. Changes made while it runs must not inherit its verdict.
+  async function checkPreview(exportFile: boolean) {
     if (!draft.value || qaRunning.value) return;
+    const revision = editRevision;
+    const filename = fileName.value;
     qaRunning.value = true;
     try {
       const packed = await buildExportPack();
-      const report = await runBrowser9GridQa(packed);
-      qaReport.value = report;
-      saveStatus.value = report.ok
-        ? { raw: `9 宫格质检通过 ✓（边界裁切 0px · 下巴暗碗 ${report.chinDarkBowlRatio}）` }
-        : { raw: `9 宫格质检未通过：边界裁切 ${report.borderClipPx}px · 下巴暗碗 ${report.chinDarkBowlRatio}`, error: true };
-    } catch (err) {
-      console.error(err);
-      saveStatus.value = { raw: `质检运行失败：${(err as Error).message || err}`, error: true };
+      if (revision !== editRevision) return;
+      try {
+        const report = await runBrowser9GridQa(packed);
+        if (revision === editRevision) qaReport.value = report;
+      } catch (err) {
+        if (revision === editRevision) saveStatus.value = { key: 'maker.step4.qaFailed', raw: String((err as Error).message || err), error: true };
+      }
+      if (exportFile) {
+        const blob = new Blob([JSON.stringify(packed)], { type: 'application/json' });
+        const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: filename });
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      }
     } finally {
       qaRunning.value = false;
     }
   }
+  const download = () => checkPreview(true);
+  const runQa = () => checkPreview(false);
+
   // ---------- one-click push to the local desktop pet (Phase 10) ----------
   const pushingDesktop = ref(false);
-  const pushStatusText = ref('');
+  const pushStatus = ref<Status>({});
+  const pushStatusText = computed(() => show(pushStatus.value));
+  let editRevision = 0;
+  watch([name, tweaks, eyeTint, faceTint, eyeStyle, frontExtraMode], () => {
+    editRevision++;
+    isSaved.value = false;
+    saveStatus.value = {};
+    pushStatus.value = {};
+    qaReport.value = null;
+  }, { flush: 'sync', deep: true });
   async function pushToDesktop() {
     if (!draft.value || pushingDesktop.value) return;
     pushingDesktop.value = true;
-    pushStatusText.value = '';
+    pushStatus.value = {};
     try {
       const packed = await buildExportPack();
       const res = await fetch('http://127.0.0.1:18765/api/import-pack', {
@@ -458,13 +480,13 @@ export function createMaker(initialMode: MakerMode = 'svg') {
         body: JSON.stringify({ fileName: `${packed.name || 'custom'}.json`, pack: packed }),
       });
       const data = await res.json();
-      pushStatusText.value = data.ok
-        ? `🎉 已成功热加载到桌面宠物：${data.name}`
+      pushStatus.value = data.ok
+        ? { key: 'maker.step4.pushed', params: { name: data.name } }
         : data.cancelled
-          ? '已在桌面端取消导入'
-          : `导入失败：${data.error}`;
+          ? { key: 'maker.step4.cancelled' }
+          : { key: 'maker.saved.importFailed', raw: String(data.error), error: true };
     } catch {
-      pushStatusText.value = '未检测到本地运行中的桌面宠物（请先启动 pnpm pet 或 黑海岸终端.exe）';
+      pushStatus.value = { key: 'maker.step4.offline', error: true };
     } finally {
       pushingDesktop.value = false;
     }
@@ -475,16 +497,10 @@ export function createMaker(initialMode: MakerMode = 'svg') {
     if (!c) return;
     c.name = name.value.trim() || c.name || t('maker.preview.newName');
     name.value = c.name;
+    const revision = editRevision;
     try {
       const packed = await buildExportPack();
-      const sources =
-        mode.value === 'svg'
-          ? svgFile.value
-            ? { mode: 'svg' as const, svg: svgFile.value, roles: Object.fromEntries(svgLayers.value.map((l) => [l.id, l.role])) }
-            : undefined
-          : files.front && files.nofront
-            ? { mode: 'classic' as const, front: files.front, nofront: files.nofront, ...(files.recolor ? { recolor: files.recolor } : {}) }
-            : undefined;
+      if (revision !== editRevision) return;
       await AvatarStore.put({
         id: c.id,
         name: c.name,
@@ -496,11 +512,13 @@ export function createMaker(initialMode: MakerMode = 'svg') {
         faceTint: faceTint.value,
         ...(faceTint.value && c.pack.layers.face ? { baseFace: c.pack.layers.face, baseSkin: origSkin.value ?? undefined } : {}),
         skin: c.skin,
-        ...(sources ? { sources } : {}),
+        sources: c.sources,
       } as SavedAvatar);
-      saveStatus.value = { key: 'maker.step4.saved' };
-      isSaved.value = true;
-      refreshSaved();
+      if (revision === editRevision) {
+        saveStatus.value = { key: 'maker.step4.saved' };
+        isSaved.value = true;
+      }
+      void refreshSaved();
     } catch (err) {
       console.error(err);
       saveStatus.value = { key: 'maker.step4.saveFailed', error: true };
@@ -509,6 +527,9 @@ export function createMaker(initialMode: MakerMode = 'svg') {
 
   // ---------- saved avatars ----------
   function openRecord(rec: SavedAvatar) {
+    parseId++;
+    svgParsing.value = false;
+    picking.value = false;
     files.front = files.nofront = files.recolor = null;
     svgFile.value = null;
     svgFileName.value = '';
@@ -520,10 +541,7 @@ export function createMaker(initialMode: MakerMode = 'svg') {
         mode.value = 'svg';
         hasSources = true;
         // Parse layers asynchronously without overwriting the loaded pack/tweaks
-        void setSvg(rec.sources.svg, rec.sources.roles, false).then(() => {
-          builtVer.value = srcVer.value;
-          status.value = {};
-        });
+        void setSvg(rec.sources.svg, rec.sources.roles, false);
       } else if (recMode === 'classic' && 'nofront' in rec.sources) {
         mode.value = 'classic';
         files.front = rec.sources.front ?? null;
@@ -543,21 +561,31 @@ export function createMaker(initialMode: MakerMode = 'svg') {
         }
       : rec.pack;
     adopt(
-      { id: rec.id, name: rec.name, base, pack: basePack, skin: (rec.skin as RGB) || null, fileVer },
+      { id: rec.id, name: rec.name, base, pack: basePack, skin: (rec.skin as RGB) || null, sources: rec.sources, fileVer },
       { ...defaultTweaks(base), ...rec.tweaks },
       (rec.eyeTint as EyeTint) ?? null,
       (rec.faceTint as RGB) ?? null,
+      rec.pack.rig.eyes?.style ?? (rec.base ? 'solid' : undefined),
+      rec.pack.rig.frontExtra?.mode,
     );
     name.value = rec.name;
     notes.value = [];
     isSaved.value = true;
     saveStatus.value = {};
     status.value = hasSources ? {} : { key: 'maker.step2.noSources' };
-    scrollTo({ top: 0, behavior: 'smooth' });
+    nextTick(() => {
+      const tune = document.getElementById('tune');
+      tune?.focus({ preventScroll: true });
+      tune?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    });
   }
   async function remove(rec: SavedAvatar) {
     if (!confirm(t('maker.saved.confirm', { name: rec.name }))) return;
     await removeSaved(rec.id);
+    if (current.value?.id === rec.id) {
+      isSaved.value = false;
+      saveStatus.value = {};
+    }
   }
   async function importFile(f: File) {
     try {
@@ -579,7 +607,7 @@ export function createMaker(initialMode: MakerMode = 'svg') {
     picking, skinCss, pickedSkin, autoSkin,
     name, isSaved, saveStatus, saveStatusText, displayName, fileName, embedCode, download, save,
     qaRunning, qaReport, runQa,
-    pushingDesktop, pushStatusText, pushToDesktop,
+    pushingDesktop, pushStatus, pushStatusText, pushToDesktop,
     openRecord, remove, importFile,
   };
 }

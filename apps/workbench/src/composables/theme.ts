@@ -8,7 +8,7 @@ const media = matchMedia('(prefers-color-scheme: dark)');
 
 function stored(): Theme | null {
   try {
-    const s = localStorage.getItem(KEY);
+    const s = localStorage.getItem(KEY) ?? localStorage.getItem('omni-bot-pet:theme');
     return s === 'light' || s === 'dark' ? s : null;
   } catch {
     return null;

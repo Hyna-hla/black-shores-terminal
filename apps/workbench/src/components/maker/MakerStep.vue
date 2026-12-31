@@ -1,35 +1,43 @@
 <script setup lang="ts">
-/** One numbered step of the Maker; the steps are joined by a line down the left. */
 defineProps<{ n?: number; title: string }>();
 </script>
 
 <template>
-  <section class="step" :class="{ plain: !n }">
-    <span v-if="n" class="num" aria-hidden="true">{{ n }}</span>
-    <div class="body">
-      <h2>{{ title }}</h2>
-      <slot />
-    </div>
+  <section class="step" :class="{ plain: !n }" tabindex="-1">
+    <h2><span v-if="n" class="num" aria-hidden="true">{{ String(n).padStart(2, '0') }}</span>{{ title }}</h2>
+    <div class="body"><slot /></div>
   </section>
 </template>
 
 <style scoped>
-.step { position: relative; display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 18px; padding-bottom: 36px; }
-.step:not(:last-child)::before {
-  content: ""; position: absolute; left: 15.5px; top: 40px; bottom: 6px; width: 1px; background: var(--border);
+.step {
+  min-width: 0; border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 22px 24px 24px;
+  background: var(--surface); box-shadow: var(--shadow);
 }
-.plain { grid-template-columns: minmax(0, 1fr); }
+h2 { display: flex; align-items: center; gap: 11px; font-size: 18px; font-weight: 680; margin-bottom: 19px; }
 .num {
-  width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-size: 14px; font-weight: 700;
-  background: var(--brand-soft); color: var(--brand-text); border: 1px solid var(--brand-line);
+  display: inline-grid; flex: none; place-items: center; width: 30px; height: 28px;
+  font: 650 14px/1 var(--font-mono); color: var(--brand-text);
+  border-radius: var(--radius-sm); background: var(--brand-soft);
 }
-.body { min-width: 0; display: grid; gap: 14px; align-content: start; padding-top: 3px; }
-h2 { font-size: 19px; font-weight: 700; letter-spacing: -0.015em; }
-.body :deep(p) { color: var(--text-2); }
+.body { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .body :deep(.hint) { color: var(--text-3); font-size: 13px; }
-@media (max-width: 520px) {
-  .step { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-  .step::before { display: none; }
-  .num { width: 28px; height: 28px; font-size: 13px; }
+.body :deep(.substeps) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 17px; }
+.body :deep(.substep) { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; }
+.body :deep(.substep + .substep) { padding-top: 16px; border-top: 1px solid var(--border); }
+.body :deep(.substep h3) { font-size: 15px; font-weight: 650; }
+.body :deep(.substep p) { font-size: 13.5px; color: var(--text-2); line-height: 1.7; }
+.body :deep(.substep .prompt) { margin-top: 5px; }
+.body :deep(.notes) {
+  margin: 0; padding: 12px 16px 12px 30px; display: grid; gap: 4px; font-size: 13px;
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface)); border-radius: var(--radius-sm); color: var(--text-2);
+}
+.body :deep(.notes li::marker) { color: var(--accent); }
+.body :deep(#status) { color: var(--success); font-size: 13px; overflow-wrap: anywhere; }
+.body :deep(#status.busy), .body :deep(#status.hint) { color: var(--brand-text); }
+.body :deep(#status.error) { color: var(--danger); }
+@container (max-width: 530px) {
+  .step { padding: 17px 16px; }
+  h2 { font-size: 17px; margin-bottom: 16px; }
 }
 </style>

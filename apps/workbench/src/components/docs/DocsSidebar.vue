@@ -20,13 +20,14 @@ const title = (p: string) => docMeta(lang.value, p)?.title ?? p;
 </template>
 
 <style scoped>
-.side { display: grid; gap: 26px; }
-.group { display: grid; gap: 2px; }
-h4 { font-size: 12px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text); margin: 0 0 8px 12px; }
+.side { display: grid; gap: 28px; }
+.group { display: grid; gap: 3px; }
+h4 { font-size: 12.5px; font-weight: 650; letter-spacing: .07em; text-transform: uppercase; color: var(--text-3); margin: 0 0 7px 13px; }
 a {
-  display: block; padding: 6px 12px; border-radius: var(--radius-sm); font-size: 14px; color: var(--text-2);
-  border-left: 2px solid transparent; transition: color 0.15s, background-color 0.15s;
+  display: block; position: relative; padding: 8px 13px; border-radius: var(--radius-sm); font-size: 14px;
+  line-height: 1.55; color: var(--text-2); transition: color var(--press), background-color var(--press);
 }
 a:hover { color: var(--text); background: var(--surface-2); }
-a.on { color: var(--brand-text); background: var(--brand-soft); font-weight: 600; }
+a.on { color: var(--brand-text); background: var(--brand-soft); font-weight: 650; }
+a.on::before { content: ""; position: absolute; inset: 10px auto 10px 0; width: 3px; border-radius: 2px; background: var(--brand); }
 </style>

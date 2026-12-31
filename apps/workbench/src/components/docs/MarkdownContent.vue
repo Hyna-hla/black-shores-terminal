@@ -4,10 +4,10 @@ import { useRouter } from 'vue-router';
 import { useCodeCopy } from '../../composables/copy';
 
 /** Rendered Markdown. Links to other docs go through the router; code blocks get copy buttons. */
-defineProps<{ html: string }>();
+const props = defineProps<{ html: string }>();
 const root = ref<HTMLElement | null>(null);
 const router = useRouter();
-useCodeCopy(root);
+useCodeCopy(root, () => props.html);
 
 function onClick(e: MouseEvent) {
   const a = (e.target as HTMLElement).closest('a');

@@ -9,7 +9,7 @@ const active = ref('');
 
 // the last heading above the top quarter of the window is the one being read
 function update() {
-  const line = innerHeight * 0.25;
+  const line = Math.max(innerHeight * .25, 128);
   let cur = props.headings[0]?.id ?? '';
   for (const h of props.headings) {
     const el = document.getElementById(h.id);
@@ -20,15 +20,20 @@ function update() {
 }
 let raf = 0;
 const onScroll = () => {
-  cancelAnimationFrame(raf);
-  raf = requestAnimationFrame(update);
+  if (raf) return;
+  raf = requestAnimationFrame(() => { raf = 0; update(); });
 };
 onMounted(() => {
   addEventListener('scroll', onScroll, { passive: true });
+  addEventListener('resize', onScroll);
   update();
 });
-onBeforeUnmount(() => removeEventListener('scroll', onScroll));
-watch(() => props.headings, () => requestAnimationFrame(update));
+onBeforeUnmount(() => {
+  cancelAnimationFrame(raf);
+  removeEventListener('scroll', onScroll);
+  removeEventListener('resize', onScroll);
+});
+watch(() => props.headings, onScroll, { flush: 'post' });
 </script>
 
 <template>
@@ -36,20 +41,23 @@ watch(() => props.headings, () => requestAnimationFrame(update));
     <h4>{{ t('docs.onThisPage') }}</h4>
     <RouterLink
       v-for="h in headings" :key="h.id" :to="{ path: `/docs/${page}`, hash: `#${h.id}` }"
-      :class="['d' + h.depth, { on: h.id === active }]"
-    >{{ h.text }}</RouterLink>
+      v-slot="{ href, navigate }" custom
+    >
+      <a :href="href" :class="['d' + h.depth, { on: h.id === active }]"
+        :aria-current="h.id === active ? 'location' : undefined" @click="navigate">{{ h.text }}</a>
+    </RouterLink>
   </nav>
 </template>
 
 <style scoped>
-.toc { display: grid; gap: 1px; border-left: 1px solid var(--border); padding-left: 2px; }
-h4 { font-size: 12px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text); margin: 0 0 8px 14px; }
+.toc { display: grid; }
+h4 { font-size: 13px; font-weight: 650; color: var(--text); margin: 0 0 14px; }
 a {
-  position: relative; display: block; padding: 4px 0 4px 14px; font-size: 13px; line-height: 1.5; color: var(--text-3);
-  transition: color 0.15s;
+  position: relative; display: block; padding: 6px 0 6px 14px; border-left: 1px solid var(--border-strong);
+  font-size: 13px; line-height: 1.55; color: var(--text-3); transition: color var(--press);
 }
-a.d3 { padding-left: 26px; font-size: 12.5px; }
+a.d3 { padding-left: 28px; }
 a:hover { color: var(--text); }
-a.on { color: var(--brand-text); }
-a.on::before { content: ""; position: absolute; left: -3px; top: 6px; bottom: 6px; width: 2px; border-radius: 2px; background: var(--brand); }
+a.on { font-weight: 600; color: var(--brand-text); }
+a.on::before { content: ""; position: absolute; left: -2px; top: 4px; bottom: 4px; width: 3px; border-radius: 2px; background: var(--brand); }
 </style>

@@ -9,7 +9,7 @@ import MakerCta from '../components/home/MakerCta.vue';
 <template>
   <HeroSection />
   <PlaygroundSection />
-  <ListSection />
   <UsageSection />
+  <ListSection />
   <MakerCta />
 </template>

@@ -9,7 +9,8 @@ const m = useMaker();
 </script>
 
 <template>
-  <MakerStep :n="2" :title="t('maker.step2.title')">
+  <MakerStep id="upload" :n="2" :title="t('maker.step2.title')">
+    <p class="hint">{{ t('maker.step2.paste') }}</p>
     <div class="drops">
       <DropZone
         data-slot="front" :file="m.files.front" :tag="t('maker.step2.frontTag')" :title="t('maker.step2.front')" :picking="m.picking.value"
@@ -33,16 +34,10 @@ const m = useMaker();
 </template>
 
 <style scoped>
-.drops { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; max-width: 800px; }
+.drops { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
-#status { color: var(--text-3); font-size: 13.5px; }
-#status.busy, #status.hint { color: var(--brand-text); }
-#status.error { color: var(--danger); }
-.notes {
-  margin: 0; padding: 12px 16px 12px 32px; display: grid; gap: 4px; font-size: 13px;
-  color: color-mix(in srgb, var(--accent) 55%, var(--text)); border-radius: var(--radius);
-  background: color-mix(in srgb, var(--accent) 10%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+@container (max-width: 520px) {
+  .drops { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .drops :deep(.drop:last-child:not(.filled)) { grid-column: 1 / -1; aspect-ratio: auto; min-height: 104px; }
 }
-@media (max-width: 560px) { .drops { grid-template-columns: 1fr 1fr; } }
-@media (max-width: 420px) { .drops { gap: 8px; } }
 </style>

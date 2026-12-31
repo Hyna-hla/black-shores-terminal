@@ -1,55 +1,90 @@
 <script setup lang="ts">
 export type StageBackdrop = 'default' | 'checker' | 'dark' | 'light';
 
-/** A desktop-pet preview stage with selectable checkerboard, dark, or light desktop backdrop. */
-withDefaults(defineProps<{ tall?: boolean; backdrop?: StageBackdrop }>(), {
-  backdrop: 'default',
-});
+withDefaults(defineProps<{ tall?: boolean; backdrop?: StageBackdrop }>(), { backdrop: 'default' });
 </script>
 
 <template>
-  <div class="stage" :class="[{ tall }, `bg-${backdrop}`]" :data-backdrop="backdrop">
-    <div v-if="backdrop === 'default'" class="dots" aria-hidden="true" />
-    <div v-if="backdrop === 'default'" class="glow" aria-hidden="true" />
-    <div class="content"><slot /></div>
+  <div class="stage" :class="[{ tall, checker: backdrop === 'checker' }, 'bg-' + backdrop]" :data-backdrop="backdrop">
+    <div v-if="$slots.header" class="stage-head"><slot name="header" /></div>
+    <div class="content">
+      <div v-if="backdrop !== 'checker'" class="lights" aria-hidden="true">
+        <div class="dots" />
+        <div class="glow" />
+        <svg viewBox="0 0 500 360" fill="none" preserveAspectRatio="xMidYMid meet">
+          <circle cx="250" cy="172" r="132" stroke="currentColor"/>
+          <circle cx="250" cy="172" r="142" stroke="currentColor" stroke-width="4" stroke-dasharray="1 12.52"/>
+          <ellipse cx="250" cy="296" rx="145" ry="18" stroke="currentColor"/>
+          <ellipse cx="250" cy="296" rx="116" ry="13" stroke="currentColor"/>
+          <path d="M250 19v19m-4-10h8M97 172h20m266 0h20M250 309v15M100 168v8m300-8v8" stroke="currentColor" stroke-width="1.6"/>
+        </svg>
+      </div>
+      <slot />
+    </div>
     <div v-if="$slots.footer" class="footer"><slot name="footer" /></div>
   </div>
 </template>
 
 <style scoped>
 .stage {
-  position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-rows: 1fr auto;
-  min-height: 340px; border-radius: var(--radius-xl); border: 1px solid var(--border);
-  background: linear-gradient(180deg, var(--bg-soft), var(--surface));
-  transition: background-color 0.2s, color 0.2s;
+  --stage-ink: #233f63;
+  --stage-secondary: #435e7c;
+  --stage-line: #558abc50;
+  --stage-bg: #e9f2fd;
+  --stage-shine: #a4d9ffae;
+  --stage-bloom: #98efe06b;
+  --stage-dot: #4275a331;
+  --stage-panel: #fafdffdc;
+  --stage-chip: #ffffffba;
+  --stage-stroke: #4275a32e;
+  --stage-accent: #1258b4;
+  --stage-active: #e0efff;
+  position: relative; isolation: isolate; display: flex; flex-direction: column; min-width: 0;
+  border: 1px solid var(--stage-stroke); border-radius: var(--radius-xl); overflow: hidden;
+  background-color: var(--stage-bg); color: var(--stage-ink);
+  box-shadow: var(--shadow), inset 0 1px var(--glint);
 }
-.tall { min-height: 460px; }
-.stage.bg-checker {
-  background: repeating-conic-gradient(#d8dce6 0 25%, #f4f6fa 0 50%) 0 0 / 22px 22px;
+:root[data-theme="dark"] .stage:not(.bg-light), .stage.bg-dark {
+  --stage-ink: #f0f8ff;
+  --stage-secondary: #b7cce6;
+  --stage-line: #93d6ff56;
+  --stage-bg: #11243d;
+  --stage-shine: #3065adbd;
+  --stage-bloom: #1f879a75;
+  --stage-dot: #b3d7ff32;
+  --stage-panel: #102138e8;
+  --stage-chip: #233750d9;
+  --stage-stroke: #8db1de40;
+  --stage-accent: #9aceff;
+  --stage-active: #274d77;
 }
-:global([data-theme='dark']) .stage.bg-checker {
-  background: repeating-conic-gradient(#1f2430 0 25%, #2a3040 0 50%) 0 0 / 22px 22px;
+.stage-head, .footer {
+  min-width: 0; line-height: 1.45; background: var(--stage-panel); backdrop-filter: blur(14px);
 }
-.stage.bg-dark {
-  background: radial-gradient(circle at 50% 42%, #23293a 0%, #131620 75%);
-  color: #e9ecf5;
+.stage-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 18px; gap: 12px; border-bottom: 1px solid var(--stage-stroke);
 }
-.stage.bg-light {
-  background: radial-gradient(circle at 50% 42%, #ffffff 0%, #e9eef6 80%);
-  color: #1c202b;
+.content {
+  display: grid; flex: 1; place-items: center; position: relative; isolation: isolate;
+  min-width: 0; min-height: 240px; padding: 22px 16px; overflow: hidden;
 }
-.dots {
-  position: absolute; inset: 0; z-index: -2;
-  background-image: radial-gradient(var(--dots) 1px, transparent 1.2px);
-  background-size: 18px 18px;
-  mask-image: radial-gradient(ellipse 70% 60% at 50% 45%, #000 30%, transparent 75%);
-}
+.tall .content { min-height: clamp(340px, 45vh, 460px); }
+.lights, .dots, .glow, .lights svg { position: absolute; inset: 0; pointer-events: none; }
+.lights { z-index: -1; }
+.dots { background: radial-gradient(var(--stage-dot) .85px, transparent .95px) center / 16px 16px; }
 .glow {
-  position: absolute; z-index: -1; left: 50%; top: 44%; width: 70%; aspect-ratio: 1; translate: -50% -50%;
-  background: radial-gradient(circle at 45% 45%, var(--glow), transparent 62%),
-    radial-gradient(circle at 62% 62%, var(--glow-2), transparent 55%);
-  filter: blur(10px);
+  background: radial-gradient(ellipse 28% 6% at 50% 82%, #1b477e4f, transparent 90%),
+    radial-gradient(ellipse 46% 75% at 42% 42%, var(--stage-shine), transparent 90%),
+    radial-gradient(ellipse 48% 80% at 74% 85%, var(--stage-bloom), transparent 90%);
 }
-.content { display: grid; place-items: center; padding: 32px 20px 12px; min-width: 0; }
-.footer { padding: 0 16px 18px; display: grid; justify-items: center; gap: 10px; }
+.lights svg { margin: auto; height: 99%; width: 100%; color: var(--stage-line); }
+.footer { padding: 14px 16px; border-top: 1px solid var(--stage-stroke); display: grid; justify-items: center; gap: 12px; }
+.bg-checker { --tile: 22px; }
+@media (max-width: 960px) { .tall .content { min-height: 290px; } }
+@media (max-width: 560px) {
+  .stage-head { padding: 12px 14px; }
+  .footer { padding: 12px; }
+  .content { padding: 20px 10px; }
+}
 </style>

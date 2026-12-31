@@ -9,6 +9,9 @@ import UiSwitch from '../ui/UiSwitch.vue';
 import RangeField from '../ui/RangeField.vue';
 import CodeBlock from '../ui/CodeBlock.vue';
 import UiCard from '../ui/UiCard.vue';
+import UiButton from '../ui/UiButton.vue';
+import Icon from '../ui/Icon.vue';
+import { theme } from '../../composables/theme';
 import AvatarStage, { type StageBackdrop } from '../avatar/AvatarStage.vue';
 import ActionBar from '../avatar/ActionBar.vue';
 import AvatarPicker from './AvatarPicker.vue';
@@ -20,7 +23,9 @@ import { t } from '../../i18n';
 const avatarId = ref('shorekeeper');
 const expression = ref<AvatarExpression>('neutral');
 const eyeStyle = ref<AvatarEyeStyle>('wuwa');
-const backdrop = ref<Exclude<StageBackdrop, 'default'>>('dark');
+const backdrop = ref<Exclude<StageBackdrop, 'default'>>(theme.value);
+const backdropChosen = ref(false);
+watch(theme, value => { if (!backdropChosen.value) backdrop.value = value; });
 const track = ref<AvatarTrack>('page');
 const blink = ref(true);
 const size = ref(240);
@@ -39,6 +44,8 @@ watch(demoAvatars, (list) => {
 });
 
 const el = ref<InstanceType<typeof BotAvatar> | null>(null);
+const actions = ref<InstanceType<typeof ActionBar>>();
+const packError = ref<'import' | 'export' | null>(null);
 const importInput = ref<HTMLInputElement | null>(null);
 let clickIdx = 0;
 
@@ -46,11 +53,11 @@ function onAvatarClick() {
   const order: AvatarAction[] = ['wink', 'starry', 'happy', 'cheer', 'greet', 'curious', 'shy', 'surprised', 'doze', 'nod', 'shake', 'angry'];
   const act = order[clickIdx % order.length] ?? ACTIONS[0];
   clickIdx++;
-  void el.value?.play(act);
+  actions.value?.trigger(act);
 }
 
 function onAvatarDblClick() {
-  void el.value?.play('wink');
+  actions.value?.trigger('wink');
 }
 
 // Rapid horizontal shake over the pet triggers `dizzy` (>_<)
@@ -78,7 +85,7 @@ function onStagePointerMove(e: PointerEvent) {
         if (shakeFlips >= 5) {
           shakeFlips = 0;
           dizzyCooldownUntil = now + 2400;
-          void el.value?.play('dizzy');
+          actions.value?.trigger('dizzy');
         }
       }
       lastShakeDir = dir;
@@ -90,6 +97,14 @@ function onStagePointerMove(e: PointerEvent) {
 }
 
 async function exportCurrentPack() {
+  packError.value = null;
+  try {
+    await downloadCurrentPack();
+  } catch {
+    packError.value = 'export';
+  }
+}
+async function downloadCurrentPack() {
   const cur = avatar.value;
   if (!cur) return;
   let packObj: unknown = null;
@@ -129,9 +144,10 @@ async function onImportFile(e: Event) {
   input.value = '';
   if (!file) return;
   try {
+    packError.value = null;
     const text = await file.text();
     const pack = JSON.parse(text) as AvatarPack;
-    if (!pack || !pack.rig || !pack.layers?.face) return;
+    if (!pack || !pack.rig || !pack.layers?.face) throw new Error('Invalid pack');
     const id = newId();
     const name = pack.name || file.name.replace(/\.json$/i, '') || 'Custom';
     await AvatarStore.put({
@@ -142,8 +158,8 @@ async function onImportFile(e: Event) {
     });
     await refreshSaved();
     avatarId.value = id;
-  } catch (err) {
-    console.error(err);
+  } catch {
+    packError.value = 'import';
   }
 }
 
@@ -180,7 +196,15 @@ const code = computed(() =>
 <template>
   <section id="playground" class="section">
     <div class="container">
-      <SectionHeading :title="t('home.play.title')" :lead="t('home.play.lead')" />
+      <header class="section-top">
+        <SectionHeading :title="t('home.play.title')" :lead="t('home.play.lead')" />
+        <div class="pack-io">
+          <UiButton size="sm" class="io-btn" icon="upload" @click="importInput?.click()">{{ t('home.play.importPack') }}</UiButton>
+          <UiButton size="sm" class="io-btn" icon="download" @click="exportCurrentPack">{{ t('home.play.exportPack') }}</UiButton>
+          <input ref="importInput" type="file" accept=".json,application/json" hidden @change="onImportFile" />
+        </div>
+      </header>
+      <p v-if="packError" class="error" role="alert">{{ t(packError === 'import' ? 'home.play.importError' : 'home.play.exportError') }}</p>
       <div class="grid">
         <div
           class="stage-wrap"
@@ -189,6 +213,10 @@ const code = computed(() =>
           @pointermove="onStagePointerMove"
         >
           <AvatarStage tall :backdrop="backdrop">
+            <template #header>
+              <span class="current" aria-live="polite"><b>{{ avatar.name }}</b><small>{{ avatar.gameLabel }}</small></span>
+              <span class="live"><i />{{ t('home.play.stage') }}</span>
+            </template>
             <div
               class="pet-click"
               role="button"
@@ -211,35 +239,22 @@ const code = computed(() =>
               />
             </div>
             <template #footer>
-              <ActionBar :target="el" center />
+              <ActionBar ref="actions" :target="el" center />
               <p class="hint">{{ track === 'hover' ? t('home.play.hoverHint') : t('home.play.clickHint') }}</p>
             </template>
           </AvatarStage>
         </div>
 
-        <UiCard class="controls" pad="lg">
-          <!-- Group 1: Resonator Roster & UGC Pack I/O -->
+        <UiCard class="controls" pad="none">
           <div class="bento-group">
-            <div class="group-head">
-              <span class="group-title">{{ t('home.play.groupRoster') }}</span>
-              <div class="pack-io">
-                <button type="button" class="io-btn" @click="exportCurrentPack">
-                  ⬇ {{ t('home.play.exportPack') }}
-                </button>
-                <button type="button" class="io-btn" @click="importInput?.click()">
-                  ⬆ {{ t('home.play.importPack') }}
-                </button>
-                <input ref="importInput" type="file" accept=".json,application/json" hidden @change="onImportFile" />
-              </div>
-            </div>
+            <h3 class="group-title"><Icon name="grid" :size="17" />{{ t('home.play.groupRoster') }}</h3>
             <AvatarPicker v-model="avatarId" :avatars="demoAvatars" :label="t('home.play.avatar')" />
             <span class="pack-hint">{{ t('home.play.packHint') }}</span>
           </div>
 
-          <!-- Group 2: Expressions & Gen-2 Gemstone Iris -->
           <div class="bento-group">
-            <span class="group-title">{{ t('home.play.groupMood') }}</span>
-            <div class="field">
+            <h3 class="group-title"><Icon name="smile" :size="18" />{{ t('home.play.groupMood') }}</h3>
+            <div class="field expressions">
               <span class="label">{{ t('home.play.expression') }}</span>
               <SegmentedControl v-model="expression" :options="expressionOptions" :label="t('home.play.expression')" />
             </div>
@@ -254,13 +269,12 @@ const code = computed(() =>
             </div>
           </div>
 
-          <!-- Group 3: Desktop Backdrop, Tracking & Pet Sizing -->
           <div class="bento-group">
-            <span class="group-title">{{ t('home.play.groupStage') }}</span>
+            <h3 class="group-title"><Icon name="sliders" :size="17" />{{ t('home.play.groupStage') }}</h3>
             <div class="row-split">
               <div class="field">
                 <span class="label">{{ t('home.play.backdrop') }}</span>
-                <SegmentedControl v-model="backdrop" :options="backdropOptions" :label="t('home.play.backdrop')" />
+                <SegmentedControl v-model="backdrop" :options="backdropOptions" @update:model-value="backdropChosen = true" :label="t('home.play.backdrop')" />
               </div>
               <div class="field">
                 <span class="label">{{ t('home.play.track') }}</span>
@@ -286,9 +300,11 @@ const code = computed(() =>
             </div>
           </div>
 
-          <!-- Group 4: Live Framework Code Snippet -->
-          <div class="code">
-            <SegmentedControl v-model="fw" :options="fwOptions" size="sm" label="Framework" />
+          <div class="bento-group code">
+            <div class="row-split">
+              <h3 class="group-title"><Icon name="code" :size="18" />{{ t('home.play.groupCode') }}</h3>
+              <SegmentedControl v-model="fw" :options="fwOptions" size="sm" :label="t('home.usage.framework')" />
+            </div>
             <CodeBlock :code="code" :lang="fw === 'react' ? 'jsx' : fw" />
             <p class="note" v-html="t('home.play.note')" />
           </div>
@@ -299,178 +315,76 @@ const code = computed(() =>
 </template>
 
 <style scoped>
-.section {
-  padding: 64px 0;
-}
+.section { padding: 38px 0 64px; }
+.section-top, .row-split, .pack-io { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.section-top { gap: 16px; }
+.pack-io { gap: 8px; justify-content: flex-start; }
+.pack-io :deep(.btn) { min-height: 37px; }
+.error { color: var(--danger); margin-top: 12px; }
 .grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.06fr);
-  gap: 24px;
-  margin-top: 36px;
-  align-items: stretch;
+  display: grid; grid-template-columns: minmax(0, .94fr) minmax(0, 1.06fr);
+  gap: 24px; margin-top: 24px; align-items: start;
 }
 .stage-wrap {
-  display: grid;
-  border-radius: var(--radius-xl);
-  transition: box-shadow 180ms cubic-bezier(0.23, 1, 0.32, 1);
+  display: grid; grid-template-columns: minmax(0, 1fr); position: sticky;
+  top: calc(var(--header-h) + 16px); min-width: 0; border-radius: var(--radius-xl);
 }
-.stage-wrap.zone {
-  box-shadow: 0 0 0 2px var(--brand-line);
+@media (min-width: 1170px) {
+  .stage-wrap :deep(.acts) { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .stage-wrap :deep(.act-chip) { padding-inline: 3px; gap: 4px; }
+  .stage-wrap :deep(.act-chip:lang(en)) { gap: 3px; padding-inline: 1px; font-size: 12px; }
 }
-.stage-wrap :deep(.stage) {
-  height: 100%;
-}
-.stage-wrap :deep(bot-avatar) {
-  max-width: 70vw;
-}
+.stage-wrap.zone { box-shadow: 0 0 0 2px var(--brand-line); }
+.stage-wrap :deep(bot-avatar) { max-width: 100%; }
 .pet-click {
-  cursor: pointer;
-  display: inline-grid;
-  place-items: center;
-  border-radius: 50%;
-  outline: none;
-  transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+  display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; max-width: 90%; min-width: 0;
+  cursor: pointer; border-radius: 50%; transition: transform var(--press);
 }
-.pet-click:active {
-  transform: scale(0.97);
+.pet-click:focus-visible { outline-color: var(--stage-accent); }
+@media (prefers-reduced-motion: no-preference) { .pet-click:active { transform: scale(.97); } }
+.current { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; min-width: 0; overflow-wrap: anywhere; }
+.current b { font-size: 16px; }
+.current small, .hint, .live { color: var(--stage-secondary); font-size: 12.5px; text-align: center; }
+.live { display: inline-flex; align-items: center; gap: 8px; flex: none; font-weight: 550; }
+.live i { width: 7px; height: 7px; border-radius: 50%; background: #13bd91; box-shadow: 0 0 0 4px #13bd9124; }
+.controls { display: grid; grid-template-columns: minmax(0, 1fr); background: var(--surface); border-radius: var(--radius-xl); }
+.bento-group { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 20px 22px; }
+.bento-group + .bento-group { border-top: 1px solid var(--border); }
+.group-title { display: flex; gap: 9px; align-items: center; font-size: 16px; font-weight: 660; }
+.group-title .icon { color: var(--brand-text); }
+.expressions { container-type: inline-size; }
+@container (max-width: 405px) {
+  .expressions :deep(.seg:lang(en)) { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
-.pet-click:focus-visible {
-  box-shadow: 0 0 0 2px var(--brand);
+@container (max-width: 324px) {
+  .expressions :deep(.seg) { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
-.hint {
-  color: var(--text-3);
-  font-size: 12.5px;
-}
-:deep(.bg-dark) .hint {
-  color: rgba(233, 236, 245, 0.72);
-}
-:deep(.bg-light) .hint {
-  color: rgba(28, 32, 43, 0.68);
-}
-.controls {
-  display: grid;
-  gap: 14px;
-  align-content: start;
-}
-.bento-group {
-  display: grid;
-  gap: 12px;
-  padding: 14px 16px;
-  border-radius: var(--radius-lg);
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-}
-.group-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.group-title {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--text-2);
-  letter-spacing: 0.03em;
-}
-.field {
-  display: grid;
-  gap: 6px;
-  justify-items: start;
-  min-width: 0;
-}
-.label {
-  font-size: 11.5px;
-  font-weight: 600;
-  color: var(--text-3);
-}
-.row-split {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 12px 18px;
-}
-.switch-col {
-  padding-bottom: 4px;
-}
-.pack-io {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.io-btn,
+.field, .size-block { display: grid; gap: 7px; justify-items: start; min-width: 0; }
+.label { color: var(--text-2); font-size: 13px; font-weight: 550; }
+.row-split { align-items: flex-end; }
+.switch-col { padding-bottom: 7px; }
+.pack-hint, .note { color: var(--text-3); font-size: 12.5px; }
+.size-block { justify-items: stretch; gap: 12px; }
+.size-presets { display: flex; flex-wrap: wrap; gap: 6px; }
 .preset-pill {
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  padding: 5px 11px;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text-2);
-  font: inherit;
-  font-size: 12px;
-  font-weight: 560;
-  cursor: pointer;
-  transition:
-    transform 140ms var(--ease-out),
-    border-color 140ms var(--ease-out),
-    background-color 140ms var(--ease-out),
-    color 140ms var(--ease-out);
+  padding: 5px 11px; border-radius: var(--radius-sm); border: 1px solid var(--border);
+  background: var(--surface); color: var(--text-2); font-size: 12.5px; font-weight: 550;
 }
-@media (hover: hover) and (pointer: fine) {
-  .io-btn:hover,
-  .preset-pill:hover {
-    border-color: var(--border-strong);
-    color: var(--text);
-    transform: translateY(-1px);
-  }
+.preset-pill:hover { color: var(--text); border-color: var(--border-strong); }
+.preset-pill.on { border-color: var(--brand-line); background: var(--brand-soft); color: var(--brand-text); }
+.code .row-split { align-items: center; }
+@media (max-width: 1040px) {
+  .grid { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 16px; }
+  .bento-group { padding: 17px; }
+  .stage-wrap :deep(.act-chip) { padding-inline: 7px; }
 }
-.io-btn:active,
-.preset-pill:active {
-  transform: scale(0.97);
+@media (max-height: 720px) { .stage-wrap :deep(.content) { min-height: 260px; } }
+@media (max-width: 720px) {
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  .stage-wrap { position: static; }
+  .section { padding: 26px 0 40px; }
+  .stage-wrap :deep(.content) { min-height: 246px; }
+  .stage-wrap :deep(.act-chip) { min-height: 35px; }
 }
-.preset-pill.on {
-  border-color: var(--brand);
-  background: var(--brand-soft);
-  color: var(--text);
-}
-.pack-hint {
-  font-size: 11.5px;
-  color: var(--text-3);
-}
-.size-block {
-  display: grid;
-  gap: 10px;
-}
-.size-presets {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.code {
-  display: grid;
-  gap: 10px;
-  padding-top: 6px;
-}
-.note {
-  font-size: 12.5px;
-  color: var(--text-3);
-}
-@media (prefers-reduced-motion: reduce) {
-  .pet-click,
-  .io-btn,
-  .preset-pill {
-    transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
-  }
-  .pet-click:active,
-  .io-btn:hover,
-  .preset-pill:hover {
-    transform: none;
-  }
-}
-@media (max-width: 960px) {
-  .grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
+@media (max-width: 410px) { .bento-group { padding: 15px 12px; } }
 </style>
