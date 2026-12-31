@@ -79,11 +79,15 @@
     ['timber', '疯狂林场',   '伐木与重卡调度', '#a9e8ab', '<path fill="#46c596" d="M8 42l10-14h-5L25 8l12 20h-5l10 14Z"/><path fill="#a0f1b2" d="M27 40l8-11h-4l9-14 11 14h-4l7 11Z"/>'],
     ['tribe',  '部落背包战', '邻接配装三选一', '#ffbb84', '<path fill="#ee8851" d="M10 16l8-5h22l8 5v33H10Z"/><path fill="#a4453c" d="M12 26h34v10H12Z"/><path fill="#ffdf8d" d="M21 24h16v12H21Z"/>'],
     ['road',   '尸潮公路', '配件合成与公路生存', '#ffce78', '<path d="M7 48L23 8H36L54 48Z" fill="#e57b43"/><path d="M30 13V43" stroke="#ffe5a1" stroke-width="4" stroke-dasharray="6 5"/>'],
+    ['spaceport','星际发射基地','蓝图经营 · Heat 0–10 重生','#79d5ff','<path fill="#1b4d78" d="M12 46h40v6H12Z"/><path fill="#e7f6ff" d="M32 8l9 18v16H23V26Z"/><path fill="#ffba63" d="M26 42h12l-6 10Z"/>'],
+    ['sisyphus','推石复仇记','黑绘神话 · Fury 0–10 轮回','#f0b46b','<path fill="#2d2623" d="M6 50 38 14 58 50Z"/><circle cx="28" cy="24" r="11" fill="#c78349" stroke="#ffe1a8" stroke-width="2"/>'],
+    ['frontier','星际推进纪元','多级火箭 · Threat 0–10 跃迁','#8be7e2','<path fill="#1f3b5c" d="M12 48h40v4H12Z"/><path fill="#eefaff" d="M32 7l8 16v13H24V23Z"/><path fill="#6be5df" d="M24 38h16v6H24Z"/><path fill="#ffd27d" d="M27 44h10l-5 8Z"/>'],
     ['cabin',  '暖木家园', '错层暖木宅 · 10 位团子自由生活', '#ffd89b', '<path fill="#d8a268" d="M10 26 32 12 54 26v24H10Z"/><path fill="#2c292b" d="M6 26 32 9 58 26l-3 4-23-15L9 30Z"/><path fill="#fff3c8" d="M18 30h10v10H18zm16 4h10v10H34z"/>'],
     ['wall60', '掘壁越狱 60m', '三面 60m 十阶立体巨墙越狱', '#ffa66b', '<path fill="#b84a2c" d="M10 12h44v40H10Z"/><path fill="#ffcf70" d="M28 52l4-18-5-10 7-12 6 12-4 10 5 18Z"/>'],
     ['catomino','液体猫咪 3D', '软弹液体猫咪立体装箱拼图', '#9ef0a8', '<path fill="#e3a458" d="M12 26h40v24H12Z"/><path fill="#f7a440" d="M18 26c0-10 7-15 14-14 7 1 12 6 12 14Z"/>'],
+    ['breeze', '微风小岛 3D', '治愈海岛 · 浮潮商船与双生态 DLC', '#a9e4d5', '<path fill="#5fc6c8" d="M6 40q13-6 26 0t26 0v12H6Z"/><path fill="#9bd58c" d="M14 40q18-24 36 0Z"/><path fill="#fff8ea" d="M26 24h12v10H26Z"/><path fill="#d97d54" d="M24 25l8-8 8 8Z"/>'],
   ];
-  const STUDIO3D_KEYS = new Set(['cabin', 'wall60', 'catomino']);
+  const STUDIO3D_KEYS = new Set(['cabin', 'wall60', 'catomino', 'breeze']);
   const isStudio3dKey = (k) => STUDIO3D_KEYS.has(k);
   const WORKSHOP_PIER = PIER.filter((p) => !STUDIO3D_KEYS.has(p[0]));
   const STUDIO3D_PIER = PIER.filter((p) => STUDIO3D_KEYS.has(p[0]));
@@ -745,6 +749,21 @@
     if (key === 'legs' && r.laps) return `赛道 ${Number(r.index || 0) + 1} · 完赛 ${Object.keys(r.laps).length}/4`;
     if (key === 'timber' && r.trucksOwned) return `重卡 ${r.trucksOwned} 辆 · 委托 ${r.vip?.completedCount || 0}`;
     if (key === 'tribe' && r.wave) return `第 ${r.wave} 波 · 击败 ${r.totalKills || 0}`;
+    if (key === 'spaceport') {
+      const sp = r.data || r;
+      if (Number.isFinite(sp.heat) || Number.isFinite(sp.cores)) {
+        return `Heat ${Number(sp.heat || 0)} · 蓝图核心 ${Number(sp.cores || 0)}`;
+      }
+    }
+    if (key === 'sisyphus' && (Number.isFinite(r.fury) || Number.isFinite(r.embers))) {
+      return `Fury ${Number(r.fury || 0)} · 不朽火种 ${Number(r.embers || 0)}`;
+    }
+    if (key === 'frontier' && (Number.isFinite(r.threat) || Number.isFinite(r.singularities))) {
+      return `Threat ${Number(r.threat || 0)} · 跃迁奇点 ${Number(r.singularities || 0)}`;
+    }
+    if (key === 'breeze' && (Number.isFinite(r.tide) || Number.isFinite(r.prosperity))) {
+      return `Tide ${Number(r.tide || 0)} · 繁荣度 ${Math.floor(Number(r.prosperity || 0))}`;
+    }
     if (key === 'cabin' && r.home?.ids?.length) {
       return '入住 ' + r.home.ids.length + ' 位 · 陪玩 ' + (Number(r.home.plays)||0) + ' 次';
     }
@@ -1626,6 +1645,7 @@
       els.runTabs.append(rt);
     });
     els.pierStrip.style.setProperty('--pier-count', String(WORKSHOP_PIER.length));
+    els.studio3dStrip.style.setProperty('--studio3d-count', String(STUDIO3D_PIER.length));
     WORKSHOP_PIER.forEach(([id,n],i)=>tile(id,n,i,'workshop'));
     STUDIO3D_PIER.forEach(([id,n,desc],i)=>tile(id,n,i+7,'studio3d',desc));
   }
@@ -1730,6 +1750,7 @@
     els.bRec.lastElementChild.textContent=pier?pierSaveSubtitle(key,p[2]):Number.isFinite(score)?'个人最佳  '+score.toLocaleString('zh-CN')+' 分':'暂无个人纪录';
     $arc('arPetCats').hidden=key!=='catomino';
     els.btnGo.innerHTML=key==='tavern'?'推门入席'+Gallery.icon('next'):key==='overdrive'?'进入战场'+Gallery.icon('next'):key==='catomino'?'挑战装箱'+Gallery.icon('next')
+      : key==='spaceport'?'进入基地'+Gallery.icon('next'):key==='sisyphus'?'踏上山麓'+Gallery.icon('next'):key==='frontier'?'前往发射台'+Gallery.icon('next'):key==='breeze'?'登上小岛'+Gallery.icon('next')
       : (s3d?(key==='cabin'?'进入家园':'进入 3D 空间'):pier?'进入游戏':'开始挑战')+Gallery.icon('next');
     if(hasGuide){
       els.bFeats.textContent=guide+(slotGame(key)?' '+progression.goals[key].hint:'');

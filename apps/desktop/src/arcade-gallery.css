@@ -96,12 +96,15 @@
   #v38ArcadeOverlay[data-view=lobby] .ar-top .ar-top-left h2{font-size:1.06em;letter-spacing:.035em}
   #v38ArcadeOverlay #v38aPierStrip.ar-deck{gap:5px;padding-inline:2.3vw}
 }
+@media(max-width:1200px){
+  #v38ArcadeOverlay #v38aPierStrip.ar-deck{grid-template-columns:repeat(var(--pier-count,10),minmax(76px,1fr));overflow-x:auto;scrollbar-width:thin}
+}
 @media(max-width:820px){
   #v38ArcadeOverlay[data-view=lobby] .ar-top-left :is(i,h2){display:none}
   #v38ArcadeOverlay #v38aPierStrip.ar-deck{grid-template-columns:repeat(var(--pier-count,10),minmax(72px,1fr));overflow-x:auto;scrollbar-width:thin}
 }
 #v38ArcadeOverlay[data-view=pier].road-wide .ar-top{display:none!important}
-#v38ArcadeOverlay .ar-deck.ar-deck-3d{grid-template-columns:repeat(3,minmax(0,1fr));gap:1.35vw}
+#v38ArcadeOverlay .ar-deck.ar-deck-3d{grid-template-columns:repeat(var(--studio3d-count,4),minmax(0,1fr));gap:1.15vw}
 #v38ArcadeOverlay .ar-deck.ar-deck-3d button{height:clamp(112px,min(12.2vw,18.2vh),216px);flex-direction:column;justify-content:flex-end;align-items:flex-start;padding:0 1.25em 1.05em;gap:.24em;text-align:left}
 #v38ArcadeOverlay .ar-deck.ar-deck-3d button span.ar-3d-tag{position:absolute;top:.85em;right:.95em;font-size:clamp(10px,.78vw,13px);font-weight:650;letter-spacing:.08em;padding:.24em .68em;border-radius:999px;background:#071426b8;border:1px solid #d5ecff38;color:#d6e9ff;backdrop-filter:blur(8px)}
 #v38ArcadeOverlay .ar-deck.ar-deck-3d button.active span.ar-3d-tag{color:var(--cream);border-color:#ffdf9888;background:#1e2636d4}

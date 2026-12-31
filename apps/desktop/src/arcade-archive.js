@@ -1,7 +1,7 @@
 'use strict';
 // Shared by the gallery, the Electron file broker and the test runner.
 (function (root) {
-  const pier = ['tavern','overdrive','blackice','pachinko','tank','drill','mint','dust','legs','timber','tribe','road','cabin','wall60','catomino'];
+  const pier = ['tavern','overdrive','blackice','pachinko','tank','drill','mint','dust','legs','timber','tribe','road','spaceport','sisyphus','frontier','cabin','wall60','catomino','breeze'];
   const keys = {arena:'black-shores.arcade.v38.1', shelf:'shore.hall.bookmarks.1'};
   for (const game of pier) keys[game]='black-shores.pier.'+game+'.1';
   const own = {
