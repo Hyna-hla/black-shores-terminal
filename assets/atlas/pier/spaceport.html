@@ -1,0 +1,3521 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IUxMR3FB8zCtV9WnzuJuhaMi3KSbIff0c0nxYiKQ2D8=' 'sha256-yfphGNjHvYnaaJoebOG8ic63P/KTBKKiiw68+oEAqCM=' 'sha256-RVVpCRIKDiOcly26wmB9mT1QdeuNLaxH2LMJ2qcSyDc=' 'sha256-38hgR+cZ/YvdmqzaXVK6T/fKCdQTKuR7+m/U2Zt3vqY='; style-src 'unsafe-inline'; connect-src 'none'; img-src 'none'; media-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>星际发射基地：火星计划 · Blueprint Spaceport Tycoon</title>
+<style>
+/* The flight deck is a single viewport. Only the open instrument drawer scrolls. */
+:root {
+  --ink:#080f20; --deck:#0c1629; --plate:#112139; --hair:#2a3d58; --fine:#27364e;
+  --paper:#eef5ff; --cool:#acbfd8; --dim:#8aa0bc; --ice:#88d8ff; --mint:#7df3cc;
+  --gold:#ffc16a; --red:#ff947d; --mono:Consolas,"SFMono-Regular","Liberation Mono",monospace;
+  --pad:clamp(18px,2.45vw,45px);
+  color-scheme:dark; font:14px/1.5 "Microsoft YaHei UI","Microsoft YaHei","PingFang SC",system-ui,sans-serif;
+  font-variant-numeric:tabular-nums; color:var(--paper); background:var(--ink);
+}
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent }
+html,body { margin:0; width:100%; height:100%; overscroll-behavior:none }
+body { overflow:hidden; user-select:none }
+button,input,select { font:inherit; color:inherit }
+button { background:none; border:0; margin:0; padding:0; cursor:pointer; touch-action:manipulation; line-height:1.45; transition:color .14s,background-color .14s,border-color .14s,box-shadow .14s }
+button:disabled { cursor:default; color:var(--dim) }
+button:not(:disabled):active { filter:brightness(.88) }
+button:focus-visible, summary:focus-visible, input:focus-visible { outline:2px solid var(--mint); outline-offset:-2px }
+h1,h2,h3,h4,p,ol,ul { margin:0 }
+[hidden] { display:none!important }
+svg { width:20px; height:20px; flex:none; display:inline-block; fill:none; stroke:currentColor; stroke-width:1.65; stroke-linecap:round; stroke-linejoin:round; vertical-align:middle }
+b,strong { font-weight:650 }
+code,.num,.micro,time { font-family:var(--mono); font-variant-numeric:tabular-nums }
+.micro { font-size:11px; font-weight:500; line-height:1.3; letter-spacing:1.4px; color:var(--dim) }
+.mint { color:var(--mint) } .gold { color:var(--gold) } .ice { color:var(--ice) } .red { color:var(--red) }
+.muted { color:var(--cool) }
+.lamp { display:inline-block; width:6px; height:6px; border-radius:50%; background:currentColor; box-shadow:0 0 9px currentColor; flex:none }
+#console { display:grid; grid-template-rows:auto minmax(0,1fr) auto auto; height:100vh; height:100dvh; padding-top:env(safe-area-inset-top); padding-bottom:env(safe-area-inset-bottom); min-width:0 }
+#console>* { min-width:0 }
+.mast,.wordmark,.indicators,.stat,.actions,.icon,.segmented,.row,.head-actions,.action,.launch,.resource-title,.quick,.tabs,.label,.pill,.inline,.badge { display:flex; align-items:center }
+.mast { background:#0b1426; min-height:72px; justify-content:space-between; padding:0 var(--pad); gap:14px; border-bottom:1px solid #33465e; z-index:1 }
+.wordmark { gap:12px; flex-shrink:0 }
+.insignia { width:46px; height:46px; stroke:none; color:#eff8ff }
+.wordmark h1 { font-size:19px; letter-spacing:1.9px; line-height:1.35; font-weight:760 }
+.wordmark h1 span { margin-left:8px; color:var(--ice); font-size:13px; font-weight:500; letter-spacing:1.5px; vertical-align:2px }
+.wordmark .micro { font-size:10px; margin-top:4px; letter-spacing:2.65px; color:#8faac9 }
+.indicators { margin-left:auto; gap:clamp(18px,3vw,60px); padding-right:clamp(5px,1.8vw,32px) }
+.stat { justify-content:flex-start; gap:9px; text-align:left }
+.stat svg { width:22px; height:22px }
+.stat small,.stat b { display:block }
+.stat small { color:var(--cool); font-size:11px; letter-spacing:1px }
+.stat b { font:600 19px/1.2 var(--mono); color:var(--paper); margin-top:2px; min-width:38px }
+.stat:first-child b { min-width:73px }
+.actions { gap:5px; padding-left:clamp(10px,1.55vw,26px); border-left:1px solid var(--hair) }
+.icon { width:36px; height:36px; flex:none; justify-content:center; border-radius:5px; color:var(--cool) }
+#speed { font:600 15px var(--mono); color:var(--ice) }
+.icon[aria-pressed=true] { color:var(--gold) }
+#stage { position:relative; isolation:isolate; background:#0b1a34; overflow:hidden; touch-action:none }
+#world { display:block; width:100%; height:100%; position:absolute; inset:0; touch-action:none }
+#stage.orbit #world { cursor:grab }
+#stage.orbit #world:active { cursor:grabbing }
+#location { position:absolute; left:var(--pad); top:clamp(19px,3.5vh,38px); pointer-events:none; text-shadow:0 2px 8px #060f21 }
+#location .micro { color:#96c6ee; display:flex; align-items:center; gap:9px; letter-spacing:1.65px }
+#location h2 { font-size:clamp(20px,2.07vw,31px); font-weight:650; letter-spacing:1.2px; margin:5px 0 4px; line-height:1.38 }
+#location h2 span { color:#a5c1de; font-weight:400; font-size:.82em }
+#position { color:#a2b8d3; font:12px/1.4 var(--mono); letter-spacing:.85px }
+.head-actions { position:absolute; top:clamp(19px,3.5vh,38px); right:var(--pad); gap:9px }
+.segmented { background:#081328ce; padding:3px; border:1px solid #3e5878; border-radius:6px }
+.segmented button { display:flex; align-items:center; justify-content:center; padding:7px 13px; min-height:32px; gap:7px; font-size:13px; color:#adc1da; border-radius:3px }
+.segmented svg { width:17px; height:17px }
+.segmented button[aria-pressed=true] { color:#f2fbff; background:#223d5d; box-shadow:inset 0 0 0 1px #557394 }
+#showPins { border:1px solid #3e5878; background:#081328ce; width:40px; height:40px }
+#showPins[aria-pressed=true] { color:var(--ice) }
+#pins { position:absolute; inset:0; pointer-events:none }
+.pin { position:absolute; transform:translate(-50%,-50%); pointer-events:auto; display:flex; align-items:center; gap:9px; padding:7px 10px; min-height:34px; color:#eef8ff; background:#09162de8; border:1px solid #7197bcbf; border-radius:4px; font-size:12px; box-shadow:0 3px 12px #07112035; white-space:nowrap }
+.pin .num { color:var(--ice); font-size:11px }
+.pin svg { width:15px; height:15px; color:var(--ice) }
+.pin .dot { width:6px; height:6px; background:var(--mint); border-radius:50% }
+.pin.selected { border-color:var(--mint); color:var(--mint) }
+#mission { position:absolute; left:var(--pad); bottom:22px; width:min(340px,43%); text-align:left; padding:11px 14px 12px; border-left:2px solid var(--gold); background:linear-gradient(100deg,#091527f7,#0a182dd9); border-radius:0 4px 4px 0; box-shadow:0 3px 20px #02071830 }
+#mission .row { justify-content:space-between; gap:10px }
+#mission .label { color:var(--gold); gap:7px; font-size:12px; letter-spacing:.7px }
+#mission svg { width:15px; height:15px }
+#missionTitle { font-size:14px; font-weight:550; line-height:1.45 }
+#missionCount { color:var(--paper); font:600 14px var(--mono); white-space:nowrap }
+#mission .row+.row { margin-top:6px }
+#mission .track { margin-top:9px; height:3px }
+.track { height:4px; overflow:hidden; background:#2a3a54; border-radius:1px; position:relative }
+.track i { display:block; background:currentColor; width:0; height:100%; transition:width .25s }
+#call { position:absolute; right:var(--pad); bottom:23px; display:grid; gap:4px; justify-items:end; font-size:12px; color:#c6daed; text-shadow:0 1px 6px #000; text-align:right }
+#call .label { gap:7px; line-height:1.7 }
+#call .micro { color:#a8c1da; letter-spacing:1px }
+#call svg { height:16px; width:16px }
+#notice { position:absolute; top:calc(clamp(19px,3.5vh,38px) + 92px); left:var(--pad); z-index:2; padding:10px 17px; border-radius:5px; font-size:13px; text-align:center; color:var(--mint); background:#071429f5; border:1px solid #487c83; box-shadow:0 6px 25px #0004; max-width:min(31%,380px); pointer-events:none; text-align:left; line-height:1.65 }
+.orbit #notice { display:none }
+.orbit .pin { width:52px; min-height:31px; padding:5px; font:600 12px var(--mono); gap:5px; justify-content:center; border-radius:5px; border-color:#88adcd }
+.orbit .pin svg { width:12px; height:12px }
+#orbitControls { position:absolute; display:grid; justify-items:center; gap:11px; bottom:24px; left:var(--pad); right:var(--pad); pointer-events:none }
+#orbitControls>* { pointer-events:auto }
+#routeInfo { display:flex; gap:15px; align-items:center; padding:10px 15px; background:#0b192eea; border:1px solid #3b5776; border-radius:6px; font-size:13px }
+#routeInfo>div { min-width:0; text-align:left }
+#routeInfo b { font-size:15px }
+#routeInfo p { color:var(--cool); margin-top:3px; font-size:12px }
+#routeList { display:flex; flex-wrap:wrap; justify-content:center; gap:5px }
+#routeList button { color:#bfcee3; font-size:12px; padding:7px 11px; border-radius:4px; background:#0f2038f2; border:1px solid #304866; gap:5px; display:flex; align-items:center }
+#routeList button[aria-pressed=true] { color:var(--mint); background:#14343e; border-color:#69c9b6 }
+#routeList svg { width:12px; height:12px; color:#91a3bf }
+#routeList em { width:7px; height:7px; border-radius:50%; background:currentColor }
+#orbitTip { position:absolute; right:var(--pad); top:86px; text-align:right; color:#a9c4e4; font-size:12px; pointer-events:none }
+#telemetry { background:linear-gradient(180deg,#101e33,#0c172a); border-block:1px solid #344a66; display:grid; grid-template-columns:minmax(0,1.38fr) minmax(226px,.72fr) minmax(196px,.57fr); align-items:center; padding:18px var(--pad); gap:clamp(18px,2.3vw,45px) }
+#resources { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(14px,2.25vw,40px) }
+.resource { display:grid; min-width:0; gap:7px; text-align:left }
+.resource-title { font-size:12px; color:var(--cool); gap:6px; white-space:nowrap }
+.resource-title svg { width:16px; height:16px }
+.resource-title small { margin-left:auto; font:12px var(--mono); color:var(--mint) }
+.resource .reading { display:flex; align-items:baseline; gap:5px; font-family:var(--mono); color:#a9bbd4; font-size:13px; line-height:1.1 }
+.reading strong { color:#f1f7ff; font-size:22px; font-weight:600 }
+.reading em { font-family:inherit; font-size:12px; color:var(--cool); font-style:normal }
+.resource .track { height:5px; background:#263851 }
+.resource .track::after { content:""; position:absolute; inset:0; background:repeating-linear-gradient(90deg,transparent 0,transparent calc(10% - 2px),#0d192c 0,#0d192c 10%) }
+.window { border-left:1px solid #33465f; padding-left:clamp(16px,2vw,35px); display:grid; gap:6px; min-width:0; text-align:left }
+.window .row { justify-content:space-between; font-size:12px; color:var(--cool); gap:5px; line-height:1.4 }
+.window .label { gap:6px; color:var(--paper); font-size:13px }
+.window svg { width:16px; height:16px }
+.window .label>span:last-child svg { width:12px; height:12px; color:#8cabca }
+#windowTime { font:600 15px var(--mono); white-space:nowrap }
+#windowBand { height:15px; position:relative; background:repeating-linear-gradient(90deg,#425672 0 1px,transparent 1px 5%); margin:1px 0 }
+#windowBand i { position:absolute; left:0; top:0; bottom:0; background:repeating-linear-gradient(120deg,#40867990 0 2px,#2c635a70 2px 5px); border-inline:1px solid #5cc7ae }
+#windowBand b { position:absolute; width:2px; top:-2px; bottom:-2px; background:#edfaff; box-shadow:0 0 8px #bdefff }
+#windowBand b::before { content:""; position:absolute; left:-3px; border:4px solid transparent; border-top-color:white }
+.launch { position:relative; justify-content:center; gap:14px; border-radius:5px; min-height:68px; width:100%; background:linear-gradient(115deg,#98f7d8,#6ae7c7); color:#062b2b; box-shadow:inset 0 0 0 1px #d2fff39e,0 3px 20px #45ffb916 }
+.launch::after { content:""; position:absolute; right:5px; bottom:5px; width:21px; height:10px; background:repeating-linear-gradient(-48deg,#10716175 0 2px,transparent 2px 5px) }
+.launch svg { width:29px; height:29px; stroke-width:1.7 }
+.launch strong,.launch small { display:block }
+.launch strong { font-size:18px; font-weight:750; letter-spacing:2px }
+.launch small { font-size:12px; font-weight:550; margin-top:3px }
+.launch.wait { color:#d1e5fd; background:#1d3550; border:1px solid #46617d; box-shadow:none }
+.launch.warn { background:#ffcb7d; color:#392609 }
+#tools { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); padding:0 var(--pad); background:#0a1324 }
+.quick { position:relative; justify-content:center; min-height:61px; gap:10px; color:#bed0e7; letter-spacing:.7px; font-weight:500; font-size:14px }
+.quick+.quick::before { content:""; position:absolute; top:31%; bottom:31%; left:0; width:1px; background:var(--fine) }
+.quick svg { color:#8faecc; width:21px; height:21px }
+.quick .lamp { position:absolute; left:calc(50% + 49px); top:22%; color:var(--gold); width:5px; height:5px }
+
+/* Instruments, sheets and mission cards */
+dialog { padding:0; border:1px solid #405571; background:#0c1628; color:var(--paper); max-width:none; max-height:none; outline:none; box-shadow:0 25px 100px #010612a6; scrollbar-width:thin; scrollbar-color:#425b79 transparent }
+dialog::backdrop { background:#02091987; backdrop-filter:blur(3px) }
+#drawer { margin:0 0 0 auto; height:100%; width:min(465px,100%); border-width:0 0 0 1px; overflow:hidden }
+#drawer[open],#modal[open] { display:flex; flex-direction:column; animation:arrive .19s ease-out }
+#drawer[open] { animation-name:slide-in }
+@keyframes slide-in { from { transform:translateX(24px); opacity:.5 } to { transform:none; opacity:1 } }
+#drawer::backdrop { backdrop-filter:none; background:#03091855 }
+.sheet-head { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:22px 23px 18px; flex:none; border-bottom:1px solid var(--hair); background:linear-gradient(110deg,#182d48,#0c182c) }
+.sheet-head h2 { display:flex; align-items:center; gap:10px; font-size:21px; letter-spacing:1px; font-weight:650; line-height:1.35 }
+.sheet-head h2 svg { color:var(--ice); width:23px; height:23px }
+.sheet-head .micro { margin-bottom:6px; color:#94b9db; font-size:10px; letter-spacing:2px }
+.sheet-head .icon { background:#15273f; border:1px solid #37506a; color:var(--paper) }
+.tabs { flex:none; padding:0 20px; border-bottom:1px solid var(--hair); gap:19px; background:#0d1b30 }
+.tabs button { color:#adbfda; font-size:13px; min-height:46px; padding:0 4px; border-bottom:2px solid transparent }
+.tabs [aria-pressed=true] { color:var(--mint); border-color:currentColor }
+#instruments,#modalBody { overflow-y:auto; overflow-wrap:anywhere; padding:19px 22px 28px; scrollbar-gutter:stable; scrollbar-width:thin; scrollbar-color:#405775 #0b1526; overscroll-behavior:contain; min-height:0 }
+#instruments { flex:1 1 auto }
+#instruments>*,#modalBody>* { min-width:0 }
+#saveCode { width:100%; min-height:125px; resize:vertical; border:1px solid #405979; background:#08152a; color:var(--paper); border-radius:5px; padding:11px; font:13px/1.55 var(--mono); user-select:text }
+#saveCode::placeholder { color:var(--dim) }
+#instruments>*+*,#modalBody>*+* { margin-top:15px }
+.sheet-foot { flex:none; padding:12px 22px max(12px,env(safe-area-inset-bottom)); display:flex; align-items:center; flex-wrap:wrap; gap:9px 16px; font-size:12px; color:var(--cool); border-top:1px solid var(--hair); background:#0f1d32 }
+.sheet-foot span { display:inline-flex; align-items:center; gap:6px }
+.sheet-foot svg { width:15px; height:15px }
+.sheet-foot b { font:600 14px var(--mono) }
+.brief,.slab,.slate { padding:15px; background:#112139; border:1px solid #2b415d; border-radius:6px; position:relative; min-width:0 }
+.brief { background:linear-gradient(110deg,#142f47,#11233c); border:1px solid #345776 }
+.brief.warm { background:linear-gradient(110deg,#332b25,#1d202c); border-color:#73573b }
+.brief.green { background:linear-gradient(110deg,#133639,#0e2633); border-color:#316760 }
+.slate { padding:0 14px; background:#0e1c31 }
+.slate>*+* { border-top:1px solid var(--fine) }
+.slate>.inline { padding:14px 0 }
+.slab>*+*,.brief>*+* { margin-top:9px }
+.slab.selected,.slate .selected { border-color:#63c9bd; background:#123139 }
+.inline { justify-content:space-between; gap:12px }
+.inline>div,.inline>span,.inline>p { min-width:0 }
+.inline>div:first-child { flex:1 }
+.inline .num { flex:none }
+.label { gap:8px }
+.label>.micro { margin-left:auto }
+h3,.inline strong { font-size:15px; font-weight:620 }
+h4 { font-size:13px; color:#ccd9eb; letter-spacing:.5px }
+p,.explain,details { font-size:13px; line-height:1.7; color:var(--cool) }
+p strong { color:var(--paper) }
+p+p,.inline div>p { margin-top:4px }
+details { padding:13px 0 }
+summary { cursor:pointer; color:#d4e1f4 }
+summary+p { margin-top:8px }
+.section { font-weight:600; letter-spacing:1.2px; font-size:12px; color:#9fb6d1; display:flex; align-items:center; gap:12px; margin-top:21px!important }
+.section::after { content:""; height:1px; background:var(--hair); flex:1 }
+.action,.pill { display:inline-flex; justify-content:center; gap:7px; border-radius:4px; white-space:nowrap; flex-shrink:0 }
+.action { min-height:37px; background:#19324d; border:1px solid #3d5c7c; color:#ddedff; padding:8px 13px; font-size:13px; font-weight:550 }
+.action svg { width:16px; height:16px }
+.action.primary { color:#072d2e; background:var(--mint); border-color:#9efbde }
+.action.warm { color:#2c1b04; background:var(--gold); border-color:#ffe1a9 }
+.action:disabled { color:#95a9c3; background:#152339; border-color:#2a3e57 }
+.action.active,.action[aria-pressed=true] { border-color:#69c8b5; color:var(--mint); background:#143637 }
+.action.big { width:100%; min-height:45px }
+.pill { font-size:11px; border:1px solid #425a75; padding:3px 7px; color:#b6cce4; background:#132841; font-weight:500; line-height:1.4 }
+.pill.ok { background:#12373b; border-color:#35736c; color:#82e9cb }
+.pill.hot { background:#342b22; border-color:#745938; color:var(--gold) }
+.mini { font-size:12px; line-height:1.55; color:#a9bed6 }
+.choice-row { display:flex; gap:7px; flex-wrap:wrap }
+.choice-row .action { flex:1; min-width:0; padding-inline:7px }
+.metric-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px }
+.metric-grid div { color:var(--cool); font-size:12px }
+.metric-grid b { font:600 19px var(--mono); color:var(--paper); display:block; margin-top:3px }
+.mini-title { display:flex; align-items:center; flex-wrap:wrap; gap:6px; font-size:14px; font-weight:600 }
+.mini-title svg { width:18px; height:18px; color:var(--ice) }
+.mini-title .num { font-size:12px; color:#a9c9ed }
+#instruments .track { margin-top:12px; height:5px }
+.project { background:linear-gradient(123deg,#12263f,#0f1a30) }
+.pack-map { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px }
+.pack-tile { display:grid; grid-template-columns:1fr auto; gap:7px; align-items:center; background:#102039; border:1px solid #314966; padding:11px; border-radius:5px; min-width:0; text-align:left }
+.pack-tile[aria-pressed=true] { background:#133139; border-color:#60b9b4 }
+.pack-tile:hover { border-color:#94c7ed }
+.pack-tile canvas { display:block; width:34px; height:34px; border-radius:50%; grid-row:1/3; grid-column:2; box-shadow:0 0 11px #63cbff24 }
+.pack-tile b { grid-column:1/-1; font-size:14px; line-height:1.45 }
+.pack-tile .micro { font-size:10px; letter-spacing:1px }
+.pack-tile .num { font-size:15px; line-height:1.1 }
+.pack-tile .track { grid-column:1/-1; margin-top:1px!important; height:3px!important; color:var(--mint) }
+.route-row { display:grid; gap:9px; padding:13px 0 3px; border-top:1px solid var(--hair) }
+.route-row .action { min-height:34px; padding:6px 10px }
+.route-row.selected { background:#103039; padding:10px; border-radius:4px }
+.route-row .mini-title { font-size:14px }
+@media(max-width:415px) { .pack-tile b { font-size:13px } .pack-tile { padding:10px } .pack-tile canvas { width:30px; height:30px } }
+.project .globe-badge { width:55px; height:55px; flex:none; border-radius:50%; background:#0b1428 }
+.project .inline>div:first-child { flex:none }
+.project .project-name { flex:1 }
+.project-name .micro { font-size:10px; letter-spacing:1.5px }
+.project-name h3 { margin-top:3px; font-size:16px }
+.option { width:100%; display:flex; gap:12px; align-items:center; padding:13px 14px; text-align:left; border:1px solid #2e435f; background:#102039; border-radius:5px }
+.option.active { background:#133336; border-color:#4da897 }
+.option>svg { width:21px; height:21px; color:var(--ice) }
+.option>div { flex:1; min-width:0 }
+.option>div>small { display:block; font-size:12px; color:#afc3da; margin-top:4px; line-height:1.6 }
+.option .check { flex:none; width:17px; height:17px; border:1px solid #536781; border-radius:4px; display:grid; place-items:center }
+.option .check svg { width:14px; height:14px }
+.option.active .check { background:var(--mint); color:#102e32; border-color:var(--mint) }
+.list-stack { display:grid; gap:9px }
+.list-stack>* { margin:0 }
+.history { display:grid; gap:10px; list-style:none; padding:0 }
+.history li { display:grid; grid-template-columns:60px 1fr; gap:8px; color:#c5d7ee; font-size:12px; line-height:1.65 }
+.history time { color:#86accf }
+#modal { margin:auto; width:min(430px,calc(100% - 32px)); max-height:calc(100% - 40px); border-radius:10px; overflow:hidden }
+#modal.draft { width:min(844px,calc(100% - 40px)); background:linear-gradient(160deg,#162b47,#0a1427 54%) }
+#modal.draft .sheet-head { background:transparent; border:0; padding:26px 26px 0 }
+#modal.draft #modalBody { padding:15px 26px 24px; scrollbar-gutter:auto }
+#modal.draft .sheet-head h2 { font-size:25px }
+#modal.draft .micro { letter-spacing:2px }
+.cards { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px }
+.card { --accent:var(--ice); position:relative; display:flex; flex-direction:column; background:linear-gradient(#1a314c,#0e1c32); border:1px solid #3d5774; border-top:2px solid var(--accent); box-shadow:0 6px 21px #0002; border-radius:5px; text-align:left; padding:15px; min-width:0; gap:9px }
+.card .micro,.card .card-class,.card .select { color:var(--accent) }
+.card-class { font-size:12px }
+.card b { font-size:19px; font-weight:650; letter-spacing:1px }
+.card .art { width:100%; height:128px; position:relative; display:grid; place-items:center; color:var(--accent); background:radial-gradient(ellipse,color-mix(in srgb,var(--accent) 13%,transparent),transparent 70%) }
+.card .art svg { width:100%; height:100%; max-height:128px; stroke-width:1.45 }
+.card p { flex:1; font-size:13px; color:#c3d4ea; min-height:3.4em }
+.card .select { display:flex; width:100%; justify-content:space-between; padding-top:12px; border-top:1px solid #354965; margin-top:6px; font-size:12px }
+.card .select svg { width:17px; height:17px }
+@media (hover:hover) {
+  .quick:hover,.icon:hover,.tabs button:hover,.stat:hover,.segmented button:hover { background:#1b3250; color:#fff }
+  .quick:hover svg,.resource:hover .resource-title,.window:hover .label { color:var(--ice) }
+  .action:not(:disabled):hover,.option:hover,#routeList button:hover { border-color:var(--ice); filter:brightness(1.15) }
+  .launch:hover { filter:brightness(1.08); box-shadow:0 0 28px #77ecca29 }
+  .pin:hover,#mission:hover { border-color:var(--mint); background:#112d43 }
+  .card:hover { border-color:var(--accent); background:linear-gradient(#203a57,#13233c); box-shadow:0 0 26px #8dccff12 }
+}
+@keyframes arrive { from { opacity:.1; transform:translateY(9px) } to { opacity:1; transform:none } }
+@media(max-width:1050px) {
+  .wordmark h1 span { display:inline; margin-left:5px; font-size:11px; letter-spacing:0 }
+  .wordmark .micro { letter-spacing:1.5px; font-size:9px }
+  .wordmark h1 { font-size:17px }
+  .indicators { gap:20px; padding-right:4px }
+  .stat { gap:6px }
+  .stat b { min-width:30px; font-size:17px }
+  .stat:first-child b { min-width:58px }
+  .stat svg { width:19px }
+  #telemetry { grid-template-columns:1.35fr .82fr .65fr; gap:18px }
+  #resources { gap:15px }
+  .resource-title small { display:none }
+  .reading strong { font-size:19px }
+  .resource .reading { font-size:12px; gap:3px }
+  .window { padding-left:16px }
+  .launch { gap:9px }
+  .launch strong { font-size:16px }
+}
+@media(max-width:880px) {
+  :root { --pad:18px }
+  .mast { min-height:64px; gap:9px }
+  .wordmark { gap:7px }
+  .insignia { width:36px; height:36px }
+  .wordmark .micro { font-size:8px; letter-spacing:1.15px }
+  .wordmark h1 { font-size:16px; letter-spacing:1px }
+  .actions { gap:0; padding-left:7px }
+  .indicators { gap:15px }
+  .stat small { font-size:10px }
+  .stat b { font-size:16px }
+  .stat svg { width:17px; height:17px }
+  .quick { min-height:62px; font-size:13px; gap:6px; letter-spacing:0 }
+  .quick .lamp { left:calc(50% + 43px) }
+  .quick svg { width:18px; height:18px }
+  #telemetry { grid-template-columns:1.15fr 1fr; gap:15px 24px; padding:15px var(--pad) }
+  #resources { grid-column:1/-1; gap:26px }
+  .resource { grid-template-columns:1fr auto; align-items:center }
+  .resource .track { grid-column:1/-1 }
+  .resource .reading { gap:4px; font-size:13px }
+  .window { border:0; padding:0 }
+  .launch { min-height:64px }
+  #routeList { max-width:540px; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)) }
+  #routeList button { min-width:79px; justify-content:center }
+  #orbitTip { top:80px }
+  .pin { font-size:12px; gap:6px; padding:6px 9px }
+}
+@media(max-width:700px) {
+  .mast { display:grid; grid-template-columns:1fr auto; padding:7px var(--pad) 9px; gap:5px }
+  .indicators { order:3; grid-column:1/-1; margin:0; padding:6px 0 0; justify-content:space-between; border-top:1px solid #23344c }
+  .stat { gap:6px }
+  .stat div { display:flex; align-items:center; gap:6px }
+  .stat b,.stat:first-child b { min-width:0; margin:0; font-size:15px }
+  .stat small { font-size:11px; letter-spacing:0 }
+  .actions { border:0; padding:0 }
+  .wordmark h1 span { display:inline; font-size:11px; margin-left:6px; vertical-align:1px }
+  .wordmark .micro { font-size:8px; letter-spacing:1.95px }
+  .quick { flex-direction:column; justify-content:center; gap:4px; min-height:61px; font-size:11px }
+  .quick+.quick::before { display:none }
+  .quick .lamp { left:calc(50% + 14px); top:10px }
+  #tools { padding:0 3px }
+  #location,.head-actions { top:16px }
+  #location h2 { font-size:18px }
+  #location .micro { font-size:10px; letter-spacing:1.1px; gap:6px }
+  #position { font-size:11px }
+  .segmented button { padding:6px 10px; font-size:12px; gap:5px }
+  #showPins { display:none }
+  #call .micro { display:none }
+  #call { font-size:11px; bottom:16px }
+  #mission { bottom:15px; width:54%; padding:9px 11px }
+  #missionTitle { font-size:13px }
+  #notice { top:auto; bottom:15px; right:var(--pad); min-height:63px; width:auto; max-width:none; display:grid; place-items:center; text-align:center }
+  #stage:has(#notice:not([hidden])) #mission { visibility:hidden }
+  .orbit .pin { width:45px; min-height:30px; font-size:11px; gap:4px }
+  #resources { gap:17px }
+  .resource { display:grid; grid-template-columns:1fr; gap:5px }
+  .resource-title small { display:inline; font-size:11px }
+  .resource .reading { font-size:12px }
+  .reading strong { font-size:18px }
+  .pin .num { display:none }
+  #orbitTip { font-size:11px; top:65px }
+  #routeInfo { width:100%; justify-content:space-between; gap:8px; padding:9px 11px }
+  #routeInfo b { font-size:13px }
+  .cards { grid-template-columns:1fr; gap:10px }
+  .card { display:grid; grid-template-columns:75px 1fr; gap:4px 12px; align-items:center; padding:12px }
+  .card .art { grid-row:1/5; grid-column:1; height:86px }
+  .card .art svg { max-height:86px }
+  .card b { font-size:16px }
+  .card p { font-size:12px; min-height:0 }
+  .card .select { padding:0; border:0; margin:1px 0 0; font-size:11px }
+  #modal.draft { width:calc(100% - 24px) }
+  #modal.draft .sheet-head { padding:19px 16px 0 }
+  #modal.draft #modalBody { padding:10px 16px 18px }
+  #modal.draft .sheet-head h2 { font-size:21px }
+}
+@media(max-width:500px) {
+  :root { --pad:14px }
+  .stat:nth-child(3) small { display:none }
+  .wordmark h1 span { display:inline; margin-left:5px; font-size:10px; letter-spacing:0; vertical-align:1px }
+  .wordmark .micro { text-align:left }
+  .wordmark h1 { font-size:15px; letter-spacing:1.5px }
+  .wordmark .micro { letter-spacing:1px; font-size:7px }
+  .insignia { width:33px; height:33px }
+  .indicators { gap:8px }
+  .stat { gap:4px }
+  .stat svg { width:15px; height:15px }
+  .stat div { gap:4px }
+  .stat b { font-size:14px }
+  #location h2 { font-size:16px; letter-spacing:.3px; margin:4px 0 }
+  #position { font-size:10px; letter-spacing:.2px }
+  .segmented button { padding:6px 9px; min-height:30px }
+  .segmented svg { width:14px; height:14px }
+  .pin { padding:6px 8px; gap:5px; font-size:11px; min-height:32px }
+  #mission { width:auto; right:var(--pad); bottom:13px; padding:8px 11px 9px }
+  #mission .row+.row { margin-top:2px }
+  #mission .track { margin-top:6px }
+  #mission .label { font-size:11px }
+  #call { top:68px; bottom:auto; gap:0 }
+  #call .label { font-size:11px; line-height:1.4 }
+  #call .label+ .label { display:none }
+  #call svg { height:13px; width:13px }
+  #telemetry { gap:14px; padding:13px var(--pad) }
+  #resources { gap:15px }
+  .resource-title { font-size:11px; gap:4px }
+  .resource-title svg { width:14px; height:14px }
+  .resource-title small { font-size:10px }
+  .window .row { font-size:11px }
+  .window .label { font-size:12px; gap:4px }
+  .window .label>span:last-child { display:none }
+  #windowTime { font-size:13px }
+  #windowBand { height:12px }
+  .launch { min-height:61px; gap:7px }
+  .launch strong { font-size:15px; letter-spacing:1px }
+  .launch small { font-size:11px }
+  .launch svg { width:23px; height:23px }
+  .quick { min-height:60px }
+  .quick svg { width:20px; height:20px }
+  #orbitControls { bottom:12px; gap:9px }
+  #routeList { display:grid; width:100%; grid-template-columns:repeat(5,minmax(0,1fr)); gap:4px }
+  #routeList button { font-size:11px; min-width:0; padding:8px 0; gap:3px }
+  #routeList svg { width:10px; height:10px }
+  #routeInfo p { font-size:11px }
+  #routeInfo .action { padding:7px 10px; font-size:12px }
+  #orbitTip { font-size:10px; top:61px }
+  #drawer { width:100%; border:0 }
+  .sheet-head { padding:max(16px,env(safe-area-inset-top)) 16px 15px }
+  .sheet-head h2 { font-size:19px }
+  .tabs { padding:0 14px; justify-content:space-between; gap:7px }
+  .tabs button { font-size:13px; padding:0 5px; min-height:44px }
+  #instruments,#modalBody { padding:15px 14px 22px; scrollbar-gutter:auto }
+  .sheet-foot { padding-inline:15px; gap:6px 12px }
+  .slab,.brief,.option { padding:13px }
+  .inline { gap:9px }
+  .action { padding:8px 11px }
+  .quick span { white-space:nowrap }
+  .project .globe-badge { width:46px; height:46px }
+  .project-name h3 { font-size:15px }
+}
+@media(max-width:360px) {
+  :root { --pad:10px }
+  .icon { width:32px; height:34px }
+  .stat small,.resource-title small,.segmented svg,.wordmark h1 span { display:none }
+  .wordmark .micro { letter-spacing:.5px }
+  .quick { font-size:10px }
+  .launch svg { display:none }
+  .card { grid-template-columns:55px 1fr; gap:4px 8px }
+  .pin svg { display:none }
+  .tabs button { padding-inline:2px; font-size:12px }
+  .project .globe-badge { display:none }
+}
+@media(max-height:670px) {
+  .mast { min-height:53px }
+  .quick { min-height:48px }
+  #telemetry { padding-block:10px; gap:10px 16px }
+  #mission { bottom:10px; padding-block:7px }
+  #location,.head-actions { top:11px }
+  #call { bottom:11px }
+  #orbitControls { bottom:10px; gap:6px }
+  #orbitTip { display:none }
+}
+@media(max-height:535px) {
+  body { overflow-y:auto }
+  #console { min-height:535px }
+  .sheet-head { padding-block:10px }
+}
+@media(prefers-reduced-motion:reduce) {
+  *,*::before,*::after { transition:none!important; animation:none!important; scroll-behavior:auto!important }
+}
+html.quiet *,html.quiet *::before,html.quiet *::after { animation:none!important; transition:none!important }
+</style>
+</head>
+<body>
+<main id="console" aria-label="发射基地测控台">
+  <header class="mast">
+    <div class="wordmark">
+      <svg class="insignia" viewBox="0 0 48 48" aria-hidden="true">
+        <path fill="#def2ff" d="M23.5 1.5 41 42l-7.2-2.8-3.1-7.3-14.2 6.3-9.7 4.2 4-9.3 5.9-2.6L23.5 14l5.1 12.5 4.5-2.1Z"/>
+        <path fill="#91d2ff" d="m16 28 7.5-19.3V1.5L11.4 29.4Z"/>
+        <path fill="none" stroke="#80d5ff" stroke-width="2.2" d="M11 23C-11 41 18 35 37 21 46 14 47 8 34 12"/>
+        <path fill="#ffc16a" d="m39 4 1.7 4.4 4.7 1.5-4.6 1.7-1.8 4.5-1.6-4.5-4.5-1.7 4.5-1.5Z"/>
+        <path fill="#def2ff" d="m22.9 34 3.1-1.3-2.3 13-1.5-10.4Z"/>
+      </svg>
+      <div><h1>星际发射基地<span>火星计划</span></h1><div class="micro">BLUEPRINT SPACEPORT</div></div>
+    </div>
+    <div class="indicators">
+      <button class="stat gold" data-do="open:build" aria-label="资金与设施" title="可用资金"><span data-icon="credit"></span><div><small>资金</small><b id="cash"></b></div></button>
+      <button class="stat ice" data-do="open:tech" aria-label="科研点与科技" title="科研点"><span data-icon="tech"></span><div><small>科研点</small><b id="science"></b></div></button>
+      <button class="stat mint" data-do="open:log" aria-label="发射次数与飞行记录" title="本纪元发射"><span data-icon="rocket"></span><div><small>发射次数</small><b id="flights"></b></div></button>
+    </div>
+    <div class="actions">
+      <button class="icon" id="speed" data-do="speed" title="时间倍率" aria-label="切换时间倍率">1×</button>
+      <button class="icon" id="pause" data-do="pause" title="暂停 · P" aria-label="暂停" data-icon="pause"></button>
+      <button class="icon" id="sound" data-do="sound" title="声音" aria-label="切换声音"></button>
+      <button class="icon" data-do="open:settings" title="系统与存档" aria-label="系统与存档" data-icon="settings"></button>
+    </div>
+  </header>
+  <section id="stage" aria-label="航天港实景与轨道">
+    <canvas id="world" aria-label="发射台、转运轨道、燃料塔与卫星测控站。可通过设施检视管理。"></canvas>
+    <div id="location">
+      <div class="micro"><i class="lamp mint"></i><span id="locCode"></span></div>
+      <h2 id="locName"></h2><div id="position"></div>
+    </div>
+    <div class="head-actions">
+      <div class="segmented" aria-label="视图">
+        <button id="baseView" data-do="view:base" aria-pressed="true"><span data-icon="base"></span>发射场</button>
+        <button id="globeView" data-do="view:orbit" aria-pressed="false"><span data-icon="orbit"></span>星图</button>
+      </div>
+      <button id="showPins" class="icon" data-do="pins" title="设施标注" aria-label="设施标注" aria-pressed="true" data-icon="tag"></button>
+    </div>
+    <div id="pins"></div>
+    <button id="mission" data-do="open:jobs" aria-label="查看当前任务">
+      <span class="row"><span class="label"><span data-icon="target"></span><span id="missionLabel"></span></span><span data-icon="right"></span></span>
+      <span class="row"><span id="missionTitle"></span><span id="missionCount"></span></span>
+      <span class="track gold" style="display:block"><i id="missionBar"></i></span>
+    </button>
+    <button id="call" data-do="open:ops" aria-label="查看发射计划与维护">
+      <span class="label"><span data-icon="pulse"></span><span id="shipStatus"></span></span>
+      <span class="label"><span id="shipMode"></span><span data-icon="right"></span></span>
+      <span id="shipCode" class="micro"></span>
+    </button>
+    <span id="orbitTip" hidden>拖动星球旋转 · 轻触站点检视</span>
+    <div id="orbitControls" hidden><div id="routeInfo"></div><nav id="routeList" aria-label="目标天体"></nav></div>
+    <div id="notice" role="status" aria-live="polite" hidden></div>
+  </section>
+  <section id="telemetry" aria-label="发射遥测">
+    <div id="resources"></div>
+    <button class="window" data-do="open:ops" title="发射时机与调度">
+      <span class="row"><span class="label"><span data-icon="clock"></span><span id="windowTitle">发射窗口</span><span data-icon="right"></span></span><span id="windowTime"></span></span>
+      <span id="windowBand"><i></i><b></b></span>
+      <span class="row"><span id="windowBonus"></span><span id="condition"></span></span>
+    </button>
+    <button id="launch" class="launch" data-do="launch"><span id="launchGlyph" data-icon="rocket"></span><span><strong id="launchText">载入中</strong><small id="launchInfo"></small></span></button>
+  </section>
+  <nav id="tools" aria-label="测控功能"></nav>
+</main>
+<dialog id="drawer" aria-labelledby="sheetTitle">
+  <header class="sheet-head"><div><div class="micro" id="sheetCode"></div><h2 id="sheetTitle"></h2></div><button class="icon" data-do="close" data-icon="x" aria-label="关闭检视"></button></header>
+  <nav class="tabs" id="sheetTabs" aria-label="分栏"></nav>
+  <div id="instruments"></div>
+  <footer class="sheet-foot" id="sheetFoot"></footer>
+</dialog>
+<dialog id="modal" aria-labelledby="modalTitle">
+  <header class="sheet-head"><div><div id="modalCode" class="micro"></div><h2 id="modalTitle"></h2></div><button class="icon" id="modalClose" data-do="cancel" data-icon="x" aria-label="取消"></button></header>
+  <div id="modalBody"></div>
+</dialog>
+<input id="file" type="file" accept=".json,application/json" hidden>
+<script>
+'use strict';
+// Pure simulation. Saved quantities are seconds, tonnes, payload units and whole credits.
+// A route may add its own chain, resource demands and environmental coefficients.
+const Spaceport = (() => {
+  const clamp = (v,lo,hi) => Math.max(lo,Math.min(hi,v)) || 0;
+  const number = (v,fallback=0,max=1e12) => Number.isFinite(v) ? clamp(v,0,max) : fallback;
+  const int = (v,fallback=0,max=1e9) => Math.floor(number(v,fallback,max)) || 0;
+  const positive = x => Math.max(0, x) || 0;
+  const keys = Object.keys;
+  const record = x => x !== null && typeof x === 'object' && !Array.isArray(x);
+  const zip = (items,fn) => Object.fromEntries(items.map((item,i)=>[item.id,fn(item,i)]));
+  const byId = (items,id) => items.find(x=>x.id===id);
+  const EXPANSIONS = [
+    {id:'marsPlan', name:'火星计划', code:'CORE', worlds:['earth','moon','mars'], intro:'从大西洋海岸出发，在月面建港，将重型探测器送上火星。'},
+    {id:'cryoPort', name:'木卫冰海航站', code:'DLC 01', worlds:['europa'], intro:'极寒海洋提供液化燃料。钻穿冰壳采矿，建起穹顶隔绝木星辐射。'},
+    {id:'relay', name:'比邻星深空跃迁港', code:'DLC 02', worlds:['proxima'], intro:'在 4.24 光年外调度延迟回执，用反物质点亮戴森跃迁信标。'},
+    {id:'survey', name:'外环勘探航线', code:'SURVEY', worlds:['ceres','titan','eden','kepler','aegis'], intro:'增设转运站，开采稀有矿脉。独立支线不占用主线合同槽。'}
+  ];
+  // name, navigation code, parent, parent flights, chart price, yield, demand,
+  // window period, local signature, site chain. Only content data knows the route graph.
+  const mission = (title,kind,goal,detail) => ({title,kind,goal,detail});
+  const STAR_SYSTEMS = [
+    { id:'earth', name:'地球', code:'EARTH', sector:'太阳系', dist:'0 AU', parent:null, need:0, cost:0, value:1, mass:1, cycle:42,
+      tint:'#73beff', terrain:'coast', info:'海岸试验场 · 标准大气，物资均衡', chain:[
+        mission('近地轨道试飞','launch',2,'完成 2 次发射'),
+        mission('晨昏同步轨道','window',2,'在绿色窗口内发射 2 次'),
+        mission('月面先遣队','heavy',1,'采用重载运输发射 1 次')] },
+    { id:'moon', name:'月球', code:'LUNA', sector:'太阳系', dist:'38.4 万 km', parent:'earth', need:5, cost:1650, value:1.32, mass:1.08, cycle:45,
+      tint:'#c9d2e3', terrain:'rock', ore:1.4, info:'低重力矿区 · 矿产 +40%', chain:[
+        mission('静海补给站','launch',2,'完成 2 次月面发射'),
+        mission('月壤样本舱','mine',2,'采用采矿勘探发射 2 次'),
+        mission('月背中继星','window',2,'在窗口内发射 2 次')] },
+    { id:'mars', name:'火星', code:'MARS', sector:'太阳系', dist:'1.52 AU', parent:'moon', need:6, cost:3150, value:1.68, mass:1.17, cycle:48,
+      tint:'#ff9578', terrain:'rust', wear:3, info:'赤道尘暴 · 每次发射额外磨损 3%', chain:[
+        mission('红土着陆器','heavy',2,'用重载运输投送 2 次'),
+        mission('峡谷气象网','micro',3,'用微星快发组网 3 次'),
+        mission('火星引力弹弓','window',2,'在窗口内发射 2 次')] },
+    { id:'europa', name:'木卫二', code:'EUROPA', sector:'木星系', dist:'5.20 AU', parent:'mars', need:7, cost:5050, value:2.15, mass:1.26, cycle:50,
+      tint:'#8fe5f4', terrain:'ice', cryo:6, wear:11, info:'冰下深潜 · 液化推进剂与辐射屏蔽', chain:[
+        mission('冰海冷启动','cold',2,'消耗液化推进剂发射 2 次'),
+        mission('冰下热泉取芯','dive',2,'建深潜采矿井后发射 2 次'),
+        mission('穿越木星磁层','shield',2,'建辐射穹顶后发射 2 次')] },
+    { id:'proxima', name:'比邻星', code:'PROXIMA', sector:'半人马座 α', dist:'4.24 ly', parent:'europa', need:7, cost:7450, value:2.74, mass:1.36, cycle:54,
+      tint:'#ffad7e', terrain:'ember', requiresChain:true, delay:64, antimatter:3, info:'红矮星 · 回执延迟，反物质推进', chain:[
+        mission('无声回波','receipt',2,'等待 2 份中继回执抵达'),
+        mission('引力井校准','window',2,'在窗口内发射 2 次'),
+        mission('跃迁信标锚点','relay',2,'用轨道中转发射 2 次')] },
+    { id:'ceres', name:'谷神星', code:'CERES', sector:'主小行星带', dist:'2.77 AU', parent:'mars', need:3, cost:3900, value:1.91, mass:1.21, cycle:47,
+      tint:'#b8b7d9', terrain:'rock', ore:1.85, info:'盐丘冰脉 · 矿产 +85%', chain:[
+        mission('奥卡托取样','mine',2,'采矿勘探 2 次'),mission('矿石回运','relay',3,'轨道中转 3 次')] },
+    { id:'titan', name:'土卫六', code:'TITAN', sector:'土星系', dist:'9.58 AU', parent:'europa', need:3, cost:6100, value:2.42, mass:1.31, cycle:51,
+      tint:'#f9c471', terrain:'haze', fuel:1.55, info:'甲烷湖泊 · 燃料生产 +55%', chain:[
+        mission('甲烷湖浮标','micro',3,'微星快发 3 次'),mission('深冷罐群','heavy',2,'重载运输 2 次')] },
+    { id:'eden', name:'伊甸星', code:'EDEN', sector:'半人马座 α', dist:'4.37 ly', parent:'proxima', need:4, cost:8850, value:3.12, mass:1.42, cycle:55,
+      tint:'#72ebc3', terrain:'sea', oxygen:1.55, info:'双日群岛 · 氧化剂生产 +55%', chain:[
+        mission('群岛测绘','window',3,'窗口内发射 3 次'),mission('生物圈穹顶','heavy',3,'重载运输 3 次')] },
+    { id:'kepler', name:'开普勒', code:'KEPLER', sector:'天鹅座', dist:'1,402 ly', parent:'eden', need:6, cost:10800, value:3.65, mass:1.52, cycle:57,
+      tint:'#b4a2ff', terrain:'lilac', ore:2.2, info:'金刚石地幔 · 矿产 +120%', chain:[
+        mission('超重磁浮井','mine',3,'采矿勘探 3 次'),mission('远端灯塔','relay',3,'轨道中转 3 次')] },
+    { id:'aegis', name:'星盾座', code:'AEGIS', sector:'天鹅座 X-1', dist:'7,200 ly', parent:'kepler', need:7, cost:12900, value:4.18, mass:1.62, cycle:60,
+      tint:'#7dcdf4', terrain:'pulsar', wear:6, info:'脉冲星磁层 · 每次发射额外磨损 6%', chain:[
+        mission('吸积盘取样','mine',3,'采矿勘探 3 次'),mission('万舰曲率终港','window',4,'窗口内发射 4 次')] }
+  ];
+  const SITES = {
+    earth: [["试验场","28.5°N  45.2°W",28,-48],["海岸发射场","5.2°N  32.8°W",4,-32],["双塔发射场","28.3°N  16.5°W",26,2],["轨道补给站","3.0°S  40.2°E",-2,42]],
+    moon: [["殖民港","0.7°N  23.5°E",6,14],["冰矿场","64.9°S  12.0°W",-42,-12],["月面发射场","18.4°N  48.2°E",18,42],["轨道发射器","45.1°N  18.8°W",42,-20]],
+    mars: [["着陆场","22.0°N  45.0°W",18,-22],["峡谷燃料港","13.9°S  18.2°W",-14,-5],["奥林匹斯发射井","18.6°N  38.8°E",24,34],["火星星际母港","68.0°N  10.0°E",54,8]],
+    ceres: [["奥卡托盐丘港","19.8°N  239.0°E",20,-32],["阿胡纳冰火山站","10.5°S  316.2°E",-12,14],["小行星锚定坞","3.4°N  112.6°W",5,48],["主带电磁弹射港","44.2°N  18.5°E",44,-4]],
+    europa: [["普维斯冰裂基地","33.2°N  168.4°W",30,-26],["康纳马拉冰脊港","9.7°N  272.5°E",10,18],["深海热泉钻探井","24.5°S  84.0°W",-24,-8],["木星磁层中继港","51.8°N  14.2°E",48,36]],
+    titan: [["克拉肯甲烷海港","68.0°N  310.0°W",46,-28],["惠更斯着陆高地","10.6°S  192.3°W",-11,12],["丽姬亚液烃提炼厂","79.0°N  248.0°W",56,34],["泰坦恒星际远航港","2.5°N  15.0°E",3,-6]],
+    proxima: [["晨昏永昼港","0.4°N  90.0°E",2,18],["红矮星耀斑阵列","14.2°N  78.5°E",16,-24],["暗夜冰川重水井","8.6°S  112.4°E",-12,32],["半人马双星中继港","22.0°N  88.0°E",26,-6]],
+    eden: [["双日群岛母港","12.5°N  34.0°W",12,-30],["荧光深海浮岛港","4.8°S  18.2°E",-8,16],["天琴高地天梯港","29.4°N  52.0°E",30,42],["双星引力弹弓港","0.2°N  140.5°W",1,-8]],
+    kepler: [["新地球先驱着陆港","19.2°N  42.0°W",19,-34],["金刚石地幔深井港","7.5°S  12.8°E",-9,14],["超重磁浮弹射峡谷","33.8°N  64.0°E",34,44],["开普勒深空灯塔港","1.5°N  108.0°W",2,-12]],
+    aegis: [["磁层极光锚定站","62.0°N  15.0°W",48,-18],["中子星简并矿港","18.4°S  44.0°E",-18,30],["吸积盘彭罗斯港","4.2°N  88.5°E",5,52],["银心万舰曲率终港","0.0°N  0.0°E",0,0]]
+  };
+  for (const w of STAR_SYSTEMS) {
+    w.sites ??= SITES[w.id] || [[w.name+'航站',w.dist,10,0]];
+    w.chain ??= [mission('航线首飞','launch',2,'完成 2 次发射')];
+  }
+  const FACILITIES = [
+    {id:'fuel',name:'燃料精炼厂',icon:'fuel',base:310,rate:1.25,unit:'t',desc:'分馏液态甲烷，为主发动机提供燃料。'},
+    {id:'oxygen',name:'液氧储罐',icon:'oxygen',base:325,rate:1.65,unit:'t',desc:'提高氧化剂供应，缓解重载与高引力消耗。'},
+    {id:'payload',name:'总装机库',icon:'box',base:350,rate:.38,unit:'箱',desc:'装配货箱与有效载荷，缩短重型任务补给时间。'},
+    {id:'road',name:'轨道转运车',icon:'truck',base:385,desc:'缩短机库到塔架的运输时间，缓解发射排队。'},
+    {id:'pad',name:'发射塔架',icon:'base',base:395,desc:'提高周转速度，减少每次点火的维护损耗。'},
+    {id:'dish',name:'测控天线',icon:'dish',base:420,desc:'提高测控精度和每次发射的基础结算。'},
+    {id:'catch',name:'助推回收臂',icon:'recycle',base:480,desc:'提高回收率。累计达到 100% 时返还资金和燃料。'},
+    {id:'mine',name:'矿物提炼站',icon:'ore',base:450,desc:'提高每次发射带回的矿石，供精炼或巨构使用。'},
+    {id:'chill',name:'极寒液化塔',icon:'snow',base:790,world:'europa',grant:1,desc:'捕集冰面冷气。加压液化能提高产量，但挤占甲烷产能。'},
+    {id:'drill',name:'冰下深潜采矿井',icon:'ore',base:1060,world:'europa',desc:'钻穿冰壳开采热泉矿物，完成冰下取芯合同。'},
+    {id:'dome',name:'辐射屏蔽穹顶',icon:'shield',base:1250,world:'europa',desc:'抵消木星辐射附加磨损，保护低温燃料槽。'},
+    {id:'relay',name:'长延迟中继阵列',icon:'dish',base:1320,world:'proxima',grant:1,desc:'压缩回执延迟并拓展并行队列。收到回执时结算尾款。'},
+    {id:'ring',name:'反物质约束环',icon:'orbit',base:1580,world:'proxima',grant:1,desc:'捕获反物质，为比邻星飞船和信标工程供能。'}
+  ];
+  const PROTOCOLS = [
+    {id:'standard',name:'标准组网',icon:'rocket',factor:1,time:1,value:1,load:1,wear:1,desc:'均衡消耗，适合日常试飞。'},
+    {id:'heavy',name:'重载运输',icon:'heavy',factor:1.25,time:1.21,value:1.56,load:1.52,wear:1.29,desc:'单发收益 +56%，载荷需求 +52%，周转时间 +21%。'},
+    {id:'micro',name:'微星快发',icon:'micro',factor:.65,time:.64,value:.72,load:.53,wear:.72,desc:'周转时间缩短 36%，推进剂少耗 35%，单发收益降低 28%。'},
+    {id:'mine',name:'采矿勘探',icon:'ore',factor:1.05,time:1.08,value:.88,load:.88,wear:1.1,desc:'带回 2.6 倍矿石，单发收益降低 12%。'},
+    {id:'relay',name:'轨道中转',icon:'relay',factor:.94,time:1.1,value:1.04,load:1.18,wear:.96,desc:'每座异星港提供额外运费，合同奖励 +20%，可代交异地订单，中继延迟缩短 25%。'}
+  ];
+  const SCHOOLS = [
+    {id:'heavy',name:'重型复用',color:'#ffc482',bonus:'回收率 +12 个百分点',master:'重载收益 +20%'},
+    {id:'micro',name:'高频微星',color:'#83e6ff',bonus:'周转时间缩短 10%',master:'窗口连击上限增加 3 发'},
+    {id:'mine',name:'深空采矿',color:'#a2f5bc',bonus:'矿产 +30%',master:'矿物精炼产出 +35%'},
+    {id:'relay',name:'轨道物流',color:'#c4afff',bonus:'合同收益 +20%',master:'跨星补给效率 +20%'}
+  ];
+  // The modifier key is the contract between draft data and the flight model.
+  // A new relic can reuse any modifier or add a combination through its effects map.
+  const RELICS = [];
+  function pool(school,defs) {
+    for (const [id,name,kind,desc,effects,gate=''] of defs) {
+      RELICS.push({id,name,school,kind,desc,effects,gate});
+    }
+  }
+  pool('heavy',[
+    ['claw','捕获格栅','轨道遗物','助推器回收率提高 16 个百分点。',{catch:.16}],
+    ['tiles','陶瓷热盾','任务协议','所有发射的塔架磨损降低 18%。',{wear:.18}],
+    ['retro','逆推燃烧','轨道遗物','回收成功时，额外返还消耗燃料的 24%。',{refund:.24}],
+    ['tug','轨道拖船','任务协议','重载运输的结算收益提高 23%。',{heavy:.23}],
+    ['salvage','残骸竞拍','突发事件','回收成功时，残值增加基础发射价的 25%。',{salvage:.25}],
+    ['pit','热态检修','任务协议','免费检修缩短 5 秒，快速检修费降低 25%。',{pit:5,service:.25}],
+    ['carbon','碳纤桁架','轨道遗物','重载装箱需求降低 23%，额外磨损降低 10%。',{light:.23,wear:.1},'vault'],
+    ['phoenix','不死鸟引擎','轨道遗物','回收后下一轮运输与整备各缩短 32%。',{reuse:.32},'rare']
+  ]);
+  pool('micro',[
+    ['swarm','蜂群分离器','任务协议','微星任务结算提高 19%。',{micro:.19}],
+    ['timing','铷原子钟','轨道遗物','每个发射窗口延长 5 秒。',{window:5}],
+    ['slip','顺风层','突发事件','所有发射的塔架整备时间缩短 16%。',{turn:.16}],
+    ['sync','相位锁定','任务协议','连续命中窗口时，每层连击额外增收 5%。',{streak:.05}],
+    ['oxygen','弥散气云','突发事件','捕集游离氧，液氧产能提高 27%。',{oxygen:.27}],
+    ['pulse','脉冲喷管','轨道遗物','微星任务的燃料和氧化剂消耗降低 19%。',{pulse:.19}],
+    ['ghost','幽灵排程','任务协议','每次窗口内发射都减少 4 秒转运时间。',{ghost:4},'vault'],
+    ['prism','棱镜星链','轨道遗物','每第 3 次发射额外结算 65% 基础价。',{prism:.65},'rare']
+  ]);
+  pool('mine',[
+    ['drone','勘探蜂巢','任务协议','每次发射额外带回 3 单位矿石。',{ore:3}],
+    ['vent','地幔热泉','突发事件','采矿勘探产矿量再提高 42%。',{vein:.42}],
+    ['kiln','等离子熔炉','轨道遗物','精炼或出售矿石的产出提高 30%。',{refine:.3}],
+    ['carbonyl','甲烷催化床','任务协议','基础燃料产能提高 26%。',{fuel:.26}],
+    ['sample','同位素样本','轨道遗物','采矿勘探每次额外获得 2 科研点。',{lab:2}],
+    ['glacier','冰彗来访','突发事件','矿石携带冰晶，每发返还 5 吨液氧，极寒液化增产 25%。',{ice:5,chill:.25}],
+    ['isotope','同位素电池','任务协议','矿石仓储达到 30 时，每发额外增收 18%。',{stock:.18},'vault'],
+    ['mass','质量转换器','轨道遗物','每发额外带回 4 矿石，约束环产能提高 50%。',{ore:4,ring:.5},'rare']
+  ]);
+  pool('relay',[
+    ['freight','磁浮导轨','轨道遗物','发射前的转运时间缩短 17%。',{road:.17}],
+    ['cargo','折叠货舱','任务协议','总装机库载荷产能提高 28%。',{payload:.28}],
+    ['premium','深空保单','任务协议','所有合同结算提高 24%。',{contract:.24}],
+    ['lane','临时航权','突发事件','开辟新航线的资金费用降低 15%。',{chart:.15}],
+    ['manifest','星际提单','任务协议','每个已开异星港提供 4% 运费加成，至多计 6 个。',{network:.04}],
+    ['time','量子邮戳','轨道遗物','窗口奖励增加 9 个百分点，中继延迟缩短 18%。',{bonus:.09,lag:.18}],
+    ['convoy','引力车队','突发事件','轨道中转每次额外获得 3 科研点。',{intel:3},'vault'],
+    ['ledger','无限运单','轨道遗物','商业合同槽位 +1，合同奖励再提高 15%。',{slot:1,contract:.15},'rare']
+  ]);
+  const ASCENSION_MUTATORS = [
+    {id:'storm',name:'太阳风暴',desc:'窗口缩短 6 秒，非窗口收益征税 18%。',icon:'sun'},
+    {id:'market',name:'推进剂浮价',desc:'采购费从发射基价的 4% 波动至 18%，每 60 秒循环。',icon:'credit'},
+    {id:'strict',name:'准点考核',desc:'只允许在绿色窗口内点火。',icon:'clock'},
+    {id:'audit',name:'高载荷复检',desc:'重载任务强制复检，整备增加 13 秒。',icon:'heavy'},
+    {id:'fatigue',name:'塔架疲劳',desc:'每次发射的维护损耗增加 45%。',icon:'tool'},
+    {id:'gravity',name:'引力井加深',desc:'地球以外的航线多需 2 发认证，推进剂需求增加 15%。',icon:'orbit'},
+    {id:'deque',name:'单线调车',desc:'所有转运耗时增加 28%。',icon:'truck'},
+    {id:'boil',name:'低温蒸发',desc:'氧化剂产能降低 20%。',icon:'oxygen'},
+    {id:'static',name:'星际干扰',desc:'测控窗口周期增加 9 秒，深空回执延迟增加 30%。',icon:'dish'},
+    {id:'slag',name:'贫化矿层',desc:'可回收矿石减少 30%，包括深潜井产量。',icon:'ore'}
+  ];
+  const META_NODES = [
+    {id:'reuse',name:'基础复用',core:2,dust:1,cap:4,desc:'每级永久增加 6 个百分点回收率。'},
+    {id:'vault',name:'遗物档案馆',core:3,dust:2,cap:1,desc:'将 4 枚进阶遗物和协议加入抽取池。'},
+    {id:'dispatch',name:'自动调度',core:4,dust:1,cap:1,desc:'每局起始即可自动发射和免费检修。'},
+    {id:'rare',name:'稀有蓝图权限',core:5,dust:3,cap:1,requires:'vault',desc:'解封不死鸟引擎等 4 枚稀有蓝图。'},
+    {id:'slots',name:'联合签约',core:3,dust:2,cap:2,desc:'每级增加 1 个起始商业合同槽。'},
+    {id:'capital',name:'开拓基金',core:3,dust:1,cap:4,desc:'每级增加 350 起始资金、2 起始科研点。'},
+    {id:'beacon',name:'跃迁先驱',core:8,dust:5,cap:3,requires:'signal',desc:'信标点亮后开放。每级永久提高 12% 基础产能。'}
+  ];
+  const TECHS = [
+    {id:'thrust',name:'分级燃烧',cost:4,cap:5,desc:'每级减少 5% 燃料与氧化剂消耗。'},
+    {id:'cargo',name:'柔性总装线',cost:4,cap:5,desc:'每级提高 12% 载荷产能。'},
+    {id:'service',name:'预测性维护',cost:5,cap:4,desc:'每级减少 9% 塔架损耗。'},
+    {id:'radar',name:'远端引导',cost:6,cap:4,desc:'每级延长 2 秒窗口，增加 3% 窗口奖励。'},
+    {id:'robot',name:'无人值守',cost:7,cap:1,desc:'允许就绪自动发射、窗口调度和免费检修。'},
+    {id:'mining',name:'矿物分选',cost:6,cap:4,desc:'每级提高 18% 矿产与 10% 精炼收益。'}
+  ];
+  const MEGASTRUCTURE = [
+    {name:'恒星采光帆',cost:3000,ore:36,anti:4,receipts:1,desc:'展开第一片采光帆，约束环增产 20%。'},
+    {name:'戴森收集环',cost:4250,ore:54,anti:6,receipts:3,desc:'汇聚恒星能量，中继延迟再降低 20%。'},
+    {name:'曲率锚阵列',cost:5850,ore:78,anti:8,receipts:5,desc:'锚定跃迁出口，所有任务基础结算增加 12%。'},
+    {name:'点亮跃迁信标',cost:7600,ore:108,anti:10,receipts:8,desc:'开放高阶纪元与永久研发「跃迁先驱」。'}
+  ];
+  const CONTRACTS = [
+    {id:'launch',name:'轨道补给班次',goal:3,rate:1.08,desc:'完成 3 次发射'},
+    {id:'window',name:'精密时钟校验',goal:2,rate:1.24,desc:'窗口内发射 2 次'},
+    {id:'heavy',name:'空间站扩建',goal:2,rate:1.46,desc:'重载运输 2 次'},
+    {id:'micro',name:'微星组网',goal:4,rate:1.32,desc:'微星快发 4 次'},
+    {id:'mine',name:'深层地质普查',goal:2,rate:1.22,desc:'采矿勘探 2 次'},
+    {id:'relay',name:'跨星货运',goal:2,rate:1.18,desc:'轨道中转 2 次'}
+  ];
+  const OVERHAUL = 85;
+  const LIMIT = 60;
+  const RATE_KEYS = ['fuel','oxygen','payload'];
+  const CAPS = {fuel:180,oxygen:225,payload:60,ore:9999,cryo:65,anti:55};
+  const MILESTONES = [2,5,10,16,23,31];
+  function fresh(seed=1) {
+    return {
+      version:4,seed:int(seed,1,4294967295)||1,clock:0,credits:720,science:0,flights:0,contracts:0,recoveries:0,
+      active:'earth',mode:'standard',speed:1,auto:'off',sound:true,juice:true,pins:true,pressure:false,reserve:true,
+      wear:0,service:0,road:0,roadTotal:0,pad:0,catchMeter:0,combo:0,lastWindow:-1,receipts:0,mega:0,
+      stock:{fuel:32,oxygen:42,payload:10,ore:0,cryo:0,anti:0},
+      levels:zip(FACILITIES,f=>f.world?0:1),tech:zip(TECHS,()=>0),
+      stations:zip(STAR_SYSTEMS,w=>({ports:w.parent?0:1,site:0,flights:0,chain:0,progress:0})),
+      meta:{epoch:1,cores:0,dust:0,signal:false,nodes:zip(META_NODES,()=>0),lifetime:0,bestHeat:0},
+      heat:[],nextHeat:[],relics:{},drafts:[],jobs:[],transit:[],log:[],lastSaved:0
+    };
+  }
+  const location = s => byId(STAR_SYSTEMS,s.active);
+  const station = s => s.stations[s.active];
+  const activeMode = s => byId(PROTOCOLS,s.mode);
+  const has = (s,id) => s.heat.includes(id);
+  const opened = s => STAR_SYSTEMS.filter(w=>s.stations[w.id].ports>0);
+  const autoAllowed = s => !!(s.tech.robot || s.meta.nodes.dispatch);
+  const highRank = s => s.mega===MEGASTRUCTURE.length;
+  const chainDone = (s,w) => s.stations[w.id].chain>=w.chain.length;
+  const heatMultiplier = h => (100+14*int(h,0,10)+1.2*int(h,0,10)**2)/100;
+  function log(s,text) {
+    s.log.unshift({at:int(s.clock),text});
+    if (s.log.length>32) s.log.pop();
+  }
+  function random(s) {
+    s.seed=(Math.imul(1664525,s.seed)+1013904223)>>>0;
+    return s.seed/4294967296;
+  }
+  function mods(s) {
+    const m={schools:zip(SCHOOLS,()=>0)};
+    for (const id of keys(s.relics)) {
+      const r=byId(RELICS,id);
+      if (!r) continue;
+      const count=s.relics[id];
+      m.schools[r.school]+=count;
+      for (const [key,v] of Object.entries(r.effects)) m[key]=(m[key]||0)+v*count;
+    }
+    for (const [key,n] of Object.entries(m.schools)) {
+      if (n<2) continue;
+      const two={heavy:['catch',.12],micro:['cycle',.1],mine:['oreBonus',.3],relay:['contract',.2]}[key];
+      const four={heavy:['heavy',.2],micro:['extra',3],mine:['refine',.35],relay:['supply',.2]}[key];
+      for (const [k,v] of n>=4?[two,four]:[two]) m[k]=(m[k]||0)+v;
+    }
+    return m;
+  }
+  function eligible(s) { return RELICS.filter(r=>!r.gate||s.meta.nodes[r.gate]); }
+  function draw(s) {
+    const pool=eligible(s), result=[], {schools}=mods(s);
+    let available=pool.filter(r=>(s.relics[r.id]||0)<3);
+    if (available.length<3) available=pool.slice();
+    while (result.length<3 && available.length) {
+      const weights=available.map(r=>{
+        const school=1+Math.min(3,schools[r.school])*.25;
+        const variety=result.some(id=>byId(RELICS,id).school===r.school)?.5:1;
+        return school*variety*(s.relics[r.id]?.55:1)*(r.gate==='rare'?.72:1);
+      });
+      let pick=random(s)*weights.reduce((a,b)=>a+b,0);
+      let i=0;
+      while (i<weights.length-1 && (pick-=weights[i])>=0) i++;
+      result.push(available.splice(i,1)[0].id);
+    }
+    return result;
+  }
+  function queueDraft(s,why) {
+    if (s.drafts.length>=12) return;
+    s.drafts.push({why,options:s.drafts.length?[]:draw(s)});
+  }
+  function choose(s,id) {
+    const draft=s.drafts[0];
+    if (!draft || !draft.options.includes(id)) return false;
+    const r=byId(RELICS,id);
+    if (!r || (r.gate&&!s.meta.nodes[r.gate])) return false;
+    if ((s.relics[id]||0)>=3) {
+      s.science+=6;
+      log(s,r.name+' 已满级，拆解为 6 科研点');
+    } else {
+      s.relics[id]=(s.relics[id]||0)+1;
+      log(s,'签署「'+r.name+'」· '+byId(SCHOOLS,r.school).name);
+    }
+    s.drafts.shift();
+    if (s.drafts.length) s.drafts[0].options=draw(s);
+    return true;
+  }
+  // Continuous piecewise prices. The slope increases after levels 11 and 29.
+  // Benefits follow a saturating rational curve, never a compound multiplier.
+  function priceFactor(level) {
+    const n=clamp(int(level,1,LIMIT)-1,0,LIMIT-1);
+    return 1+.155*n+.0045*n*n/(1+n/20)+.07*positive(n-10)+.09*positive(n-28);
+  }
+  function upgradeCost(id,level) {
+    const f=byId(FACILITIES,id);
+    return f ? Math.round(f.base*(level===0?1:priceFactor(level)+(f.world&&!f.grant?.25:0))) : 0;
+  }
+  const benefit = (level,k=10) => { const n=positive(level-1); return n/(k+n); };
+  const levelCap = f => f.world?10:LIMIT;
+  function price(s,id) { return upgradeCost(id,s.levels[id]); }
+  function upgrade(s,id) {
+    const f=byId(FACILITIES,id);
+    if (!f || (f.world&&!s.stations[f.world].ports) || s.levels[id]>=levelCap(f) || s.credits<price(s,id)) return false;
+    s.credits-=price(s,id);
+    s.levels[id]++;
+    log(s,f.name+' · Lv.'+s.levels[id]);
+    return true;
+  }
+  const techCost = (s,t) => t.cost+3*s.tech[t.id];
+  function research(s,id) {
+    const t=byId(TECHS,id);
+    if (!t || s.tech[id]>=t.cap || s.science<techCost(s,t)) return false;
+    s.science-=techCost(s,t);
+    s.tech[id]++;
+    log(s,'研发完成 · '+t.name+' '+s.tech[id]);
+    return true;
+  }
+  function network(s) {
+    const available=opened(s);
+    const extra=available.reduce((n,w)=>n+s.stations[w.id].ports-1,0);
+    return {routes:available.length-1,extra,supply:1+.36*extra/(7+extra)+.24*(available.length-1)/(5+available.length-1)};
+  }
+  function chart(s,id,m=mods(s)) {
+    const w=byId(STAR_SYSTEMS,id);
+    if (!w) return null;
+    const parent=byId(STAR_SYSTEMS,w.parent);
+    const prev=parent?s.stations[w.parent]:null;
+    const need=w.need+(parent&&has(s,'gravity')?2:0);
+    const cost=Math.round(w.cost*Math.max(.55,1-(m.chart||0)));
+    const done=!w.requiresChain||chainDone(s,parent);
+    const isOpen=s.stations[id].ports>0;
+    const ready=!!(prev?.ports&&prev.flights>=need&&s.credits>=cost&&done);
+    return {isOpen,need,cost,done,parent,current:prev?.flights||0,ready:!isOpen&&ready};
+  }
+  function grant(s,w) {
+    const st=s.stations[w.id];
+    st.ports=Math.max(1,st.ports);
+    for (const f of FACILITIES) if (f.world===w.id && f.grant) s.levels[f.id]=Math.max(f.grant,s.levels[f.id]);
+  }
+  function navigate(s,id) {
+    const gate=chart(s,id);
+    if (!gate || (!gate.isOpen&&!gate.ready)) return false;
+    const w=byId(STAR_SYSTEMS,id);
+    if (!gate.isOpen) {
+      s.credits-=gate.cost;
+      grant(s,w);
+      if (w.cryo) s.stock.cryo+=w.cryo;
+      if (w.antimatter) s.stock.anti+=w.antimatter;
+      queueDraft(s,w.name+' · 新星际窗口');
+      log(s,'航线开通 · '+w.name);
+    }
+    if (s.active!==id) { s.active=id; s.combo=0; s.lastWindow=-1; }
+    return true;
+  }
+  function portCost(w,index) { return Math.round((460+index*390)*w.value); }
+  function port(s,id,index) {
+    const w=byId(STAR_SYSTEMS,id),st=s.stations[id];
+    if (!w||!Number.isInteger(index)||index<0||index>=w.sites.length||!st.ports||index>st.ports) return false;
+    if (index===st.ports) {
+      const cost=portCost(w,index);
+      if (s.credits<cost) return false;
+      s.credits-=cost;
+      st.ports++;
+      log(s,'转运站投运 · '+w.sites[index][0]);
+    }
+    st.site=index;
+    return navigate(s,id);
+  }
+  function production(s,m=mods(s),net=network(s)) {
+    const w=location(s), l=s.levels;
+    const common=(net.supply+(m.supply||0))*(1+.12*s.meta.nodes.beacon);
+    const rates={};
+    for (const key of RATE_KEYS) {
+      const f=byId(FACILITIES,key);
+      rates[key]=f.rate*(1+2.8*benefit(l[key],12))*common*(1+(m[key]||0))*(w[key]||1);
+    }
+    if (s.pressure&&l.chill) rates.fuel*=.77;
+    if (has(s,'boil')) rates.oxygen*=.8;
+    rates.payload*=1+.12*s.tech.cargo;
+    rates.cryo=l.chill?.30*(1+1.8*benefit(l.chill,5))*(1+(m.chill||0))*(s.pressure?1.65:1)*(w.cryo?1:.34):0;
+    rates.anti=l.ring?.155*(1+1.65*benefit(l.ring,5))*(1+(m.ring||0)+(s.mega>=1?.2:0))*(w.antimatter?1:.45):0;
+    rates.ore=l.drill?.19*(1+1.8*benefit(l.drill,5))*(has(s,'slag')?.7:1)*(w.cryo?1:.4):0;
+    return rates;
+  }
+  function timing(s,m=mods(s)) {
+    const w=location(s);
+    const cycle=w.cycle+(has(s,'static')?9:0);
+    const duration=Math.min(cycle-4,Math.round(w.cycle*.46)+(m.window||0)+s.tech.radar*2-(has(s,'storm')?6:0));
+    const phase=s.clock%cycle,open=phase<duration, index=Math.floor(s.clock/cycle);
+    const remaining=(open?duration:cycle)-phase;
+    const bonus=.18+.03*s.tech.radar+(m.bonus||0);
+    const streak=open&&s.lastWindow>=index-1&&s.lastWindow>=0?Math.min(4+(m.extra||0),s.combo):0;
+    const mult=open?1+bonus+streak*(.035+(m.streak||0)):has(s,'storm')?.82:1;
+    return {cycle,phase,duration,remaining,open,bonus,index,streak,mult};
+  }
+  function conditions(s,m=mods(s)) {
+    const w=location(s), p=activeMode(s), l=s.levels, net=network(s), window=timing(s,m);
+    const rates=production(s,m,net);
+    const heavy=p.id==='heavy', micro=p.id==='micro', mine=p.id==='mine', relay=p.id==='relay';
+    const mass=w.mass*p.factor*(1-.05*s.tech.thrust)*(micro?Math.max(.45,1-(m.pulse||0)):1)*(w.parent&&has(s,'gravity')?1.15:1);
+    const demand={
+      fuel:Math.ceil(26*mass),oxygen:Math.ceil(34*mass),
+      payload:Math.ceil(8*w.mass*p.load*(heavy?Math.max(.45,1-(m.light||0)):1))
+    };
+    if (w.cryo) demand.cryo=w.cryo;
+    if (w.antimatter) demand.anti=w.antimatter;
+    const reuseRate=Math.min(.95,.19+.49*benefit(l.catch,9)+.06*s.meta.nodes.reuse+(m.catch||0));
+    const caught=s.catchMeter+reuseRate>=1-1e-9;
+    const reuse=caught?Math.max(.32,1-(m.reuse||0)):1;
+    const turn=p.time*(1-(m.cycle||0))*reuse;
+    const pad=Math.max(3.5,15.5*turn*(1-.68*benefit(l.pad,9))*Math.max(.38,1-(m.turn||0))+(heavy&&has(s,'audit')?13:0));
+    const road=Math.max(3.5,19*turn*(1-.7*benefit(l.road,10))*Math.max(.38,1-(m.road||0))*(has(s,'deque')?1.28:1)-(window.open?(m.ghost||0):0));
+    const radiation=w.cryo&&l.dome?0:(w.wear||0);
+    const wear=Math.max(3,(14*p.wear+radiation)*(1-.44*benefit(l.pad,8))*(has(s,'fatigue')?1.45:1)*
+      Math.max(.25,1-(m.wear||0)-.09*s.tech.service)*(w.cryo&&l.dome?1-.3*benefit(l.dome,5):1));
+    const base=360*w.value*(1+1.95*benefit(l.dish,13))*(s.mega>=3?1.12:1);
+    const networkFee=.035*(station(s).ports-1)+Math.min(6,net.routes)*((m.network||0)+(relay?.065:0));
+    const modifier=1+(heavy?(m.heavy||0):0)+(micro?(m.micro||0):0)+(s.stock.ore>=30?(m.stock||0):0);
+    const fee=has(s,'market')?.11-.07*Math.cos(s.clock*Math.PI/30):0;
+    const payout=Math.round(base*(p.value*modifier*window.mult+networkFee-fee+(caught?.22+(m.salvage||0):0)+((s.flights+1)%3===0?(m.prism||0):0)));
+    const ore=Math.round(10*(5+(m.ore||0))*(1+1.65*benefit(l.mine,9))*(w.ore||1)*(mine?2.6*(1+(m.vein||0)):1)*
+      (1+(m.oreBonus||0)+s.tech.mining*.18)*(has(s,'slag')?.7:1))/10;
+    const lag=w.delay?Math.max(12,w.delay*(1-.53*benefit(l.relay,4))*(has(s,'static')?1.3:1)*(relay?.75:1)*
+      Math.max(.45,1-(m.lag||0))*(s.mega>=2?.8:1)):0;
+    const reserve=w.antimatter&&s.reserve?(MEGASTRUCTURE[s.mega]?.anti||0):0;
+    const channels=2+Math.floor((l.relay+1)/3)+(station(s).ports>1?1:0);
+    const refund=caught?Math.round(demand.fuel*Math.min(.88,.16+(m.refund||0))):0;
+    return {w,p,net,rates,demand,reserve,window,reuseRate,caught,pad,road,wear,base,fee,payout,ore,lag,channels,refund,
+      science:2+(mine?(m.lab||0):0)+(relay?(m.intel||0):0),ice:m.ice||0};
+  }
+  const RESOURCE_NAMES={fuel:'燃料',oxygen:'氧化剂',payload:'载荷',ore:'矿石',cryo:'液化剂',anti:'反物质'};
+  function readiness(s,c=conditions(s)) {
+    if (s.drafts.length) return {ok:false,why:'签署协议',key:'draft',wait:0};
+    if (s.service>0) return {ok:false,why:'塔架检修',key:'service',wait:s.service};
+    if (s.wear>=OVERHAUL) return {ok:false,why:'需要检修',key:'repair',wait:0};
+    let wait=0,why='',key='';
+    const consider=(t,name,id)=>{ if (t>wait+.00001) { wait=t; why=name; key=id; } };
+    for (const [id,n] of Object.entries(c.demand)) {
+      const target=n+(id==='anti'?c.reserve:0);
+      consider((target-s.stock[id])/Math.max(.001,c.rates[id]),'补充'+RESOURCE_NAMES[id],id);
+    }
+    consider(s.road,'载荷转运','road');
+    consider(s.pad,'塔架整备','pad');
+    if (c.lag&&s.transit.length>=c.channels) consider(Math.min(...s.transit.map(t=>t.left)),'等待回执','relay');
+    if (has(s,'strict')&&!c.window.open) consider(c.window.remaining,'等待窗口','window');
+    return {ok:wait===0,why,key,wait};
+  }
+  function serviceQuote(s,m=mods(s)) {
+    return {seconds:Math.max(6,21-(m.pit||0)),cost:Math.round(145*location(s).value*Math.max(.25,1-(m.service||0)))};
+  }
+  function repair(s,fast=false) {
+    const q=serviceQuote(s);
+    if (!s.wear || s.service>0 || (fast&&s.credits<q.cost)) return false;
+    if (fast) { s.credits-=q.cost; s.wear=0; }
+    else s.service=q.seconds;
+    log(s,fast?'快速检修完成':'塔架进入检修 · '+q.seconds+' 秒');
+    return true;
+  }
+  function refineQuote(s,m=mods(s)) {
+    const factor=1+(m.refine||0)+.1*s.tech.mining;
+    return {ore:12,sell:Math.round(134*factor),fuel:Math.round(18*factor),oxygen:Math.round(22*factor),payload:Math.round(5*factor)};
+  }
+  function refine(s,kind) {
+    const q=refineQuote(s);
+    if (s.stock.ore<q.ore || !['sell','convert'].includes(kind)) return false;
+    if (kind==='convert'&&RATE_KEYS.every(k=>s.stock[k]>=CAPS[k])) return false;
+    s.stock.ore-=q.ore;
+    if (kind==='sell') s.credits+=q.sell;
+    else for (const k of RATE_KEYS) s.stock[k]=Math.min(CAPS[k],s.stock[k]+q[k]);
+    log(s,kind==='sell'?'矿石出售 · +'+q.sell:'矿石精炼完成 · 补给已入库');
+    return true;
+  }
+  const slots = (s,m=mods(s)) => Math.min(CONTRACTS.length,1+s.meta.nodes.slots+(m.slot||0));
+  function reward(s,rate,w=location(s),m=mods(s)) {
+    return Math.round(360*w.value*rate*(1+(m.contract||0)+(s.mode==='relay'?.2:0)));
+  }
+  function accept(s,id) {
+    const def=byId(CONTRACTS,id);
+    if (!def||s.jobs.length>=slots(s)||s.jobs.some(j=>j.id===id)) return false;
+    s.jobs.push({id,progress:0,world:s.active,amount:reward(s,def.rate)});
+    log(s,'接单 · '+def.name);
+    return true;
+  }
+  function cancelJob(s,id) {
+    const i=s.jobs.findIndex(j=>j.id===id);
+    if (i<0) return false;
+    s.jobs.splice(i,1);
+    return true;
+  }
+  function advanceChain(s,w,events) {
+    const st=s.stations[w.id], task=w.chain[st.chain];
+    if (!task || !events.includes(task.kind)) return;
+    st.progress++;
+    if (st.progress<task.goal) return;
+    const amount=reward(s,.62+st.chain*.18,w);
+    st.progress=0;
+    st.chain++;
+    s.credits+=amount;
+    s.science+=3;
+    s.contracts++;
+    log(s,'完成「'+task.title+'」· +'+amount+' / 科研 +3');
+    if (chainDone(s,w)) queueDraft(s,w.name+' · 连续合同完成');
+  }
+  function completeJobs(s,events) {
+    for (let i=s.jobs.length-1;i>=0;i--) {
+      const j=s.jobs[i],def=byId(CONTRACTS,j.id);
+      // A relay run can carry one consignment for an outstanding off-world order.
+      if (j.world===s.active ? !events.includes(def.id) : s.mode!=='relay') continue;
+      if (++j.progress<def.goal) continue;
+      s.contracts++;
+      s.science+=2;
+      s.credits+=j.amount;
+      s.jobs.splice(i,1);
+      log(s,'交付「'+def.name+'」· +'+j.amount+' / 科研 +2');
+    }
+  }
+  function launch(s) {
+    const c=conditions(s);
+    if (!readiness(s,c).ok) return null;
+    const w=c.w, st=station(s);
+    for (const [id,n] of Object.entries(c.demand)) s.stock[id]=positive(s.stock[id]-n);
+    s.stock.fuel=Math.min(CAPS.fuel,s.stock.fuel+c.refund);
+    s.stock.oxygen=Math.min(CAPS.oxygen,s.stock.oxygen+c.ice);
+    s.stock.ore=Math.min(CAPS.ore,s.stock.ore+c.ore);
+    s.flights++; s.meta.lifetime++; st.flights++;
+    s.wear=Math.min(100,s.wear+c.wear);
+    s.road=s.roadTotal=c.road; s.pad=c.pad;
+    s.catchMeter=positive(s.catchMeter+c.reuseRate-(c.caught?1:0));
+    if (c.caught) s.recoveries++;
+    s.combo=c.window.open?c.window.streak+1:0;
+    s.lastWindow=c.window.open?c.window.index:-1;
+    const deferred=c.lag?Math.round(c.payout*.55):0;
+    if (deferred) s.transit.push({world:w.id,left:c.lag,amount:deferred});
+    const paid=c.payout-deferred;
+    s.credits+=paid;
+    s.science+=c.science;
+    const events=['launch',s.mode];
+    if (c.window.open) events.push('window');
+    if (c.caught) events.push('recovery');
+    if (w.cryo) {
+      events.push('cold');
+      if (s.levels.drill) events.push('dive');
+      if (s.levels.dome) events.push('shield');
+    }
+    log(s,w.name+' #'+s.flights+' · '+c.p.name+' +'+paid+(deferred?' / 中继 '+deferred:'')+(c.caught?' · 回收成功':''));
+    completeJobs(s,events);
+    advanceChain(s,w,events);
+    if (MILESTONES.includes(s.flights)||(s.flights>31&&(s.flights-31)%9===0)) queueDraft(s,'第 '+s.flights+' 次发射 · 里程碑');
+    return {type:'launch',id:w.id,paid,deferred,caught:c.caught,science:c.science,ore:c.ore,window:c.window.open};
+  }
+  function pump(s,seconds,rates) {
+    for (const k of keys(CAPS)) s.stock[k]=Math.min(CAPS[k],s.stock[k]+rates[k]*seconds);
+  }
+  // No wall clock in the model. Manual, accelerated and automated flights use this path.
+  function step(s,seconds) {
+    if (s.drafts.length||!Number.isFinite(seconds)||seconds<=0) return null;
+    const dt=Math.min(1,seconds);
+    s.clock+=dt;
+    const m=mods(s);
+    pump(s,dt,production(s,m));
+    s.road=positive(s.road-dt);
+    s.pad=positive(s.pad-dt);
+    if (s.service>0) {
+      s.service=positive(s.service-dt);
+      if (s.service===0) { s.wear=0; log(s,'塔架检修完成'); }
+    }
+    for (let i=s.transit.length-1;i>=0;i--) {
+      const t=s.transit[i];
+      t.left=positive(t.left-dt);
+      if (t.left>0) continue;
+      s.transit.splice(i,1);
+      s.credits+=t.amount;
+      s.receipts++;
+      log(s,'收到回执 · 尾款 +'+t.amount);
+      advanceChain(s,byId(STAR_SYSTEMS,t.world),['receipt']);
+    }
+    if (s.drafts.length||s.auto==='off'||!autoAllowed(s)) return null;
+    if (s.wear>=OVERHAUL&&!s.service) { repair(s); return null; }
+    if (s.auto==='window'&&!timing(s,m).open) return null;
+    return launch(s);
+  }
+  function offline(s,now) {
+    if (!s.lastSaved||s.drafts.length) return 0;
+    const seconds=number((now-s.lastSaved)/1000,0,5400);
+    if (seconds<30) return 0;
+    pump(s,seconds*.35,production(s));
+    s.lastSaved=now;
+    return seconds;
+  }
+  function canBuild(s) {
+    const target=MEGASTRUCTURE[s.mega];
+    return !!(target && s.stations.proxima.ports && s.credits>=target.cost && s.stock.ore>=target.ore &&
+      s.stock.anti>=target.anti && s.receipts>=target.receipts);
+  }
+  function build(s) {
+    if (!canBuild(s)) return false;
+    const target=MEGASTRUCTURE[s.mega];
+    s.credits-=target.cost;
+    s.stock.ore-=target.ore;
+    s.stock.anti-=target.anti;
+    s.mega++;
+    if (highRank(s)) {
+      s.meta.signal=true;
+      queueDraft(s,'跃迁信标 · 首次点亮');
+    }
+    log(s,'信标工程 · '+target.name);
+    return true;
+  }
+  function settlement(s) {
+    const complete=opened(s).filter(w=>chainDone(s,w)).length;
+    const ready=s.flights>=24&&s.stations.mars.flights>=4;
+    const multiplier=heatMultiplier(s.heat.length);
+    const rank=highRank(s);
+    const base=5+Math.min(24,Math.floor(s.flights/12))+complete+s.mega*2+(rank?8:0);
+    return {ready,rank,complete,multiplier,cores:Math.floor(base*multiplier),dust:Math.floor((3+complete+s.mega+(rank?5:0))*(1+s.heat.length*.1))};
+  }
+  function toggleHeat(s,id) {
+    if (!byId(ASCENSION_MUTATORS,id)) return false;
+    const index=s.nextHeat.indexOf(id);
+    if (index>=0) s.nextHeat.splice(index,1);
+    else if (s.nextHeat.length<10) s.nextHeat.push(id);
+    else return false;
+    return true;
+  }
+  function ascend(s) {
+    const result=settlement(s);
+    if (!result.ready||s.drafts.length) return null;
+    const next=fresh((s.seed^Math.imul(s.meta.epoch,2654435761))>>>0);
+    next.meta={...s.meta,nodes:{...s.meta.nodes},epoch:s.meta.epoch+1,
+      cores:s.meta.cores+result.cores,dust:s.meta.dust+result.dust,
+      signal:s.meta.signal||result.rank,bestHeat:Math.max(s.meta.bestHeat,s.heat.length)};
+    next.heat=s.nextHeat.slice(); next.nextHeat=next.heat.slice();
+    next.sound=s.sound; next.juice=s.juice; next.pins=s.pins;
+    next.credits+=350*next.meta.nodes.capital;
+    next.science+=2*next.meta.nodes.capital;
+    log(next,'纪元 '+next.meta.epoch+' · 继承 '+result.cores+' 蓝图核心 / '+result.dust+' 星尘矩阵');
+    return next;
+  }
+  function nodeQuote(s,n) {
+    const lv=s.meta.nodes[n.id], core=n.core+2*lv, dust=n.dust+lv;
+    const unlocked=!n.requires||(n.requires==='signal'?s.meta.signal:s.meta.nodes[n.requires]>0);
+    return {lv,core,dust,unlocked,can:unlocked&&lv<n.cap&&s.meta.cores>=core&&s.meta.dust>=dust};
+  }
+  function invest(s,id) {
+    const n=byId(META_NODES,id);
+    if (!n) return false;
+    const q=nodeQuote(s,n);
+    if (!q.can) return false;
+    s.meta.cores-=q.core;
+    s.meta.dust-=q.dust;
+    s.meta.nodes[id]++;
+    if (id==='capital'&&!s.flights) { s.credits+=350; s.science+=2; }
+    log(s,'永久研发 · '+n.name);
+    return true;
+  }
+  const SAVE_KEY='mars_blueprint_spaceport_v4';
+  const LEGACY_KEYS=['mars_blueprint_spaceport_v3','mars_blueprint_spaceport_v2','mars_blueprint_spaceport_v1','mars_blueprint_spaceport'];
+  // Local corruption detection; the entire canonical payload, including pending choices, is covered.
+  function check(text) {
+    let h=2166136261;
+    for (let i=0;i<text.length;i++) h=Math.imul(h^text.charCodeAt(i),16777619);
+    return (h>>>0).toString(16).padStart(8,'0');
+  }
+  function encode(s,now=s.lastSaved) {
+    const data={...s,lastSaved:now};
+    const bytes=JSON.stringify(data);
+    return JSON.stringify({format:'spaceport-v4',checksum:check(bytes),data});
+  }
+  function migrate(raw) {
+    if (!record(raw.bases)||!record(raw.bases.earth_1)||![1,2,3,undefined].includes(raw.version)) throw Error('未识别的原型存档');
+    const s=fresh(int(raw.totalLaunches)+23);
+    let maxStage=1,imported=0;
+    for (const w of STAR_SYSTEMS) {
+      const st=s.stations[w.id];
+      for (let i=0;i<w.sites.length;i++) {
+        const id=w.id+'_'+(i+1),b=raw.bases[id];
+        if (!record(b)||(!b.unlocked&&id!=='earth_1')) continue;
+        grant(s,w);
+        st.ports=i+1;
+        maxStage=Math.max(w.value,maxStage);
+        st.flights+=int(b.launchesCount,0,1e6);
+        if (id===raw.activeBaseId) { s.active=w.id; st.site=i; }
+        const pad=Array.isArray(b.pads)?b.pads[0]:null;
+        const prev={fuel:b.factory?.buildLv,oxygen:b.module?.lv,payload:b.cargo?.rateLv,road:b.factory?.transLv,
+          pad:pad?.prepLv,dish:pad?.valueLv,catch:b.recovery?.chanceLv,mine:b.cargo?.worthLv};
+        for (const [k,v] of Object.entries(prev)) s.levels[k]=Math.max(s.levels[k],Math.min(LIMIT,int(v,1,80)));
+        imported+=int(b.recoveriesCount);
+      }
+    }
+    s.flights=Math.max(int(raw.totalLaunches),opened(s).reduce((n,w)=>n+s.stations[w.id].flights,0));
+    s.meta.lifetime=s.flights;
+    s.meta.cores=int(raw.prestigeCores,0,1e6);
+    s.meta.epoch=s.meta.cores?2:1;
+    s.recoveries=int(raw.totalRecoveries,imported);
+    s.contracts=int(raw.contracts?.completed);
+    s.clock=number(raw.playTimeSec,0,1e9);
+    const oldMoney=number(raw.money,0,1e100);
+    s.credits=Math.round(Math.min(oldMoney,2400)+Math.log10(Math.max(1,oldMoney/2400))*245*maxStage);
+    const techPoints=record(raw.techs)?Object.values(raw.techs).reduce((n,v)=>n+int(v,0,100),0):0;
+    s.science=int(raw.techPoints,0,5000)+techPoints;
+    const priorMegas=Array.isArray(raw.megastructures)?raw.megastructures.slice(0,10):[];
+    s.meta.dust=priorMegas.reduce((n,v)=>n+int(v,0,5),0);
+    if (s.stations.proxima.ports) s.mega=Math.min(3,int(priorMegas[6]));
+    s.mode=({rapid:'micro',heavy:'heavy',reuse:'heavy'})[raw.protocolId]||'standard';
+    if (!byId(PROTOCOLS,s.mode)) s.mode='standard';
+    s.sound=!raw.audioMuted; s.juice=!raw.shakeMuted;
+    if (raw.autoMgrEnabled) { s.tech.robot=1; s.auto='ready'; }
+    log(s,'原型存档已迁移 · 旧技术折算科研点，巨构折算星尘矩阵');
+    return s;
+  }
+  function verify(s) {
+    const fail=()=>{ throw Error('存档字段损坏，未替换当前进度'); };
+    const require=(yes)=>{ if (!yes) fail(); };
+    const num=(x,max=1e12,whole=false,min=0)=>require(Number.isFinite(x)&&x>=min&&x<=max&&(!whole||Number.isSafeInteger(x)));
+    const list=(v,max)=>require(Array.isArray(v)&&v.length<=max);
+    const str=(v,max)=>require(typeof v==='string'&&v.length<=max);
+    const flags=(items,registry,max)=>{
+      list(items,max);
+      require(new Set(items).size===items.length&&items.every(id=>byId(registry,id)));
+    };
+    require(record(s)&&s.version===4&&record(s.meta)&&record(s.meta.nodes)&&record(s.stations)&&record(s.levels)&&
+      record(s.stock)&&record(s.tech)&&record(s.relics)&&byId(STAR_SYSTEMS,s.active)&&byId(PROTOCOLS,s.mode));
+    for (const k of ['sound','juice','pins','pressure','reserve']) require(typeof s[k]==='boolean');
+    require([1,2,4].includes(s.speed)&&['off','ready','window'].includes(s.auto)&&typeof s.meta.signal==='boolean');
+    for (const k of ['credits','science','flights','contracts','recoveries','receipts','combo']) num(s[k],1e12,true);
+    for (const k of ['cores','epoch','dust','lifetime']) num(s.meta[k],1e12,true);
+    num(s.meta.bestHeat,10,true); num(s.mega,MEGASTRUCTURE.length,true); num(s.seed,4294967295,true);
+    num(s.clock); num(s.lastSaved,8640000000000000,true); num(s.lastWindow,1e12,true,-1);
+    num(s.wear,100); num(s.catchMeter,1);
+    for (const k of ['road','roadTotal','pad','service']) num(s[k],300);
+    for (const k of keys(CAPS)) num(s.stock[k],CAPS[k]);
+    for (const w of STAR_SYSTEMS) {
+      const st=s.stations[w.id];
+      require(record(st));
+      num(st.ports,w.sites.length,true,w.parent?0:1);
+      num(st.site,positive(st.ports-1),true); num(st.flights,1e12,true);
+      num(st.chain,w.chain.length,true); num(st.progress,(w.chain[st.chain]?.goal||1)-1,true);
+    }
+    require(station(s).ports&&s.meta.epoch>=1&&s.meta.lifetime>=s.flights);
+    for (const f of FACILITIES) num(s.levels[f.id],levelCap(f),true,f.world?(s.stations[f.world].ports?f.grant||0:0):1);
+    for (const t of TECHS) num(s.tech[t.id],t.cap,true);
+    for (const n of META_NODES) num(s.meta.nodes[n.id],n.cap,true);
+    for (const id of keys(s.relics)) { require(byId(RELICS,id)); num(s.relics[id],3,true,1); }
+    flags(s.heat,ASCENSION_MUTATORS,10); flags(s.nextHeat,ASCENSION_MUTATORS,10);
+    list(s.drafts,12);
+    s.drafts.forEach((d,i)=>{
+      require(record(d)); str(d.why,128); flags(d.options,eligible(s),3); require(d.options.length===(i?0:3));
+    });
+    list(s.jobs,slots(s));
+    require(new Set(s.jobs.map(j=>j?.id)).size===s.jobs.length);
+    for (const j of s.jobs) {
+      require(record(j)&&byId(CONTRACTS,j.id)&&byId(STAR_SYSTEMS,j.world)&&s.stations[j.world].ports);
+      num(j.progress,byId(CONTRACTS,j.id).goal-1,true); num(j.amount,1e6,true,1);
+    }
+    list(s.transit,32);
+    for (const t of s.transit) {
+      require(record(t)&&byId(STAR_SYSTEMS,t.world)?.delay&&s.stations[t.world].ports);
+      num(t.left,300); num(t.amount,1e7,true);
+    }
+    list(s.log,32);
+    for (const line of s.log) { require(record(line)); num(line.at); str(line.text,240); }
+    return s;
+  }
+  function decode(raw) {
+    if (typeof raw==='string'&&raw.length>262144) throw Error('存档过大');
+    const file=typeof raw==='string'?JSON.parse(raw):raw;
+    if (!record(file)) throw Error('无法识别存档');
+    if (file.format==='spaceport-v4') {
+      if (!record(file.data)||file.checksum!==check(JSON.stringify(file.data))) throw Error('存档校验失败，已保留原进度');
+      // Add unused registry rows to saves written before an optional expansion was installed.
+      const data=file.data;
+      if (record(data.stations)&&record(data.levels)) {
+        for (const w of STAR_SYSTEMS) if (w.parent&&!Object.hasOwn(data.stations,w.id)) {
+          data.stations[w.id]={ports:0,site:0,flights:0,chain:0,progress:0};
+        }
+        for (const f of FACILITIES) if (f.world&&!data.stations[f.world]?.ports&&!Object.hasOwn(data.levels,f.id)) data.levels[f.id]=0;
+      }
+      return verify(data);
+    }
+    return verify(migrate(file));
+  }
+  return {EXPANSIONS,STAR_SYSTEMS,FACILITIES,RELICS,PROTOCOLS,ASCENSION_MUTATORS,META_NODES,TECHS,CONTRACTS,MEGASTRUCTURE,
+    SCHOOLS,MILESTONES,SAVE_KEY,LEGACY_KEYS,OVERHAUL,CAPS,RATE_KEYS,RESOURCE_NAMES,LIMIT,
+    byId,clamp,number,int,fresh,location,station,activeMode,has,opened,autoAllowed,highRank,chainDone,heatMultiplier,
+    mods,eligible,draw,choose,priceFactor,upgradeCost,benefit,levelCap,price,upgrade,techCost,research,network,chart,
+    navigate,portCost,port,production,timing,conditions,readiness,serviceQuote,repair,refineQuote,refine,slots,reward,accept,cancelJob,
+    launch,step,offline,canBuild,build,settlement,toggleHeat,ascend,nodeQuote,invest,encode,decode,verify};
+})();
+</script>
+<script>
+'use strict';
+// Isolated storage adapter. Sandboxed frames never touch the parent's or their own localStorage.
+const PierLink = (() => {
+  const channel='black-shores.pier.v1';
+  function connect(win,doc,hooks) {
+    const embedded=win.parent!==win;
+    let started=false,paused=false,leaving=false,last='',failed=false,locked=false,good='',sequence=0,latestAck=0;
+    const send=(kind,extra={})=>{ if (embedded) win.parent.postMessage({channel,kind,...extra},'*'); };
+    const report=msg=>hooks.status?.(msg);
+    function readLocal() {
+      const key=Spaceport.SAVE_KEY;
+      let invalid=false;
+      for (const item of [key,key+'.bak',...Spaceport.LEGACY_KEYS]) {
+        let raw;
+        try { raw=win.localStorage.getItem(item); }
+        catch { locked=true; return {notice:'本地存储不可用，请导出 JSON 备份'}; }
+        if (!raw) continue;
+        try {
+          const state=Spaceport.decode(raw);
+          if (item===key) good=raw;
+          return {state,notice:item===key?'':item===key+'.bak'?'主存档受损，已恢复上次备份':'原型存档已迁移，旧档仍保留'};
+        } catch { invalid=true; }
+      }
+      if (invalid) {
+        locked=true;
+        return {notice:'存档损坏，已停止自动覆盖。可在系统中导入备份'};
+      }
+      return {};
+    }
+    function save(force=false) {
+      if (!started||locked) return false;
+      try {
+        const snapshot=hooks.snapshot();
+        if (!force&&!failed&&snapshot===last) return true;
+        const data=Spaceport.encode(Spaceport.decode(snapshot),Date.now());
+        if (embedded) send('save',{data,seq:++sequence});
+        else {
+          const key=Spaceport.SAVE_KEY;
+          if (good&&good!==data) win.localStorage.setItem(key+'.bak',good);
+          win.localStorage.setItem(key,data);
+          good=data;
+        }
+        last=snapshot;
+        if (!embedded&&failed) report('本地存档已恢复');
+        failed=false;
+        return true;
+      } catch {
+        failed=true;
+        send('writeError');
+        report('保存失败，请检查可用空间或导出备份');
+        return false;
+      }
+    }
+    function pause(value) {
+      if (!started||leaving||paused===value) return;
+      paused=value;
+      hooks.pause(value);
+      if (value) save(true);
+    }
+    function start(msg={}) {
+      if (started||leaving) return;
+      try {
+        let state,notice='';
+        if (embedded) {
+          if (msg.data!=null&&msg.data!=='') state=Spaceport.decode(msg.data);
+        } else ({state,notice}=readLocal());
+        state??=Spaceport.fresh((Date.now()>>>0)||1);
+        if (typeof msg.soundOn==='boolean') state.sound=msg.soundOn;
+        if (typeof msg.juiceOn==='boolean') state.juice=msg.juiceOn;
+        hooks.init(state,{embedded,awards:msg.awards||{},notice});
+        started=true;
+        send('ready');
+        if (!embedded&&notice&&!locked) save(true);
+        win.setInterval(()=>{ if (!paused&&!leaving) save(); },2600);
+        if (doc.hidden) pause(true);
+      } catch {
+        locked=true;
+        report('无法载入存档，原数据已保留');
+        send('failed',{reason:'载入失败，原存档已保留。'});
+      }
+    }
+    function back() {
+      if (embedded&&started&&!leaving) send('back');
+    }
+    if (embedded) {
+      win.addEventListener('message',event=>{
+        if (event.source!==win.parent||event.data?.channel!==channel) return;
+        const msg=event.data;
+        if (msg.kind==='init') { start(msg); return; }
+        if (!started||leaving) return;
+        if (msg.kind==='pause') pause(true);
+        if (msg.kind==='resume') pause(false);
+        if (msg.kind==='saved'&&(!msg.seq||msg.seq>=latestAck)) {
+          latestAck=msg.seq||latestAck;
+          failed=!msg.ok;
+          if (failed) report('终端写入失败，将重试');
+        }
+        if (msg.kind==='leave') {
+          if (!paused) { paused=true; hooks.pause(true); }
+          leaving=true;
+          save(true);
+          send('left');
+        }
+      });
+      send('hello');
+    } else start();
+    doc.addEventListener('visibilitychange',()=>{
+      if (doc.hidden) { pause(true); send('hidden'); }
+      else if (!embedded) pause(false);
+    });
+    win.addEventListener('pagehide',()=>{ if (!leaving) save(true); });
+    return {
+      embedded,save,back,
+      get paused() { return paused; },get locked() { return locked; },get failed() { return failed; },
+      replace(){ if (!embedded) { locked=false; last=''; return save(true); } return false; },
+      progress(action){ if (started&&!paused&&!leaving) send('progress',{action}); }
+    };
+  }
+  return {connect,channel};
+})();
+</script>
+<script>
+'use strict';
+// Canvas artwork. Static scenery is drawn at device resolution only on resize or a site change.
+// Globe textures use a longitude/latitude atlas reprojected onto the visible hemisphere.
+const FlightArt = (() => {
+  const TAU=Math.PI*2, rad=Math.PI/180, {clamp}=Spaceport;
+  const rnd=seed=>()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+  const rgb=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));
+  const mix=(a,b,t)=>a.map((n,i)=>Math.round(n+(b[i]-n)*t));
+  const alpha=(hex,a)=>'rgba('+rgb(hex).join(',')+','+clamp(a,0,1)+')';
+  const blend=(a,b,t)=>'rgb('+mix(rgb(a),rgb(b),t).join(',')+')';
+  const surface=(w,h)=>{
+    const c=document.createElement('canvas');
+    c.width=Math.max(1,Math.round(w)); c.height=Math.max(1,Math.round(h));
+    return c;
+  };
+  function ramp(g,colors) {
+    colors.forEach((stop,i)=>Array.isArray(stop)?g.addColorStop(stop[0],stop[1]):g.addColorStop(i/(colors.length-1),stop));
+    return g;
+  }
+  function pen(c) {
+    function box(x,y,w,h,color) { c.fillStyle=color; c.fillRect(x,y,w,h); }
+    function path(points) {
+      c.beginPath(); c.moveTo(points[0],points[1]);
+      for(let i=2;i<points.length;i+=2) c.lineTo(points[i],points[i+1]);
+    }
+    function line(points,color,width=1) { path(points); c.strokeStyle=color; c.lineWidth=width; c.stroke(); }
+    function poly(points,color,edge,width=1) {
+      path(points); c.closePath(); c.fillStyle=color; c.fill();
+      if (edge) { c.strokeStyle=edge; c.lineWidth=width; c.stroke(); }
+    }
+    function circle(x,y,r,fill,edge,width=1,ry=r,rot=0) {
+      c.beginPath(); c.ellipse(x,y,Math.max(.01,r),Math.max(.01,ry),rot,0,TAU);
+      if (fill) { c.fillStyle=fill; c.fill(); }
+      if (edge) { c.strokeStyle=edge; c.lineWidth=width; c.stroke(); }
+    }
+    function curve(x,y,a,b,d,e,x2,y2,color,width=1) {
+      c.beginPath(); c.moveTo(x,y); c.bezierCurveTo(a,b,d,e,x2,y2);
+      c.strokeStyle=color; c.lineWidth=width; c.stroke();
+    }
+    function grad(x1,y1,x2,y2,...colors) { return ramp(c.createLinearGradient(x1,y1,x2,y2),colors); }
+    function halo(x,y,r,...colors) { return ramp(c.createRadialGradient(x,y,0,x,y,r),colors); }
+    function glow(x,y,r,color,power=.7) {
+      box(x-r,y-r,2*r,2*r,halo(x,y,r,alpha(color,power),alpha(color,power*.25),alpha(color,0)));
+    }
+    function type(text,x,y,size,color,align='center',font='Consolas,monospace',weight=500) {
+      c.font=weight+' '+size+'px '+font; c.textAlign=align; c.textBaseline='middle'; c.fillStyle=color; c.fillText(text,x,y);
+    }
+    return {box,line,poly,circle,curve,grad,halo,glow,type};
+  }
+  const continents=[
+    [[-168,67],[-154,71],[-139,69],[-127,71],[-114,69],[-106,73],[-93,70],[-97,63],[-83,67],[-75,62],[-61,62],[-58,55],[-55,51],[-66,48],[-68,44],[-74,41],[-76,35],[-81,31],[-80,25],[-84,25],[-87,30],[-94,29],[-97,24],[-91,19],[-86,22],[-87,17],[-83,15],[-82,9],[-76,8],[-80,5],[-86,10],[-96,16],[-104,19],[-109,25],[-113,32],[-112,25],[-118,32],[-125,41],[-124,49],[-132,56],[-141,59],[-150,60],[-157,56],[-166,57],[-160,61],[-166,64]],
+    [[-82,9],[-75,11],[-71,12],[-62,10],[-53,5],[-49,0],[-43,-2],[-34,-7],[-38,-17],[-41,-23],[-48,-27],[-52,-33],[-60,-38],[-64,-46],[-68,-54],[-74,-53],[-75,-42],[-72,-30],[-71,-20],[-78,-10],[-81,-4],[-78,1]],
+    [[-54,60],[-59,66],[-62,72],[-73,78],[-59,82],[-27,84],[-14,78],[-19,68],[-41,60]],
+    [[-17,14],[-16,23],[-10,29],[-5,35],[10,37],[13,33],[23,32],[32,31],[35,24],[42,12],[51,11],[48,4],[42,-1],[40,-10],[35,-17],[34,-25],[26,-34],[18,-34],[12,-23],[13,-13],[9,-5],[9,4],[0,5],[-8,4],[-13,9]],
+    [[-10,36],[-9,43],[-4,44],[-5,48],[7,54],[15,55],[10,58],[5,61],[13,67],[25,71],[34,68],[48,65],[58,69],[70,68],[75,73],[92,78],[109,74],[130,71],[152,72],[173,68],[180,64],[168,59],[158,57],[162,52],[156,50],[148,59],[138,53],[141,46],[135,41],[127,40],[125,36],[121,31],[118,24],[108,19],[103,13],[108,8],[101,1],[98,12],[94,21],[88,23],[80,10],[76,8],[71,20],[63,25],[57,25],[50,27],[56,20],[45,13],[41,18],[35,30],[31,36],[26,39],[22,37],[16,45],[12,44],[16,39],[13,39],[7,44],[0,42],[-4,37]],
+    [[112,-21],[121,-15],[128,-14],[133,-12],[137,-17],[142,-11],[146,-19],[153,-26],[150,-36],[141,-39],[134,-34],[127,-32],[116,-35],[113,-30]],
+    [[-9,50],[-5,56],[-6,58],[0,57],[2,51]],[[43,-13],[51,-12],[48,-24],[44,-25]],
+    [[96,6],[105,2],[110,-7],[119,-7],[114,-9],[101,-4]],[[109,6],[118,7],[118,-3],[112,-4]],
+    [[133,34],[141,42],[145,44],[142,36]],[[131,-2],[146,-4],[152,-10],[142,-9]],
+    [[-85,23],[-78,23],[-74,20],[-80,20]],[[-73,81],[-84,75],[-89,73],[-80,70],[-68,66],[-62,72]]
+  ];
+  const atlasCache=new Map();
+  const noiseTable=new Float32Array(256*256);
+  const noiseRandom=rnd(9737);
+  for(let i=0;i<noiseTable.length;i++) noiseTable[i]=noiseRandom();
+  function noise(x,y) {
+    const i=Math.floor(x),j=Math.floor(y),a=i&255,b=(i+1)&255,u=(j&255)<<8,v=((j+1)&255)<<8;
+    let fx=x-i,fy=y-j; fx*=fx*(3-2*fx); fy*=fy*(3-2*fy);
+    return (noiseTable[u+a]*(1-fx)+noiseTable[u+b]*fx)*(1-fy)+(noiseTable[v+a]*(1-fx)+noiseTable[v+b]*fx)*fy;
+  }
+  function fractal(x,y) {
+    return .42*noise(x,y)+.27*noise(x*2.13,y*2.13)+.16*noise(x*4.57,y*4.57)+.10*noise(x*9.7,y*9.7)+.05*noise(x*21,y*21);
+  }
+  function atlas(w) {
+    const key=w.id;
+    if (atlasCache.has(key)) return atlasCache.get(key);
+    const W=960,H=480, map=surface(W,H), c=map.getContext('2d',{willReadFrequently:true});
+    const {poly,circle,grad,curve}=pen(c);
+    const isEarth=key==='earth',rock=w.terrain==='rock',marine=w.terrain==='sea';
+    if (isEarth) {
+      for (const continent of continents) {
+        poly(continent.flatMap(([lon,lat])=>[(lon+180)/360*W,(90-lat)/180*H]),'#fff');
+      }
+    }
+    const mask=isEarth?c.getImageData(0,0,W,H).data:null;
+    const frame=c.createImageData(W,H), d=frame.data;
+    const seed=Array.from(key).reduce((n,ch)=>n+ch.charCodeAt(0),0);
+    const rand=rnd(seed),color=rgb(w.tint);
+    const waterA=marine?[10,63,92]:[9,40,88],waterB=marine?[54,167,171]:[45,122,186];
+    const landA=[25,85,91],landB=[161,174,134],ice=[205,225,235];
+    for (let y=0,p=0;y<H;y++) {
+      const lat=Math.abs(y-H/2)/(H/2);
+      for (let x=0;x<W;x++,p+=4) {
+        const u=x/64+seed,v=y/60+11, f=fractal(u,v),grain=rand()-.5;
+        const g=fractal(u*2.31+f*1.5,v*2.22+f*1.6);
+        let col;
+        if (isEarth||marine) {
+          const mx=clamp(Math.floor(x+(g-.5)*26),0,W-1),my=clamp(Math.floor(y+(f-.5)*21),0,H-1);
+          const land=isEarth?mask[(my*W+mx)*4+3]>120:f+.17*g>.72;
+          const desert=clamp(.4+(f-.45)*2.6+.25*Math.cos((lat-.28)*17),0,1);
+          col=land?mix(landA,landB,desert):mix(waterA,waterB,g);
+          if (lat>.76+g*.17) col=mix(col,ice,.76);
+          const vx=u*2.2+f*2.1+Math.sin(v*3)*.6,vy=v*4.2+1.8*g;
+          const cloud=clamp((fractal(vx,vy)+.07*noise(vx*19,vy*17)-.53)*3.6,0,.9);
+          col=mix(col,[223,237,244],cloud);
+          if (land&&g>.56&&grain>.4) { col[0]+=48; col[1]+=22; }
+        } else if (rock) {
+          const basalt=clamp((f-.43)*4.1,0,1);
+          const v=99+basalt*67+g*39+grain*20;
+          col=[v*.92,v*.98,v*1.07];
+        } else if (w.terrain==='ice') {
+          const cracks=Math.abs(g-.49),a=clamp((.033-cracks)*20,0,.5);
+          col=mix([89,154,186],[238,240,225],f);
+          col=mix(col,[104,67,48],a);
+        } else {
+          const t=clamp(f*1.3+(g-.5)*.65+grain*.08,.07,1.2);
+          col=mix([38,28,48],color,t);
+          if (w.terrain==='rust'&&lat>.78+.18*g) col=mix(col,ice,.78);
+          if (w.terrain==='ember') col=mix(col,[255,104,44],clamp((.032-Math.abs(f-.48))*22,0,.8));
+        }
+        for (let k=0;k<3;k++) d[p+k]=col[k]+grain*9;
+        d[p+3]=255;
+      }
+    }
+    c.putImageData(frame,0,0);
+    if (rock||w.terrain==='rust') {
+      for(let i=0;i<(rock?2400:420);i++) {
+        const x=rand()*W,y=rand()*H,r=.55+Math.pow(rand(),6)*(i<120?25:7);
+        const ry=r*(.7+rand()*.33);
+        c.globalAlpha=.2+rand()*.24;
+        circle(x,y,r,grad(x-r,y-r,x+r,y+r,'#343955','#66708a','#c4c3bd'),'#e2e4ea',.6,ry);
+        c.beginPath(); c.ellipse(x,y,r,ry,0,Math.PI,Math.PI*1.69); c.strokeStyle='#474c63'; c.lineWidth=Math.max(.5,r*.13); c.stroke();
+      }
+      c.globalAlpha=1;
+    }
+    if (w.terrain==='ice') {
+      for(let i=0;i<56;i++) {
+        const x=rand()*W,y=rand()*H;
+        curve(x,y,x-78,y+8,x-115,y+88,x-178,y+136,'#956e5355',rand()*2+.3);
+      }
+    }
+    const data=c.getImageData(0,0,W,H).data;
+    if (atlasCache.size>4) atlasCache.delete(atlasCache.keys().next().value);
+    const result={data,W,H}; atlasCache.set(key,result);
+    return result;
+  }
+  function globe(w,size,yaw,phase=.42) {
+    const n=Math.ceil(size),cv=surface(n,n),c=cv.getContext('2d');
+    const {data:map,W,H}=atlas(w),pic=c.createImageData(n,n),d=pic.data;
+    const tint=rgb(w.tint), lunar=w.terrain==='rock',r=n/2;
+    const sx=-Math.sqrt(1-phase*phase)*.90,sy=-Math.sqrt(1-phase*phase)*.435;
+    for(let y=0,p=0;y<n;y++) {
+      const ny=(y+.5-r)/r,row=Math.min(H-1,Math.floor((.5+Math.asin(ny)/Math.PI)*H))*W;
+      for(let x=0;x<n;x++,p+=4) {
+        const nx=(x+.5-r)/r,q=1-nx*nx-ny*ny;
+        if (q<=0) continue;
+        const z=Math.sqrt(q), u=((Math.atan2(nx,z)+yaw)/TAU+2.5)%1;
+        const offset=(row+Math.floor(u*W))*4;
+        const light=nx*sx+ny*sy+z*phase;
+        const lambert=.095+Math.pow(clamp(light+.12,0,1),.68)*(lunar?1.09:1.16);
+        const rim=(1-z)**2*(lunar?.35:.86)*clamp(light+.72,.16,1.2);
+        const twilight=Math.max(0,1-Math.abs(light+.015)*6)*(lunar?0:.1);
+        d[p]=map[offset]*lambert+rim*tint[0]+twilight*184+4;
+        d[p+1]=map[offset+1]*lambert+rim*tint[1]+twilight*80+10;
+        d[p+2]=map[offset+2]*lambert+rim*tint[2]+twilight*36+22;
+        d[p+3]=255*clamp(q*r,0,1);
+      }
+    }
+    c.putImageData(pic,0,0);
+    return cv;
+  }
+  function badge(c,w) {
+    const ball=globe(w,c.width,-.36,.62);
+    c.getContext('2d').drawImage(ball,0,0);
+  }
+  function stars(c,W,H,seed,density=1) {
+    const rand=rnd(seed), {line,circle,glow}=pen(c);
+    for(let i=0;i<W*H/640*density;i++) {
+      const x=rand()*W,y=rand()*H,r=rand()**5*1.05+.18;
+      const col=rand()>.18?'#deeeff':'#ffdcad';
+      circle(x,y,r,alpha(col,.22+rand()*.67));
+      if (r>1.05&&rand()>.6) {
+        glow(x,y,5,'#a7dfff',.32);
+        line([x-2.6,y,x+2.6,y],alpha(col,.66),.55);
+        line([x,y-3.6,x,y+3.6],alpha(col,.66),.55);
+      }
+    }
+  }
+  function grid(c,W,H,pitch,opacity=.075) {
+    const {line}=pen(c);
+    for (let x=W/2%pitch;x<W;x+=pitch) {
+      line([x,0,x,H],alpha('#9ac5f8',opacity),.7);
+      for(let y=pitch;y<H;y+=pitch*2) {
+        line([x-2.3,y,x+2.3,y],alpha('#c0d9fb',opacity*2),.8);
+        line([x,y-2.3,x,y+2.3],alpha('#c0d9fb',opacity*2),.8);
+      }
+    }
+    for(let y=pitch;y<H;y+=pitch) line([0,y,W,y],alpha('#9ac5f8',opacity),.7);
+  }
+  const climate={
+    coast:['#07152f','#173d70','#6789b8','#f7ae83','#ffdfa2'],
+    rock:['#050b1a','#101f3f','#394669','#8892ac','#ccdbf6'],
+    rust:['#190f24','#512845','#b85a4a','#ff9461','#ffdf95'],
+    ice:['#06122b','#143754','#477f9a','#93cedb','#c9fbff'],
+    ember:['#150f26','#422648','#954151','#eb7856','#ffbb83'],
+    haze:['#170f21','#523343','#aa6d46','#e0a260','#ffe8a7'],
+    sea:['#061c32','#16435f','#469192','#87d4bd','#ffdf9e'],
+    lilac:['#0f122b','#363365','#7566a4','#bd96c7','#ffc9a3'],
+    pulsar:['#060f22','#12224c','#2a698a','#69a5bb','#b6f2ff']
+  };
+  function sceneLayout(W,H=560) {
+    const narrow=W<620, k=clamp(W/1040,.66,1.07);
+    const deck=H*.79, x=W*(narrow?.508:.51), unit=clamp(W/905,.775,1.05);
+    return {W,H,narrow,k,x,deck,unit,ground:deck-32*unit,tx:x-84*unit,fx:W*(narrow?.117:.147),hx:W*.302,dx:W*(narrow?.873:.836)};
+  }
+  function satellite(c,x,y,s,a) {
+    const {box,line,poly,glow}=pen(c);
+    c.save(); c.translate(x,y); c.rotate(a); c.scale(s,s);
+    line([-27,0,27,0],'#b6c8de',1.6);
+    for (const side of [-1,1]) {
+      c.save(); c.scale(side,1);
+      box(7,-5,21,10,'#94bad6'); box(8,-4.5,19.5,8.5,'#2b5685');
+      for(let q=0;q<4;q++) box(9+q*5,-4,3.5,7.8,'#447abb');
+      line([8,0,27,0],'#88a9ce',.7); c.restore();
+    }
+    box(-4,-6,8,12,'#e6d5ac'); box(1,-5,3,11,'#a37653');
+    poly([-5,-6,5,-6,2,-9,-2,-9],'#e6edf7');
+    line([0,-10,0,-15],'#d8e9fc',.9);
+    glow(-3,-6,7,'#bbecff',.45); c.restore();
+  }
+  function landscape(c,L,w,site,ratio) {
+    const {W,H,narrow,deck}=L, {line,poly,circle,box,glow,grad,halo,curve}=pen(c);
+    const theme=climate[w.terrain]||climate.coast;
+    const [zenith,upper,low,edge,sun]=theme, isSea=['coast','sea','haze','ice'].includes(w.terrain);
+    const horizon=H*.66,rand=rnd(733+site*67+w.code.length);
+    box(0,0,W,H,grad(0,0,0,horizon,[0,zenith],[.43,upper],[.76,low],[.96,edge],[1,sun]));
+    const dayX=W*((narrow?.238:.217)+.042*site);
+    glow(dayX,horizon-8,H*.52,edge,.39);
+    // Long wisps and a narrow thermal inversion, lit from below.
+    for(let i=0;i<112;i++) {
+      const x=rand()*W,y=horizon*(.46+.51*rand()),span=W*(.04+rand()*.23);
+      const h=(.7+rand()*4)*(y/horizon);
+      poly([x-span,y+3,x-span*.3,y-h,x,y-h*.7,x+span,y-3,x+span*.1,y+h,x-span*.58,y+h*.6],
+        alpha(i%3?sun:'#8da1d4',(.015+rand()*.08)*(y/horizon)));
+    }
+    stars(c,W,horizon*.82,62+site,1.12);
+    const moonX=W*(narrow?.77:.769),moonY=H*(narrow?.254:.295),r=H*(narrow?.068:.105);
+    const neighbor=Spaceport.byId(Spaceport.STAR_SYSTEMS,w.id==='earth'?'moon':w.id==='moon'?'earth':w.id==='europa'?'titan':w.id==='proxima'?'eden':'moon');
+    glow(moonX,moonY,r*1.52,neighbor.tint,.22);
+    const moon=globe(neighbor,Math.min(290,Math.ceil(2*r*ratio)),w.id==='moon'?-.68:.3,.13);
+    c.save(); c.globalAlpha=.92; c.drawImage(moon,moonX-r,moonY-r,r*2,r*2);
+    circle(moonX,moonY,r,alpha(upper,.20),alpha(neighbor.tint,.38),.7);
+    c.restore();
+    if (w.id==='europa') {
+      c.save(); c.beginPath(); c.arc(moonX,moonY,r,0,TAU); c.clip();
+      for(let j=-4;j<5;j++) line([moonX-r,moonY+j*r*.2,moonX+r,moonY+(j-.9)*r*.2],alpha('#edb483',.26),r*(j%2?.08:.14));
+      c.restore();
+    }
+    if (['ice','pulsar'].includes(w.terrain)) {
+      c.save(); c.globalCompositeOperation='screen';
+      for (let j=0;j<W;j+=2) {
+        const crest=160+Math.sin(j*.007)*26+Math.cos(j*.012)*28+noise(j*.009,8)*24;
+        const height=32+noise(j*.012,5)*69;
+        box(j,crest-height,2.2,height,grad(j,crest-height,j,crest,[0,'#3978ce00'],[.67,'#60cfff12'],
+          [.93,alpha('#6cfbd4',.09+noise(j*.035,6)*.11)],[1,'#65e4d000']));
+      }
+      c.restore();
+    }
+    // Projected orbit, telemetry ticks and the upper atmosphere.
+    c.save(); c.translate(W*.50,H*1.19); c.rotate(-.18);
+    for (let j=0;j<3;j++) {
+      c.setLineDash(j===0?[]:j===1?[3,7]:[1,10]);
+      circle(0,0,W*.83+j*28,null,alpha('#9ed6ff',j===0?.33:.23),j===0?1:.7,H*(1.055-j*.055));
+    }
+    c.restore();
+    if (!narrow) {
+      const theta=-1.92,xx=W*.83*Math.cos(theta),yy=H*1.055*Math.sin(theta);
+      satellite(c,W*.5+xx*Math.cos(-.18)-yy*Math.sin(-.18),H*1.19+xx*Math.sin(-.18)+yy*Math.cos(-.18),.72,-.37);
+    }
+    grid(c,W,horizon,48,.070);
+    for(let j=0;j<5;j++) {
+      const y=H*(.202+j*.043);
+      line([0,y,j===2?13:7,y],'#a8cbeb65',.9);
+      line([W,y,W-(j===2?13:7),y],'#a8cbeb65',.9);
+    }
+    const sy=horizon-81;
+    glow(dayX,sy,120,sun,.53); glow(dayX,sy,55,sun,.55);
+    circle(dayX,sy,15,alpha('#fff7dc',.91));
+    // A succession of broken, faceted ridges. Every crest shares its edge with its lit face.
+    for(let j=0;j<4;j++) {
+      const step=7+j*2, points=[], base=horizon-46+j*16;
+      const mountain=blend(j<2?low:'#203354',j===0?edge:zenith,j===0?.22:.23*j);
+      const rr=rnd(38+site+j*332);
+      for(let x=-step;x<W+step*2;x+=step) {
+        const dist=Math.abs(x/W-.46);
+        const height=fractal(x*.011+3,j*15+2)*75-26;
+        const valley=Math.exp(-Math.pow((x-dayX)/(W*.085),2));
+        const y=base-Math.max(-10,height)*(j<2?1.22:.84)-dist*(j%2?42:89)-rr()*5+valley*(j<2?14:5);
+        points.push([x,y]);
+      }
+      poly([...points.flat(),W,horizon+8,0,horizon+8],mountain);
+      for(let i=1;i<points.length;i++) {
+        const [x,y]=points[i],[px,py]=points[i-1];
+        if (y>py+1||i%5===0) {
+          poly([px,py,x,y,px-17+rr()*41,y+9+rr()*22],alpha(j<2?sun:low,.035+rr()*.075));
+        }
+        if (j===0&&i%3) line([px,py,x,y],alpha(sun,.4),1);
+      }
+    }
+    glow(dayX,sy,106,edge,.29);
+    glow(dayX,sy,52,sun,.27);
+    box(0,horizon-50,W,66,grad(0,horizon-50,0,horizon+12,alpha(low,0),alpha(low,.54)));
+    // Distant industrial shoreline.
+    for(let x=-3;x<W;) {
+      const width=3+rand()*13,h=2+rand()**2*17,y=horizon-h-2;
+      box(x,y,width,h+5,blend('#223654',zenith,rand()*.5));
+      if (rand()<.18) {
+        line([x+2,y,x+2,y-h*1.8],'#233650',1.5);
+        circle(x+2,y-h*1.8,.9,'#ff9b76');
+      }
+      for (let i=1;i<width-1;i+=3) if (rand()<.65) box(x+i,y+2,1.6,.9,rand()<.4?'#ffd09a':'#91c0db');
+      x+=width+rand()*4;
+    }
+    box(0,horizon,W,deck-horizon+10,grad(0,horizon,0,deck,'#496986','#263f60','#11243d'));
+    if (isSea) {
+      for(let i=0;i<Math.floor(W*1.45);i++) {
+        const x=rand()*W,y=horizon+rand()*(deck-horizon);
+        const light=Math.abs(x-dayX)<rand()*W*.085;
+        box(x,y,rand()*28+1,.4+rand()*.9,alpha(light?sun:rand()>.5?'#82abce':'#0b203a',rand()*(light?.61:.45)));
+      }
+    } else {
+      box(0,horizon,W,deck-horizon,grad(0,horizon,0,deck,blend(low,'#1d263c',.49),'#16253a'));
+      for(let i=0;i<220;i++) {
+        const x=rand()*W,y=horizon+rand()*70;
+        poly([x,y,x+3,y-3,x+8,y-2,x+12,y],alpha(zenith,.55));
+      }
+    }
+    line([0,horizon,W,horizon],alpha(sun,.47),1);
+    for(let j=0;j<28;j++) {
+      const x=rand()*W;
+      glow(x,horizon-4,5,'#ffb481',.35);
+      box(x,horizon-5,2,1,'#ffcf96');
+    }
+    box(0,0,W,H,grad(0,0,0,140,'#04112667','#07172c00'));
+    box(0,0,W,H,grad(0,0,W,0,'#04102455','#04102400','#04102400','#04102400','#0410243b'));
+  }
+  function girder(c,x,y,width,h,rows,paint,lit) {
+    const {box,line}=pen(c);
+    box(x,y,2.6,h,paint); box(x+width-2.6,y,2.6,h,paint);
+    for (let i=0;i<rows;i++) {
+      const top=y+i*h/rows, bot=top+h/rows;
+      line([x+1,top,x+width-1,bot],lit,1.75);
+      line([x+width-1,top,x+1,bot],paint,2.2);
+      box(x,bot-1.5,width,2,paint);
+    }
+  }
+  function gantry(c,x,y,s,lights=true) {
+    const {box,poly,line,circle,grad,curve,glow,type}=pen(c);
+    c.save(); c.translate(x,y); c.scale(s,s);
+    // Service tower, mast and umbilicals.
+    const dark='#142338',steel='#4a6783',rim='#b5c5d4';
+    line([-12,-242,-12,-330],dark,3);
+    line([-12,-328,-12,-347],'#a6cddd',1.2);
+    line([-15,-310,-9,-310],'#ead5ba',2);
+    line([-12,-327,-27,-270,-12,-295,6,-263,-12,-327],steel,1.1);
+    if (lights) { glow(-12,-347,8,'#ff593b',.67); circle(-12,-347,2,'#fff5d2'); }
+    for (let i=0;i<3;i++) {
+      curve(-18-i*5,-257,-26-i*6,-170,-19-i*14,-129,-28-i*12,0,dark,1.4);
+    }
+    box(-22,-268,39,271,grad(-22,0,17,0,'#b08466','#5a6070','#2a435b','#14283e'));
+    box(-17,-263,25,259,'#111f32');
+    for (let i=0;i<9;i++) {
+      const yy=-254+28*i;
+      box(-15,yy,20,23,'#233950');
+      line([-15,yy+22,4,yy,4,yy+22,-15,yy],steel,2);
+      box(-18,yy+21,35,4,dark);
+      box(-17,yy+20,35,1,'#8c9aab');
+      for (let j=0;j<4;j++) box(-12+j*4,yy+7,2.2,2,i%3?'#edb979':'#88cced');
+    }
+    girder(c,6,-263,15,263,13,'#172537','#6b7c8b');
+    for (let i=0;i<3;i++) {
+      const sx=-21+i*4;
+      box(sx,-257,2.4,251,i===0?'#edb985':i===1?'#c05c30':'#9da4a9');
+    }
+    box(-28,-274,54,9,dark); box(-29,-274,55,1.8,'#c2c7cc');
+    box(-21,-286,29,12,grad(-21,0,8,0,'#daa479',steel,dark));
+    box(-18,-283,18,4,'#16253b'); box(-17,-283,8,2,'#a3dfff');
+    line([-28,-274,-28,-281,25,-281,25,-274],rim,1);
+    for (let j=0;j<8;j++) box(-27+j*7,-280,.8,6,rim);
+    for (const [idx,h] of [252,213,164,116,79,39].entries()) {
+      const arm=idx%2?58:51;
+      box(-25,-h,arm+25,5.5,dark);
+      box(-25,-h,arm+25,1.6,'#d99a59');
+      line([15,-h+23,arm-3,-h+4,16,-h+14],dark,4);
+      line([15,-h+20,arm-7,-h+5],'#8a7564',1.4);
+      box(arm-4,-h-4,6,12,steel);
+      for(let j=0;j<9;j++) box(-23+j*7,-h-6,.85,6,rim);
+      line([-23,-h-6,arm,-h-6],rim,.8);
+      box(-29,-h-4,8,12,'#2c4054'); box(-28,-h-4,3,12,'#8c9eb0');
+      if (lights) { box(-25,-h-3,3,2,'#ffd196'); glow(-24,-h-3,6,'#ffac62',.54); }
+    }
+    box(-22,-146,38,32,'#324d66'); box(-20,-145,34,3,'#d28142');
+    type('01',-3,-129,17,'#e7edf1','center','Consolas,monospace',700);
+    box(-33,-20,62,21,'#1b3045'); box(-35,-22,65,5,'#6d7884');
+    for (let i=0;i<6;i++) box(-29+i*9,-17,5,12,'#0a192b');
+    c.restore();
+  }
+  function silo(c,x,y,k,label,small=false) {
+    const {box,line,circle,poly,grad,type,glow}=pen(c);
+    c.save(); c.translate(x,y); c.scale(k,k);
+    const w=small?26:33,h=small?63:89;
+    const paint=grad(-w/2,0,w/2,0,'#8f9eae','#f6dcc0','#dce1e3','#8aa0b6','#455d78','#223855');
+    box(-w/2,-h,w,h-5,paint);
+    circle(0,-h,w/2,paint,'#d3e4ef',.75,w*.31);
+    circle(0,-7,w/2,paint,null,1,5);
+    for (let i=0;i<5;i++) line([-w/2,-h+i*h/5,w/2,-h+i*h/5],'#20355266',1);
+    box(-w/2,-h+8,w,6,small?'#1988a8':'#d97b3a');
+    box(-w/2,-h+15,w,1,'#ebd8b5');
+    box(-w/2+2,-h+20,1,h-35,'#f5eee3b0');
+    box(-w/2+1,-h+29,w-2,13,'#24384c9c');
+    type(label,-2,-h+36,8,'#fbf5e8','center','Consolas,monospace',700);
+    box(w/2-4,-h-4,1.5,h,'#17243c');
+    box(w/2+1,-h-5,1.4,h,'#253e58');
+    for(let i=-h;i<-8;i+=5) box(w/2-4,i,6,1,'#627f93');
+    line([-4,-h-7,-4,-h-16,9,-h-16,9,-h-6],'#8c9eaf',1.6);
+    box(-5,-h-10,11,4,'#344a5f');
+    line([-w/2,-h-1,-w/2,-h-9,w/2,-h-9,w/2,-h-1],'#dae1df',.9);
+    for(let i=-w/2;i<w/2;i+=6) box(i,-h-9,.7,7,'#b8c6d3');
+    box(-w/2-3,-8,w+6,8,'#172941'); box(-w/2-3,-8,w+6,1.7,'#bd915e');
+    glow(-w/2,-6,5,'#ffc36a',.35); c.restore();
+  }
+  function hangar(c,x,y,s,id) {
+    const {box,line,poly,grad,type,glow}=pen(c);
+    c.save(); c.translate(x,y); c.scale(s,s);
+    const dark='#122138';
+    poly([-78,0,-78,-68,-53,-82,47,-82,74,-66,74,0],grad(-78,0,72,0,'#e6ae78','#aaa397','#6b8099','#425a74','#253b56'),dark,1.5);
+    poly([-78,-68,-53,-82,47,-82,74,-66,44,-65,26,-74,-44,-74,-66,-65],'#9badbe');
+    poly([-76,-67,-51,-79,43,-79,63,-68,41,-68,26,-74,-44,-74,-64,-65],'#4b6680');
+    box(-77,-67,149,5,'#d9823e');
+    box(-77,-62,150,3,'#2c3f56');
+    for(let i=-76;i<74;i+=4) box(i,-59,1,56,'#19334a44');
+    for (let i=0;i<2;i++) {
+      const xx=-38+i*52;
+      box(xx,-47,47,47,'#142439');
+      box(xx+3,-43,41,42,grad(xx,-43,xx,0,'#425e77','#263b52','#0e1a2c'));
+      for(let j=0;j<9;j++) box(xx+3,-41+j*4,41,1,'#1d2b3d');
+      box(xx+4,-39,39,3,'#ffcb85');
+      box(xx+5,-12,37,11,'#0a1526');
+      for(let j=0;j<5;j++) box(xx+7+j*7,-9,3,4,j%2?'#e4b276':'#6f92b1');
+      glow(xx+22,-40,19,'#ff9c49',.28);
+    }
+    box(-72,-55,29,47,'#233950');
+    type('VAB',-58,-45,10,'#fff1dc','center','Consolas,monospace',700);
+    type(id,-58,-26,17,'#9ec0db','center','Consolas,monospace',700);
+    for (let j=0;j<7;j++) box(-34+j*13,-55,8,3,j%3?'#99c3db':'#ffcd8e');
+    box(-48,-89,32,8,'#263d55'); box(-49,-90,34,2,'#a8b5be');
+    for(let j=0;j<5;j++) box(-43+j*5,-87,2.5,5,'#152537');
+    box(14,-86,15,5,'#334c65');
+    line([-5,-82,-5,-107],'#182638',1.5); line([-12,-96,1,-96],'#839ab0',1);
+    glow(-5,-107,5,'#ff673e',.56); box(-6,-108,2,2,'#ffd9a5');
+    c.restore();
+  }
+  function dish(c,x,y,s,tilt=-.66) {
+    const {box,line,poly,circle,grad,glow}=pen(c);
+    c.save(); c.translate(x,y); c.scale(s,s);
+    poly([-26,0,-12,-20,-9,-46,6,-46,11,-20,25,0],grad(-25,0,20,0,'#b4997b','#8396a6','#29415d','#12253c'));
+    line([-16,-4,4,-39,10,-19,-9,-4,0,-32],'#17283f',3);
+    box(-28,-7,55,7,'#19283d'); box(-27,-9,54,2,'#b77f50');
+    box(-14,-43,24,7,'#273c53');
+    c.translate(-3,-53); c.rotate(tilt);
+    circle(0,1,9,'#48596e','#95a8b4',2);
+    c.beginPath(); c.moveTo(-52,-26); c.bezierCurveTo(-43,-4,-21,4,0,4); c.bezierCurveTo(28,4,43,-9,52,-26); c.closePath();
+    c.fillStyle=grad(-52,0,51,0,'#f6dfb9','#bdc7cc','#7389a1','#314760'); c.fill();
+    for(let i=-46;i<48;i+=12) line([i,-25,0,3],'#32486085',.9);
+    circle(0,-26,52,grad(0,-35,0,-17,'#405c76','#8ea5b9','#e0d7bf'),'#d0dbe1',1.3,9.5);
+    line([-44,-26,1,-66,41,-26],'#c8d6dc',1.6); line([2,-19,1,-64],'#263f59',2);
+    box(-3,-68,8,9,'#23374b'); box(-3,-69,8,3,'#ffbc71'); glow(0,-69,6,'#ff965d',.5);
+    c.restore();
+  }
+  function lampPost(c,x,y,h,s) {
+    const {line,box,glow}=pen(c);
+    c.save(); c.translate(x,y); c.scale(s,s);
+    line([0,0,0,-h,7,-h-6,14,-h-6],'#152338',2.3);
+    line([1,0,1,-h,7,-h-5],'#637e94',1);
+    box(7,-h-7,10,3,'#273c50'); box(8,-h-4,8,2,'#ffd395');
+    glow(13,-h-2,11,'#ffba62',.65);
+    c.restore();
+  }
+  function containment(c,x,y,s) {
+    const {line,box,circle,grad,glow}=pen(c);
+    c.save(); c.translate(x,y); c.scale(s,s);
+    const dark='#152539';
+    for (let j=-1;j<=1;j+=2) {
+      line([j*35,0,j*17,-74,j*7,-66,j*20,-8],dark,6);
+      line([j*35,-3,j*17,-70],'#ab8d7b',1.4);
+    }
+    for (const r of [53,44]) {
+      circle(0,-66,r,null,dark,9,r*.53,-.48);
+      circle(0,-66,r,null,'#89a6bc',3,r*.53,-.48);
+      c.setLineDash([7,4]);
+      circle(0,-66,r,null,'#ffe4a5',1.8,r*.53,-.48);
+      c.setLineDash([]);
+    }
+    circle(0,-66,27,null,'#ffd8aa',1.7,14,.68);
+    glow(0,-66,28,'#ff7546',.88); glow(0,-66,15,'#ffcf77',.91);
+    circle(0,-66,5,'#fff9de');
+    box(-37,-12,74,12,dark); box(-36,-12,72,3,'#c4845b');
+    c.restore();
+  }
+  function beacon(c,L,level,t) {
+    if (!level) return;
+    const {line,circle,poly,glow}=pen(c), {W,H,narrow}=L;
+    c.save(); c.translate(W*(narrow?.235:.307),H*(narrow?.273:.255)); c.scale(narrow?.55:.82,narrow?.55:.82);
+    const power=level===4?.88:.45;
+    glow(0,0,49,'#ff9367',power);
+    circle(0,0,10,'#ffcd87','#fff8c9',1.6);
+    for(let j=0;j<level;j++) {
+      c.save(); c.rotate(t*.032+j*1.26-.41);
+      circle(0,0,46,null,'#f0a569',1,13);
+      for(let n=0;n<14;n++){
+        const a=TAU*n/14,ux=Math.cos(a)*46,uy=Math.sin(a)*13;
+        c.save(); c.translate(ux,uy); c.rotate(Math.atan2(13*Math.cos(a),-46*Math.sin(a)));
+        poly([-3,-2,3,-2,3,2,-3,2],n%3?'#5e5974':'#faae60','#fee6a5',.7);
+        c.restore();
+      }
+      c.restore();
+    }
+    if (level===4) {
+      line([0,-190,0,130],'#ffd29e60',2); line([0,-184,0,93],'#fff9cbad',.85);
+      glow(0,0,24,'#fff3c6',.86); circle(0,0,6,'#ffffff');
+    }
+    c.restore();
+  }
+  function groundworks(c,L,w,st,levels) {
+    const {W,H,narrow,k,x,deck,unit,ground,tx,fx,hx,dx}=L;
+    const {line,poly,circle,box,grad,glow,type,curve}=pen(c);
+    const rand=rnd(438+st.site),dark='#0a1729',metal='#334960';
+    // Remote boosters, cranes and arrays.
+    for (let i=0;i<5;i++) {
+      const px=W*[.026,.246,.646,.92,.965][i],s=k*(.44+rand()*.28);
+      const top=deck-80*s;
+      girder(c,px,top,12*s,80*s,6,'#243950','#71889d');
+      line([px+4,top,px+4,top-40*s],'#304660',2);
+      box(px-2,top,16*s,3,'#293d55');
+      circle(px+4,top-40*s,1.2,'#ff805c'); glow(px+4,top-40*s,4,'#ff844e',.38);
+      if (i===1||i===3) {
+        line([px-33*s,top+7*s,px+5*s,top-18*s,px+51*s,top+7*s,px-32*s,top+7*s],'#384e66',1.5);
+        box(px-33*s,top+7*s,84*s,3,'#1d344d');
+        line([px+38*s,top+6*s,px+38*s,deck-22*s],'#24374b',1);
+      }
+    }
+    const fy=deck-1*k;
+    if (!narrow) {
+      // Tank farm and auxiliary buildings.
+      silo(c,fx-64*k,fy,k*.74,'N₂',true);
+      silo(c,fx+43*k,fy-4*k,k*.82,'O₂',true);
+      hangar(c,hx,fy-3,k*.96,String(st.site+1).padStart(2,'0'));
+      dish(c,dx+95*k,fy-6,.54*k,-.83);
+      dish(c,dx-79*k,fy-6,.43*k,-.39);
+    }
+    if (w.antimatter) containment(c,fx,fy,k*(narrow?.94:1.19));
+    else {
+      silo(c,fx-24*k,fy-2,k*1.05,w.cryo?'ICE':'CH₄');
+      silo(c,fx+13*k,fy-1,k*.975,w.cryo?'LCH₄':'LOX');
+    }
+    if (narrow) hangar(c,hx-3,fy-1,k*.62,String(st.site+1).padStart(2,'0'));
+    dish(c,dx,fy-4,k*(narrow?.83:1.02));
+    for (const [frac,width] of [[.022,.075],[.22,.05],[.63,.121],[.898,.095]]) {
+      const sx=frac*W,sw=width*W,h=(16+rand()*10)*k;
+      box(sx,deck-h,sw,h,'#263a50'); box(sx-3,deck-h,sw+6,4,'#566a7d');
+      for(let i=3;i<sw-4;i+=7) box(sx+i,deck-h+6,4,4,rand()>.55?'#fec58c':'#6f90aa');
+      for(let i=3;i<sw-4;i+=9) box(sx+i,deck-h+14,6,6,'#142337');
+    }
+    if (levels.dome&&w.cryo) {
+      const r=Math.min(188*unit,W*.4);
+      circle(x,deck-96*unit,r,alpha('#75e9ff',.055),alpha('#95efff',.48),1.6,r*1.33);
+      circle(x,deck-96*unit,r*.54,null,alpha('#97e7ff',.36),.8,r*1.33);
+      line([x-r,deck-96*unit,x+r,deck-96*unit],'#9eeaff71',1);
+    }
+    gantry(c,tx,ground,unit);
+    // Pipes, buried conduits, deck and exhaust trench.
+    const top=deck-10;
+    for(let i=0;i<3;i++) {
+      const py=top-i*5;
+      line([0,py-4,fx+22*k,py-4,fx+30*k,py,x-97*unit,py,x-86*unit,py-10,x,py-10],dark,5);
+      line([0,py-5,fx+22*k,py-5,fx+30*k,py-1,x-97*unit,py-1,x-86*unit,py-11,x,py-11],i===1?'#b0764d':'#718291',1.7);
+    }
+    for (let i=0;i<7;i++) {
+      const px=fx+32*k+i*26*k;
+      if (px<tx) box(px,top-15,3*k,16,'#1c2c40');
+    }
+    box(0,deck-5,W,145,grad(0,deck-5,0,H,'#263e58','#0e213a','#0a1427','#081124'));
+    box(0,deck-5,W,3,'#8195a9');
+    box(0,deck-2,W,5,'#101e30');
+    for (let i=0;i<65;i++) {
+      const px=rand()*W,ww=rand()*55+4,y=deck+rand()*51;
+      box(px,y,ww,rand()*1.8+.5,alpha('#7796ad',rand()*.18));
+    }
+    for(let i=0;i<W+80;i+=43) {
+      line([i,deck+4,i-30,deck+63],'#0e1b30',1);
+      box(i+3,deck-3,5,2,'#ffbe69'); glow(i+5,deck-2,6,'#ffaf51',.36);
+    }
+    for (let i=0;i<3;i++) {
+      box(0,deck+11+i*6,W,2,i===1?'#778493':'#101d32');
+    }
+    for(let i=2;i<W;i+=18) box(i,deck+12,3,11,'#25374c');
+    for (let j=0;j<2;j++) {
+      box(0,deck+28+j*14,W,2,'#50647a');
+      box(0,deck+30+j*14,W,3,'#0a1626');
+    }
+    c.save(); c.translate(x,ground); c.scale(unit,unit);
+    poly([-95,2,-77,-18,54,-18,83,16,112,33,-140,33],grad(0,-14,0,36,'#617184','#2b4059','#0c192c'));
+    box(-97,-2,159,8,'#18283d'); box(-99,-4,163,3,'#87929c');
+    box(-47,3,93,28,'#091527');
+    line([-44,12,-33,4,35,4,44,12],'#a26243',2);
+    for (let i=-82;i<65;i+=9) {
+      poly([i,-4,i+4,-4,i+1,1,i-3,1],'#eab660');
+      if (i%3) box(i,7,3,2,'#ffb060');
+    }
+    for (const side of [-1,1]) {
+      c.save(); c.scale(side,1);
+      box(42,-10,16,39,'#26394e');
+      box(44,-8,3,28,'#82909b');
+      line([60,19,81,30,60,30,57,10],'#4d6376',2);
+      c.restore();
+    }
+    box(-115,29,213,4,'#516074');
+    c.restore();
+    for(let i=0;i<6;i++) {
+      const sx=W*[.045,.22,.34,.672,.765,.931][i];
+      if (Math.abs(x-sx)>105*unit) lampPost(c,sx,deck+4,32+i%2*11,k);
+    }
+    // Foreground deck, paving markings and a row of warm beacons.
+    poly([0,deck+38,W*.38,deck+44,W*.52,deck+78,W,deck+52,W,H,0,H],'#0b172b');
+    for (let i=-6;i<=6;i++) {
+      line([x+i*42,deck+39,x+i*95,H],'#29405a5c',1);
+    }
+    for (let i=0;i<W;i+=38) {
+      box(i,deck+51,19,1.4,'#7b8ea477');
+      if ((i/38)%3===0) { glow(i,deck+52,6,'#ffb154',.55); box(i-1,deck+51,4,1.6,'#ffbb7c'); }
+    }
+    for (const side of [-1,1]) {
+      const start=x+side*47*unit;
+      curve(start,ground+25,start+50*side,deck+13,start+119*side,deck+43,start+235*side,deck+60,'#091225',4);
+    }
+    box(0,deck+13,W,H-deck,grad(0,deck+13,0,H,'#08132500','#071328b3','#071123'));
+    if (levels.drill&&w.cryo) {
+      girder(c,W*.685,deck-112*k,20*k,105*k,6,'#273e57','#98cadd');
+      box(W*.685-4,deck-110*k,29*k,5,'#ffc778');
+    }
+  }
+  function lifter(c,x,y,scale,mode,stage=0) {
+    const {box,line,poly,circle,grad,type,glow,curve}=pen(c);
+    c.save(); c.translate(x,y); c.scale(scale,scale);
+    const accent=mode==='micro'?'#51bcd6':mode==='mine'?'#dfb657':mode==='relay'?'#988ad2':'#e37235';
+    const body=(x,w)=>grad(x-w,0,x+w,0,[0,'#958f8c'],[.07,'#f1cdab'],[.18,'#fff6e4'],[.39,'#f1f3ee'],[.6,'#cbd8e2'],[.83,'#8ca0b4'],[.96,'#526780'],[1,'#304159']);
+    const ink='#1a2a40';
+    function bell(cx,cy,r) {
+      poly([cx-r*.58,cy-10,cx+r*.58,cy-10,cx+r,cy,cx-r,cy],grad(cx-r,0,cx+r,0,'#21354a','#8d928d','#32465b','#111e31'),ink,.9);
+      line([cx-r,cy-2,cx+r,cy-2],'#9d7457',1.2);
+      circle(cx,cy,r,'#091325','#788392',1,2.1);
+    }
+    if (mode!=='micro') {
+      for (const side of [-1,1]) {
+        const drift=stage*75;
+        c.save(); c.translate(side*(32+drift),stage*76); c.rotate(side*stage*.19);
+        const top=mode==='heavy'?-239:-203;
+        for(const brace of [-45,-157]) box(-16,brace,32,8,'#415266');
+        bell(0,-2,8);
+        c.beginPath(); c.moveTo(-10,-13); c.lineTo(-10,top+19);
+        c.quadraticCurveTo(-10,top+9,0,top-4); c.quadraticCurveTo(10,top+9,10,top+19);
+        c.lineTo(10,-13); c.closePath(); c.fillStyle=body(0,10); c.fill(); c.strokeStyle=ink; c.lineWidth=1.3; c.stroke();
+        box(-10,top+21,20,12,grad(-10,0,10,0,'#f0ae65',accent,'#963f27'));
+        box(-10,top+34,20,2,ink);
+        for(let i=0;i<6;i++) box(-10,top+48+i*22,20,.7,'#687889a6');
+        box(-10,-35,20,17,ink); box(-10,-40,20,4,accent);
+        box(-10,-17,20,4,'#546573');
+        line([-7,top+41,-7,-42],'#f6e2c3',1);
+        line([5,top+40,5,-42],'#526479',1.5);
+        poly([side*7,-27,side*19,-7,side*19,-30,side*9,-63],side>0?'#465e76':'#778996',ink,1);
+        box(-3,top+53,5,13,'#465b71'); box(-3,top+58,5,2,'#f7ebd5');
+        c.restore();
+      }
+    }
+    for(const off of [-13,0,13]) bell(off,0,6.8);
+    // Pressure hull, first stage, interstage and payload shroud.
+    box(-21,-253,42,240,body(0,21));
+    line([-21,-13,-21,-245,21,-245,21,-13],ink,1.55);
+    for (const [y0,h] of [[-25,12],[-60,6],[-178,17],[-240,12]]) {
+      box(-21,y0,42,h,grad(-21,0,21,0,'#202e40','#34445a','#152538','#0a1d31'));
+      box(-21,y0+h-1,42,1.4,'#8b9eb2');
+    }
+    for(const y0 of [-224,-198,-181,-158,-123,-84,-64,-35]) {
+      box(-20.5,y0,41,.9,'#52667baf'); box(-18,y0+1,27,.8,'#f5efde90');
+    }
+    box(-21,-217,42,9,grad(-21,0,21,0,'#ffa96b',accent,'#bb482a','#8d3825'));
+    box(-19,-207,39,2,'#273950');
+    for(let j=0;j<7;j++) {
+      box(-17+j*5.1,-175,1,10,'#647586');
+      box(-17+j*5.1,-23,1,7,'#8b8175');
+    }
+    box(13,-208,2,181,'#3f5870'); box(15,-208,.9,181,'#c2cfda');
+    box(-18.5,-153,1,125,'#fef4df'); box(-16,-152,1,119,'#ba8c6b');
+    for (let j=0;j<4;j++) box(9,-117+j*6,2.2,2.1,'#3a4e66');
+    for(let side of [-1,1]) {
+      poly([side*17,-74,side*25,-32,side*24,-15,side*18,-28],side<0?'#6f8192':'#2a4158',ink,.9);
+      line([side*18,-50,side*22,-21],'#e0c8af',1);
+    }
+    c.beginPath(); c.moveTo(-20.7,-237); c.lineTo(-25,-251); c.lineTo(-25,-277);
+    c.bezierCurveTo(-25,-296,-12,-318,0,-326);
+    c.bezierCurveTo(12,-318,25,-296,25,-277); c.lineTo(25,-251); c.lineTo(20.7,-237); c.closePath();
+    c.fillStyle=body(0,25); c.fill(); c.strokeStyle='#263e58'; c.lineWidth=1.35; c.stroke();
+    curve(-23,-282,-21,-303,-9,-318,0,-325,'#fff9d9',1.55);
+    curve(1,-324,10,-306,12,-294,12,-279,'#62809680',.9);
+    line([-24,-251,24,-251],'#718599',1); line([-24,-278,24,-278],'#93a2ae',.8);
+    poly([-25,-259,24,-266,24,-262,-25,-255],accent);
+    box(-21,-245,42,5,ink);
+    for (let i=0;i<3;i++) box(-5+i*4,-285,2.6,4,'#28394f');
+    poly([-11,-130,-2,-151,7,-130,2,-132,-2,-141,-6,-132],ink);
+    line([-12,-131,8,-138],accent,2.5); circle(7,-144,2.1,accent);
+    c.save(); c.translate(-3,-101); c.rotate(-Math.PI/2);
+    type('A S T R A',0,0,8.4,'#243d53','center','Arial',700); c.restore();
+    box(-11,-76,16,6,'#d85c33'); box(-8,-74,3,1.5,'#ffe4b3');
+    for(let j=0;j<3;j++) box(-9+j*6,-48,4,8,'#4c6478');
+    c.restore();
+  }
+  function crawler(c,x,y,k,loaded) {
+    const {box,poly,circle,line,glow}=pen(c);
+    c.save(); c.translate(x,y); c.scale(k,k);
+    box(-31,-12,63,7,'#b37437'); box(-31,-11,63,2,'#ffc168');
+    for(let i=-28;i<=26;i+=8) {
+      circle(i,-4,4,'#081527','#324258',1); circle(i,-4,1.7,'#748493');
+    }
+    poly([18,-12,18,-23,26,-23,32,-16,32,-11],'#e3a453');
+    box(21,-21,6,4,'#173b56'); box(30,-14,3,2,'#fff0b9'); glow(32,-13,6,'#ffc85c',.52);
+    if(loaded) for(let i=0;i<3;i++) {
+      const u=-28+i*15;
+      box(u,-24,14,12,'#95aabb'); box(u+1,-23,12,10,'#48637e');
+      line([u+1,-23,u+12,-14,u+1,-14,u+12,-23],'#98a8ae',1.2);
+    }
+    c.restore();
+  }
+  function plume(c,x,y,unit,t) {
+    const {poly,circle,grad,glow}=pen(c);
+    const rand=rnd(205),warm=Math.min(1,t/.34);
+    c.save(); c.translate(x,y); c.scale(unit,unit);
+    c.globalCompositeOperation='lighter';
+    glow(0,11,92,'#ff8733',.72*warm);
+    for (let j=-1;j<=1;j++) {
+      const h=(110+20*Math.sin(t*36+j*3))*warm;
+      for (let i=0;i<5;i++) {
+        const u=j*23+(rand()-.5)*15,ww=8+rand()*9;
+        poly([u-ww*.42,-5,u+ww*.46,-5,u+ww,24,u+(rand()-.5)*23,h*(.77+rand()*.4),u-ww,24],
+          grad(0,0,0,h+1,'#c9f4ffd6','#ffffbc77','#ff772b3b','#f2680800'));
+      }
+    }
+    for (let i=0;i<58;i++) {
+      const age=(t*2.6+rand())%1;
+      circle((rand()-.5)*(55+age*100),age*140,.6+rand()*1.2,alpha('#ffd17a',(1-age)*.8));
+    }
+    c.restore();
+  }
+  function vapor(c,x,y,s,t,seed,large) {
+    const rand=rnd(seed),{circle,halo}=pen(c);
+    c.save(); c.translate(x,y); c.scale(s,s);
+    const count=large?72:17;
+    for(let j=0;j<count;j++) {
+      const offset=rand(),side=large?(j%2?-1:1):1;
+      const u=large?(t-offset*.88)/1.74:(t*.48+offset)%1;
+      if (u<=0||u>1) continue;
+      const w=(large?7+u*53:2+u*11)*(.8+rand()*.65);
+      const xx=side*(large?(25+u*(105+rand()*170)):u*38);
+      const yy=large?Math.sin(u*4+offset)*12-42*u*rand():-u*(20+rand()*34);
+      const color=large&&u<.28?'#ffd8ac':'#c8d9e6';
+      const opacity=large?Math.min(.9,2-u*2):.25*(1-u);
+      circle(xx,yy,w,halo(xx,yy,w,alpha(color,opacity),alpha(color,opacity*.72),alpha(color,0)));
+    }
+    c.restore();
+  }
+  function surfacePins(L,state) {
+    const {W,H,x,fx,hx,dx,unit,ground,k,narrow,deck}=L;
+    const items=[
+      {id:'fuel',name:'燃料精炼',icon:'fuel',x:fx,y:deck-98*k,px:W*(narrow?.16:.143),py:H*(narrow?.47:.465)},
+      {id:'pad',name:'发射塔架',icon:'base',x:x+22*unit,y:ground-185*unit,px:x+Math.min(W*.224,179),py:ground-220*unit},
+      {id:'dish',name:'测控天线',icon:'dish',x:dx-5*k,y:deck-73*k,px:W*(narrow?.846:.857),py:H*(narrow?.55:.505)}
+    ];
+    if (!narrow&&W>805) items.splice(1,0,{id:'payload',name:'总装机库',icon:'box',x:hx,y:deck-80*k,px:hx-9,py:H*.412});
+    if (state.active==='europa') {
+      items[0].id='chill'; items[0].name='极寒液化'; items[0].icon='snow';
+      items.at(-1).id='dome'; items.at(-1).name='辐射穹顶'; items.at(-1).icon='shield';
+    } else if (state.active==='proxima') {
+      items[0].id='ring'; items[0].name='约束环'; items[0].icon='orbit';
+      items.at(-1).id='relay'; items.at(-1).name='中继阵列';
+    }
+    return items;
+  }
+  function returningBooster(c,L,age) {
+    const u=clamp((age-2.04)/3.4,0,1);
+    if (!u||u>=1) return;
+    const {box,grad,glow,poly,line,circle}=pen(c);
+    const x=L.W*.686+Math.sin(u*3.7)*L.k*40,y=30+(L.deck-39)*(1-(1-u)**1.54);
+    c.save(); c.translate(x,y); c.scale(L.k,L.k); c.rotate(Math.cos(5*u)*.06*(1-u));
+    c.globalAlpha=clamp(Math.min(u*7,(1-u)*4),0,1);
+    poly([-5,0,-5,-57,0,-68,5,-57,5,0],grad(-5,0,5,0,'#fff4d6','#c2d4e2','#476282'),'#172a42',1);
+    box(-5,-48,10,6,'#ec8146'); box(-5,-10,10,9,'#243954');
+    line([-4,-12,-11,3,-4,-3,5,-3,11,3,4,-12],'#20354d',2);
+    glow(0,7,14,'#ff9956',.86); poly([-4,1,0,10+12*(1-u),4,1],'#ffdf8c');
+    circle(0,4,2.7,'#fff7d4'); c.restore();
+  }
+  function baseFrame(c,L,state,t,age,fx,recover,flightMode) {
+    const {W,H,k,x,deck,unit,ground,hx}=L, {line,box,circle,glow,grad}=pen(c);
+    const flying=age>=0&&age<3.1;
+    const delta=flying?Math.max(0,age-.34):0;
+    const rise=delta*delta*138+delta*11, u=x+Math.max(0,rise-100)*.105;
+    const vy=ground-rise;
+    if (state.active==='proxima') beacon(c,L,state.mega,t);
+    if (flying&&age<2.9) {
+      plume(c,u,vy,unit,age);
+      glow(x,ground+20,165,'#ff954b',Math.max(0,.48-age*.25));
+    }
+    if (!flying||rise<ground+40) {
+      lifter(c,u,vy,unit,flying?flightMode:state.mode,Math.min(.95,Math.max(0,delta-1.16)*2));
+      if (fx&&!flying) {
+        vapor(c,x+22*unit,ground-164*unit,unit,t,349,false);
+        vapor(c,x+28*unit,ground-32*unit,unit*.75,t*.8,85,false);
+      }
+    }
+    if (flying) {
+      vapor(c,x,ground+26,unit,age,470,true);
+      if (age>2.17) {
+        c.save(); c.globalAlpha=clamp((age-2.17)/.93,0,1);
+        lifter(c,x,ground,unit,state.mode);
+        c.restore();
+      }
+    }
+    if (fx&&state.active==='proxima') {
+      glow(L.fx,deck-L.k*67,L.k*(16+4*Math.sin(t*2)),'#ffe2b0',.55);
+    }
+    if (fx) {
+      const a=.48+.44*Math.sin(t*2.64);
+      glow(L.tx-12*unit,ground-347*unit,10,'#ff572f',a);
+      for(let i=0;i<4;i++) {
+        const sx=(W*(.137+i*.293)+t*(i%2?4:-4)+W*10)%W;
+        box(sx,375+i*10,2,.85,'#ffdabc');
+      }
+    }
+    const progress=state.road?1-Math.min(1,state.road/Math.max(.01,state.roadTotal)):1;
+    crawler(c,hx+(x-hx-53*k)*progress,deck+26,k*.84,state.road>0);
+    if (recover&&fx) returningBooster(c,L,age);
+    if (state.pins&&!flying) {
+      for (const pin of surfacePins(L,state)) {
+        const sign=pin.px>pin.x?1:-1;
+        const elbow=Math.min(26,Math.abs(pin.px-pin.x));
+        line([pin.x,pin.y,pin.x+elbow*sign,pin.y-elbow,pin.px,pin.py+13],'#06193187',2.7);
+        line([pin.x,pin.y,pin.x+elbow*sign,pin.y-elbow,pin.px,pin.py+13],'#a2ddffeb',1.05);
+        circle(pin.x,pin.y,4.1,'#092338','#d9f2ff',1.15);
+        circle(pin.x,pin.y,1.65,'#8ae0ff');
+      }
+    }
+  }
+  function orbitLayout(width,height,controlsHeight) {
+    const narrow=width<=700, top=narrow?79:12;
+    const bottom=controlsHeight+(narrow?21:31);
+    const space=height-top-bottom;
+    const r=Math.max(40,Math.min(width*(narrow?.342:.283),space*.425));
+    return {X:width*.5,Y:top+space*.50,r,narrow};
+  }
+  function project(lon,lat,yaw,O) {
+    const scale=Math.cos(lat),z=scale*Math.cos(lon-yaw);
+    return {x:O.X+O.r*scale*Math.sin(lon-yaw),y:O.Y-O.r*Math.sin(lat),z};
+  }
+  function globePins(O,w,yaw) {
+    const pins=[],width=O.narrow?50:57,height=36;
+    const valid=(x,y)=>x>=width/2+4 && x<=O.X*2-width/2-4 &&
+      Math.abs(y-O.Y)<=O.r+5 && pins.every(q=>Math.abs(x-q.px)>=width||Math.abs(y-q.py)>=height);
+    // Keep the surface anchor accurate. The label may move as the globe turns.
+    function nearest(p) {
+      if (valid(p.x,p.y)) return [p.x,p.y];
+      for(let distance=5;distance<=155;distance+=5) {
+        for(let j=0;j<32;j++) {
+          const a=TAU*j/32;
+          const x=p.x+Math.cos(a)*distance,y=p.y+Math.sin(a)*distance;
+          if (valid(x,y)) return [x,y];
+        }
+      }
+      return [p.x,p.y];
+    }
+    w.sites.forEach(([name,,lat,lon],i)=>{
+      const p=project(lon*rad,lat*rad,yaw,O);
+      if (p.z<.07) return;
+      const [px,py]=nearest(p);
+      pins.push({...p,px,py,name,id:i});
+    });
+    return pins;
+  }
+  function starChart(c,W,H,O,w,yaw,ball,st,mega) {
+    const {X,Y,r,narrow}=O;
+    const {line,box,circle,grad,glow,type,halo}=pen(c);
+    box(0,0,W,H,grad(0,0,W,H,'#08152c','#0a1d38','#061023'));
+    glow(X,Y,r*2.24,w.tint,.2);
+    stars(c,W,H,498,1.36); grid(c,W,H,46,.074);
+    c.save(); c.translate(X,Y);
+    for(let j=0;j<3;j++) {
+      c.setLineDash(j?[5,6]:[]);
+      circle(0,0,r*(1.08+j*.18),null,alpha(w.tint,.2-j*.035),.9);
+    }
+    c.setLineDash([]);
+    for(let i=0;i<120;i++) {
+      const a=TAU*i/120, len=(i%10===0?10:3);
+      line([Math.cos(a)*r*1.08,Math.sin(a)*r*1.08,Math.cos(a)*(r*1.08+len),Math.sin(a)*(r*1.08+len)],
+        alpha(w.tint,i%10===0?.69:.32),.85);
+    }
+    for(let j=0;j<2;j++) {
+      const b=j?.34:-.28;
+      c.rotate(b); c.setLineDash(j?[4,5]:[]);
+      circle(0,0,r*(j?1.56:1.88),null,alpha(j?'#c3dcff':w.tint,.48),.9,r*(j?.63:.51));
+      c.rotate(-b);
+    }
+    c.setLineDash([]);
+    c.restore();
+    glow(X-r*.38,Y-r*.24,r*1.28,w.tint,.22);
+    c.drawImage(ball,X-r,Y-r,r*2,r*2);
+    circle(X,Y,r,null,alpha(w.tint,.67),1);
+    c.save(); c.beginPath(); c.arc(X,Y,r,0,TAU); c.clip();
+    for (let deg=-75;deg<=75;deg+=15) {
+      const y=Y-Math.sin(deg*rad)*r;
+      line([X-r,y,X+r,y],'#c8eaff27',.7);
+    }
+    for(let lon=-180;lon<180;lon+=15) {
+      const points=[];
+      for(let j=-90;j<=90;j+=3) {
+        const p=project(lon*rad,j*rad,yaw,O);
+        if(p.z>=0) points.push(p.x,p.y);
+      }
+      if(points.length>4) line(points,'#d9ecfa2e',.66);
+    }
+    c.restore();
+    // Foreground legs of the inclined orbital planes.
+    for(let j=0;j<2;j++) {
+      c.save(); c.translate(X,Y); c.rotate(j?.34:-.28);
+      c.beginPath(); c.ellipse(0,0,r*(j?1.56:1.88),r*(j?.63:.51),0,0,Math.PI);
+      c.strokeStyle=alpha(j?'#b7d2f6':w.tint,j?.48:.88); c.lineWidth=j?.85:1.4;
+      if (j) c.setLineDash([4,5]);
+      c.stroke(); c.restore();
+    }
+    if (w.id==='proxima'&&mega) {
+      for(let j=0;j<mega;j++) {
+        c.save(); c.translate(X,Y); c.rotate(j*.6-.6);
+        c.setLineDash([r*.08,3]); circle(0,0,r*1.17,null,'#ffcb84',2.7,r*.47); c.restore();
+      }
+    }
+    O.pins=globePins(O,w,yaw);
+    for (const p of O.pins) if (p.x!==p.px||p.y!==p.py) {
+      line([p.x,p.y,p.px,p.py],'#0c213b',3);
+      line([p.x,p.y,p.px,p.py],'#b9e5ff',1.1);
+      circle(p.x,p.y,3.2,'#a6eafe','#1d3b5b',1.2);
+    }
+    if (!narrow) {
+      const right=W-30,low=Y+r*.51;
+      type(w.code,30,low-34,14,'#d1eaff','left');
+      type('PORTS    '+st.ports+' / '+w.sites.length,30,low-11,11,'#a0bcd9','left');
+      type('FLIGHTS  '+String(st.flights).padStart(3,'0'),30,low+8,11,'#a0bcd9','left');
+      type('ALT   '+w.dist,right,low-11,11,'#9ebada','right');
+      type('YIELD   ×'+w.value.toFixed(2),right,low+8,11,'#9ebada','right');
+    }
+  }
+  function create(canvas,controls) {
+    const ctx=canvas.getContext('2d',{alpha:false});
+    let W=0,H=0,ratio=1,L=null,key='',back=null,ball=null,ballKey='',O=null,lastTime=-1;
+    let flash=-10,visible=true,recover=false,pace=1,flightMode='standard';
+    function invalidate(){ key=''; }
+    function resize() {
+      const rect=canvas.getBoundingClientRect();
+      const w=Math.round(rect.width),h=Math.round(rect.height),d=Math.min(2,window.devicePixelRatio||1);
+      if (!w||!h||W===w&&H===h&&ratio===d) return;
+      W=w; H=h; ratio=d;
+      canvas.width=Math.round(w*d); canvas.height=Math.round(h*d);
+      back=surface(canvas.width,canvas.height);
+      L=sceneLayout(W*560/H);
+      invalidate();
+    }
+    function draw(s,view,worldId,yaw,seconds,fx,hard=false) {
+      if (!back||hard) resize();
+      if (!back) return null;
+      const orbit=view==='orbit',w=Spaceport.byId(Spaceport.STAR_SYSTEMS,orbit?worldId:s.active),st=s.stations[w.id];
+      const age=(seconds-flash)*pace;
+      const prev=visible;
+      visible=orbit||!fx||age>=3.1;
+      const bounds=orbit?controls.offsetHeight:0;
+      const signature=[view,w.id,st.site,st.ports,orbit?st.flights:0,s.levels.dome,s.levels.drill,s.mega,orbit?yaw:0,bounds].join('/');
+      const changed=signature!==key;
+      if (!hard&&!changed&&prev===visible&&seconds-lastTime<(fx?(visible?1/28:1/60):.28)) return null;
+      lastTime=seconds;
+      if (changed) {
+        const c=back.getContext('2d');
+        c.setTransform(1,0,0,1,0,0); c.clearRect(0,0,back.width,back.height);
+        if (orbit) {
+          O=orbitLayout(W,H,bounds);
+          const size=Math.min(900,Math.round(O.r*2*ratio)),nextKey=w.id+'/'+yaw+'/'+size;
+          if (nextKey!==ballKey) { ball=globe(w,size,yaw,.51); ballKey=nextKey; }
+          c.setTransform(ratio,0,0,ratio,0,0);
+          starChart(c,W,H,O,w,yaw,ball,st,s.mega);
+        } else {
+          const scale=ratio*H/560;
+          c.setTransform(scale,0,0,scale,0,0);
+          landscape(c,L,w,st.site,scale);
+          groundworks(c,L,w,st,s.levels);
+        }
+        key=signature;
+      }
+      ctx.save();
+      if (!visible&&age<1.17) {
+        const a=1.7*ratio*(1-age/1.17);
+        ctx.translate(Math.sin(age*95)*a,Math.sin(age*78+.5)*a);
+      }
+      ctx.drawImage(back,0,0);
+      if (orbit) {
+        ctx.scale(ratio,ratio);
+        const {r,X,Y}=O,theta=fx?(seconds*.074+.69)%TAU:.69;
+        const x=r*1.88*Math.cos(theta),y=r*.51*Math.sin(theta);
+        const xx=X+x*Math.cos(-.28)-y*Math.sin(-.28),yy=Y+x*Math.sin(-.28)+y*Math.cos(-.28);
+        if (Math.sin(theta)>=0||Math.hypot(x,y)>r) satellite(ctx,xx,yy,O.narrow?.49:.72,theta-.28);
+      } else {
+        ctx.scale(ratio*H/560,ratio*H/560);
+        baseFrame(ctx,L,s,fx?seconds:0,fx?age:20,fx,recover,flightMode);
+      }
+      ctx.restore();
+      if (!changed&&!hard&&prev===visible) return null;
+      return {
+        available:visible,
+        items:orbit?O.pins:surfacePins(L,s),
+        width:orbit?W:L.W,height:orbit?H:L.H
+      };
+    }
+    return {draw,resize,invalidate,ignite(t,caught,mode,duration){flash=t;recover=caught;flightMode=mode;pace=3.1/duration;},reset(){flash=-10;recover=false;invalidate();}};
+  }
+  return {create,badge};
+})();
+</script>
+<script>
+'use strict';
+(() => {
+  const G=Spaceport;
+  const $=id=>document.getElementById(id);
+  const text=(id,t)=>{ const el=$(id); if (el.textContent!==String(t)) el.textContent=t; };
+  const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const put=(el,markup)=>{ if (el._last!==markup) { el.innerHTML=markup; el._last=markup; } };
+  const count=v=>G.int(v,0,1e12).toLocaleString('en-US');
+  const compact=v=>v>=1e9?(v/1e9).toFixed(2)+'B':v>=1e6?(v/1e6).toFixed(2)+'M':v>=1e5?(v/1e3).toFixed(1)+'K':count(v);
+  const pad=(n,k=2)=>String(Math.max(0,Math.floor(n))).padStart(k,'0');
+  const pct=n=>Math.round(100*n)+'%';
+  const fixed=(n,k=1)=>G.number(n).toFixed(k).replace(/\.0+$/,'');
+  const timer=n=>pad(Math.ceil(n)/60)+':'+pad(Math.ceil(n)%60);
+  const clock=n=>pad(n/3600)+':'+pad(n/60%60)+':'+pad(n%60);
+  const setBar=(el,ratio)=>{ el.style.width=(100*G.clamp(ratio,0,1)).toFixed(2)+'%'; };
+  const paths={
+    credit:'M12 2 21 7v10l-9 5-9-5V7Z M15.5 9a4 4 0 1 0 0 6 M8 12h6',
+    tech:'M12 2v4 M12 18v4 M3 7l3 2 M18 15l3 2 M3 17l3-2 M18 9l3-2 M12 5l6 3.5v7L12 19l-6-3.5v-7z M12 9l3 1.7v3L12 15.5 9 14v-3.3z',
+    rocket:'M8 15c1-6 6-12 13-12 0 7-6 12-12 13Z M8 14 3 13l3-4 5-1 M10 16l1 5 4-3 1-5 M7 17l-4 4 M5 16l-2 2 M8 19l-2 2 M16.5 8.5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Z',
+    pause:'M7 5h3v14H7z M14 5h3v14h-3z',
+    play:'M7 4v16l13-8z',
+    sound:'M3 9h4l5-4v14l-5-4H3Z M16 8q4 4 0 8 M19 5q7 7 0 14',
+    mute:'M3 9h4l5-4v14l-5-4H3Z M16 9l6 6 M22 9l-6 6',
+    settings:'M10 2h4l.6 2.7 2.3 1.2 2.5-.8 2 3.5-2 1.8v3.1l2 1.8-2 3.5-2.6-.8-2.2 1.2L14 22h-4l-.6-2.8L7.2 18l-2.6.8-2-3.5 2-1.8v-3l-2-1.9 2-3.5 2.5.8 2.3-1.2Z M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
+    base:'M3 21h18 M5 21V6h5v15 M5 6l5 5-5 5 5 5 M7.5 6V2 M14 17V9q0-4 2-6 2 2 2 6v8 M14 13l-2 5h8l-2-5 M16 20v1',
+    orbit:'M19 12a7 7 0 1 1-14 0 7 7 0 1 1 14 0Z M5 10C-3 18 3 21 13 16S26 4 18 6 M17 5l1 1',
+    tag:'M4 8V4h4 M16 4h4v4 M20 16v4h-4 M8 20H4v-4 M8 12h8 M12 8v8',
+    target:'M20 12a8 8 0 1 1-8-8 M12 12l8-8 M16 5h3V2 M22 5h-3v3 M16 12a4 4 0 1 1-4-4',
+    right:'m9 5 7 7-7 7',x:'M5 5l14 14 M19 5 5 19',check:'m4 12 5 5L20 6',
+    pulse:'M2 13h5l3-9 4 16 3-10 2 3h3',
+    clock:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0Z M12 6v6l4 2',
+    fuel:'M12 2C9 7 5 11 5 15a7 7 0 0 0 14 0c0-4-4-8-7-13Z M9 15q0 3 3 3',
+    oxygen:'M15 12a6.5 6.5 0 1 1-13 0 6.5 6.5 0 1 1 13 0Z M18 11a2 2 0 1 1 4 0c0 2-4 4-4 6h4',
+    box:'M12 2 21 7v10l-9 5-9-5V7Z M3 7l9 5 9-5 M12 12v10 M7.5 4.5l9 5',
+    build:'m3 20 4-10 5 3-3 9Z M8 10l4-6h7l2 4-3 3-4-2-2 4 M15 17h6 M18 14v6',
+    jobs:'M8 5H5v16h14V5h-3 M8 3h8v4H8z M8 11h8 M8 15h5 M8 18h3',
+    relic:'M12 2 4 6v11l8 5 8-5V6Z M12 6l4 6-4 6-4-6Z M4 6l4 3 M20 6l-4 3 M4 17l4-3 M16 14l4 3',
+    galaxy:'M3 17c-2-8 10-14 16-10 9 7-8 17-14 10-3-5 7-10 10-6 2 3-3 5-5 3 M19 2v4 M17 4h4 M6 19v3 M4.5 20.5h3',
+    epoch:'M4 9a8.5 8.5 0 0 1 15-3l2 3 M21 4v5h-5 M20 15a8.5 8.5 0 0 1-15 3l-2-3 M3 20v-5h5 M12 8l3 4-3 4-3-4z',
+    truck:'M2 6h12v11H2Z M14 10h4l4 4v3h-8 M8 18a2 2 0 1 1-4 0 2 2 0 0 1 4 0 M20 18a2 2 0 1 1-4 0 2 2 0 0 1 4 0',
+    dish:'M3 5q-2 14 15 14Z M12 12l6-6 M15 3q6 0 6 6 M8 16l-3 5h11l-3-3',
+    recycle:'m9 4 3-2 5 8 M12 8l5 2 2-5 M19 13l2 5H10 M13 15l-3 3 3 3 M6 18H2l5-9 M8 14 7 9 2 10',
+    ore:'m3 9 4-6h10l4 6-9 13z M3 9h18 M8 9l4-6 4 6-4 13z',
+    snow:'M12 2v20 M3.3 7l17.4 10 M3.3 17 20.7 7 M9 4l3 3 3-3 M9 20l3-3 3 3 M4 11l4-1-1-4 M17 18l-1-4 4-1 M7 18l1-4-4-1 M20 11l-4-1 1-4',
+    shield:'M12 2 3 6v6q0 6 9 10 9-4 9-10V6Z M8 12l3 3 5-6',
+    heavy:'M10 17V7l2-5 2 5v10 M5 18V9l2-2 1 2v9 M16 18V9l1-2 2 2v9 M4 18h16 M7 20v1 M12 20v2 M17 20v1',
+    micro:'M4 5h5v6H4z M15 13h5v6h-5z M10 9l5 5 M15 4l5 5 M17.5 6.5l-4 4 M7 14l3 3 M5 17l2 2 M2 21l2-2',
+    relay:'M7 5a3 3 0 1 1-6 0 3 3 0 1 1 6 0 M23 7a3 3 0 1 1-6 0 3 3 0 1 1 6 0 M15 19a3 3 0 1 1-6 0 3 3 0 1 1 6 0 M7 5l10 2 M5 8l5 8 M18 10l-5 6',
+    sun:'M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0 M12 2v2 M12 20v2 M2 12h2 M20 12h2 M5 5l1 1 M18 18l1 1 M19 5l-1 1 M5 19l1-1',
+    tool:'M15 3a5 5 0 0 0-5 7L3 17l4 4 7-7a5 5 0 0 0 7-5l-4 2-4-4 2-4z',
+    lock:'M6 10h12v11H6Z M8 10V7a4 4 0 0 1 8 0v3 M12 14v3',
+    down:'M12 3v12 M7 10l5 5 5-5 M4 15v5h16v-5',
+    up:'M12 15V3 M7 8l5-5 5 5 M4 15v5h16v-5',
+    book:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14'
+  };
+  const icon=id=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[id]||paths.target}"/></svg>`;
+  document.querySelectorAll('[data-icon]').forEach(el=>{ el.innerHTML=icon(el.dataset.icon); });
+  const nav=[
+    ['build','设施检视','FACILITIES','base'],['jobs','航天合同','CONTRACTS','jobs'],
+    ['tech','科技研发','RESEARCH','tech'],['relic','任务协议','PROTOCOLS','relic'],
+    ['galaxy','星系拓展','EXPANSIONS','orbit'],['epoch','星际纪元','ASCENSION','epoch']
+  ];
+  const panels=[...nav,['settings','系统与存档','FLIGHT SYSTEM','settings'],['log','飞行记录','TELEMETRY','pulse']];
+  const tabs={
+    build:[['plant','基础设施'],['ops','发射调度'],['ore','矿物精炼'],['sites','转运站']],
+    jobs:[['chain','连续任务'],['trade','商业合同']],
+    tech:[['research','本局技术'],['permanent','永久研发']],
+    relic:[['list','本局构筑'],['library','协议图鉴']],
+    galaxy:[['expansion','航线总览'],['special','专属设施'],['beacon','信标工程']],
+    epoch:[['score','纪元结算'],['heat','难度词缀'],['permanent','永久研发']],
+    settings:[['system','系统偏好'],['save','存档管理'],['guide','飞行手册']]
+  };
+  $('tools').innerHTML=nav.map(([id,name,,glyph])=>`<button class="quick" data-do="open:${id}">${icon(glyph)}<span>${name}</span><i class="lamp" id="dot-${id}" hidden></i></button>`).join('');
+  const resourceColors=['gold','ice','mint'];
+  $('resources').innerHTML=G.RATE_KEYS.map((k,i)=>`<button class="resource" data-do="inspect:${k}" aria-label="检视${G.RESOURCE_NAMES[k]}">
+    <span class="resource-title"><span class="${resourceColors[i]}">${icon(k==='payload'?'box':k)}</span>${G.RESOURCE_NAMES[k]}<small id="rate-${k}"></small></span>
+    <span class="reading"><strong id="qty-${k}"></strong><span id="need-${k}"></span><em>${i===2?'箱':'t'}</em></span>
+    <span class="track ${resourceColors[i]}"><i id="bar-${k}"></i></span></button>`).join('');
+  const audio=(()=>{
+    let ctx,master,hiss,allowed=false,nextChord=0,step=0;
+    function arm() {
+      if (!allowed) return;
+      try {
+        if (!ctx) {
+          const Audio=window.AudioContext||window.webkitAudioContext;
+          if (!Audio) return;
+          ctx=new Audio();
+          master=ctx.createGain(); master.gain.value=.0001; master.connect(ctx.destination);
+          master.gain.setTargetAtTime(.48,ctx.currentTime,.03);
+          hiss=ctx.createBuffer(1,Math.floor(ctx.sampleRate*2.4),ctx.sampleRate);
+          const data=hiss.getChannelData(0);
+          let low=0;
+          for (let i=0;i<data.length;i++) { low=low*.86+(Math.random()*2-1)*.14; data[i]=low; }
+        }
+        if (ctx.state==='suspended') ctx.resume().catch(()=>{});
+      } catch { allowed=false; }
+    }
+    function enable(on) {
+      if (allowed===on) return;
+      allowed=on;
+      if (ctx&&master) {
+        master.gain.cancelScheduledValues(ctx.currentTime);
+        master.gain.setTargetAtTime(on?.48:.0001,ctx.currentTime,.024);
+      }
+    }
+    function note(a,b,d,volume,delay=0,type='sine') {
+      if (!allowed||!ctx||!master) return;
+      const t=ctx.currentTime+delay,g=ctx.createGain(),o=ctx.createOscillator();
+      o.type=type; o.frequency.setValueAtTime(a,t); o.frequency.exponentialRampToValueAtTime(b,t+d);
+      g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(volume,t+Math.min(.06,d*.14));
+      g.gain.exponentialRampToValueAtTime(.0001,t+d);
+      o.connect(g).connect(master); o.start(t); o.stop(t+d+.05);
+    }
+    function cue(type) {
+      if (!allowed||!ctx) return;
+      if (type==='launch') {
+        const t=ctx.currentTime,src=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();
+        src.buffer=hiss; f.type='lowpass'; f.frequency.setValueAtTime(300,t);
+        f.frequency.exponentialRampToValueAtTime(1750,t+.42); f.frequency.exponentialRampToValueAtTime(160,t+2.2);
+        g.gain.setValueAtTime(.0001,t); g.gain.linearRampToValueAtTime(.64,t+.32); g.gain.exponentialRampToValueAtTime(.0001,t+2.36);
+        src.connect(f).connect(g).connect(master); src.start(t); src.stop(t+2.39);
+        note(73,32,1.94,.27); note(118,48,1.6,.095,.06,'triangle');
+        note(1050,1030,.13,.085,1.75); note(1330,1310,.16,.065,1.93);
+      } else if (type==='gain') {
+        [440,660,880].forEach((f,i)=>note(f,f*1.01,.31,.10,i*.083));
+      } else if (type==='draft') {
+        [293.66,440,587.33,739.98].forEach((f,i)=>note(f,f,.68,.095,i*.11));
+      } else if (type==='alert') note(310,208,.19,.09,0,'triangle');
+      else note(680,520,.086,.058);
+    }
+    function ambience() {
+      if (!allowed||!ctx||ctx.state!=='running'||ctx.currentTime<nextChord) return;
+      const a=[110,130.81,98,146.83,130.81,164.81][step++%6];
+      note(a,a*1.006,5,.041); note(a*1.5,a*1.495,5.8,.026,.21);
+      note(a*4,a*4,2.5,.016,1.5);
+      nextChord=ctx.currentTime+4.8;
+    }
+    return {arm,cue,enable,ambience};
+  })();
+  const drawer=$('drawer'), modal=$('modal'), instruments=$('instruments'), media=matchMedia('(prefers-reduced-motion: reduce)');
+  const art=FlightArt.create($('world'),$('orbitControls'));
+  let s,link,embedded=false,awards={},hostPaused=false,userPaused=false;
+  let view='base',preview='earth',yaw=0,sheet='',tab='',detail='',modalType='',pending=null;
+  let time=0,flightUntil=0,last=0,uiAt=0,panelAt=0,noticeAt=0,panning=null;
+  let soundGlyph='',chosenSchool='heavy',shownPack='marsPlan',terminalStatus='',importInfo='',artDirty=true;
+  const fx=()=>s.juice&&!media.matches;
+  const paused=()=>hostPaused||userPaused||document.hidden;
+  const blocked=()=>paused()||!!modalType||!!s.drafts.length;
+  const pill=(name,tone='')=>`<span class="pill ${tone}">${name}</span>`;
+  const btn=(action,name,cls='',disabled=false)=>`<button class="action ${cls}" data-do="${action}"${disabled?' disabled':''}>${name}</button>`;
+  const section=title=>`<h4 class="section">${title}</h4>`;
+  const meter=(value,tone='mint')=>`<div class="track ${tone}"><i style="width:${(G.clamp(value,0,1)*100).toFixed(2)}%"></i></div>`;
+  const metric=(name,n)=>`<div>${name}<b>${n}</b></div>`;
+  const metrics=(...items)=>`<div class="metric-grid">${items.map(([a,b])=>metric(a,b)).join('')}</div>`;
+  const title=(name,side)=>`<div class="inline"><h3>${name}</h3>${side||''}</div>`;
+  const option=(action,glyph,name,desc,on)=>`<button class="option ${on?'active':''}" aria-pressed="${on}" data-do="${action}">
+    ${icon(glyph)}<div><b>${name}</b><small>${desc}</small></div><span class="check">${on?icon('check'):''}</span></button>`;
+  const pageName=id=>G.byId(G.STAR_SYSTEMS,id).name;
+  const currentSystem=()=>G.byId(G.STAR_SYSTEMS,view==='orbit'?preview:s.active);
+  function notice(message,seconds=3) {
+    text('notice',message); $('notice').hidden=false;
+    noticeAt=performance.now()+seconds*1000;
+  }
+  function status(message) {
+    terminalStatus=message;
+    if (s) notice(message,5);
+    else { text('launchText','载入失败'); text('launchInfo',message); }
+  }
+  function updateAudio() {
+    audio.enable(s.sound&&!paused()&&!['confirm','import'].includes(modalType));
+    document.documentElement.classList.toggle('quiet',!fx());
+    const next=s.sound?'sound':'mute';
+    if (soundGlyph!==next) { soundGlyph=next; $('sound').innerHTML=icon(next); }
+    $('sound').setAttribute('aria-pressed',String(!s.sound));
+    $('sound').title=s.sound?'静音':'开启声音';
+  }
+  function missionDisplay() {
+    const w=G.location(s),st=G.station(s),task=w.chain[st.chain];
+    let name,progress,goal,action='open:jobs',label='当前任务';
+    if (w.id==='proxima'&&!G.highRank(s)&&(G.canBuild(s)||!task)) {
+      const stage=G.MEGASTRUCTURE[s.mega];
+      name=stage.name; label='跃迁信标 · 回执';
+      progress=Math.min(s.receipts,stage.receipts); goal=stage.receipts; action='tab:galaxy:beacon';
+      const materials=[['矿石',s.stock.ore,stage.ore],['反物质',s.stock.anti,stage.anti],['资金',s.credits,stage.cost]];
+      const short=materials.find(([,qty,need])=>qty<need);
+      if (progress===goal&&short) {
+        label='跃迁信标 · '+short[0]; progress=Math.floor(short[1]); goal=short[2];
+      } else if (G.canBuild(s)) { label='跃迁信标 · 可建造'; progress=s.mega+1; goal=G.MEGASTRUCTURE.length; }
+    } else if (task) {
+      name=task.detail; progress=st.progress; goal=task.goal;
+      if (G.byId(G.PROTOCOLS,task.kind)&&s.mode!==task.kind) label='切换任务 · '+task.title;
+      if (task.kind==='receipt'&&s.transit.length) {
+        const eta=Math.ceil(Math.min(...s.transit.map(t=>t.left)));
+        label='最早回执 · '+eta+' 秒';
+      }
+      if ((task.kind==='dive'&&!s.levels.drill)||(task.kind==='shield'&&!s.levels.dome)) action='tab:galaxy:special';
+    } else {
+      const next=G.STAR_SYSTEMS.find(v=>v.parent===s.active&&!s.stations[v.id].ports);
+      if (next) {
+        const gate=G.chart(s,next.id);
+        name='开通'+next.name+'航线'; progress=Math.min(st.flights,gate.need); goal=gate.need;
+        action='preview:'+next.id; label='航线认证 · '+count(gate.cost)+' 资金';
+
+      } else if (s.jobs.length) {
+        const job=s.jobs[0],contract=G.byId(G.CONTRACTS,job.id);
+        name=pageName(job.world)+' · '+contract.name; progress=job.progress; goal=contract.goal;
+        action='tab:jobs:trade'; label='商业合同';
+      } else {
+        const next=G.MILESTONES.find(n=>n>s.flights)||31+(Math.floor((s.flights-31)/9)+1)*9;
+        name='完成下一次发射里程碑'; progress=s.flights; goal=next;
+        action='open:relic'; label='任务协议';
+      }
+    }
+    text('missionLabel',label); text('missionTitle',name); text('missionCount',progress+' / '+goal);
+    setBar($('missionBar'),progress/goal);
+    $('mission').dataset.do=action;
+  }
+  function displayLocation() {
+    const w=currentSystem(),st=s.stations[w.id],orbit=view==='orbit';
+    const [name,coords]=w.sites[st.site];
+    text('locCode',orbit?'NAV  /  '+w.code:'LC–'+pad(st.site+1)+'  /  '+w.code);
+    put($('locName'),orbit?`${w.name} <span>· ${w.sector}</span>`:`${w.name} <span>·</span> ${name}`);
+    text('position',orbit?w.dist+'   /   '+(st.ports?'已开通':'待开通'):coords);
+    $('baseView').setAttribute('aria-pressed',String(!orbit)); $('globeView').setAttribute('aria-pressed',String(orbit));
+    $('stage').classList.toggle('orbit',orbit);
+    $('showPins').hidden=orbit; $('showPins').setAttribute('aria-pressed',String(s.pins));
+    $('mission').hidden=$('call').hidden=orbit;
+    $('orbitControls').hidden=$('orbitTip').hidden=!orbit;
+    if (!orbit) return;
+    const gate=G.chart(s,w.id);
+    const here=s.active===w.id;
+    const description=st.ports?(w.info+' · 已建 '+st.ports+'/'+w.sites.length):
+      gate.parent.name+'发射 '+gate.current+'/'+gate.need+' · '+count(gate.cost)+' 资金'+(gate.done?'':' · 需完成冰海合同');
+    const label=here?'返回发射场':st.ports?'前往基地':gate.ready?'开通航线':'查看条件';
+    const action=here?'view:base':st.ports||gate.ready?'travel:'+w.id:'tab:galaxy:expansion:route-'+w.id;
+    put($('routeInfo'),`<div><b>${w.name} · ${w.sites[st.site][0]}</b><p>${description}</p></div>${btn(action,label,st.ports||gate.ready?'primary':'')}`);
+    put($('routeList'),G.STAR_SYSTEMS.map(t=>`<button data-do="preview:${t.id}" aria-pressed="${w.id===t.id}">${s.stations[t.id].ports?`<em style="color:${t.tint}"></em>`:icon('lock')}${t.name}</button>`).join(''));
+  }
+  function draw(hard=false) {
+    const out=art.draw(s,view,preview,yaw,time,fx(),hard||artDirty);
+    artDirty=false;
+    if (!out) return;
+    const orbit=view==='orbit';
+    $('pins').hidden=!out.available||(!s.pins&&!orbit);
+    if ($('pins').hidden) return;
+    const st=s.stations[preview];
+    const markup=out.items.map(p=>{
+      const xx=p.px/out.width*100, yy=p.py/out.height*100;
+      const style=`left:${xx.toFixed(3)}%;top:${yy.toFixed(3)}%`;
+      if (orbit) {
+        const unlocked=p.id<st.ports;
+        return `<button class="pin ${unlocked&&p.id===st.site?'selected':''}" style="${style}" data-do="siteInfo:${preview}:${p.id}" title="${p.name}" aria-label="查看${p.name}">${unlocked?'<i class="dot"></i>':icon('lock')}${pad(p.id+1)}</button>`;
+      }
+      return `<button class="pin" style="${style}" data-do="inspect:${p.id}">${icon(p.icon)}${p.name}<span class="num">${s.levels[p.id]?'LV.'+pad(s.levels[p.id]):'待建'}</span></button>`;
+    }).join('');
+    put($('pins'),markup);
+  }
+  function hud() {
+    const c=G.conditions(s),ready=G.readiness(s,c),w=c.window;
+    text('cash',compact(s.credits)); text('science',compact(s.science)); text('flights',s.flights<1000?pad(s.flights,3):compact(s.flights));
+    text('speed',s.speed+'×');
+    for(const k of G.RATE_KEYS) {
+      text('qty-'+k,Math.floor(s.stock[k])); text('need-'+k,'/ '+c.demand[k]);
+      text('rate-'+k,s.stock[k]>=G.CAPS[k]?'满仓':'+'+fixed(c.rates[k],2)+'/s');
+      setBar($('bar-'+k),s.stock[k]/c.demand[k]);
+    }
+    text('windowTitle',w.open?'窗口开放':'距下个窗口');
+    text('windowTime',timer(w.remaining)); $('windowTime').className=w.open?'mint':'gold';
+    setBar($('windowBand').firstElementChild,w.duration/w.cycle);
+    $('windowBand').lastElementChild.style.left=pct(w.phase/w.cycle);
+    text('windowBonus',w.open?'收益 +'+pct(w.mult-1):G.has(s,'strict')?'等待准点':'窗口 +'+pct(w.bonus));
+    $('windowBonus').className=w.open?'mint':'muted';
+    text('condition','磨损 '+Math.floor(s.wear)+'%'); $('condition').className=s.wear>=70?'gold':'';
+    const orbit=view==='orbit',pendingFlight=time<flightUntil;
+    const warn=ready.key==='repair'||ready.key==='draft';
+    const main=orbit?'返回发射场':pendingFlight?'正在升空':ready.ok?'点火发射':ready.why;
+    const sub=orbit?'当前基地 · '+pageName(s.active):pendingFlight?'飞行遥测中':ready.ok?'预计 +'+compact(c.payout)+' 资金':
+      ready.key==='repair'?'免费检修 · '+G.serviceQuote(s).seconds+'s':ready.key==='draft'?'三选一':'约 '+Math.ceil(ready.wait)+' 秒 · 检视';
+    text('launchText',main); text('launchInfo',sub);
+    $('launch').className='launch'+(orbit?'':pendingFlight?' wait':warn?' warn':ready.ok?'':' wait');
+    put($('launchGlyph'),icon(orbit?'base':pendingFlight?'rocket':ready.key==='repair'?'tool':ready.ok?'rocket':'clock'));
+    const extras=c.w.cryo?'液化剂 '+Math.floor(s.stock.cryo)+' / '+c.w.cryo:c.w.antimatter?'反物质 '+Math.floor(s.stock.anti)+' / '+(c.w.antimatter+c.reserve):'';
+    text('shipStatus',extras||('塔架'+(s.service?'检修中':s.wear>=G.OVERHAUL?'待修':ready.ok?'就绪':'准备中')));
+    text('shipMode',c.p.name+' · '+({off:'手动',ready:'自动',window:'准点'})[s.auto]);
+    text('shipCode','FLIGHT  '+pad(s.flights+1,3)+'   /   HEAT '+pad(s.heat.length));
+    $('dot-build').hidden=s.wear<G.OVERHAUL;
+    $('dot-tech').hidden=!G.TECHS.some(t=>s.tech[t.id]<t.cap&&G.techCost(s,t)<=s.science);
+    $('dot-jobs').hidden=!s.flights||s.jobs.length>=G.slots(s);
+    $('dot-galaxy').hidden=!G.STAR_SYSTEMS.some(v=>G.chart(s,v.id).ready)&&!G.canBuild(s);
+    $('dot-epoch').hidden=!G.settlement(s).ready;
+    $('dot-relic').hidden=!s.drafts.length;
+    missionDisplay(); displayLocation();
+    if (performance.now()>noticeAt) $('notice').hidden=true;
+  }
+  function goView(next,id=s.active) {
+    view=next; preview=id; $('notice').hidden=true;
+    const w=currentSystem(),site=s.stations[w.id].site;
+    yaw=(w.sites[site][3]-6)*Math.PI/180;
+    closeDrawer(); artDirty=true; hud(); draw(true);
+  }
+  function openDrawer(id,sub='',focus='') {
+    if (modalType) return;
+    if (id==='ops') { id='build'; sub='ops'; }
+    sheet=id; tab=sub||tabs[id]?.[0]?.[0]||''; detail=focus;
+    if (tab==='expansion') {
+      const focusId=focus.replace(/^route-/,'') || s.active;
+      shownPack=G.EXPANSIONS.find(p=>p.worlds.includes(focusId))?.id||G.EXPANSIONS[0].id;
+    }
+    if (!drawer.open) drawer.showModal();
+    paintPanel(true);
+    instruments.scrollTop=0;
+    if (focus) {
+      const item=instruments.querySelector('[data-row="'+focus+'"]');
+      if (item) instruments.scrollTop=Math.max(0,item.offsetTop-instruments.offsetTop-12);
+    }
+  }
+  function closeDrawer() {
+    if (drawer.open) drawer.close();
+    sheet=''; tab=''; detail='';
+  }
+  // Keep focused controls, open help sections and scroll positions across live telemetry updates.
+  function reconcile(node,next) {
+    if (node.nodeType!==next.nodeType||node.nodeName!==next.nodeName) { node.replaceWith(next); return; }
+    if (node.nodeType===3) { if(node.nodeValue!==next.nodeValue) node.nodeValue=next.nodeValue; return; }
+    if (node.nodeType!==1) return;
+    for (const a of Array.from(node.attributes)) {
+      if (!next.hasAttribute(a.name)&&!(node.nodeName==='DETAILS'&&a.name==='open')) node.removeAttribute(a.name);
+    }
+    for (const a of next.attributes) if (node.getAttribute(a.name)!==a.value) node.setAttribute(a.name,a.value);
+    const children=Array.from(next.childNodes);
+    children.forEach((child,i)=>{ if (!node.childNodes[i]) node.append(child); else reconcile(node.childNodes[i],child); });
+    while(node.childNodes.length>children.length) node.lastChild.remove();
+  }
+  function paintPanel(reset=false) {
+    if (!sheet||!drawer.open) return;
+    const [,name,code,glyph]=panels.find(p=>p[0]===sheet);
+    text('sheetCode','SP  /  '+code);
+    put($('sheetTitle'),icon(glyph)+name);
+    $('sheetTabs').hidden=!tabs[sheet];
+    put($('sheetTabs'),(tabs[sheet]||[]).map(([key,name])=>`<button data-do="tab:${sheet}:${key}" aria-pressed="${key===tab}">${name}</button>`).join(''));
+    const render={plant:facilityPanel,ops:opsPanel,ore:orePanel,sites:sitesPanel,chain:chainPanel,trade:contractPanel,
+      research:researchPanel,permanent:metaPanel,list:relicPanel,library:libraryPanel,
+      expansion:expansionPanel,special:specialPanel,beacon:beaconPanel,score:ascensionPanel,heat:heatPanel,
+      system:settingsPanel,save:savePanel,guide:guidePanel};
+    const markup=sheet==='log'?logPanel():render[tab]();
+    if (reset) { instruments.innerHTML=markup; }
+    else if (instruments._last!==markup) {
+      const next=instruments.cloneNode(false); next.innerHTML=markup;
+      reconcile(instruments,next);
+    }
+    instruments._last=markup;
+    for (const canvas of instruments.querySelectorAll('canvas[data-world]')) {
+      if (canvas._painted!==canvas.dataset.world) {
+        FlightArt.badge(canvas,G.byId(G.STAR_SYSTEMS,canvas.dataset.world)); canvas._painted=canvas.dataset.world;
+      }
+    }
+    put($('sheetFoot'),`<span class="gold">${icon('credit')}<b>${compact(s.credits)}</b></span><span class="ice">${icon('tech')}<b>${compact(s.science)}</b></span><span>${icon('ore')}<b>${compact(s.stock.ore)}</b></span><span>${pageName(s.active)} · ${G.activeMode(s).name}</span>`);
+  }
+  function showModal(type,heading,code,body,cancellable=true) {
+    modalType=type;
+    modal.className=type==='draft'?'draft':'';
+    text('modalCode',code); text('modalTitle',heading); $('modalClose').hidden=!cancellable;
+    $('modalBody').innerHTML=body;
+    if (!modal.open) modal.showModal();
+    $('modalBody').scrollTop=0;
+    updateAudio();
+  }
+  function cancelModal() {
+    if (modalType==='draft') return;
+    modal.close(); modalType=''; pending=null; userPaused=false;
+    updateAudio();
+  }
+  function facilityValue(f,src) {
+    const c=G.conditions(src),l=src.levels[f.id];
+    if (!l) return '未建造';
+    const value={
+      fuel:()=>fixed(c.rates.fuel,2)+' t/s',oxygen:()=>fixed(c.rates.oxygen,2)+' t/s',payload:()=>fixed(c.rates.payload,2)+' 箱/s',
+      pad:()=>fixed(c.pad)+'s · 磨损 '+fixed(c.wear)+'%',road:()=>fixed(c.road)+'s',
+      dish:()=>count(c.payout)+' / 发',catch:()=>pct(c.reuseRate),mine:()=>c.ore+' 矿 / 发',
+      chill:()=>fixed(c.rates.cryo,2)+'/s',drill:()=>fixed(c.rates.ore,2)+' 矿/s',dome:()=>l===1?'已屏蔽':'屏蔽 · 减损 '+pct(.3*G.benefit(l,5)),
+      ring:()=>fixed(c.rates.anti,2)+'/s',relay:()=>{
+        const sim=G.conditions({...src,active:'proxima'});
+        return fixed(sim.lag)+'s · '+sim.channels+' 路';
+      }
+    };
+    return value[f.id]?.()||('Lv.'+l);
+  }
+  function facilityRow(f) {
+    const lv=s.levels[f.id],cost=G.price(s,f.id),max=lv>=G.levelCap(f),enough=s.credits>=cost;
+    const before=facilityValue(f,s),after=max?'':facilityValue(f,{...s,levels:{...s.levels,[f.id]:lv+1}});
+    const label=lv?'升级':'建造';
+    return `<article class="slab ${f.id===detail?'selected':''}" data-row="${f.id}">
+      <div class="inline"><div class="mini-title">${icon(f.icon)}${f.name} <span class="num">LV.${pad(lv)}</span></div>
+      ${btn('buy:'+f.id,max?'已满级':label+' · '+count(cost),enough&&!max?'primary':'',max||!enough)}</div>
+      <p class="mini">${f.desc}</p>
+      <div class="inline"><span class="num ice">${before}${max?'':' → <b class="mint">'+after+'</b>'}</span>
+      ${enough||max?'':`<span class="mini gold">差 ${count(cost-s.credits)}</span>`}</div>
+    </article>`;
+  }
+  function statusCard() {
+    const c=G.conditions(s),r=G.readiness(s,c),q=G.serviceQuote(s);
+    const focus=G.byId(G.FACILITIES,r.key);
+    const warning=s.wear>=G.OVERHAUL;
+    return `<section class="brief ${warning?'warm':''}">
+      ${title(r.ok?'各系统就绪':r.why,pill(r.wait?'预计 '+Math.ceil(r.wait)+' 秒':r.ok?'可点火':'待处理',r.ok?'ok':'hot'))}
+      <p>${c.p.name} · 预计 ${count(c.payout)} 资金 / 发，矿石 +${c.ore}，科研 +${c.science}。</p>
+      ${metrics(['转运剩余',Math.ceil(s.road)+'s'],['塔架整备',Math.ceil(s.pad)+'s'],['维护损耗',fixed(s.wear)+'%'])}
+      ${meter(s.wear/100,warning?'gold':'ice')}
+      ${s.service?`<p>检修剩余 ${Math.ceil(s.service)} 秒，完成后磨损归零。</p>`:
+        `<div class="choice-row">${btn('repair:free','免费检修 · '+q.seconds+'s','',!s.wear)}${btn('repair:fast','立即修复 · '+count(q.cost),'',!s.wear||s.credits<q.cost)}</div>`}
+      ${focus&&r.key!==detail?btn('inspect:'+focus.id,'检视'+focus.name,'big'):''}
+    </section>`;
+  }
+  function facilityPanel() {
+    return statusCard()+section('基础设施 · 全网共享')+G.FACILITIES.filter(f=>!f.world).map(facilityRow).join('')+
+      `<p class="mini">当前效果按本次任务、窗口和回收状态估算。连续升级的边际增益会逐步降低。</p>`;
+  }
+  function opsPanel() {
+    const c=G.conditions(s),w=c.window;
+    const auto=G.autoAllowed(s);
+    return statusCard()+section('本次发射清单')+`<div class="slab">
+      ${metrics(...G.RATE_KEYS.map(k=>[G.RESOURCE_NAMES[k]+' 需求',c.demand[k]+(k==='payload'?' 箱':' t')]))}
+      <p>${w.open?'窗口内收益 +'+pct(w.mult-1):'距窗口 '+Math.ceil(w.remaining)+' 秒'} · 连击 ${w.streak} · 回收率 ${pct(c.reuseRate)}</p>
+      <p>回收进度 ${pct(s.catchMeter)}，${c.caught?'本次可回收助推器，返还 '+c.refund+' t 燃料':'累计至 100% 时回收助推器'}。</p>
+      ${c.fee?`<p class="gold">推进剂采购费 ${pct(c.fee)}，已计入预计收益。</p>`:''}
+      ${c.w.cryo?`<p>液化剂 ${fixed(s.stock.cryo)} / ${c.w.cryo} · ${s.levels.dome?'穹顶已屏蔽辐射':'未屏蔽辐射，额外磨损 11%'}</p>`:''}
+      ${c.lag?`<p>反物质 ${fixed(s.stock.anti)} / ${c.w.antimatter}，工程预留 ${c.reserve} · 55% 尾款将在 ${Math.ceil(c.lag)} 秒后到账。</p>`:''}
+      ${btn('launch','返回测控台并点火','big primary',!G.readiness(s,c).ok||time<flightUntil)}
+    </div>`+section('自动调度')+`<div class="slab">
+      <div class="choice-row">${[['off','手动'],['ready','就绪即发'],['window','只发窗口']].map(([id,name])=>btn('auto:'+id,name,s.auto===id?'active':'',!auto&&id!=='off')).join('')}</div>
+      <p class="mini">${auto?'自动调度会在磨损达到 85% 时免费检修。三选一期间停止计时。':'研发「无人值守」或永久节点「自动调度」后可用。'}</p>
+      ${auto?'':btn('tab:tech:research:robot','前往研发','big')}
+    </div>`+section('任务类型 · 可随时切换')+`<div class="list-stack">${G.PROTOCOLS.map(p=>option('mode:'+p.id,p.icon,p.name,p.desc,s.mode===p.id)).join('')}</div>`;
+  }
+  function orePanel() {
+    const q=G.refineQuote(s),c=G.conditions(s);
+    return `<div class="brief">${title('矿石储备',pill('每发 +'+c.ore,'ok'))}
+      ${metrics(['库存',count(s.stock.ore)],['深潜井',fixed(c.rates.ore,2)+'/s'],['已回收',count(s.recoveries)])}
+      <p>勘探任务带回更多矿石。可出售、精炼或留给跃迁信标工程。</p>
+    </div>
+    <div class="slab">${title('提炼补给',pill('消耗 12 矿石'))}
+      <p>获得 ${q.fuel} t 燃料、${q.oxygen} t 氧化剂及 ${q.payload} 箱载荷，超出容量的部分不保留。</p>
+      ${btn('refine:convert','精炼一批','big primary',s.stock.ore<12||G.RATE_KEYS.every(k=>s.stock[k]>=G.CAPS[k]))}
+    </div>
+    <div class="slab">${title('轨道交易所',pill('消耗 12 矿石'))}<p>按本局精炼效率结算，一批可得 ${q.sell} 资金。</p>
+      ${btn('refine:sell','出售一批 · +'+q.sell,'big',s.stock.ore<12)}
+    </div>
+    ${facilityRow(G.byId(G.FACILITIES,'mine'))}
+    ${btn('tab:galaxy:beacon','查看信标工程用料','big')}`;
+  }
+  function sitesPanel() {
+    const w=G.location(s),st=G.station(s),net=G.network(s);
+    return `<div class="brief">${title(w.name+'转运网',pill(st.ports+' / '+w.sites.length,'ok'))}
+      <p>每增加一座本站转运站，本地运费提高 3.5% 基础价。跨星港和转运站共同提高全网补给效率。</p>
+      ${metrics(['星际航线',net.routes],['转运站',net.extra],['供应加成','+'+pct(net.supply-1)])}
+    </div>`+w.sites.map(([name,coords],i)=>{
+      const open=i<st.ports,current=st.site===i,cost=G.portCost(w,i);
+      return `<div class="slab ${detail===String(i)?'selected':''}" data-row="${i}">${title(pad(i+1)+' · '+name,pill(current?'当前':open?'已建':'待建',open?'ok':''))}
+      <div class="inline"><span class="mini num">${coords}</span>${btn('site:'+w.id+':'+i,current?'已进驻':open?'切换':i===st.ports?'建造 · '+count(cost):'先建前站','',current||i>st.ports||!open&&s.credits<cost)}</div></div>`;
+    }).join('')+btn('preview:'+w.id,'前往星图','big');
+  }
+  function taskLink(task) {
+    if (!task) return '';
+    if (['micro','mine','heavy','relay'].includes(task.kind)&&s.mode!==task.kind) {
+      return btn('mode:'+task.kind,'切换为'+G.byId(G.PROTOCOLS,task.kind).name,'big');
+    }
+    if (['dive','shield','cold','receipt'].includes(task.kind)) return btn('tab:galaxy:special','查看专属设施','big');
+    return btn('tab:build:ops','查看发射调度','big');
+  }
+  function chainPanel() {
+    const w=G.location(s),st=G.station(s),current=w.chain[st.chain];
+    return `<div class="brief">
+      ${title(w.name+'连续任务',pill(st.chain+' / '+w.chain.length,current?'':'ok'))}
+      <p>${current?'自动追踪当前任务。整条合同完成后，获得一次三选一机会。':'本航站连续合同已全部交付，可以开拓新航线或接商业合同。'}</p>
+      ${meter((st.chain+(current?st.progress/current.goal:0))/w.chain.length)}
+    </div>`+w.chain.map((j,i)=>{
+      const done=i<st.chain,active=i===st.chain;
+      return `<article class="slab ${active?'selected':''}">${title(pad(i+1)+' · '+j.title,pill(done?'已交付':active?st.progress+' / '+j.goal:'待接续',done?'ok':active?'hot':''))}
+      <p>${j.detail} · ${done?'已结算':'奖励 '+count(G.reward(s,.62+i*.18))+' 资金与 3 科研点'}</p>${active?taskLink(j):''}</article>`;
+    }).join('')+btn('tab:jobs:trade','签约商业合同 · '+s.jobs.length+' / '+G.slots(s),'big')+btn('open:galaxy','查看下一条航线','big');
+  }
+  function contractPanel() {
+    const cap=G.slots(s);
+    return `<div class="brief">${title('商业合同槽',pill(s.jobs.length+' / '+cap,'ok'))}
+      <p>签约锁定航站与报价，交付另得 2 科研点。切换航站后可用轨道中转代交异地订单，每发推进 1 次。</p>
+    </div>`+G.CONTRACTS.map(def=>{
+      const job=s.jobs.find(j=>j.id===def.id);
+      const amount=job?job.amount:G.reward(s,def.rate);
+      return `<article class="slab ${job?'selected':''}">
+        ${title(def.name,`<span class="gold num">+ ${count(amount)}</span>`)}
+        <p>${pageName(job?.world||s.active)} · ${def.desc}</p>
+        <div class="inline">${job?pill(job.progress+' / '+def.goal,'ok'):pill(s.jobs.length<cap?'可签约':'槽位已满')}
+        ${job&&s.active!==job.world?btn('travel:'+job.world,'前往'):''}${job?btn('cancelJob:'+def.id,'放弃合同'):btn('accept:'+def.id,'签订合同','',s.jobs.length>=cap)}</div>
+      </article>`;
+    }).join('');
+  }
+  function researchPanel() {
+    return `<div class="brief">${title('科研点',`<b class="num ice">${compact(s.science)} RP</b>`)}
+      <p>每次发射与合同交付均能获得科研点。本栏技术作用于所有基地，纪元结束后重置。</p></div>`+
+      G.TECHS.map(t=>{
+        const lv=s.tech[t.id],cost=G.techCost(s,t),max=lv>=t.cap;
+        return `<article class="slab ${detail===t.id?'selected':''}" data-row="${t.id}">
+          <div class="inline"><div><h3>${t.name} <span class="mini num">${lv} / ${t.cap}</span></h3>
+          <p>${t.desc}</p></div>${btn('research:'+t.id,max?'已完成':cost+' RP',s.science>=cost?'primary':'',max||s.science<cost)}</div>
+          ${meter(lv/t.cap,'ice')}
+          ${t.id==='robot'&&G.autoAllowed(s)?btn('open:ops','设置自动调度','big'):''}
+        </article>`;
+      }).join('');
+  }
+  function metaPanel() {
+    return `<div class="brief">${title('跨纪元研究所',pill('永久保留','ok'))}
+      ${metrics(['蓝图核心',compact(s.meta.cores)],['星尘矩阵',compact(s.meta.dust)],['纪元',pad(s.meta.epoch)])}
+      <p>重生后使用两种结算货币研发。起始资源在新纪元或首发前发放。</p>
+    </div>`+G.META_NODES.map(n=>{
+      const q=G.nodeQuote(s,n),max=q.lv===n.cap;
+      const need=n.requires==='signal'?'点亮跃迁信标':'先研发遗物档案馆';
+      return `<div class="slab">${title(n.name,pill(q.lv+' / '+n.cap,max?'ok':''))}<p>${n.desc}</p>
+        <div class="inline"><span class="mini ${q.unlocked?'ice':'gold'}">${max?'研发完成':q.unlocked?q.core+' 核心 · '+q.dust+' 矩阵':need}</span>
+        ${btn('invest:'+n.id,max?'已完成':'永久研发',q.can?'primary':'',!q.can)}</div></div>`;
+    }).join('');
+  }
+  function relicRow(r,count=0) {
+    const locked=r.gate&&!s.meta.nodes[r.gate];
+    return `<div class="slab">
+      ${title(r.name,pill(locked?(r.gate==='rare'?'稀有权限':'遗物档案馆'):count?'持有 × '+count:r.kind,count?'ok':locked?'hot':''))}
+      <p>${r.desc}</p></div>`;
+  }
+  function relicPanel() {
+    const m=G.mods(s),n=Object.values(s.relics).reduce((a,b)=>a+b,0);
+    const next=G.MILESTONES.find(q=>q>s.flights)||31+(Math.floor((s.flights-31)/9)+1)*9;
+    return `<div class="brief">${title('本纪元已签署 '+n+' 项',pill('下次 · 第 '+next+' 发','ok'))}
+      <p>发射里程碑、新航线与连续合同会触发三选一。每项最多叠 3 层，同一流派持有 2 件、4 件时分别激活协同。</p>${meter(s.flights/next)}</div>`+
+      G.SCHOOLS.map(school=>{
+        const levels=m.schools[school.id];
+        const list=G.RELICS.filter(r=>r.school===school.id&&s.relics[r.id]);
+        return `<section class="slab"><div class="inline"><h3 style="color:${school.color}">${icon(school.id)} ${school.name}</h3>
+          ${pill(levels+' 件',levels>=2?'ok':'')}</div>
+          <p><span class="${levels>=2?'mint':''}">2 件 · ${school.bonus}</span><br><span class="${levels>=4?'mint':''}">4 件 · ${school.master}</span></p>
+          ${list.map(r=>`<p><strong>${r.name} ×${s.relics[r.id]}</strong>　${r.desc}</p>`).join('')}</section>`;
+      }).join('');
+  }
+  function libraryPanel() {
+    return `<div class="choice-row">${G.SCHOOLS.map(t=>btn('school:'+t.id,t.name.slice(0,2),chosenSchool===t.id?'active':'')).join('')}</div>
+      <p>${G.byId(G.SCHOOLS,chosenSchool).name} · 当前可抽取 ${G.eligible(s).length} / ${G.RELICS.length} 项。每项说明为单层效果。</p>`+
+      G.RELICS.filter(r=>r.school===chosenSchool).map(r=>relicRow(r,s.relics[r.id])).join('');
+  }
+  function chartRequirement(w) {
+    const g=G.chart(s,w.id);
+    if (g.isOpen) {
+      const st=s.stations[w.id];
+      return w.info+' · 合同 '+st.chain+'/'+w.chain.length;
+    }
+    return g.parent.name+'发射 '+g.current+'/'+g.need+' · '+count(g.cost)+' 资金'+(g.done?'':' · 完成冰海连续合同');
+  }
+  function expansionPanel() {
+    const overview=G.EXPANSIONS.map(pack=>{
+      const worlds=pack.worlds.map(id=>G.byId(G.STAR_SYSTEMS,id));
+      const completed=worlds.reduce((n,w)=>n+(s.stations[w.id].ports?1:0)+s.stations[w.id].chain,0)+(pack.id==='relay'?s.mega:0);
+      const total=worlds.reduce((n,w)=>n+1+w.chain.length,0)+(pack.id==='relay'?G.MEGASTRUCTURE.length:0);
+      return `<button class="pack-tile" data-do="pack:${pack.id}" aria-pressed="${pack.id===shownPack}">
+        <span class="micro">${pack.code}</span><span class="num mint">${pct(completed/total)}</span>
+        <canvas width="86" height="86" data-world="${worlds[0].id}" aria-hidden="true"></canvas>
+        <b>${pack.name}</b>${meter(completed/total)}</button>`;
+    }).join('');
+    const pack=G.byId(G.EXPANSIONS,shownPack),worlds=pack.worlds.map(id=>G.byId(G.STAR_SYSTEMS,id));
+    return `<div class="pack-map">${overview}</div><section class="slab project">
+      ${title(pack.name,pill(pack.code,'ok'))}<p>${pack.intro}</p>
+      ${worlds.map(t=>{
+        const gate=G.chart(s,t.id),here=s.active===t.id;
+        const label=here?'当前基地':gate.isOpen?'前往':gate.ready?'开通航线':'未解锁';
+        const focus=detail===t.id||detail==='route-'+t.id;
+        return `<div class="route-row ${focus?'selected':''}" data-row="route-${t.id}">
+          <div class="inline"><div class="mini-title">${t.name} <span class="num">×${t.value.toFixed(2)}</span></div>
+          <span class="label">${btn('preview:'+t.id,'星图')}${btn('travel:'+t.id,label,gate.ready?'primary':'',here||!gate.isOpen&&!gate.ready)}</span></div>
+          <p class="mini">${chartRequirement(t)}</p>
+        </div>`;
+      }).join('')}
+      ${pack.id==='cryoPort'||pack.id==='relay'?btn('tab:galaxy:'+(pack.id==='relay'?'beacon':'special'),pack.id==='relay'?'查看跃迁信标':'查看冰海设施','big'):''}
+    </section>`;
+  }
+  function specialPanel() {
+    return ['europa','proxima'].map(id=>{
+      const w=G.byId(G.STAR_SYSTEMS,id),st=s.stations[id],available=!!st.ports,cryo=!!w.cryo;
+      const c=G.conditions({...s,active:id});
+      const plants=G.FACILITIES.filter(f=>f.world===id);
+      const progress=cryo?metrics(['液化剂',fixed(s.stock.cryo)],['需求',w.cryo+' / 发'],['深潜矿井','LV.'+s.levels.drill]):
+        metrics(['反物质',fixed(s.stock.anti)],['回执',s.receipts],['在途',s.transit.length+'/'+c.channels]);
+      return `<section class="brief" data-row="${id}">
+        ${title(cryo?'木卫冰海航站':'比邻星深空跃迁港',pill(available?'已投运':'未开通',available?'ok':''))}
+        <p>${chartRequirement(w)}</p>
+        ${available?progress:''}
+        ${available&&cryo?`<p>加压液化使液化剂增产 65%，全网燃料产能减少 23%。</p>
+        ${btn('pressure',s.pressure?'加压中 · 恢复常压':'启用加压液化',s.pressure?'big active':'big')}`:''}
+        ${available&&!cryo?`<p>发射时即时结算 45%，其余延迟 ${Math.ceil(c.lag)} 秒。队列满时需等待回执。</p>
+          ${reserveControl()}
+          ${s.transit.map(t=>`<p class="mini">回执 T−${timer(t.left)} · 尾款 ${count(t.amount)}</p>`).join('')}`:''}
+        ${!available?`<p>开通后可用 · ${plants.map(f=>f.name).join('、')}</p>`:''}
+        ${s.active===id?btn('open:jobs','查看连续任务','big'):btn('preview:'+id,'在星图中定位','big')}
+      </section>`+(available?plants.map(facilityRow).join(''):'');
+    }).join('');
+  }
+  function reserveControl() {
+    const next=G.MEGASTRUCTURE[s.mega];
+    if (!s.stations.proxima.ports||!next) return '';
+    return option('reserve','shield','工程预留 · '+next.anti+' 反物质',
+      '开启后先留足本阶段用量，再允许飞船消耗。关闭可优先发射。',s.reserve);
+  }
+  function beaconPanel() {
+    const complete=G.highRank(s);
+    return `<div class="brief ${complete?'green':''}">
+      ${title('戴森跃迁信标',pill(complete?'已点亮':'阶段 '+s.mega+' / '+G.MEGASTRUCTURE.length,complete?'ok':''))}
+      ${meter(s.mega/G.MEGASTRUCTURE.length)}
+      ${metrics(['反物质',fixed(s.stock.anti)],['矿石',count(s.stock.ore)],['回执',count(s.receipts)])}
+      <p>${complete?'已解锁高阶纪元结算和永久节点「跃迁先驱」。':'开通比邻星后分段建造。每段消耗资金、矿石和反物质，回执只需累计达标。'}</p>
+      ${reserveControl()}
+      ${complete?btn('open:epoch','查看高阶结算','big primary'):btn('preview:proxima','定位比邻星','big')}
+    </div>`+G.MEGASTRUCTURE.map((part,i)=>{
+      const active=i===s.mega,done=i<s.mega;
+      return `<div class="slab ${active?'selected':''}">
+        ${title(pad(i+1)+' · '+part.name,pill(done?'已建成':active?'当前阶段':'待建',done?'ok':''))}
+        <p>${part.desc}</p><p class="mini">${count(part.cost)} 资金 · ${part.ore} 矿石 · ${part.anti} 反物质 · ${part.receipts} 回执</p>
+        ${active?btn('buildBeacon','建造本阶段','big primary',!G.canBuild(s)):''}</div>`;
+    }).join('');
+  }
+  function ascensionPanel() {
+    const a=G.settlement(s);
+    return `<section class="brief ${a.ready?'green':''}">
+      ${title('纪元 '+pad(s.meta.epoch)+' · '+(a.rank?'高阶跃迁':'星际远征'),pill('HEAT '+s.heat.length,'hot'))}
+      <p>本纪元发射 ${s.flights} / 24 次，火星发射 ${s.stations.mars.flights} / 4 次。两项达标即可重生。</p>
+      ${meter((Math.min(1,s.flights/24)+Math.min(1,s.stations.mars.flights/4))*.5)}
+      ${metrics(['蓝图核心','+'+a.cores],['星尘矩阵','+'+a.dust],['核心倍率','×'+a.multiplier.toFixed(2)])}
+      <p class="mini">${a.ready?'可选择立即结算，或继续拓展航线以增加回报。':'以上为当前预估，完成目标后方可领取。'}</p>
+    </section>
+    <section class="slab">
+      ${title('下一纪元',pill('HEAT '+s.nextHeat.length,'hot'))}
+      <p>${s.nextHeat.length?s.nextHeat.map(id=>G.byId(G.ASCENSION_MUTATORS,id).name).join('、'):'未启用难度词缀。可自由组合 10 项挑战。'}</p>
+      ${btn('tab:epoch:heat','选择难度词缀 · ×'+G.heatMultiplier(s.nextHeat.length).toFixed(2),'big')}
+    </section>
+    <section class="slab">
+      ${title('继承清单',pill('永久'))}
+      <p>蓝图核心、星尘矩阵、永久研发、信标权限与生涯记录会保留。航站、物资、局内科技、协议、合同和未到账回执会重置。</p>
+      ${btn('ascend',a.ready?'结算并重生':'尚未达到纪元目标','big primary',!a.ready)}
+    </section>
+    <div class="slab">${title('高阶纪元',pill(a.rank?'已达成':s.mega+' / '+G.MEGASTRUCTURE.length,a.rank?'ok':''))}
+      <p>点亮戴森跃迁信标后，结算额外增加 8 核心、5 矩阵，并永久开放「跃迁先驱」。</p>
+      ${btn('tab:galaxy:beacon','信标工程','big')}</div>`;
+  }
+  function heatPanel() {
+    return `<section class="brief warm">
+      ${title('下一纪元 · HEAT '+s.nextHeat.length+' / 10',pill('核心 ×'+G.heatMultiplier(s.nextHeat.length).toFixed(2),'hot'))}
+      <p>每个词缀增加 1 级。重生时应用，当前结算按本局 HEAT ${s.heat.length} 计算。</p>
+      <p class="mini">本局生效 · ${s.heat.map(id=>G.byId(G.ASCENSION_MUTATORS,id).name).join('、')||'无'}</p>
+      <div class="choice-row">${btn('heatClear','清空选择','',!s.nextHeat.length)}${btn('tab:epoch:score','查看结算')}</div>
+    </section>
+    <div class="list-stack">${G.ASCENSION_MUTATORS.map(t=>option('heat:'+t.id,t.icon,t.name,t.desc,s.nextHeat.includes(t.id))).join('')}</div>`;
+  }
+  function logPanel() {
+    return `<div class="brief">${title('任务时钟',`<span class="num mint">${clock(s.clock)}</span>`)}
+      ${metrics(['本局发射',compact(s.flights)],['成功回收',compact(s.recoveries)],['合同交付',compact(s.contracts)])}
+      ${metrics(['生涯发射',compact(s.meta.lifetime)],['最高热度',s.meta.bestHeat],['纪元',pad(s.meta.epoch)])}</div>
+      ${section('最近 32 条遥测')}
+      <ol class="history">${s.log.length?s.log.map(line=>`<li><time>${clock(line.at)}</time><span>${esc(line.text)}</span></li>`).join(''):'<li><time>00:00:00</time><span>测控系统上线，等待首次点火。</span></li>'}</ol>`;
+  }
+  function settingsPanel() {
+    const awardCount=Object.values(awards).filter(v=>v===true).length;
+    return `<section class="brief">${title('飞行控制',pill(embedded?'终端联机':'独立模式','ok'))}
+      <p>纪元 ${pad(s.meta.epoch)} · ${clock(s.clock)} · ${embedded?'终端徽章 '+awardCount:'存档保存在当前浏览器'}</p>
+      <div class="choice-row">${[1,2,4].map(n=>btn('rate:'+n,n+'× 速度',s.speed===n?'active':'')).join('')}</div>
+    </section>
+    <div class="list-stack">
+      ${option('sound','sound','航电与环境音','包括发射音效、提示音与环境和声。',s.sound)}
+      ${option('juice','pulse','动态效果',media.matches?'系统已开启减弱动态，优先使用静态画面。':'点火、蒸汽、镜头振动和卫星运动。',fx())}
+      ${option('pins','tag','显示设施标注','在发射场直接检视设施。',s.pins)}
+    </div>
+    ${btn('open:log','飞行记录','big')}
+    ${embedded?btn('back','保存并返回终端','big'):''}
+    <p class="mini">空格点火 · P 暂停 · M 静音 · G 星图 · Esc 关闭当前窗口</p>`;
+  }
+  function savePanel() {
+    const failed=link?.locked||link?.failed;
+    return `<section class="brief ${failed?'warm':''}">
+      ${title(embedded?'终端托管存档':'本地自动存档',pill(failed?'写入异常':'已启用',failed?'hot':'ok'))}
+      <p>${embedded?'进度通过终端保存。暂停和退出前会刷新存档。':'浏览器保留上一份有效备份。离线最多按 90 分钟、35% 效率补给库存，离线期间不发射。'}</p>
+      ${terminalStatus?`<p class="gold">${esc(terminalStatus)}</p>`:''}
+      ${btn('save','立即保存','big',!!link?.locked)}
+    </section>
+    ${embedded?'':`<section class="slab">
+      ${title('便携存档',pill('JSON · V4'))}
+      <p>导入前先校验内容并预览进度。支持原型 v3 的 JSON，旧键保留，科技与巨构按新经济折算。</p>
+      <div class="choice-row">${btn('export',icon('down')+' 导出 JSON')}${btn('import',icon('up')+' 导入 JSON')}</div>
+      ${btn('paste','粘贴原型存档码','big')}
+      ${importInfo?`<p class="gold" role="status">${esc(importInfo)}</p>`:''}
+    </section>`}
+    ${btn('open:log','查看飞行记录','big')}`;
+  }
+  function guidePanel() {
+    const entries=[
+      ['01 · 首次点火','底部为库存 / 单发需求。三项物资到位且转运、整备完成即可点火。第一次发射可立即进行。绿色标段内收益更高，连续命中还有额外加成。'],
+      ['02 · 排除瓶颈','点发射按钮上的等待原因可检视对应设施。优先升级等待时间最长的环节。塔架磨损达到 85% 后需要检修，免费检修不消耗资金。'],
+      ['03 · 改变任务类型','点窗口读数进入发射调度，可切换标准、重载、微星、采矿和中转。科研点可解锁自动调度。模式改变不会清除已有整备时间。'],
+      ['04 · 航天合同与协议','连续任务自动追踪，商业合同可另行签约。发射里程碑、完成连续任务和开通航线时，三选一获得局内强化。同流派叠加会激活协同。'],
+      ['05 · 月球与深空','在地球发射 5 次后用资金开通月球。星图可选择目标、旋转天体、切换已建站点。木卫二需要液化剂，比邻星使用反物质，尾款随回执到账。'],
+      ['06 · 纪元重生','单局发射 24 次且至少 4 次从火星起飞即可结算。下一局可自选难度。永久研发会保留，点亮信标能开放高阶奖励。']
+    ];
+    return `<section class="slate">${entries.map(([name,desc],i)=>`<details${i===0?' open':''}><summary>${name}</summary><p>${desc}</p></details>`).join('')}</section>
+      ${btn('open:ops','进入发射调度','big')}`;
+  }
+  function schematic(r) {
+    const diagrams={
+      heavy:`<path d="M72 84V31Q72 21 80 13Q88 21 88 31V84ZM72 39H88M72 70H88M75 83L72 90H88L85 83M59 83V45L64 35 69 45V83ZM91 83V45L96 35 101 45V83ZM59 52H69M91 52H101M63 84V93M97 84V93M78 91V105M82 91V100"/>
+        <path d="M76 26L80 20 84 26M63 41V78M95 41V78" stroke-width="2.5" opacity=".55"/>`,
+      micro:`<g transform="rotate(-29 80 58)">
+        <path d="M68 43H92V72H68ZM71 47H89V69H71ZM75 43V35H85V43M75 72V81H85V72M26 45H62V70H26ZM98 45H134V70H98ZM62 56H68M92 56H98M26 57H62M98 57H134M38 45V70M50 45V70M110 45V70M122 45V70"/>
+        <path d="M62 28Q80 46 98 28M80 34V19M76 21H84M75 85H85M78 89H82"/>
+        <circle cx="80" cy="58" r="5"/></g>`,
+      mine:`<path d="M80 12 102 36 96 76 80 101 63 77 57 36ZM57 36 80 46 102 36M80 46V101M80 12 72 41 80 46 88 41ZM63 77 45 68 34 44 56 49M96 76 115 67 125 41 101 52M35 45 57 60 63 77M125 41 102 62 96 76M80 101 45 80 38 65 45 68M80 101 114 81 121 63 115 67"/>
+        <path d="M76 58V82M71 57V72M85 55V79M90 52V67" opacity=".5"/>`,
+      relay:`<g transform="rotate(-24 80 58)">
+        <ellipse cx="80" cy="58" rx="51" ry="21"/><ellipse cx="80" cy="58" rx="43" ry="16"/>
+        <path d="M29 58V65C29 92 131 92 131 65V58M36 68V75M46 73V80M61 77V84M79 79V86M98 77V84M114 73V80M124 68V75M57 45 80 20 104 45M80 21V70M51 49 80 70 109 49M78 20H82"/>
+        <circle cx="80" cy="20" r="5"/><circle cx="80" cy="69" r="4"/></g>`
+    };
+    const idx=G.RELICS.indexOf(r);
+    const ticks=Array.from({length:32},(_,i)=>`<path d="M80 2v${i%4?3:6}" transform="rotate(${i*11.25} 80 58)"/>`).join('');
+    return `<svg viewBox="0 0 160 116" aria-hidden="true"><g opacity=".29" stroke-width=".8">
+      <circle cx="80" cy="58" r="52"/><circle cx="80" cy="58" r="40" stroke-dasharray="2 4"/>
+      <path d="M5 58H155M80 0V116M30 14l100 88M30 102l100-88" stroke-dasharray="2 5"/>${ticks}
+      <path d="M5 21V10H16M144 10H155V21M5 95V106H16M144 106H155V95"/></g>
+      <g transform="rotate(${(idx%3-1)*6} 80 58)">${diagrams[r.school]}</g>
+      <path d="M7 87H21L41 70M120 48L141 28H154" stroke-width=".7"/>
+      <circle cx="41" cy="70" r="2" fill="currentColor"/><circle cx="120" cy="48" r="2" fill="currentColor"/></svg>`;
+  }
+  function showDraft() {
+    const draft=s.drafts[0];
+    if (!draft||modalType||time<flightUntil) return;
+    closeDrawer();
+    const m=G.mods(s);
+    const cards=draft.options.map((id,i)=>{
+      const r=G.byId(G.RELICS,id), school=G.byId(G.SCHOOLS,r.school),n=m.schools[r.school],held=s.relics[id]||0;
+      const bonus=n===1?school.bonus:n===3?school.master:'';
+      return `<button class="card" data-do="choose:${id}" style="--accent:${school.color}">
+        <span class="card-class">${pad(i+1)}　${school.name} · ${r.gate==='rare'?'稀有蓝图':r.kind}</span>
+        <span class="art">${schematic(r)}</span>
+        <b>${r.name}${held&&held<3?' ×'+(held+1):''}</b>
+        <p>${held>=3?'已满级，拆解获得 6 科研点。':r.desc}</p>
+        <span class="select"><span>${bonus&&held<3?'激活 · '+bonus:'签署协议'}</span>${icon('right')}</span>
+      </button>`;
+    }).join('');
+    showModal('draft','任务协议 · 三选一','MISSION DRAFT   /   '+pad(G.RELICS.length)+' FILES',
+      `<p>${esc(draft.why)}　<span class="mint">模拟已暂停</span></p><div class="cards">${cards}</div>
+       <p class="mini">仅本纪元生效 · 同流派 2 / 4 件激活协同${s.drafts.length>1?' · 另有 '+(s.drafts.length-1)+' 次待选':''}</p>`,false);
+    audio.cue('draft');
+  }
+  function confirmAction(heading,body,action,label) {
+    showModal('confirm',heading,'CONFIRM  /  FLIGHT CONTROL',
+      `<p>${body}</p><div class="choice-row">${btn('cancel','取消')}${btn(action,label,'warm')}</div>`);
+  }
+  function pause() {
+    if (modalType==='pause') { cancelModal(); return; }
+    if (modalType||hostPaused||s.drafts.length) return;
+    userPaused=true; link.save(true);
+    showModal('pause','模拟已暂停','STANDBY  /  '+clock(s.clock),
+      `<p>${pageName(s.active)} · 本纪元发射 ${count(s.flights)} 次，物资与发射窗口计时已冻结。</p>
+      ${btn('cancel',icon('play')+' 继续运行','big primary')}${embedded?btn('back','返回终端','big'):''}`);
+  }
+  function download() {
+    const url=URL.createObjectURL(new Blob([G.encode(s,Date.now())],{type:'application/json'}));
+    const anchor=document.createElement('a');
+    anchor.download='spaceport-epoch-'+pad(s.meta.epoch)+'-'+Date.now()+'.json';
+    anchor.href=url; document.body.append(anchor); anchor.click(); anchor.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1500);
+  }
+  function reviewImport(previewState) {
+    if (s.drafts.length||hostPaused) { importInfo='当前有待处理任务，请处理后重新导入。'; return; }
+    pending=previewState;
+    showModal('import','确认导入进度','ARCHIVE  /  VERIFIED',
+      `<section class="brief">${title(pageName(pending.active),pill('已校验','ok'))}
+      ${metrics(['纪元',pad(pending.meta.epoch)],['发射',compact(pending.flights)],['蓝图核心',compact(pending.meta.cores)])}</section>
+      <p>确认后替换当前进度，原型旧键不会被修改。</p>
+      <div class="choice-row">${btn('cancel','取消')}${btn('replace','确认导入','warm')}</div>`);
+  }
+  $('file').addEventListener('change',async event=>{
+    const file=event.target.files[0]; event.target.value='';
+    if (!file||embedded) return;
+    try {
+      if (file.size>262144) throw Error('size');
+      const previewState=G.decode(await file.text());
+      if (!modalType) reviewImport(previewState);
+    } catch { importInfo='文件无法读取或校验失败，当前进度未改变。'; paintPanel(); }
+  });
+  function flight(event) {
+    if (!event) return;
+    const duration=fx()&&view==='base'?Math.min(3.1,Math.max(s.road,s.pad)/s.speed*.88):.3;
+    if (view==='base') art.ignite(time,event.caught,s.mode,duration);
+    flightUntil=time+duration;
+    audio.cue('launch');
+    notice('发射成功　+'+count(event.paid)+' 资金 · +'+event.science+' 科研'+(event.caught?' · 助推回收':'')+(event.deferred?' · 尾款在途':''),2.85);
+    link.progress('launch'); link.save();
+    artDirty=true;
+  }
+  function startLaunch() {
+    if (time<flightUntil||blocked()) return;
+    if (view==='orbit') { goView('base'); return; }
+    const r=G.readiness(s);
+    if (r.key==='repair') {
+      G.repair(s); notice('免费检修已开始，物资继续生产'); link.save(); return;
+    }
+    if (!r.ok) {
+      if (G.byId(G.FACILITIES,r.key)) inspect(r.key);
+      else if (['anti','cryo'].includes(r.key)) openDrawer('galaxy','special',r.key==='anti'?'ring':'chill');
+      else openDrawer('build','ops');
+      return;
+    }
+    const result=G.launch(s);
+    if (result) { closeDrawer(); flight(result); }
+  }
+  function inspect(id) {
+    const f=G.byId(G.FACILITIES,id);
+    if (!f) return;
+    openDrawer(f.world?'galaxy':'build',f.world?'special':'plant',id);
+  }
+  function replaceState(next) {
+    s=next; cancelModal(); closeDrawer();
+    flightUntil=0; importInfo=''; terminalStatus=''; art.reset(); goView('base',s.active); updateAudio();
+  }
+  function action(command) {
+    if (!s||hostPaused||document.hidden) return;
+    const [op,a,b,d]=command.split(':');
+    if (modalType==='draft'&&op!=='choose') return;
+    if (s.drafts.length&&op!=='choose'&&!modalType) return;
+    let changed=false,success=true;
+    audio.arm();
+    if (!['launch','sound','choose','confirmAscend','back'].includes(op)) audio.cue('tap');
+    switch(op) {
+      case 'open': openDrawer(a); break;
+      case 'close': closeDrawer(); break;
+      case 'tab': openDrawer(a,b,d||''); break;
+      case 'inspect': inspect(a); break;
+      case 'view': goView(a); break;
+      case 'preview': goView('orbit',a); break;
+      case 'siteInfo': {
+        if (a!==s.active) {
+          if (!s.stations[a].ports) { openDrawer('galaxy','expansion','route-'+a); break; }
+          G.navigate(s,a); changed=true;
+        }
+        openDrawer('build','sites',b); break;
+      }
+      case 'site': {
+        success=G.port(s,a,Number(b)); changed=success;
+        if (success) { goView('base'); notice('已进驻 · '+G.location(s).sites[G.station(s).site][0]); }
+        break;
+      }
+      case 'travel': {
+        const first=!s.stations[a].ports;
+        success=G.navigate(s,a); changed=success;
+        if (success) {
+          goView('base'); if(first) link.progress('route');
+          if (!s.drafts.length) notice('航线切换 · '+pageName(a));
+        }
+        break;
+      }
+      case 'launch': startLaunch(); break;
+      case 'pins': s.pins=!s.pins; changed=true; break;
+      case 'pause': pause(); break;
+      case 'speed': s.speed=s.speed===4?1:s.speed*2; changed=true; break;
+      case 'rate': s.speed=Number(a); changed=true; break;
+      case 'sound': s.sound=!s.sound; updateAudio(); audio.arm(); audio.cue('tap'); changed=true; break;
+      case 'juice': s.juice=!s.juice; updateAudio(); if (!fx()) flightUntil=time; changed=true; break;
+      case 'buy': success=G.upgrade(s,a); if(success) detail=a; changed=success; break;
+      case 'research': success=G.research(s,a); changed=success; break;
+      case 'invest': success=G.invest(s,a); changed=success; break;
+      case 'mode': {
+        if (G.byId(G.PROTOCOLS,a)) { s.mode=a; changed=true; }
+        break;
+      }
+      case 'auto': {
+        if (a==='off'||G.autoAllowed(s)) { s.auto=a; changed=true; }
+        break;
+      }
+      case 'pressure': s.pressure=!s.pressure; changed=true; break;
+      case 'reserve': s.reserve=!s.reserve; changed=true; break;
+      case 'repair': success=G.repair(s,a==='fast'); changed=success; break;
+      case 'refine': success=G.refine(s,a); changed=success; break;
+      case 'accept': success=G.accept(s,a); changed=success; break;
+      case 'cancelJob': confirmAction('放弃商业合同','「'+G.byId(G.CONTRACTS,a).name+'」的本次进度会清空，可以重新签约。','drop:'+a,'放弃合同'); break;
+      case 'drop': G.cancelJob(s,a); cancelModal(); changed=true; break;
+      case 'school': chosenSchool=a; break;
+      case 'pack': shownPack=a; detail=''; instruments.scrollTop=0; break;
+      case 'buildBeacon': success=G.build(s); changed=success; if (success) link.progress('beacon'); break;
+      case 'heat': changed=G.toggleHeat(s,a); break;
+      case 'heatClear': s.nextHeat=[]; changed=true; break;
+      case 'ascend': {
+        const q=G.settlement(s);
+        if (q.ready) confirmAction('进入纪元 '+pad(s.meta.epoch+1),
+          '本局结算 <strong>'+q.cores+' 蓝图核心、'+q.dust+' 星尘矩阵</strong>。永久研发保留，清空局内设施、科技、协议和未到账回执。下一局 HEAT '+s.nextHeat.length+'。','confirmAscend','确认重生');
+        break;
+      }
+      case 'confirmAscend': {
+        const next=G.ascend(s);
+        if (next) {
+          replaceState(next); changed=true; link.progress('ascend');
+          notice('纪元 '+pad(s.meta.epoch)+' 已开启 · HEAT '+s.heat.length,4);
+        }
+        break;
+      }
+      case 'choose': {
+        if (modalType==='draft'&&G.choose(s,a)) {
+          modal.close(); modalType=''; changed=true;
+          notice('已签署 · '+G.byId(G.RELICS,a).name,2.7);
+          link.progress('protocol');
+        }
+        break;
+      }
+      case 'cancel': cancelModal(); break;
+      case 'save': {
+        const ok=link.save(true);
+        terminalStatus=ok?(embedded?'已提交终端保存':'本地存档已更新'):'保存失败，请导出备份';
+        break;
+      }
+      case 'export': if (!embedded) download(); break;
+      case 'import': if (!embedded) $('file').click(); break;
+      case 'paste': if (!embedded) {
+        showModal('paste','粘贴原型存档码','ARCHIVE  /  LEGACY',
+          `<p>可粘贴原版导出的存档码，或一份完整的存档 JSON。</p>
+          <textarea id="saveCode" spellcheck="false" maxlength="262144" aria-label="原型存档码" placeholder="在这里粘贴存档码"></textarea>
+          <p id="codeIssue" class="gold" role="status"></p>${btn('parseCode','校验并预览','big primary')}`);
+        $('saveCode').focus();
+      } break;
+      case 'parseCode': if (!embedded&&modalType==='paste') {
+        try {
+          const code=$('saveCode').value.trim();
+          const raw=code.startsWith('{')?code:new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(atob(code),c=>c.charCodeAt(0)));
+          reviewImport(G.decode(raw));
+        } catch { text('codeIssue','存档码无法解析，原进度未改变。'); }
+      } break;
+      case 'replace': if (!embedded&&pending) {
+        replaceState(pending);
+        const ok=link.replace(); notice(ok?'存档已导入':'导入完成，本机存储不可用',4);
+      } break;
+      case 'back': link.back(); break;
+    }
+    if (!success) audio.cue('alert');
+    if (changed) {
+      if (['buy','invest','research','buildBeacon','choose','confirmAscend','accept'].includes(op)) audio.cue('gain');
+      link.save();
+      artDirty=true;
+    }
+    hud(); paintPanel(); draw(); showDraft();
+  }
+  document.addEventListener('click',event=>{
+    const button=event.target.closest('button[data-do]');
+    if (button&&!button.disabled) action(button.dataset.do);
+  });
+  drawer.addEventListener('click',event=>{
+    if (event.target===drawer&&event.clientX<drawer.getBoundingClientRect().left) closeDrawer();
+  });
+  for (const dialog of [drawer,modal]) dialog.addEventListener('cancel',event=>{
+    event.preventDefault();
+    if (hostPaused) return;
+    if (dialog===modal) cancelModal(); else closeDrawer();
+  });
+  window.addEventListener('keydown',e=>{
+    if (!s||e.repeat||e.altKey||e.ctrlKey||e.metaKey||hostPaused||document.hidden) return;
+    if (e.key==='Escape') {
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (modalType) cancelModal();
+      else if (sheet) closeDrawer();
+      else if (view==='orbit') goView('base');
+      else if (embedded) link.back();
+      else pause();
+      return;
+    }
+    if (modalType==='draft'&&['1','2','3'].includes(e.key)) {
+      e.preventDefault(); action('choose:'+s.drafts[0].options[Number(e.key)-1]); return;
+    }
+    if (e.target.tagName==='TEXTAREA') return;
+    if (e.code==='KeyP'&&(!modalType||modalType==='pause')) { e.preventDefault(); action('pause'); return; }
+    if (modalType||sheet) return;
+    if (e.code==='Space'&&e.target.tagName!=='BUTTON') { e.preventDefault(); action('launch'); }
+    if (e.code==='KeyM') action('sound');
+    if (e.code==='KeyG') action('view:'+(view==='base'?'orbit':'base'));
+  },true);
+  $('world').addEventListener('pointerdown',e=>{
+    if (!s||view!=='orbit'||blocked()) return;
+    panning={x:e.clientX,yaw,pointer:e.pointerId};
+    $('world').setPointerCapture(e.pointerId);
+  });
+  $('world').addEventListener('pointermove',e=>{
+    if (!panning||panning.pointer!==e.pointerId) return;
+    yaw=((panning.yaw-(e.clientX-panning.x)*.0075)%(Math.PI*2)+Math.PI*2)%(Math.PI*2);
+    artDirty=true;
+  });
+  for (const name of ['pointerup','pointercancel','lostpointercapture']) $('world').addEventListener(name,()=>{panning=null;});
+  media.addEventListener('change',()=>{ if(s){ updateAudio(); artDirty=true; if(!fx()) flightUntil=time; } });
+  const observer=new ResizeObserver(()=>{ if (s) { art.resize(); artDirty=true; draw(true); } });
+  observer.observe($('stage')); observer.observe($('orbitControls'));
+  function frame(now) {
+    const dt=last?Math.min(.25,Math.max(0,(now-last)/1000)):0;
+    last=now;
+    if (s&&!paused()) {
+      if (!modalType) {
+        time+=dt;
+        if (!s.drafts.length) {
+          const result=G.step(s,dt*s.speed);
+          if (result) flight(result);
+        }
+        showDraft();
+        audio.ambience();
+        if (now>=uiAt) { hud(); uiAt=now+140; }
+        if (sheet&&now>=panelAt) { paintPanel(); panelAt=now+420; }
+        draw();
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+  link=PierLink.connect(window,document,{
+    init(state,host) {
+      s=state; embedded=host.embedded; awards=host.awards; preview=s.active;
+      const elapsed=embedded?0:G.offline(s,Date.now());
+      updateAudio(); hud(); draw(true);
+      if (host.notice) status(host.notice);
+      else if (elapsed) notice('离线补给已入库 · '+Math.floor(elapsed/60)+' 分 '+Math.floor(elapsed%60)+' 秒',4);
+      last=performance.now(); requestAnimationFrame(frame);
+    },
+    snapshot:()=>G.encode(s),
+    pause(value) { hostPaused=value; last=performance.now(); updateAudio(); },
+    status
+  });
+})();
+</script>
+</body>
+</html>
