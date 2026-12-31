@@ -287,7 +287,7 @@ function inspect(state) {
     const style = getComputedStyle(el), r = box(el);
     if (el.clientWidth && el.scrollWidth > el.clientWidth + 1) problems.add(label(el) + ' horizontal overflow');
     if (el.clientHeight && el.scrollHeight > el.clientHeight + 1 && /hidden|clip|auto/.test(style.overflowY) &&
-        !el.matches('#tab-map:not([data-studio]) #teamLine')) {
+        !el.matches('#teamLine')) {
       problems.add(label(el) + ' clipped height');
     }
     if (el.matches('button')) {

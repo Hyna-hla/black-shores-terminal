@@ -357,17 +357,17 @@
   }
   #tab-map[data-studio] #islandList button small {opacity:1!important}
   #tab-map[data-studio] #isleRoster #teamLine span {font-size:12px!important}
-  /* The home island also hosts unassigned companions. Keep its action
-     visible with all 26 built-ins, and scroll only the list for larger saves. */
-  #tab-map[data-studio] #isleRoster:has(#teamLine button:nth-child(21)) {
-    width:min(464px,92%)!important;padding:14px!important;
+  #tab-map[data-studio] #isleRoster:not([hidden]),#tab-map[data-studio] #isleRoster .team {
+    display:flex;flex-direction:column;min-height:0;
   }
-  #tab-map[data-studio] #teamLine:has(button:nth-child(21)) {
-    grid-template-columns:repeat(6,minmax(0,1fr))!important;
-    max-height:calc(100cqh - 257px);overflow-y:auto!important;scrollbar-width:thin;
+  #tab-map[data-studio] #isleRoster #teamLine {
+    --row:66px;--gap:5px;
+    max-height:max(var(--row),round(down,100cqh - 250px,var(--row) + var(--gap)) - var(--gap));
+    grid-auto-rows:var(--row);gap:var(--gap)!important;padding-bottom:0!important;
+    overflow:hidden auto!important;scroll-snap-type:y mandatory;
   }
-  #tab-map[data-studio] #teamLine:has(button:nth-child(21)) button {padding:4px 2px!important}
-  #tab-map[data-studio] #teamLine img {height:clamp(30px,5.6cqh,41px)!important}
+  #tab-map[data-studio] #isleRoster #teamLine button {scroll-snap-align:start}
+  #tab-map[data-studio] #isleRoster #visit,#tab-map[data-studio] #isleRoster .team>div:first-child {flex:none}
   #tab-map:not([data-studio]) {background:var(--g-bg)!important;color:var(--g-ink)!important}
   #tab-map:not([data-studio])::before {content:none!important}
   #tab-map:not([data-studio]) :is(.atlas-key,#mapNote,#waterline) {
@@ -424,8 +424,8 @@
   }
   @media(min-width:721px) {
     #tab-map:not([data-studio]) .atlas-key {
-      left:2.5cqw!important;width:clamp(206px,23cqw,298px)!important;max-height:94%;overflow:auto;
-      padding:clamp(14px,1.65cqw,24px)!important;scrollbar-width:thin;
+      left:2.5cqw!important;width:clamp(206px,23cqw,298px)!important;max-height:96%;overflow:auto;
+      padding:clamp(10px,1.4cqh,22px) clamp(14px,1.65cqw,24px)!important;scrollbar-width:thin;
     }
     #tab-map:not([data-studio]) :is(#pins,#sea) {left:max(26cqw,calc(214px + 2.5cqw))!important}
     #tab-map:not([data-studio]) #islandList {display:grid;gap:4px;margin:2.4cqh 0 1cqh!important}
@@ -433,11 +433,11 @@
     #tab-map:not([data-studio]) #teamLine {
       --row:clamp(68px,11cqh,84px);
       display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:var(--row);
-      align-items:stretch!important;gap:4px!important;margin:10px 0 16px!important;max-height:calc(2 * var(--row) + 4px);
+      align-items:stretch!important;gap:4px!important;margin:6px 0 10px!important;max-height:calc(2 * var(--row) + 4px);
       overflow:hidden auto;scroll-snap-type:y proximity;scrollbar-color:var(--g-edge) transparent;
     }
     #tab-map:not([data-studio]) #teamLine button {
-      width:100%!important;min-width:0;scroll-snap-align:start;align-content:center;gap:3px;
+      width:100%!important;min-width:0;scroll-snap-align:start;align-content:center;gap:3px;padding:2px!important;
     }
     #tab-map:not([data-studio]) #teamLine img {height:calc(var(--row) - 34px)!important}
     #tab-map:not([data-studio]) #teamLine span {

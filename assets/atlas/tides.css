@@ -90,14 +90,14 @@
   #tab-map:not([data-studio]) :is(#sea, #pins) { inset: 68px 0 54px var(--sea-left) !important; }
   #tab-map:not([data-studio]).sliced #sea { bottom: clamp(178px, 29cqh, 230px) !important; }
   #tab-map .atlas-id {
-    font: 600 11px/1.5 var(--ap-numbers) !important; letter-spacing: .09em !important;
+    font: 600 11px/1.5 var(--ap-numbers) !important; font-variant-numeric: tabular-nums !important; letter-spacing: .09em !important;
     color: var(--ap-muted) !important; gap: 6px !important;
   }
   #tab-map .atlas-id b {
     padding: 0 !important; background: none !important; color: var(--ap-text) !important; font: inherit !important;
   }
   .atlas-key h2 {
-    margin: clamp(10px, 2cqh, 20px) 0 0 !important;
+    margin: clamp(6px, 1.4cqh, 20px) 0 0 !important;
     font: 650 clamp(24px, 3cqw, 34px)/1.2 var(--ap-font) !important;
     color: var(--ap-text) !important; letter-spacing: 0 !important;
   }
@@ -105,23 +105,23 @@
     font: 500 13px/1.45 var(--ap-font) !important; color: var(--ap-muted) !important;
     letter-spacing: .01em !important; text-transform: none !important;
   }
-  #tab-map:not([data-studio]) #islandList { margin: clamp(12px, 2.5cqh, 26px) 0 4px !important; border: 0 !important; }
+  #tab-map:not([data-studio]) #islandList { margin: clamp(8px, 1.8cqh, 26px) 0 4px !important; border: 0 !important; }
   #tab-map:not([data-studio]) #islandList button {
-    padding: 0 10px !important; height: clamp(37px, 6.8cqh, 50px) !important;
+    padding: 0 10px !important; height: clamp(34px, 6.2cqh, 50px) !important;
   }
   #tab-map:not([data-studio]) #islandList :is(small, span) {
     min-width: 0; opacity: 1 !important; color: var(--ap-muted) !important; background: none !important;
     font: 500 12px/1.4 var(--ap-numbers) !important; font-variant-numeric: tabular-nums !important; letter-spacing: 0;
   }
-  #tab-map:not([data-studio]) #zoomHall { height: 34px !important; margin: 0 0 clamp(8px, 1.7cqh, 18px) !important; }
+  #tab-map:not([data-studio]) #zoomHall { height: 32px !important; margin: 0 0 clamp(6px, 1.3cqh, 18px) !important; }
   #tab-map:not([data-studio]) .team > div:first-child, #teamSize {
     font: 600 13px/1.5 var(--ap-font) !important; color: var(--ap-secondary) !important;
     font-variant-numeric: tabular-nums !important; letter-spacing: normal !important; padding: 0;
   }
-  #tab-map:not([data-studio]) #teamLine { gap: 6px !important; margin: 8px 0 clamp(10px, 2cqh, 20px) !important; padding: 0 0 3px; }
-  #tab-map:not([data-studio]) #teamLine button { width: calc((100% - 12px) / 3) !important; padding: 4px 2px !important; }
-  #tab-map:not([data-studio]) #teamLine img { height: clamp(32px, 6.5cqh, 54px) !important; }
-  #tab-map:not([data-studio]) #teamLine span { padding: 3px 0 0 !important; font: 500 11px/1.35 var(--ap-font) !important; }
+  #tab-map:not([data-studio]) #teamLine { gap: 6px; margin: 8px 0 clamp(10px, 2cqh, 20px); padding: 0; }
+  #tab-map:not([data-studio]) #teamLine button { width: calc((100% - 12px) / 3); padding: 4px 2px; }
+  #tab-map:not([data-studio]) #teamLine img { height: clamp(32px, 6.5cqh, 54px); }
+  #tab-map:not([data-studio]) #teamLine span { padding: 3px 0 0; font: 500 11px/1.35 var(--ap-font); }
   #tab-map:not([data-studio]) #visit { height: clamp(38px, 6.8cqh, 46px) !important; padding: 0 10px !important; }
   #tab-map:not([data-studio]) #chartTools {
     top: var(--chart-pad) !important; right: var(--chart-pad) !important; gap: 6px !important;
