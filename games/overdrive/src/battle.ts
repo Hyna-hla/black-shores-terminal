@@ -9,11 +9,12 @@ import {BoneScanner} from './sensors'
 import {Calibration} from './calibration'
 import {makeWorld} from './art/world'
 import {createViewWeapon,createBlade} from './art/actorView'
+import {specs} from './art/actorGuns'
 import {Slash,bladeContact} from './engagement'
 import {createBot} from './art/actorBots'
 import {Space,Nav,type Body,clamp,distance,flatDist,yawTo,pitchTo,turn} from './space'
 import {arena} from './maps'
-import {rangeMap} from './maps/range'
+import {sheetAt,rangeMap,wallZ} from './maps/range'
 import {weapons,zoneArmor,liveries,type WeaponId} from './catalog'
 import {Operation,modes,skins,siteRadius,writeTime,aliases,type Attack} from './operations'
 import {Beacon,OrderMark} from './art/beacon'
@@ -23,6 +24,9 @@ import {Supplies} from './art/supplies'
 import {MatchHUD} from './ui/match'
 import {above,type Vec,relativeBearing} from './space'
 import {Routes,duelPoint,openSpawn} from './routes'
+import {Guidance} from './guidance'
+import {Waymarks} from './art/trail'
+import {FieldMap} from './ui/fieldMap'
 import {guns,sectors,classes,money,cashFor,capacity,loadTime,qualityGainAt,troops,turnSpeedAt,delayAt,damageScaleAt,rateScaleAt,strideAt,dashCooldownAt,savedRoundsAt,vampAt,clockDurationAt,colors,type Mod,type Kind} from './catalog'
 import {blankHistory,effective,creditKill,type Profile} from './profile'
 import {acquire,aimPoint,trace,visibleAim,readCover,type CoverReading,type Impact} from './ballistics'
@@ -66,6 +70,9 @@ export class Battle {
   private readonly space:Space
   private readonly nav:Nav
   private readonly routes:Routes
+  private readonly guide?:Guidance
+  private readonly arrows?:Waymarks
+  private readonly fieldMap?:FieldMap
   private readonly world:ReturnType<typeof makeWorld>
   private readonly contacts:ContactShadows
   private readonly marks=new ImpactMarks()
@@ -122,6 +129,9 @@ export class Battle {
   private bladeReady=0
   private emptyWarn=0
   private swapUntil=0
+  private pendingGun?:WeaponId
+  private redirectAt=0
+  private tuck=0
   private gesture:{at:number;angle:number}[]=[]
   private rounds:Partial<Record<WeaponId,number>>={}
   private lastAlert=-99
@@ -207,7 +217,13 @@ export class Battle {
     this.finishKey=this.finishId()
     this.ammo=this.capacity()
     this.hud=new HUD(this.map.name,count,p)
-    this.status=new MatchHUD(this.op,this.map.name,this.bench)
+    if(this.op.campaign||this.op.mode==='guard'||this.op.mode==='siege'){
+      this.guide=new Guidance(this.nav)
+      this.arrows=new Waymarks()
+      this.scene.add(this.arrows.mesh)
+      this.fieldMap=new FieldMap(this.map,this.guide)
+    }
+    this.status=new MatchHUD(this.op,this.map.name,this.bench,this.fieldMap)
     this.hud.tally(0,p.money)
     if(this.op.campaign||this.training){
       this.orderMark=new OrderMark();this.scene.add(this.orderMark.root)
@@ -246,6 +262,7 @@ export class Battle {
     this.camera.updateMatrixWorld()
   }
   get isRange(){return this.training}
+  private get aimingAtPaper(){return (this.bench?.sheet??-1)>=0}
   private get comparing(){return !!this.bench&&!this.op.drill&&this.controls.keys.has('Tab')}
   get choosing(){return this.op.run.offer.length>0}
   hideTable(){this.status.table(false)}
@@ -406,12 +423,21 @@ export class Battle {
     this.hud.tally(this.op.streak,p.money,this.level('combo'))
   }
   switchWeapon(index:number,relative=false){
-    if(this.inBreak||this.finished||this.swing||this.throwing||this.time<this.swapUntil)return
+    if(this.inBreak||this.finished||this.swing||this.throwing||this.comparing)return
     if(this.op.mode==='relay'){this.status.notice('接力中按击杀顺序自动换枪',this.time,.8);return}
     const p=this.profile,ids=this.training?weapons:weapons.filter(id=>p.owned.includes(id))
-    const to=relative?ids[(ids.indexOf(p.gun)+index+ids.length)%ids.length]:ids[index]
-    if(!to||p.gun===to)return
-    p.gun=to;this.syncEquipment()
+    const to=relative?ids[(ids.indexOf(this.pendingGun??p.gun)+index+ids.length)%ids.length]:ids[index]
+    if(!to)return
+    // Coalesce a wheel burst into the last valid selection. Redirection
+    // always pays the final weapon's draw time and its own chamber lock.
+    this.pendingGun=to===p.gun?undefined:to
+    this.drawPending()
+  }
+  private drawPending(){
+    if(!this.pendingGun||this.time<this.redirectAt)return
+    this.profile.gun=this.pendingGun
+    this.pendingGun=undefined;this.redirectAt=this.time+.072
+    this.syncEquipment()
     if(!this.training)this.save()
     this.audio.reloadStart()
   }
@@ -423,6 +449,7 @@ export class Battle {
   }
   clear(){
     this.scanner.clear();this.lockHead=false
+    this.pendingGun=undefined;this.redirectAt=0
     this.controls.keys.clear();this.controls.left=this.controls.right=false
     this.tap.clear();this.jump.clear();this.groundGrace=-1
     this.travel.clear();this.lookX=this.lookY=this.landing=this.pace=this.stepDistance=0;this.freshPointer=true
@@ -603,7 +630,16 @@ export class Battle {
     const binds=profile.bindings,headHeld=head>0&&controls.keys.has('AimHead')
     const useHead=head>0&&(!binds.AimHead||headHeld)
     const auto=this.level('trigger')>=4&&(!binds.AutoTrigger||controls.keys.has('AutoTrigger'))
-    const sensor=this.level('scan')
+    if(this.bench){
+      // Deactivate scanning before auto-aim gets a turn. Merely hiding its
+      // overlay lets a confirmed off-screen contact pull aim off the paper.
+      const eye=camera.position,ray=axis.set(0,0,-1).applyEuler(
+        camera.rotation.set(this.pitch+this.recoilPitch,this.yaw+this.recoilYaw,0,'YXZ'))
+      const d=(wallZ-eye.z)/ray.z
+      const paper=this.op.drill||ray.z<=0?-1:sheetAt(eye.x+d*ray.x,eye.y+d*ray.y,wallZ)
+      this.bench.sheet=paper>=0&&this.space.ray(eye,ray,d)>=d-.001?paper:-1
+    }
+    const sensor=this.aimingAtPaper?0:this.level('scan')
     this.turningToHead=false
     if(sensor<boneTier)this.scanner.clear()
     const tracking=sensor>=boneTier&&!this.throwing&&!this.swing&&level>0&&(headHeld||
@@ -666,11 +702,16 @@ export class Battle {
     this.hud.reload(t,this.loading,this.inBreak||this.throwing||!!this.swing)
     const motion=p.opts.motion&&this.juice?1:0
     const slide=this.travel.pose*motion*(1-this.ads)
+    const spec=specs[this.gun],reach=(spec.hs+spec.length)*.001+.1
+    const clearance=motion&&this.ads<.98&&this.inspectUntil<=t?
+      this.space.ray(this.camera.position,axis.set(.12,-.15,-1).normalize().applyQuaternion(this.camera.quaternion),reach):reach
+    const near=clamp((reach-clearance)/Math.max(.28,reach-.42),0,1)
+    this.tuck=T.MathUtils.damp(this.tuck,near,near>this.tuck?24:15,dt)
     this.lookX*=Math.exp(-dt*12);this.lookY*=Math.exp(-dt*12);this.landing*=Math.exp(-dt*15)
     this.weapon.update({dt,time:t,move:motion*this.pace,phase:this.gait,ads:this.ads,kick:this.weaponKick*(motion?1:.22),
       reload:progress,swap:clamp((this.swapUntil-t)/(handling[this.gun].draw*drawScaleAt(this.level('chain'))),0,1)**2,
       swayX:(this.r*this.pace+this.lookX)*motion,swayY:(this.f*this.pace+this.lookY+this.landing*2)*motion,
-      air:this.player.ground?0:motion,serial:this.serial,cycle:this.weaponKick,roll:this.recoilYaw*.35*motion-slide*.26,slide})
+      air:this.player.ground?0:motion,serial:this.serial,cycle:this.weaponKick,roll:this.recoilYaw*.35*motion-slide*.26,slide,cover:this.tuck*motion})
     if(this.inspectUntil>t){
       const n=1-(this.inspectUntil-t)/1.3,u=Math.sin(Math.PI*n)**2,root=this.weapon.root
       root.position.x-=u*.098;root.position.y+=u*.062;root.position.z-=u*.061
@@ -687,7 +728,22 @@ export class Battle {
     if(this.throwing)this.gadgets.predict(this.camera.position,this.camera.getWorldDirection(axis),t,this.gear)
     const leader=this.enemies[5]
     this.front.refresh(this.op,this.gear,t,this.deviceReady,this.throwing,leader,this.boss,this.enemyTime,this.player)
-    this.status.refresh(this.time,this.respawnAt,this.immunity,this.interval,this.controls.keys.has('Tab'),this.enemyTime,this.enemies)
+    const tab=this.controls.keys.has('Tab')
+    if(this.guide){
+      const site=this.beacon?.root.visible&&!this.inBreak?this.site:undefined
+      const inside=!!site&&this.player.ground&&this.inSite(this.player)
+      const label=!site?'':this.op.run.locked?'破盾点':'ABC'[this.op.campaign?.site??this.op.round-1]??'目标'
+      this.guide.update(t,this.player,site,label,tab,inside)
+      this.arrows!.update(this.guide.path,this.space,this.player,this.guide.until-t,this.ads)
+      this.status.guide(this.guide,this.player,this.yaw,tab||this.ads>.55||this.hp<=0)
+      if(tab){
+        const level=this.level('scan')
+        const contacts=level<boneTier?[]:this.enemies.filter(e=>this.scanner.ready(e,'body',this.camera.position,level,t)).map(e=>e.body)
+        this.fieldMap!.refresh(t,this.player,this.yaw,inside,this.supplies?.stations,contacts)
+      }
+    }
+    if(this.bench)this.status.paper(this.aimingAtPaper?wallZ-this.camera.position.z:0)
+    this.status.refresh(this.time,this.respawnAt,this.immunity,this.interval,tab,this.enemyTime,this.enemies)
     this.status.threats(this.camera,this.yaw,this.enemyTime,this.enemies,this.rally,this.inBreak||this.hp<=0)
     const officer=this.rally?.leader??this.enemies[(this.op.drill?.target??0)-1]
     this.orderMark?.track(this.camera,officer?.alive&&!this.inBreak?officer.body:undefined)
@@ -707,7 +763,7 @@ export class Battle {
       const c=this.op.campaign,target=this.enemies[(c.command?6:c.marked)-1]
       if(target?.alive)this.status.point(this.camera,target.body,this.yaw,c.command?'首领':'悬赏')
       else $('site-pin').hidden=true
-    }
+    }else $('site-pin').hidden=true
     this.hud.spread(this.dispersion(),this.camera.fov)
     $('ammo').classList.toggle('reserve',!reloading&&this.level('clip')<4&&this.ammo<=Math.ceil(this.capacity()*.2))
     const label=reloading?'装填 '+Math.round(progress*100)+'%':this.level('clip')>=4?'∞':this.ammo+' / '+this.capacity()
@@ -717,13 +773,13 @@ export class Battle {
     this.hud.readout(stance,reloading?progress:this.level('clip')>=4?1:this.ammo/this.capacity(),reloading)
     this.hud.update(t,this.hp,label,this.controls.right,this.juice&&p.opts.flash,this.yaw)
     this.hud.tactical(t,this.level('dash'),this.level('clock'),this.dashReady,this.dashUntil,this.slowReady,this.slowUntil,this.juice)
-    this.marks.mesh.visible=this.juice
+    this.marks.mesh.visible=this.juice||!!this.bench
     this.contacts.place(this.enemies,this.space)
     this.world.weather(t,p.opts.weather&&this.juice)
   }
   // Publish once per displayed frame, after all catch-up ticks and the WebGL pass.
   presentScan(){
-    const {camera,space,time,gun}=this,sensor=this.level('scan')
+    const {camera,space,time,gun}=this,sensor=this.aimingAtPaper?0:this.level('scan')
     this.optic.present(camera,this.profile.opts.fov,space,this.enemies,time)
     if(sensor<boneTier||this.ads<.72||this.inBreak||!this.controls.right){
       this.reading=undefined;this.scanAt=0
@@ -810,7 +866,6 @@ export class Battle {
     if(this.swing||this.throwing||t+1e-8<this.fireAt||this.loading||this.op.run.complete)return
     if(!this.ammo){if(p.opts.autoReload)this.reload();else if(t>=this.emptyWarn){this.emptyWarn=t+2;this.status.notice('弹匣已空　·　按 '+hintFor(p.bindings,'KeyR')+' 装填',t,1.8)}return}
     this.tap.clear();this.inspectUntil=this.immunity=0
-    this.op.shots++
     const flick=Math.abs(this.gesture.reduce((a,b)=>a+(t-b.at<=.2?b.angle:0),0))
     const spin=Math.abs(this.gesture.reduce((a,b)=>a+b.angle,0))>=330*d2r
     const at=shotTime(t,this.fireAt,dt),late=Math.max(0,t-at)
@@ -837,10 +892,21 @@ export class Battle {
     right.set(1,0,0).applyQuaternion(camera.quaternion)
     up.set(0,1,0).applyQuaternion(camera.quaternion)
     const muzzle=this.juice?this.weapon.muzzle.getWorldPosition(new T.Vector3()):null
+    if(muzzle){
+      // A visible trail starts on the camera side of nearby cover, even
+      // when the view model is longer than the available physical space.
+      const ray=vec.subVectors(muzzle,camera.position),length=ray.length()
+      if(length>.001){
+        ray.divideScalar(length)
+        const wall=this.space.ray(camera.position,ray,length)
+        if(wall<length)muzzle.copy(camera.position).addScaledVector(ray,Math.max(.055,wall-.045))
+      }
+    }
     const flash=muzzle&&p.opts.flash
     if(flash)this.trailTimed(muzzle,muzzle.clone().addScaledVector(axis,g.kick>.05?.34:.20),0xffd56a,.039)
     const spread=this.dispersion()
     const round=this.bench&&!this.op.drill?[] as T.Vector3[]:undefined
+    let punches:Vec[]|undefined
     const struck=g.pellets||id==='rail'?new Set<Enemy>():undefined
     let impact:Impact<Enemy>|undefined,total=0,directKills=0,shielded=false,connected=0,headPellets=0
     for(let i=0;i<(g.pellets??1);i++){
@@ -869,11 +935,14 @@ export class Battle {
         if(id!=='rail')break
       }
       const rail=id==='rail',hit=rail?hits.at(-1):hits[0]
-      if((muzzle||i===0)&&(!hit||hit.thickness)){
+      if((muzzle||round||i===0)&&(!hit||hit.thickness)){
         const path=hit?.assisted?vec.subVectors(hit.point,camera.position).normalize():dir
         const wall=this.space.surface(camera.position,path,hit?.distance??g.range)
         if(wall){
-          if(muzzle)this.marks.add(wall,id)
+          const p=wall.point
+          const paper=round&&sheetAt(p.x,p.y,p.z)>=0
+          if(paper)(punches??=[]).push(p)
+          if(muzzle||paper)this.marks.add(wall,id,path,paper?this.bench!.fitted:undefined)
           if(!i)this.audio.impact(wall.style,wall.distance,!!hit)
         }
         if(!hit&&muzzle&&(!g.pellets||i%3===0)){
@@ -887,7 +956,11 @@ export class Battle {
         if(flash&&!i&&hit.distance<45)this.spark(hit.point,hit.head,true)
       }
     }
-    if(round)this.bench!.sample(id).record(round,total)
+    if(round&&punches&&!impact)this.bench!.sample(id).print(punches,wallZ-camera.position.z)
+    else{
+      this.op.shots++
+      if(round)this.bench!.sample(id).record(round,total)
+    }
     this.serial++
     this.weaponKick=Math.min(1,this.weaponKick+.72)
     const kick=g.kick*stable*(1-.22*this.crouch)
@@ -1101,12 +1174,13 @@ export class Battle {
   }
   private wound(e:Enemy,amount:number,origin:Vec){
     if(this.hp<=0||this.time<this.immunity)return
-    this.hp=Math.max(0,this.hp-Math.max(1,amount*(this.op.run.has('shell')?.7:1)))
+    const before=this.hp
+    this.hp=Math.max(0,before-Math.max(1,amount*(this.op.run.has('shell')?.7:1)))
     this.op.damaged=true
     this.shake=Math.min(1,this.shake+.21)
-    this.hud.hurt(this.time)
+    this.hud.hurt(this.time,before,this.hp)
     this.audio.hurt(this.pan(origin))
-    this.hud.damageDirection(this.time,origin,this.camera,this.yaw,this.juice)
+    this.hud.damageDirection(this.time,origin,this.camera,this.yaw,this.juice,before-this.hp)
     if(!this.hp&&this.op.run.has('rescue')&&!this.op.run.rescued){
       this.op.run.rescued=true;this.hp=60;this.immunity=this.time+2
       if(this.op.campaign?.frontier){this.op.campaign.state.rescued=true;this.save()}
@@ -1658,7 +1732,7 @@ export class Battle {
     this.ammo=this.capacity();this.rounds={};this.boostUntil=0;this.counterBoost=false
     this.loading=undefined
     this.fireAt=this.swapUntil=this.inspectUntil=this.slowUntil=this.dashUntil=0
-    this.weaponKick=this.fireWarmup=this.recoilYaw=this.recoilPitch=this.ads=this.crouch=this.shake=this.f=this.r=this.focusPulse=0
+    this.weaponKick=this.fireWarmup=this.recoilYaw=this.recoilPitch=this.ads=this.crouch=this.shake=this.f=this.r=this.focusPulse=this.tuck=0
     this.canJumpAgain=false;this.lastHeld=-1;this.hud.miss(true);this.hud.reload(this.time,undefined,true)
     this.hud.tally(0,this.profile.money,this.level('combo'))
     this.updateCamera(0)
@@ -1667,7 +1741,8 @@ export class Battle {
     // Preserve pose and held aim for an A/B comparison. A new magazine must
     // never inherit a queued burst, lock or cooldown from the previous kit.
     this.loading=undefined;this.rounds={};this.chamber={};this.tap.clear()
-    this.serial=this.savedTenths=this.burst=this.fireAt=this.swapUntil=0
+    this.serial=this.savedTenths=this.burst=this.fireAt=this.swapUntil=this.redirectAt=0
+    this.pendingGun=undefined
     this.lastHeld=-1;this.ammo=this.capacity()
     this.fireWarmup=this.weaponKick=this.recoilYaw=this.recoilPitch=0
     this.dashReady=this.slowReady=this.dashUntil=this.slowUntil=0
@@ -1677,6 +1752,7 @@ export class Battle {
     this.syncEquipment();this.updateCamera(0)
   }
   private resetRange(practice=false){
+    const facePaper=!practice&&!this.op.drill&&this.bench!.sheet>=0
     if(practice)this.bench!.select(false)
     this.bench?.clear()
     this.resetPlayer();this.gadgets.reset();this.deviceReady=0
@@ -1687,7 +1763,7 @@ export class Battle {
     this.resetTuning()
     for(const r of o.rows){r.kills=r.deaths=r.heads=0}
     Object.assign(this.player,this.space.point(this.map.a[0]),{ground:true,vy:0})
-    this.yaw=this.pitch=this.immunity=this.enemyTime=0
+    this.yaw=facePaper?Math.PI:0;this.pitch=this.immunity=this.enemyTime=0
     this.updateCamera(0)
     for(const e of this.enemies){
       if(!practice)this.spawn(e,e.id-1)
@@ -1756,6 +1832,7 @@ export class Battle {
       this.resetPlayer()
     }
     if(!this.respawnAt){
+      if(this.pendingGun&&!this.swing&&!this.throwing)this.drawPending()
       if(this.loading&&this.time+1e-8>=this.loading.end){
         if(this.loading.saved>0){
           this.op.quickLoads++
@@ -1808,7 +1885,7 @@ export class Battle {
     }
     this.front.dispose();this.boss?.dispose();this.gadgets.dispose()
     this.beacon?.dispose();this.orderMark?.dispose();this.supplies?.dispose();this.blade?.dispose();this.status.dispose();this.hud.dispose()
-    this.contacts.dispose();this.marks.dispose();this.weapon.dispose();this.world.dispose();this.scene.clear()
+    this.arrows?.dispose();this.contacts.dispose();this.marks.dispose();this.weapon.dispose();this.world.dispose();this.scene.clear()
     this.audio.dispose()
   }
 }

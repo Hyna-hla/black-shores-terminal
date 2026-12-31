@@ -71,6 +71,7 @@
     <div id="sniper-alert" class="threat" hidden><div><b></b><span></span></div><i></i></div>
     <div id="site-pin" hidden></div><div id="breach-pin" hidden>写入中 ▼</div>
     <div id="route-hint" hidden></div><div id="radio-line" hidden></div><div id="fps" hidden></div><div id="field-boost" hidden></div>
+    <div id="paper-status" hidden><b></b><span>● 基础枪械</span><span>● 当前配装</span></div>
     <div id="brief-message" hidden></div><div id="lives" hidden></div><div id="range-strip" hidden></div>
     <div id="scan-layer"></div><canvas id="radar" width="152" height="152" hidden></canvas><div id="damage-arcs" aria-hidden="true"></div>
     <div id="cross" class="cross"><i></i><i></i><i></i><i></i><i class="mark"></i></div>
@@ -86,8 +87,8 @@
     </div>
     <div id="finish-earned" role="status"></div>
     <div class="hud-bottom">
-      <div class="health"><small id="stance"></small><span id="hp"></span><div class="gauge"><i id="hp-fill"></i></div></div>
-      <span id="hint"></span>
+      <div class="health"><small id="stance"></small><span id="hp"></span><div class="gauge"><i id="hp-echo"></i><i id="hp-fill"></i></div></div>
+      <span id="walk-hint" hidden><i></i><b></b></span><span id="hint"></span>
       <div class="magazine"><div id="weapon-outline" aria-hidden="true"></div><span id="weapon-title"></span><span id="ammo">READY</span><div class="gauge"><i id="rounds-fill"></i></div></div>
     </div>
     <div id="match-alert" hidden><b id="alert-title"></b><div id="last-hit" hidden></div><div id="drill-review" hidden></div><span id="alert-timer"></span></div>

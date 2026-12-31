@@ -53,7 +53,9 @@ button.campaign-map{text-align:left;align-items:flex-start}
 .health #stance:before{content:'';display:inline-block;vertical-align:-1px;width:12px;height:12px;background:#81fdd1;margin-right:7px;clip-path:polygon(0 33%,33% 33%,33% 0,67% 0,67% 33%,100% 33%,100% 67%,67% 67%,67% 100%,33% 100%,33% 67%,0 67%)}
 .health:has(.danger) #stance:before{background:#ff8055}
 .gauge{height:5px;background:#7f9db357;overflow:hidden;position:relative;margin-top:5px;mask-image:repeating-linear-gradient(90deg,#000 0 calc(10% - 2px),transparent calc(10% - 2px) 10%)}
-.gauge #hp-fill,.gauge #rounds-fill{display:block;height:100%;background:#83fbd3;transform-origin:left}
+.gauge #hp-fill,.gauge #rounds-fill,.gauge #hp-echo{display:block;height:100%;background:#83fbd3;transform-origin:left}
+.gauge #hp-echo{position:absolute;inset:0;background:#ffbb82}
+.gauge #hp-fill{position:relative}
 .health:has(.danger) #hp-fill{background:#ff775c}
 .magazine .gauge{mask-image:repeating-linear-gradient(90deg,#000 0 calc(5% - 2px),transparent calc(5% - 2px) 5%)}
 .magazine #rounds-fill{background:var(--lime);transform-origin:right}
@@ -63,6 +65,11 @@ button.campaign-map{text-align:left;align-items:flex-start}
 #weapon-outline svg{display:block;transform:scaleX(-1)}
 .magazine:has(.refilling) #weapon-outline{visibility:hidden}
 #hud #hint{position:absolute;left:50%;transform:translateX(-50%);max-width:54%;padding:5px 13px;text-align:center;line-height:1.6;background:linear-gradient(95deg,transparent,#041729bf 15% 85%,transparent)}
+#walk-hint{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:9px;padding:6px 13px 6px 10px;background:linear-gradient(100deg,#031824eb,#083043ec);border-bottom:2px solid #62fdf3;color:#cafff9;font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#walk-hint:not([hidden])+#hint{display:none}
+#walk-hint i{width:16px;height:16px;clip-path:polygon(50% 0,97% 100%,50% 78%,3% 100%);background:#63fff5}
+@media(max-width:735px){#walk-hint{bottom:20px;font-size:11px;padding:4px 8px;gap:5px}}
+@media(max-width:500px){#walk-hint{bottom:76px}#hud:has(#walk-hint:not([hidden])) #brief-message{visibility:hidden}}
 #match-clock{padding:8px 25px 11px;background:linear-gradient(#051422f0,#0c2538d6);clip-path:polygon(0 0,100% 0,calc(100% - 15px) calc(100% - 8px),calc(100% - 27px) 100%,27px 100%,15px calc(100% - 8px))}
 #match-clock:after{content:'';position:absolute;background:var(--lime);height:2px;width:36px;bottom:0}
 #match-clock #timer{font-size:clamp(24px,2.07vw,35px)}

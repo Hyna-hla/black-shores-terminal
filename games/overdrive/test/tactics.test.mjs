@@ -17,12 +17,13 @@ const {outputFiles:[bundle]}=await build({
     "export {maps} from './src/maps'",
     "export {random} from './src/maps/schema'",
     "export {Routes} from './src/routes'",
+    "export {Guidance,walk} from './src/guidance'",
     "export * from './src/space'"
   ].join('\n'),resolveDir:fileURLToPath(new URL('../',import.meta.url))},
   bundle:true,platform:'node',format:'esm',write:false,footer:{js:'//# sourceURL=overdrive-tactics.mjs'}
 })
 const {tactic,formation,flank,refuge,callRally,callTime,orderTime,boostTime,offSight,InterceptDrill,Group,Vector3,Color,Battle,BoneScanner,fresh,classes,phase,Operation,Commander,
-  maps,random,Routes,Space,Nav,flatDist,above,strikeHits,strikeSize}=await import('data:text/javascript;base64,'+Buffer.from(bundle.contents).toString('base64'))
+  maps,random,Routes,Space,Nav,Guidance,walk,flatDist,above,strikeHits,strikeSize}=await import('data:text/javascript;base64,'+Buffer.from(bundle.contents).toString('base64'))
 
 // Exercise production spawn, roster rotation, marker and navigation logic
 // without creating a renderer, a DOM or a save. Only mesh animation, audio
@@ -45,6 +46,43 @@ function fixture(zone,slot,space,nav){
     campaignBeacon(){this.site=space.point(map.sites[Math.max(0,op.campaign.site)])}
   })
 }
+
+test('the routes shown on the tactical map can actually be walked from spawn, a site or either end of a gate',()=>{
+  for(const map of maps){
+    const space=new Space(map),nav=new Nav(space)
+    const sites=map.sites.slice(0,3).map(p=>space.point(p))
+    const origins=[space.point(map.a[0]),...sites,...(map.gates??[]).flat().map(p=>space.point(p))]
+    for(const from of origins)for(const to of sites){
+      if(flatDist(from,to)<.01)continue
+      const route=walk(nav,from,to)
+      assert.ok(route&&route.metres>=flatDist(from,to)-.001,map.id+' incomplete route')
+      const a={...from,ground:true,vy:0}
+      for(const p of route.points.slice(1)){
+        const budget=Math.ceil(flatDist(a,p)/.05)+90
+        for(let i=0;i<budget;i++){
+          const gap=flatDist(a,p),k=Math.min(1,.05/(gap||1))
+          if(gap<.005&&Math.abs(a.y-p.y)<.1)break
+          space.move(a,(p.x-a.x)*k,(p.z-a.z)*k,1/120,18)
+        }
+        assert.ok(flatDist(a,p)<.08&&Math.abs(a.y-p.y)<.1,map.id+' blocked at '+JSON.stringify(p))
+      }
+      assert.ok(flatDist(a,to)<.08)
+    }
+  }
+})
+
+test('waymarks expire, reopen on Tab, reroute across a gate immediately and clear on arrival',()=>{
+  const map=maps.find(m=>m.id==='sakura'),space=new Space(map),guide=new Guidance(new Nav(space))
+  const [start,exit]=map.gates[0].map(p=>space.point(p)),goal=space.point(map.sites[2])
+  guide.update(0,start,goal,'C',false,false)
+  assert.deepEqual(guide.path.points[0],start)
+  guide.update(.02,exit,goal,'C',false,false)
+  assert.deepEqual(guide.path.points[0],exit)
+  guide.update(5.1,exit,goal,'C',false,false);assert.equal(guide.path,undefined)
+  guide.update(5.2,exit,goal,'C',true,false);assert.ok(guide.path)
+  guide.update(5.3,goal,goal,'C',false,true);assert.equal(guide.path,undefined)
+  guide.update(5.4,start,undefined,'',false,false);assert.equal(guide.target,undefined)
+})
 
 test('all 300 campaign deployments keep physical rigs, targets and reserves in sync',()=>{
   const original=Math.random

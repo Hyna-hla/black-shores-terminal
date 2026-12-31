@@ -5,11 +5,24 @@ import {assemble,specs,finish,type WeaponId} from './actorGuns'
 export type ViewState = {
   dt:number; time:number; move:number; phase:number; ads:number; kick:number
   reload:number; swap:number; swayX:number; swayY:number; air:number
-  serial?: number; cycle?:number; roll?:number; slide?:number
+  serial?: number; cycle?:number; roll?:number; slide?:number; cover?:number
 }
 const {void:gap,black,rubber,dark,ink,silver,porcelain:white}=finish
 const zaxis = new THREE.Vector3(0,0,1)
 const mix=(a:number,b:number,t:number)=>a+(b-a)*t
+
+// The view rig owns the front half of the depth range. This preserves
+// occlusion between fingers, receiver, bolt and sights without a second
+// scene render, while solid world geometry can no longer bisect the gun.
+function foreground(mat:THREE.MeshPhongMaterial){
+  const compile=mat.onBeforeCompile,key=mat.customProgramCacheKey()
+  mat.customProgramCacheKey=()=>key+'/view'
+  mat.onBeforeCompile=(shader,renderer)=>{
+    compile.call(mat,shader,renderer)
+    shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>',
+      '#include <project_vertex>\n gl_Position.z = .5 * (gl_Position.z - gl_Position.w);')
+  }
+}
 
 /** A separate cuff joint keeps the arm connected when the support hand leaves the forend. */
 function sleeve(s:number,c:number) {
@@ -113,6 +126,7 @@ function supportHand(id:WeaponId,c:number) {
  * the rifle, with separate draw, contact and recovery arcs. */
 export function createBlade(accent:number){
   const root=new THREE.Group(),hand=child(root),f=new Forge(),mat=paint()
+  foreground(mat)
   const wrist=new THREE.Vector3(),axis=new THREE.Vector3()
   const arm=meshOf(sleeve(1,accent),mat)
   root.add(arm);hand.add(meshOf(strongHand(accent),mat))
@@ -198,6 +212,7 @@ function ejection(id:WeaponId,root:THREE.Group,mat:THREE.Material) {
 export function createViewWeapon(id:WeaponId,accent:number,camo?:import('./actorGuns').Camo) {
   const gun=assemble(id,accent,true,camo)
   const {root,muzzle,mat}=gun,p=specs[id]
+  foreground(mat)
   const pistol=id==='pistol',bull=id==='burst',pump=id==='shotgun'
   const heavy=id==='lmg'||id==='cannon'
   const left=child(root),right=child(root)
@@ -246,6 +261,15 @@ export function createViewWeapon(id:WeaponId,accent:number,camo?:import('./actor
       .069*hip - .019*b*bob - .042*ease*s.swayX + (.31+(bull?.08:0))*up + .012*k + .12*s.swap,
       -.047*hip - .024*b*bob + .018*ease*s.swayX + rollR*up + .03*slap - .04*k*hip - .22*s.swap + (s.roll??0)
     )
+    // Bring the stock back and cant the muzzle inwards on approach. The
+    // wrist solver below then reconnects the sleeves to the moved hands.
+    const tuck=(s.cover??0)*hip*hip*(1-up)*(1-s.swap)
+    if(tuck>0){
+      root.position.x+=tuck*.031;root.position.y-=tuck*.015;root.position.z+=tuck*.041
+      root.rotation.y+=tuck*(pistol?.20:.375)
+      root.rotation.x-=tuck*(pistol?.235:.172)
+      root.rotation.z-=tuck*.325
+    }
     const cycle=s.cycle??k
     gun.bolt.position.z=Math.max(cycle*(pistol?.044:.036),rack*(pistol?.045:.064))
     const pumpWave=pump?(Math.sin(Math.min(1,cycle*1.22)*Math.PI)**2)*.097:0

@@ -7,6 +7,8 @@ import {Radio} from '../engagement'
 import {silhouette} from './icons'
 import type {Calibration} from '../calibration'
 import {comparison} from './calibration'
+import type {FieldMap} from './fieldMap'
+import type {Guidance} from '../guidance'
 import {tactic,offSight,sniperHold,callTime,orderTime,type Order} from '../tactics'
 import {clockLabel,stageCount,supportLimit,supportRate} from '../campaign'
 
@@ -69,6 +71,26 @@ export class MatchHUD {
  private marker=$('site-pin')
  private review=$('drill-review')
  private routeHint=$('route-hint')
+ private grid=$('paper-status')
+ paper(gap:number){
+   this.grid.hidden=!gap
+   if(!gap)return
+   set(this.grid.firstElementChild as HTMLElement,'墙距 '+gap.toFixed(1)+' m　每格 10 cm')
+   this.grid.classList.toggle('fitted',!!this.bench?.fitted)
+   this.grid.lastElementChild!.toggleAttribute('hidden',!this.bench?.count)
+ }
+ private way=$('walk-hint')
+ private needle=this.way.querySelector('i')!
+ private directions=this.way.querySelector('b')!
+ guide(path:Guidance,pos:Vec,yaw:number,hidden:boolean){
+   const route=path.path
+   this.way.hidden=!route||hidden
+   if(!route||hidden)return
+   let corner=1
+   while(corner<route.points.length-1&&distance(pos,route.points[corner])<.55)corner++
+   this.needle.style.transform='rotate('+relativeBearing(route.points[corner],pos,yaw)+'rad)'
+   set(this.directions,path.destination+'　步行约 '+Math.max(1,Math.round(route.metres))+' m')
+ }
  route(text:string){this.routeHint.hidden=!text;set(this.routeHint,text)}
  private state=$('match-state')
  private feedRoot=$('feed')
@@ -130,13 +152,13 @@ export class MatchHUD {
    this.radioLine.innerHTML=`<b>${script(id)}</b>　${line}`
    this.radioUntil=time+3.55
  }
- constructor(private op:Operation,map:string,private bench?:Calibration){
+ constructor(private op:Operation,map:string,private bench?:Calibration,private field?:FieldMap){
    this.map=map
-   this.radioLine.hidden=true
+   this.grid.hidden=this.way.hidden=this.radioLine.hidden=true
    $('hud').dataset.mode=op.mode
    $('sector-name').textContent=map
    $('mode-tag').textContent=op.spec.name
-   $('status').textContent=op.mode==='range'?'0 抢断练习　T 重置　Esc 返回':'Tab 战报　P 暂停'
+   $('status').textContent=op.mode==='range'?'0 抢断练习　T 重置　Esc 返回':this.field?'Tab 战术图　P 暂停':'Tab 战报　P 暂停'
    $('match-alert').hidden=$('field-ranking').hidden=this.marker.hidden=this.enemyPin.hidden=this.info.hidden=true
    $('defend-meter').hidden=op.mode!=='guard'&&!op.campaign
    $('kill-rewards').replaceChildren();this.feedRoot.replaceChildren()
@@ -153,7 +175,7 @@ export class MatchHUD {
      guard:'守住 A 点　·　进圈争夺，击倒写入者可打断',
      clash:'青色十字修复装甲　·　金色箭头提高射速',
      endless:'一命挑战　·　击杀即得赏金',
-     range:'1 – 8 试枪　·　B 切换配装　·　按住 Tab 查看弹着'
+     range:'1 – 8 试枪　·　身后有试射墙　·　按住 Tab 查看弹着'
    }
    this.notice(instructions[op.mode],0,3.4)
  }
@@ -165,7 +187,12 @@ export class MatchHUD {
      $('range-strip').innerHTML=ids.map((key,i)=>`<span class="${key===id?'current':''}"><i>${i+1}</i>${guns[key].name}</span>`).join('')
    }
  }
- table(on:boolean){this.roster=on;this.overlay.hidden=!on;this.lastDraw=-10}
+ table(on:boolean){
+   // A press can land between simulation frames. Never expose the old gun,
+   // map or target sheet while waiting for this frame's data.
+   this.roster=on;this.lastDraw=-10
+   if(!on)this.overlay.hidden=true
+ }
  private drawTable(t:number,enemies:Unit[],enemyTime:number,respawn:number){
    const o=this.op
    const death=(id:number)=>{
@@ -176,12 +203,20 @@ export class MatchHUD {
    const metric=(name:string,value:string|number)=>`<div><span>${name}</span><strong>${value}</strong></div>`
    const c=o.campaign,techniques=o.techniques
    const detail=c?`<div class="badge-row"><span>本段支援 ${c.support}　·　任务奖 +${Math.round(Math.min(supportLimit,c.support)*supportRate*100)}%</span>${o.run.chosen.map(v=>'<span>'+v.name+(v.code==='rescue'&&o.run.rescued?' · 已用':'')+'</span>').join('')}</div>`:''
-   const paired=this.bench&&!o.drill
+   const paired=this.bench&&!o.drill,paper=paired&&this.bench!.sheet>=0
    const table=paired?comparison(this.bench!,o.profile.gun):o.timed?board(o.rows,death):o.mode==='guard'?rounds(o.rounds):o.mode==='relay'?`<div class="leg-grid">${weapons.map((id,i)=>`<div class="${o.run.splits[i]!==undefined?'cleared':''}"><span>0${i+1}　${guns[id].name}</span><b>${o.run.splits[i]!==undefined?'已完成':i===o.run.splits.length?'进行中':'—'}</b></div>`).join('')}</div>`:o.mode==='siege'?`<div class="badge-row">${o.run.chosen.map(c=>'<span>'+c.name+'</span>').join('')}</div>`:''
-   this.overlay.innerHTML=`<div><div class="table-head"><h2>${paired?'实射对比':o.spec.name}</h2><span>${this.map}　/　${playTime(Math.round(o.elapsed))}</span></div>${table}
-   <div class="field-data">${metric('击杀',o.player.kills)}${metric('命中',o.hits+' / '+o.shots)}${metric('爆头',o.player.heads)}${metric('命中率',formatRate(o.hits,o.shots))}${o.mode==='range'?metric('直击伤害',Number(o.totalDamage.toFixed(1))):metric('已获赏金',money(o.cash+o.objective))}</div>
+   const sheet=this.field?.render(o)
+   const title=c?c.spec.code+'　'+c.spec.name:o.spec.name
+   const route=this.field?.notes(o.profile.bindings)??''
+   const phase=c?`<div class="phase-track">${c.spec.plan.map((v,i)=>`<span class="${i===c.leg?'active':i<c.leg?'complete':''}">${v}</span>`).join('')}</div><b class="mission-line">${c.objective}</b>`:
+     o.mode==='guard'?`<b class="mission-line">第 ${o.round} / 3 轮　·　${o.contested?'争夺中':o.writer?'敌方写入　'+fmt(writeTime-o.writing)+' 秒':'已守住 '+o.wins+' 个信标'}</b>`:
+     o.mode==='siege'?`<b class="mission-line">第 ${Math.min(5,o.run.cleared+1)} / 5 波　·　${o.run.wave.name}　剩余 ${enemies.filter(e=>e.alive).length} 人</b>`:''
+   this.overlay.innerHTML=`<div class="${sheet?'with-map':''}"><div class="table-head"><h2>${paired?'实射对比':title}</h2><span>${this.map}　/　${playTime(Math.round(o.elapsed))}</span></div>${sheet?'<div class="field-columns"><section class="field-brief">':''}${phase}${table}${route}
+   ${paper?'':`<div class="field-data">${metric('击杀',o.player.kills)}${metric('命中',o.hits+' / '+o.shots)}${metric('爆头',o.player.heads)}${metric('命中率',formatRate(o.hits,o.shots))}${o.mode==='range'?metric('直击伤害',Number(o.totalDamage.toFixed(1))):metric('已获赏金',money(o.cash+o.objective))}</div>`}
    ${detail}${techniques.length?'<div class="badge-row">'+badges(techniques)+'</div>':''}
-   <p>${o.campaign?o.campaign.spec.plan.join(' → ')+'<br>当前目标　'+o.campaign.objective+'<br>':''}${paired?'B 切换配装　·　T 清空记录　·　按枪械分别统计。弹着图记录最近 10 发，转向超过 10° 另起一组。':o.spec.rule}</p></div>`
+   <p>${paper?'按靶纸记录最近 10 发，霰弹逐颗统计。墙距变化超过 25 cm 另起一组。试射不计入机兵命中率。':paired?'B 切换配装　·　T 清空记录　·　按枪械分别统计。弹着图记录最近 10 发，转向超过 10° 另起一组。':o.spec.rule}</p>${sheet?'</section></div>':''}</div>`
+   if(sheet)this.overlay.querySelector('.field-columns')!.prepend(sheet)
+   this.overlay.hidden=false
  }
  feed(killer:number,victim:number,head:boolean,t:number){
    const el=document.createElement('div')
@@ -214,16 +249,18 @@ export class MatchHUD {
    if(!onScreen){
      x=innerWidth*(.5+Math.sin(a)*.405);y=innerHeight*(.48-Math.cos(a)*.29)
    }
-   el.classList.toggle('marked',label==='悬赏'||label==='首领')
+   const marked=label==='悬赏'||label==='首领'
+   el.classList.toggle('marked',marked)
    el.classList.toggle('breached',!!o.writer&&!o.contested)
    // Close to a beacon, the ring itself is the marker. Reserve the upper
    // middle for the clock / contest meter and leave a clear sight picture.
    const central=Math.abs(x-innerWidth*.5)<158
-   el.hidden=range<3.35||(onScreen&&range<7.8)||!$('match-alert').hidden||
-     (central&&y<144&&onScreen)||(onScreen&&central&&Math.abs(y-innerHeight*.5)<53)
+   el.hidden=range<3.35||(!label&&onScreen&&range<7.8)||!$('match-alert').hidden||
+     (central&&onScreen&&(y<144||Math.abs(y-innerHeight*.5)<53))
    el.style.transform=`translate3d(${Math.round(x)}px,${Math.round(clamp(y,central?143:83,innerHeight-112))}px,0) translate(-50%,-50%)`
-   if(label)el.hidden=range<3.35||!!(onScreen&&central&&(y<138||Math.abs(y-innerHeight*.5)<48))
-   set(el,(onScreen?'':Math.abs(a)>2.5?'↓ ':a<0?'← ':'→ ')+(label||codes[o.round-1])+'　'+Math.round(range)+' m')
+   const tag=label||codes[o.round-1]
+   const arrow=onScreen?'':Math.abs(a)<.36?'↑ ':Math.abs(a)>2.72?'↓ ':a<0?'← ':'→ '
+   set(el,arrow+tag+(marked?'　'+Math.round(range)+' m':this.way.hidden?'　直距 '+Math.round(range)+' m':''))
    const writer=this.units[o.writer-1],pin=this.enemyPin
    pin.hidden=true
    if(writer?.alive&&$('match-alert').hidden){
@@ -276,11 +313,14 @@ export class MatchHUD {
      $('timer').classList.toggle('urgent',!!o.spec.seconds&&seconds<=5)
    }
    const c=o.campaign
+   const sheet=this.bench?.sheet??-1
+   const group=sheet>=0?this.bench!.sample(o.profile.gun).sheet(sheet).plot:undefined
    const headline=c?c.spec.code+'　'+(c.command?'首领 · '+tactic(c.spec.zone).boss:'第 '+(c.leg+1)+' / 5 段　·　'+c.assignment.title+(c.leg<4?' › '+c.spec.plan[c.leg+1]:'')):o.mode==='duel'?'你　'+me.kills+'  /  '+o.rows[1].kills+'　'+o.rows[1].name:
      o.mode==='clash'?'第 '+o.rank+' / 8 名　·　'+me.kills+' 击杀':
      o.mode==='relay'?'第 '+Math.min(8,o.run.splits.length+1)+' / 8 段　·　'+guns[o.run.leg].name+'　'+o.run.legKills+' / 3':
      o.mode==='siege'?'第 '+Math.min(5,o.run.cleared+1)+' / 5 波　·　'+o.run.wave.name+'　·　剩 '+enemies.filter(e=>e.alive).length+' 人':
      guard?'第 '+o.round+' / 3 轮　·　剩 '+enemies.filter(e=>e.alive).length+' 人':
+     group?'ABC'[sheet]+' 靶　'+(group.rounds?'近 '+group.rounds+' 发'+(group.points.length>1?'　弹群 '+group.diameter.toFixed(1)+' cm':''):'瞄准靶纸试射'):
      range?'命中 '+o.hits+' / '+o.shots+'　'+formatRate(o.hits,o.shots):me.kills+' 击杀　·　'+me.heads+' 爆头'
    set(this.state,drill?'抢断练习　'+Math.min(drill.total,drill.completed+1)+' / '+drill.total+'　·　'+drill.points+' 分':headline)
    if(range){
@@ -321,7 +361,7 @@ export class MatchHUD {
  dispose(){
    this.review.hidden=true;this.review.replaceChildren()
    this.sight.root.hidden=this.order.root.hidden=true
-   this.overlay.hidden=true;this.marker.hidden=this.enemyPin.hidden=true
+   this.grid.hidden=this.way.hidden=this.overlay.hidden=true;this.marker.hidden=this.enemyPin.hidden=true
    $('match-alert').hidden=true
    $('hud').removeAttribute('data-mode')
  }

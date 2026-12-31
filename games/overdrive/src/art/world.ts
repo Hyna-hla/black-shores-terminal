@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {random,type Arena} from '../maps/schema'
 import {addTerrain} from './terrain'
+import {patternBoard} from './patternBoard'
 
 function addSky(scene:T.Scene,m:Arena){
   const p=m.palette
@@ -105,6 +106,7 @@ export function makeWorld(m:Arena,quality=2){
   scene.add(sun,sun.target,skyLight)
   addSky(scene,m)
   addTerrain(scene,m)
+  if(m.id==='range')scene.add(patternBoard())
   const weather=createWeather(scene,m)
   return {scene,sun,weather,dispose(){releaseTree(scene)}}
 }
