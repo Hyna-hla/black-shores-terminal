@@ -562,3 +562,474 @@ test('black-shores.pier.v1 checks sender, orders hello/init/ready/save and flush
   assert.equal(f.events.filter(x=>x==='left').length,1);
   assert.equal(f.reads.length+f.writes.length,0);
 });
+
+
+test('every style and script has exactly its own CSP digest, with no inline exceptions', () => {
+  const policy=html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/)[1];
+  assert.doesNotMatch(policy,/unsafe-inline|unsafe-eval|nonce-|data:|blob:/);
+  for(const tag of ['script','style']){
+    const bodies=[...html.matchAll(new RegExp('<'+tag+'>([\\s\\S]*?)</'+tag+'>','g'))].map(m=>m[1]);
+    assert.equal(bodies.length,tag==='script'?5:1);
+    const hashes=bodies.map(body=>"'sha256-"+createHash('sha256').update(body).digest('base64')+"'");
+    assert.deepEqual(policy.split('; ').filter(rule=>rule.startsWith(tag+'-src ')),[tag+'-src '+hashes.join(' ')]);
+  }
+  assert.doesNotMatch(scripts.slice(1).join('\n'),/<[a-z][^>\n]*\sstyle="/i);
+});
+
+test('soft pity starts at pull 70 and the unmodified 16 ten-pulls hit 80 and 160, even across a save', () => {
+  assert.equal(G.odds(0),.006);
+  assert.equal(G.odds(68),.006);
+  assert.ok(Math.abs(G.odds(69)-.066)<1e-8);
+  for(let i=69;i<80;i++)assert.ok(G.odds(i)>G.odds(i-1));
+  assert.equal(G.odds(79),1);
+  let s=G.fresh(0);
+  s.armory.seed=50;s.armory.tickets=158;s.armory.beacons=12;
+  const hits=[];
+  for(let i=0;i<16;i++){
+    const items=G.wish(s,'heavy',10);
+    assert.equal(items.length,10);
+    assert.ok(items.some(r=>r.star!==null),'at least one 4 or 5 star per ten');
+    items.forEach((r,j)=>{if(r.mark)hits.push([i*10+j+1,r.id,r.mark]);});
+    if(i===7){
+      assert.equal(s.armory.event.guaranteed,true);
+      s=G.restore(JSON.stringify(s));
+      assert.equal(s.armory.event.guaranteed,true);
+    }
+  }
+  assert.deepEqual(hits,[[80,'lynx','偏离目标'],[160,'salvo','大保底']]);
+  assert.deepEqual([s.armory.tickets,s.armory.beacons,s.armory.event.total,s.armory.base.total],[0,2,160,0]);
+  const before=copy(s);
+  for(const args of [['base',1],['heavy',10],['assault',-1],['unknown',1],['__proto__',1]])assert.equal(G.wish(s,...args),false);
+  assert.deepEqual(copy(s),before);
+});
+
+test('event banners share guarantees and capture the next eligible 50/50 after two losses', () => {
+  const s=G.fresh(),a=s.armory;
+  a.tickets=12;
+  const force=banner=>{
+    a.seed=3;G.poolOf(a,banner).five=79;
+    return G.wish(s,banner)[0];
+  };
+  assert.equal(force('heavy').mark,'偏离目标');
+  const event=copy(a.event);
+  assert.equal(force('base').mark,'');
+  assert.deepEqual(copy(a.event),event);
+  const first=force('assault');
+  assert.deepEqual([first.id,first.mark,a.event.misses],['lynx','大保底',1]);
+  assert.equal(force('assault').mark,'偏离目标');
+  assert.equal(force('heavy').mark,'大保底');
+  assert.deepEqual([a.event.guaranteed,a.event.misses],[false,2]);
+  const capture=force('assault');
+  assert.deepEqual([capture.mark,capture.id,a.event.misses,a.event.guaranteed],['捕获明光','lynx',0,false]);
+  a.event.four=9;a.seed=42;
+  const four=G.wish(s,'heavy')[0];
+  assert.equal(G.DROPS.find(d=>d.id===four.id).rarity,4);
+});
+
+test('all eight combat drops unlock at rank zero, scale to six and convert excess to usable embers', () => {
+  const s=G.fresh(1),a=s.armory;
+  a.tickets=10000;
+  const counts=new Map();
+  for(let j=0;j<3000;j++){
+    a.base.five=j%2?79:0;a.base.four=9;
+    const item=G.wish(s,'base')[0];
+    const def=G.DROPS.find(row=>row.id===item.id);
+    const old=counts.get(item.id)||0;
+    assert.equal(item.star,Math.min(old,6));
+    assert.equal(a.stars[item.id],item.star);
+    if(old>=7){
+      assert.ok(item.overflow);
+      assert.equal(item.embers,def.rarity===5?24:6);
+    }
+    counts.set(item.id,old+1);
+    if(counts.size===8&&[...counts.values()].every(n=>n>=8))break;
+  }
+  assert.equal(counts.size,8);
+  assert.ok([...counts.values()].every(n=>n>=8));
+  const embers=a.embers;
+  for(const {id} of G.STORE){
+    const n=a[id];assert.ok(G.exchange(s,id));assert.equal(a[id],n+1);
+  }
+  assert.equal(a.embers,embers-G.STORE.reduce((n,x)=>n+x.price,0));
+  a.embers=0;assert.equal(G.exchange(s,'wards'),false);assert.equal(G.exchange(s,'constructor'),false);
+  const basic=G.fresh(),base=G.stats(basic),maxed=G.stats(s);
+  assert.ok(maxed.pet>base.pet&&maxed.critPower>base.critPower&&maxed.grenade>base.grenade&&maxed.fire>base.fire);
+  const filler=G.fresh(1);filler.armory.tickets=200;
+  for(let i=0;i<20;i++)G.wish(filler,'base',10);
+  assert.ok(filler.scrap>3&&filler.armory.dust>0);
+  bounded(a);
+});
+
+function firingRange(){
+  const s=G.fresh(10);
+  s.routes.highway=s.clears=54;s.maxWave=s.wave=55;s.battle.rest=0;
+  G.step(s,.05);
+  for(const e of s.battle.enemies){e.max=e.hp=1e6;e.stun=3;}
+  s.battle.shot=0;
+  return s;
+}
+function logStep(s,t){
+  const log=[];G.step(s,t,(type,d)=>log.push({type,...d}));return log;
+}
+
+test('real combat splits shots, pierces, chains, calls the pet beam and restores delayed cluster shells', () => {
+  const s=firingRange(),f=s.battle;
+  for(const row of G.DROPS.filter(d=>d.rarity>3))s.armory.stars[row.id]=6;
+  f.link=0;f.volley=5;s.shield=0;
+  const events=logStep(s,.05);
+  for(const [type,n] of [['pierce',5],['scatter',5],['chain',5],['beam',5]]){
+    assert.ok(events.some(e=>e.type===type&&e.targets.length>=n),type);
+  }
+  assert.ok(events.some(e=>e.mode==='ice')&&events.some(e=>e.mode==='shock')&&events.some(e=>e.mode==='pellet'));
+  assert.ok(s.shield>0&&f.link>0&&f.enemies.some(e=>e.mark>0));
+  assert.equal(f.pending[0].cluster,7);
+  f.shot=5;
+  const primary=logStep(s,.6);
+  assert.equal(primary.filter(e=>e.type==='submunition').length,4);
+  const saved=G.restore(JSON.stringify(s));
+  assert.deepEqual(copy(saved.battle.pending),copy(s.battle.pending));
+  const secondary=logStep(saved,.45);
+  assert.equal(secondary.filter(e=>e.mode==='cluster'&&e.radius).length,4);
+  assert.ok(secondary.some(e=>e.mode==='cluster'&&e.hit>0));
+  assert.equal(saved.battle.pending.length,0);
+  bounded(saved);bounded(G.stats(saved));
+});
+
+
+test('orders, milestones, both DLC bosses, endless settlement and active Outbreak finance the armory', () => {
+  const camp=G.fresh();camp.autoFight=false;
+  run(camp,90);
+  const orders=Math.floor(camp.transactions/10);
+  assert.ok(orders>=2);
+  assert.deepEqual([camp.armory.tickets,camp.armory.beacons,camp.armory.orders],[orders,orders,camp.transactions%10]);
+  const events=[];
+  for(const zone of ['port','polar']){
+    const s=G.fresh(2);
+    s.routes[zone]=4;s.clears=4;
+    assert.ok(G.changeZone(s,zone));
+    G.step(s,.3);
+    const boss=s.battle.enemies.find(e=>e.kind==='boss');
+    s.battle.enemies=[boss];s.battle.shot=0;boss.hp=1;
+    const z=boss.z;
+    G.step(s,.05,(type,d)=>events.push({type,...d}));
+    assert.equal(s.routes[zone],5);
+    assert.deepEqual([s.armory.tickets,s.armory.beacons,s.armory.rift],[2,3,1]);
+    assert.ok(s.armory.matrix>=1);
+    assert.ok(events.some(e=>e.type==='abyss'&&e.x===boss.x&&e.z===z));
+    assert.equal(s.armory.cores.length,1);
+  }
+  const e=G.fresh(2);e.siege=e.clears=2;e.atkLv=100;
+  G.changeZone(e,'polar',true);
+  run(e,5);
+  assert.equal(e.siege,3);
+  assert.ok(e.draft.length);
+  assert.deepEqual([e.armory.tickets,e.armory.beacons,e.armory.rift],[2,3,1]);
+  assert.ok(e.armory.dust>=4);
+  e.routes.highway=7;e.clears=10;e.next=ids(G.OUTBREAK_MUTATORS);
+  assert.equal(G.evacuationLoot(e),null);
+  assert.ok(G.evacuate(e));
+  assert.equal(e.armory.tickets,2,'planning high intensity never pays a bonus early');
+  e.routes.highway=e.clears=10;
+  assert.deepEqual(copy(G.evacuationLoot(e)),{tickets:5,beacons:10,rift:3,matrix:2});
+  assert.ok(G.evacuate(e,[]));
+  assert.deepEqual([e.armory.tickets,e.armory.beacons,e.armory.rift,e.armory.matrix],[7,13,4,2]);
+  assert.equal(G.evacuate(e),false);
+});
+
+test('rift consumes one order, emits a world position, upgrades duplicate epics and keeps inventory bounded', () => {
+  const s=G.fresh(11),a=s.armory,log=[];
+  assert.equal(G.openRift(s),false);
+  a.seed=50;a.rift=200;
+  const item=G.openRift(s,(type,p)=>log.push([type,p]));
+  assert.deepEqual([item.id,item.tier,item.x,item.z],[9,2,3.05,1.63]);
+  assert.equal(log[0][0],'abyss');assert.equal(log[0][1],item);
+  assert.equal(a.armor[4],item.id);
+  assert.equal(a.epics[item.id],2);
+  assert.equal(a.rift,199);assert.ok(a.matrix>=1);
+  const scrap=s.scrap;
+  a.seed=50;
+  assert.ok(G.openRift(s).duplicate);
+  assert.ok(s.scrap>scrap);
+  while(a.rift>0)G.openRift(s);
+  assert.equal(Object.keys(a.epics).length,20);
+  assert.equal(a.cores.length,G.CAPACITY);
+  assert.equal(new Set(a.cores.map(c=>c.id)).size,G.CAPACITY);
+  assert.ok(a.armor.every((id,i)=>id%5===i));
+  assert.ok(JSON.stringify(s).length<100000);
+  bounded(s);
+});
+
+function armorSet(s,set,count){
+  for(let i=0;i<count;i++){
+    const id=G.epicKey(set,i);
+    s.armory.epics[id]=1;
+    if(s.armory.armor[i]!==id)assert.ok(G.equipEpic(s,id));
+  }
+}
+test('all four epic sets activate separate two-piece stats and four-piece combat or trade effects', () => {
+  const net=firingRange(),before=G.stats(net);
+  armorSet(net,0,2);assert.ok(G.stats(net).interval<before.interval);
+  assert.equal(G.stats(net).tower,0);
+  armorSet(net,0,4);assert.ok(G.stats(net).tower>0);
+  assert.ok(logStep(net,.05).some(e=>e.type==='pierce'&&e.targets.length===2));
+  const toxic=firingRange();
+  armorSet(toxic,1,2);assert.ok(G.stats(toxic).grenade>before.grenade);
+  armorSet(toxic,1,4);
+  for(const enemy of toxic.battle.enemies){enemy.x=4;enemy.z=1;enemy.hp=1;}
+  const log=logStep(toxic,.05);
+  assert.ok(log.some(e=>e.mode==='toxin'&&e.hit));
+  assert.equal(toxic.kills,log.filter(e=>e.type==='kill').length);
+  const pack=firingRange();
+  armorSet(pack,3,2);assert.ok(G.stats(pack).pet>before.pet);
+  assert.equal(G.stats(pack).linkPower,0);
+  armorSet(pack,3,4);pack.battle.link=0;
+  assert.ok(logStep(pack,.05).some(e=>e.type==='beam'));
+  const shop=G.fresh();shop.autoFight=false;
+  armorSet(shop,2,2);assert.ok(G.stats(shop).price>before.price&&G.stats(shop).ammoLoad>before.ammoLoad);
+  armorSet(shop,2,4);
+  shop.transactions=2;shop.shelf.water=1;shop.guest=1;shop.ammo=0;
+  const price=G.station(shop,'water').value;
+  G.step(shop,.05);
+  assert.equal(shop.earnings,2*price);
+  assert.ok(shop.ammo>0&&shop.shield>0);
+  bounded(shop);
+});
+
+test('tempering never destroys or downgrades a weapon, failed protection refunds scrap and engraving is lossless', () => {
+  const s=G.fresh(),a=s.armory;
+  s.scrap=5000;a.wards=3;armorSet(s,0,2);
+  const base=G.stats(s);
+  for(let i=1;i<=10;i++){
+    assert.equal(G.temperQuote(s).rate,1);
+    assert.ok(G.enhance(s).success);assert.equal(a.level,i);
+  }
+  assert.ok(G.enchant(s,0,'breach'));
+  assert.equal(G.enchant(s,0,'breach'),false);
+  assert.ok(G.stats(s).pierce>base.pierce);
+  a.seed=1900;
+  const stock=s.scrap;
+  assert.deepEqual(copy(G.enhance(s,true)),{success:false,level:10,saved:true,blessing:2});
+  assert.equal(a.wards,2);assert.equal(s.scrap,stock);assert.equal(G.temperQuote(s).rate,1);
+  assert.ok(G.enhance(s).success);assert.equal(a.blessing,0);
+  let steps=0;
+  while(a.level<15&&steps++<25){
+    const prev=a.level,blessing=a.blessing;
+    a.seed=1970; // Rolls very close to one, until blessing guarantees a success.
+    const r=G.enhance(s);
+    assert.ok(r);
+    assert.equal(a.level,prev+Number(r.success));
+    if(!r.success)assert.equal(a.blessing,blessing+1);
+  }
+  assert.equal(a.level,15);
+  assert.ok(G.stats(s).fire>base.fire*2.6&&G.amp(13)/G.amp(12)>1.18);
+  assert.equal(G.enhance(s),false);
+  a.epics[5]=2;
+  assert.ok(G.equipEpic(s,5));
+  assert.deepEqual([a.armor[0],a.level,a.enchants[0]],[5,15,'breach']);
+  assert.equal(G.equipEpic(s,19),false);
+  s.routes.highway=s.clears=10;
+  assert.ok(G.evacuate(s));
+  assert.deepEqual(copy(s.armory),copy(a));
+  bounded(s);
+});
+
+
+function coreStock(){
+  const s=G.fresh(12),a=s.armory;
+  Object.assign(a,{module:25,dust:6000,matrix:40,seed:25});
+  return s;
+}
+test('five sockets accept 2+2 or four-piece builds and seven main stats change live attributes', () => {
+  const s=coreStock(),a=s.armory,old=G.stats(s);
+  for(let i=0;i<5;i++){
+    const c=G.craft(s,[0,0,1,1,2][i],i,'speed',['crit','power']);
+    assert.ok(c.locked&&G.socket(s,c.id));
+  }
+  const b=G.stats(s);
+  assert.deepEqual(copy(b.kit.sets),[2,2,1,0]);
+  assert.ok(b.interval<old.interval&&b.crit>old.crit&&b.critPower>old.critPower);
+  for(let i=0;i<2;i++){
+    const c=G.craft(s,1,i,'mag',['guard','convert']);
+    assert.ok(G.socket(s,c.id));
+  }
+  const q=G.stats(s);
+  assert.equal(q.kit.sets[1],4);
+  assert.ok(q.kit.split&&q.magazine>b.magazine&&q.shieldMax>0&&q.kit.convert>1);
+  assert.equal(new Set(a.sockets).size,5);
+  for(const row of G.TRAITS){
+    const trial=coreStock(),key=row.id,subs=ids(G.TRAITS).filter(k=>k!==key).slice(0,2);
+    const item=G.craft(trial,2,4,key,subs);
+    G.socket(trial,item.id);
+    const base=G.stats(trial);
+    for(let j=0;j<5;j++)assert.ok(G.upgradeCore(trial,item.id));
+    const end=G.stats(trial);
+    const prop={speed:'interval',mag:'magazine',guard:'shieldMax',crit:'crit',power:'critPower',convert:'price',pierce:'pierce'}[key];
+    assert.ok(key==='speed'?end[prop]<base[prop]:end[prop]>base[prop],key);
+    assert.equal(G.mainValue(item),row.main);
+    trial.ammo=end.magazine;trial.shield=end.shieldMax;
+    G.socket(trial,item.id);
+    assert.ok(trial.ammo<=80&&trial.shield===0);
+  }
+});
+
+test('core upgrades resolve exactly five jumps, grade C through ACE and keep locked rolls when reforging', () => {
+  const s=coreStock(),a=s.armory;
+  const before=copy(a);
+  for(const args of [[0,0,'crit',['speed','crit']],[1,1,'speed',['power','power']],[3,5,'speed',['crit','power']]]){
+    assert.equal(G.craft(s,...args),false);
+  }
+  assert.deepEqual(copy(a),before);
+  const c=G.craft(s,2,4,'convert',['crit','power']);
+  assert.equal(new Set([c.main,...c.subs.map(r=>r.key)]).size,5);
+  assert.deepEqual(copy(c.subs.slice(0,2).map(r=>r.key)),['crit','power']);
+  let last=G.score(c).value,hits=0;
+  for(let i=1;i<=5;i++){
+    const r=G.upgradeCore(s,c.id);
+    assert.equal(c.lv,4*i);assert.equal(c.subs.reduce((n,k)=>n+k.hits,0),i);
+    assert.equal(r.gold,['crit','power'].includes(r.key));
+    assert.ok(r.value>last);last=r.value;
+    if(r.gold)hits++;
+  }
+  assert.ok(hits>0);
+  const wallet=a.dust;
+  assert.equal(G.upgradeCore(s,c.id),false);assert.equal(a.dust,wallet);
+  assert.equal(G.reforge(s,c.id,['crit']),false);
+  G.lockCore(s,c.id);
+  const saved=copy(c.subs.slice(0,2)),cost=a.matrix;
+  for(const keys of [['crit','crit'],['missing'],['crit','power','guard']])assert.equal(G.reforge(s,c.id,keys),false);
+  assert.ok(G.reforge(s,c.id,['crit','power']));
+  assert.equal(a.matrix,cost-3);
+  assert.deepEqual(copy(c.subs.slice(0,2)),saved);
+  assert.equal(c.subs.reduce((n,r)=>n+r.hits,0),5);
+  assert.equal(c.lv,20);
+  const grades=new Set();
+  for(const n of [0,1,2,3,4,5])for(const roll of [70,85,100]){
+    grades.add(G.score({lv:n*4,subs:['crit','power','speed','pierce'].map((key,i)=>({key,roll:i?roll:roll*(1+n)}))}).grade);
+  }
+  assert.deepEqual([...grades].sort(),['A','ACE','B','C','S']);
+  bounded(a);
+});
+
+test('targeting consumes exactly three eligible cores, protects equipped and locked items, and salvages safely', () => {
+  const s=coreStock(),a=s.armory;
+  a.rift=32;
+  for(let i=0;i<32;i++)G.openRift(s);
+  const [equipped,locked,raised,x,y,z]=a.cores;
+  G.socket(s,equipped.id);G.lockCore(s,locked.id);G.upgradeCore(s,raised.id);
+  const before=copy(a);
+  for(const id of [equipped.id,locked.id,raised.id,x.id,-1]){
+    assert.equal(G.reconstruct(s,[x.id,y.id,id],3),false);
+  }
+  assert.equal(G.reconstruct(s,[x.id,y.id,z.id],4),false);
+  assert.deepEqual(copy(a),before);
+  const replacement=G.reconstruct(s,[x.id,y.id,z.id],3);
+  assert.equal(replacement.set,3);assert.equal(a.cores.length,30);
+  assert.ok([x,y,z].every(c=>!G.findCore(a,c.id)));
+  const food=G.fodder(a),dust=a.dust;
+  assert.ok(food.length>0);
+  assert.equal(G.recycle(s),food.length);
+  assert.equal(a.dust,dust+food.length*16);
+  assert.equal(G.recycle(s),false);
+  for(const c of [equipped,locked,raised])assert.equal(G.findCore(a,c.id),c);
+  const count=a.module,stock=a.matrix;
+  assert.ok(G.exchange(s,'craft'));
+  assert.deepEqual([a.module,a.matrix],[count+1,stock-6]);
+  bounded(s);
+});
+
+
+test('v1, pre-armory v3 and new saves round-trip through standalone storage and the Pier channel', () => {
+  const legacy=copy(G.fresh(50));delete legacy.armory;delete legacy.shield;
+  for(const data of [oldSave,legacy]){
+    const s=G.restore(data);
+    assert.deepEqual([s.armory.cores.length,G.available(s.armory),s.armory.level,s.shield],[0,0,0,0]);
+    assert.equal(s.wave,data.wave);assert.equal(s.coins,data.coins);
+    assert.deepEqual(copy(G.restore(JSON.stringify(s)).armory),copy(s.armory));
+  }
+  const s=coreStock(),a=s.armory;
+  Object.assign(a,{tickets:12,rift:1,level:13,blessing:3,beacons:13,wards:2,orders:9});
+  const c=G.craft(s,1,4,'guard',['crit','power']);
+  G.socket(s,c.id);G.upgradeCore(s,c.id);G.openRift(s);
+  G.enchant(s,a.armor.findIndex(id=>id!==null),'rage');
+  G.wish(s,'assault',10);
+  s.shield=G.stats(s).shieldMax;
+  const f=fixture(true);
+  f.receive('init',{data:JSON.stringify(s)});f.receive('leave');
+  const next=G.restore(f.post.at(-2).data);
+  assert.deepEqual(copy(next.armory),copy(a));
+  assert.equal(next.shield,s.shield);
+  assert.deepEqual(copy(G.wish(s,'heavy')),copy(G.wish(next,'heavy')));
+  const standalone=fixture(false,oldSave);
+  Object.assign(standalone.state,s);
+  assert.ok(standalone.link.save());
+  const restored=G.restore(standalone.storage.get('idle_zombie_outpost_v3'));
+  assert.deepEqual(copy(restored.armory),copy(s.armory));
+  assert.deepEqual(copy(G.stats(restored)),copy(G.stats(s)));
+  assert.equal(standalone.storage.get('idle_zombie_local_v1'),JSON.stringify(oldSave));
+});
+
+test('untrusted armory imports cannot inject keys, duplicate a socket, invent jumps or make combat nonfinite', () => {
+  const s=coreStock(),a=s.armory;
+  const valid=G.craft(s,3,1,'mag',['crit','power']);
+  const corrupt=copy(valid);
+  corrupt.id++;corrupt.subs[1].hits=5;
+  Object.assign(a,{level:1e200,seed:-1,beacons:NaN,rift:-1,orders:97,dust:Infinity,
+    stars:{lynx:-1,rail:1e18,fake:6},event:{five:80,four:60,misses:9,total:NaN,guaranteed:'yes'},
+    sockets:[valid.id,valid.id,99,99,99],cores:[null,valid,valid,corrupt,{...valid,id:5,set:99}],
+    epics:{0:1,1:8,21:1},armor:[0,0,1,21,4],enchants:['unknown','rage'],
+    history:[{id:'<img>'},{id:'fuel',mark:'<svg>',star:5}],banner:'constructor'});
+  s.shield=1e10;
+  const cleaned=G.restore(s),b=cleaned.armory;
+  assert.equal(b.cores.length,1);
+  assert.deepEqual(copy(b.sockets),[null,valid.id,null,null,null]);
+  assert.deepEqual(copy(b.armor),[0,null,null,null,null]);
+  assert.deepEqual(copy(b.stars),{rail:6});
+  assert.equal(b.history[0].mark,'');assert.equal(b.history.length,1);
+  assert.deepEqual([b.level,b.event.five,b.event.four,b.event.misses,b.event.guaranteed],[15,79,9,2,false]);
+  assert.equal(b.banner,'heavy');assert.ok(b.enchants.every(e=>e===null));
+  run(cleaned,30);bounded(cleaned);bounded(G.stats(cleaned));
+});
+
+test('late polar endless combat, shields, economy and one-shot loot stay finite under a maxed loadout', () => {
+  let s=coreStock();
+  s.active=ids(G.OUTBREAK_MUTATORS);
+  s.siege=s.siegeBest=999999;G.changeZone(s,'polar',true);
+  s.atkLv=s.hpLv=100;s.spdLv=80;s.weapon=9;s.maxWave=1000000;
+  s.armory.level=15;
+  for(const d of G.DROPS)if(d.rarity>=4)s.armory.stars[d.id]=6;
+  armorSet(s,1,5);
+  for(let i=0;i<5;i++){
+    const c=G.craft(s,3,i,'guard',['power','crit']);
+    G.socket(s,c.id);
+    for(let n=0;n<5;n++)G.upgradeCore(s,c.id);
+  }
+  const b=G.stats(s);
+  s.shield=b.shieldMax;s.hp=b.maxHP;s.ammo=b.magazine;
+  assert.ok(s.shield>0&&b.crit<=.95&&b.pierce<=1&&b.interval>=.087);
+  const observed=[];
+  for(let n=0;n<18;n++){
+    run(s,2,(type,d)=>{if(type==='injury')observed.push(d);});
+    if(n%4===0)s=G.restore(JSON.stringify(s));
+    bounded(s);bounded(G.stats(s));
+    assert.ok(s.ammo<=G.stats(s).magazine&&s.shield<=G.stats(s).shieldMax);
+  }
+  assert.ok(observed.some(hit=>hit.blocked>0));
+  assert.ok(s.wave<=1000000);
+});
+
+
+test('a full inventory of upgraded cores can be recovered without consuming a locked or equipped core', () => {
+  const s=coreStock(),a=s.armory;
+  a.rift=G.CAPACITY;
+  while(a.rift)G.openRift(s);
+  for(const c of a.cores)G.upgradeCore(s,c.id);
+  const c=a.cores[0],stock=a.dust;
+  assert.equal(G.recycle(s),false);
+  assert.equal(G.craft(s,0,0,'speed',['crit','power']),false);
+  G.lockCore(s,c.id);assert.equal(G.dismantle(s,c.id),false);
+  G.socket(s,c.id);G.lockCore(s,c.id);assert.equal(G.dismantle(s,c.id),false);
+  G.socket(s,c.id);assert.equal(G.dismantle(s,c.id),22);
+  assert.equal(G.dismantle(s,c.id),false);assert.equal(a.dust,stock+22);
+  assert.ok(G.craft(s,0,0,'speed',['crit','power']));
+  assert.equal(a.cores.length,G.CAPACITY);
+});
