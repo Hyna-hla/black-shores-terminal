@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-CKsw0KB8UiIz1WZ+4+dyVYMpDZ0WNUlD4CLE6vpZYXw=' 'sha256-lIuHeli9/XqGSA9Ty1uY80RdXaS3ELHtzHxfaUwX9ss=' 'sha256-x+Y02BZqHBufzICpBWv9CpHy4Ib+3XvqXjuPVwFQsrI=' 'sha256-ISXbKybhVX+ftAa2AXdsLeZxH3DBrWFu7Bic9UVIZEY=' 'sha256-2pFlGOzpPcg7co4IwN+7quTgTtJz5cJZ0v9j75WG6bY=' 'sha256-NCYSmHJTCSvpn6HhB4b7iFfsQKxtv2Bhelj8HD/dEuE='; style-src 'sha256-hIidtKGnI8HO1pjnynRHHpfqRuCMTzlbTG8aaGXvZHE='; img-src data: blob:; connect-src 'none'; media-src 'none'; font-src 'none'; worker-src 'none'; object-src 'none'; base-uri 'none'; frame-src 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-CKsw0KB8UiIz1WZ+4+dyVYMpDZ0WNUlD4CLE6vpZYXw=' 'sha256-uUWcbYA4GjsDl+t6cqfmbpFQatYHerseO4lenyJJUlk=' 'sha256-2BYGsUwztmfW/v0g/oZGyUWW+6HGPhIsXi5nwfi8vIA=' 'sha256-ISXbKybhVX+ftAa2AXdsLeZxH3DBrWFu7Bic9UVIZEY=' 'sha256-dY64rFfUuS12ujNhNjTlHffGlmo5cM+/OILG12l6FTo=' 'sha256-0YXhvrLOUZqUL7FoAv3+dQSEwgGw8wa3IkNukBnukAY='; style-src 'sha256-3jyFiQx66pGZmgTh2cWOLPaQUo0WRbLdqnDbAuxtKf4='; img-src data: blob:; connect-src 'none'; media-src 'none'; font-src 'none'; worker-src 'none'; object-src 'none'; base-uri 'none'; frame-src 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>窑烤披萨工坊 3D · Forno — Artisan Trattoria</title>
 <style>
@@ -307,6 +307,284 @@ hr{border:0;border-top:1px dashed #ddc6ac;margin:16px 0}
 .order .count{position:absolute;left:4px;bottom:8px;border-radius:8px;padding:1px 4px;background:#963622;color:white;font:bold 11px/1.22 Georgia}
 #drawerNote{letter-spacing:.065em;white-space:nowrap}
 @media(max-width:410px){#drawerNote{letter-spacing:0;font-size:9.5px}.wallet{padding:5px 7px;gap:4px}.wallet b{font-size:16px}}
+
+/* Accademia del Forno — the same paper, terracotta and brass as the shop ledger. */
+#academy{position:absolute;left:var(--margin);bottom:calc(var(--margin) + 78px);min-height:39px;border-radius:21px;
+  color:#643421;gap:6px;padding:7px 13px 7px 10px;background:linear-gradient(#fffae8,#ffebc8);border-color:#ae7449;font-size:13px}
+#academy svg{color:#a14d21;fill:#ffcf6b;width:21px}
+#academy b{font:700 12px/1 Georgia;color:#fff6dd;border-radius:11px;background:#af4029;padding:4px 6px}
+.gain.crit{color:#fff084;text-shadow:0 2px 4px #521327,0 0 14px #d51c24;font:800 18px/1.3 var(--font)}
+#drawer.academy{width:min(828px,calc(100% - 24px))}
+.academy .drawerHead{padding-block:12px 10px}
+.academy .drawerHead h2{font-size:22px}
+.academy .wallet{background:#f5ead7}
+.academy #tabs{background:linear-gradient(0deg,#f6ecdf,transparent)}
+.academy #tabs button{display:flex;align-items:center;gap:6px;padding:11px 2px;font-size:13px}
+.academy #tabs button:first-child{border-right:1px solid var(--line);flex:.91}
+.academy #sheet{padding:15px 21px 23px}
+.academy .pair{margin-top:10px}
+.academy .wide{margin-top:10px;padding:10px}
+.academy .primary,.academy .secondary{font-size:13px;padding-inline:9px}
+.academy .note{margin-bottom:4px}
+#workNote{color:#fff4d5;background:#49302a;border-left:4px solid #eeac4c;font-size:13px;line-height:1.5;padding:9px 17px;text-align:center}
+.stocks,.stock,.inlineBtn,.banquet,.banquet>div,.forgeLevel,.jarTitle,.mainStat,.subs button,.gearChoice,.rankRow,.orbRow,.historyRow{display:flex;align-items:center}
+.stocks{justify-content:flex-start;flex-wrap:wrap;gap:6px 13px;margin:0 0 12px;font-size:12px;color:#80634c}
+.stock{gap:5px;color:#845337;white-space:nowrap}
+.stock b{font:bold 17px/1.2 Georgia,var(--font);color:var(--ink)}
+.stock svg{width:19px;height:20px;color:#ba572b}
+.inlineBtn{min-height:31px;gap:5px;padding:4px 10px;background:#f1e3ce;border:1px solid #e4c9a7;border-radius:10px;font-size:12px;color:#834725}
+.inlineBtn:disabled{opacity:.6}
+.inlineBtn svg{width:16px}
+.stocks>.inlineBtn{margin-left:auto}
+.poolPills{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:0 0 11px}
+.poolPills button{border:1px solid #decbad;border-radius:11px;padding:9px 2px;background:#f2e8d8;font-size:13px;color:#87624c}
+.poolPills .chosen{background:#3d674b;color:#fffae5;border-color:#32573f;box-shadow:inset 0 0 0 2px #fbdf991c}
+.festival,.banquet{border-radius:17px;overflow:hidden;position:relative;isolation:isolate;color:#fff3cd;background:linear-gradient(120deg,#64242a,#a43421 58%,#c86228)}
+.festival{min-height:184px;display:flex;align-items:center;border:1px solid #663723}
+.festival:after,.banquet:after{content:"";position:absolute;inset:6px;border:1px solid #ffe7ab69;border-radius:11px;z-index:-1;pointer-events:none}
+.festival.casa{background:linear-gradient(115deg,#293e33,#416f54 62%,#86804c)}
+.festival.marea{background:linear-gradient(120deg,#182d40,#1a6268 61%,#6d9890)}
+.hills{position:absolute;width:100%;height:100%;inset:0;z-index:-2;overflow:hidden}
+.festivalText{padding:24px 5px 24px 28px;position:relative;z-index:1;max-width:68%}
+.festivalText small,.exHead small{letter-spacing:.19em;font:700 11px/1.6 Georgia,var(--font);color:#ffdf9d}
+#sheet .festival h3{color:#fff9db;margin:6px 0 4px;font:800 clamp(22px,2.5vw,32px)/1.35 var(--serif);text-shadow:0 2px 0 #4321195e}
+.stars{color:#ffda76;font-size:19px;letter-spacing:.17em;line-height:1.3}
+#sheet .festival p{color:#fff3d9;margin-top:9px;font-size:13px;font-weight:600}
+.leadStamp{position:absolute;width:145px;right:14.8%;top:50%;transform:translate(50%,-50%) rotate(6deg);margin-right:6%}
+.cameo{display:block;flex:none;width:57px;height:57px;filter:drop-shadow(0 3px 3px #46201429)}
+.leadStamp .cameo{width:100%;height:auto;aspect-ratio:1;filter:drop-shadow(0 7px 5px #2d182743)}
+.recipeSeal,.supply{display:grid;place-items:center;border-radius:50%;padding:5%;background:#f0b04e;border:2px solid #ffecb7;box-shadow:inset 0 0 0 3px #784825}
+.recipeSeal canvas{width:100%;height:auto}
+.supply{color:#f3f5ff;background:#3a7093;border-color:#bde5ff;box-shadow:inset 0 0 0 3px #2c496d,inset 0 0 18px #7febff}
+.supply svg{width:74%;height:74%;stroke-width:1.3}
+.supply.orb{color:#ffe1c1;background:#625389}.supply.dust{color:#fff3bd;background:#41867d}
+.odds{display:grid;gap:7px;padding:14px 3px 5px}
+.odds div,.historyRow,.mainStat,.gearChoice{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.odds b{font-size:14px}.odds span{font-size:12px;color:#85624a}
+.odds progress{display:block;width:100%;height:8px;border:none;border-radius:8px;overflow:hidden}
+.odds progress::-webkit-progress-bar{background:#e9d8c0}
+.odds progress::-webkit-progress-value{background:linear-gradient(90deg,#a13424,#f6b342);border-radius:8px}
+.academy .draws button{min-height:49px;font-size:15px}
+.draws small{font:500 11px var(--font);opacity:.94}
+.rules{margin-top:12px;border-top:1px dashed #cdaf91;padding-top:10px}
+.rules summary{cursor:pointer;font-size:13px;font-weight:bold;color:var(--brown)}
+.rules p{margin-top:7px}
+.guildGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.parchment{background:linear-gradient(132deg,#fffdf6,#fcf3e4);border:1px solid #dbc1a0;border-radius:16px;min-width:0;padding:14px}
+.crewGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.portraitCard,.slotTile{display:flex;flex-direction:column;gap:3px;padding:10px 3px;border:1px solid #e3cfb1;border-radius:13px;background:#fffaf1}
+.portraitCard b,.slotTile b{font-size:12px}
+.portraitCard small,.slotTile small,.rankRow,.gearChoice small,.historyRow small,.forgeLevel small,.jarTitle small,.jarRow small{font-size:11px;color:#89694f;font-weight:500;display:block}
+.portraitCard.unknown .cameo{filter:grayscale(.62);opacity:.68}
+.portraitCard.chosen,.slotTile.chosen,.jarRow.chosen{border-color:#bc4f2c;background:#fdefda;box-shadow:inset 0 0 0 1px #c55330}
+.rankRow,.gearChoice,.historyRow{padding:10px 0;border-bottom:1px dashed #dec7a9}
+.rankRow{gap:12px;display:flex;font-size:13px}
+.rankRow svg{margin-left:auto}
+.learned,.setEffects .learned{color:#386744;font-weight:bold}
+.bonuses{display:flex;flex-wrap:wrap;gap:6px}
+.bonuses span{background:#e2ead9;color:#365c3c;border-radius:9px;padding:6px 8px;font-size:12px}
+.banquet{justify-content:space-between;gap:7px;background:linear-gradient(108deg,#442230,#8d3634 65%,#a65133);padding:15px 19px}
+.banquet>div{gap:11px}
+.banquet>div>svg{width:40px;height:40px;fill:#ffba5026;color:#ffd47c;stroke-width:1.3}
+.banquet b{display:block;font-size:17px;color:#ffedc8}.banquet small{display:block;color:#f6d8b2;font-size:11px}
+.banquet .primary{background:#ffdf9b;color:#6b361e;box-shadow:0 2px 0 #7b3e23;border-color:#eeb36b;flex:none}
+.banquet .primary:disabled{opacity:.84;color:#8b5434;background:#f3dab4}
+.five{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin:11px 0}
+.slotTile{position:relative;min-height:86px}
+.slotTile svg{color:#ac522e;width:26px;height:26px;stroke-width:1.6}
+.slotTile.prime{background:linear-gradient(#fff4dd,#ffe0cc)}
+.slotTile.prime:before{content:"✦";position:absolute;top:2px;right:6px;color:#bb4c38}
+.gearChoice{font-size:13px;padding:7px 0}
+.gearChoice span{display:flex;align-items:center;gap:9px}
+.gearChoice .inlineBtn{min-width:77px}
+.forgeLevel{gap:16px;border-radius:11px;background:#563228;padding:10px 14px;color:#ffecc8}
+.forgeLevel.master{background:linear-gradient(112deg,#841e30,#442030)}
+.forgeLevel strong{color:#ffd37c;font:700 35px Georgia}.forgeLevel.master strong{color:#ffb393}
+.forgeLevel small{color:#f6d8b4;margin-top:2px}
+.guard{margin-top:8px;width:100%;font-size:12px}
+.orbRow{gap:8px;align-items:flex-end;margin-top:12px}.orbRow>button{flex:none}
+.choice{display:block;min-width:0;flex:1;font-size:11px;font-weight:700;color:#7f604c}
+.choice>span{display:block;padding:0 0 4px 2px}
+.choice select{max-width:100%;width:100%;min-width:0;border-radius:9px;border:1px solid #d9be9f;color:var(--ink);background:#fffaf0;padding:8px 6px;font:600 12px/1.5 var(--font);min-height:38px;cursor:pointer}
+.choice select:focus-visible,summary:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.setEffects{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}
+.setEffects>div{padding:9px;background:#f3e8d8;border-radius:10px}
+.setEffects small,.setEffects b{display:block;font-size:11px;line-height:1.75}
+.setEffects small:not(.learned){color:#825f49}
+.jarTitle,.jarRow{gap:8px;text-align:left}
+.jarTitle .ico{width:42px;height:42px;color:#ac522e;background:#f9e6c5;border-radius:13px;font-size:18px}
+.grade{display:inline-grid;place-items:center;min-width:37px;height:30px;margin-left:auto;font:900 italic 18px Georgia;color:#6e4326;background:#efdbbd;border-radius:10px}
+.gACE,.gS{color:#fff1c6;background:linear-gradient(125deg,#8c4822,#d18421);padding:3px 6px}
+.gACE{background:linear-gradient(120deg,#802838,#cb452e)}
+.gA{color:#6c3354;background:#f4d9e4}
+.mainStat{background:#3d694c;color:#fffbe6;border-radius:9px;padding:8px 11px;margin:10px 0 6px}
+.subs{display:grid;gap:3px}
+.subs button{border:1px solid transparent;border-radius:7px;gap:6px;font-size:12px;min-height:31px;justify-content:space-between;padding:4px 9px;font-weight:500;background:#f5ebdc}
+.subs button.pinned{border-color:#b4813d;background:#ffe4ac}
+.subs svg{height:15px;color:#aa6423;margin-right:5px}
+.subs .jump{background:#ffe297;color:#753007;animation:goldJump .86s ease-out}
+@keyframes goldJump{0%{box-shadow:inset 0 0 0 2px #d68914,0 0 16px #f4ac26;color:#803817}44%{background:#ffc44d;transform:scale(1.035)}}
+.pips{display:flex;gap:4px;margin-top:7px}
+.pips span{flex:1;background:#edddc7;color:#795339;text-align:center;font-size:11px;border-radius:4px}
+.pips .filled{background:#e9ab4a;color:#462817}
+.filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.filters .choice>span{position:absolute;clip-path:inset(50%)}
+.filters .choice select{padding:6px 3px;min-height:34px}
+.jarList{margin-top:8px;max-height:279px;overflow:auto;scrollbar-width:thin;scrollbar-color:#d4b799 transparent;padding:2px}
+.jarRow{width:100%;min-height:50px;padding:7px 9px;border:1px solid #e3cdb2;border-radius:10px;background:#fffaf2;margin-bottom:5px;font-size:12px;justify-content:flex-start}
+.jarRow svg{width:22px;height:22px;color:#a75331}.jarRow .grade{height:26px;font-size:15px}
+.empty{text-align:center;padding-block:26px}
+.empty>svg{width:58px;height:58px;color:#c8813d}
+#sheet .empty h3{justify-content:center}
+.labHead{background:linear-gradient(105deg,#24473e,#487255)}
+.labHead .choice{max-width:148px}
+.labHead .choice span{color:#ffefc4}
+.lab{margin-top:13px}
+.lab .choice{margin-top:11px}
+.formTwo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 7px}
+.lab>section{display:flex;flex-direction:column;align-self:stretch}
+.lab .wide{margin-top:auto}
+.lab>section>.choice:last-of-type,.lab .note{margin-bottom:14px}
+#modal.history{width:min(525px,calc(100% - 22px))}
+.historyRow{font-size:12px;text-align:left}.historyRow b{text-align:center}.historyRow span:last-child{text-align:right}
+
+/* The reveal only animates already committed results. */
+#modal.reveal{width:min(850px,calc(100% - 26px));color:#ffebc2;background:radial-gradient(ellipse at 50% 0,#864332 0,transparent 75%),#2d1d25;
+  border-color:#ffdb92;box-shadow:0 0 0 4px #3e2324,0 12px 66px #2b121ae8}
+#modal.reveal:before{background:repeating-linear-gradient(120deg,#e0a455 0 10px,#814637 10px 23px)}
+.reveal .kicker{color:#edc08d}
+.showCards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:17px auto}
+.showCards.one{grid-template-columns:165px;justify-content:center}
+.wishCard{--tone:#5da8dc;--bright:#bfeaff;--dark:#263d55;position:relative;isolation:isolate;min-width:0}
+.rarity4{--tone:#c18af1;--bright:#f1d8ff;--dark:#523574}
+.rarity5{--tone:#ffc04b;--bright:#ffebae;--dark:#843521}
+.meteor{position:absolute;z-index:1;top:44%;left:44%;width:14px;height:14px;border-radius:50%;opacity:0;background:#fff3bd;
+  box-shadow:0 0 11px 5px var(--tone),0 0 35px 16px var(--tone);animation:stella .77s calc(var(--i)*.14s) cubic-bezier(.57,.05,.76,.63) both;pointer-events:none}
+.meteor:before,.meteor:after{content:"";position:absolute;bottom:45%;left:-4px;width:21px;height:170px;transform:rotate(24deg);transform-origin:bottom;
+  background:linear-gradient(0deg,#fff5c4 0%,var(--tone) 23%,transparent);clip-path:polygon(46% 0,65% 53%,92% 32%,75% 65%,100% 100%,0 100%,31% 54%)}
+.meteor:after{transform:rotate(24deg) scale(.32,.89);background:linear-gradient(0deg,#fff,#fff8d6,transparent)}
+@keyframes stella{0%{opacity:0;transform:translate(53px,-118px)}24%{opacity:1}82%{opacity:1;transform:translate(0,0)}100%{opacity:0;transform:scale(1.9)}}
+.ticketFace{display:flex;align-items:center;justify-content:center;flex-direction:column;min-height:166px;border-radius:15px;
+  color:#fff4e4;border:1px solid var(--bright);gap:7px;padding:12px 4px 13px;
+  background:radial-gradient(ellipse at 50% 23%,var(--tone),transparent 64%),linear-gradient(130deg,var(--dark),#281c27);
+  box-shadow:inset 0 0 0 3px var(--dark),inset 0 0 0 4px #ffe6bc50,inset 0 -4px 14px #120b18aa,0 3px #171121;
+  animation:turnCard .46s calc(.55s + var(--i)*.14s) cubic-bezier(.22,.8,.19,1.2) both}
+.rarity5 .ticketFace{box-shadow:0 0 20px #ffb83966,inset 0 0 0 3px #9b531a,inset 0 0 0 4px #ffe795}
+.ticketFace .cameo{height:70px;width:70px}
+.rewardName{display:grid;gap:2px;justify-items:center}
+.rewardName b{font-size:13px}.rewardName small{font-size:11px;color:var(--bright)}
+.rewardName>span{color:var(--bright);font-size:12px;letter-spacing:.14em}
+@keyframes turnCard{from{opacity:0;transform:perspective(440px) rotateY(-100deg) translateY(10px) scale(.77)}to{opacity:1;transform:none}}
+.settled .ticketFace{animation:none}.settled .meteor,.settled .backStamp{display:none}
+.backStamp{position:absolute;inset:1px;border-radius:13px;display:grid;place-items:center;color:#f9d49988;
+  border:1px solid #d5a76491;box-shadow:inset 0 0 0 4px #442831,inset 0 0 0 5px #d9a06d66;
+  background:repeating-linear-gradient(45deg,#84565b16 0 3px,transparent 3px 9px),radial-gradient(circle,#6d443e,#37232c);
+  animation:sealOut .27s calc(.45s + var(--i)*.14s) both}
+.backStamp svg{width:46px;height:46px;stroke-width:1.1}
+.backStamp:before{content:"";position:absolute;border:1px dashed #ebbb7e66;aspect-ratio:1;width:66px;border-radius:50%}
+@keyframes sealOut{to{opacity:0;transform:scale(.82) rotateY(80deg)}}
+.showCards{isolation:isolate;overflow:clip;padding:9px;margin:-2px -9px 9px;overflow-clip-margin:6px}
+.ticketFace{position:relative}
+.reveal .modalPad{overflow:hidden}
+@media(prefers-reduced-motion:reduce){.backStamp,.meteor{display:none}}
+.reveal.sleep *{animation-play-state:paused}
+.revealActions,.exActions{display:flex;align-items:center;justify-content:center;gap:10px}
+.revealActions button{min-width:128px}
+.revealActions .primary{background:#f6c773;color:#642c19;border-color:#fce0a0}
+.revealActions .secondary{background:#ffecd40e;color:#f4d2ac;border-color:#bd885a;box-shadow:none}
+#exhibit{position:absolute;inset:0;display:flex;align-items:center;flex-direction:column;justify-content:space-between;pointer-events:none;
+  background:linear-gradient(180deg,#200d1555,transparent 19%,transparent 77%,#290d18aa);padding:clamp(13px,3.5vh,31px) 12px}
+.exHead,.exFoot{display:flex;align-items:center;flex-direction:column;gap:4px;border-radius:17px;color:#fff1ce;
+  background:linear-gradient(123deg,#371e23f5,#56301eea);border:1px solid #df9958;padding:10px 23px;box-shadow:0 4px 14px #160e1a42;text-align:center}
+.rose .exHead,.rose .exFoot{background:linear-gradient(120deg,#361928f7,#792535ee);border-color:#ffbd89}
+.exHead strong{font:bold 22px var(--serif);letter-spacing:.03em}
+.exHead small{font-size:12px}
+.exFoot{max-width:100%;font-size:13px;gap:10px}.exFoot b,.exFoot span{display:block}
+.exFoot b{color:#ffd889}
+.exFoot button{pointer-events:auto;min-width:118px;padding:8px 14px}
+@media(max-width:880px){
+  .academy #sheet{padding-inline:15px}.leadStamp{width:129px}
+  .guildGrid{gap:11px}.parchment{padding:12px}
+  .five{gap:5px}.slotTile{padding-inline:2px}
+  .showCards{gap:7px}.ticketFace{min-height:155px}.ticketFace .cameo{width:61px;height:61px}
+  .rewardName b{font-size:12px}
+}
+@media(max-width:685px){
+  #drawer.academy{inset:6px;width:auto}
+  .academy .drawerHead{padding:10px 13px 7px}.academy .drawerHead h2{font-size:20px}
+  .academy #tabs button{display:grid;justify-items:center;gap:2px;font-size:11.5px;padding:7px 1px}
+  .academy #tabs button:first-child{flex:1}
+  .academy #tabs svg{height:19px;width:19px}
+  .academy #sheet{padding:12px 12px 21px}
+  .stocks{gap:5px 8px;font-size:11px;margin-bottom:9px}.stock{gap:3px}.stock b{font-size:15px}
+  .stock svg{width:16px}.stocks .inlineBtn{font-size:11px;padding:4px 6px}
+  .poolPills{gap:4px;grid-template-columns:1fr 1fr 1.25fr}.poolPills button{font-size:11px;line-height:1.45;padding:7px 3px}
+  .festival{min-height:157px}.festivalText{padding:18px 3px 18px 15px;max-width:66%}
+  .festivalText small{font-size:9px;letter-spacing:.09em}
+  #sheet .festival h3{font-size:21px}#sheet .festival p{font-size:11px;margin-top:6px}
+  .leadStamp{width:29%;right:13%}.stars{font-size:15px}
+  .odds div{flex-wrap:wrap;gap:2px 5px}.odds b{font-size:12px}.odds span{font-size:11px}
+  .academy .draws button{font-size:13px;gap:3px;flex-wrap:wrap;padding:9px 6px}.draws small{font-size:10.5px}
+  .guildGrid{grid-template-columns:minmax(0,1fr)}
+  .crewGrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+  .portraitCard{padding:7px 2px}.portraitCard b{font-size:11px}.portraitCard .cameo{width:46px;height:46px}
+  .banquet{padding:13px 12px}.banquet>div{gap:7px}.banquet>div>svg{width:26px;height:26px}
+  .banquet b{font-size:14px}.banquet small{font-size:10px}
+  .academy .primary,.academy .secondary{font-size:12px}
+  .five{gap:4px}.slotTile{min-height:83px;line-height:1.35;gap:4px;padding:7px 1px}
+  .slotTile b{font-size:10.5px}.slotTile small{font-size:10px}.slotTile svg{width:23px;height:23px}
+  .setEffects{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+  .labHead .choice{max-width:36%}
+  .labHead b{font-size:13px}
+  #modal.reveal{width:calc(100% - 20px)}.reveal .modalPad{padding:14px 10px 17px}
+  .showCards:not(.one){grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:11px auto}
+  .showCards:not(.one) .ticketFace{min-height:clamp(79px,11vh,99px);padding:8px 5px;gap:6px;flex-direction:row}
+  .showCards:not(.one) .cameo{width:clamp(34px,11vw,53px);height:auto;aspect-ratio:1}
+  .rewardName small{font-size:10px}.rewardName b{font-size:11.5px}.rewardName>span{font-size:10px}
+  .revealActions button{min-width:110px}
+  .exHead strong{font-size:18px}.exFoot{font-size:12px;padding:10px 13px}
+  .exFoot button{min-width:102px}
+}
+@media(max-width:520px){
+  #academy{bottom:calc(var(--margin) + 71px);padding:5px 10px;gap:4px;font-size:12px;min-height:35px}
+  #academy svg{width:19px}
+  #game[data-venue=flagship] #identity{padding-right:4px}
+  #game[data-venue=flagship] #shop{font-size:12px}
+}
+@media(max-width:370px){
+  .stocks .inlineBtn{margin-left:0}.banquet>div>svg{display:none}
+  .slotTile b{font-size:10px}.slotTile small{font-size:9.5px}
+  .five{gap:3px}.academy #sheet{padding-inline:9px}
+  .crewGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-height:580px) and (min-width:580px){
+  #academy{bottom:68px}.ticketFace{min-height:119px;padding-block:7px;gap:2px}
+  .ticketFace .cameo{height:47px;width:47px}.showCards{margin-block:10px}
+  .reveal .modalPad{padding-block:10px}.reveal .modalPad h2{font-size:20px}
+  .exHead,.exFoot{padding-block:6px}.exHead strong{font-size:16px}
+}
+@media(min-width:686px) and (max-height:815px){
+  .academy .drawerHead{padding-block:9px 6px}
+  .academy #tabs button{padding-block:8px}
+  .academy #sheet{padding-block:11px 14px}
+  .academy .stocks{margin-bottom:8px}
+  .academy .five{margin-block:8px}
+  .academy .slotTile{padding:6px 2px;min-height:74px}
+  .academy .parchment{padding:11px}
+  .academy .subs button{min-height:27px;padding-block:2px}
+  .academy .pair{margin-top:7px}
+  .academy .inventory>.note{margin-top:6px}
+  .academy .details .wide{margin-top:5px}
+  .academy .storage .primary,.academy .storage .secondary{min-height:35px;padding-block:8px}
+  .academy .jarList{max-height:224px}
+  .academy .gearChoice{padding-block:6px}
+  .academy .banquet{padding-block:12px}
+  .academy .setEffects{margin-top:10px}
+}
+@media(max-width:685px){
+  .showCards:not(.one){padding:6px;margin-inline:-6px}
+  .backStamp svg{width:32px;height:32px}.backStamp:before{width:49px}
+}
 </style>
 </head>
 <body>
@@ -330,6 +608,7 @@ hr{border:0;border-top:1px dashed #ddc6ac;margin:16px 0}
       </div>
       <div id="special" hidden></div>
     </header>
+    <button id="academy" class="paper" data-do="open" data-value="guild" title="星厨工坊 · 祈愿、锻造、秘传香料"><i data-icon="crown"></i>星厨工坊 <b id="pullCount" hidden></b></button>
     <div id="foot">
       <button class="ledger action" aria-label="经营手账，升级、员工和拓店" data-do="open" data-value="kitchen"><i data-icon="book"></i><span><span class="long">经营</span>手账<small>升级 · 员工 · 拓店</small></span><em id="badge" hidden></em></button>
       <div id="rail" class="paper" aria-label="六道工序"></div>
@@ -347,6 +626,7 @@ hr{border:0;border-top:1px dashed #ddc6ac;margin:16px 0}
     </div>
   </div>
   <button id="reset" class="paper round" data-do="home" aria-label="复位视角" title="复位视角 · R" hidden><i data-icon="reset"></i></button>
+  <section id="exhibit" aria-label="工坊特写" hidden></section>
   <div id="veil" hidden></div>
   <aside id="drawer" class="paper" role="dialog" aria-modal="true" aria-label="经营手账" hidden>
     <div class="drawerHead">
@@ -356,6 +636,7 @@ hr{border:0;border-top:1px dashed #ddc6ac;margin:16px 0}
     </div>
     <nav id="tabs" aria-label="手账分类"></nav>
     <div id="sheet" tabindex="-1"></div>
+    <div id="workNote" role="status" hidden></div>
   </aside>
   <section id="modal" class="paper" role="dialog" aria-modal="true" aria-labelledby="modalTitle" hidden></section>
   <div id="toast" role="status" aria-live="polite"></div>
@@ -378,7 +659,7 @@ function offlineRequest(){ return Promise.reject(new Error("Offline game. Extern
 const Trattoria = (() => {
   'use strict';
   const SAVE_KEY = 'pizza_ready_artisan_v2', LEGACY_KEY = 'pizza_ready_local_v1';
-  const MAX = 99999999, DAY = 132, OFFLINE_CAP = 7200;
+  const MAX = 99999999, DAY = 132, OFFLINE_CAP = 7200, SAVE_LIMIT=360000;
   const clamp = (n, min=0, max=MAX) => Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : min;
   const int = (n, min=0, max=MAX) => Math.floor(clamp(n, min, max));
   const add = (o,k,n=1) => o[k]=int(o[k]+n);
@@ -496,6 +777,365 @@ const Trattoria = (() => {
   const known = (xs,map) => Array.isArray(xs)?[...new Set(xs.filter(k=>map.has(k)))]:[];
   const defaults = () => Object.fromEntries(UPGRADES.map(u=>[u.id,u.start]));
   const rnd = s => (s.seed=(Math.imul(1664525,s.seed)+1013904223)>>>0)/4294967296;
+  // Permanent kitchen book. Percentages are points until the final, capped conversion.
+  const Guild=(()=>{
+    const LIMIT=64, HISTORY=80, COST=160;
+    const names={speed:'全工序速度',price:'披萨单价',crit:'小费暴击率',power:'暴击小费倍率',patience:'顾客耐心',
+      ride:'外卖效率',twin:'双倍出餐率',pair:'双单派送率',shield:'防焦盾',vip:'VIP 必爆小费',
+      chain:'连锁提速',refund:'宴席票返还率',clear:'翻台速度',tips:'基础小费',queue:'排队位',invoice:'独立营收',
+      dough:'揉面速度',sauce:'涂酱速度',cheese:'撒料速度',oven:'窑烤速度',box:'装盒速度',serve:'出餐台速度'};
+    const stats=['speed','price','crit','power','patience','ride'];
+    const crew=[
+      ['enzo','恩佐 · 拿坡里火神','oven',5,'oven:22 shield:1 speed:7 twin:9 oven:15 shield:2 chain:20'],
+      ['mare','松露海鲜秘谱','pizza',5,'price:14 crit:9 power:45 vip:1 price:12 refund:9 twin:14'],
+      ['alba','阿尔芭 · 晨光','chef',5,'twin:10 dough:22 patience:12 twin:8 shield:1 speed:9 twin:14'],
+      ['luca','卢卡 · 逐潮','scooter',5,'ride:20 pair:15 box:20 ride:15 pair:15 speed:6 pair:35'],
+      ['rosa','萝莎 · 金盏','bell',5,'tips:2 crit:10 vip:1 power:50 clear:20 crit:15 power:70'],
+      ['sole','日曜金穗秘谱','leaf',5,'speed:9 chain:12 queue:1 refund:10 chain:10 price:12 refund:17'],
+      ['nino','尼诺 · 面团师','dough',4,'dough:12 dough:6 speed:3 dough:8 twin:3 dough:8 twin:6'],
+      ['lia','莉娅 · 调酱师','sauce',4,'sauce:12 price:3 sauce:7 price:3 sauce:9 price:4 chain:6'],
+      ['tina','蒂娜 · 熟成师','cheese',4,'cheese:12 patience:4 cheese:8 crit:3 cheese:10 crit:4 power:22'],
+      ['carlo','卡洛 · 守炉人','oven',4,'oven:9 oven:6 shield:1 oven:6 speed:3 oven:8 shield:2'],
+      ['gio','乔伊 · 快递手','box',4,'box:12 ride:6 box:8 ride:7 pair:6 ride:8 pair:12'],
+      ['mila','米拉 · 侍应长','serve',4,'serve:12 tips:1 serve:8 clear:10 power:12 crit:5 vip:1']
+    ].map(([id,name,icon,stars,line])=>({id,name,icon,stars,steps:line.split(' ').map(part=>{
+      const [key,value]=part.split(':');return [key,Number(value)];
+    })}));
+    const byId=index(crew),legends=crew.filter(c=>c.stars===5),helpers=crew.filter(c=>c.stars===4);
+    const pools=[
+      {id:'casa',name:'托斯卡纳星厨池',up:null,tag:'常驻'},
+      {id:'fuoco',name:'拿坡里火神 UP',up:'enzo',tag:'窑火'},
+      {id:'marea',name:'米其林松露海鲜 UP',up:'mare',tag:'海味'}
+    ];
+    const banners=index(pools);
+    const supplies=[
+      {id:'ore',name:'火山锻石',qty:8,icon:'oven'},
+      {id:'dust',name:'香料精粹',qty:16,icon:'leaf'},
+      {id:'orb',name:'香料宝珠',qty:1,icon:'star'}
+    ].map(item=>({...item,stars:3})),items=index([...crew,...supplies]);
+    const shop={ticket:['祈愿券',4],ward:['锻造保护券',3],module:['定向香料模组',12]};
+    const tools=['手打揉面砧','秘制酱勺','帕玛森刨刀','柴火砖窑芯','保温外卖箱'];
+    const sets=[
+      ['极速出窑套',['speed',12],['shield',2],['chain',35]],
+      ['满座小费套',['crit',12],['power',60],['vip',1]],
+      ['夜市飙车套',['ride',20],['pair',25],['pair',55]],
+      ['黑松露金宴套',['price',15],['refund',12],['invoice',30]]
+    ];
+    const slots=['香草叶','盐之匙','辛香瓶','橄榄盏','月桂冠'];
+    const flavors=[
+      ['炽阳罗勒',['speed',10],['twin',15]],
+      ['蜂蜜海盐',['crit',9],['power',65]],
+      ['青柠迷迭',['ride',16],['pair',36]],
+      ['松露月桂',['price',11],['patience',32]]
+    ];
+    const valid=(v,n)=>Number.isInteger(v)&&v>=0&&v<n;
+    const pick=(stream,list)=>list[Math.floor(rnd(stream)*list.length)];
+    const wallet=['fire','ticket','feast','ore','dust','orb','ward','module','ash','pulls','drops','serial'];
+    function freshBook(seed){
+      const book={...Object.fromEntries(wallet.map(k=>[k,0])),pool:'fuoco',standard:0,limited:0,guarantee:false,misses:0,
+        copies:{},shards:{},history:[],gear:tools.map(()=>({owned:[0,0,0,0],set:null,level:0,bless:0,orb:null})),
+        spices:[],worn:[0,0,0,0,0]};
+      // Different streams keep a ten-pull, a reforge and an extra frame from rerolling a sale.
+      for(const [key,salt] of [['wish',0x8af235a1],['loot',0x17acd763],['craft',0x65db012f],['service',0xc37a5e83]])
+        book[key]={seed:(seed^salt)>>>0};
+      return book;
+    }
+    function odds(n){
+      n=int(n,1,80);
+      return n===80?1:n>=70?(6+60*(n-69))/1000:.006;
+    }
+    const pity=(b,p=b.pool)=>b[banners.get(p)?.up?'limited':'standard'];
+    const rankOf=(b,id)=>(b.copies[id]||0)-1;
+    function grant(b,id){
+      const c=items.get(id);
+      if(!c)return false;
+      if(c.qty){add(b,id,c.qty);return {qty:c.qty};}
+      if(b.copies[id]===7){
+        const ash=c.stars===5?45:9;add(b,'ash',ash);return {ash};
+      }
+      b.copies[id]=(b.copies[id]||0)+1;
+      return {rank:rankOf(b,id)};
+    }
+    function draw(b,pool,count){
+      const banner=banners.get(pool);
+      if(!banner||![1,10].includes(count)||b.ticket+Math.floor(b.fire/COST)<count)return false;
+      const used=Math.min(b.ticket,count);
+      b.ticket-=used;b.fire-=(count-used)*COST;b.pool=pool;
+      const result=[],up=banner.up,key=up?'limited':'standard';
+      for(let i=0;i<count;i++){
+        const n=++b[key],p=odds(n),roll=rnd(b.wish);
+        let chosen,kind='';
+        if(roll<p){
+          b[key]=0;
+          if(!up)chosen=pick(b.wish,legends);
+          else if(b.guarantee){
+            // A guaranteed copy is not a 50/50 attempt. Keep the separate loss streak.
+            chosen=byId.get(up);b.guarantee=false;kind='sure';
+          }else if(b.misses===2||rnd(b.wish)<.5){
+            chosen=byId.get(up);kind=b.misses===2?'light':'up';b.misses=0;
+          }else{
+            chosen=pick(b.wish,legends.filter(c=>c.id!==up));b.guarantee=true;b.misses++;kind='miss';
+          }
+        }else chosen=pick(b.wish,roll<p+.051?helpers:supplies);
+        add(b,'pulls');
+        const row={id:chosen.id,pool,n,kind,...grant(b,chosen.id)};
+        b.history.push(row);result.push(row);
+      }
+      b.history=b.history.slice(-HISTORY);
+      return result;
+    }
+    function exchange(b,key){
+      if(Object.hasOwn(shop,key)){
+        const cost=shop[key][1];
+        if(b.ash<cost||b[key]>=MAX)return false;
+        b.ash-=cost;add(b,key);return true;
+      }
+      const c=byId.get(key);
+      if(!c||b.copies[key]===7)return false;
+      const cost=c.stars===5?8:2;
+      if(b.ash<cost)return false;
+      b.ash-=cost;b.shards[key]=(b.shards[key]||0)+1;
+      if(b.shards[key]===5){b.shards[key]=0;grant(b,key);}
+      return true;
+    }
+    function equip(b,slot,set){
+      const g=b.gear[slot];
+      if(!valid(slot,5)||!valid(set,4)||!g.owned[set]||set===g.set)return false;
+      // The engraving belongs to the position. Switching sets never copies or destroys it.
+      g.set=set;return true;
+    }
+    function rate(g){
+      if(!g||g.set===null||g.level===15)return null;
+      const base=g.level<10?100:[65,50,36,24,14][g.level-10];
+      return {cost:6+g.level*2,chance:g.bless>=4?100:Math.min(100,base+10*g.bless)};
+    }
+    function forge(b,slot,protect=false){
+      if(!valid(slot,5))return false;
+      const g=b.gear[slot],info=rate(g);
+      if(!info||b.ore<info.cost||(protect&&info.chance<100&&!b.ward))return false;
+      const success=info.chance===100||rnd(b.craft)*100<info.chance;
+      if(!success&&protect)b.ward--;else b.ore-=info.cost;
+      if(success){g.level++;g.bless=0;}else g.bless++;
+      return {success,protected:!success&&protect,level:g.level,bless:g.bless};
+    }
+    function enchant(b,slot,key){
+      const g=b.gear[slot];
+      if(!valid(slot,5)||g.set===null||!stats.includes(key)||key===g.orb||!b.orb)return false;
+      b.orb--;g.orb=key;return true;
+    }
+    const fixed=slot=>slot<2?stats[slot]:null;
+    const mainValue=a=>({speed:14,price:18,crit:13,power:34,patience:24,ride:21})[a.main]*(.25+.75*a.level/20);
+    const strength=sub=>sub.rolls.reduce((x,y)=>x+y,0);
+    const subValue=sub=>({speed:.22,price:.28,crit:.21,power:.55,patience:.36,ride:.32})[sub.key]*strength(sub);
+    function rating(a){
+      const weight={speed:.85,price:.8,crit:1,power:1,patience:.6,ride:.66};
+      const score=int(Math.round(a.subs.reduce((n,v)=>n+strength(v)*weight[v.key],0)/.9),0,100);
+      return {score,grade:score>=80?'ACE':score>=64?'S':score>=51?'A':score>=36?'B':'C'};
+    }
+    const roll=stream=>7+Math.floor(rnd(stream)*4);
+    function fillSubs(stream,main,keep,extra=0){
+      const subs=keep.slice();
+      while(subs.length<4){
+        const key=pick(stream,stats.filter(k=>k!==main&&!subs.some(v=>v.key===k)));
+        subs.push({key,rolls:[roll(stream)]});
+      }
+      for(let j=0;j<extra;j++)pick(stream,subs.slice(keep.length)).rolls.push(roll(stream));
+      return subs;
+    }
+    function createSpice(b,stream,set,slot,main,chosen=[]){
+      if(b.spices.length>=LIMIT)return null;
+      do{b.serial=b.serial>=MAX?1:b.serial+1;}while(b.spices.some(a=>a.id===b.serial));
+      main=main||fixed(slot)||pick(stream,stats);
+      const subs=fillSubs(stream,main,chosen.map(key=>({key,rolls:[roll(stream)]})));
+      const a={id:b.serial,set,slot,main,level:0,locked:false,subs};
+      b.spices.push(a);return a;
+    }
+    const spice=(b,id)=>b.spices.find(a=>a.id===id);
+    function wear(b,id){
+      const a=spice(b,id);
+      if(!a)return false;
+      b.worn[a.slot]=b.worn[a.slot]===id?0:id;return true;
+    }
+    function lock(b,id){
+      const a=spice(b,id);if(!a)return false;
+      a.locked=!a.locked;return true;
+    }
+    const costAt=lv=>2+Math.floor(lv/4);
+    function tuneCost(a,to){
+      let cost=0;
+      for(let i=a.level;i<to;i++)cost+=costAt(i);
+      return cost;
+    }
+    function tune(b,id,to){
+      const a=spice(b,id);
+      if(!a||!valid(to,21)||to<=a.level)return false;
+      const cost=tuneCost(a,to);
+      if(cost>b.dust)return false;
+      b.dust-=cost;
+      const jumps=[];
+      while(a.level<to){
+        if(++a.level%4)continue;
+        const sub=pick(b.craft,a.subs),before=subValue(sub);
+        sub.rolls.push(roll(b.craft));
+        jumps.push({level:a.level,key:sub.key,gain:subValue(sub)-before,gold:['crit','power'].includes(sub.key)});
+      }
+      return jumps;
+    }
+    function recyclable(b,ids){
+      return Array.isArray(ids)&&ids.length>0&&ids.length<=LIMIT&&new Set(ids).size===ids.length&&
+        ids.every(id=>spice(b,id)?.locked===false&&!b.worn.includes(id));
+    }
+    const dustValue=a=>12+Math.floor(tuneCost({level:0},a.level)*.8);
+    function recycle(b,ids){
+      if(!recyclable(b,ids))return false;
+      const dust=ids.reduce((n,id)=>n+dustValue(spice(b,id)),0);
+      b.spices=b.spices.filter(a=>!ids.includes(a.id));add(b,'dust',dust);return dust;
+    }
+    function reconstruct(b,ids,set){
+      if(!valid(set,4)||ids?.length!==3||!recyclable(b,ids))return false;
+      b.spices=b.spices.filter(a=>!ids.includes(a.id));
+      return createSpice(b,b.craft,set,Math.floor(rnd(b.craft)*5));
+    }
+    const two=keys=>Array.isArray(keys)&&keys.length===2&&new Set(keys).size===2&&keys.every(k=>stats.includes(k));
+    function direct(b,set,slot,main,subs){
+      if(!b.module||b.spices.length>=LIMIT||!valid(slot,5)||!valid(set,4)||!stats.includes(main)||
+        fixed(slot)&&fixed(slot)!==main||!two(subs)||subs.includes(main))return false;
+      b.module--;return createSpice(b,b.craft,set,slot,main,subs);
+    }
+    function reforge(b,id,keys){
+      const a=spice(b,id);
+      if(!a||a.locked||!two(keys)||b.dust<24)return false;
+      const keep=a.subs.filter(v=>keys.includes(v.key));
+      if(keep.length!==2)return false;
+      const other=a.subs.filter(v=>!keys.includes(v.key)),extra=other.reduce((n,v)=>n+v.rolls.length-1,0);
+      b.dust-=24;
+      const rolled=fillSubs(b.craft,a.main,keep,extra).slice(2);
+      a.subs=a.subs.map(v=>keys.includes(v.key)?v:rolled.shift());
+      return true;
+    }
+    function collect(b,source,refund=0){
+      const stream=b.loot,slot=Math.floor(rnd(stream)*5),set=Math.floor(rnd(stream)*4);
+      const prime=rnd(stream)<.12,quality=prime?2:1,g=b.gear[slot],duplicate=g.owned[set]>=quality;
+      g.owned[set]=Math.max(quality,g.owned[set]);
+      const ore=(prime?36:22)+(duplicate?18:0);
+      add(b,'drops');add(b,'ore',ore);
+      const jar=createSpice(b,stream,Math.floor(rnd(stream)*4),Math.floor(rnd(stream)*5));
+      const dust=jar?12:24;
+      add(b,'dust',dust);
+      const returned=refund>0&&rnd(stream)*100<refund;
+      if(returned)add(b,'feast');
+      return {slot,set,prime,duplicate,source,ore,dust,returned,jar:jar?.id||0};
+    }
+    function feast(b){
+      if(!b.feast)return false;
+      b.feast--;
+      return collect(b,'黄金宴席',bonus(b).refund);
+    }
+    function reward(s,source,emit,amount=0){
+      const b=s.guild;
+      let fire=0,ticket=0,feast=0,ward=0,module=0;
+      if(source==='打烊'){
+        fire=240+16*s.rush;ticket=3;feast=1;ward=1;
+      }else if(source==='盲评'){
+        fire=80;ticket=1;feast=1;
+      }else if(source==='升星'){
+        fire=80;ticket=amount===1?5:amount+1;feast=1;module=amount===3?1:0;
+      }else if(source==='拓店'){
+        fire=160+80*s.rush;ticket=2+s.rush;feast=1+Math.floor(s.rush/2);ward=1+Math.floor(s.rush/3);module=Number(s.rush>=5);
+      }else if(source==='无尽'&&amount){
+        fire=16*amount;ticket=Math.floor(amount/8);feast=Math.floor(amount/12);ward=Math.floor(amount/16);
+      }
+      for(const [key,n] of Object.entries({fire,ticket,feast,ward,module}))add(b,key,n);
+      const prize={source,fire,ticket,feast,ward,module};
+      if(source==='打烊'||source==='盲评')prize.loot=collect(b,source,bonus(b).refund);
+      emit?.('reward',prize);return prize;
+    }
+    const counts=()=>[0,0,0,0];
+    function bonus(b,chain=0){
+      const out={gear:counts(),spice:counts(),flame:0};
+      for(const key of Object.keys(names))out[key]=0;
+      const apply=([key,n])=>out[key]+=n;
+      for(const c of crew){
+        for(let i=0;i<(b.copies[c.id]||0);i++)apply(c.steps[i]);
+      }
+      for(const [i,g] of b.gear.entries()){
+        if(g.set===null)continue;
+        out.gear[g.set]++;
+        const prime=g.owned[g.set]===2;
+        out[STATIONS[i].id]+=(prime?12:8)+2*g.level;
+        out.speed+=g.level*.65;
+        if(i===4)out.ride+=8+g.level*1.4;
+        if(g.orb)out[g.orb]+=g.orb==='power'?18:6;
+        out.flame=Math.max(out.flame,g.level);
+        if(g.level>=13)out.invoice+=8+(g.level-13)*4;
+      }
+      for(const id of b.worn){
+        if(!id)continue;
+        const a=spice(b,id);if(!a)continue;
+        out.spice[a.set]++;out[a.main]+=mainValue(a);
+        for(const sub of a.subs)out[sub.key]+=subValue(sub);
+      }
+      for(let i=0;i<4;i++){
+        for(const [j,n] of [2,3,5].entries())if(out.gear[i]>=n)apply(sets[i][j+1]);
+        for(const [j,n] of [2,4].entries())if(out.spice[i]>=n)apply(flavors[i][j+1]);
+      }
+      // Additional guarantees still improve the base tip when another set already covers VIPs.
+      out.tips+=Math.max(0,out.vip-1);
+      if(chain>0)out.speed+=out.chain;
+      for(const [key,cap] of Object.entries({speed:180,price:160,crit:95,power:300,patience:80,ride:160,
+        twin:65,pair:100,refund:45,invoice:110,shield:8,queue:1,vip:1}))out[key]=clamp(out[key],0,cap);
+      return out;
+    }
+    function restoreBook(raw,seed){
+      const b=freshBook(seed);
+      if(!raw||typeof raw!=='object'||Array.isArray(raw))return b;
+      for(const key of wallet)b[key]=int(raw[key]);
+      for(const key of ['wish','loot','craft','service']){
+        const n=raw[key]?.seed;
+        if(Number.isInteger(n))b[key].seed=int(n,0,4294967295);
+      }
+      if(banners.has(raw.pool))b.pool=raw.pool;
+      for(const key of ['limited','standard'])b[key]=int(raw[key],0,79);
+      b.guarantee=raw.guarantee===true;b.misses=int(raw.misses,0,2);
+      for(const c of crew){
+        const n=int(raw.copies?.[c.id],0,7);
+        if(n)b.copies[c.id]=n;
+        if(Number.isInteger(raw.shards?.[c.id]))b.shards[c.id]=int(raw.shards[c.id],0,4);
+      }
+      if(Array.isArray(raw.history))for(const a of raw.history.slice(-HISTORY)){
+        if(!a||!items.has(a.id)||!banners.has(a.pool))continue;
+        const item=items.get(a.id);
+        const kind=['sure','light','up','miss'].includes(a.kind)?a.kind:'';
+        const detail=item.qty?{qty:item.qty}:a.ash?{ash:item.stars===5?45:9}:{rank:int(a.rank,0,6)};
+        b.history.push({id:a.id,pool:a.pool,n:int(a.n,1,80),kind,...detail});
+      }
+      for(const [i,g] of b.gear.entries()){
+        const x=raw.gear?.[i];if(!x)continue;
+        g.owned=g.owned.map((_,j)=>int(x.owned?.[j],0,2));
+        if(!valid(x.set,4)||!g.owned[x.set])continue;
+        g.set=x.set;g.level=int(x.level,0,15);
+        g.bless=g.level>=10&&g.level<15?int(x.bless,0,4):0;
+        g.orb=stats.includes(x.orb)?x.orb:null;
+      }
+      if(Array.isArray(raw.spices))for(const a of raw.spices.slice(0,LIMIT)){
+        if(!a||!valid(a.id,MAX+1)||!a.id||spice(b,a.id)||!valid(a.slot,5)||!valid(a.set,4)||
+          !stats.includes(a.main)||fixed(a.slot)&&fixed(a.slot)!==a.main||!valid(a.level,21)||
+          !Array.isArray(a.subs)||a.subs.length!==4)continue;
+        if(a.subs.some(v=>!v||!stats.includes(v.key)||!Array.isArray(v.rolls)||v.rolls.length<1||v.rolls.length>6||
+          !v.rolls.every(n=>Number.isInteger(n)&&n>=7&&n<=10)))continue;
+        if(new Set([a.main,...a.subs.map(v=>v.key)]).size!==5||
+          a.subs.reduce((n,v)=>n+v.rolls.length,0)!==4+Math.floor(a.level/4))continue;
+        b.spices.push({id:a.id,set:a.set,slot:a.slot,main:a.main,level:a.level,locked:a.locked===true,
+          subs:a.subs.map(({key,rolls})=>({key,rolls:[...rolls]}))});
+      }
+      b.worn=b.worn.map((_,i)=>spice(b,raw.worn?.[i])?.slot===i?raw.worn[i]:0);
+      return b;
+    }
+    return {LIMIT,HISTORY,COST,names,stats,crew,byId,pools,banners,supplies,items,shop,tools,sets,slots,flavors,
+      freshBook,restoreBook,odds,pity,rankOf,draw,exchange,equip,rate,forge,enchant,fixed,mainValue,subValue,rating,
+      spice,wear,lock,tuneCost,tune,dustValue,recycle,reconstruct,direct,reforge,feast,reward,bonus};
+  })();
+
   const freshRoom = () => ({
     queue:[], seats:[null,null,null,null], rides:[], spawn:5, dispatch:8, arrivals:0, priority:0,
     busy:STATIONS.map(()=>0), served:0, lost:0, reviewDue:3, reviews:0, verdict:'',
@@ -505,7 +1145,9 @@ const Trattoria = (() => {
     const s={v:2,coins:104,earned:0,served:0,pizzas:0,rep:0,xp:0,level:1,shipped:0,tips:0,cups:0,
       day:1,clock:0,playTime:0,lastSeen:now,rate:0,seed:seed>>>0,serial:0,venue:'casa',sound:true,
       upgrades:defaults(),claimed:[],cards:[],draft:[],reason:'',milestone:0,boost:0,
-      rush:0,stars:0,franchises:0,career:0,brand:[],rooms:{},favorite:'',best:0};
+      rush:0,stars:0,franchises:0,career:0,brand:[],rooms:{},favorite:'',best:0,
+      guild:Guild.freshBook(seed),starPaid:0,chain:0,shieldsUsed:0,
+      serviceLog:{crit:0,extraTips:0,twin:0,paired:0,saved:0}};
     for(const v of VENUES)s.rooms[v.id]=freshRoom();
     welcome(s);
     return s;
@@ -519,7 +1161,7 @@ const Trattoria = (() => {
   const rushFactor = r => 1+int(r,0,10)*.25;
   const rewardStars = s => rank(s)<3 ? 0 : Math.floor((4+Math.min(4,Math.floor((s.rep-52)/36)))*rushFactor(s.rush));
   function effects(s){
-    const out={pairs:{},count:{}};
+    const out={pairs:{},count:{},bonus:Guild.bonus(s.guild,s.chain)};
     for(const id of s.cards){
       const c=cards.get(id);
       if(!c) continue;
@@ -548,6 +1190,8 @@ const Trattoria = (() => {
     if(id==='apprentice')s.upgrades.cook=Math.max(1,s.upgrades.cook);
     return true;
   }
+  const efficiency=(e,id)=>(1+e.bonus.speed/100)*(1+(e.bonus[id]||0)/100);
+  const stride=e=>(1+(e.walk||0))*(1+e.bonus.speed/150);
   const curve = l => 1+.13*l/(1+.12*l);
   function duration(s,id,worker=0,e=effects(s),ticket=null){
     const st=stations.get(id),u=s.upgrades;
@@ -560,21 +1204,21 @@ const Trattoria = (() => {
     let t=st.time/speed;
     if(s.rush>=9 && (id==='dough'||id==='cheese'))t*=1.25;
     if(ticket?.drink && id==='serve')t+=.85/(1+.18*u.coffee);
-    return clamp(t,.21,8);
+    return clamp(t/efficiency(e,id),.21,8);
   }
   const aisleDistance=STATIONS.reduce((sum,st,i)=>{
     const prev=STATIONS[(i+STATIONS.length-1)%STATIONS.length];
     return sum+Math.hypot(st.wx-prev.wx,st.wz-prev.wz);
   },0);
-  const ovenDelay=s=>clamp(1.31+(room(s).queue.length-1)*.275+market(s)*.086-(s.upgrades.box-1)*.177,.52,3.18);
+  const ovenDelay=(s,e)=>clamp(1.31+(room(s).queue.length-1)*.275+market(s)*.086-(s.upgrades.box-1)*.177,.52,3.18)/efficiency(e,'oven');
   function metrics(s){
     const r=room(s),e=effects(s),u=s.upgrades;
     // Forecast this queue before manual assists. A second pizza repeats prep, never checkout.
     const count=Math.max(1,r.queue.length);
-    const pies=1+r.queue.filter(q=>q.remaining>1).length/count;
+    const pies=1+r.queue.filter(q=>q.remaining>1&&!q.twin).length/count;
     const drinks=r.queue.filter(q=>q.drink).length/count;
-    const hold=s.rush>=4?ovenDelay(s):0;
-    const secondsAt=(id,w)=>duration(s,id,w,e)+(id==='serve'?drinks*.85/(1+.18*u.coffee):id==='oven'?hold:0);
+    const hold=s.rush>=4?ovenDelay(s,e):0;
+    const secondsAt=(id,w)=>duration(s,id,w,e)+(id==='serve'?drinks*.85/(1+.18*u.coffee)/efficiency(e,id):id==='oven'?hold:0);
     const chefTimes=STATIONS.map(st=>secondsAt(st.id,0)),teamTimes=STATIONS.map(st=>secondsAt(st.id,1));
     const list=STATIONS.map((st,i)=>{
       const jobs=r.queue.filter(q=>q.step===i && q.worker>=0);
@@ -590,7 +1234,7 @@ const Trattoria = (() => {
     const neck=list.reduce((a,b)=>a.pressure>=b.pressure?a:b);
     const perChef=(times,skill)=>{
       const prep=times.reduce((sum,t,i)=>sum+t*(STATIONS[i].id==='serve'?1:pies),0);
-      const walk=aisleDistance*pies/(3.54*curve(skill-1)*(1+(e.walk||0)));
+      const walk=aisleDistance*pies/(3.54*curve(skill-1)*stride(e));
       return 60/(prep+walk);
     };
     const labor=perChef(chefTimes,u.chef)+u.cook*perChef(teamTimes,u.training);
@@ -604,7 +1248,7 @@ const Trattoria = (() => {
       (s.rush>=10?1.35:1)*(r.endless?1.22+.056*r.wave:1)),1.25,15);
   }
   function deliveryGap(s,e=effects(s)){
-    return 18*(1-(e.radio||0))/(1+.11*s.upgrades.delivery)/(s.venue==='harbor' && evening(s)?2:1);
+    return 18*(1-(e.radio||0))/(1+.11*s.upgrades.delivery)/(s.venue==='harbor' && evening(s)?2:1)/(1+e.bonus.ride/100);
   }
   function taskValue(s,t){
     if(t.key==='menu')return menu(s).length;
@@ -644,10 +1288,11 @@ const Trattoria = (() => {
     if(!room(s).arrivals)welcome(s);
     return true;
   }
-  function ascend(s,rush){
+  function ascend(s,rush,emit){
     const gain=rewardStars(s);
     if(!gain || s.draft.length || room(s).endless)return 0;
-    const n=fresh(Date.now(),s.seed);
+    Guild.reward(s,'拓店',emit);
+    const n=fresh(Date.now(),s.seed);n.guild=s.guild;
     n.stars=int(s.stars+gain);n.franchises=int(s.franchises+1);n.career=s.career;n.best=s.best;
     n.brand=[...s.brand];n.sound=s.sound;n.rush=int(rush,0,10);
     if(n.brand.includes('apprentice'))n.upgrades.cook=1;
@@ -662,15 +1307,16 @@ const Trattoria = (() => {
     r.endless=true;r.wave=1;r.waveTime=45;r.streak=r.strikes=r.waveSales=0;
     r.verdict='';return true;
   }
-  function finishChallenge(s){
+  function finishChallenge(s,emit){
     const r=room(s);
     if(!r.endless)return false;
     r.endless=false;r.best=Math.max(r.best,r.streak);s.best=Math.max(s.best,r.best);
-    r.verdict='晚高峰结束 · 完成 '+r.streak+' 单';return true;
+    const prize=Guild.reward(s,'无尽',emit,r.streak);
+    r.verdict='晚高峰结束 · '+r.streak+' 单 · 火晶 +'+prize.fire+' · 祈愿券 +'+prize.ticket+' · 宴席票 +'+prize.feast;return true;
   }
   function enqueue(s,ship=false,opening=false){
     const r=room(s),u=s.upgrades,e=effects(s);
-    if(r.queue.length>=Math.min(8,3+u.cook+Math.floor(u.tables/3)+(s.rush>=2?1:0)) || (ship&&!fleetSize(s,e)))return null;
+    if(r.queue.length>=Math.min(8,3+u.cook+Math.floor(u.tables/3)+(s.rush>=2?1:0)+e.bonus.queue) || (ship&&!fleetSize(s,e)))return null;
     add(r,'arrivals');
     const critic=!ship && s.venue==='flagship' && --r.reviewDue<=0;
     if(critic)r.reviewDue=4;
@@ -680,15 +1326,15 @@ const Trattoria = (() => {
     const item=!critic && s.favorite && rnd(s)<.48 && choices.find(x=>x.id===s.favorite)
       || pick[opening?(r.arrivals-1)%pick.length:Math.floor(rnd(s)*pick.length)];
     const combo=vip && s.rush>=5;
-    const endurance=(35+2.4*u.tables+(e.patience||0)+(ship?7+(e.rideWait||0):0)+(combo?18:0))
-      *(vip?.86:1)*(s.rush>=8?.82:1);
+    const endurance=Math.min(132,(35+2.4*u.tables+(e.patience||0)+(ship?7+(e.rideWait||0):0)+(combo?18:0))
+      *(vip?.86:1)*(s.rush>=8?.82:1)*(1+e.bonus.patience/100));
     const drink=!ship && (u.coffee>0 || s.venue==='harbor') &&
       (s.venue==='harbor' && item.venue==='harbor' || rnd(s)<.27+u.coffee*.085+(e.cup||0));
     do{s.serial=s.serial>=90000000?1:s.serial+1;}
     while(Object.values(s.rooms).some(v=>v.queue.some(o=>o.id===s.serial)||v.seats.some(o=>o?.id===s.serial)));
     const q={id:s.serial,recipe:item.id,ship,vip,critic,drink,combo,remaining:combo?2:1,patience:endurance,max:endurance,
       worker:-1,step:0,time:0,span:0,travel:0,waiting:false,perfect:false,helped:false,heat:0,pull:0,burnt:0,
-      x:-5.06,z:-1.47,age:opening?5:0,variant:(s.serial-1)%6};
+      twin:false,guarded:false,x:-5.06,z:-1.47,age:opening?5:0,variant:(s.serial-1)%6};
     r.queue.push(q);return q;
   }
   function welcome(s){
@@ -713,20 +1359,23 @@ const Trattoria = (() => {
     return perfect?'perfect':'assist';
   }
   const market = s => s.rush>=3 ? [1,3,0,4,2,1][int(s.clock/22,0,5)] : 0;
-  function quote(s,q,seat=-1,e=effects(s)){
+  function quote(s,q,seat=-1,e=effects(s),critRoll=1){
     const a=recipes.get(q.recipe),special=a.price>=20;
     const hot=evening(s);
     const quality=(e.price||0)+(special&&e.pairs.craft?4:0)+(['margherita','veggie'].includes(a.id)&&e.greens||0);
-    const price=Math.round((a.price+quality)*(1+(e.reserve||0)))*(q.combo?2:1);
-    const good=q.patience/q.max>.2, table=seat>=0;
-    const tip=table && good ? 2+Math.ceil(s.upgrades.cashier*.84)+(e.tips||0)+(e.pairs.table?3:0)
-      +(s.brand.includes('tips')?2:0):0;
+    const bonus=e.bonus,units=q.twin&&!q.combo?2:1;
+    const price=Math.round((a.price+quality)*(1+(e.reserve||0))*(1+bonus.price/100))*(q.combo?2:units);
+    const good=q.patience/q.max>.2,table=seat>=0,guaranteed=!!(q.vip&&!q.ship&&bonus.vip);
+    const baseTip=table&&good||guaranteed ? 2+Math.ceil(s.upgrades.cashier*.84)+(e.tips||0)+(e.pairs.table?3:0)
+      +(s.brand.includes('tips')?2:0)+bonus.tips:0;
+    const critical=baseTip>0&&(guaranteed||critRoll<bonus.crit/100);
+    const tip=critical?Math.round(baseTip*(2+bonus.power/100)):baseTip;
     const cup=table&&q.drink ? 4+s.upgrades.coffee+(e.drink||0)+(s.venue==='harbor'&&a.venue==='harbor'?4:0):0;
-    const ship=q.ship?Math.round(4+(e.ship||0)+(hot?e.nightShip||0:0)+price*((e.pairs.ride?.15:0)+(s.brand.includes('fleet')?.12:0))):0;
+    const ship=q.ship?Math.round(units*(4+(e.ship||0)+(hot?e.nightShip||0:0))+price*((e.pairs.ride?.15:0)+(s.brand.includes('fleet')?.12:0))):0;
     const extra=(q.vip?6+(e.vip||0):0)+(q.perfect?4+(e.perfect||0):0);
-    const total=int(price+tip+cup+ship+extra-market(s),1,180);
+    const total=int(Math.round((price+tip+cup+ship+extra-market(s)*units)*(1+bonus.invoice/100)),1,1500);
     const rep=(good?2:1)+(table?e.dineRep||0:0)+(special?e.specialRep||0:0)+(q.perfect?1:0);
-    return {total,rep,price,tip,cup,ship};
+    return {total,rep:rep+units-1,price,tip,cup,ship,critical,extraTip:tip-baseTip,units,twin:q.twin};
   }
   function availableSeat(s,q){
     const r=room(s);
@@ -736,43 +1385,49 @@ const Trattoria = (() => {
   }
   function strike(s,emit){
     const r=room(s);
-    if(r.endless && ++r.strikes>=3){finishChallenge(s);emit('end',r.verdict);}
+    if(r.endless && ++r.strikes>=3){finishChallenge(s,emit);emit('end',r.verdict);}
   }
   function settle(s,q,seat,e,emit){
-    const r=room(s),pay=quote(s,q,seat,e);
+    const r=room(s),b=e.bonus;
+    const pay=quote(s,q,seat,e,seat>=0&&b.crit?rnd(s.guild.service):1);
     if(q.critic){
       const pass=seat===1 && !q.burnt && q.patience/q.max>.16 && recipes.get(q.recipe).venue==='flagship';
-      if(pass){add(r,'reviews');pay.total+=16;pay.rep+=2;}
+      if(pass){add(r,'reviews');pay.total+=16;pay.rep+=2;Guild.reward(s,'盲评',emit);}
       r.verdict=pass?'盲评通过 · 风味与火候俱佳':'盲评未过 · 及时送抵品鉴席，避免烤焦';
       emit('review',r.verdict);
     }
     if(seat>=0){
       r.seats[seat]={id:q.id,variant:q.variant,recipe:q.recipe,vip:q.vip,drink:q.drink,age:0,
-        time:13*(1-(e.clear||0)),clean:(s.rush>=6?7:0)*(1-(e.clear||0))};
+        time:13*(1-(e.clear||0))/(1+b.clear/100),clean:(s.rush>=6?7:0)*(1-(e.clear||0))/(1+b.clear/100)};
     }
     if(q.ship){
-      r.rides.push((17-1.2*s.upgrades.delivery)*(1-(e.ride||0))*(s.rush>=7?1.45:1));
-      add(s,'shipped');
+      r.rides.push((17-1.2*s.upgrades.delivery)*(1-(e.ride||0))*(s.rush>=7?1.45:1)/(1+b.ride/100));
+      add(s,'shipped',pay.units);
     }
     if(pay.cup)add(s,'cups');
-    add(s,'tips',pay.tip);add(s,'served');add(s,'career');add(r,'served');add(s,'rep',pay.rep);
+    add(s,'tips',pay.tip);add(s,'served',pay.units);add(s,'career',pay.units);add(r,'served',pay.units);add(s,'rep',pay.rep);
+    if(pay.critical){add(s.serviceLog,'crit');add(s.serviceLog,'extraTips',pay.extraTip);}
+    if(q.twin)add(s.serviceLog,q.ship?'paired':'twin');
+    if(b.chain)s.chain=8;
+    while(s.starPaid<rank(s))Guild.reward(s,'升星',emit,++s.starPaid);
     add(s,'earned',pay.total);add(s,'coins',pay.total);add(s,'xp',pay.rep*4);
     s.level=int(1+Math.sqrt(s.xp/19),1,100);
     const pace=clamp(pay.total*metrics(s).cap/60,0,6);
     s.rate=s.rate>0?s.rate*.78+pace*.22:pace;
-    if(r.endless){add(r,'streak');add(r,'waveSales');}
+    if(r.endless){add(r,'streak',pay.units);add(r,'waveSales',pay.units);}
     r.queue.splice(r.queue.indexOf(q),1);
     emit('sale',{...pay,id:q.id,recipe:q.recipe,variant:q.variant,vip:q.vip,seat,delivery:q.ship});
   }
   function travel(q,worker,s,e){
     const st=STATIONS[q.step];
-    const speed=3.54*curve(s.upgrades[worker?'training':'chef']-1)*(1+(e.walk||0));
+    const speed=3.54*curve(s.upgrades[worker?'training':'chef']-1)*stride(e);
     q.travel=Math.hypot(st.wx-q.x,st.wz-q.z)/speed;q.waiting=false;q.helped=false;q.span=0;q.time=0;
   }
   const noop=()=>{};
   function advance(s,dt,emit){
     const r=room(s),e=effects(s);
     s.playTime=clamp(s.playTime+dt);s.boost=Math.max(0,s.boost-dt);
+    s.chain=Math.max(0,s.chain-dt);
     if(!r.endless)s.clock+=dt;
     for(let i=0;i<4;i++){
       const seat=r.seats[i];if(!seat)continue;
@@ -817,10 +1472,14 @@ const Trattoria = (() => {
           if(q.pull>0)continue;
         }
       }
-      if(q.step===4 && !q.time && s.rush>=4){
+      if(q.step===4 && !q.time && !q.guarded && s.rush>=4){
         q.heat+=dt;
         if(q.heat>3.6+(e.mitt?3:0)){
-          q.burnt++;q.heat=0;q.perfect=false;q.step=3;travel(q,q.worker,s,e);emit('burn',q.id);continue;
+          if(s.shieldsUsed<e.bonus.shield){
+            s.shieldsUsed++;add(s.serviceLog,'saved');q.guarded=true;q.heat=0;emit('shield',q.id);
+          }else{
+            q.burnt++;q.heat=0;q.perfect=false;q.step=3;q.twin=false;travel(q,q.worker,s,e);emit('burn',q.id);continue;
+          }
         }
       }
       if(q.travel>0){
@@ -838,13 +1497,18 @@ const Trattoria = (() => {
       if(q.time>0)continue;
       // A crowded pass delays automatic retrieval. A timed assist pulls the pie immediately.
       if(st.id==='oven' && s.rush>=4 && !q.perfect && !q.burnt && !q.heat){
-        q.pull=ovenDelay(s);
+        q.pull=ovenDelay(s,e);
         q.time=.012;q.helped=false;emit('heat',q.worker);continue;
       }
       occupied[q.step]--;
-      if(st.id==='oven'){add(s,'pizzas');emit('baked',q.worker);}
-      if(st.id==='box' && q.remaining>1){
-        q.remaining--;q.step=0;q.heat=0;
+      if(st.id==='oven'){
+        // Two pies share the bake, packing and handoff. A VIP combo still pays for exactly two.
+        const chance=1-(1-e.bonus.twin/100)*(q.ship?1-e.bonus.pair/100:1);
+        q.twin=(!q.combo||q.remaining===2)&&chance>0&&rnd(s.guild.service)<chance;
+        add(s,'pizzas',q.twin?2:1);emit('baked',q.worker);
+      }
+      if(st.id==='box' && q.remaining>1&&!q.twin){
+        q.remaining--;q.step=0;q.heat=0;q.guarded=false;
       }else if(st.id==='serve'){
         settle(s,q,availableSeat(s,q),e,emit);continue;
       }else q.step++;
@@ -859,12 +1523,12 @@ const Trattoria = (() => {
       if(!r.waveTime){
         const goal=Math.min(13,3+Math.floor(r.wave/2));
         if(r.waveSales<goal)strike(s,emit);
-        if(r.endless){add(r,'wave');r.waveTime=45;r.waveSales=0;emit('wave',r.wave);}
+        if(r.endless){add(r,'wave');r.waveTime=45;r.waveSales=0;s.shieldsUsed=0;emit('wave',r.wave);}
       }
       return;
     }
     if(s.clock>=DAY){
-      s.clock=0;add(s,'day');draft(s,'晚市特供');
+      s.clock=0;s.shieldsUsed=0;add(s,'day');Guild.reward(s,'打烊',emit);draft(s,'晚市特供');
     }else if(s.milestone<2 && s.rep>=[8,30][s.milestone]){
       s.milestone++;draft(s,'口碑灵感');
     }
@@ -905,9 +1569,14 @@ const Trattoria = (() => {
       drink:!!q.drink,combo:!!q.combo,remaining:q.combo?int(q.remaining,1,2):1,
       patience:clamp(q.patience,0,max),max,worker,step,span,time:clamp(q.time,0,span),travel:worker<0?0:clamp(q.travel,0,4),
       waiting:!!q.waiting,perfect:!!q.perfect,helped:!!q.helped,heat:clamp(q.heat,0,7),pull:clamp(q.pull,0,3.3),burnt:int(q.burnt,0,50),
+      twin:q.twin===true&&step>=4,guarded:q.guarded===true&&step===4,
       x:clamp(q.x,-5.06,4.32),z:clamp(q.z,-1.83,-1.39),age:clamp(q.age),variant:int(q.variant,0,5)};
   }
-  const parse = input => typeof input==='string'?JSON.parse(input):input;
+  function parse(input){
+    if(typeof input!=='string')return input;
+    if(input.length>SAVE_LIMIT)throw Error('披萨工坊存档过大');
+    return JSON.parse(input);
+  }
   function restore(input,now=Date.now()){
     const a=parse(input);
     if(!a || typeof a!=='object' || Array.isArray(a))throw Error('请选择披萨工坊 JSON 存档');
@@ -919,6 +1588,9 @@ const Trattoria = (() => {
     s.level=int(a.level,1,100);s.day=int(a.day,1);s.rush=int(a.rush,0,10);
     s.playTime=clamp(a.playTime);s.clock=clamp(a.clock,0,DAY);s.sound=a.sound!==false;
     s.lastSeen=clamp(a.lastSeen,0,now)||now;s.rate=clamp(a.rate,0,6);s.seed=int(a.seed,0,4294967295);
+    for(const key of Object.keys(s.serviceLog))s.serviceLog[key]=int(a.serviceLog?.[key]);
+    s.guild=Guild.restoreBook(a.guild,s.seed);
+    s.starPaid=int(a.starPaid,0,3);s.chain=clamp(a.chain,0,8);s.shieldsUsed=int(a.shieldsUsed,0,8);
     s.boost=clamp(a.boost,0,4);s.milestone=int(a.milestone,0,2);
     for(const u of UPGRADES)s.upgrades[u.id]=int(a.upgrades[u.id],u.id==='tables'?0:u.start,u.max);
     s.brand=known(a.brand,nodes).filter(k=>!nodes.get(k).parent||a.brand.includes(nodes.get(k).parent));
@@ -970,7 +1642,7 @@ const Trattoria = (() => {
     const gain=int(conservative*elapsed*.32,0,Math.min(3600,MAX-s.coins));
     add(s,'coins',gain);add(s,'earned',gain);return gain;
   }
-  return {SAVE_KEY,LEGACY_KEY,MAX,DAY,OFFLINE_CAP,EXPANSIONS,VENUES,RECIPES,STATIONS,TABLES,UPGRADES,SCHOOLS,
+  return {SAVE_KEY,LEGACY_KEY,SAVE_LIMIT,Guild,MAX,DAY,OFFLINE_CAP,EXPANSIONS,VENUES,RECIPES,STATIONS,TABLES,UPGRADES,SCHOOLS,
     CHEF_CARDS,RUSH_MUTATORS,BRAND_NODES,TASKS,recipes,stations,cards,venues,nodes,upgrades,clamp,int,
     fresh,restore,offline,room,menu,evening,rank,rushFactor,rewardStars,effects,fleetSize,cost,buy,brand,
     duration,metrics,arrival,deliveryGap,taskValue,claim,draft,choose,openVenue,ascend,challenge,finishChallenge,
@@ -989,6 +1661,8 @@ function PierLink(win,doc,hooks){
     if(!started)return;
     try{
       const data=hooks.serialize();
+      if(data===null)return; // Preserve an unreadable source until the player chooses a replacement.
+      if(typeof data!=='string'||data.length>Trattoria.SAVE_LIMIT)throw Error('存档超出宿主限制');
       if(!failed&&!force&&last===data)return;
       if(embedded)send('save',{data,seq:++seq});
       else win.localStorage.setItem(Trattoria.SAVE_KEY,data);
@@ -1624,7 +2298,8 @@ function TrattoriaView(canvas,G,state,notify){
     if(st){
       p={x:st.x,y:key==='oven'?1.56:1.13,z:st.z+.18,yaw:key==='oven'?.16:.27,
         pitch:key==='oven'?.29:.61,width:key==='oven'?5.25:4.5};
-    }else if(key==='pizza')p={x:.568,y:1.333,z:.012,yaw:.02,pitch:.947,width:2.735};
+    }else if(key==='loot')p={x:.57,y:1.92,z:tallLayout()?3.91:2.57,yaw:.49,pitch:.36,width:tallLayout()?4.48:8.52};
+    else if(key==='pizza')p={x:.568,y:1.333,z:.012,yaw:.02,pitch:.947,width:2.735};
     else if(key==='chef'||key==='guest'){
       if(key==='guest'&&!set.featuredGuest()){notify('下一位客人还在路上');return;}
       p={x:0,y:1.13,z:0,yaw:.14,pitch:.208,width:key==='chef'?4.977:4.831};
@@ -2040,6 +2715,196 @@ function TrattoriaView(canvas,G,state,notify){
       return pipe(parent,m,pts,t,32,9);
     }
     const emberLamp=new T.PointLight(0xff610c,5,4.9,1.8);
+    // Keep these meshes off the cached room layer. Their depth is tested against the real counter.
+    const forgeGlow=group(stage,1.52,1.4,-1.572);
+    let peel,peelGlow,lastFlame=-1;
+    function effectShader(fragment,extra={},additive=true){
+      const mat=new T.ShaderMaterial({
+        uniforms:{time:{value:0},rose:{value:0},...extra},transparent:true,depthWrite:false,toneMapped:false,
+        side:T.DoubleSide,blending:additive?T.AdditiveBlending:T.NormalBlending,
+        vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+        fragmentShader:`varying vec2 v;uniform float time;uniform float rose;
+          void main(){${fragment}}`
+      });
+      materials.add(mat);return mat;
+    }
+    const ribbon=effectShader(`
+      float light=pow(.5+.5*cos(18.8496*v.x-4.1*time),4.);
+      vec3 rim=mix(vec3(1.,.64,.075),vec3(1.,.075,.195),rose);
+      gl_FragColor=vec4(mix(rim,vec3(1.,.985,.74),light),.98);`,{},false);
+    const heart=effectShader(`
+      float a=v.x*25.+time;
+      float y=v.y;
+      float k=.42+.16*sin(a+time*4.+y*4.)+.18*sin(a*1.6-time*3.+y*3.)+.14*cos(a*.45+time*2.);
+      float plume=(1.-smoothstep(k,k+.17,y))*smoothstep(.0,.15,y)*smoothstep(.0,.17,min(v.x,1.-v.x));
+      vec3 fire=mix(vec3(1.,.51,.025),vec3(1.,.025,.12),rose);
+      gl_FragColor=vec4(mix(vec3(1.,.99,.65),fire,smoothstep(.08,.42,y)),plume*.86);`,{},false);
+    const fireBody=plane(forgeGlow,heart,1.59,.97,0,.256,-.02);
+    fireBody.renderOrder=3;
+    for(const r of [.837,1.115])archBand(forgeGlow,ribbon,0,0,.009,r,r<1?.019:.012);
+    for(const sign of [-1,1])pipe(forgeGlow,ribbon,[[sign*.84,-.231,.01],[sign*.84,0,.01]],.017);
+    const tracers=[];
+    for(let j=0;j<5;j++){
+      const dot=sprite(forgeGlow,paint.firePaint('glint'),0,0,0,.17,.21,1,0xfff1c8,true);
+      tracers.push(dot);
+    }
+    // One point batch per moving attachment. Local coordinates follow the peel even when it is angled.
+    function sparks(parent,count,mode){
+      const geo=new T.BufferGeometry(),data=new Float32Array(count*3);
+      for(let i=0;i<count;i++){
+        data[i*3]=(i*.618034)%1;data[i*3+1]=((i+1)*.3811)%1;data[i*3+2]=((i+5)*.754877)%1;
+      }
+      geo.setAttribute('position',new T.BufferAttribute(data,3));geometries.add(geo);
+      const mat=new T.ShaderMaterial({
+        uniforms:{time:{value:0},rose:{value:0},px:{value:1}},
+        transparent:true,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false,
+        vertexShader:`
+          uniform float time,px;
+          varying float alpha, tint;
+          void main(){
+            float p=fract(position.y+time*(.34+position.z*.32));
+            float a=position.x*6.2831853;
+            vec3 v;
+            ${mode==='loot'?`
+              float r=.29+position.z*.96+p*.24;
+              v=vec3(r*cos(a+time*.83),.1+p*4.43,r*sin(a+time*.83));`:
+              mode==='peel'?`
+              v=vec3(.36*cos(a)+.075*sin(p*7.+a),.82-1.24*p,.1+.11*sin(a));`:`
+              float arc=position.x*3.14159265;
+              v=vec3((.87+position.z*.26)*cos(arc)+sin(p*8.+a)*.097,
+                (.79+.27*position.z)*sin(arc)+p*1.02-.23,.07+.16*position.z);`}
+            gl_Position=projectionMatrix*modelViewMatrix*vec4(v,1.);
+            gl_PointSize=clamp((.027+position.z*.079)*px,1.5,26.);
+            alpha=sin(p*3.14159265);tint=position.z;
+          }`,
+        fragmentShader:`
+          uniform float rose;
+          varying float alpha,tint;
+          void main(){
+            vec2 q=abs(gl_PointCoord-.5)*2.;
+            float ray=1.-smoothstep(.0,1.,pow(q.x,.58)+pow(q.y,.58));
+            vec3 gold=mix(vec3(1.,.56,.08),vec3(1.,.08,.32),rose);
+            gl_FragColor=vec4(mix(gold,vec3(1.,.98,.77),tint),min(1.,3.9*ray)*alpha);
+          }`
+      });
+      materials.add(mat);
+      const points=place(parent,new T.Points(geo,mat));points.frustumCulled=false;points.renderOrder=7;
+      return mat.uniforms;
+    }
+    const ovenSparks=sparks(forgeGlow,98,'oven');
+    let peelSparks;
+    function gildPeel(outline){
+      peelGlow=group(peel,0,.014,.057);
+      pipe(peelGlow,ribbon,outline.getSpacedPoints(64).map(v=>[v.x,v.y,0]),.015,86);
+      const crest=group(peelGlow,0,.418,.012);
+      hoop(crest,ribbon,.224,.009,0,0,.004);
+      for(let j=0;j<4;j++){
+        const k=j*PI/2;
+        pipe(crest,ribbon,[[.18*cos(k),.18*sin(k),.011],[.052*cos(k+PI/4),.052*sin(k+PI/4),.011],
+          [.18*cos(k+PI/2),.18*sin(k+PI/2),.011]],.009,9);
+      }
+      for(let j=0;j<2;j++){
+        const path=Array.from({length:60},(_,i)=>[.064*cos(i*.46+PI*j),.87+1.63*i/59,.062*sin(i*.46+PI*j)-.053]);
+        pipe(peelGlow,ribbon,path,.011,92);
+      }
+      peelSparks=sparks(peelGlow,40,'peel');
+    }
+    function updateForge(s,t,calm){
+      const level=s.guild.gear.reduce((n,g)=>g.set===null?n:max(n,g.level),0);
+      if(lastFlame!==level){
+        lastFlame=level;
+        const active=level>=10,rose=level>=13?1:0;
+        forgeGlow.visible=peelGlow.visible=active;
+        peel.position.set(active?-.046:-.19,active?2.827:.093,active?-1.465:-2.165);
+        peel.rotation.set(0,.22,active?PI-.105:-.186);
+        for(const u of [heart.uniforms,ribbon.uniforms,ovenSparks,peelSparks])u.rose.value=rose;
+        for(const f of flames)f.fire.material.color.set(rose?0xff5573:active?0xffec86:0xffc583);
+        emberLamp.color.set(rose?0xff233d:active?0xff9620:0xff610c);
+      }
+      if(level<10)return;
+      const tm=calm?1.22:t*(1+.05*(level-10));
+      for(const u of [heart.uniforms,ribbon.uniforms,ovenSparks,peelSparks])u.time.value=tm;
+      for(const u of [ovenSparks,peelSparks])u.px.value=w*renderer.getPixelRatio()/(camera.right-camera.left);
+      for(const [j,p] of tracers.entries()){
+        const a=PI*((tm*.36+j*.2)%1),r=j%2?.843:1.115;
+        p.position.set(r*cos(a),r*sin(a),.016);p.scale.setScalar(.095+.19*abs(sin(a*3)));
+      }
+    }
+    // A double-walled, open column rooted in the aisle, with an enamel tomato and a brass orbit.
+    const lootPillar=group(stage,.57,.035,tall?3.91:2.57);
+    const lootSparks=sparks(lootPillar,136,'loot');
+    const shafts=[],sigil=group(lootPillar),prize=group(lootPillar,0,1.91,.12);
+    const corona=group(lootPillar);
+    const glints=Array.from({length:9},(_,i)=>sprite(corona,paint.firePaint('glint'),0,0,0,.18,.21,.97,0xfff2b4,true));
+    let dropStart=-10,primeDrop=false;
+    for(const outer of [false,true]){
+      const mat=effectShader(`
+        float h=v.y;
+        float stream=pow(abs(sin(v.x*62.83185+sin(h*4.+time)*.6-time*.54)),14.);
+        float fleck=pow(max(0.,sin(12.56637*h-5.*time+v.x*31.4159)),5.);
+        float fade=(1.-smoothstep(.66,1.,h))*(.55+.45*smoothstep(.0,.055,h));
+        vec3 tint=mix(vec3(1.,.68,.08),vec3(1.,.06,.33),rose);
+        vec3 c=mix(tint,vec3(1.,.96,.66),stream*.67+fleck*.18);
+        gl_FragColor=vec4(c,fade*(${outer?'.125':'.31'}+stream*.26+fleck*.064));`,{},!outer);
+      mat.side=T.FrontSide;
+      const H=outer?4.64:5.04;
+      const geo=geometry('loot-shaft-'+outer,()=>new T.CylinderGeometry(outer?.88:.24,outer?.64:.31,H,64,1,true));
+      const beam=part(lootPillar,geo,mat,0,H/2,0);beam.renderOrder=2;
+      shafts.push(beam);
+    }
+    const haloInk=effectShader(`
+      vec3 tint=mix(vec3(1.,.67,.09),vec3(1.,.16,.33),rose);
+      gl_FragColor=vec4(mix(tint,vec3(1.,.99,.66),.21+.2*sin(time*3.+v.x*12.566)),1.);`,{},false);
+    const base=glow(lootPillar,0,.26,0,2.6,.73,0xffc54d);
+    for(const [r,width] of [[.69,.031],[1.012,.018],[1.082,.009]])hoop(sigil,haloInk,r,width,0,.072,0,true,72);
+    for(let j=0;j<12;j++){
+      const a=TAU*j/12,spoke=group(sigil,1.03*cos(a),.076,1.03*sin(a));
+      spoke.rotation.y=-a;
+      const size=j%3===0?.21:.095;
+      mould(spoke,haloInk,[[-size,0],[0,-.073],[size,0],[0,.073]],.026,0,0,0,.005).rotation.x=PI/2;
+    }
+    const gem=group(prize);
+    const fruit=material('brass',0xffc452,{emissive:0x6a2503,roughness:.27});
+    for(let i=0;i<7;i++){
+      const a=TAU*i/7;
+      bead(gem,fruit,.188*cos(a),0,.188*sin(a),.296,.386,.29,22);
+      const leaf=bead(gem,fern,.125*cos(a),.356,.125*sin(a),.211,.046,.073,12);
+      leaf.rotation.y=-a;leaf.rotateZ(-.19);
+    }
+    pipe(gem,fern,[[0,.31,0],[.014,.483,.04],[.133,.557,.03]],.039,12);
+    hoop(prize,haloInk,.729,.018,0,0,0,false,72);
+    const tilt=hoop(prize,haloInk,.771,.009,0,0,0,false,72);tilt.rotation.y=.41;
+    const flare=sprite(prize,paint.firePaint('glint'),-.28,.18,.51,.368,.47,.99,0xffffdc,true);
+    function raisePillar(data){
+      primeDrop=data.prime;dropStart=elapsed;lootPillar.visible=true;
+      base.material.color.set(primeDrop?0xff527a:0xffc54d);
+      fruit.color.set(primeDrop?0xff9884:0xffc452);
+      fruit.emissive.set(primeDrop?0x711827:0x6a2503);
+      if(!reduced.matches)canvas.animate?.([{transform:'translate(0)'},{transform:'translate(2px,-2px)'},
+        {transform:'translate(-2px,1px)'},{transform:'translate(1px)'},{transform:'translate(0)'}],{duration:215});
+    }
+    function updatePillar(t,calm){
+      const age=elapsed-dropStart,held=viewMode==='loot';
+      lootPillar.visible=held||age<3.3;
+      if(!lootPillar.visible)return;
+      const rise=calm?1:1-pow(1-min(1,age/.41),3),end=held||calm?1:min(1,(3.3-age)/.43);
+      const tm=calm?1.3:t;
+      lootPillar.scale.setScalar(max(.001,end*(.2+.8*rise)));
+      for(const [i,o] of shafts.entries()){
+        o.rotation.y=tm*(i?-.46:.62);o.scale.y=max(.001,rise);
+        o.material.uniforms.rose.value=Number(primeDrop&&i===1);o.material.uniforms.time.value=tm;
+      }
+      haloInk.uniforms.rose.value=lootSparks.rose.value=Number(primeDrop);
+      haloInk.uniforms.time.value=lootSparks.time.value=tm;
+      lootSparks.px.value=1.42*w*renderer.getPixelRatio()/(camera.right-camera.left);
+      for(const [i,p] of glints.entries()){
+        const a=TAU*i/9,life=(.42*tm+i*.37)%1;
+        p.position.set(.89*cos(a),.16+life*3.72,.89*sin(a));p.scale.setScalar(.23*sin(life*PI));
+      }
+      corona.rotation.y=-tm*.57;
+      sigil.rotation.y=tm*.46;prize.position.y=1.97+.112*sin(2.5*tm);prize.rotation.y=.46+.21*sin(tm);
+      gem.rotation.y=tm*1.2;tilt.rotation.y=.42+.25*sin(tm*2);flare.scale.setScalar(.31+.12*sin(tm*4));
+    }
     function buildOven(){
       const x=1.52,z=-3.19,p=group(house,x,0,z),trim=gilded||fine?gold:chalk;
       contactAO(p,0,0,4.58,3.46,.012,.84);
@@ -2111,12 +2976,13 @@ function TrattoriaView(canvas,G,state,notify){
       }
       lathe(p,fine?gold:'copper',[[0,0],[.425,0],[.433,.075],[.316,.16],[.066,.306],[0,.31]],.42,4.827,-.397,28);
       for(let k=0;k<3;k++)panel(p,ink,.254,.073,.032,.42,4.637+k*.093,-.104);
-      const peel=group(p,-1.71,.093,1.025);peel.rotation.z=-.186;peel.rotation.y=.22;
+      peel=group(stage,x-1.71,.093,z+1.025);
       const outline=new T.Shape();outline.moveTo(-.26,0);outline.quadraticCurveTo(-.42,.05,-.409,.42);
       outline.quadraticCurveTo(-.41,.737,-.133,.801);outline.lineTo(-.083,.919);outline.lineTo(.083,.919);
       outline.bezierCurveTo(.116,.716,.433,.789,.411,.361);outline.quadraticCurveTo(.435,0,.268,0);outline.closePath();
       mould(peel,wood,outline,.049,0,.014,0,.021);pipe(peel,wood,[[0,.74,0],[0,2.55,0]],.047);
       disk(peel,gold,.058,.17,0,1.02,0);hoop(peel,dark,.063,.019,0,2.594,0);
+      gildPeel(outline);
     }
     function buildPrep(){
       const dough=stationCabinet(-5.055,-.093,2.42,1.349),sauce=stationCabinet(-2.935,-.093,1.724,1.349);
@@ -3049,6 +3915,8 @@ function TrattoriaView(canvas,G,state,notify){
     for(let j=0;j<13;j++)embers.push(sprite(stage,paint.soft('ember'),0,0,0,.053,.119,.87,0xffb335,true));
     let flourTime=-5,moneyTime=-5,coffeeTime=-5;
     function event(type,data){
+      if(type==='loot')raisePillar(data);
+      if(type==='clearLoot')dropStart=-10;
       if(reduced.matches)return;
       if(type==='work'&&data.station==='dough')flourTime=elapsed;
       if(type==='sale'){
@@ -3058,6 +3926,7 @@ function TrattoriaView(canvas,G,state,notify){
     }
     function atmosphere(dt,t,s){
       const calm=reduced.matches;
+      updateForge(s,t,calm);updatePillar(t,calm);
       emberLamp.intensity=calm?4.5:4.65+.582*sin(t*9.143)+.332*sin(t*16.51);
       for(const f of flames){
         const phase=t*6.82+f.phase;
@@ -3107,10 +3976,11 @@ function TrattoriaView(canvas,G,state,notify){
         const featured=portrait?workers[0]:featuredGuest();
         for(const actor of [...guests,...workers,cashier])if(actor!==featured)actor.root.visible=false;
       }
-      if(['oven','dough','pizza'].includes(viewMode)){
+      if(['oven','dough','pizza','loot'].includes(viewMode)){
         for(const actor of guests)actor.root.visible=false;
         if(viewMode!=='dough')for(const actor of workers)actor.root.visible=false;
       }
+      if(viewMode==='loot')cashier.root.visible=false;
       if(portrait){
         for(const o of [...wisps,...dust,...coins])o.visible=false;
         for(const ts of tableSets)ts.base.visible=ts.root.visible=false;
@@ -3278,6 +4148,12 @@ function KitchenAudio(){
     else if(kind==='bell'){tone(788,.46,.053);tone(1203,.53,.032,'sine',.044);}
     else if(kind==='pick'){[330,392,494,659].forEach((n,i)=>tone(n,.46,.076,'triangle',i*.059));}
     else if(kind==='baked'){tone(592,.49,.067);tone(888,.35,.045,'sine',.103);}
+    else if(kind==='treasure'){
+      tone(1568,.91,.135);tone(3136,.63,.041,'sine',.014);tone(2349,.57,.047,'sine',.094);
+    }else if(kind==='wish'||kind==='goldWish'){
+      const notes=kind==='goldWish'?[392,494,587,784,988,1175,1568]:[330,415,494,659,830,988];
+      notes.forEach((n,i)=>{tone(n,.83,.077,'sine',i*.087);tone(n*2,.42,.022,'sine',.013+i*.087);});
+    }
     else if(kind==='wrong')tone(185,.19,.039,'triangle');
     else tone(494,.114,.036,'triangle');
   }
@@ -3304,6 +4180,17 @@ function KitchenAudio(){
   const G=Trattoria,el=id=>document.getElementById(id),canvas=el('kitchen'),hud=el('hud'),drawer=el('drawer');
   const sheet=el('sheet'),modal=el('modal'),veil=el('veil'),audio=KitchenAudio(),reduce=matchMedia('(prefers-reduced-motion: reduce)');
   const paths={
+    crystal:'M12 2 21 10 12 22 3 10ZM3 10H21M9 10l3-8 3 8-3 12Z',
+    ticket:'M2 5H22V9A3 3 0 0 0 22 15V19H2V15A3 3 0 0 0 2 9ZM15 6V8M15 11V13M15 16V18M8 9V15M5 12H11',
+    shield:'M12 2 21 6V12Q20 18 12 22Q4 18 3 12V6ZM8 12L11 15L16 9',
+    ore:'M2 16L6 7L14 4L21 10L22 17L11 21ZM6 7L12 11L21 10M12 11L11 21M16 2V6M14 4H18',
+    dust:'M3 12H21Q20 20 12 20Q4 20 3 12ZM6 12Q11 4 18 12M10 5V2M8.5 3.5H11.5M17 6V3M15.5 4.5H18.5M8 22H16',
+    orb:'M5 6Q12 0 19 6Q25 12 19 19Q12 25 5 19Q-1 12 5 6ZM7 10Q8 7 11 7M13 10L14 13L17 14L14 15L13 18L12 15L9 14L12 13Z',
+    mint:'M4 21Q14 16 15 5M10 17Q1 17 3 8Q11 8 10 17M12 13Q10 4 19 2Q22 12 12 13ZM9 18Q16 12 21 16Q17 23 9 18Z',
+    spoon:'M4 20C0 15 8 8 12 12S8 24 4 20ZM11 11L19 2Q23 1 22 5L13 14M6 16L8 14',
+    jar:'M7 6V3Q12 1 17 3V6ZM8 6V9L5 12V20Q12 23 19 20V12L16 9V6ZM5 13H19M9 16L12 18L15 16',
+    cruet:'M9 2H15V6L19 10V20Q12 22 5 20V10L9 6ZM9 5H15M5 13Q10 10 14 13T19 13M19 9Q24 8 21 15L19 16',
+    wreath:'M12 21C4 20 1 12 4 6L8 12L5 11M12 21C20 20 23 12 20 6L16 12L19 11M7 7L10 3L11 10ZM17 7L14 3L13 10ZM5 15L10 17M19 15L14 17',
     oven:'M3 18v-5a9 9 0 0 1 18 0v5M1.5 19h21M6 18v-4a6 6 0 1 1 12 0v4M9 18c-2-3 2-4 2-7 2 2 5 4 3 7M4 21h16M12 4v3M6 6l2 2m10-2-2 2',
     dough:'M5 17l-2 2c-2 2 0 4 2 2l2-2M17 5l2-2c2-2 4 0 2 2l-2 2M4.5 13.5l9-9q1.3-1.3 2.6 0l3.4 3.4q1.3 1.3 0 2.6l-9 9q-1.3 1.3-2.6 0l-3.4-3.4q-1.3-1.3 0-2.6ZM7 12l5 5',
     sauce:'M3 13h18c-.5 5-3.9 8-9 8s-8.5-3-9-8Zm2-2c1-4 6-6 10-3M14 11l5-8q1-1 2 0t0 2l-5 6M7 17h4',
@@ -3357,6 +4244,10 @@ function KitchenAudio(){
   const getRoom=()=>G.room(s);
   const say=(msg,ms=2550)=>{
     clearTimeout(toastTimer);
+    if(tab==='guild'&&!dialog){
+      const note=el('workNote');note.hidden=false;note.textContent=msg;
+      toastTimer=setTimeout(()=>note.hidden=true,ms);return;
+    }
     if(tab&&!dialog){
       el('toast').classList.remove('show');text('drawerNote',msg);
       toastTimer=setTimeout(()=>text('drawerNote','FORNO  /  TRATTORIA'),ms);return;
@@ -3390,7 +4281,7 @@ function KitchenAudio(){
     }
     el('orders').querySelectorAll('.order').forEach((b,i)=>{
       const q=list[i],st=G.STATIONS[q.step];
-      const risk=s.rush>=4 && q.heat>0 && (q.step===3||q.step===4&&!q.time);
+      const risk=s.rush>=4 && !q.guarded && q.heat>0 && (q.step===3||q.step===4&&!q.time);
       b.querySelector('small').textContent=risk?'余火 '+Math.max(0,3.6+(G.effects(s).mitt?3:0)-q.heat).toFixed(1)+'s':(q.critic?'盲评':q.vip?'贵宾':q.ship?'外卖':q.worker<0?'等候':st.short)+' · '+Math.ceil(q.patience)+'s';
       b.classList.toggle('urgent',risk||q.patience/q.max<.28);
       mark(b.querySelector('.patience i'),q.patience/q.max);
@@ -3409,7 +4300,7 @@ function KitchenAudio(){
     }
   }
   function positionLabels(){
-    if(tour||tab||dialog)return;
+    if(tour||tab||dialog||exhibit)return;
     const used=[],small=innerWidth<580;
     const labels=[...el('worldLabels').querySelectorAll('.bubble')];
     const positions=labels.map(b=>view.locate(Number(b.id.slice(7))));
@@ -3441,10 +4332,14 @@ function KitchenAudio(){
       el('rank').dataset.rank=String(rank);
       el('rank').innerHTML=[0,1,2].map(i=>svg('star',i<rank?'earned':'')).join('');
     }
+    const pulls=s.guild.ticket+Math.floor(s.guild.fire/A.COST);
+    el('pullCount').hidden=!pulls;text('pullCount',pulls>99?'99+':pulls);
+    el('academy').title='星厨工坊 · 可祈愿 '+pulls+' 次 · 黄金宴席票 '+s.guild.feast+' 张';
     const ready=available();el('claimDot').hidden=!ready;el('badge').hidden=!ready;
     const special=r.endless?`无尽晚市 · 第 ${r.wave} 波　${r.waveSales}/${Math.min(13,3+Math.floor(r.wave/2))} 单 · ${Math.ceil(r.waveTime)}s　失误 ${r.strikes}/3`:
       [s.rush?'Rush '+s.rush:'',G.evening(s)?s.venue==='harbor'?'夜市外卖 ×2':'晚高峰':'',
-        s.venue==='flagship'?'盲评通过 '+r.reviews+' 次':'',s.rush>=3?'食材 −'+G.market(s):''].filter(Boolean).join(' · ');
+        s.venue==='flagship'?'盲评通过 '+r.reviews+' 次':'',s.rush>=3?'食材 −'+G.market(s):'',
+        s.chain>0?'连锁 '+Math.ceil(s.chain)+'s':''].filter(Boolean).join(' · ');
     el('special').hidden=!special;text('special',special);
     const metrics=G.metrics(s),job=activeJob(),perfect=job?.step===3&&job.time/job.span<=.42;
     for(const m of metrics.list){
@@ -3464,14 +4359,20 @@ function KitchenAudio(){
       setIcon('sound',s.sound?'sound':'mute');el('sound').dataset.on=String(s.sound);
       el('sound').setAttribute('aria-label',s.sound?'静音':'开启声音');
     }
-    el('reset').hidden=view.mode==='full'||tour;
+    el('reset').hidden=view.mode==='full'||tour||!!exhibit||!!dialog||!!tab;
     orders();positionLabels();
   }
   function event(type,data){
+    if(type==='reward'){
+      if(data.source==='打烊')closing=data;
+      if(data.source==='盲评'){view.event('loot',data.loot);audio.cue('treasure');}
+      if(data.source==='升星')say('门店升星 · '+prizeLine(data),3800);
+    }
+    if(type==='shield')say('防焦盾生效 · 免去本次回炉',1800);
     if(type==='sale'){
       const [x,y]=view.project(2.33,2.16,.433);
       if(!reduce.matches&&!tour){
-        const gain=document.createElement('span');gain.className='gain';gain.textContent='+'+data.total;
+        const gain=document.createElement('span');gain.className='gain'+(data.critical?' crit':'');gain.textContent=(data.critical?'暴击小费！ ':'')+(data.twin?data.delivery?'双单 ':'双份 ':'')+'+'+data.total;
         gain.style.left=x+'px';gain.style.top=y+'px';el('worldLabels').appendChild(gain);
         setTimeout(()=>gain.remove(),1450);
       }
@@ -3481,21 +4382,27 @@ function KitchenAudio(){
     if(type==='heat')audio.cue('bell');
     if(type==='lost')say('等候超时，客人离开了。试试增聘帮厨。',1900);
     if(type==='burn')say('错过出炉时间，已安排回炉。');
-    if(type==='review'||type==='end')say(data,3400);
+    if(type==='review'||type==='end')say(data+(type==='review'&&data.startsWith('盲评通过')?' · 祈愿券和宴席票各 +1':''),3400);
     if(type==='wave')say('第 '+data+' 波晚市开始');
     view.event(type,data);
   }
   function render(now){
     frameId=0;if(stopped())return;
     const step=Math.min(2,Math.max(.001,(now-clock)/1000));clock=now;
-    if(!tour)G.tick(s,step,event);
-    if(s.draft.length&&!tour){draftModal();return;}
+    if(exhibit){
+      exhibit.age+=step;
+      if(exhibit.day&&exhibit.age>3.65){endSpotlight();return;}
+    }else if(!tour)G.tick(s,step,event);
+    if(s.draft.length&&!tour&&!exhibit){
+      if(closing){const day=closing;closing=null;spotlight(day.loot,day);}else draftModal();
+      return;
+    }
     const movingCamera=view.mode!=='full'&&view.mode!=='free';
     const interval=reduce.matches?100:tour&&movingCamera?24:1000/50;
     if(now-lastDraw>=interval-.65){
       view.draw(Math.min(.384,(now-lastDraw)*.001));lastDraw=now;positionLabels();
     }
-    if(!tour){
+    if(!tour&&!exhibit){
       audio.tick();
       if(now-lastHUD>132){lastHUD=now;updateHUD();}
       if(now-lastSave>5400){lastSave=now;link.save();}
@@ -3504,12 +4411,13 @@ function KitchenAudio(){
   }
   function schedule(){
     const freeze=stopped();
-    if(dialog)el('toast').classList.remove('show');
-    audio.pause(freeze||tour);
+    if(dialog||exhibit)el('toast').classList.remove('show');
+    audio.pause(dead||external||document.hidden||tour||(freeze&&tab!=='guild'));
+    modal.classList.toggle('sleep',external||document.hidden);
     if(freeze){if(frameId)cancelAnimationFrame(frameId);frameId=0;}
     else if(!frameId){clock=lastDraw=performance.now();frameId=requestAnimationFrame(render);}
-    hud.hidden=tour;el('tour').hidden=!tour;
-    el('worldLabels').hidden=tour||!!tab||!!dialog;
+    hud.hidden=tour||!!exhibit;el('tour').hidden=!tour;el('exhibit').hidden=!exhibit;
+    el('worldLabels').hidden=tour||!!tab||!!dialog||!!exhibit;
     drawer.hidden=!tab;modal.hidden=!dialog;veil.hidden=!tab&&!dialog;
     veil.classList.toggle('light',!!tab&&!dialog);
     hud.inert=!!dialog||!!tab;drawer.inert=!!dialog;
@@ -3519,32 +4427,433 @@ function KitchenAudio(){
     if(action)link?.progress(action);
     link?.save(true);updateHUD();
   }
+  // Sandboxed Pier frames cannot take focus before the first user gesture.
+  function focusControl(control){
+    if(window.parent===window||navigator.userActivation?.hasBeenActive)control?.focus({preventScroll:true});
+  }
   function goTab(id){
     if(!tab&&!dialog)lastFocus=document.activeElement;
-    el('toast').classList.remove('show');text('drawerNote','FORNO  /  TRATTORIA');
-    tab=id;dialog='';drawTab();schedule();drawer.querySelector('button[data-do="close"]').focus({preventScroll:true});
+    el('toast').classList.remove('show');el('workNote').hidden=true;text('drawerNote',id==='guild'?'FORNO  /  ACCADEMIA':'FORNO  /  TRATTORIA');
+    tab=id;dialog='';drawTab();schedule();focusControl(drawer.querySelector('button[data-do="close"]'));
   }
   function close(){
-    if(dialog==='draft')return;
+    if(exhibit){endSpotlight();return;}
+    if(dialog==='draft'||dialog==='recovery')return;
+    if(unreadable){pending=null;recover();return;}
     if(dialog){dialog='';pending=null;if(tab)drawTab(true);}
     else if(tab)tab='';
     else if(tour){toggleTour();return;}
     schedule();
-    if(!tab&&!dialog)lastFocus?.focus?.({preventScroll:true});
+    if(!tab&&!dialog)focusControl(lastFocus);
   }
   function show(id,title,subtitle,html,closable=true){
     if(!tab&&!dialog)lastFocus=document.activeElement;
     dialog=id;modal.className='paper '+id;
     modal.innerHTML=`<div class="modalPad">${closable?btn('close','','<span aria-hidden="true">'+svg('close')+'</span>','closeModal round'):''}
       <div class="kicker">${subtitle}</div><h2 id="modalTitle">${title}</h2>${html}</div>`;
+    if(id==='reveal')paintPies(modal);
     modal.querySelector('.closeModal')?.setAttribute('aria-label','关闭');
-    schedule();modal.scrollTop=0;modal.querySelector('button:not(:disabled)')?.focus({preventScroll:true});
+    schedule();modal.scrollTop=0;focusControl(modal.querySelector('button:not(:disabled)'));
   }
   function summary(list){
     return `<div class="summary">${list.map(([caption,v])=>`<div><small>${caption}</small><strong>${v}</strong></div>`).join('')}</div>`;
   }
   const meter=()=>'<div class="meter"><i></i></div>';
   const upgradeNames={cook:'staff',chef:'chef',training:'book',cashier:'bell',tables:'table',coffee:'cup',delivery:'scooter',ads:'shop'};
+  const A=G.Guild;
+  const guildTabs=[['wish','祈愿','star'],['crew','图鉴','chef'],['forge','厨具','oven'],
+    ['spice','香料','leaf'],['lab','重构','reset'],['shop','余烬','shop']];
+  const seals=['mint','spoon','jar','cruet','wreath'];
+  const toolIcons=['dough','sauce','cheese','oven','box'];
+  const pct=n=>Number(n.toFixed(1))+'%';
+  const note=([k,n])=>A.names[k]+(k==='vip'?'':k==='shield'||k==='queue'||k==='tips'?' +'+n:' +'+pct(n));
+  const optionList=(list,value)=>list.map(([key,name])=>`<option value="${key}" ${String(key)===String(value)?'selected':''}>${name}</option>`).join('');
+  const select=(key,label,list,value)=>`<label class="choice"><span>${label}</span><select data-field="${key}">${optionList(list,value)}</select></label>`;
+  const numbers=list=>list.map((name,i)=>[i,name]);
+  const stageName=(row)=>row.qty?'×'+row.qty:row.ash?'余烬 +'+row.ash:row.rank===0?'初次获得':'同步 '+row.rank+' 阶';
+  const reason=kind=>({light:'捕获明光',sure:'大保底',miss:'非当期',up:'当期 UP'})[kind]||'';
+  const guildUI={
+    page:'wish',crew:'enzo',tool:3,orb:'speed',protect:false,jar:0,locks:[],filterSlot:'all',filterSet:'all',
+    filterGrade:'all',filterMain:'all',filterLock:'all',targetSet:0,slot:2,main:'speed',sub1:'crit',sub2:'power',
+    material:[],shard:'enzo',jump:'',jumpId:0
+  };
+  // Small enamel portraits printed on the invitation, collection book and reveal cards.
+  function cameo(item){
+    if(item.icon==='pizza'||item.id==='sole')return `<i class="cameo recipeSeal">${pie(item.id==='mare'?'tartufo':'oro')}</i>`;
+    if(item.qty)return `<i class="cameo supply ${item.id}">${svg(item.id)}</i>`;
+    const i=A.crew.indexOf(item),lady=[2,4,7,8,11].includes(i);
+    const ink='#442522',hair=['#633328','#241e27','#b44a28','#37252a','#482023','#75462e'][i%6];
+    const skin=['#eeab72','#f9c189','#ffd1a1','#ba7249','#df955f'][i%5];
+    const tie=['#ba3726','#147277','#2a7056','#1a697f','#cb4f35','#8c4837'][i%6];
+    const beard=lady?'':`<path fill="${hair}" d="M50 58C41 51 38 63 31 60Q36 70 50 63Q63 70 69 60Q61 63 59 58Q55 54 50 58"/>`;
+    const mark=['M31 41l4 2M33 41l4 2','M57 42q7-4 12 0','M34 45l-3 5','M42 43l-8-3','M58 43l7-4','M47 16v5'][i%6];
+    const glasses=[3,7,9].includes(i)?'<g stroke-width="1.45" fill="none"><circle cx="39" cy="52" r="7.5"/><circle cx="61" cy="52" r="7.5"/><path d="M47 52Q50 50 53 52"/></g>':'';
+    const locks=lady?`<path fill="${hair}" d="M24 37Q10 46 20 62Q10 71 24 78L72 76Q91 68 81 57Q89 46 75 33Z"/>`:'';
+    return `<svg class="cameo" viewBox="0 0 100 100" aria-hidden="true" stroke="${ink}" stroke-width="1.7" stroke-linejoin="round">
+      <circle cx="50" cy="50" r="48" fill="${tie}" stroke="#f6d18c" stroke-width="3"/>
+      <circle cx="50" cy="50" r="42" fill="none" stroke="#f7dfa3" stroke-dasharray="1 4"/>
+      ${locks}<path fill="#f5e3c1" d="M16 84Q21 69 49 69T84 84Q50 111 16 84Z"/>
+      <path fill="${tie}" d="M32 73L49 80L67 72L59 84L53 83L61 94L48 90L45 83Z"/>
+      <path fill="${skin}" d="M27 46C16 40 20 60 28 58C31 80 69 80 72 58C82 60 83 41 74 46L71 32H29Z"/>
+      <path fill="${hair}" d="M24 49Q21 23 36 23L68 24Q81 28 75 50Q66 44 63 34Q49 45 31 38L29 51Z"/>
+      <g fill="${ink}"><ellipse cx="39" cy="52" rx="1.65" ry="2.3"/><ellipse cx="61" cy="52" rx="1.65" ry="2.3"/></g>
+      <path fill="none" stroke-linecap="round" stroke-width="2.5" d="M34 46Q39 43 43 46M57 46Q61 43 66 46M46 65Q50 69 54 65"/>
+      <path fill="none" stroke="#c56749" d="M49 52L47 57L51 58"/>
+      <g stroke="none" fill="#dd6453" opacity=".57"><ellipse cx="34" cy="58" rx="4" ry="2.5"/><ellipse cx="66" cy="58" rx="4" ry="2.5"/></g>
+      <path d="${mark}" fill="none" stroke="${hair}" stroke-width="2.6"/>${glasses}${beard}<g transform="rotate(${i%2?6:-6} 50 33)">
+        <path fill="#fffae7" d="M28 36L28 28C11 24 22 6 35 13C40 0 59 2 63 12C80 5 88 26 72 29L71 37Q50 32 28 36Z"/>
+        <path fill="none" stroke="#c9a987" d="M29 29Q50 25 71 30M38 26L36 19M61 27L64 19M50 26V16"/>
+      </g><circle cx="35" cy="85" r="1.8" fill="#fbd367"/><circle cx="68" cy="85" r="1.8" fill="#fbd367"/></svg>`;
+  }
+  function hills(){
+    return `<svg viewBox="0 0 600 185" class="hills" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <circle cx="449" cy="91" r="71" fill="#ffdf97" opacity=".18"/><circle cx="449" cy="91" r="58" fill="#ffdeb0" opacity=".24"/>
+      <path fill="#e29960" opacity=".55" d="M0 181Q126 112 232 144T489 129Q540 102 600 108V185H0Z"/>
+      <path fill="#322633" opacity=".76" d="M0 184Q137 156 278 165T471 151Q535 126 600 143V185H0Z"/>
+      <g fill="#3b2832"><path d="M528 142v-29h12v-7l13-9 19 11v27h-7v-16h-9v20ZM572 138V84l8-19 9 19v52Z"/>
+        ${[295,311,502,512,591].map((x,i)=>`<path d="M${x} ${i<2?169:149}q-10 -8 1 -49q10 39 2 49Z"/>`).join('')}</g>
+      <path d="M537 121v6m10-16v7m15-6v6m18-30v8m0 9v8" stroke="#fbd284" stroke-width="4"/>
+      <g fill="#ffe6a6">${Array.from({length:18},(_,i)=>`<path transform="translate(${236+(i*73)%352} ${10+i*49%107}) scale(${i%3?.6:1.2})" d="M0-5L1-1L4 0L1 1L0 5L-1 1L-4 0L-1-1Z"/>`).join('')}</g></svg>`;
+  }
+  const guildNav=()=>btn('open','kitchen',svg('book')+'手账','')+guildTabs.map(([key,label,icon])=>
+    `<button data-do="guild" data-value="${key}" aria-selected="${guildUI.page===key}">${svg(icon)}${label}</button>`).join('');
+  const pageTitle=()=>({wish:'传奇主厨祈愿',crew:'星厨图鉴',forge:'传奇厨具',spice:'秘传香料匣',lab:'香料重构台',shop:'星厨余烬商店'})[guildUI.page];
+  const resource=(icon,name,total)=>`<span class="stock">${svg(icon)}${name} <b>${fmt(total)}</b></span>`;
+  function wishPage(b){
+    const pool=A.banners.get(b.pool),id=pool.up||'alba',item=A.byId.get(id),n=A.pity(b);
+    const times=b.ticket+Math.floor(b.fire/A.COST),odds=pct(A.odds(n+1)*100);
+    const headline=!pool.up?'常驻五星均分':b.guarantee?'下一位五星必为当期':b.misses===2?'捕获明光已就绪':'五星有 50% 为当期';
+    const flags=!pool.up?'常驻独立计数':b.misses===2?'两次小保底未中 · 下次小保底触发明光':'小保底连续未中 '+b.misses+' / 2';
+    return `<div class="stocks">${resource('crystal','星厨火晶',b.fire)}${resource('ticket','祈愿券',b.ticket)}
+      ${btn('history','',svg('book')+'祈愿历史','inlineBtn')}</div>
+      <div class="poolPills">${A.pools.map(p=>btn('pool',p.id,p.name,p.id===b.pool?'chosen':'')).join('')}</div>
+      <section class="festival ${pool.id}">${hills()}<div class="festivalText"><small>FORNO  ·  ${pool.up?'EDIZIONE SPECIALE':'TOSCANA'}</small>
+        <h3>${pool.up?item.name:'托斯卡纳星厨池'}</h3>
+        <div class="stars">★★★★★</div><p>${pool.up?note(item.steps[0])+'　·　'+note(item.steps[3]):'六位传奇主厨与秘谱，五星等概率登场'}</p></div>
+        <div class="leadStamp">${cameo(item)}</div></section>
+      <div class="odds"><div><b>${headline}</b><span>${flags}</span></div>
+        <div><span>下抽五星 ${odds}</span><b>${n} / 80</b></div><progress value="${n}" max="80"></progress></div>
+      <div class="pair draws">${[1,10].map(i=>btn('wish',i,svg(i===1?'star':'crystal')+(i===1?'祈愿一次':'窑火十连')+
+        `<small>${i<=b.ticket?i+' 券':(b.ticket?b.ticket+' 券 + ':'')+((i-b.ticket)*A.COST)+' 火晶'}</small>`,i===1?'secondary':'primary',times<i)).join('')}</div>
+      <p class="note">打烊、升星、盲评、拓店和无尽挑战可获得券与火晶。先用券，缺一张消耗 160 火晶。当前可祈愿 ${times} 次。</p>
+      <details class="rules"><summary>查看保底、概率和全部产出</summary><p>五星 0.6%，四星 5.1%，其余为三星强化材料。第 70 抽起五星每抽增加 6 个百分点，第 80 抽必出五星。出五星后重新计数。</p>
+      <p>两个 UP 主题共享进度。小保底未中后，下一位五星必为所选当期，最迟 160 抽。连续两次小保底未中，再下一次小保底触发捕获明光。中间的大保底保留计数。常驻独立。</p>
+      <p>五星 · ${A.crew.slice(0,6).map(c=>c.name).join('、')}。非当期从其余五星中等概率选取。<br>四星 · ${A.crew.slice(6).map(c=>c.name).join('、')}。<br>三星 · 火山锻石 ×8、香料精粹 ×16 或香料宝珠 ×1。四星、三星各自等概率。</p></details>`;
+  }
+  function crewPage(b){
+    const c=A.byId.get(guildUI.crew),rank=A.rankOf(b,c.id),v=G.effects(s).bonus;
+    const caption=A.crew.filter(x=>b.copies[x.id]).length+' / '+A.crew.length;
+    return `<div class="stocks">${resource('chef','已获得',A.crew.filter(x=>b.copies[x.id]).length)}<span>首张 0 阶，全部常驻生效，拓店保留</span></div>
+      <div class="guildGrid"><div class="crewGrid">${A.crew.map(x=>{
+        const lv=A.rankOf(b,x.id);
+        return btn('inspect',x.id,`${cameo(x)}<b>${x.name.split(' · ')[0]}</b><small>${x.stars}★ · ${lv<0?'未获得':lv+' 阶'}</small>`,
+          'portraitCard'+(x===c?' chosen':'')+(lv<0?' unknown':''));
+      }).join('')}</div>
+      <section class="parchment"><h3>${c.name} ${chip(rank<0?'未获得':rank+' 阶',rank>=0)}</h3>
+        ${c.steps.map((v,i)=>`<div class="rankRow ${rank>=i?'learned':''}"><b>${i} 阶</b><span>${note(v)}${v[0]==='chain'?' · 交付后 8 秒':''}</span>${rank>=i?svg('ok'):''}</div>`).join('')}
+        <p class="note">${c.stars}★ 满阶后再获得，自动转化 ${c.stars===5?45:9} 星厨余烬。</p></section></div>
+      <h3>当前厨房加成 ${chip(caption,true)}</h3>
+      <div class="bonuses">${Object.keys(A.names).filter(k=>v[k]>0).map(k=>`<span>${note([k,v[k]])}</span>`).join('')||'<p>首次获得主厨、装备厨具或装入香料后，在这里查看总加成。</p>'}</div>
+      <p class="note">双倍出餐让一炉做出两张，双份贵宾单省去一次备餐。外卖双单共用一辆车。防焦盾每日、每波刷新。暴击小费基础为 2 倍，重复的贵宾必爆效果每份额外加 1 基础小费。营业账本可查本轮实绩。</p>`;
+  }
+  function ashPage(b){
+    const id=guildUI.shard,c=A.byId.get(id),cost=c.stars===5?8:2;
+    return `<div class="stocks">${resource('star','星厨余烬',b.ash)}<span>满阶后重复获得五星 +45 · 四星 +9</span></div>
+      <div class="guildGrid"><div>${Object.entries(A.shop).map(([key,[name,n]])=>`<div class="row">${icon(({ticket:'ticket',ward:'shield',module:'crystal'})[key])}
+        <div class="rowText"><b>${name}</b><p>已有 ${b[key]}</p></div>${btn('exchange',key,n+' 余烬','buy',b.ash<n)}</div>`).join('')}</div>
+      <section class="parchment"><h3>指定碎片 · 五枚合成</h3>
+        ${select('shard','指定主厨或秘谱',A.crew.map(c=>[c.id,c.stars+'★ '+c.name]),id)}
+        <div class="row">${cameo(c)}<div class="rowText"><b>碎片 ${b.shards[id]||0} / 5</b><p>满五枚自动解锁或进一阶</p></div></div>
+        ${btn('exchange',id,b.copies[id]===7?'已满阶':'兑换一枚 · '+cost+' 余烬','primary wide',b.copies[id]===7||b.ash<cost)}</section></div>`;
+  }
+  const statOptions=keys=>keys.map(k=>[k,A.names[k]]);
+  function setEffects(defs,counts,levels){
+    return `<div class="setEffects">${defs.map(([name,...steps],i)=>`<div><b>${name} · ${counts[i]} 件</b>
+      ${steps.map((x,j)=>`<small class="${counts[i]>=levels[j]?'learned':''}">${levels[j]} 件 · ${note(x)}</small>`).join('')}</div>`).join('')}</div>`;
+  }
+  const toolName=i=>A.tools[i];
+  const toolLabel=(g,i)=>g.set===null?(g.owned.some(Boolean)?'可装备':'未获得'):A.sets[g.set][0].replace('套','')+' +'+g.level;
+  function forgePage(b){
+    const i=guildUI.tool,g=b.gear[i],rate=A.rate(g),v=G.effects(s).bonus,on=g.set!==null;
+    const tint=v.flame>=13?'大师烈焰':v.flame>=10?'金焰流光':'原木窑火';
+    return `<div class="stocks">${resource('ticket','黄金宴席票',b.feast)}${resource('ore','锻石',b.ore)}
+      ${resource('shield','保护券',b.ward)}${resource('orb','宝珠',b.orb)}</div>
+      <div class="banquet"><div>${svg('crystal')}<span><b>黄金食材深渊</b><small>打烊、盲评或消耗宴席票 · 必得厨具和香料</small></span></div>
+      ${btn('feast','',b.feast?'开启 · 1 票':'升星可获票','primary',!b.feast)}</div>
+      <div class="five">${b.gear.map((gear,j)=>btn('tool',j,`${svg(toolIcons[j])}<b>${toolName(j)}</b><small>${toolLabel(gear,j)}</small>`,
+        'slotTile'+(i===j?' chosen':'')+(gear.set!==null&&gear.owned[gear.set]===2?' prime':''))).join('')}</div>
+      <div class="guildGrid"><section class="parchment"><h3>${toolName(i)} ${chip(on?'铭刻 +'+g.level:'等待装备',on)}</h3>
+      ${A.sets.map(([name],j)=>`<div class="gearChoice"><span><b>${name}</b><small>${['待收集','传奇','太初'][g.owned[j]]}</small></span>
+        ${btn('equip',j,g.set===j?'使用中':on?'换装继承':'装上','inlineBtn',!g.owned[j]||g.set===j)}</div>`).join('')}
+      <p class="note">换装无损继承本部位的锻造、祝福和宝珠。重复掉落转为锻石。${on?'该部位提速 '+pct((g.owned[g.set]===2?12:8)+g.level*2)+'。':''}</p></section>
+      <section class="parchment"><h3>窑火锻造 ${btn('preview','',svg('camera')+tint,'inlineBtn')}</h3>
+        <div class="forgeLevel ${g.level>=13?'master':''}"><strong>+${g.level}</strong><span>${rate?'成功率 '+rate.chance+'%':on?'满级大师':'先选择一件厨具'}<small>失败祝福 ${g.bless} / 4 · 绝不碎损</small></span></div>
+        ${rate&&rate.chance<100?btn('protect','',svg(guildUI.protect?'ok':'shield')+(guildUI.protect?'已启用保护 · 失败退锻石':'用保护券保留失败锻石'),'inlineBtn guard',!b.ward):''}
+        ${btn('forge','',rate?'锻至 +'+(g.level+1)+'　·　'+rate.cost+' 锻石':on?'已达 +15':'尚未装备','primary wide',!rate||b.ore<rate.cost)}
+        <div class="orbRow">${select('orb','附魔 · '+(g.orb?A.names[g.orb]:'未附魔'),statOptions(A.stats),guildUI.orb)}
+        ${btn('enchant','',g.orb===guildUI.orb?'已附魔':'1 宝珠','secondary',!on||!b.orb||g.orb===guildUI.orb)}</div>
+      </section></div>
+      <p class="note">+10 前必成，+10 解锁炉口与披萨铲金焰。+13 起转为猩红大师烈焰，每件额外提升 8% / 12% / 16% 独立营收。当前独立营收 +${pct(v.invoice)}。</p>
+      ${setEffects(A.sets,v.gear,[2,3,5])}`;
+  }
+  const jarName=a=>A.flavors[a.set][0]+' · '+A.slots[a.slot];
+  const loose=(b,a)=>!a.locked&&!b.worn.includes(a.id);
+  function filtered(b){
+    const u=guildUI,match=(filter,val)=>filter==='all'||String(filter)===String(val);
+    return b.spices.filter(a=>match(u.filterSlot,a.slot)&&match(u.filterSet,a.set)&&match(u.filterMain,a.main)&&
+      match(u.filterGrade,A.rating(a).grade)&&match(u.filterLock,a.locked?'yes':'no')).sort((a,c)=>c.id-a.id);
+  }
+  const grade=a=>`<i class="grade g${A.rating(a).grade}">${A.rating(a).grade}</i>`;
+  function selectJar(a){
+    guildUI.jar=a?.id||0;guildUI.locks=[];guildUI.jump='';guildUI.jumpId=0;
+  }
+  function spiceDetails(b,a){
+    if(!a)return `<section class="parchment empty">${svg('jar')}<h3>尚未选中香料</h3><p>从黄金食材深渊获取一份，或前往重构台定向调制。</p>
+      <div class="pair">${btn('guild','forge','去深渊','primary')}${btn('guild','lab','定向调制')}</div></section>`;
+    const locks=guildUI.locks,on=b.worn.includes(a.id),lv=a.level,next=4*(1+Math.floor(lv/4)),jump=guildUI.jumpId===a.id;
+    return `<section class="parchment details"><div class="jarTitle">${icon(seals[a.slot])}<div><b>${jarName(a)}</b>
+      <small>+${lv} / 20　·　评分 ${A.rating(a).score}　${on?'已装备':''}</small></div>${grade(a)}</div>
+      <div class="mainStat"><b>${A.names[a.main]}</b><b>+${pct(A.mainValue(a))}</b></div>
+      <div class="subs">${a.subs.map(v=>btn('pin',v.key,`<span>${locks.includes(v.key)?svg('shield'):''}${A.names[v.key]}${v.rolls.length>1?' ×'+(v.rolls.length-1):''}</span><b>+${pct(A.subValue(v))}</b>`,
+        (locks.includes(v.key)?'pinned ':'')+(jump&&guildUI.jump===v.key?'jump':''))).join('')}</div>
+      <div class="pips">${[4,8,12,16,20].map(n=>`<span class="${lv>=n?'filled':''}">+${n}</span>`).join('')}</div>
+      <div class="pair">${btn('wear',a.id,on?'卸下':b.worn[a.slot]?'换上':'装备','primary green')}${btn('lock',a.id,svg('shield')+(a.locked?'已锁定':'锁定'))}</div>
+      ${lv<20?`<div class="pair">${[lv+1,...(lv+1===next?[]:[next])].map(to=>{
+        const cost=A.tuneCost(a,to);
+        return btn('tune',to,'升至 +'+to+' · '+cost+' 精粹',to===next?'primary':'secondary',b.dust<cost);
+      }).join('')}</div>`:'<p class="note">已完成五次强化跳点</p>'}
+      <p class="note">点两条副词条锁定数值，重铸其余两条并保留跳点总数。</p>
+      ${btn('reforge','',a.locked?'先解除整件锁定':'双锁重铸 '+locks.length+'/2 · 24 精粹','secondary wide',a.locked||locks.length!==2||b.dust<24)}
+      ${loose(b,a)&&lv?btn('salvage',a.id,'回收此件 · 返还 '+A.dustValue(a)+' 精粹','inlineBtn wide'):''}</section>`;
+  }
+  function spicePage(b){
+    const u=guildUI,list=filtered(b);
+    if(!list.some(a=>a.id===u.jar))selectJar(list.find(a=>b.worn.includes(a.id))||list[0]);
+    const a=A.spice(b,u.jar),worn=b.worn.map(id=>A.spice(b,id)),rejected=list.filter(v=>loose(b,v)&&v.level===0);
+    const filter=(key,label,values)=>select(key,label,[['all','全部'+label],...values],u[key]);
+    return `<div class="stocks">${resource('dust','香料精粹',b.dust)}${resource('jar','库存',b.spices.length)}
+      <span>/ ${A.LIMIT}</span>${btn('guild','lab','香料重构台 '+svg('reset'),'inlineBtn')}</div>
+      <div class="five">${worn.map((v,i)=>btn('slot',i,`${svg(seals[i])}<b>${A.slots[i]}</b><small>${v?A.flavors[v.set][0]+' +'+v.level:'空槽'}</small>`,
+        'slotTile'+(v&&v===a?' chosen':'')+(v&&A.rating(v).score>=64?' prime':''))).join('')}</div>
+      <div class="guildGrid storage">${spiceDetails(b,a)}<div class="inventory">
+        <div class="filters">${filter('filterSlot','部位',numbers(A.slots))}${filter('filterSet','套装',numbers(A.flavors.map(f=>f[0])))}
+        ${filter('filterMain','主词条',statOptions(A.stats))}${filter('filterGrade','评级',['C','B','A','S','ACE'].map(g=>[g,g]))}
+        ${filter('filterLock','锁定',[['yes','已锁定'],['no','未锁定']])}${btn('clearFilters','','重置筛选','inlineBtn')}</div>
+        <div class="jarList">${list.map(v=>btn('jar',v.id,`${svg(seals[v.slot])}<span><b>${jarName(v)}</b>
+          <small>+${v.level}　${A.names[v.main]}　${b.worn.includes(v.id)?'在用 ':''}${v.locked?'已锁':''}</small></span>${grade(v)}`,
+          'jarRow'+(v===a?' chosen':''))).join('')||'<p class="note">此筛选下没有香料</p>'}</div>
+        ${btn('feedAsk','','一键作狗粮 · 筛选内未强化 '+rejected.length+' 件','secondary wide',!rejected.length)}
+        <p class="note">回收跳过已装备、已锁定和已强化香料。满仓时新掉落的香料自动转为额外 12 精粹。</p></div></div>
+      ${setEffects(A.flavors,G.effects(s).bonus.spice,[2,4])}
+      <details class="rules"><summary>强化跳点与评级规则</summary><p>每 4 级随机提升一条副词条，最多五次。金色跳点表示命中小费暴击率或暴击小费倍率。评分综合各条的初始值和跳点，双暴权重最高，其次为全工序速度、单价、外卖效率和耐心。</p>
+      <p>0–35 分 C，36–50 分 B，51–63 分 A，64–79 分 S，80 分及以上 ACE。</p></details>`;
+  }
+  function labPage(b){
+    const u=guildUI,forms=numbers(A.flavors.map(f=>f[0])),available=b.spices.filter(a=>loose(b,a))
+      .sort((a,c)=>a.level-c.level||A.rating(a).score-A.rating(c).score);
+    u.material=u.material.filter(id=>available.some(a=>a.id===id));
+    for(const a of available)if(u.material.length<3&&!u.material.includes(a.id))u.material.push(a.id);
+    const main=A.fixed(u.slot);
+    if(main)u.main=main;
+    const choices=A.stats.filter(k=>k!==u.main);
+    if(!choices.includes(u.sub1))u.sub1=choices.find(k=>k!==u.sub2);
+    if(!choices.includes(u.sub2)||u.sub1===u.sub2)u.sub2=choices.find(k=>k!==u.sub1);
+    const names=available.map(a=>[a.id,'#'+a.id+' · '+jarName(a)+' +'+a.level+' / '+A.rating(a).grade]);
+    const controls=Array.from({length:3},(_,i)=>{
+      const id=u.material[i],opts=names.filter(([k])=>!u.material.includes(k)||k===id);
+      return select('feed'+i,'材料 0'+(i+1),opts.length?opts:[['','暂无可用材料']],id||'');
+    });
+    return `<div class="stocks">${resource('crystal','定向模组',b.module)}${resource('jar','可用材料',available.length)}
+      ${btn('guild','spice','返回香料匣','inlineBtn')}</div>
+      <div class="banquet labHead"><div>${svg('wreath')}<span><b>选择目标风味</b><small>两个配方共用这一套装</small></span></div>
+      ${select('targetSet','目标套装',forms,u.targetSet)}</div>
+      <div class="guildGrid lab"><section class="parchment"><h3>三合一重构 ${chip('部位随机')}</h3>
+        <p>只列出未锁且未装备的香料，默认先选低等级、低评分。重构消耗所选三件。</p>
+        ${controls.join('')}
+        ${btn('mixAsk','',available.length>=3?'重构 · '+A.flavors[u.targetSet][0]:'还差 '+(3-available.length)+' 件材料','primary wide',available.length<3)}</section>
+      <section class="parchment"><h3>定向自选 ${chip('保留双副词条',true)}</h3><p>香草叶固定全工序速度，盐之匙固定单价。其余部位主词条可自选。</p>
+        <div class="formTwo">${select('slot','部位',numbers(A.slots),u.slot)}${select('main','主词条',statOptions(main?[main]:A.stats),u.main)}
+        ${select('sub1','副词条 01',statOptions(choices),u.sub1)}${select('sub2','副词条 02',statOptions(choices.filter(k=>k!==u.sub1)),u.sub2)}</div>
+        <p class="note">三星门店、Rush 5 以上拓店与余烬商店可获得模组。定向成品自动锁定。</p>
+        ${btn('direct','',b.spices.length>=A.LIMIT?'请先腾出一个空位':'定向调制 · 1 模组','primary green wide',!b.module||b.spices.length>=A.LIMIT)}</section></div>
+      <p class="note">已有喜欢的香料？回到香料匣，点选两条副词条后即可双锁重铸。</p>`;
+  }
+  function guildPage(){
+    return ({wish:wishPage,crew:crewPage,forge:forgePage,spice:spicePage,lab:labPage,shop:ashPage})[guildUI.page](s.guild);
+  }
+  let exhibit=null,closing=null,unreadable=false;
+  const prizeLine=p=>[['fire','火晶'],['ticket','祈愿券'],['feast','宴席票'],['ward','保护券'],['module','模组']]
+    .filter(([k])=>p[k]).map(([k,n])=>n+' +'+p[k]).join(' · ');
+  function spotlight(drop=null,day=null){
+    exhibit={drop,day,age:0};tab=dialog='';tour=false;
+    const v=G.effects(s).bonus,jar=drop&&A.spice(s.guild,drop.jar);
+    const head=drop?(drop.prime?'太初 · 粉金降临':'传奇 · 黄金食材'):v.flame>=13?'猩红大师烈焰':v.flame>=10?'金焰流光':'原木窑火';
+    const title=drop?A.sets[drop.set][0]+'  /  '+A.tools[drop.slot]:'窑火铭刻  +'+v.flame;
+    const details=drop?[(jar?jarName(jar):'香料已转精粹'),'锻石 +'+drop.ore,'精粹 +'+drop.dust,drop.returned?'返还宴席票 +1':''].filter(Boolean).join(' · '):
+      '全工序 +'+pct(v.speed)+' · 独立营收 +'+pct(v.invoice);
+    const buttons=day?btn('collect','','收下并选灵感','primary'):
+      (drop?btn('feast','',s.guild.feast?'再开一次 · 1 票':'宴席票用尽','secondary',!s.guild.feast):'')+
+      btn('collect','','返回厨具','primary');
+    const scene=el('exhibit');
+    scene.className=drop?.prime||!drop&&v.flame>=13?'rose':'';
+    scene.innerHTML=`<div class="exHead"><small>${drop?(day?'晚市收官':'黄金宴席'):'FORNO'}　/　${head}</small><strong>${title}</strong></div>
+      <div class="exFoot"><div>${day?'<b>'+prizeLine(day)+'</b>':''}<span>${details}</span></div>
+        <div class="exActions">${buttons}</div></div>`;
+    if(drop)view.event('loot',drop);
+    view.focus(drop?'loot':'oven',true);view.draw(.08,true);
+    schedule();if(!day)audio.unlock();audio.cue(drop?'treasure':'baked');
+    link?.save(true);focusControl(scene.querySelector('button:not(:disabled)'));
+  }
+  function endSpotlight(){
+    if(!exhibit)return;
+    const drop=exhibit.drop;exhibit=null;view.event('clearLoot');view.home(true);view.draw(0,true);
+    if(s.draft.length){draftModal();return;}
+    if(drop)guildUI.tool=drop.slot;
+    guildUI.page='forge';goTab('guild');
+    if(drop)say((drop.duplicate?'重复转化 · ':'已入库 · ')+A.tools[drop.slot]+' · '+A.sets[drop.set][0]);
+  }
+  function reveal(rows){
+    const cards=rows.map(row=>{
+      const c=A.items.get(row.id);
+      return `<div class="wishCard rarity${c.stars||3}"><div class="backStamp">${svg('oven')}</div><div class="meteor"></div>
+        <div class="ticketFace">${cameo(c)}<div class="rewardName"><span>${'★'.repeat(c.stars||3)}</span>
+          <b>${c.name}</b><small>${reason(row.kind)?reason(row.kind)+' · ':''}${stageName(row)}</small></div></div></div>`;
+    }).join('');
+    show('reveal',rows.length===10?'窑火十连':'星厨祈愿','STELLE  /  '+A.banners.get(rows[0].pool).name,
+      `<div class="showCards ${rows.length===1?'one':''}">${cards}</div>
+      <div class="revealActions">${btn('skip','','跳过演出','secondary')}${btn('close','','收入手账','primary')}</div>`,false);
+    modal.querySelectorAll('.wishCard').forEach((c,i)=>c.style.setProperty('--i',i));
+    const last=modal.querySelector('.wishCard:last-child .ticketFace');
+    const finish=()=>{if(dialog==='reveal')skipReveal();};
+    if(reduce.matches)finish();else last?.addEventListener('animationend',finish,{once:true});
+    audio.cue(rows.some(r=>A.items.get(r.id).stars===5)?'goldWish':'wish');
+  }
+  function skipReveal(){
+    modal.classList.add('settled');
+    const skip=modal.querySelector('[data-do="skip"]');if(skip)skip.hidden=true;
+    focusControl(modal.querySelector('[data-do="close"]'));
+  }
+  function history(){
+    const b=s.guild;
+    const rows=b.history.slice().reverse().map((row,i)=>{
+      const c=A.items.get(row.id);
+      return `<div class="historyRow"><span>#${b.pulls-i} · ${A.banners.get(row.pool).tag}<small>第 ${row.n} 抽</small></span>
+        <b>${c.stars||3}★ ${c.name}</b><span>${reason(row.kind)}<small>${stageName(row)}</small></span></div>`;
+    }).join('');
+    show('history','祈愿历史','最近 '+A.HISTORY+' 抽  /  累计 '+b.pulls+' 抽',rows||'<p class="copy">尚未祈愿</p>');
+  }
+  function resetFilter(){
+    for(const k of ['filterSet','filterSlot','filterGrade','filterMain','filterLock'])guildUI[k]='all';
+  }
+  function workshop(action,value){
+    const u=guildUI,b=s.guild,n=Number(value),a=A.spice(b,u.jar),g=b.gear[u.tool];
+    let msg='',made;
+    switch(action){
+      case 'guild':
+        if(!guildTabs.some(t=>t[0]===value))return;
+        u.page=value;goTab('guild');return;
+      case 'pool':
+        if(!A.banners.has(value))return;b.pool=value;break;
+      case 'history':history();return;
+      case 'wish':{
+        const rows=A.draw(b,b.pool,n);if(!rows)return;
+        saveAction('wish');drawTab(true);reveal(rows);return;
+      }
+      case 'skip':skipReveal();return;
+      case 'inspect':u.crew=value;drawTab(true);return;
+      case 'exchange':{
+        const copies=b.copies[value];
+        if(!A.exchange(b,value))return;
+        msg=A.byId.has(value)?A.byId.get(value).name+(copies!==b.copies[value]?' · 已同步 '+A.rankOf(b,value)+' 阶':' · 碎片 +1'):A.shop[value][0]+' +1';
+        break;
+      }
+      case 'feast':{
+        const drop=A.feast(b);if(!drop)return;
+        link?.progress('feast');spotlight(drop);return;
+      }
+      case 'collect':endSpotlight();return;
+      case 'preview':spotlight();return;
+      case 'tool':u.tool=n;u.protect=false;drawTab(true);return;
+      case 'equip':{
+        const inherit=g.set!==null;
+        if(!A.equip(b,u.tool,n))return;
+        msg=A.sets[n][0]+(inherit?' · 已继承 +'+g.level+' 与附魔':' · 已装备');break;
+      }
+      case 'protect':u.protect=!u.protect;drawTab(true);return;
+      case 'forge':{
+        const result=A.forge(b,u.tool,u.protect);if(!result)return;
+        if(!b.ward)u.protect=false;
+        msg=result.success?'锻造成功 · '+toolName(u.tool)+' +'+result.level:
+          (result.protected?'保护券已退还锻石':'本次未成功，等级保留')+' · 祝福 '+result.bless+'/4';
+        if(result.success&&[10,13,15].includes(result.level)){link?.progress('forge');spotlight();return;}
+        break;
+      }
+      case 'enchant':
+        if(!A.enchant(b,u.tool,u.orb))return;msg='宝珠附魔 · '+A.names[u.orb]+' +'+(u.orb==='power'?18:6)+'%';break;
+      case 'slot':
+        resetFilter();u.filterSlot=String(n);selectJar(A.spice(b,b.worn[n])||filtered(b)[0]);drawTab();return;
+      case 'clearFilters':resetFilter();drawTab(true);return;
+      case 'jar':selectJar(A.spice(b,n));drawTab(true);
+        if(innerWidth<=685)sheet.querySelector('.details')?.scrollIntoView({block:'nearest'});return;
+      case 'wear':if(!A.wear(b,n))return;msg=b.worn.includes(n)?'香料已生效':'香料已卸下';break;
+      case 'lock':if(!A.lock(b,n))return;msg=a.locked?'已锁定，回收与重构将跳过此件':'已解锁';break;
+      case 'tune':{
+        const jumps=A.tune(b,u.jar,n);if(!jumps)return;
+        const hit=jumps.at(-1);u.jump=hit?.gold?hit.key:'';u.jumpId=a.id;
+        msg=hit?(hit.gold?'金色跳点 · ':'强化跳点 · ')+A.names[hit.key]+' +'+pct(hit.gain):'强化 +'+n+' · '+A.names[a.main]+' +'+pct(A.mainValue(a));
+        if(hit?.gold)audio.cue('treasure');break;
+      }
+      case 'pin':
+        if(u.locks.includes(value))u.locks=u.locks.filter(k=>k!==value);
+        else{if(u.locks.length>=2)u.locks.shift();u.locks.push(value);}
+        drawTab(true);return;
+      case 'reforge':
+        if(!A.reforge(b,u.jar,u.locks))return;u.jump='';msg='重铸完成 · '+u.locks.map(k=>A.names[k]).join('、')+' 已保留';break;
+      case 'salvage':
+        if(!a||a.id!==n||!loose(b,a))return;
+        pending=[n];
+        show('recycle','回收此件香料？','MACINA  /  单件回收',
+          `<p class="copy">${jarName(a)} +${a.level} · ${A.rating(a).grade} 级<br>回收获得 ${A.dustValue(a)} 精粹，含已投入精粹的 80%。</p>
+          <div class="pair">${btn('close','','取消')}${btn('feed','','确认回收','primary')}</div>`);return;
+      case 'feedAsk':{
+        const inputs=filtered(b).filter(v=>loose(b,v)&&v.level===0);
+        if(!inputs.length)return;
+        pending=inputs.map(v=>v.id);
+        show('recycle','回收 '+inputs.length+' 件香料？','MACINA  /  香料精粹',
+          `<p class="copy">本次回收当前筛选内未强化、未锁定且未装备的香料。共获得 ${inputs.reduce((sum,v)=>sum+A.dustValue(v),0)} 精粹。</p>
+          <div class="pair">${btn('close','','取消')}${btn('feed','','确认回收','primary')}</div>`);return;
+      }
+      case 'feed':{
+        const dust=A.recycle(b,pending);if(!dust)return;close();msg='回收完成 · 精粹 +'+dust;break;
+      }
+      case 'mixAsk':{
+        const inputs=u.material.map(id=>A.spice(b,id));if(inputs.length!==3)return;
+        pending=[...u.material];
+        show('mix','重构为'+A.flavors[u.targetSet][0]+'？','RICETTA  /  三合一',
+          `<p class="copy">将消耗以下三件香料，生成一件随机部位的 +0 香料。<br>${inputs.map(v=>'#'+v.id+' '+jarName(v)+' +'+v.level).join('<br>')}</p>
+          <div class="pair">${btn('close','','取消')}${btn('mix','','确认重构','primary')}</div>`);return;
+      }
+      case 'mix':
+        made=A.reconstruct(b,pending,u.targetSet);if(!made)return;
+        pending=null;dialog='';u.material=[];break;
+      case 'direct':made=A.direct(b,u.targetSet,u.slot,u.main,[u.sub1,u.sub2]);if(!made)return;break;
+      default:return;
+    }
+    if(made){
+      if(action==='direct')A.lock(b,made.id);
+      resetFilter();selectJar(made);u.page='spice';goTab('guild');msg=jarName(made)+(made.locked?' · 定向成品已锁定':' · 重构成功');
+    }
+    if(msg){say(msg);audio.cue('tap');}
+    saveAction(action);drawTab(true);
+  }
+  sheet.addEventListener('change',ev=>{
+    if(tab!=='guild'||external||dead)return;
+    const key=ev.target.dataset.field,val=ev.target.value;
+    if(!key)return;
+    if(/^feed[012]$/.test(key))guildUI.material[Number(key.at(-1))]=Number(val);
+    else if(Object.hasOwn(guildUI,key))guildUI[key]=['slot','targetSet'].includes(key)?Number(val):val;
+    drawTab(true);focusControl(sheet.querySelector('[data-field="'+key+'"]'));
+  });
   function upgradePage(){
     const u=s.upgrades,r=getRoom(),stats=G.metrics(s),station=tab==='kitchen',e=G.effects(s);
     let content=(station?summary([['预计产能',stats.cap.toFixed(1)+' 单/分'],['进单速度',stats.demand.toFixed(1)+' 单/分'],['工位瓶颈',G.stations.get(stats.neck).short]]):
@@ -3647,8 +4956,11 @@ function KitchenAudio(){
     return html;
   }
   function taskPage(){
+    const log=s.serviceLog;
     return summary([['本轮交付',fmt(s.served)+' 单'],['口碑',fmt(s.rep)],['总营收',fmt(s.earned)]])+
       `<p>外卖 ${s.shipped} 单 · 饮品 ${s.cups} 杯 · 小费 ${fmt(s.tips)} 金 · 本店流失 ${getRoom().lost} 单</p>
+      <h3>本轮星厨实绩</h3>
+      <p>小费暴击 ${log.crit} 次，多赚 ${fmt(log.extraTips)} 金。双倍出餐 ${log.twin} 次，外卖双单 ${log.paired} 趟，防焦盾挽回 ${log.saved} 张披萨。</p>
       <h3>经营里程碑</h3>`+
       [...G.TASKS].sort((a,b)=>Number(s.claimed.includes(a.id))-Number(s.claimed.includes(b.id))).map(t=>{
         const done=s.claimed.includes(t.id),cur=G.taskValue(s,t);
@@ -3669,20 +4981,31 @@ function KitchenAudio(){
   }
   const pages=[
     ['kitchen','工位','oven',upgradePage],['staff','员工','staff',upgradePage],['recipes','菜谱','pizza',recipePage],
-    ['cards','灵感','card',inspiration],['franchise','拓店','star',franchisePage],['venues','门店','shop',venuePage],['tasks','账本','tasks',taskPage]
+    ['cards','灵感','card',inspiration],['franchise','拓店','star',franchisePage],['venues','门店','shop',venuePage],['tasks','账本','tasks',taskPage],
+    ['guild','星厨','crown',guildPage]
   ];
   function drawTab(keep=false){
-    const y=keep?sheet.scrollTop:0;
-    el('tabs').innerHTML=pages.map(([id,label,glyph])=>`<button data-do="open" data-value="${id}" aria-selected="${tab===id}">${svg(glyph)}${label}</button>`).join('');
-    text('pageTitle',tab==='orders'?'出餐顺序':({kitchen:'经营手账',staff:'经营手账',recipes:'本店菜谱',cards:'主厨灵感',franchise:'品牌加盟',venues:'门店地图',tasks:'营业账本'})[tab]);
+    const y=keep?sheet.scrollTop:0,offset=keep?sheet.querySelector('.jarList')?.scrollTop:0,academy=tab==='guild';
+    drawer.classList.toggle('academy',academy);
+    drawer.setAttribute('aria-label',academy?'星厨工坊':'经营手账');
+    el('tabs').innerHTML=academy?guildNav():pages.map(([id,label,glyph])=>`<button data-do="open" data-value="${id}" aria-selected="${tab===id}">${svg(glyph)}${label}</button>`).join('');
+    text('pageTitle',academy?pageTitle():tab==='orders'?'出餐顺序':({kitchen:'经营手账',staff:'经营手账',recipes:'本店菜谱',cards:'主厨灵感',franchise:'品牌加盟',venues:'门店地图',tasks:'营业账本'})[tab]);
     const draw=tab==='orders'?orderPage:pages.find(p=>p[0]===tab)[3];
     sheet.innerHTML=draw();paintPies(sheet);
     if(tab==='kitchen'){
       const metrics=G.metrics(s);sheet.querySelectorAll('.meter i').forEach((bar,i)=>mark(bar,metrics.list[i].load));
     }
     sheet.scrollTop=y;
+    if(offset&&sheet.querySelector('.jarList'))sheet.querySelector('.jarList').scrollTop=offset;
   }
 
+  function recover(){
+    show('recovery','未能读取营业账本','ARCHIVIO  /  存档恢复',
+      `<p class="copy">原存档的格式或大小不符，已保留原件。可导入有效的披萨工坊 JSON，或明确选择用新店替换。</p>
+        ${btn('import','',svg('upload')+'导入备份','primary wide')}
+        ${btn('resetAsk','','用新店替换','secondary wide')}
+        ${window.parent!==window?btn('exit','','返回大厅','secondary wide'):''}`,false);
+  }
   function pause(){
     const slot=link.embedded?'终端托管存档':'本机自动保存';
     show('pause','暂歇片刻','FORNO &nbsp; / &nbsp; PAUSA',
@@ -3697,6 +5020,7 @@ function KitchenAudio(){
     show('guide','开店小抄','BOTTEGA &nbsp; / &nbsp; GUIDA',
       `<p class="copy">主厨会自动制作整张披萨。点下方亮起的工序或按空格协助，在窑烤末段出手能获得精准出炉奖励。</p>
         <hr><p class="copy">点击订单调整接单顺序，点余额领取任务奖励。手账里可以扩桌、聘请帮厨、设置主推菜和切换门店。</p>
+        <hr><p class="copy">点「星厨工坊」祈愿、锻造或组合香料。升星和每日打烊都有奖励，盲评通过会掉落厨具与香料。拓店后工坊进度永久保留。</p>
         <hr><p class="copy">拖动旋转、滚轮或双指缩放。按 C 赏景，R 复位，M 静音。营业时展开手账会暂停计时。</p>
         ${btn('close','','知道了','primary wide')}`);
   }
@@ -3710,7 +5034,7 @@ function KitchenAudio(){
     for(const b of el('lenses').querySelectorAll('button'))b.classList.toggle('selected',b.dataset.value===view.mode);
   }
   function assist(id){
-    if(stopped()||tour)return;
+    if(stopped()||tour||exhibit)return;
     const result=G.assist(s,id);
     if(result){
       audio.cue(result==='perfect'?'baked':'tap');
@@ -3727,7 +5051,7 @@ function KitchenAudio(){
   el('upload').addEventListener('change',async ev=>{
     const file=ev.target.files[0];ev.target.value='';if(!file)return;
     try{
-      if(file.size>1048576)throw Error('文件超过 1 MB，无法作为披萨存档导入。');
+      if(file.size>G.SAVE_LIMIT*3)throw Error('文件过大，无法作为披萨存档导入。');
       const restored=G.restore(await file.text());pending=restored;
       show('import','导入这份存档？','ARCHIVIO',
         `<p class="copy">第 ${restored.day} 天 · ${G.venues.get(restored.venue).name} · ${fmt(restored.coins)} 金<br>本轮完成 ${restored.served} 单。确认后会替换当前进度。</p>
@@ -3736,7 +5060,7 @@ function KitchenAudio(){
   });
   function rebuild(){
     orderKey=bubbleKey='';el('worldLabels').replaceChildren();view.rebuild();
-    nextRush=s.rush;tab='';dialog='';tour=false;
+    nextRush=s.rush;tab='';dialog='';tour=false;closing=exhibit=null;guildUI.material=[];resetFilter();selectJar(null);
     audio.mute(!s.sound);saveAction();
     if(s.draft.length)draftModal();else schedule();
   }
@@ -3752,8 +5076,14 @@ function KitchenAudio(){
         if(dialog==='pause')pause();return;
       case 'import':el('upload').click();return;
       case 'export':exportFile();return;
+      case 'resetAsk':
+        if(unreadable)show('resetAsk','确认覆盖原存档？','ARCHIVIO',
+          '<p class="copy">将从第 1 天重新开始营业，原来的损坏存档会被替换。</p>'+
+          '<div class="pair">'+btn('close','','取消')+btn('replaceSave','','确认开新店','primary')+'</div>');return;
+      case 'replaceSave':
+        if(unreadable&&dialog==='resetAsk'){unreadable=false;dialog='';schedule();saveAction();}return;
       case 'applyImport':
-        if(pending){s=pending;pending=null;s.lastSeen=Date.now();rebuild();say('存档已导入');}return;
+        if(pending&&dialog==='import'){s=pending;unreadable=false;pending=null;s.lastSeen=Date.now();rebuild();say('存档已导入');}return;
       case 'assist':assist(G.STATIONS[activeJob()?.step]?.id);return;
       case 'step':assist(value);return;
       case 'order':{
@@ -3780,11 +5110,12 @@ function KitchenAudio(){
       case 'ascendAsk':
         if(!G.rewardStars(s))return;
         show('ascend','开下一间店？','FRANCHISE &nbsp; / &nbsp; RUSH '+nextRush,
-          `<p class="copy">获得 ${G.rewardStars(s)} 枚米其林星章，开启 Rush ${nextRush}。<br>保留星章、品牌树、无尽纪录与累计服务数。<br>本轮金币、设备、员工、订单、灵感和任务将重新开始。</p>
+          `<p class="copy">获得 ${G.rewardStars(s)} 枚米其林星章，开启 Rush ${nextRush}。<br>保留星厨工坊全部进度、星章、品牌树、无尽纪录与累计服务数。结算本轮祈愿券 +${2+s.rush}，另获火晶和宴席票。<br>本轮金币、设备、员工、订单、灵感和任务将重新开始。</p>
           <div class="pair">${btn('close','','先等等')}${btn('ascend','','确认拓店','primary')}</div>`);
         return;
       case 'ascend':{
-        const n=G.ascend(s,nextRush);if(n){rebuild();audio.cue('pick');say('拓店完成 · 星章 +'+n);link.progress('franchise');}return;
+        let prize;
+        const n=G.ascend(s,nextRush,(_,v)=>prize=v);if(n){rebuild();audio.cue('pick');say('拓店 · 星章 +'+n+' · '+prizeLine(prize),4700);link.progress('franchise');}return;
       }
       case 'brand':
         if(!G.brand(s,value))return;
@@ -3799,7 +5130,7 @@ function KitchenAudio(){
         }
         return;
       }
-      default:return;
+      default:if(tab==='guild'||exhibit)workshop(action,value);return;
     }
     saveAction(action);if(tab)drawTab(true);
   }
@@ -3815,7 +5146,7 @@ function KitchenAudio(){
   }
   document.addEventListener('pointerdown',()=>audio.unlock(),{passive:true});
   canvas.addEventListener('pointerdown',e=>{
-    if(stopped()||e.button!==0)return;
+    if(stopped()||exhibit||e.button!==0)return;
     canvas.setPointerCapture(e.pointerId);
     const p={x:e.clientX,y:e.clientY};pointers.set(e.pointerId,p);
     down=pointers.size===1?{...p}:null;lastDistance=pointerDistance();
@@ -3844,13 +5175,14 @@ function KitchenAudio(){
     pointers.delete(e.pointerId);down=null;lastDistance=0;
   });
   canvas.addEventListener('wheel',e=>{
-    if(stopped())return;e.preventDefault();view.zoom(Math.exp(-G.clamp(e.deltaY,-180,180)*.00145),e.clientX,e.clientY);
+    if(stopped()||exhibit)return;e.preventDefault();view.zoom(Math.exp(-G.clamp(e.deltaY,-180,180)*.00145),e.clientX,e.clientY);
     el('reset').hidden=tour||view.mode==='full';setLensButtons();
   },{passive:false});
   window.addEventListener('keydown',e=>{
     if(!s||external||e.altKey||e.metaKey||e.ctrlKey)return;
-    if(e.key==='Tab'&&(dialog||tab)){
-      const buttons=[...(dialog?modal:drawer).querySelectorAll('button:not(:disabled)')];if(!buttons.length)return;
+    if(e.target.matches?.('select')&&e.key!=='Tab'&&e.key!=='Escape')return;
+    if(e.key==='Tab'&&(dialog||tab||exhibit)){
+      const buttons=[...(exhibit?el('exhibit'):dialog?modal:drawer).querySelectorAll('button:not(:disabled):not([hidden]),select,summary')];if(!buttons.length)return;
       const i=buttons.indexOf(document.activeElement),next=i+(e.shiftKey?-1:1);
       if(next<0||next>=buttons.length){e.preventDefault();buttons.at(next<0?-1:0).focus();}return;
     }
@@ -3858,11 +5190,11 @@ function KitchenAudio(){
     audio.unlock();
     if(e.key==='Escape'){
       e.preventDefault();e.stopImmediatePropagation();
-      if(dialog||tab||tour)close();else if(link.embedded)link.back();else pause();return;
+      if(dialog||tab||tour||exhibit)close();else if(link.embedded)link.back();else pause();return;
     }
     if(dialog==='draft'&&/^[123]$/.test(e.key)){doAction('pick',s.draft[Number(e.key)-1]);return;}
     if(e.key.toLowerCase()==='m'){doAction('sound');return;}
-    if(stopped())return;
+    if(stopped()||exhibit)return;
     if(e.code==='Space'&&!tour){
       if(e.target.matches?.('button')&&e.target.matches(':focus-visible'))return;
       e.preventDefault();doAction('assist');return;
@@ -3873,7 +5205,12 @@ function KitchenAudio(){
   },true);
   window.addEventListener('resize',()=>{
     if(!view||dead)return;
-    view.resize();if(!external&&!document.hidden)view.draw(0,true);orderKey=bubbleKey='';updateHUD();
+    view.resize();
+    if(exhibit){
+      if(exhibit.drop&&view.mode!=='loot')view.event('loot',exhibit.drop);
+      view.focus(exhibit.drop?'loot':'oven',true);
+    }
+    if(!external&&!document.hidden)view.draw(0,true);orderKey=bubbleKey='';updateHUD();
   });
   function fail(error){
     el('loading').hidden=false;el('loading').textContent='无法点燃窑炉。请确认浏览器已启用 WebGL，再重新打开。';
@@ -3890,22 +5227,23 @@ function KitchenAudio(){
       let old=false;
       if(raw){
         try{s=G.restore(raw);old=(typeof raw==='string'?JSON.parse(raw):raw).v===1;}
-        catch{s=G.fresh();say('无法读取存档，已进入新店。可从暂停菜单导入备份。',4300);}
+        catch{s=G.fresh();unreadable=true;}
       }else s=G.fresh();
       const offline=G.offline(s);
       nextRush=s.rush;audio.mute(!s.sound);
       view=TrattoriaView(canvas,G,()=>s,say);
       el('loading').hidden=true;
       if(offline||old)say([old?'旧存档已迁移':'',offline?'离线营业 +'+fmt(offline)+' 金':''].filter(Boolean).join(' · '),4150);
-      if(s.draft.length)draftModal();else schedule();
+      if(unreadable)recover();else if(s.draft.length)draftModal();else schedule();
     },
-    serialize(){s.lastSeen=Date.now();return JSON.stringify(s);},
+    serialize(){if(unreadable)return null;s.lastSeen=Date.now();return JSON.stringify(s);},
     freeze:suspend,notice:say,fail,
     dispose(){dead=true;if(frameId)cancelAnimationFrame(frameId);frameId=0;audio.dispose();view?.dispose();clearTimeout(toastTimer);}
   });
   // Read-only diagnostics for the offline page and the terminal's integration checks.
   Object.defineProperty(window,'pizzaStatus',{value:()=>({venue:s?.venue,day:s?.day,orders:getRoom().queue.length,
-    running:!!frameId,paused:stopped(),audio:audio.status,mode:view?.mode,renderer:view?.info,screen:dialog||tab||'service'})});
+    running:!!frameId,paused:stopped()||!!exhibit,audio:audio.status,mode:view?.mode,renderer:view?.info,
+    screen:exhibit?(exhibit.drop?'loot':'kiln'):dialog||(tab==='guild'?guildUI.page:tab)||'service'})});
 })();
 </script>
 </body>
