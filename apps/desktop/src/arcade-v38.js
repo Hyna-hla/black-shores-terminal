@@ -86,8 +86,10 @@
     ['wall60', '掘壁越狱 60m', '三面 60m 十阶立体巨墙越狱', '#ffa66b', '<path fill="#b84a2c" d="M10 12h44v40H10Z"/><path fill="#ffcf70" d="M28 52l4-18-5-10 7-12 6 12-4 10 5 18Z"/>'],
     ['catomino','液体猫咪 3D', '软弹液体猫咪立体装箱拼图', '#9ef0a8', '<path fill="#e3a458" d="M12 26h40v24H12Z"/><path fill="#f7a440" d="M18 26c0-10 7-15 14-14 7 1 12 6 12 14Z"/>'],
     ['breeze', '微风小岛 3D', '治愈海岛 · 浮潮商船与双生态 DLC', '#a9e4d5', '<path fill="#5fc6c8" d="M6 40q13-6 26 0t26 0v12H6Z"/><path fill="#9bd58c" d="M14 40q18-24 36 0Z"/><path fill="#fff8ea" d="M26 24h12v10H26Z"/><path fill="#d97d54" d="M24 25l8-8 8 8Z"/>'],
+    ['zombie', '僵尸营地防线 3D', '3D 战术沙盘 · Outbreak 0–10 与废港/极地双 DLC', '#c4d97a', '<path fill="#273228" d="M8 46h48v6H8Z"/><path fill="#5d6f5c" d="M12 24h24v22H12Z"/><path fill="#a3c85c" d="M16 30h8v6h-8Z"/><path fill="#f2a93b" d="M40 16h12v30H40Z"/><path fill="#ffe08a" d="M44 20h4v8h-4Z"/>'],
+    ['pizza', '窑烤披萨工坊 3D', '手工砖窑 3D · 6 工序经营与双门店 DLC', '#f2a46b', '<path fill="#c84b31" d="M14 42a18 18 0 0 1 36 0v8H14Z"/><path fill="#3a231b" d="M24 42a8 8 0 0 1 16 0v8H24Z"/><path fill="#ffb94a" d="M28 45a4 4 0 0 1 8 0v5h-8Z"/><path fill="#f6e7cf" d="M10 48h44v4H10Z"/>'],
   ];
-  const STUDIO3D_KEYS = new Set(['cabin', 'wall60', 'catomino', 'breeze']);
+  const STUDIO3D_KEYS = new Set(['cabin', 'wall60', 'catomino', 'breeze', 'zombie', 'pizza']);
   const isStudio3dKey = (k) => STUDIO3D_KEYS.has(k);
   const WORKSHOP_PIER = PIER.filter((p) => !STUDIO3D_KEYS.has(p[0]));
   const STUDIO3D_PIER = PIER.filter((p) => STUDIO3D_KEYS.has(p[0]));
@@ -763,6 +765,12 @@
     }
     if (key === 'breeze' && (Number.isFinite(r.tide) || Number.isFinite(r.prosperity))) {
       return `Tide ${Number(r.tide || 0)} · 繁荣度 ${Math.floor(Number(r.prosperity || 0))}`;
+    }
+    if (key === 'zombie' && (Number.isFinite(r.outbreak) || Number.isFinite(r.maxWave) || Number.isFinite(r.wave))) {
+      return `Outbreak ${Number(r.outbreak || 0)} · 第 ${Number(r.maxWave || r.wave || 1)} 波`;
+    }
+    if (key === 'pizza' && (Number.isFinite(r.rush) || Number.isFinite(r.stars) || Number.isFinite(r.day))) {
+      return `Rush ${Number(r.rush || 0)} · 星章 ${Number(r.stars || 0)} · 第 ${Number(r.day || 1)} 天`;
     }
     if (key === 'cabin' && r.home?.ids?.length) {
       return '入住 ' + r.home.ids.length + ' 位 · 陪玩 ' + (Number(r.home.plays)||0) + ' 次';
@@ -1750,7 +1758,7 @@
     els.bRec.lastElementChild.textContent=pier?pierSaveSubtitle(key,p[2]):Number.isFinite(score)?'个人最佳  '+score.toLocaleString('zh-CN')+' 分':'暂无个人纪录';
     $arc('arPetCats').hidden=key!=='catomino';
     els.btnGo.innerHTML=key==='tavern'?'推门入席'+Gallery.icon('next'):key==='overdrive'?'进入战场'+Gallery.icon('next'):key==='catomino'?'挑战装箱'+Gallery.icon('next')
-      : key==='spaceport'?'进入基地'+Gallery.icon('next'):key==='sisyphus'?'踏上山麓'+Gallery.icon('next'):key==='frontier'?'前往发射台'+Gallery.icon('next'):key==='breeze'?'登上小岛'+Gallery.icon('next')
+      : key==='spaceport'?'进入基地'+Gallery.icon('next'):key==='sisyphus'?'踏上山麓'+Gallery.icon('next'):key==='frontier'?'前往发射台'+Gallery.icon('next'):key==='breeze'?'登上小岛'+Gallery.icon('next'):key==='zombie'?'进入前哨'+Gallery.icon('next'):key==='pizza'?'推门开窑'+Gallery.icon('next')
       : (s3d?(key==='cabin'?'进入家园':'进入 3D 空间'):pier?'进入游戏':'开始挑战')+Gallery.icon('next');
     if(hasGuide){
       els.bFeats.textContent=guide+(slotGame(key)?' '+progression.goals[key].hint:'');

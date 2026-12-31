@@ -89,7 +89,7 @@ export function stageStudio(root,vendor,mobile) {
   fs.mkdirSync(residents,{recursive:true});
   // These self-contained desktop pages are built and pinned by games/build.mjs.
   if (!mobile) {
-    for (const name of ['blackice.html','pachinko.html','overdrive.html','tavern.html','tavern-cover.jpg','spaceport.html','sisyphus.html','frontier.html','breeze.html']) {
+    for (const name of ['blackice.html','pachinko.html','overdrive.html','tavern.html','tavern-cover.jpg','spaceport.html','sisyphus.html','frontier.html','breeze.html','zombie.html','pizza.html']) {
       fs.copyFileSync(path.join(source,name),path.join(dir,name));
     }
     const gameArt=path.join(root,'games/overdrive/assets');
