@@ -2,6 +2,32 @@
 #stage #pet { transition: none; }
 #stage.dial #pet { scale: var(--dial-scale, .84); translate: var(--dial-offset, 0 0); }
 #stage #quick {
+  --dial-band-rgb: 14 14 16;
+  --dial-band-alpha: .20;
+  --dial-track: rgba(245, 245, 247, 0.14);
+  --dial-dot: rgba(245, 245, 247, 0.24);
+  --dial-glide: rgba(245, 245, 247, 0.72);
+  --dial-surface: linear-gradient(180deg, rgba(44, 44, 47, 0.95), rgba(26, 26, 28, 0.95));
+  --dial-surface-primary: linear-gradient(180deg, rgba(58, 58, 62, 0.96), rgba(38, 38, 41, 0.96));
+  --dial-border: rgba(255, 255, 255, 0.13);
+  --dial-border-primary: rgba(255, 255, 255, 0.23);
+  --dial-specular: rgba(255, 255, 255, 0.16);
+  --dial-shadow: 0 1.6cqw 4.2cqw -1cqw rgba(0, 0, 0, 0.54), 0 .4cqw 1.2cqw rgba(0, 0, 0, 0.26);
+  --dial-ink: #f5f5f7;
+  --dial-ink-soft: rgba(245, 245, 247, 0.88);
+  --dial-hover-bg: #f5f5f3;
+  --dial-hover-border: rgba(255, 255, 255, 0.96);
+  --dial-hover-ink: #1d1d1f;
+  --dial-hover-shadow: 0 2.2cqw 5.2cqw -1.2cqw rgba(0, 0, 0, 0.58), 0 .5cqw 1.4cqw rgba(0, 0, 0, 0.22);
+  --dial-focus-ring: rgba(245, 245, 247, 0.82);
+  --dial-disabled-bg: rgba(28, 28, 30, 0.58);
+  --dial-disabled-border: rgba(255, 255, 255, 0.06);
+  --dial-disabled-ink: rgba(235, 235, 245, 0.34);
+  --dial-badge-bg: #f5f5f7;
+  --dial-badge-ink: #1d1d1f;
+  --dial-badge-border: rgba(0, 0, 0, 0.22);
+  --dial-live-dot: #30d158;
+  --dial-paused-dot: #ff9f0a;
   position: absolute;
   inset: 0;
   margin: auto;
@@ -12,6 +38,34 @@
   animation: none;
   z-index: 50;
 }
+#stage #quick[data-dial-tone="warm"] {
+  --dial-band-rgb: 246 244 239;
+  --dial-band-alpha: .22;
+  --dial-track: rgba(29, 29, 31, 0.14);
+  --dial-dot: rgba(29, 29, 31, 0.24);
+  --dial-glide: rgba(29, 29, 31, 0.66);
+  --dial-surface: linear-gradient(180deg, rgba(252, 251, 248, 0.96), rgba(242, 239, 233, 0.96));
+  --dial-surface-primary: linear-gradient(180deg, rgba(255, 255, 254, 0.98), rgba(248, 246, 242, 0.97));
+  --dial-border: rgba(29, 29, 31, 0.09);
+  --dial-border-primary: rgba(29, 29, 31, 0.16);
+  --dial-specular: rgba(255, 255, 255, 0.92);
+  --dial-shadow: 0 1.6cqw 4.2cqw -1cqw rgba(20, 18, 15, 0.20), 0 .4cqw 1.2cqw rgba(20, 18, 15, 0.08);
+  --dial-ink: #1d1d1f;
+  --dial-ink-soft: rgba(29, 29, 31, 0.84);
+  --dial-hover-bg: #1d1d1f;
+  --dial-hover-border: #1d1d1f;
+  --dial-hover-ink: #faf8f5;
+  --dial-hover-shadow: 0 2.2cqw 5.2cqw -1.2cqw rgba(18, 18, 20, 0.30), 0 .5cqw 1.4cqw rgba(18, 18, 20, 0.14);
+  --dial-focus-ring: rgba(29, 29, 31, 0.72);
+  --dial-disabled-bg: rgba(242, 239, 233, 0.72);
+  --dial-disabled-border: rgba(29, 29, 31, 0.06);
+  --dial-disabled-ink: rgba(29, 29, 31, 0.32);
+  --dial-badge-bg: #1d1d1f;
+  --dial-badge-ink: #faf8f5;
+  --dial-badge-border: rgba(255, 255, 255, 0.65);
+  --dial-live-dot: #28cd41;
+  --dial-paused-dot: #ff9500;
+}
 #quick[hidden] { display: none; pointer-events: none; }
 #quick > svg {
   position: absolute;
@@ -21,40 +75,34 @@
   fill: none;
   stroke: none;
   pointer-events: none;
-  filter: drop-shadow(0 1px 2px #03163088);
 }
-#quick .arc-shadow { stroke: #081b32a8; stroke-width: 2.8; }
-#quick .arc-rim { stroke: url(#tide-rim); stroke-width: 1.35; }
-#quick .arc-inner { stroke: var(--aqua); stroke-width: 1; opacity: .56; }
-#quick .arc-base { stroke: #071a32c9; stroke-width: 4; }
-#quick .arc-line { stroke: var(--accent); stroke-width: 1.35; }
-#quick .arc-ticks { stroke: var(--aqua); stroke-width: 4; stroke-dasharray: .16 .84; }
-#quick .arc-major { stroke: #fff4d7; stroke-width: 9; stroke-dasharray: .045 .955; }
-#quick .orb-star { fill: var(--accent); stroke: #624629; stroke-width: 1; }
+#quick .band-edge { stop-color: rgb(var(--dial-band-rgb) / 0); }
+#quick .band-peak { stop-color: rgb(var(--dial-band-rgb) / var(--dial-band-alpha)); }
+#quick .arc-track { stroke: var(--dial-track); stroke-width: 1.25; }
+#quick .arc-dot { fill: var(--dial-dot); }
 #quick .to-glide {
   transform-origin: 200px 200px;
   opacity: 0;
-  transition: transform 180ms var(--ease-out), opacity 125ms var(--ease-out);
-  stroke: var(--accent);
-  stroke-width: 5;
+  transition: transform 200ms cubic-bezier(.22, 1, .36, 1), opacity 140ms ease;
+  stroke: var(--dial-glide);
+  stroke-width: 2.2;
   stroke-linecap: round;
-  filter: drop-shadow(0 0 3px #ffce74);
 }
-#quick .to-glide circle { fill: #fffbe2; stroke-width: 1; }
-#quick .glide-tip { fill: var(--accent); stroke: none; }
 
 #stage #quick button {
   position: absolute;
   transform: translate(-50%, -50%);
-  width: 21.5%;
-  height: 18.5%;
-  border-radius: 36%;
+  width: 20.4%;
+  height: 20.4%;
+  border-radius: 50%;
   scale: none;
+  padding: 0;
+  border: 0;
   background: none;
   animation: none;
-  font: 600 clamp(10.5px, 3.48cqw, 20px)/1.15 var(--sans);
-  letter-spacing: .05em;
-  color: #f1f8ff;
+  font: 500 clamp(10px, 3.1cqw, 16px)/1.15 -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI Variable Text", "Microsoft YaHei UI", var(--sans);
+  letter-spacing: .01em;
+  color: var(--dial-ink);
   opacity: 1;
 }
 #stage #quick button:focus-visible { outline: none !important; }
@@ -66,120 +114,120 @@
   align-items: center;
   width: 100%;
   height: 100%;
-  gap: 1.1cqw;
+  gap: 1.2cqw;
   border-radius: inherit;
-  background:
-    radial-gradient(ellipse at 28% 0%, rgb(var(--glow) / .21), transparent 68%),
-    linear-gradient(150deg, rgb(var(--deep)), #0a182d 89%);
-  border: 1px solid rgb(var(--glow) / .65);
-  box-shadow: inset 0 1px 1px #ffffff29, inset 0 -2px #04112242,
-              0 1.3cqw 2.4cqw -.6cqw #02112285, 0 0 0 .38cqw #061b315c;
+  background: var(--dial-surface);
+  border: 1px solid var(--dial-border);
+  box-shadow: inset 0 .5px 0 var(--dial-specular), var(--dial-shadow);
+  color: var(--dial-ink-soft);
+  backdrop-filter: blur(16px);
   pointer-events: none;
-  transition: transform var(--press);
-}
-#quick .orb-face::before {
-  content: "";
-  position: absolute;
-  top: -1px;
-  inset-inline: 22%;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, #ffffffdb, transparent);
+  transition:
+    transform 140ms cubic-bezier(.22, 1, .36, 1),
+    background-color 140ms ease,
+    color 140ms ease,
+    border-color 140ms ease,
+    box-shadow 140ms ease;
 }
 #quick .ti {
-  width: 5.9cqw;
-  height: 5.9cqw;
-  max-width: 39px;
-  max-height: 39px;
+  width: clamp(14px, 5.1cqw, 26px);
+  height: clamp(14px, 5.1cqw, 26px);
   flex: none;
   fill: none;
-  stroke: var(--aqua);
-  stroke-width: 1.7;
+  stroke: currentColor;
+  stroke-width: 1.55;
   stroke-linecap: round;
   stroke-linejoin: round;
   filter: none;
+  opacity: .9;
   translate: none;
-  transition: none;
+  transition: opacity 140ms ease;
 }
 #quick .label { white-space: nowrap; }
 #quick :is([data-command="home"], [data-command="orbit"]) .orb-face {
-  border-color: #ffebc1;
-  background: linear-gradient(145deg, #fff5d9, var(--accent) 59%, #eab870);
-  color: #232941;
+  background: var(--dial-surface-primary);
+  border-color: var(--dial-border-primary);
+  color: var(--dial-ink);
 }
-#quick :is([data-command="home"], [data-command="orbit"]) .ti { stroke: currentColor; }
-#quick [data-command="orbit"][data-clock="running"] .orb-face {
-  background: linear-gradient(145deg, #edfffe, #94f4dc 56%, #5fcbbb);
-  box-shadow: inset 0 1px 1px white, 0 0 0 .55cqw #63e8c764, 0 1cqw 2cqw #04223852;
-  color: #073d46;
-  border-color: #dafff7;
-}
-#quick [data-clock="running"] .orb-face::after {
+#quick [data-command="orbit"][data-clock="running"] .orb-face::after,
+#quick [data-command="orbit"][data-clock="paused"] .orb-face::after {
   content: "";
   position: absolute;
-  top: 18%;
-  right: 18%;
-  width: 1.6cqw;
+  top: 17%;
+  right: 17%;
+  width: max(5px, 1.7cqw);
   aspect-ratio: 1;
   border-radius: 50%;
-  background: #067260;
-  box-shadow: 0 0 0 .55cqw #17837124;
 }
-#quick [data-command="orbit"][data-clock="paused"] .orb-face { color: #62411c; }
+#quick [data-command="orbit"][data-clock="running"] .orb-face::after {
+  background: var(--dial-live-dot);
+  box-shadow: 0 0 0 2px rgb(48 209 88 / .18);
+}
+#quick [data-command="orbit"][data-clock="paused"] .orb-face::after {
+  background: var(--dial-paused-dot);
+  box-shadow: 0 0 0 2px rgb(255 159 10 / .20);
+}
 
-#stage #quick button[data-command^="crop-"] { font-size: clamp(9.5px, 3.12cqw, 18px); letter-spacing: 0; }
-#quick [data-command^="crop-"] .orb-face { gap: .5cqw; }
-#quick [data-command^="crop-"] .ti { width: 8cqw; height: 8cqw; stroke: none; }
+#stage #quick button[data-command^="crop-"] { font-size: clamp(9.5px, 2.85cqw, 15px); letter-spacing: 0; }
+#quick [data-command^="crop-"] .orb-face { gap: .6cqw; }
+#quick [data-command^="crop-"] .ti { width: 7.4cqw; height: 7.4cqw; stroke: none; opacity: 1; }
 #quick button b {
   position: absolute;
-  top: -5%;
-  right: -4%;
+  top: 1%;
+  right: 1%;
   left: auto;
-  min-width: 1.6em;
-  padding: 0 .34em;
-  border: 1px solid #13273d;
+  min-width: 1.55em;
+  padding: 0 .32em;
+  border: 1px solid var(--dial-badge-border);
   border-radius: 99px;
-  color: #152c43;
-  background: linear-gradient(150deg, #e6fff8, var(--aqua));
-  box-shadow: 0 1px 3px #0310285c, inset 0 1px #ffffff91;
-  font: 700 clamp(10px, 3.2cqw, 18px)/1.4 var(--mono);
+  color: var(--dial-badge-ink);
+  background: var(--dial-badge-bg);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.24);
+  font: 600 clamp(9.5px, 2.8cqw, 14px)/1.38 -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", var(--mono);
   letter-spacing: 0;
 }
-#quick [data-command="garden"] b { background: linear-gradient(140deg, #f0ffd5, #85f2bd); color: #103f35; }
 #quick button:disabled .orb-face {
-  background: linear-gradient(145deg, #34465b, #202d41);
-  border-color: #8c9eb3;
-  color: #bbc9d9;
-  box-shadow: 0 2px 5px #05122655;
+  background: var(--dial-disabled-bg);
+  border-color: var(--dial-disabled-border);
+  color: var(--dial-disabled-ink);
+  box-shadow: none;
 }
-#quick button:disabled .ti { filter: grayscale(.9); opacity: .58; }
-#quick button:disabled b { color: #d1deeb; background: #39495d; border-color: #8fa3b9; }
+#quick button:disabled .ti { filter: grayscale(1); opacity: .45; }
+#quick button:disabled b {
+  color: var(--dial-disabled-ink);
+  background: var(--dial-disabled-bg);
+  border-color: var(--dial-disabled-border);
+  box-shadow: none;
+}
 @container (max-width: 310px) {
-  #quick button b { top: -.87em; padding-inline: .27em; font-size: 9.5px; line-height: 1.3; }
+  #quick button b { top: -2%; right: -2%; padding-inline: .25em; font-size: 9px; line-height: 1.28; }
 }
 #quick button:enabled:focus-visible .orb-face {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--dial-focus-ring);
   outline-offset: 2px;
-  color: #102944;
-  background: linear-gradient(145deg, white, var(--light));
+  color: var(--dial-hover-ink);
+  background: var(--dial-hover-bg);
+  border-color: var(--dial-hover-border);
+  box-shadow: var(--dial-hover-shadow);
 }
-#quick button:enabled:focus-visible:not([data-command^="crop-"]) .ti { stroke: #16354b; }
+#quick button:enabled:focus-visible .ti { opacity: 1; }
 @media (hover: hover) and (pointer: fine) {
   #quick button:enabled:hover .orb-face {
-    color: #102944;
-    background: linear-gradient(145deg, white, var(--light));
-    border-color: #fff;
-    box-shadow: 0 0 0 .55cqw var(--rim), 0 1cqw 3cqw #04182a69, inset 0 1px white;
-    transform: translateY(-1px);
+    color: var(--dial-hover-ink);
+    background: var(--dial-hover-bg);
+    border-color: var(--dial-hover-border);
+    box-shadow: var(--dial-hover-shadow);
+    transform: translateY(-1.5px);
   }
-  #quick button:enabled:hover:not([data-command^="crop-"]) .ti { stroke: #16354b; }
+  #quick button:enabled:hover .ti { opacity: 1; }
 }
-#quick button:enabled:active .orb-face { transform: scale(.95); }
+#quick button:enabled:active .orb-face { transform: scale(.94); }
 @media (prefers-reduced-motion: no-preference) {
   #stage.dial #quick button .orb-face {
-    animation: key-arrive 140ms var(--ease-out) backwards;
-    animation-delay: calc(var(--order) * 8ms);
+    animation: key-arrive 165ms cubic-bezier(.22, 1, .36, 1) backwards;
+    animation-delay: calc(var(--order) * 14ms);
   }
-  #stage.dial #quick > svg { animation: ring-arrive 180ms var(--ease-out); }
+  #stage.dial #quick > svg { animation: ring-arrive 190ms cubic-bezier(.22, 1, .36, 1); }
 }
-@keyframes key-arrive { from { opacity: 0; transform: scale(.92); } }
-@keyframes ring-arrive { from { opacity: 0; transform: scale(.97); } }
+@keyframes key-arrive { from { opacity: 0; transform: scale(.90); } }
+@keyframes ring-arrive { from { opacity: 0; transform: scale(.96); } }

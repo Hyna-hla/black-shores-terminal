@@ -29,6 +29,12 @@ window.createDial = function(stage, updateZones, play) {
       ['heart','抱抱',()=>play('cuddle'),'heart']
     ];
   }
+  function syncTone() {
+    let theme = 'qinglan';
+    try { theme = localStorage.getItem('omni-ui-theme') || 'qinglan'; } catch {}
+    box.dataset.dialTone = theme === 'paper' ? 'warm' : 'dark';
+  }
+
   function close() {
     if (box.hidden) return;
     box.hidden = true;
@@ -40,42 +46,23 @@ window.createDial = function(stage, updateZones, play) {
     const ring = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     ring.setAttribute('viewBox', '0 0 400 400');
     ring.setAttribute('aria-hidden', 'true');
-    // All six keys sit between bearings. Keep the centre open over the live rig.
+    // Minimalist concentric hairline track with a quiet neutral band behind the ring.
     ring.innerHTML = `
       <defs>
-        <linearGradient id="tide-rim" x1="0" y1="0" x2=".8" y2="1">
-          <stop stop-color="var(--aqua)"/><stop offset=".32" stop-color="#faffff"/>
-          <stop offset=".56" stop-color="var(--light)"/><stop offset=".83" stop-color="var(--accent)"/>
-          <stop offset="1" stop-color="var(--aqua)"/>
-        </linearGradient>
         <radialGradient id="tide-band">
-          <stop offset=".61" stop-color="#051528" stop-opacity="0"/>
-          <stop offset=".79" stop-color="#051528" stop-opacity=".54"/>
-          <stop offset=".91" stop-color="var(--light)" stop-opacity=".16"/>
-          <stop offset="1" stop-color="#051528" stop-opacity="0"/>
+          <stop offset=".60" class="band-edge"/>
+          <stop offset=".76" class="band-peak"/>
+          <stop offset=".90" class="band-edge"/>
+          <stop offset="1" class="band-edge"/>
         </radialGradient>
       </defs>
-      <circle cx="200" cy="200" r="184" fill="url(#tide-band)"/>
-      <circle cx="200" cy="200" r="170" class="arc-shadow"/>
-      <circle cx="200" cy="200" r="170" class="arc-rim"/>
-      <circle cx="200" cy="200" r="162" class="arc-ticks" pathLength="144"/>
-      <circle cx="200" cy="200" r="162" class="arc-major" pathLength="24"/>
-      <circle cx="200" cy="200" r="148" class="arc-base"/>
-      <circle cx="200" cy="200" r="148" class="arc-line"/>
-      <circle cx="200" cy="200" r="131" class="arc-inner"/>
+      <circle cx="200" cy="200" r="182" fill="url(#tide-band)"/>
+      <circle cx="200" cy="200" r="150" class="arc-track"/>
       <g class="to-glide">
-        <path d="M137.45 65.87A148 148 0 0 1 262.55 65.87"/>
-        <path class="glide-tip" d="M153 12Q200 -2 247 12Q200 4 153 12Z"/>
-        <circle cx="137.45" cy="65.87" r="3"/><circle cx="262.55" cy="65.87" r="3"/>
+        <path d="M138.99 62.97A150 150 0 0 1 261.01 62.97"/>
       </g>` +
       [0, 60, 120, 180, 240, 300].map(angle => `
-        <g transform="rotate(${angle} 200 200)">
-          <path class="arc-line" d="M186 30Q200 29 214 30M200 24v11"/>
-          <path class="orb-star" d="M200 39Q201.5 50 211 52Q201.5 54 200 65Q198.5 54 189 52Q198.5 50 200 39Z"/>
-          <path fill="#fff8de" d="M200 44 202 52 200 58 198 52Z"/>
-          <circle cx="182" cy="53" r="1.8" fill="var(--aqua)"/>
-          <circle cx="218" cy="53" r="1.8" fill="var(--aqua)"/>
-        </g>`).join('');
+        <circle cx="200" cy="50" r="1.6" class="arc-dot" transform="rotate(${angle} 200 200)"/>`).join('');
     return ring;
   }
 
@@ -102,6 +89,7 @@ window.createDial = function(stage, updateZones, play) {
   }
 
   function show(dest) {
+    syncTone();
     const fromKeys = box.contains(document.activeElement) && document.activeElement.matches(':focus-visible');
     const previous = page;
     page = dest;
@@ -128,8 +116,8 @@ window.createDial = function(stage, updateZones, play) {
       btn.type = 'button';
       btn.dataset.command = id;
       btn.style.setProperty('--order', i);
-      btn.style.left = (50 + Math.sin(a) * 37) + '%';
-      btn.style.top = (50 - Math.cos(a) * 37) + '%';
+      btn.style.left = (50 + Math.sin(a) * 37.5) + '%';
+      btn.style.top = (50 - Math.cos(a) * 37.5) + '%';
       // Keep button geometry stationary throughout entrance, hover and press.
       const face = document.createElement('span');
       face.className = 'orb-face';
@@ -177,6 +165,9 @@ window.createDial = function(stage, updateZones, play) {
   box.onclick = e => { if (e.target === box) close(); };
   window.addEventListener('blur', close);
   window.addEventListener('resize', layout);
+  window.addEventListener('storage', e => {
+    if (!e.key || e.key === 'omni-ui-theme') syncTone();
+  });
   window.addEventListener('keydown', e => {
     if (box.hidden) return;
     if (e.key === 'Escape') {
