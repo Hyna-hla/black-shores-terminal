@@ -29,7 +29,7 @@ output {
 input {
   appearance: none; margin: 0; min-width: 0; height: 28px; background: transparent;
   --rail: linear-gradient(to right, var(--brand) var(--fill), var(--border) var(--fill));
-  --knob: 0 1px 4px #0a253c40, 0 0 0 1px var(--brand);
+  --knob: var(--shadow-sm), 0 0 0 1px var(--brand);
 }
 input::-webkit-slider-runnable-track { height: 5px; background: var(--rail); border-radius: 10px; }
 input::-moz-range-track { height: 5px; background: var(--rail); border-radius: 10px; }

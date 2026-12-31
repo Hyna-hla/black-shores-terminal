@@ -67,7 +67,7 @@ const m = useMaker();
 .qa-grid figure { margin: 0; display: grid; gap: 4px; border: 1px solid var(--border); border-radius: 10px; padding: 5px; background: var(--surface); }
 .qa-grid figure.bad { border-color: var(--danger); }
 .qa-grid img { width: 100%; aspect-ratio: 1; object-fit: contain; border-radius: 5px; }
-.qa-grid figcaption { font: 12px/1.4 var(--font-mono); color: var(--text-2); text-align: center; }
+.qa-grid figcaption { font: 12px/1.4 var(--font-mono); font-variant-numeric: tabular-nums; color: var(--text-2); text-align: center; }
 @container (max-width: 540px) {
   #name { flex-basis: 100%; }
   .actions, .extras { gap: 7px; }

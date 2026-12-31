@@ -17,20 +17,22 @@ const model = defineModel<T>({ required: true });
 <style scoped>
 .seg {
   display: inline-flex; flex-wrap: wrap; align-items: stretch; width: fit-content; min-width: 0;
-  max-width: 100%; gap: 3px; padding: 3px; border: 1px solid var(--border); border-radius: 10px;
-  background: var(--surface-2); box-shadow: inset 0 1px 2px #10284205;
+  max-width: 100%; gap: 2px; padding: 3px; border-radius: 11px;
+  background: var(--control-well); box-shadow: inset 0 0 0 1px var(--border);
 }
 button {
-  flex: 1 0 auto; min-height: 30px; padding: 4px 12px; border: 0; border-radius: 6px;
+  position: relative; flex: 1 0 auto; min-height: 31px; padding: 4px 12px;
+  border: 1px solid transparent; border-radius: 8px;
   background: transparent; color: var(--text-2); font-size: 13px; font-weight: 550; line-height: 1.4;
   transition: color var(--press), background-color var(--press);
 }
-button:hover { color: var(--text); background: var(--glint); }
+button:hover { color: var(--text); background: color-mix(in srgb, var(--raised) 46%, transparent); }
 button.on {
-  background: var(--surface); color: var(--brand-text);
-  box-shadow: var(--shadow-sm), 0 0 0 1px var(--border); font-weight: 650;
+  background: var(--raised); color: var(--text); border-color: var(--border); font-weight: 600;
+  box-shadow: var(--shadow-sm), 0 1px 4px rgb(22 23 27 / 7%);
 }
-:root[data-theme="dark"] .seg button.on { background: var(--surface-3); }
-.sm button { min-height: 27px; padding: 4px 10px; font-size: 12.5px; }
+button:focus-visible { z-index: 1; outline-offset: 1px; }
+.sm button { min-height: 28px; padding: 4px 10px; font-size: 12.5px; }
 @media (max-width: 520px) { button { padding-inline: 9px; } }
+@media (forced-colors: active) { button.on { border-color: Highlight; } }
 </style>

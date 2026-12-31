@@ -8,9 +8,12 @@ withDefaults(defineProps<{ tag?: string; pad?: 'none' | 'sm' | 'md' | 'lg' }>(),
 </template>
 
 <style scoped>
-.card { background: var(--glass); border: 1px solid var(--border); border-radius: var(--radius-lg); min-width: 0; box-shadow: inset 0 1px var(--glint), var(--shadow); }
+.card {
+  min-width: 0; background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); box-shadow: var(--shadow);
+}
 .pad-sm { padding: 14px; }
-.pad-md { padding: 20px 22px; }
+.pad-md { padding: 22px 24px; }
 .pad-lg { padding: 28px; }
 @media (max-width: 520px) {
   .pad-md, .pad-lg { padding: 16px; }

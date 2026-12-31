@@ -23,6 +23,29 @@ const marks: Partial<Record<AvatarAction, string>> = {
   angry: 'm3 6 5 3m9-3-5 3M5 10v1m10-1v1m-8 5q3-3 6 0',
   blink: 'M3 8q7 8 14 0M6 11l-2 3m6-2v4m4-5 2 3',
 };
+// One tab stop for the action palette. Moving focus must not play an action.
+const tabStop = ref(0);
+function navigate(e: KeyboardEvent) {
+  if (e.altKey || e.ctrlKey || e.metaKey || e.isComposing) return;
+  const bar = e.currentTarget as HTMLElement;
+  const buttons = [...bar.querySelectorAll('button')];
+  const index = buttons.indexOf(e.target as HTMLButtonElement);
+  if (index < 0) return;
+  const columns = Number(getComputedStyle(bar).getPropertyValue('--columns'));
+  const last = buttons.length - 1;
+  let next: number;
+  switch (e.key) {
+    case 'ArrowLeft': next = index === 0 ? last : index - 1; break;
+    case 'ArrowRight': next = index === last ? 0 : index + 1; break;
+    case 'ArrowUp': next = index - columns; break;
+    case 'ArrowDown': next = index + columns; break;
+    case 'Home': next = 0; break;
+    case 'End': next = last; break;
+    default: return;
+  }
+  e.preventDefault();
+  buttons[next]?.focus();
+}
 const active = ref<AvatarAction | null>(null);
 let sequence = 0;
 let timer = 0;
@@ -48,8 +71,9 @@ defineExpose({ trigger });
 </script>
 
 <template>
-  <div class="acts" :class="{ center }" role="group" :aria-label="t('common.actions')">
-    <button v-for="a in ACTIONS" :key="a" type="button" class="act-chip"
+  <div class="acts" :class="{ center }" role="toolbar" :aria-label="t('common.actions')" @keydown="navigate">
+    <button v-for="(a, i) in ACTIONS" :key="a" type="button" class="act-chip"
+      :tabindex="i === tabStop ? 0 : -1" @focus="tabStop = i"
       :class="{ playing: active === a }" :aria-pressed="active === a" @click="trigger(a)">
       <svg class="glyph" width="16" height="16" viewBox="0 0 20 20" aria-hidden="true" fill="none"
         stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path :d="marks[a]" /></svg>
@@ -59,20 +83,31 @@ defineExpose({ trigger });
 </template>
 
 <style scoped>
-.acts { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; width: 100%; max-width: 590px; }
+.acts {
+  --columns: 7;
+  display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); gap: 6px;
+  min-width: 0; width: 100%; max-width: 590px;
+}
 .center { justify-content: center; }
 .act-chip {
-  display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 5px 10px;
-  min-height: 33px; border-radius: var(--radius-sm); border: 1px solid var(--stage-stroke);
-  background: var(--stage-chip); color: var(--stage-ink); font-size: 12.5px; font-weight: 550;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  min-height: 52px; padding: 6px 1px; border-radius: var(--radius-sm); border: 1px solid transparent;
+  background: var(--stage-chip); color: var(--stage-ink); font-size: 12px; font-weight: 500; line-height: 1.35;
   transition: transform var(--press), border-color var(--press), background-color var(--press);
 }
-.glyph { color: var(--stage-accent); flex: none; }
-.act-chip:focus-visible { outline-color: var(--stage-accent); }
+.glyph { color: var(--stage-accent); flex: none; width: 18px; height: 18px; }
+.act-chip:focus-visible { outline-color: var(--stage-focus); }
 @media (hover: hover) and (pointer: fine) {
-  .act-chip:hover { background: var(--stage-active); border-color: var(--stage-accent); }
+  .act-chip:hover { background: var(--stage-active); border-color: var(--stage-stroke); }
 }
-.act-chip.playing, .act-chip:active { background: var(--stage-accent); color: var(--stage-bg); border-color: transparent; }
+.act-chip.playing, .act-chip:active { background: var(--stage-accent); color: var(--stage-bg); }
 .act-chip.playing .glyph, .act-chip:active .glyph { color: inherit; }
-@media (prefers-reduced-motion: no-preference) { .act-chip:active { transform: scale(.96); } }
+@container (max-width: 370px) {
+  .acts { gap: 5px 4px; }
+  .act-chip { padding-inline: 0; min-height: 49px; border-radius: 7px; }
+}
+@container (max-width: 310px) { .acts:lang(en) { column-gap: 3px; } }
+@container (max-width: 288px) { .acts:lang(en) { --columns: 4; } }
+@container (max-width: 240px) { .acts { --columns: 4; } }
+@media (prefers-reduced-motion: no-preference) { .act-chip:active { transform: scale(.97); } }
 </style>

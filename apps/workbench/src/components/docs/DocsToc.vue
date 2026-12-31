@@ -50,14 +50,14 @@ watch(() => props.headings, onScroll, { flush: 'post' });
 </template>
 
 <style scoped>
-.toc { display: grid; }
+.toc { display: grid; grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
 h4 { font-size: 13px; font-weight: 650; color: var(--text); margin: 0 0 14px; }
 a {
-  position: relative; display: block; padding: 6px 0 6px 14px; border-left: 1px solid var(--border-strong);
+  position: relative; display: block; padding: 6px 0 6px 14px; border-left: 1px solid var(--border);
   font-size: 13px; line-height: 1.55; color: var(--text-3); transition: color var(--press);
 }
 a.d3 { padding-left: 28px; }
 a:hover { color: var(--text); }
 a.on { font-weight: 600; color: var(--brand-text); }
-a.on::before { content: ""; position: absolute; left: -2px; top: 4px; bottom: 4px; width: 3px; border-radius: 2px; background: var(--brand); }
+a.on::before { content: ""; position: absolute; left: -1px; top: 4px; bottom: 4px; width: 2px; border-radius: 2px; background: var(--brand); }
 </style>

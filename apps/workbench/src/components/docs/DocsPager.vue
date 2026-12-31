@@ -30,7 +30,7 @@ const next = computed(() => link(DOC_PAGES[i.value + 1]));
 .pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 42px; padding-top: 26px; border-top: 1px solid var(--border); }
 a {
   display: grid; align-content: start; gap: 6px; padding: 15px 18px; border: 1px solid var(--border); border-radius: var(--radius);
-  background: var(--glass); box-shadow: var(--shadow-sm); transition: border-color var(--press), background-color var(--press);
+  background: var(--surface); box-shadow: var(--shadow-sm); transition: border-color var(--press), background-color var(--press);
 }
 a:hover { border-color: var(--brand-line); background: var(--brand-soft); }
 .next { text-align: right; justify-items: end; }

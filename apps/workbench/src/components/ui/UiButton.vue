@@ -43,10 +43,10 @@ const iconSize = computed(() => (props.size === 'sm' ? 14 : props.size === 'lg' 
 
 <style scoped>
 .btn {
-  --h: 36px;
+  --h: 38px;
   display: inline-flex; align-items: center; justify-content: center; gap: 7px;
-  min-height: var(--h); max-width: 100%; padding: 6px 14px; border-radius: var(--radius-sm);
-  font: inherit; font-size: 14px; font-weight: 600; line-height: 1.4; text-align: center;
+  min-height: var(--h); max-width: 100%; padding: 7px 15px; border-radius: var(--radius-sm);
+  font: inherit; font-size: 14px; font-weight: 550; font-variant-numeric: tabular-nums; line-height: 1.4; text-align: center;
   border: 1px solid transparent; cursor: pointer; user-select: none;
   transition: transform var(--press), background-color var(--press), border-color var(--press), color var(--press);
 }
@@ -55,14 +55,14 @@ const iconSize = computed(() => (props.size === 'sm' ? 14 : props.size === 'lg' 
   color: var(--text-3); background: var(--surface-2); border-color: var(--border);
   box-shadow: none; cursor: not-allowed;
 }
-.sm { --h: 33px; padding: 5px 11px; font-size: 13px; gap: 6px; }
-.lg { --h: 46px; padding: 9px 20px; font-size: 15px; border-radius: 10px; }
+.sm { --h: 34px; padding: 5px 12px; font-size: 13px; gap: 6px; }
+.lg { --h: 46px; padding: 10px 21px; font-size: 15px; border-radius: 999px; }
 .block { width: 100%; }
 
-.primary { background: var(--brand); color: var(--on-brand); box-shadow: inset 0 1px #ffffff30, 0 4px 12px -5px color-mix(in srgb, var(--brand) 65%, transparent); }
+.primary { background: var(--brand); color: var(--on-brand); box-shadow: var(--shadow-sm); }
 .primary:hover:not(:disabled) { background: var(--brand-hover); }
 .secondary { background: var(--surface); color: var(--text); border-color: var(--border-strong); box-shadow: var(--shadow-sm); }
-.secondary:hover:not(:disabled) { background: var(--bg-soft); border-color: var(--brand-line); color: var(--brand-text); }
+.secondary:hover:not(:disabled) { background: var(--surface-2); border-color: var(--brand-line); }
 .ghost { background: transparent; color: var(--text-2); }
 .ghost:hover:not(:disabled) { background: var(--surface-2); color: var(--text); }
 .soft { background: var(--surface-2); color: var(--text); border-color: var(--border); }
@@ -72,7 +72,7 @@ const iconSize = computed(() => (props.size === 'sm' ? 14 : props.size === 'lg' 
 .pressed, .pressed:hover { background: var(--brand-soft) !important; color: var(--brand-text) !important; border-color: var(--brand-line) !important; }
 .right { margin-left: -1px; transition: transform var(--press); }
 @media (prefers-reduced-motion: no-preference) {
-  .btn:active:not(:disabled) { transform: scale(.98); }
+  .btn:active:not(:disabled) { transform: scale(.985); }
 }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .btn:hover .right { transform: translateX(2px); }

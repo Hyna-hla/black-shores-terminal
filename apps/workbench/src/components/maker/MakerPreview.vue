@@ -70,51 +70,74 @@ function play() { bar.value?.trigger(cycle[index++ % cycle.length]); }
 
 <style scoped>
 .preview {
-  position: sticky; top: calc(var(--header-h) + 14px); min-width: 0; display: grid;
-  grid-template-columns: minmax(0, 1fr); gap: 12px; max-height: calc(100dvh - var(--header-h) - 26px);
-  overflow-y: auto; padding: 3px; margin: -3px;
+  position: sticky; top: calc(var(--header-h) + 16px); min-width: 0; display: grid; align-content: start;
+  grid-template-columns: minmax(0, 1fr); gap: 14px; max-height: calc(100dvh - var(--header-h) - 26px);
+  overflow-y: auto; padding: 5px; margin: -5px; scroll-padding-block: 6px;
 }
-.preview :deep(.stage-head) { padding: 10px 16px; }
-.preview :deep(.content) { min-height: 0; padding: 20px 10px; }
-.preview :deep(.footer) { padding: 12px 14px 14px; gap: 10px; }
-.preview :deep(.acts:lang(zh-CN)) { max-width: 366px; }
-.preview :deep(.act-chip) { padding: 4px 7px; min-height: 31px; }
+.preview:has(.layers-card) { gap: 12px; }
+.preview :deep(.stage-head) { padding: 11px 17px; }
+.preview :deep(.content) { min-height: 0; padding: 24px 10px; }
+.preview :deep(.footer) { padding: 13px 15px 16px; gap: 12px; }
 h2, h3, .backdrops, .jumps, .jumps button { display: flex; align-items: center; gap: 8px; }
-h2 { font-size: 15px; }
-h2 i { width: 7px; height: 7px; border-radius: 50%; background: #13bd91; box-shadow: 0 0 0 4px #13bd9124; margin: 0 2px; }
+h2 { font-size: 15px; font-weight: 620; }
+h2 i { width: 7px; height: 7px; border-radius: 50%; background: var(--stage-live); margin-right: 1px; }
 .backdrops { gap: 4px; }
-.backdrops button { width: 28px; height: 28px; background: transparent; padding: 4px; border: 1px solid transparent; border-radius: 7px; }
-.backdrops button:hover { background: var(--stage-chip); }
+.backdrops button {
+  width: 30px; height: 30px; background: transparent; padding: 5px;
+  border: 1px solid transparent; border-radius: 8px;
+}
+.backdrops button:hover { background: var(--stage-active); }
 .backdrops button[aria-pressed="true"] { border-color: var(--stage-accent); }
-.backdrops button:focus-visible, .poke:focus-visible { outline-color: var(--stage-accent); }
-.backdrops span { display: block; width: 100%; height: 100%; border-radius: 4px; box-shadow: inset 0 0 0 1px #7390ac91; }
-.backdrops .light > span { background: #f5faff; }
-.backdrops .dark > span { background: #172d4e; }
-.backdrops .checker > span { background: repeating-conic-gradient(#a4b6ca 0 25%, #f5f8ff 0 50%) 0 0 / 9px 9px; }
+.backdrops button:focus-visible, .poke:focus-visible { outline-color: var(--stage-focus); }
+.backdrops span { display: block; width: 100%; height: 100%; border-radius: 5px; box-shadow: inset 0 0 0 1px rgb(125 128 136 / 52%); }
+.backdrops .light > span { background: #eff0f2; }
+.backdrops .dark > span { background: #1d1e21; }
+.backdrops .checker > span { background: repeating-conic-gradient(#a8abb1 0 25%, #eeeff1 0 50%) 0 0 / 9px 9px; }
 .poke { padding: 0; border: 0; border-radius: 50%; background: none; display: grid; }
 .preview :deep(#big) { width: clamp(146px, 25vh, 222px); }
 .caption {
   display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 6px 10px;
-  text-align: center; font-size: 13px; font-weight: 600; color: var(--stage-ink); overflow-wrap: anywhere;
+  text-align: center; font-size: 13px; font-weight: 550; color: var(--stage-ink); overflow-wrap: anywhere;
 }
 .caption :deep(.warn) { background: var(--stage-chip); border-color: var(--stage-stroke); color: var(--stage-secondary); }
-.row-card, .layers-card { border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); padding: 4px; }
-.layers-card { padding: 12px 14px; display: grid; gap: 10px; }
-h3 { font-size: 13px; font-weight: 650; }
-h3 .icon { color: var(--brand-text); }
-h3 small { margin-left: auto; color: var(--text-3); font: 12px var(--font-mono); }
-.jumps { justify-content: center; gap: 12px; }
-.jumps button { padding: 5px; background: none; border: 0; color: var(--brand-text); font-size: 13px; font-weight: 600; }
-.jumps button:hover { text-decoration: underline; text-underline-offset: 3px; }
-@media (min-width: 741px) and (max-height: 860px) {
-  .preview:has(.layers-card) { gap: 9px; }
-  .preview:has(.layers-card) :deep(.content) { padding-block: 14px; }
-  .preview:has(.layers-card) :deep(#big) { width: clamp(146px, 22vh, 185px); }
-  .preview:has(.layers-card) :deep(.footer) { padding-block: 10px; gap: 7px; }
+.row-card, .layers-card {
+  border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface);
+  padding: 4px; box-shadow: var(--shadow-sm);
 }
+.layers-card { padding: 14px 16px 16px; display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); container-type: inline-size; }
+h3 { font-size: 14px; font-weight: 600; }
+h3 .icon { color: var(--text-2); }
+h3 small { margin-left: auto; color: var(--text-3); font: 12.5px var(--font-mono); font-variant-numeric: tabular-nums; }
+.jumps { justify-content: center; flex-wrap: wrap; gap: 6px 12px; }
+.jumps button {
+  min-height: 34px; padding: 5px 9px; border-radius: var(--radius-sm); background: none;
+  border: 0; color: var(--brand-text); font-size: 13px; font-weight: 550;
+}
+.jumps button:hover { background: var(--surface-2); }
 @media (min-width: 741px) and (max-width: 960px) {
   .preview :deep(#big) { width: clamp(146px, 21vw, 192px); }
-  .preview :deep(.act-chip) { padding-inline: 5px; gap: 3px; }
+  .preview :deep(.stage-head) { padding: 9px 13px; }
+  .preview :deep(.footer) { padding: 11px; gap: 9px; }
+  .jumps { gap: 5px; }
+  .jumps button { padding-inline: 5px; }
+}
+@media (min-width: 741px) and (max-height: 860px) {
+  .preview { gap: 10px; }
+  .preview:has(.layers-card) {
+    top: calc(var(--header-h) + 10px); max-height: calc(100dvh - var(--header-h) - 16px); gap: 8px;
+  }
+  .preview:has(.layers-card) .row-card { padding: 2px; }
+  .preview:has(.layers-card) :deep(.row) { padding-block: 6px; }
+  .preview :deep(.content) { padding-block: 16px; }
+  .preview:has(.layers-card) :deep(.content) { padding-block: 12px; }
+  .preview:has(.layers-card) :deep(#big) { width: clamp(138px, 21vh, 180px); }
+  .preview:has(.layers-card) :deep(.footer) { padding-block: 10px; gap: 7px; }
+  .layers-card { gap: 9px; padding: 10px 12px; }
+}
+@media (min-width: 741px) and (max-height: 740px) {
+  .preview:has(.layers-card) { gap: 7px; }
+  .preview:has(.layers-card) :deep(#big) { width: 138px; }
+  .preview:has(.layers-card) :deep(.act-chip) { min-height: 44px; padding-block: 3px; gap: 2px; }
 }
 @media (max-width: 740px) {
   .preview { position: static; max-height: none; overflow: visible; }

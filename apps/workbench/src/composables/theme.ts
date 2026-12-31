@@ -5,10 +5,11 @@ import { ref, watch } from 'vue';
 export type Theme = 'light' | 'dark';
 const KEY = 'bot-avatar:theme';
 const media = matchMedia('(prefers-color-scheme: dark)');
+let paint = 0;
 
 function stored(): Theme | null {
   try {
-    const s = localStorage.getItem(KEY) ?? localStorage.getItem('omni-bot-pet:theme');
+    const s = localStorage.getItem(KEY) || localStorage.getItem('omni-bot-pet:theme');
     return s === 'light' || s === 'dark' ? s : null;
   } catch {
     return null;
@@ -24,7 +25,15 @@ media.addEventListener('change', (e) => {
 watch(
   theme,
   (v) => {
-    document.documentElement.dataset.theme = v;
+    const root = document.documentElement;
+    if (root.dataset.theme === v) return;
+    root.toggleAttribute('data-theme-changing', true);
+    root.dataset.theme = v;
+    // Keep transitions off through the first paint, even on rapid toggles.
+    cancelAnimationFrame(paint);
+    paint = requestAnimationFrame(() => {
+      paint = requestAnimationFrame(() => root.removeAttribute('data-theme-changing'));
+    });
   },
   { immediate: true },
 );

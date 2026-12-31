@@ -83,19 +83,20 @@ watch(
 </template>
 
 <style scoped>
-.docs { display: grid; grid-template-columns: 200px minmax(0, 1fr) 188px; gap: clamp(30px, 4.2vw, 58px); }
+:global(html:has(.docs)) { background: var(--paper); }
+.docs { display: grid; grid-template-columns: 192px minmax(0, 1fr) 178px; gap: clamp(34px, 4.2vw, 58px); }
 .sidebar, .toc-col {
   position: sticky; top: var(--header-h); align-self: start; max-height: calc(100dvh - var(--header-h));
-  overflow-y: auto; padding: 44px 4px 38px;
+  overflow-y: auto; padding: 46px 5px 38px; scroll-padding-block: 8px;
 }
-.sidebar { margin-left: -4px; }
-.content { min-width: 0; max-width: 740px; width: 100%; justify-self: center; padding: 42px 0 72px; }
+.sidebar { margin-left: -5px; }
+.content { min-width: 0; max-width: 740px; width: 100%; justify-self: center; padding: 44px 0 80px; }
 .eyebrow {
   display: flex; align-items: center; gap: 9px; font-size: 13px; font-weight: 600;
-  color: var(--brand-text); margin-bottom: 14px;
+  color: var(--text-3); margin-bottom: 13px;
 }
-.eyebrow span { color: var(--border-strong); }
-h1 { font-size: clamp(30px, 3.1vw, 38px); font-weight: 735; margin-bottom: 16px; }
+.eyebrow span { font-weight: 400; }
+h1 { font-size: clamp(30px, 3.1vw, 38px); font-weight: 680; margin-bottom: 18px; }
 .missing { display: grid; gap: 18px; justify-items: start; padding: 60px 0; color: var(--text-2); }
 .mobilebar, .scrim { display: none; }
 @media (max-width: 1100px) {
@@ -103,6 +104,7 @@ h1 { font-size: clamp(30px, 3.1vw, 38px); font-weight: 735; margin-bottom: 16px;
   .toc-col { display: none; }
 }
 @media (max-width: 860px) {
+  :global(html:has(.docs)) { scroll-padding-top: calc(var(--header-h) + 60px); }
   .docs { grid-template-columns: minmax(0, 1fr); gap: 0; --bar-h: 46px; }
   .mobilebar {
     display: flex; align-items: center; gap: 14px; position: sticky; top: var(--header-h); z-index: 30;
@@ -110,7 +112,7 @@ h1 { font-size: clamp(30px, 3.1vw, 38px); font-weight: 735; margin-bottom: 16px;
     background: var(--header-bg); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border);
   }
   .menu {
-    flex: none; display: inline-flex; align-items: center; gap: 7px; border: 0; background: none; padding: 7px 0;
+    flex: none; display: inline-flex; align-items: center; gap: 7px; border: 0; background: none; padding: 7px 4px; margin-left: -4px; border-radius: var(--radius-xs);
     font-size: 13px; font-weight: 600; color: var(--brand-text);
   }
   .crumb { color: var(--text-2); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -122,7 +124,7 @@ h1 { font-size: clamp(30px, 3.1vw, 38px); font-weight: 735; margin-bottom: 16px;
     transition: transform .2s var(--ease), visibility 0s linear .2s;
   }
   .sidebar.open { transform: none; visibility: visible; transition-delay: 0s; box-shadow: var(--shadow-lg); }
-  .scrim { display: block; position: fixed; inset: calc(var(--header-h) + var(--bar-h)) 0 0; z-index: 44; background: #04182f52; }
+  .scrim { display: block; position: fixed; inset: calc(var(--header-h) + var(--bar-h)) 0 0; z-index: 44; background: var(--scrim); }
   .content { padding-block: 28px 48px; }
   .eyebrow { display: none; }
 }

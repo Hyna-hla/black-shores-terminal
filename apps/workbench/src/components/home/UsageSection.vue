@@ -36,7 +36,7 @@ const options = [
 </template>
 
 <style scoped>
-.section { padding: clamp(40px, 5vw, 72px) 0; border-block: 1px solid var(--border); background: var(--glass); }
+.section { padding: clamp(40px, 5vw, 72px) 0; border-block: 1px solid var(--border); background: var(--paper); }
 .grid { display: grid; grid-template-columns: minmax(0, 0.92fr) minmax(0, 1fr); gap: 56px; align-items: center; }
 .text { display: grid; min-width: 0; grid-template-columns: minmax(0, 1fr); gap: 24px; justify-items: start; }
 .code { display: grid; min-width: 0; grid-template-columns: minmax(0, 1fr); gap: 12px; justify-items: start; }

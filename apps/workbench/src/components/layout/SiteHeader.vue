@@ -21,7 +21,7 @@ const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
         <RouterLink to="/docs" :class="{ on: route.name === 'docs' }" :aria-current="route.name === 'docs' ? 'page' : undefined">{{ t('nav.docs') }}</RouterLink>
       </nav>
       <div class="tools">
-        <button type="button" class="search tool-btn" :aria-label="t('nav.search')" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k /" @click="searchOpen = true">
+        <button type="button" class="search tool-btn" :aria-label="t('nav.search')" aria-haspopup="dialog" :aria-expanded="searchOpen" aria-controls="doc-search" aria-keyshortcuts="Control+k Meta+k /" @click="searchOpen = true">
           <Icon name="search" :size="16" />
           <span class="label">{{ t('nav.search') }}</span>
           <kbd class="keys">{{ isMac ? '⌘' : 'Ctrl' }} K</kbd>
@@ -40,31 +40,41 @@ const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 <style scoped>
 .header {
   position: sticky; top: 0; z-index: 50; height: var(--header-h);
-  background: var(--header-bg); backdrop-filter: saturate(1.4) blur(20px);
-  border-bottom: 1px solid var(--border); box-shadow: inset 0 1px var(--glint);
+  background: var(--header-bg); backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
 }
-.inner { display: flex; height: 100%; align-items: center; gap: clamp(24px, 4vw, 56px); }
-.nav { display: flex; height: 100%; gap: clamp(12px, 2vw, 28px); }
+.inner { display: flex; height: 100%; align-items: center; gap: clamp(28px, 4.5vw, 64px); }
+.nav { display: flex; align-items: center; gap: clamp(16px, 2.1vw, 30px); }
 .nav a {
-  display: inline-flex; align-items: center; position: relative; padding: 0 4px; white-space: nowrap;
-  font-size: 14px; font-weight: 600; color: var(--text-2); transition: color var(--press);
+  display: inline-flex; align-items: center; position: relative; padding: 0 4px; height: 36px;
+  border-radius: 6px; white-space: nowrap; font-size: 14px; font-weight: 550;
+  color: var(--text-2); transition: color var(--press);
 }
-.nav a:hover, .nav a.on { color: var(--brand-text); }
-.nav a.on::after { content: ""; position: absolute; bottom: -1px; left: 4px; right: 4px; height: 3px; border-radius: 2px; background: var(--brand); }
-.tools { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+.nav a:hover, .nav a.on { color: var(--text); }
+.nav a.on::after {
+  content: ""; position: absolute; top: calc(50% + var(--header-h) / 2 - 2px);
+  left: 4px; right: 4px; height: 2px; border-radius: 2px; background: currentColor;
+}
+.tools { display: flex; align-items: center; gap: 5px; margin-left: auto; }
 .search {
-  background: color-mix(in srgb, var(--surface-2) 66%, transparent);
-  color: var(--text-3); border-color: var(--border); padding: 0 7px 0 11px; font-weight: 450;
-  gap: 8px; margin-right: 12px; min-width: clamp(182px, 16.8vw, 240px);
+  background: var(--surface-2); color: var(--text-3); padding: 0 7px 0 11px; font-weight: 450;
+  gap: 8px; margin-right: 10px; min-width: clamp(188px, 16vw, 228px);
 }
-.search:hover { background: var(--surface); border-color: var(--border-strong); }
-.keys { margin-left: auto; }
-@media (max-width: 860px) {
-  .inner { gap: 20px; }
-  .search { min-width: 36px; padding: 0; background: none; margin: 0; border-color: transparent; }
+.search:hover { background: var(--surface-3); }
+.keys { margin-left: auto; border-color: var(--border); }
+.github { position: relative; margin-left: 10px; }
+.github::before { content: ""; position: absolute; left: -8px; width: 1px; height: 16px; background: var(--border-strong); }
+@media (max-width: 960px) {
+  .inner { gap: 24px; }
+  .nav { gap: 14px; }
+  .tools { gap: 3px; }
+  .search { min-width: 170px; margin-right: 4px; }
+}
+@media (max-width: 780px) {
+  .search { min-width: 36px; padding: 0; background: none; margin: 0; }
   .search .label, .keys { display: none; }
 }
-@media (max-width: 620px) {
+@media (max-width: 640px) {
   .inner { gap: 12px; }
   .nav { gap: 9px; }
   .nav a { font-size: 13px; padding: 0 2px; }

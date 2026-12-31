@@ -315,10 +315,11 @@ const code = computed(() =>
 </template>
 
 <style scoped>
-.section { padding: 38px 0 64px; }
+.section { padding: 42px 0 72px; }
 .section-top, .row-split, .pack-io { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
-.section-top { gap: 16px; }
-.pack-io { gap: 8px; justify-content: flex-start; }
+.section-top { gap: 16px; align-items: end; }
+.section-top :deep(.sh) { flex: 1 1 420px; }
+.pack-io { gap: 9px; justify-content: flex-start; padding-bottom: 2px; }
 .pack-io :deep(.btn) { min-height: 37px; }
 .error { color: var(--danger); margin-top: 12px; }
 .grid {
@@ -329,26 +330,23 @@ const code = computed(() =>
   display: grid; grid-template-columns: minmax(0, 1fr); position: sticky;
   top: calc(var(--header-h) + 16px); min-width: 0; border-radius: var(--radius-xl);
 }
-@media (min-width: 1170px) {
-  .stage-wrap :deep(.acts) { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
-  .stage-wrap :deep(.act-chip) { padding-inline: 3px; gap: 4px; }
-  .stage-wrap :deep(.act-chip:lang(en)) { gap: 3px; padding-inline: 1px; font-size: 12px; }
-}
 .stage-wrap.zone { box-shadow: 0 0 0 2px var(--brand-line); }
 .stage-wrap :deep(bot-avatar) { max-width: 100%; }
+/* The renderer pads the canvas for motion. Keep transparent margins inside the stage. */
+.stage-wrap :deep(.content) { overflow: clip; }
 .pet-click {
   display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; max-width: 90%; min-width: 0;
   cursor: pointer; border-radius: 50%; transition: transform var(--press);
 }
-.pet-click:focus-visible { outline-color: var(--stage-accent); }
+.pet-click:focus-visible { outline-color: var(--stage-focus); }
 @media (prefers-reduced-motion: no-preference) { .pet-click:active { transform: scale(.97); } }
 .current { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; min-width: 0; overflow-wrap: anywhere; }
 .current b { font-size: 16px; }
 .current small, .hint, .live { color: var(--stage-secondary); font-size: 12.5px; text-align: center; }
 .live { display: inline-flex; align-items: center; gap: 8px; flex: none; font-weight: 550; }
-.live i { width: 7px; height: 7px; border-radius: 50%; background: #13bd91; box-shadow: 0 0 0 4px #13bd9124; }
-.controls { display: grid; grid-template-columns: minmax(0, 1fr); background: var(--surface); border-radius: var(--radius-xl); }
-.bento-group { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 20px 22px; }
+.live i { width: 7px; height: 7px; border-radius: 50%; background: var(--stage-live); }
+.controls { display: grid; grid-template-columns: minmax(0, 1fr); border-radius: var(--radius-xl); }
+.bento-group { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 22px 24px; }
 .bento-group + .bento-group { border-top: 1px solid var(--border); }
 .group-title { display: flex; gap: 9px; align-items: center; font-size: 16px; font-weight: 660; }
 .group-title .icon { color: var(--brand-text); }
@@ -367,7 +365,7 @@ const code = computed(() =>
 .size-block { justify-items: stretch; gap: 12px; }
 .size-presets { display: flex; flex-wrap: wrap; gap: 6px; }
 .preset-pill {
-  padding: 5px 11px; border-radius: var(--radius-sm); border: 1px solid var(--border);
+  font-variant-numeric: tabular-nums; padding: 5px 11px; border-radius: var(--radius-sm); border: 1px solid var(--border);
   background: var(--surface); color: var(--text-2); font-size: 12.5px; font-weight: 550;
 }
 .preset-pill:hover { color: var(--text); border-color: var(--border-strong); }
@@ -376,7 +374,7 @@ const code = computed(() =>
 @media (max-width: 1040px) {
   .grid { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 16px; }
   .bento-group { padding: 17px; }
-  .stage-wrap :deep(.act-chip) { padding-inline: 7px; }
+  .section { padding-top: 32px; }
 }
 @media (max-height: 720px) { .stage-wrap :deep(.content) { min-height: 260px; } }
 @media (max-width: 720px) {
@@ -384,7 +382,6 @@ const code = computed(() =>
   .stage-wrap { position: static; }
   .section { padding: 26px 0 40px; }
   .stage-wrap :deep(.content) { min-height: 246px; }
-  .stage-wrap :deep(.act-chip) { min-height: 35px; }
 }
 @media (max-width: 410px) { .bento-group { padding: 15px 12px; } }
 </style>

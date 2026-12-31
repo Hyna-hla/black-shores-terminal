@@ -42,7 +42,7 @@ function onImport(e: Event) {
 <style scoped>
 header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
 h2 { display: flex; gap: 9px; align-items: center; font-size: 17px; font-weight: 650; }
-h2 small { font: 13px var(--font-mono); color: var(--text-3); }
+h2 small { font: 13px var(--font-mono); font-variant-numeric: tabular-nums; color: var(--text-3); }
 h2 .icon, .empty .icon { color: var(--brand-text); }
 ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; grid-template-columns: minmax(0, 1fr); }
 li { display: grid; grid-template-columns: 46px minmax(0, 1fr) auto auto; align-items: center; gap: 10px; padding: 10px; border-radius: var(--radius); }

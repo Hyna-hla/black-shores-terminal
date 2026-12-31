@@ -99,8 +99,8 @@ function onKey(e: KeyboardEvent) {
 <style scoped>
 .svg-drop {
   display: flex; align-items: center; justify-content: center; gap: 16px; padding: 28px 20px;
-  border: 1.5px dashed var(--brand-line); border-radius: var(--radius);
-  background: linear-gradient(110deg, color-mix(in srgb, var(--brand-soft) 55%, var(--surface)), var(--bg-soft));
+  border: 1px dashed var(--brand-line); border-radius: var(--radius);
+  background: var(--bg-soft);
   cursor: pointer; transition: border-color var(--press), box-shadow var(--press);
 }
 .svg-drop > * { pointer-events: none; }
@@ -131,10 +131,10 @@ function onKey(e: KeyboardEvent) {
 .thumb img { width: 100%; height: 100%; object-fit: contain; }
 .info { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
 .name { font-size: 13.5px; font-weight: 600; color: var(--text); }
-.lid { font: 12px/1.45 var(--font-mono); color: var(--text-3); }
-.roles { display: flex; flex-wrap: wrap; gap: 4px; }
+.lid { font: 12px/1.45 var(--font-mono); font-variant-numeric: tabular-nums; color: var(--text-3); }
+.roles { display: flex; flex-wrap: wrap; gap: 6px; }
 .role {
-  padding: 4px 8px; min-height: 29px; border-radius: 6px; border: 1px solid var(--border);
+  padding: 4px 8px; min-height: 31px; border-radius: 6px; border: 1px solid var(--border);
   background: var(--surface); color: var(--text-2); font-size: 12px; font-weight: 550;
 }
 .role:hover { border-color: var(--brand-line); color: var(--brand-text); }
