@@ -1,19 +1,42 @@
 'use strict';
 
+function petMotionReduced(media) {
+  const level = document.documentElement.dataset.motion;
+  return media.matches || level === 'off' || level === 'reduced';
+}
+
 // Pet clips use the rig's action mixer, so changing gestures blends the previous
 // pose out and keeps the eye, hair and accessory physics running.
 function createPetMotion(pet, syncRect) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const hover = matchMedia('(hover: hover) and (pointer: fine)');
-  const ease = getComputedStyle(document.documentElement).getPropertyValue('--ease-out');
+  const root = document.documentElement;
+  const ease = getComputedStyle(root).getPropertyValue('--ease-out').trim() || 'ease-out';
+  // The floating window does not load the control center's preferences module.
+  function syncPreference() {
+    try {
+      const value = localStorage.getItem('omni-ui-motion');
+      if (value === 'off' || value === 'reduced' || value === 'full') root.dataset.motion = value;
+      else delete root.dataset.motion;
+    } catch {}
+  }
+  if (window.petAPI && !window.ShoreKinetics) {
+    if (!root.dataset.motion) syncPreference();
+    window.addEventListener('storage', e => {
+      if (!e.key || e.key === 'omni-ui-motion') syncPreference();
+    });
+  }
   let flight;
   let frame;
   let peek;
   let expanded = false;
   let history = false;
+  let blocked = false;
   let size = 220;
 
-  const { play, nudge, cheek, cuddle, snack } = createPetGestures(pet, reduced);
+  const resting = () => blocked || document.hidden || pet.suspended || petMotionReduced(reduced) ||
+    root.hasAttribute('data-window-hidden') || root.hasAttribute('data-game-paused');
+  const gestures = createPetGestures(pet, reduced, () => resting() || !!peek);
 
   function pose() {
     let x = innerWidth / 2, y = innerHeight / 2, scale = 1;
@@ -23,24 +46,26 @@ function createPetMotion(pet, syncRect) {
       const offset = diameter * (expanded ? 0.40 : side ? 0.25 : edge === 'bottom' ? 0.28 : 0.12);
       x = !side ? along : edge === 'left' ? offset : innerWidth - offset;
       y = side ? along : edge === 'top' ? offset : innerHeight - offset;
-      scale = diameter * (expanded ? 1.13 : 1) / size;
+      scale = diameter * (expanded ? 1.085 : 1) / size;
     } else if (history) {
       const room = innerHeight - 44 - Math.min(238, innerHeight * 0.55);
       y = room / 2;
-      scale = Math.min(1, (room - 12) / size);
+      scale = Math.max(.1, Math.min(1, (room - 12) / size));
     }
     return 'translate(' + (x - innerWidth / 2) + 'px,' + (y - innerHeight / 2) + 'px) scale(' + scale + ')';
   }
 
   // Only rotate the artwork. Use the same center as the hit silhouette.
-  function lean() {
+  function lean(animate) {
     const direction = peek?.edge === 'left' ? 1 : peek?.edge === 'right' ? -1 : 0;
-    const tilt = reduced.matches ? 0 : direction * (expanded ? 9 : 17);
+    const tilt = resting() ? 0 : direction * (expanded ? 7 : 14);
+    pet.canvas.style.transitionDuration = animate ? '' : '0s';
     pet.canvas.style.transform = tilt ? 'rotate(' + tilt + 'deg)' : '';
   }
 
   function settle() {
     cancelAnimationFrame(frame);
+    frame = 0;
     flight = null;
     pet.style.transform = pose();
     // Resize the backing texture only after changing size, never at each interpolated scale.
@@ -49,46 +74,54 @@ function createPetMotion(pet, syncRect) {
   }
 
   function layout(animate, shift, duration = 250) {
-    const from = getComputedStyle(pet).transform;
+    animate = animate && !resting();
+    const from = animate ? getComputedStyle(pet).transform : 'none';
     const to = pose();
     flight?.cancel();
     cancelAnimationFrame(frame);
     pet.style.transform = to;
-    lean();
-    if (!animate || reduced.matches) return settle();
-    const start = new DOMMatrix().translate(shift?.x || 0, shift?.y || 0);
+    lean(animate);
+    if (!animate) return settle();
+    const start = new DOMMatrix().translate(Number.isFinite(shift?.x) ? shift.x : 0, Number.isFinite(shift?.y) ? shift.y : 0);
     if (from !== 'none') start.multiplySelf(new DOMMatrix(from));
     flight = pet.animate([{ transform: start.toString() }, { transform: to }], { duration, easing: ease });
     const current = flight;
-    flight.onfinish = () => { if (flight === current) settle(); };
+    flight.onfinish = flight.oncancel = () => { if (flight === current) settle(); };
     // Send only geometry during transitions. No pixel readback.
     function track() {
+      if (flight !== current) return;
+      if (resting() || !pet.isConnected) return layout(false);
       syncRect();
-      if (flight) frame = requestAnimationFrame(track);
+      if (flight === current) frame = requestAnimationFrame(track);
     }
     track();
   }
 
   function configure(st) {
-    const changed = st.peek?.edge !== peek?.edge || st.peek?.diameter !== peek?.diameter;
-    const slid = st.peek?.along !== peek?.along;
-    const resized = size !== st.size;
+    const next = st.peek?.diameter > 0 && Number.isFinite(st.peek.diameter) && Number.isFinite(st.peek.along) ? st.peek : null;
+    const changed = next?.edge !== peek?.edge || next?.diameter !== peek?.diameter;
+    const slid = next?.along !== peek?.along;
+    const resized = Number.isFinite(st.size) && st.size > 0 && size !== st.size;
     const wasExpanded = expanded;
-    if (changed || st.suspended || st.lockedClickThrough) expanded = false;
-    size = st.size;
-    peek = st.peek;
-    if (changed || slid || resized || st.shift || wasExpanded !== expanded) layout(Boolean(st.shift), st.shift);
+    const wasBlocked = blocked;
+    blocked = !!(st.suspended || st.lockedClickThrough);
+    if (changed || blocked) expanded = false;
+    if (resized) size = st.size;
+    peek = next;
+    if (blocked || peek) endDrag();
+    if (changed || slid || resized || st.shift || wasExpanded !== expanded || wasBlocked !== blocked)
+      layout(Boolean(st.shift), st.shift);
   }
 
   function approach(x, y) {
-    if (!peek || !hover.matches || reduced.matches) return;
+    if (!peek || !hover.matches || resting() || !Number.isFinite(x) || !Number.isFinite(y)) return;
     const { edge, diameter, along } = peek;
     const dx = x - (edge === 'left' ? 0 : edge === 'right' ? innerWidth : along);
     const dy = y - (edge === 'top' ? 0 : edge === 'bottom' ? innerHeight : along);
     const near = Math.hypot(dx, dy) < diameter * (expanded ? 1.42 : 1.12);
     if (near === expanded) return;
     expanded = near;
-    layout(true, null, 180);
+    layout(true, null, near ? 205 : 235);
   }
 
   function showHistory(show, animate = true) {
@@ -97,42 +130,81 @@ function createPetMotion(pet, syncRect) {
     layout(animate, null, 180);
   }
 
+  // Sample only while the host owns a press. Its existing drag threshold,
+  // capture, window positioning and single native 'land' cue remain authoritative.
+  let sample;
+  function trackDrag(e) {
+    if (!sample || sample.id !== e.pointerId || !Number.isFinite(e.screenX) || !Number.isFinite(e.screenY)) return;
+    const ms = e.timeStamp - sample.time;
+    if (ms < 5) return;
+    if (ms < 100 && !peek && !resting() && pet.classList.contains('dragging')) {
+      pet._dragVelocity?.((e.screenX - sample.x) * 1000 / ms, (e.screenY - sample.y) * 1000 / ms);
+    }
+    sample.x = e.screenX;
+    sample.y = e.screenY;
+    sample.time = e.timeStamp;
+  }
+  function endDrag(e) {
+    if (!sample || (e && e.pointerId !== sample.id)) return;
+    sample = null;
+    window.removeEventListener('pointermove', trackDrag);
+    pet._dragVelocity?.(0, 0);
+  }
+  window.addEventListener('pointerdown', e => {
+    if (sample || e.button !== 0 || !e.isPrimary || peek || resting()) return;
+    sample = { id: e.pointerId, x: e.screenX, y: e.screenY, time: e.timeStamp };
+    window.addEventListener('pointermove', trackDrag, { passive: true });
+  });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) window.addEventListener(type, endDrag);
+  window.addEventListener('blur', () => endDrag());
+  function syncActivity() {
+    endDrag();
+    expanded = false;
+    layout(false);
+  }
+
   // Fractional DPI rounding can emit a resize during a snap.
   window.addEventListener('resize', () => {
     if (!flight) layout(false);
   });
   pet.canvas.addEventListener('transitionend', syncRect);
-  reduced.addEventListener('change', () => { expanded = false; layout(false); });
-  return { configure, approach, showHistory, play, nudge, cheek, cuddle, snack };
+  reduced.addEventListener('change', syncActivity);
+  document.addEventListener('visibilitychange', syncActivity);
+  new MutationObserver(syncActivity).observe(root, {
+    attributes: true, attributeFilter: ['data-motion', 'data-window-hidden', 'data-game-paused'],
+  });
+  return { configure, approach, showHistory, ...gestures };
 }
 
 // Used on Android without Electron's window placement or mouse handling.
-function createPetGestures(pet, reduced = matchMedia('(prefers-reduced-motion: reduce)')) {
+function createPetGestures(pet, reduced = matchMedia('(prefers-reduced-motion: reduce)'),
+  resting = () => document.hidden || pet.suspended || petMotionReduced(reduced)) {
   function play(clip) {
-    return pet.play(clip);
+    return resting() ? Promise.resolve() : pet.play(clip);
   }
 
   function nudge(strength) {
-    if (!reduced.matches) pet.poke(strength);
+    if (!resting()) pet.poke(strength);
   }
 
   function cheek(side) {
+    side = side < 0 ? -1 : 1;
     play({ tracks: {
-      x: [[0, 0], [0.09, -side * 0.028, 'out'], [0.26, side * 0.009], [0.5, 0]],
-      roll: [[0, 0], [0.14, side * 8, 'out'], [0.38, -side * 2], [0.64, 0]],
-      lid: [[0, 'from'], [0.08, 0], [0.17, 0], [0.36, 'base', 'out']],
+      x: [[0, 0], [.085, -side * .021, 'out'], [.255, side * .004], [.47, 0]],
+      roll: [[0, 0], [.125, side * 5.5, 'out'], [.325, -side * 1.1], [.56, 0]],
+      lid: [[0, 'from'], [.075, 0], [.155, 0], [.34, 'base', 'out']],
       bend: [[0, 'from'], [0.12, 1], [0.28, 'base']],
     } });
-    nudge(0.12);
+    nudge(.095);
   }
 
   function cuddle() {
     play({ tracks: {
       lid: [[0, 'from'], [0.16, 0], [1.3, 0], [1.58, 'base']],
       bend: [[0, 'from'], [0.22, 1], [1.25, 1], [1.45, 'base']],
-      pitch: [[0, 0], [0.25, -6, 'out'], [1.2, -4], [1.58, 0]],
-      roll: [[0, 0], [0.3, -8], [0.64, 6], [0.96, -5], [1.26, 3], [1.58, 0]],
-      x: [[0, 0], [0.3, -0.024], [0.64, 0.02], [0.96, -0.015], [1.26, 0.01], [1.58, 0]],
+      pitch: [[0, 0], [.28, -4.5, 'out'], [1.16, -2.8], [1.58, 0]],
+      roll: [[0, 0], [.32, -5.8], [.81, 4.2], [1.21, -1.7], [1.58, 0]],
+      x: [[0, 0], [.27, -.017], [.74, .013], [1.14, -.005], [1.53, 0]],
     } });
     nudge(0.08);
   }

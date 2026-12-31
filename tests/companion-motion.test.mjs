@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
+import {withHeadlessPage} from '../tools/lib/chrome-cdp.mjs';
 
 function loadActors(calm,extras=[]){
   const env=vm.createContext({matchMedia:()=>({matches:calm}),URL,Image:class{},
@@ -331,4 +332,303 @@ test('A typing scene releases its simulated hand when a real interaction starts'
     at('left',400,330);at('up',400,330);advance(810);
     assert(!c.show&&!c.cat.motion?.stroke&&!c.ball);
   }
+});
+
+// Run the source modules on an isolated WebGL page so the desktop staging test
+// can build vendor/ concurrently. No installed app, saved profile or speakers.
+async function inPetPage(modules, measure, setup) {
+  let result;
+  await withHeadlessPage(async ({navigate, evaluate}) => {
+    await navigate('/tools/character-pipeline/qa-stage.html');
+    if (setup) await evaluate('('+setup.toString()+')()');
+    for (const name of [modules].flat()) {
+      await evaluate(readFileSync(new URL('../apps/desktop/src/'+name+'.js', import.meta.url), 'utf8'));
+    }
+    result = await evaluate('('+measure.toString()+')()');
+  });
+  return result;
+}
+
+test('The eyes lead the head, contact stays bounded and paused rigs release the frame and mask trackers', async () => {
+  async function measure() {
+    const model = await (await fetch('/avatars/wuwa/denia.json')).json();
+    BotAvatar.define('probe', model);
+    const pet = document.createElement('bot-avatar');
+    pet.idle = '0 0';
+    pet.rig = 'probe';
+    pet.style.width = '220px';
+    await new Promise((resolve, reject) => {
+      pet.addEventListener('load', resolve, {once:true});
+      pet.addEventListener('avatar-fallback', () => reject(Error('missing WebGL layers')));
+      document.body.replaceChildren(pet);
+    });
+    const pending = new Set();
+    let id = 0;
+    window.requestAnimationFrame = () => { pending.add(++id); return id; };
+    window.cancelAnimationFrame = i => pending.delete(i);
+    const {head, eyes, zoom, headYaw} = pet.config;
+    const box = pet.getBoundingClientRect();
+    pet.lookAt(box.left + box.width * (.5 + (head.x-.5)*zoom) + 1,
+      box.top + box.height * (.5 + (head.y-.5)*zoom));
+    const neutral = pet.gy === 0 && pet.gp === 0;
+    const lead = [30, 60, 120].map(hz => {
+      pet.pose = '0 0';
+      pet.pose = null;
+      pet.lookAt(box.right + 1800, box.top);
+      for (let i = 0; i < hz/10; i++) pet.step(1/hz);
+      return [pet.ex/eyes.x[1], pet.yaw/headYaw[1], pet.lockYaw, pet.ahogeYaw];
+    });
+    window.dispatchEvent(new Event('blur'));
+    for (let i = 0; i < 180; i++) pet.step(1/60);
+    const idle = !pet.following && !pet.ex && !pet.yaw && !pet.ahogeYaw;
+    pet.play('blink');
+    const lids = [.05, .05, .08, .1].map(dt => {pet.step(dt); return pet.fx.lid;});
+    pet.setGaze(NaN, Infinity);
+    pet.setVoiceAmplitude(Infinity);
+    pet.step(NaN);
+    let min = 1, max = 0, escape = 0;
+    const actions = [];
+    for (let i = 0; i < 240; i++) {
+      if (i % 6 === 0) {
+        actions.push(pet.play(i % 12 ? 'happy' : 'nod'));
+        pet.setGaze(i % 12 ? 40 : -40, i % 18 ? 28 : -28);
+      }
+      pet.poke(.3);
+      pet.step(1/120);
+      min = Math.min(min, (1 + pet.fx.sy) * (1 + pet.jelly));
+      max = Math.max(max, Math.abs(pet.fx.roll), Math.abs(pet.ahogePitch));
+      escape = Math.max(escape, pet.ex-eyes.x[1], eyes.x[0]-pet.ex, pet.ey-eyes.y[1], eyes.y[0]-pet.ey);
+    }
+    pet.setSuspended(true);
+    await Promise.all(actions);
+    pet.setSuspended(false);
+    let masks = 0;
+    const motion = createPetMotion(pet, () => masks++);
+    const pointer = (kind, x, t) => {
+      const e = new PointerEvent(kind, {pointerId:7, isPrimary:true, screenX:x});
+      Object.defineProperty(e, 'timeStamp', {value:t});
+      window.dispatchEvent(e);
+    };
+    pointer('pointerdown', 10, 100);
+    pet.classList.add('dragging');
+    pointer('pointermove', 38, 116);
+    pet.step(.05);
+    const tilt = pet.fx.roll;
+    pointer('pointerup', 38, 130);
+    motion.nudge(.1);
+    let rest = false;
+    for (let i=0; i<180; i++) rest = pet.step(1/60);
+    const rebounded = rest && !pet.jelly && !pet.fx.roll;
+    pet.setBreathing(true, 'probe');
+    pet.setGrooveBpm(92);
+    const doc = document.documentElement, stopped = [];
+    for (const [name, value] of [['motion','off'], ['motion','reduced'], ['windowHidden',''], ['gamePaused','']]) {
+      motion.configure({size:220, peek:{edge:'left',diameter:88,along:120}, shift:{x:60,y:0}});
+      doc.dataset[name] = value;
+      await Promise.resolve();
+      motion.cheek(1);
+      pet.poke();
+      stopped.push(!pet.busy() && !pet.blinkTimer && !pet.breathTimer && !pending.size && !pet.getAnimations().length);
+      delete doc.dataset[name];
+      await Promise.resolve();
+    }
+    pet.remove();
+    return {neutral, lead, idle, lids, min, max, escape, tilt, rebounded, masks, stopped, frames:pending.size};
+  }
+  const r = await inPetPage('motion', measure);
+  assert.ok(r.neutral && r.idle);
+  for (const [eye, head, side, tuft] of r.lead) {
+    assert.ok(eye > .6 && eye <= 1 && head > .2 && head < .45);
+    assert.ok(side > 0 && side < tuft && tuft < 2);
+  }
+  assert.ok(r.lids[0] > 0 && !r.lids[1] && r.lids[2] > 0 && r.lids[2] < 1 && r.lids[3] === 1);
+  assert.ok(r.min > .75 && r.min < .97 && r.max < 12 && r.escape === 0);
+  assert.ok(r.tilt < 0 && r.rebounded && r.masks >= 4);
+  assert.deepEqual(r.stopped, [true, true, true, true]);
+  assert.equal(r.frames, 0);
+});
+
+test('Home coalesces gaze, rejects stale replies and retires the previous character’s gesture', async () => {
+  async function measure() {
+    const html = await (await fetch('/apps/desktop/src/settings.html')).text();
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    for (const node of doc.querySelectorAll('script,link,style,iframe,source')) node.remove();
+    for (const node of doc.querySelectorAll('[src]')) node.removeAttribute('src');
+    document.body.replaceChildren(...doc.body.children);
+    const $ = id => document.getElementById(id);
+    const pet = $('companion'), box = $('petbox'), home = $('tab-home');
+    const events = {}, actions = [], replies = [];
+    let gaze = 0;
+    const look = pet.lookAt.bind(pet);
+    pet.lookAt = (...args) => { gaze++; look(...args); };
+    window.ShoreKinetics = {isReduced:()=>false, A:(el,f,o)=>el.animate(f,o), E:{out:'ease-out'}};
+    window.Shore = {icon:()=>'', install:()=>({identify(){}}), captureScene:()=>null};
+    window.Lettering = {render(el,text){el.textContent=text;}};
+    window.TideObjects = {install(){}};
+    window.SeaParticles = {scene(){}};
+    window.installShoreBook = () => ({identify(){}, link:{act:()=>new Promise(ok=>replies.push(ok))}});
+    const api = {
+      action:async (_,o) => actions.push(o.clip),
+      getModel:async id => (await fetch('/avatars/wuwa/'+id+'.json')).json(),
+      onVisibility(fn){ events.visible = fn; }, onRenderPause(fn){ events.pause = fn; },
+    };
+    const app = createCompanion({api, getPortrait:async()=>null});
+    const characters = ['denia','camellya'].map(id=>({id, name:id, greet:id, packVersion:1}));
+    async function show(character) {
+      const ready = new Promise(ok=>pet.addEventListener('load',ok,{once:true}));
+      await app.render({current:{character}, characters});
+      await ready;
+    }
+    const frame = () => new Promise(requestAnimationFrame);
+    const send = (el,type,x) => el.dispatchEvent(new PointerEvent('pointer'+type,
+      {bubbles:true, pointerId:2, isPrimary:true, clientX:x, clientY:30, button:0}));
+    await show('denia');
+    box.setPointerCapture = () => {};
+    for (let i=0; i<80; i++) send(home,'move',i);
+    await frame();
+    send(home,'move',100);
+    send(home,'leave',122);
+    await frame();
+    const gazeStopped = gaze === 1 && !pet.following;
+    for (let i=0; i<2; i++) { send(box,'down',120); send(box,'up',120); }
+    send(box,'down',120);
+    for (const x of [152,87,152]) send(box,'move',x);
+    send(box,'up',152);
+    replies[1]({reply:'latest'});
+    replies[0]({reply:'late'});
+    await frame();
+    const response = $('shoreLine').textContent;
+    app.quiet(true);
+    $('imActs').lastElementChild.click();
+    await show('camellya');
+    replies.at(-1)({reply:'old character'});
+    await frame();
+    const switched = !pet.layers.action && $('shoreLine').textContent === 'camellya';
+    events.pause(true);
+    const paused = pet.suspended && !pet.surface.frame && !pet.blinkTimer && !pet.breathTimer;
+    events.visible(false);
+    events.pause(false);
+    return {actions, gazeStopped, response, switched, paused, hidden:pet.suspended};
+  }
+  const r = await inPetPage(['motion','companion'], measure);
+  assert.deepEqual(r.actions, ['cheek', 'cuddle', 'snack']);
+  assert.equal(r.response, 'latest');
+  assert.ok(r.gazeStopped && r.switched && r.paused && r.hidden);
+});
+
+test('Local speech deduplicates requests and cuts smoothly through attack, sustain and release', async () => {
+  async function measureVoice() {
+    const cases = [], urls = [];
+    for (const cutoff of [0, .005, .06, .092]) {
+      const sr = 48000;
+      const ctx = new OfflineAudioContext(1, Math.round(sr*.16), sr);
+      const buf = ctx.createBuffer(1, sr*.1, sr);
+      buf.getChannelData(0).fill(1);
+      const player = createVoicePlayer({
+        request:async (url, opts) => {
+          urls.push([new URL(url).origin, opts.redirect]);
+          return {ok:true, arrayBuffer:() => new ArrayBuffer(1)};
+        },
+        amplitude() {},
+        context:() => ({
+          get currentTime() { return ctx.currentTime; },
+          state:'running', decodeAudioData:() => buf, destination:ctx.destination,
+          createBufferSource:() => ctx.createBufferSource(),
+          createGain:() => ctx.createGain(), createAnalyser:() => ctx.createAnalyser(),
+        }),
+      });
+      await player.speak('sovits','[happy]Hi');
+      await player.speak('sovits','Hi');
+      const wait = cutoff ? ctx.suspend(cutoff) : null;
+      const rendered = ctx.startRendering();
+      if (wait) { await wait; player.stop(); await ctx.resume(); }
+      const pcm = (await rendered).getChannelData(0);
+      let edge = 0, last = 0;
+      for (let i=1; i<pcm.length; i++) {
+        edge = Math.max(Math.abs(pcm[i]-pcm[i-1]), edge);
+        if (pcm[i] > .001) last = i;
+      }
+      cases.push({cutoff, peak:Math.max(...pcm), first:pcm[0], last:last/sr, edge});
+      player.stop();
+    }
+    return {cases, urls};
+  }
+  const {cases, urls} = await inPetPage('voice', measureVoice);
+  assert.deepEqual(urls, cases.map(() => ['http://127.0.0.1:9880','error']));
+  for (const {cutoff, peak, first, last, edge} of cases) {
+    assert.ok(peak > .2 && peak <= 1 && first === 0 && edge < .003, 'click at '+cutoff);
+    assert.ok(Math.abs(last - (cutoff ? Math.min(.1, cutoff+.018) : .1)) < .004);
+  }
+});
+
+test('Muted openings stay idle, rapid switches do not stack cues and removing the opening closes its context', async () => {
+  function setupScore() {
+    document.body.innerHTML = '<div id="openingMusic"><button data-value="off"></button><button data-value="normal"></button><button data-value="soft"></button></div>' +
+      '<template id="openingSoundToggle"><button></button></template>' +
+      '<div id="v37-opening" class="cape"><i class="boot-progress"></i><button></button></div>';
+    localStorage.setItem('shore-opening-music','off');
+    window.settingsAPI = { onMusic(fn) { this.radio = fn; } };
+  }
+  async function measureScore() {
+    const frames = new Set(), tracks = [];
+    let serial = 0, closed = 0, started = 0, disconnected = 0, suspended = 0;
+    window.requestAnimationFrame = () => { frames.add(++serial); return serial; };
+    window.cancelAnimationFrame = id => frames.delete(id);
+    const sr = 48000;
+    const offline = new OfflineAudioContext(1, sr / 2, sr);
+    const recording = offline.createBuffer(1, sr / 2, sr);
+    recording.getChannelData(0).fill(1);
+    window.AudioContext = class {
+      state = 'running';
+      destination = offline.destination;
+      get currentTime() { return offline.currentTime; }
+      decodeAudioData() { return recording; }
+      createGain() { return offline.createGain(); }
+      createBufferSource() {
+        const src = offline.createBufferSource();
+        const disconnect = src.disconnect.bind(src);
+        src.disconnect = () => { disconnected++; disconnect(); };
+        started++;
+        return src;
+      }
+      async suspend() { this.state = 'suspended'; suspended++; }
+      async close() { this.state = 'closed'; closed++; }
+    };
+    settingsAPI.openingTrack = async id => { tracks.push(id); return new ArrayBuffer(1); };
+    const root = document.getElementById('v37-opening');
+    const clock = {isPlaying:()=>true, time:0, duration:.5};
+    const select = v => document.querySelector('[data-value="'+v+'"]').click();
+    const flush = () => new Promise(resolve => setTimeout(resolve, 0));
+    ShoreOpeningScore.start(clock);
+    ShoreOpeningScore.start(clock);
+    const silent = !tracks.length && !frames.size && root.querySelectorAll('button').length === 2;
+    select('normal');
+    await flush();
+    const warming = !frames.size && !started;
+    clock.time = .01;
+    root.querySelector('.boot-progress').style.transform = 'scaleX(.02)';
+    await flush();
+    const stop = offline.suspend(.16);
+    const rendering = offline.startRendering();
+    await stop;
+    select('off');
+    select('normal');
+    select('off');
+    const muteFrames = frames.size;
+    await offline.resume();
+    const pcm = (await rendering).getChannelData(0);
+    await flush();
+    const suspendedOnMute = suspended;
+    root.remove();
+    await flush();
+    let edge = 0;
+    for (let i = 1; i < pcm.length; i++) edge = Math.max(edge, Math.abs(pcm[i] - pcm[i-1]));
+    return {silent, warming, tracks, started, disconnected, closed, muteFrames, suspendedOnMute, edge,
+      level:pcm[Math.round(sr*.14)], tail:pcm[Math.round(sr*.19)], frames:frames.size};
+  }
+  const r = await inPetPage('opening-score', measureScore, setupScore);
+  assert.ok(r.silent && r.warming && r.muteFrames === 0 && r.frames === 0);
+  assert.deepEqual(r.tracks, ['cape']);
+  assert.ok(r.level > .8 && r.edge < .002 && r.tail === 0);
+  assert.deepEqual([r.started, r.disconnected, r.suspendedOnMute, r.closed], [1, 1, 1, 1]);
 });
