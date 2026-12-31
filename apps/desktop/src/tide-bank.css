@@ -1,49 +1,133 @@
-/* Companion dock uses the same active and idle colors as the popup. */
-#tab-home #bank{
- --dock-ink:#edf6ff;--dock-accent:#ffe1aa;--dock-soft:#bfddff20;
- height:62px!important;left:50%!important;right:auto!important;bottom:9px!important;
- width:min(calc(100% - 24px),866px)!important;translate:-50% 0!important;
- padding:0 13px!important;gap:10px!important;
- background:linear-gradient(117deg,#142e4bed,#10233ee8)!important;
- border:1px solid #c6e3ff7a!important;border-radius:22px!important;
- backdrop-filter:blur(23px) saturate(1.12)!important;
- box-shadow:0 8px 24px -7px #04172e87,inset 0 1px 1px #ffffff14!important;color:var(--dock-ink)
+/* The balance lives in More. Keep the currency and its value on one baseline,
+   with room for longer totals without moving the label or the gem. */
+:root {
+  --balance-ink:#24546f;
+  --dock-surface:linear-gradient(120deg,#fafdfff5,#edf5faf5);
+  --dock-face:#e0ebf1;
 }
-#tab-home #bank .bank-sep,#tab-home #bank #v38CastDatum{display:none!important}
-#tab-home #bank .arrows{display:contents!important}
-#tab-home #bank #priorPet{order:1}
-#tab-home #bank .parade{order:2;max-width:none!important;min-width:0}
-#tab-home #bank #nextPet{order:3}
-#tab-home #bank #btnQuickAllRoster{order:4;line-height:32px;padding:0 11px;height:32px}
-#tab-home #bank #radio{order:5;border-left:1px solid #ccddf237;padding-left:11px;gap:4px!important}
-#tab-home #bank .arrows .sq,#tab-home #bank #radio .skipTrack,#tab-home #bank #btnQuickAllRoster,#tab-home #bank #radio .recordLabel{
- color:var(--dock-ink)!important;background:var(--dock-soft)!important;box-shadow:none!important;border-radius:12px!important;flex:none;
+:root[data-theme=paper] {
+  --balance-ink:#46594b;
+  --dock-surface:linear-gradient(120deg,#fffefaf7,#f6f4edf7);
+  --dock-face:#eae8df;
 }
-#tab-home #bank .arrows .sq{width:30px!important;height:33px!important}
-#tab-home #bank .arrows .sq svg{stroke:currentColor!important}
-#tab-home #bank #radio .recordLabel{background:transparent!important;padding:0 8px!important}
-#tab-home #bank #radio .recordLabel b{color:var(--dock-ink)!important;font-size:12px!important}
-#tab-home #bank #radio .recordLabel b:before{color:var(--dock-accent)!important}
-#tab-home #bank #radio .playToggle{color:#102941!important;background:var(--dock-accent)!important;width:35px!important;height:35px!important}
-#tab-home #bank .arrows .sq:hover,#tab-home #bank #radio .skipTrack:hover,#tab-home #bank #btnQuickAllRoster:hover{background:#5c7c9b!important}
-#tab-home #bank #quickCast{height:54px!important;align-items:center!important;padding:6px 5px!important;gap:10px!important;scrollbar-width:none}
-#tab-home #bank #quickCast button{border-radius:50%!important;background:linear-gradient(145deg,#d6edff61,#454e6b33)!important;box-shadow:inset 0 0 0 1px #d9eeff59!important;flex-shrink:0}
-#tab-home #bank #quickCast button .face{border-radius:50%!important}
-#tab-home #bank #quickCast button:is([aria-pressed=true],.is-pending){background:#e2efff!important;box-shadow:0 0 0 2px #162d46,0 0 0 4px var(--dock-accent)!important;opacity:1!important}
-#tab-home #bank #quickCast button:hover{box-shadow:0 0 0 2px #8fe8ff!important}
-#tab-home #bank button:focus-visible{outline:2px solid #c6ecff!important;outline-offset:2px}
-#tab-home #bank #quickCast button i.v38-crown{display:grid!important;place-items:center;top:-3px;right:-2px}
-@media(max-width:940px){#tab-home #bank{height:57px!important;gap:6px!important;width:calc(100% - 18px)!important;padding:0 8px!important}#tab-home #bank #radio{padding-left:7px}#tab-home #bank #quickCast{gap:9px!important}}
-@media(prefers-reduced-motion:reduce){#tab-home #bank #quickCast button{transition:none!important}}
+:root[data-tone=low]:not([data-theme=paper]) {
+  --balance-ink:#c2d3dd;
+  --dock-surface:linear-gradient(120deg,#2b2e31fa,#212326fa);
+  --dock-face:#42464a;
+}
+#topTools #shoreMorePanel #btnCrystalsPill {
+  gap:8px; white-space:nowrap; font-variant-numeric:tabular-nums;
+  -webkit-app-region:no-drag;
+}
+#shoreMorePanel #btnCrystalsPill .shore-ico { color:var(--balance-ink); }
+#topTools #shoreMorePanel #btnCrystalsPill span:last-child {
+  display:inline-flex; align-items:baseline; gap:4px; line-height:1.4;
+  padding-left:9px; border-left:1px solid var(--tide-line);
+  color:var(--tide-note); letter-spacing:0;
+}
+#shoreMorePanel #btnCrystalsPill #v38CrysNum {
+  color:var(--balance-ink); text-align:right; min-width:3ch;
+  font:650 14px/1.25 "Segoe UI",sans-serif; font-variant-numeric:tabular-nums;
+}
+#topTools #shoreMorePanel { width:min(282px,calc(100vw - 24px)); }
+#shoreMorePanel #btnCrystalsPill:focus-visible { outline-offset:-2px !important; }
 
-#tab-home #bank #quickCast{
-  --start:0px;--end:32px;
-  mask-image:linear-gradient(to right,transparent,#000 var(--start),#000 calc(100% - var(--end)),transparent)!important;
-  scroll-padding-inline:32px;
+/* Companion transport. Only the portrait strip scrolls, leaving both ends
+   and the player available while changing characters. */
+#tab-home #bank {
+  --dock-ink:var(--tide-ink);
+  --dock-accent:var(--tide-accent);
+  --dock-soft:var(--tide-key);
+  --shell-ink:var(--tide-ink);
+  --shell-note:var(--tide-note);
+  --shell-accent:var(--tide-accent);
+  --shell-line:var(--tide-line);
+  --shell-dock:var(--dock-surface);
+  --shell-dock-ink:var(--tide-ink);
+  --shell-dock-soft:var(--tide-key);
+  --shell-ring:var(--tide-accent);
+  --shell-solid:var(--tide-accent);
+  left:50% !important; right:auto !important; translate:-50% 0 !important;
+  color:var(--dock-ink); font-variant-numeric:tabular-nums;
+  -webkit-app-region:no-drag;
 }
-#tab-home #bank #quickCast[data-left]{--start:32px}
-#tab-home #bank #quickCast[data-last]{--end:0px}
-#tab-home #bank #quickCast button{transform:none!important}
-#tab-home #bank #quickCast button:hover:not([aria-pressed="true"]){transform:translateY(-2px)!important}
-#tab-home #bank #quickCast button[aria-pressed="true"]:hover{box-shadow:0 0 0 2px #162d46,0 0 0 4px var(--dock-accent)!important}
-#tab-home #bank #quickCast button.is-loading::after{display:grid!important;place-items:center;border-radius:50%}
+@layer shore-shell {
+  .app #tab-home #bank {
+    border:1px solid var(--tide-edge) !important; border-radius:19px !important;
+    background:var(--dock-surface) !important;
+    box-shadow:var(--tide-shadow),inset 0 1px var(--tide-inset) !important;
+    backdrop-filter:blur(16px) !important;
+    padding-inline:12px !important;
+  }
+  #tab-home #bank :is(.arrows .sq,#tsStudio,#toCast,#btnQuickAllRoster) {
+    border:1px solid var(--tide-line) !important;
+    color:var(--tide-ink) !important;
+    background:var(--tide-key) !important;
+    border-radius:10px !important; box-shadow:none !important;
+  }
+  #tab-home #bank :is(.arrows .sq,#tsStudio,#toCast,#btnQuickAllRoster):hover {
+    border-color:var(--tide-edge) !important; background:var(--tide-hover) !important;
+  }
+  #tab-home #bank #radio {
+    border:0 !important; border-left:1px solid var(--tide-edge) !important;
+    border-radius:0 !important; background:none !important; box-shadow:none !important;
+    padding-inline:14px 0 !important; height:44px !important;
+  }
+  #tab-home #bank #radio .playToggle {
+    color:var(--tide-on-accent) !important; background:var(--tide-accent) !important;
+    box-shadow:none !important;
+  }
+  #tab-home #bank #radio .playToggle:hover { background:color-mix(in srgb,var(--tide-accent) 86%,var(--tide-ink)) !important; }
+  #tab-home #bank #radio .skipTrack:hover { background:var(--tide-hover) !important; }
+  #tab-home #bank button:focus-visible { outline:2px solid var(--tide-accent) !important; outline-offset:2px !important; }
+  #tab-home #bank #quickCast button:focus-visible { outline-offset:4px !important; }
+  @media (max-width:1050px) {
+    .app #tab-home #bank { padding-inline:9px !important; }
+    #tab-home #bank #radio { padding-left:9px !important; }
+  }
+}
+#tab-home #bank .bank-sep,#tab-home #bank #v38CastDatum { display:none !important; }
+#tab-home #bank .arrows { display:contents !important; }
+#tab-home #bank #priorPet { order:1; }
+#tab-home #bank .parade { order:2; min-width:0; max-width:none !important; }
+#tab-home #bank #nextPet { order:3; }
+#tab-home #bank :is(#tsStudio,#btnQuickAllRoster,#toCast) { order:4; flex:none; }
+#tab-home #bank #radio { order:5; flex:none; }
+#tab-home #bank .arrows .sq {
+  width:32px !important; height:34px !important; display:grid; place-items:center; flex:none;
+}
+#tab-home #bank .arrows .sq svg { width:16px; height:16px; stroke:currentColor !important; }
+#tab-home #bank #radio .recordLabel { background:transparent !important; box-shadow:none; }
+#tab-home #bank #radio .recordLabel b { white-space:nowrap; }
+#tab-home #bank #quickCast {
+  --start:0px; --end:30px;
+  height:54px !important; align-items:center !important; padding:6px !important; gap:10px !important;
+  mask-image:linear-gradient(to right,transparent,#000 var(--start),#000 calc(100% - var(--end)),transparent) !important;
+  scroll-padding-inline:32px; scrollbar-width:none;
+}
+#tab-home #bank #quickCast[data-left] { --start:30px; }
+#tab-home #bank #quickCast[data-last] { --end:0px; }
+#tab-home #bank #quickCast button {
+  border-radius:50% !important; flex-shrink:0; transform:none !important;
+  background:var(--dock-face) !important; box-shadow:0 0 0 1px var(--tide-line) !important;
+}
+#tab-home #bank #quickCast button .face { border-radius:50% !important; }
+#tab-home #bank #quickCast button:hover { box-shadow:0 0 0 2px var(--tide-edge) !important; }
+#tab-home #bank #quickCast button:hover img { transform:none; }
+#tab-home #bank #quickCast button:is([aria-pressed=true],.is-pending) {
+  box-shadow:0 0 0 2px var(--tide-panel),0 0 0 4px var(--tide-accent) !important; opacity:1 !important;
+}
+#tab-home #bank #quickCast button i.v38-crown { display:grid !important; place-items:center; top:-3px; right:-2px; }
+#tab-home #bank #quickCast button.is-loading::after { display:grid !important; place-items:center; border-radius:50%; }
+
+@layer shore-motion {
+  :root:is([data-motion=off],[data-motion=reduced],[data-window-hidden],[data-tide-paused])
+  :is(#bank,#bank *,#btnCrystalsPill,#btnCrystalsPill *) {
+    animation:none !important; transition:none !important; scroll-behavior:auto !important;
+  }
+  @media (prefers-reduced-motion:reduce) {
+    :is(#bank,#bank *,#btnCrystalsPill,#btnCrystalsPill *) {
+      animation:none !important; transition:none !important; scroll-behavior:auto !important;
+    }
+  }
+}
