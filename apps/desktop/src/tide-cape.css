@@ -1,35 +1,87 @@
-#v37-opening.cape {
-  background: transparent;
-  isolation: isolate;
+/* Keep the glider hit target independent of the painted wings. */
+#shoreGlider,#gliderWake {
+  position:fixed;left:0;top:0;z-index:22;pointer-events:none;user-select:none;-webkit-app-region:no-drag;
 }
-#v37-opening.cape[data-cape="loading"] { background:radial-gradient(ellipse at 43% 37%,#213e5a,#0a192a 70%,#051222) }
-#v37-opening.cape .cape-ink { position:absolute; inset:0; pointer-events:none }
-#v37-opening.cape .boot-mark { filter:none; }
+#shoreGlider {
+  display:block;width:64px;height:58px;border:none;background:none;margin:0;padding:0;
+  border-radius:50%;box-shadow:none;pointer-events:auto;touch-action:none;cursor:grab;
+}
+#shoreGlider canvas { width:100%;height:100%;display:block;pointer-events:none }
+#shoreGlider.air-held { cursor:grabbing }
+#gliderWake { width:0;height:0;overflow:visible }
+body:has(#v37-opening) :is(#gliderWake,#shoreGlider) { z-index:2147483501 }
+body:has(#v37-opening.cape) #gliderWake { opacity:.48 }
+
+/* Matte surfaces stay readable over both the sun and the unlit foreshore. */
+:is(#v37-opening,#shoreGlider) {
+  --cape-face:#142c40ed;
+  --cape-hover:#213e54;
+  --cape-ink:#f5f9fc;
+  --cape-edge:#e1efff52;
+  --cape-key:#ffffff12;
+  --cape-ring:#f2f9ff;
+  --cape-hairline:1px;
+}
+html[data-theme="paper"] :is(#v37-opening,#shoreGlider) {
+  --cape-face:#faf9f1f2;
+  --cape-hover:#fffef9;
+  --cape-ink:#203f3c;
+  --cape-edge:#28474353;
+  --cape-key:#344e480c;
+  --cape-ring:#fbfff8;
+}
+html[data-theme="qinglan"][data-tone="low"] :is(#v37-opening,#shoreGlider) {
+  --cape-face:#101f2ef2;
+  --cape-hover:#203344;
+  --cape-ink:#dee9f1;
+  --cape-edge:#d5e9ff47;
+  --cape-key:#e0efff0e;
+  --cape-ring:#bddbf3;
+}
+@media (min-resolution:2dppx) {
+  :is(#v37-opening,#shoreGlider) { --cape-hairline:.5px }
+}
+#v37-opening.cape { background:transparent;isolation:isolate }
+#v37-opening.cape[data-cape="loading"] { background:#091a2b }
+#v37-opening.cape .cape-ink { position:absolute;inset:0;pointer-events:none }
+#v37-opening.cape .boot-mark { filter:none }
 #v37-opening:not(.classic) button {
-  right:clamp(19px,2.3vw,48px);bottom:clamp(18px,3.45vh,52px);
-  color:#f6fcff;background:linear-gradient(147deg,#17334bdf,#071a30d9);
-  border:1px solid #d0eaff69;border-radius:11px;
-  font:550 12px/1.25 var(--cn);letter-spacing:.06em;
-  height:34px;padding:0 7px 0 13px;
-  box-shadow:0 4px 14px -4px #04112570,inset 0 1px 0 #f4faff26;
-  transition:border-color 160ms ease,color 160ms ease;
+  right:clamp(16px,2.3vw,48px);bottom:clamp(16px,3.45vh,52px);
+  height:35px;gap:10px;padding:0 8px 0 13px;border-radius:10px;
+  color:var(--cape-ink);background:var(--cape-face);
+  border:var(--cape-hairline) solid var(--cape-edge);box-shadow:none;text-shadow:none;
+  font:500 12.5px/1.3 var(--cn);font-variant-numeric:tabular-nums;letter-spacing:.015em;
 }
 #v37-opening:not(.classic) kbd {
-  padding:2px 5px;font:550 10px/1.35 var(--lat);border-radius:5px;letter-spacing:.04em;
-  background:#b9dfff19;border:1px solid #e4f0fe59;color:#f3faff;
+  min-width:20px;padding:2px 5px;text-align:center;letter-spacing:0;
+  font:500 11px/1.3 var(--mono,monospace);font-variant-numeric:tabular-nums;
+  background:var(--cape-key);color:inherit;border:var(--cape-hairline) solid var(--cape-edge);border-radius:5px;
 }
-#v37-opening button.opening-sound {left:26px;right:auto;gap:8px;padding:0 9px}
-#v37-opening:not(.classic) button.opening-sound {left:clamp(19px,2.3vw,48px);right:auto}
-#v37-opening .opening-sound kbd {margin:0;color:inherit}
+#v37-opening button.opening-sound { left:26px;right:auto;gap:8px;padding:0 9px }
+#v37-opening:not(.classic) button.opening-sound { left:clamp(16px,2.3vw,48px);right:auto }
+#v37-opening .opening-sound kbd { margin:0;color:inherit }
 #v37-opening .opening-sound[aria-pressed="true"] .sound-off,
-#v37-opening .opening-sound[aria-pressed="false"] .sound-on {display:none}
-#sec-04 .opening-piece {font:500 12px/1.4 var(--cn);color:var(--ink-muted,#546c82);white-space:nowrap}
-#v37-opening.cape .boot-progress {height:1.5px;background:linear-gradient(90deg,#7fb4ca7a,#cbebffdd 86%,#ffe1a2);box-shadow:0 -1px 6px #85d1ff50}
-@media (hover:hover) and (pointer:fine) {
-  #v37-opening:not(.classic) button:hover {color:#ffe7b3;background:#102b44f0;border-color:#e5f5ffbf}
+#v37-opening .opening-sound[aria-pressed="false"] .sound-on { display:none }
+#sec-04 .opening-piece {
+  font:500 12px/1.4 var(--cn);font-variant-numeric:tabular-nums;color:var(--sky-label,#496175);white-space:nowrap;
 }
-#v37-opening:not(.classic) button:focus-visible {outline:2px solid #fde5b6;outline-offset:3px}
-body:has(#v37-opening.cape) #shoreGlider:not(.air-held) svg {scale:.71;opacity:.82}
-body:has(#v37-opening.cape) #gliderWake{opacity:.48}
-html:is([data-motion=off],[data-motion=reduced]) #v37-opening:not(.classic) button{transition:none}
-@media (prefers-reduced-motion:reduce) {#v37-opening:not(.classic) button{transition:none}}
+#v37-opening.cape .boot-progress { height:2px;background:#d4e7f5b8;box-shadow:none }
+@media (hover:hover) and (pointer:fine) {
+  #v37-opening:not(.classic) button:hover {
+    color:var(--cape-ink);background:var(--cape-hover);box-shadow:none;
+  }
+}
+#v37-opening:not(.classic) button:focus-visible,#shoreGlider:focus-visible {
+  outline:2px solid var(--cape-ring);outline-offset:3px;box-shadow:0 0 0 3px #102638;
+}
+@media (prefers-reduced-motion:no-preference) {
+  html[data-motion=full]:not([data-window-hidden]) #v37-opening:not(.classic) button {
+    transition:background-color .14s ease-out;
+  }
+}
+html:is([data-motion=off],[data-motion=reduced],[data-window-hidden]) #v37-opening:not(.classic) button {
+  transition:none;
+}
+@media (prefers-reduced-motion:reduce) {
+  #v37-opening:not(.classic) button { transition:none }
+}
