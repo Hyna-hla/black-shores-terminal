@@ -7,7 +7,7 @@
   dialog.setAttribute('aria-labelledby','uaTitle');
   dialog.innerHTML = `
     <div class="ua-banner">
-      <div class="ua-line"><h2 id="uaTitle">应用时长</h2>
+      <div class="ua-line"><h2 id="uaTitle"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>应用时长</h2>
         <button type="button" id="uaClose" aria-label="关闭应用时长"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
       </div>
       <div class="ua-line ua-summary">
@@ -25,9 +25,11 @@
         <button type="button" id="uaNext" aria-label="后一天">›</button>
         <button type="button" id="uaToday">今天</button>
       </div>
-      <input type="search" id="uaSearch" placeholder="搜索应用或进程名" aria-label="搜索应用或进程名">
+      <label class="ua-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.8"/><path d="m15 15 6 6"/></svg>
+        <input type="search" id="uaSearch" placeholder="搜索应用或进程名" aria-label="搜索应用或进程名" autocomplete="off">
+      </label>
     </div>
-    <div class="ua-grid ua-legend"><span>排名</span><span>应用</span><span>占比</span><span>前台时长</span></div>
+    <div class="ua-grid ua-legend"><span>排名</span><span id="uaMatches" aria-live="polite">应用</span><span>占比</span><span>前台时长</span></div>
     <div id="uaList" tabindex="0" role="list" aria-label="应用时长排行"></div>
     <div class="ua-line ua-base">
       <p id="uaStatus" role="status"></p>
@@ -55,7 +57,7 @@
     for (const item of data.rows.slice(0,3)) {
       const row=document.createElement('div');
       row.innerHTML='<span></span><i><b></b></i><strong></strong>';
-      row.title=item.exe+'  ·  '+duration(item.seconds,true);
+      row.title=item.label+'  ·  '+item.exe+'  ·  '+duration(item.seconds,true);
       row.querySelector('span').textContent=target.id==='drTop'?compactName(item):item.label;
       row.querySelector('strong').textContent=duration(item.seconds);
       row.querySelector('b').style.width=Math.max(1,100*item.seconds/data.rows[0].seconds)+'%';
@@ -65,12 +67,17 @@
   let havenTicket=0;
   async function refreshHaven() {
     const total=document.getElementById('hvAppTotal'),rows=document.getElementById('hvAppRows');
-    if(!total || !document.getElementById('tab-haven').classList.contains('active') || document.hidden) return;
+    if(!total || !document.getElementById('tab-haven').classList.contains('active') || document.hidden || document.documentElement.hasAttribute('data-window-hidden')) return;
     const ticket=++havenTicket;
     const data=await api.report('apps',{period:'day'}).catch(()=>null);
     if (ticket!==havenTicket) return;
     if (!data?.rows) {total.textContent='暂时无法读取';rows.replaceChildren();return;}
-    total.textContent=!data.enabled?'已关闭':duration(data.total)+'  ·  '+data.rows.length+' 款';
+    total.textContent=data.enabled?duration(data.total):'已关闭';
+    if (data.enabled) {
+      const count=document.createElement('small');
+      count.textContent=data.rows.length+' 款应用';
+      total.append(count);
+    }
     preview(rows,data);
   }
   window.refreshHavenUsage=refreshHaven;
@@ -85,20 +92,22 @@
     const filter=$('uaSearch').value.trim().toLowerCase();
     const list=$('uaList'), frag=document.createDocumentFragment();
     current.rows.forEach(({exe,label,seconds},i)=>{
-      if (filter && !exe.includes(filter) && !label.toLowerCase().includes(filter)) return;
+      if (filter && !exe.toLowerCase().includes(filter) && !label.toLowerCase().includes(filter)) return;
       const row=document.createElement('div');
       row.className='ua-grid ua-row'; row.setAttribute('role','listitem');
       row.innerHTML='<span></span><div><b></b><small></small></div><div class="ua-part"><i><em></em></i><span></span></div><time></time>';
       row.firstElementChild.textContent=pad(i+1);
+      if (i<3) row.dataset.rank=i+1;
       row.querySelector('b').textContent=label;
       row.querySelector('small').textContent=exe;
-      row.title=exe+' · '+duration(seconds);
-      const ratio=100*seconds/current.total;
-      row.querySelector('em').style.width=Math.max(.5,ratio)+'%';
+      row.title=label+' · '+exe+' · '+duration(seconds);
+      const ratio=current.total?100*seconds/current.total:0;
+      row.querySelector('em').style.width=ratio+'%';
       row.querySelector('.ua-part span').textContent=ratio<.1?'<0.1%':ratio.toFixed(1)+'%';
       row.querySelector('time').textContent=duration(seconds,true);
       frag.append(row);
     });
+    $('uaMatches').textContent=filter?'应用 · 匹配 '+frag.childElementCount+' 款':'应用';
     if (!frag.childElementCount) {
       const empty=document.createElement('div');
       empty.className='ua-empty';
@@ -111,6 +120,7 @@
     current=data;
     $('uaDay').min=data.min;$('uaDay').max=data.today;$('uaDay').value=data.date;
     $('uaDay').title=data.period==='week'?'选择近七天的截止日期':'选择统计日期';
+    $('uaDay').setAttribute('aria-label',$('uaDay').title);
     $('uaPrev').disabled=data.date<=data.min;
     $('uaNext').disabled=data.date>=data.today;
     $('uaEnabled').checked=data.enabled;
@@ -123,8 +133,10 @@
   }
   async function read(period, date) {
     const ticket=++rev;
+    $('uaList').setAttribute('aria-busy','true');
     const data=await api.report('apps',{period,date}).catch(()=>null);
     if (!dialog.open || ticket!==rev) return;
+    $('uaList').removeAttribute('aria-busy');
     if (!data?.rows) {
       $('uaStatus').textContent='未能读取该日期的记录。';
       if(current)$('uaDay').value=current.date;
@@ -134,7 +146,7 @@
   }
   function open(data) {
     if(dialog.open)return;
-    $('uaSearch').value='';
+    $('uaSearch').value='';$('uaMatches').textContent='应用';
     dialog.showModal();
     if(data) show(data);
     else {
@@ -143,10 +155,15 @@
     }
   }
   dialog.addEventListener('close',()=>{
-    rev++;current=null;$('uaList').replaceChildren();
+    rev++;current=null;$('uaList').removeAttribute('aria-busy');$('uaList').replaceChildren();
     refreshHaven();
   });
   $('uaClose').onclick=()=>dialog.close();
+  dialog.addEventListener('click',e=>{
+    if(e.target!==dialog)return;
+    const r=dialog.getBoundingClientRect();
+    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();
+  });
   $('uaSearch').oninput=renderList;
   $('uaDay').onchange=()=>{
     if(!current)return;
