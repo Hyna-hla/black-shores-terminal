@@ -27,8 +27,8 @@
     svg.append(path);
     return svg;
   };
-  function modes(inDeck) {
-    const group = el('div','library-modes');
+  function modes(inDeck, group = el('div','')) {
+    group.classList.add('library-modes');
     group.setAttribute('role','group');
     group.setAttribute('aria-label','角色库视图');
     for (const [key,text] of [['grid','图鉴'],['deck','卡带']]) {
@@ -42,6 +42,7 @@
       group.append(b);
     }
     group.onkeydown=e=>{
+      if(e.isComposing||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
       if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
       e.preventDefault();e.stopPropagation();
       const first=e.key==='ArrowLeft'||e.key==='Home';
@@ -88,6 +89,7 @@
     },
     tapes(id) {
       this.pending = id || visibleGridId() || control()?.getSnapshot()?.current?.character || '';
+      this.focusDeck = desktop && document.activeElement?.matches(':focus-visible');
       this.returnId = '';
       control().openPage('shelf');
     },
@@ -148,7 +150,7 @@
       },true);
       const oldGrid=get('gridMode');
       const pinHolder=el('div','deck-pin');
-      oldGrid.replaceWith(pinHolder);
+      oldGrid.before(pinHolder);
       const nav=root.querySelector('nav [data-tab="shelf"]');
       if(nav){
         nav.textContent='角色库';
@@ -196,6 +198,15 @@
       function focus(c) {
         library.selected=c?.id || '';
         empty.hidden=clear.hidden=!!c;
+        // The shelf assigns aria-pressed after this callback. Hand off keyboard
+        // focus on the next frame, without scrolling the cassette rack.
+        if(library.focusDeck){
+          library.focusDeck=false;
+          requestAnimationFrame(()=>{
+            if(window.OmniAtlas?.page!=='shelf'||root.activeElement)return;
+            (root.querySelector('.volume[aria-pressed=true]')||clear).focus({preventScroll:true});
+          });
+        }
         const raw=control().getSnapshot().characters.find(v=>v.id===c?.id);
         const key=raw?.id+'-'+(raw && CastShelf.has(raw));
         if(pinHolder.dataset.key!==key) {
@@ -227,21 +238,51 @@
   };
   window.ShoreLibrary=library;
   const slot=document.getElementById('libraryModes');
-  slot.replaceWith(modes(false));
+  modes(false,slot);
   if(desktop){
     const search=document.getElementById('rosterSearch'),grid=document.getElementById('charGrid');
     const field=el('label','library-search'),count=el('span','library-hits');
+    const total=document.getElementById('rosterCountChip');
+    if(total)slot.before(total);
     search.placeholder='角色、作品或 ID';
+    search.setAttribute('aria-controls',grid.id);
     count.hidden=true;
     count.setAttribute('role','status');
     search.before(field);field.append(icon('search'),search,count);
     search.addEventListener('keydown',e=>{
-      if(e.isComposing||!['ArrowDown','Enter'].includes(e.key))return;
+      if(e.isComposing||e.keyCode===229||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||
+        !['ArrowDown','Enter'].includes(e.key))return;
       e.preventDefault();
       grid.querySelector('.shore-preview,.roster-empty button')?.focus();
     });
+    grid.addEventListener('keydown',e=>{
+      if(!e.target.matches('.shore-preview')||e.isComposing||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
+      if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(e.key))return;
+      const items=[...grid.querySelectorAll('.shore-preview')];
+      const i=items.indexOf(e.target);
+      const columns=getComputedStyle(grid).gridTemplateColumns.split(' ').length;
+      const at={ArrowLeft:i-1,ArrowRight:i+1,ArrowUp:i-columns,ArrowDown:i+columns,Home:0,End:items.length-1}[e.key];
+      e.preventDefault();e.stopPropagation();
+      if(e.key==='ArrowUp'&&at<0)search.focus();
+      else items[Math.max(0,Math.min(at,items.length-1))]?.focus();
+    });
+    // The shell owns the portrait cache and assigns src asynchronously. Set
+    // native loading hints on insertion without requesting a second portrait.
+    function prepareCard(card){
+      const image=card.querySelector('.pic img');
+      if(!image)return;
+      image.loading='lazy';
+      image.decoding='async';
+      if(card.classList.contains('main-active'))card.setAttribute('aria-current','true');
+      for(const button of card.querySelectorAll('.char-card-actions button')){
+        button.setAttribute('aria-label',button.textContent+' · '+image.alt);
+      }
+    }
     // The shell rebuilds the grid for queries, filters, imports and changes made in the deck.
-    new MutationObserver(()=>{
+    new MutationObserver(records=>{
+      for(const record of records)for(const node of record.addedNodes){
+        if(node.isConnected&&node.matches?.('.char-card'))prepareCard(node);
+      }
       const blank=grid.querySelector('.roster-empty');
       if(blank&&!blank.querySelector('svg')){
         blank.prepend(icon(library.group===':star'&&!library.query.trim()?'star':'search'));
