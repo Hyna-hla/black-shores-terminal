@@ -10,6 +10,61 @@ import {createDirector} from '../apps/desktop/src/cursor-cat/modes.cjs';
 import {dispatchPacket} from '../apps/desktop/src/input-windows.cjs';
 import {normalizeSettings} from '../apps/desktop/src/settings.cjs';
 import {sanitizeSettingsPatch} from '../apps/desktop/src/control.cjs';
+import {withHeadlessPage} from '../tools/lib/chrome-cdp.mjs';
+import {fileURLToPath} from 'node:url';
+
+const src=fileURLToPath(new URL('../apps/desktop/src/',import.meta.url));
+
+test('Life shares the three Haven palettes, accessible focus, aligned digits and both motion opt-outs',()=>{
+  const css=fs.readFileSync(path.join(src,'life.css'),'utf8');
+  const haven=fs.readFileSync(path.join(src,'haven.css'),'utf8');
+  const palette=(sheet,prefix,selector)=>{
+    const block=sheet.split(selector+' {')[1]?.split('}')[0];
+    assert.ok(block,selector);
+    const colors=Object.fromEntries([...block.matchAll(/--(\w+)-(\w+):\s*(#[\da-f]+);/gi)]
+      .filter(([,name])=>name===prefix).map(([, ,key,value])=>[key,value]));
+    assert.ok(colors.surface&&colors.ink&&colors.sub&&colors.soft&&colors.line);
+    return colors;
+  };
+  for(const theme of ['','[data-theme=paper]','[data-tone=low]:not([data-theme=paper])']){
+    const host=ids=>theme?':root'+theme+' :is('+ids+')':ids;
+    assert.deepEqual(palette(css,'life',host('#openLife,#lifeDialog')),palette(haven,'hv',host('#tab-haven,#havenDialog')));
+  }
+  assert.match(css,/#lifeDialog #travelPin\s*\{[^}]*var\(--life-mono\)[^}]*font-variant-numeric:\s*tabular-nums/);
+  assert.match(css,/#lifeStamp[^{]*#travelInfo[^{]*\{[^}]*font-variant-numeric:\s*tabular-nums/);
+  assert.match(css,/:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--life-ink\)/);
+  assert.match(css,/html\[data-motion=off\][^{]*#lifeDialog[^{]*\{[^}]*animation:none[^}]*transition:none/);
+  assert.match(css,/@media\s*\(prefers-reduced-motion:\s*reduce\)[^}]*#openLife[^}]*transition:none/);
+});
+
+test('Life displays only a live six-digit code and copies only the public address',async()=>{
+  await withHeadlessPage(async({navigate,evaluate,logs})=>{
+    await navigate('/local-day.js');
+    await evaluate("document.body.innerHTML='<button id=\"openLife\"><span id=\"lifeBrief\"></span></button>'");
+    await evaluate('window.q=s=>document.querySelector(s);window.calls=[];window.clock=1000;Date.now=()=>clock');
+    await evaluate("window.pair={status:'waiting',code:'012345',deadline:61000,url:'http://192.168.1.5:12345'}");
+    await evaluate("window.settingsAPI={life:async op=>{calls.push(op);return {view:{items:[],log:[],goal:6000},networks:[],session:{...pair}}}}");
+    await evaluate("Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{window.copied=text}}})");
+    await evaluate(fs.readFileSync(path.join(src,'life-panel.js'),'utf8'));
+    await evaluate("q('#openLife').onclick()");
+    const show=()=>evaluate("q('[data-life=travel]').click(); q('#travelPin').textContent");
+    assert.equal(await show(),'012345');
+    await evaluate("q('#travelCopy').onclick()");
+    assert.equal(await evaluate('copied'),'http://192.168.1.5:12345');
+    await evaluate("q('[data-life=devices]').click()");
+    assert.equal(await evaluate("q('#haToken').type"),'password');
+    assert.equal(await evaluate("q('#travelPin').textContent+q('#travelAddress').textContent"),'');
+    await evaluate('clock=62000');
+    assert.equal(await show(),'');
+    assert.equal(await evaluate("q('#travelPin').getAttribute('aria-label')"),'配对码');
+    await evaluate("clock=1000;pair.code='invalid';document.dispatchEvent(new Event('visibilitychange'))");
+    assert.equal(await show(),'');
+    await evaluate("pair.code='012345';pair.url+='?private=fixture';document.dispatchEvent(new Event('visibilitychange'))");
+    assert.equal(await evaluate("q('#travelAddress').textContent"),'');
+    assert.ok(await evaluate("calls.every(op=>op==='view')"));
+    assert.deepEqual(logs.filter(line=>line.startsWith('[exception')),[]);
+  },{rootDir:src,width:850,height:760});
+});
 
 const device=(kind,value)=>({kind,value,ok:true});
 test('Life cards use observed changes, not the first sample or stale values',()=>{

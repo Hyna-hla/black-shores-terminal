@@ -1,252 +1,258 @@
+/* Same local materials as the tide station, including the settings entry. */
 #openLife,#lifeDialog {
-  --life-accent:var(--coast-blue);--life-edge:color-mix(in srgb,var(--coast-line) 84%,transparent);
-  --life-field:color-mix(in srgb,var(--c-soft) 62%,var(--c-paper));
-  font:14px/1.55 "Microsoft YaHei UI","Segoe UI",sans-serif;font-variant-numeric:tabular-nums;
-  color:var(--c-ink);background:var(--c-paper);letter-spacing:normal;-webkit-app-region:no-drag;
+  color-scheme:light;
+  --life-base:#f4f6f8; --life-surface:#fff; --life-soft:#f1f3f5; --life-hover:#e6eaee;
+  --life-ink:#20252b; --life-sub:#555e68; --life-line:#dfe3e7; --life-mark:#737e89;
+  --life-font:"Segoe UI Variable","Segoe UI","Microsoft YaHei UI","Microsoft YaHei",sans-serif;
+  --life-mono:"Cascadia Mono",Consolas,"Courier New",monospace;
+  color:var(--life-ink);background:var(--life-surface);letter-spacing:normal;-webkit-app-region:no-drag;
+  font:400 14px/1.55 var(--life-font);font-variant-numeric:tabular-nums;
 }
-:root[data-theme=qinglan][data-tone=low] :is(#lifeDialog,#openLife) {--c-paper:#e8f2fb;--c-soft:#d6e7f5;--c-water:#cce6f2}
+:root[data-theme=paper] :is(#openLife,#lifeDialog) {
+  --life-base:#f5f4ef; --life-surface:#fffefa; --life-soft:#f1f0ea; --life-hover:#e8e6dd;
+  --life-ink:#282824; --life-sub:#615f57; --life-line:#dfddd4; --life-mark:#7a786f;
+}
+:root[data-tone=low]:not([data-theme=paper]) :is(#openLife,#lifeDialog) {
+  color-scheme:dark;
+  --life-base:#191b1d; --life-surface:#242629; --life-soft:#2e3135; --life-hover:#3b3f44;
+  --life-ink:#e7e9eb; --life-sub:#b9bfc5; --life-line:#3d4146; --life-mark:#979fa8;
+}
 #openLife {
-  display:flex;align-items:center;text-align:left;position:relative;isolation:isolate;overflow:hidden;
-  border:1px solid var(--life-edge);padding:14px 18px;gap:15px;width:100%;border-radius:16px;
-  margin:4px 0 14px;cursor:pointer;box-shadow:inset 0 1px var(--c-glass),0 5px 13px -10px #153e6357;
+  display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;margin:4px 0 14px;
+  border-radius:14px;border:1px solid var(--life-line);box-shadow:none;text-align:left;cursor:pointer;
 }
-#openLife::before {
-  content:"";inset:0;position:absolute;z-index:-1;
-  background:radial-gradient(ellipse at 105% 150%,transparent 45%,#2c99bbe3 45.3%,transparent 45.55%,transparent 48%,#2c99bb82 48.3%,transparent 48.55%,transparent 51%,#2c99bb61 51.3%,transparent 51.55%),
-    linear-gradient(120deg,var(--c-glass),transparent 73%);
-  opacity:.36;mask-image:linear-gradient(90deg,#000,transparent 30%,transparent 43%,#000 76%);
+/* coast-desktop loads after this stylesheet and also skins the launch button. */
+:root .app #tab-appearance button#openLife {
+  background:var(--life-surface)!important;color:var(--life-ink)!important;border-color:var(--life-line)!important;
 }
-#openLife>svg {
-  color:var(--life-accent);width:46px;height:46px;flex:none;padding:6px;border-radius:13px;
-  background:var(--c-paper);box-shadow:inset 0 0 0 1px var(--life-edge),0 3px 8px #143f5110;
-}
+:root .app #tab-appearance button#openLife:hover {background:var(--life-soft)!important}
+#openLife>svg {width:40px;height:40px;flex:none;color:var(--life-ink);padding:7px;border-radius:11px;background:var(--life-soft)}
+#openLife>span {min-width:0;white-space:normal;overflow-wrap:anywhere}
 #openLife b,#openLife small {display:block}
-#openLife b {font-size:15px;font-weight:650}
-#openLife strong {
-  display:flex;align-items:center;margin-left:auto;white-space:nowrap;padding:6px 13px;color:var(--life-accent);
-  background:var(--c-paper);border:1px solid var(--life-edge);font-size:13px;border-radius:18px;
-}
+#openLife b {font-size:15px;font-weight:600}
+#openLife small {font-size:12px;color:var(--life-sub)}
+#openLife strong {margin-left:auto;white-space:nowrap;font-size:13px;font-weight:550;color:var(--life-sub)}
+
 #lifeDialog {
   --life-pad:clamp(18px,2vw,26px);
-  margin:max(3.5vh,calc(50vh - 366px)) auto auto;inset:0;padding:0;width:min(660px,94vw);max-height:min(775px,93vh);
-  border-radius:23px;border:1px solid var(--c-glass);
-  background:linear-gradient(148deg,var(--life-field),var(--c-paper) 44%,var(--c-paper) 76%,var(--life-field));
-  box-shadow:0 32px 100px -16px #00182e88,0 3px 14px #00182e24;overflow:hidden;
+  position:fixed;inset:0;margin:auto;padding:0;box-sizing:border-box;
+  width:min(688px,calc(100vw - 40px));max-width:none;max-height:min(844px,calc(100dvh - 44px));
+  border:1px solid var(--life-line);border-radius:21px;overflow:hidden;box-shadow:0 14px 42px #0002;
 }
 #lifeDialog[open] {display:flex;flex-direction:column}
-#lifeDialog [hidden] {display:none!important}
-#lifeDialog::backdrop {background:#071f398a;backdrop-filter:blur(7px)}
+#lifeDialog:not([open]),#lifeDialog [hidden] {display:none!important}
+#lifeDialog::backdrop {background:#12141759;backdrop-filter:blur(5px)}
 #lifeDialog * {box-sizing:border-box}
-#lifeDialog .lifeIcon {display:block;flex:none;width:18px;height:18px;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;fill:none}
-#lifeDialog :is(header,nav,.lifeLine,#moment,#travelArt,#travelStart,.lifeAddress) {display:flex;align-items:center;justify-content:space-between;gap:10px}
-#lifeDialog header {padding:20px var(--life-pad) 14px;flex:none}
-#lifeDialog header small {color:var(--life-accent);font:700 11px/1.2 Consolas,monospace;letter-spacing:.15em}
-#lifeDialog h2 {font:700 24px/1.4 "Microsoft YaHei UI",sans-serif;margin:2px 0 0;color:inherit}
-#lifeDialog h3 {font-size:17px;margin:16px 0 0;color:inherit}
-#lifeDialog button,#lifeDialog input,#lifeDialog select {
-  color:inherit;background:var(--c-glass);border-radius:10px;border:1px solid var(--life-edge);padding:8px 12px;
-  font:inherit;font-variant-numeric:tabular-nums;letter-spacing:normal;min-width:0;outline-offset:2px;
+#lifeDialog :is(header,nav,footer,h2,h3,p,button,section) {margin:0;letter-spacing:normal;text-shadow:none;text-transform:none}
+#lifeDialog .lifeIcon {
+  display:block;flex:none;width:17px;height:17px;stroke:currentColor;stroke-width:1.7;
+  stroke-linecap:round;stroke-linejoin:round;fill:none;
 }
-#lifeDialog input:not([type=checkbox]),#lifeDialog select {background:var(--life-field);user-select:text;font-size:13px}
-#lifeDialog input::placeholder {color:var(--c-note)}
+#lifeDialog :is(header,.lifeLine,#moment,#travelArt,.lifeAddress,.lifePairActions) {
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+}
+#lifeDialog header {flex:none;padding:20px var(--life-pad) 16px}
+#lifeDialog h2 {font-size:22px;font-weight:650;color:inherit;line-height:1.35;letter-spacing:-.02em}
+#lifeDialog h3 {margin-top:17px;font-size:18px;font-weight:650;color:inherit}
+#lifeDialog :is(button,input,select) {
+  min-width:0;min-height:36px;padding:7px 11px;border-radius:10px;border:1px solid var(--life-line);
+  user-select:text;letter-spacing:normal;font:400 13px/1.45 var(--life-font);font-variant-numeric:tabular-nums;
+  background:var(--life-base);color:inherit;box-shadow:none;-webkit-app-region:no-drag;
+}
+#lifeDialog select {cursor:pointer}
+#lifeDialog input::placeholder {color:var(--life-sub);opacity:1}
 #lifeDialog button {
-  cursor:pointer;font-size:13px;font-weight:600;text-align:center;display:inline-flex;
-  align-items:center;justify-content:center;gap:7px;box-shadow:inset 0 1px #ffffff45;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;line-height:1.4;font-weight:550;
+  color:var(--life-ink);background:var(--life-surface);text-align:center;user-select:none;cursor:pointer;
 }
-#lifeDialog button:disabled {color:var(--c-note);background:var(--life-field);cursor:default;box-shadow:none}
-#lifeDialog :is(button,input,select):focus-visible,#openLife:focus-visible {outline:2px solid var(--life-accent);outline-offset:2px}
-#lifeDialog .lifePrimary,#lifeDialog #saveLife,#lifeDialog #lifeGo {
-  background:linear-gradient(115deg,var(--c-deep),var(--life-accent));color:#fff;
-  box-shadow:0 5px 12px -7px #0c32587a,inset 0 1px #ffffff1f;padding-inline:17px;
+#lifeDialog button:disabled {color:var(--life-sub);background:var(--life-soft);cursor:default}
+#lifeDialog :is(button,input,select,[tabindex]):focus-visible,#openLife:focus-visible,:root .app #tab-appearance button#openLife:focus-visible {
+  outline:2px solid var(--life-ink)!important;outline-offset:2px;
 }
-#lifeDialog .lifePrimary:disabled {opacity:.6}
-#lifeDialog #lifeClose {border-radius:50%;width:34px;height:34px;padding:0;color:var(--c-deep);background:var(--c-glass)}
+#lifeDialog :is(.lifePrimary,#saveLife,#lifeGo):enabled {
+  background:var(--life-ink);color:var(--life-surface);border-color:transparent;padding-inline:16px;
+}
+#lifeDialog #lifeClose {border-radius:50%;width:34px;height:34px;min-height:0;padding:0;border:0;color:var(--life-sub);background:var(--life-soft)}
 #lifeDialog nav {
-  gap:0;position:relative;isolation:isolate;flex:none;margin:0 var(--life-pad) 4px;padding:4px;
-  border-radius:14px;background:var(--c-soft);box-shadow:inset 0 0 0 1px var(--life-edge);
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;flex:none;
+  margin:0 var(--life-pad);padding:4px;border-radius:13px;background:var(--life-soft);
 }
-#lifeDialog nav::before {
-  content:"";position:absolute;inset:4px auto 4px 4px;width:calc((100% - 8px)/3);border-radius:10px;z-index:-1;
-  background:var(--c-paper);box-shadow:0 2px 5px #163e591c,0 0 0 1px #163e5907;
-}
-#lifeDialog[data-page=devices] nav::before {transform:translateX(100%)}
-#lifeDialog[data-page=travel] nav::before {transform:translateX(200%)}
-#lifeDialog nav button {flex:1;box-shadow:none;background:none;border:0;border-radius:10px;color:var(--c-note);height:36px}
-#lifeDialog nav button[aria-pressed=true] {color:var(--life-accent)}
+#lifeDialog nav button {background:transparent;border:0;border-radius:9px;color:var(--life-sub)}
+#lifeDialog nav button[aria-pressed=true] {color:var(--life-ink);background:var(--life-surface);font-weight:600}
 #lifeDialog nav button:focus-visible {outline-offset:-2px}
-#lifeDialog .lifeBody {min-height:0;overflow:auto;overscroll-behavior:contain;padding:12px var(--life-pad) 4px;scrollbar-width:thin}
-#lifeDialog .lifeLine {margin:16px 0 9px;flex-wrap:wrap}
-#lifeDialog b {font-size:15px;font-weight:650}
-#lifeDialog small,#openLife small,#lifeDialog p {color:var(--c-note);font-size:12px}
-#lifeDialog p {margin:6px 0 12px;line-height:1.75}
-#lifeDialog #moment {
-  isolation:isolate;position:relative;overflow:hidden;min-height:105px;padding:15px 22px;justify-content:flex-start;gap:20px;
-  border-radius:17px;color:#f8fdff;box-shadow:inset 0 1px #ffffff3b,0 5px 13px -9px #0c284070;
-  background:radial-gradient(ellipse at 8% -45%,#68c8ca9c,transparent 67%),
-    linear-gradient(108deg,#0a3355fa,#144462ed 46%,#0e3e60ac 77%,#16456667),
-    url(landscapes/haven-night.png) center 24%/cover;
+#lifeDialog .lifeBody {
+  min-height:0;padding:18px var(--life-pad) 5px;overflow:auto;overscroll-behavior:contain;
+  scrollbar-width:thin;scrollbar-color:var(--life-mark) transparent;scroll-padding-block:8px;
 }
-:root[data-theme=paper] #lifeDialog #moment {
-  background:radial-gradient(ellipse at 15% -50%,#8bcec58c,transparent 60%),
-    linear-gradient(108deg,#103a4bf7,#17555cf5 46%,#194b5bbb 77%,#15425469),
-    url(landscapes/haven-day.png) center 24%/cover;
+#lifeDialog .lifeLine {margin:18px 0 10px;flex-wrap:wrap}
+#lifeDialog b {font-size:15px;font-weight:600}
+#lifeDialog small,#lifeDialog p {color:var(--life-sub);font-size:13px;overflow-wrap:anywhere}
+#lifeDialog p {margin:6px 0 14px;line-height:1.65}
+#lifeDialog footer {
+  flex:none;min-height:31px;padding:4px var(--life-pad) 10px;overflow-wrap:anywhere;
+  color:var(--life-sub);font-size:13px;line-height:1.5;
 }
-#lifeDialog #moment>div:last-child {min-width:0;max-width:78%}
+#lifeDialog footer.bad {color:var(--life-ink);font-weight:600}
+#lifeDialog footer.bad::before {content:"!";display:inline-grid;place-items:center;min-width:17px;height:17px;border:1px solid currentColor;border-radius:50%;margin-right:7px}
+
+/* Readings use one hierarchy for a first sample, a change, and an offline entity. */
+#lifeDialog #moment {min-height:96px;padding:16px 19px;gap:16px;justify-content:flex-start;border-radius:15px;background:var(--life-soft)}
+#lifeDialog #moment>div:last-child {min-width:0}
 #lifeDialog #momentPic {
-  width:74px;height:74px;display:grid;place-items:center;flex:none;position:relative;isolation:isolate;
-  border-radius:50%;color:#fff0bc;background:radial-gradient(ellipse at 38% 25%,#ffffffe6,#a0def2ab);
-  box-shadow:0 0 0 1px #fff9,0 0 0 5px #d2faff26,0 0 24px #a5f9ff4d;
+  display:grid;place-items:center;flex:none;width:62px;aspect-ratio:1;border-radius:50%;
+  background:var(--life-surface);color:var(--life-sub);border:1px solid var(--life-line);
 }
-#lifeDialog #momentPic::after {content:"";position:absolute;inset:-7px;border:1px dashed #ddf9ff61;border-radius:50%;z-index:-1}
-#momentPic img {width:100%;height:100%;object-fit:contain;border-radius:50%}
-#lifeDialog #momentPic .lifeIcon {width:32px;height:32px;color:var(--c-deep)}
-#lifeDialog #momentLine {font-size:14px;line-height:1.7;color:#fff;margin:4px 0 0;overflow-wrap:anywhere;text-shadow:0 1px 4px #05253a9e;user-select:text}
-#lifeDialog #momentWho {color:#fff0bc;font-weight:600;letter-spacing:.045em;overflow-wrap:anywhere}
-#lifeDialog #lifeStamp {margin-left:auto;font-variant-numeric:tabular-nums}
-#lifeDialog #lifeRefresh {padding:5px 11px;color:var(--life-accent);gap:5px}
+#lifeDialog #momentPic img {width:100%;height:100%;object-fit:contain;border-radius:50%}
+#lifeDialog #momentPic .lifeIcon {width:26px;height:26px}
+#lifeDialog #momentWho {font-weight:550}
+#lifeDialog #momentLine {font-size:14px;line-height:1.65;color:var(--life-ink);margin:3px 0 0;user-select:text}
+#lifeDialog #lifeStamp {margin-left:auto;font-size:12px}
+#lifeDialog #lifeRefresh {min-width:82px;min-height:32px;gap:5px;padding:5px 10px}
 #lifeDialog #lifeRefresh .lifeIcon {width:15px;height:15px}
-#lifeDialog .lifeExamples,#sensors {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#lifeDialog :is(.lifeExamples,#sensors) {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 #lifeDialog #sensors button {
-  --sensor:#256a98;--sensor-wash:#dfeffb;
-  display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;
-  text-align:left;border-radius:14px;padding:11px 13px;gap:4px 7px;
-  background:linear-gradient(125deg,var(--c-glass),color-mix(in srgb,var(--sensor-wash) 26%,var(--c-paper)));
-  box-shadow:0 3px 9px -6px #173e5b2e,inset 0 1px #fff9;
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:start;
+  text-align:left;padding:13px 15px;gap:5px 6px;border-radius:13px;
 }
-#lifeDialog #sensors button:is([data-kind=steps],[data-kind=power],[data-kind=temperature],[data-kind=light]) {--sensor:#985313;--sensor-wash:#ffefd4}
-#lifeDialog #sensors button:is([data-kind=presence],[data-kind=battery],[data-kind=powerSource],[data-kind=motion]) {--sensor:#086753;--sensor-wash:#d9f3ea}
-#lifeDialog #sensors button:is([data-kind=heart],[data-low]) {--sensor:#aa4141;--sensor-wash:#ffe5e4}
-#lifeDialog #sensors button:disabled {--sensor:var(--c-note);--sensor-wash:var(--c-soft);box-shadow:none;background:var(--life-field)}
-#sensors .lifeSensorIcon {
-  grid-column:2;grid-row:1/3;width:33px;height:33px;display:grid;place-items:center;background:var(--sensor-wash);
-  border-radius:11px;color:var(--sensor);
-}
-#sensors strong,#sensors small {display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;grid-column:1}
-#sensors strong {font:650 18px/1.45 "Segoe UI",var(--cn);font-variant-numeric:tabular-nums}
-#sensors small {font-weight:500}
-#sensors small::before {content:"";display:inline-block;margin:0 7px 2px 1px;width:6px;height:6px;border-radius:50%;background:#248c77;box-shadow:0 0 0 2px #4ab8a11b}
-#sensors [data-low] small::before {background:#c04c32}
-#sensors :disabled small::before {background:#8095a3;box-shadow:none}
-#lifeDialog #offlineLife,#lifeDialog #travelRun {
-  padding:18px;text-align:center;border:1px solid var(--life-edge);border-radius:16px;
-  background:var(--life-field);margin:8px 0 15px;
-}
-#lifeDialog .lifeExamples button {padding-block:11px;color:var(--life-accent);border-radius:12px;background:var(--life-field)}
-#lifeDialog .lifeExamples [data-example=steps] svg {color:#996021}
-#lifeDialog .lifeExamples [data-example=light] svg {color:#66509e}
-#lifeDialog #lifeRule {margin:10px 0 0}
-#lifeDialog footer {padding:8px var(--life-pad) 14px;font-size:13px;color:var(--life-accent);flex:none;line-height:1.5;overflow-wrap:anywhere}
-#lifeDialog footer:empty {padding-top:0}
-#lifeDialog footer.bad {color:var(--err-ink)}
+#sensors .lifeSensorIcon {display:grid;place-items:center;grid-column:2;grid-row:1;color:var(--life-sub)}
+#sensors small {grid-column:1;grid-row:1;font-weight:500}
+#sensors strong,#sensors .lifeChange {grid-column:1/-1;min-width:0;white-space:normal;overflow-wrap:anywhere}
+#sensors strong {font-size:21px;font-weight:600;line-height:1.35;letter-spacing:-.02em}
+#sensors .lifeChange {color:var(--life-sub);font-size:12px;font-weight:400}
+#sensors .lifeChange:empty {display:none}
+#sensors [data-low] strong::after {content:"电量低";font-size:12px;letter-spacing:normal;margin-left:7px}
+#sensors button:disabled strong {font-size:16px;font-weight:500}
+#lifeDialog #offlineLife {text-align:center;padding:20px;border-radius:14px;background:var(--life-soft)}
+#lifeDialog #offlineLife p {margin-top:0}
+#lifeDialog .lifeExamples button {min-height:40px;color:var(--life-ink);border:0;background:var(--life-soft)}
+#lifeDialog #lifeRule {margin:12px 0 0;font-size:12px}
 
-/* Preferences and pairing stay in the same scroll region as the live readings. */
-#lifeDialog label {display:flex;align-items:center;font-size:13px;gap:8px}
-#lifeDialog .lifePrefs {background:var(--c-glass);border:1px solid var(--life-edge);padding:15px 17px;border-radius:16px}
-#lifeDialog .lifePrefs .lifeLine {margin:0}
-#lifeDialog .lifePrefs .lifeLine:not(:first-child) {border-top:1px solid var(--life-edge);padding-top:11px}
+/* Settings and the gateway are independent. Polling only replaces the reading column. */
+#lifeDialog label {display:flex;align-items:center;gap:8px;font-size:13px}
+#lifeDialog :is(.lifePrefs,#haForm) {padding:15px 18px;background:var(--life-surface);border:1px solid var(--life-line);border-radius:15px}
+#lifeDialog :is(.lifePrefs,#haForm) .lifeLine {margin:0}
+#lifeDialog .lifePrefs .lifeLine:not(:first-child) {border-top:1px solid var(--life-line);padding-top:11px}
+#lifeDialog .lifePrefs p {margin:4px 0 10px}
 #lifeDialog .lifePrefs label:has(input[type=checkbox]) {cursor:pointer}
-#lifeDialog input[type=checkbox] {width:17px;height:17px;appearance:auto;accent-color:var(--life-accent);cursor:pointer}
-#stepGoal {width:103px}
-#lifeDialog hr {border:0;margin:0}
-#lifeDialog .haPair,#lifeDialog #haList>div {display:grid;gap:10px;grid-template-columns:1.2fr 1fr;margin:10px 0}
-#lifeDialog .haPair label {display:grid;gap:6px;grid-template-columns:100%;font-weight:600}
-#lifeDialog .haPair input {font-weight:400}
-#lifeDialog .haPair label,#lifeDialog #haList input {min-width:0}
-#lifeDialog #haList>div {grid-template-columns:minmax(0,1fr) 124px 38px}
-#lifeDialog #haList button {font:20px/1 "Segoe UI",sans-serif;padding:0;color:var(--c-note)}
-#lifeDialog .lifeEntityHelp {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-#lifeDialog .lifeEntityHelp p {margin:0}
-#lifeDialog #haForm .lifeLine {margin:12px 0 3px}
-#lifeDialog #addEntity {border-style:dashed;color:var(--life-accent)}
-#lifeDialog #haOff {color:#99472d;background:#fff2e9;border-color:#be66373b}
-#lifeDialog #haStatus {border-radius:18px;padding:3px 9px;background:var(--c-soft);color:var(--c-deep)}
+#lifeDialog input[type=checkbox] {
+  width:18px;height:18px;min-height:0;margin:0;appearance:auto;accent-color:var(--life-ink);cursor:pointer;
+}
+#lifeDialog #stepGoal {width:110px}
+#lifeDialog #haForm {margin-top:14px}
+#lifeDialog #haStatus {
+  display:inline-flex;align-items:center;gap:7px;padding:4px 10px;border-radius:16px;
+  font-size:12px;color:var(--life-ink);background:var(--life-soft);
+}
+#lifeDialog #haStatus::before {
+  content:"";width:7px;height:7px;border-radius:50%;box-sizing:border-box;border:1px solid currentColor;
+}
+#lifeDialog #haStatus[data-connected]::before {background:currentColor}
+#lifeDialog :is(.haPair,#haList>div) {display:grid;align-items:center;gap:9px;margin:9px 0}
+#lifeDialog .haPair {grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+#lifeDialog .haPair label {display:grid;min-width:0;gap:6px;grid-template-columns:minmax(0,1fr);font-weight:500}
+#lifeDialog #haToken::-ms-reveal {display:none}
+#lifeDialog #haForm .lifeEntities {margin:16px 0 4px}
+#lifeDialog .lifeEntities b {font-size:13px}
+#lifeDialog #haChanges {font-size:12px}
+#lifeDialog #haList>div {grid-template-columns:minmax(0,1fr) 115px minmax(80px,17%) 36px}
+#lifeDialog #haList input,#lifeDialog #haURL {font-family:var(--life-mono)}
+#lifeDialog #haList small {text-align:right;line-height:1.4;font-size:12px}
+#lifeDialog #haList [data-edited] small {color:var(--life-ink);font-weight:600}
+#lifeDialog #haList button {border:0;padding:0;color:var(--life-sub);background:transparent}
+#lifeDialog #haList button svg {width:16px;height:16px}
+#lifeDialog .lifeEntityHelp {display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+#lifeDialog .lifeEntityHelp p {flex:1;min-width:190px;font-size:12px;margin:0}
+#lifeDialog #haForm .lifeLine:last-child {margin:14px 0 0;border-top:1px solid var(--life-line);padding-top:13px}
+#lifeDialog #haOff {background:transparent;color:var(--life-sub)}
 #lifeDialog #haForm .lifePrimary {margin-left:auto}
-#lifeDialog option {background:var(--c-paper);color:var(--c-ink)}
-#lifeDialog #travelArt {
-  position:relative;isolation:isolate;overflow:hidden;justify-content:space-evenly;padding:20px 9%;color:#c0f1f3;
-  border-radius:17px;font-weight:600;background:radial-gradient(ellipse at 80% 110%,#60b8b066,transparent 65%),linear-gradient(125deg,#0b2a50,#1c5f78);
-}
-#lifeDialog #travelArt::before {
-  content:"";position:absolute;inset:0;z-index:-1;
-  background:radial-gradient(1.5px 1.5px at 8px 14px,#daebff99,transparent) 0 0/57px 49px,
-    radial-gradient(1px 1px at 30px 10px,#daebff88,transparent) 0 0/47px 37px,
-    radial-gradient(ellipse at center,#97eff52e,transparent 66%);
-}
-#lifeDialog #travelArt>svg {min-width:0;width:45%;height:auto}
-#lifeDialog #travelArt span {display:grid;place-items:center;gap:5px;white-space:nowrap;color:#fff;font-size:13px}
-#lifeDialog #travelArt span svg {width:41px;height:41px;color:#deffff;stroke-width:1.3;filter:drop-shadow(0 1px 6px #a6deff77)}
-#lifeDialog #travelStart,#lifeDialog #travelStart label {display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
-#lifeDialog #travelStart {gap:15px;padding:15px 17px;background:var(--c-glass);border:1px solid var(--life-edge);border-radius:15px}
-#lifeDialog #travelStart select {max-width:100%;height:40px}
-#lifeDialog #sendScreen {min-height:41px}
-#lifeDialog #travelRun {padding:13px 16px;background:linear-gradient(130deg,var(--c-glass),var(--life-field));margin:10px 0}
-#lifeDialog #travelRun .lifeAddress {justify-content:center;gap:14px;flex-wrap:wrap}
-#lifeDialog #travelAddress {font:600 15px/1.45 var(--mono);user-select:all;overflow-wrap:anywhere}
-#lifeDialog #travelCopy {font-size:12px;padding:6px 10px;color:var(--life-accent);background:var(--c-paper)}
-#lifeDialog #travelCopy .lifeIcon {width:15px;height:15px}
-#lifeDialog #travelPin {
-  display:block;width:fit-content;max-width:100%;padding:4px 12px 4px 24px;margin:11px auto 0;
-  border:1px solid var(--life-edge);border-radius:14px;background:var(--c-paper);box-shadow:0 4px 12px -8px #0c325850;
-  font:700 38px/1.4 var(--mono);font-variant-numeric:tabular-nums;letter-spacing:12px;color:var(--life-accent);user-select:all;
-}
-#lifeDialog #travelInfo {font-size:13px;font-weight:500;margin:8px 0;color:var(--c-deep);font-variant-numeric:tabular-nums}
-#lifeDialog #travelInfo[data-expiring] {color:#9e491e}
-#lifeDialog #returnScreen {padding:6px 16px}
-#lifeDialog #travel>p:last-child {margin-bottom:0}
-@media(max-height:715px) {
-  #lifeDialog {--life-pad:19px}
-  #lifeDialog header {padding-block:13px 10px}
-  #lifeDialog h2 {font-size:21px;margin:0}
-  #lifeDialog nav button {height:32px}
-  #lifeDialog .lifeBody {padding-top:9px}
-  #lifeDialog #moment {min-height:84px;padding:12px 17px;gap:16px}
-  #lifeDialog #momentPic {width:60px;height:60px}
-  #lifeDialog .lifeLine {margin:10px 0 7px}
-  #lifeDialog .lifeExamples,#sensors {gap:7px}
-  #lifeDialog #sensors button {gap:2px 5px;padding:7px 11px}
-  #lifeDialog .lifeExamples button {padding-block:8px}
-  #lifeDialog #lifeRule {margin-top:7px}
-  #lifeDialog #travelArt {padding-block:12px}
-  #lifeDialog .lifePrefs {padding:10px 14px}
-  #lifeDialog .lifePrefs .lifeLine:not(:first-child) {padding-top:7px}
-  #lifeDialog #devices :is(button,select,input:not([type=checkbox])) {padding-block:6px}
-  #lifeDialog #devices .haPair,#lifeDialog #haList>div {margin:7px 0}
-  #lifeDialog #haForm .lifeLine {margin:6px 0 0}
-  #lifeDialog #devices p {line-height:1.6}
-  #lifeDialog .lifePrefs p {margin:4px 0 6px}
-  #lifeDialog #travelRun {padding-block:10px}
-  #lifeDialog #travelPin {font-size:34px;margin-top:8px}
-  #lifeDialog h3 {margin-top:10px}
-  #lifeDialog p {margin:5px 0 8px}
-  #lifeDialog footer {padding-bottom:10px}
-}
-@media(max-width:600px) {
-  #lifeDialog .haPair {grid-template-columns:1fr}
-  #sensors {grid-template-columns:repeat(2,minmax(0,1fr))}
-  #lifeDialog nav button {gap:4px;padding-inline:4px}
-  #lifeDialog .lifeExamples button {padding-inline:5px}
-}
-@media(hover:hover) and (pointer:fine) {
-  #lifeDialog button:enabled:hover:not([data-life]),#lifeDialog select:hover {border-color:var(--life-accent)}
-  #lifeDialog nav button:hover {color:var(--life-accent)}
-  #lifeDialog #sensors button:enabled:hover {border-color:color-mix(in srgb,var(--sensor) 50%,transparent);box-shadow:0 7px 14px -10px var(--sensor)}
-  #lifeDialog :is(#lifeGo,#saveLife,.lifePrimary):enabled:hover {filter:brightness(1.12)}
-  #lifeDialog #haList button:hover {color:#a44724;border-color:#b7694d}
-  #openLife:hover {box-shadow:inset 0 0 0 1px var(--life-accent),0 7px 15px -9px #14467652}
-  #openLife:hover strong {color:white;background:var(--c-deep)}
-}
-@keyframes life-signal {
-  0% {transform:scale(.6);opacity:.4}
-  40% {transform:scale(1.4);opacity:1}
-  100% {transform:scale(1)}
-}
-@media(prefers-reduced-motion:no-preference) {
-  html[data-motion=full]:not([data-window-hidden]) #lifeDialog[open][data-page=today] #sensors :enabled small::before {animation:life-signal .65s var(--ease-out)}
-  html[data-motion=full]:not([data-window-hidden]) :is(#lifeDialog button,#openLife) {transition:transform 150ms var(--ease-out),background-color 150ms ease,border-color 150ms ease}
-  html[data-motion=full]:not([data-window-hidden]) #lifeDialog nav::before {transition:transform 220ms var(--ease-in-out)}
-  html[data-motion=full]:not([data-window-hidden]) :is(#lifeDialog button,#openLife):enabled:active {transform:scale(.975)}
-}
-@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
-  html[data-motion=full]:not([data-window-hidden]) :is(#sensors button,.lifeExamples button,#openLife):enabled:hover:not(:active) {transform:translateY(-2px)}
-}
+#lifeDialog option {background:var(--life-surface);color:var(--life-ink)}
 
+/* Pairing */
+#lifeDialog #travel {text-align:center}
+#lifeDialog #travelArt {justify-content:center;gap:20px;padding-top:9px;color:var(--life-sub)}
+#lifeDialog #travelArt>svg {width:min(30%,160px);min-width:0;height:auto;color:var(--life-mark)}
+#lifeDialog #travelArt span {display:grid;place-items:center;gap:5px;white-space:nowrap;font-size:12px}
+#lifeDialog #travelArt span svg {width:34px;height:34px;stroke-width:1.45;color:var(--life-ink)}
+#lifeDialog #travel>p {max-width:38em;margin:7px auto 17px;text-wrap:balance}
+#lifeDialog #travel>p:last-child {margin:15px auto 0}
+#lifeDialog :is(#travelStart,#travelRun) {background:var(--life-soft);border-radius:16px;padding:19px 22px}
+#lifeDialog #travelStart,#lifeDialog #travelStart label {display:grid;grid-template-columns:minmax(0,1fr);gap:8px;text-align:left}
+#lifeDialog #travelStart {gap:15px}
+#lifeDialog #travelStart select {max-width:100%;height:40px;background:var(--life-surface)}
+#lifeDialog #sendScreen {min-height:41px}
+#lifeDialog #travelRun :is(.lifeAddress,.lifePairActions) {flex-wrap:wrap;justify-content:center;gap:12px}
+#lifeDialog .lifeAddress {border-bottom:1px solid var(--life-line);padding-bottom:15px;margin-bottom:17px}
+#lifeDialog #travelAddress {
+  color:var(--life-ink);font:550 16px/1.45 var(--life-mono);font-variant-numeric:tabular-nums;user-select:all;overflow-wrap:anywhere;
+}
+#lifeDialog #travelCopy {min-width:102px;padding:6px 10px}
+#lifeDialog #travelCopy .lifeIcon {width:15px;height:15px}
+#lifeDialog #travelRun #travelCopy[data-copied] {background:var(--life-ink);color:var(--life-surface)}
+#lifeDialog #travelPin {
+  display:flex;justify-content:center;gap:.37em;margin:9px auto 3px;
+  color:var(--life-ink);font:600 clamp(32px,6vw,48px)/1.2 var(--life-mono);
+  font-variant-numeric:tabular-nums;letter-spacing:.13em;user-select:all;white-space:nowrap;
+}
+#lifeDialog #travelPin span {margin-right:-.13em;user-select:all}
+#lifeDialog #travelInfo {font-size:13px;font-weight:500;margin:7px 0 16px}
+#lifeDialog #travelInfo[data-expiring] {color:var(--life-ink);font-weight:650}
+#lifeDialog #returnScreen {background:transparent;border-color:var(--life-mark)}
+#lifeDialog #refreshPair {padding-inline:14px}
+#lifeDialog :is(#lifeStamp,#haStatus,#haChanges,#haList small,#sensors strong,.lifeChange,#travelInfo,#travelPin span) {
+  font-variant-numeric:tabular-nums;
+}
+@media (max-height:810px) {
+  #lifeDialog {--life-pad:18px;max-height:calc(100dvh - 30px)}
+  #lifeDialog header {padding-block:14px 11px}
+  #lifeDialog h2 {font-size:20px}
+  #lifeDialog nav button {min-height:32px}
+  #lifeDialog .lifeBody {padding-top:10px}
+  #lifeDialog #moment {min-height:82px;padding:12px 15px}
+  #lifeDialog #momentPic {width:54px}
+  #lifeDialog .lifeLine {margin:12px 0 8px}
+  #lifeDialog #sensors button {padding:9px 12px}
+  #lifeDialog :is(.lifePrefs,#haForm) {padding:10px 15px}
+  #lifeDialog .lifePrefs .lifeLine:not(:first-child) {padding-top:8px}
+  #lifeDialog .lifePrefs p {margin:2px 0 7px}
+  #lifeDialog #devices :is(input:not([type=checkbox]),button,select) {min-height:34px;padding-block:5px}
+  #lifeDialog #haForm {margin-top:10px}
+  #lifeDialog #haForm>p {margin:4px 0 8px}
+  #lifeDialog #haForm .lifeEntities {margin-top:10px}
+  #lifeDialog :is(.haPair,#haList>div) {margin:6px 0}
+  #lifeDialog #haForm .lifeLine:last-child {margin-top:9px;padding-top:9px}
+  #lifeDialog #travelArt {padding-top:0}
+  #lifeDialog h3 {margin-top:10px}
+  #lifeDialog #travel>p {margin-bottom:12px}
+  #lifeDialog #travelRun {padding:14px}
+  #lifeDialog #travelPin {font-size:40px}
+}
+@media (max-width:640px) {
+  #lifeDialog {--life-pad:14px;width:calc(100vw - 22px)}
+  #lifeDialog nav button {padding-inline:4px;gap:4px}
+  #lifeDialog .haPair {grid-template-columns:minmax(0,1fr)}
+  #lifeDialog #sensors {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #lifeDialog .lifeExamples button {padding-inline:5px}
+  #lifeDialog #haList>div {grid-template-columns:minmax(0,1fr) 101px 32px;gap:5px}
+  #lifeDialog #haList small {grid-column:1/-1;grid-row:2;text-align:left}
+  #lifeDialog #travelRun {padding-inline:12px}
+}
+@media (hover:hover) and (pointer:fine) {
+  #lifeDialog button:enabled:hover:not([data-life]),#lifeDialog select:hover {background:var(--life-hover);border-color:var(--life-mark)}
+  #lifeDialog nav button:hover {color:var(--life-ink)}
+  #lifeDialog #sensors button:enabled:hover {background:var(--life-soft);border-color:var(--life-mark)}
+  #lifeDialog :is(#lifeGo,#saveLife,.lifePrimary):enabled:hover {
+    background:color-mix(in srgb,var(--life-ink) 84%,var(--life-surface));border-color:transparent;
+  }
+  #lifeDialog #haList button:hover {background:var(--life-soft);color:var(--life-ink)}
+}
+@media (prefers-reduced-motion:no-preference) {
+  html[data-motion=full]:not([data-window-hidden]) :is(#lifeDialog button:where(:not(#travelCopy,#sendScreen)),#lifeDialog select,#openLife) {
+    transition:background-color 140ms ease,border-color 140ms ease,color 140ms ease;
+  }
+}
+html[data-motion=off] :is(#lifeDialog,#lifeDialog *,#openLife,#openLife *) {
+  animation:none!important;transition:none!important;scroll-behavior:auto!important;
+}
+@media (prefers-reduced-motion:reduce) {
+  :is(#lifeDialog,#lifeDialog *,#openLife,#openLife *) {animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
