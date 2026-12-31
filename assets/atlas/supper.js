@@ -5,6 +5,31 @@ import {plantArt} from './produce.js';
 import {charmSVG,plate} from '../shore/keepsakes.js';
 import css from './supper.css';
 
+// Both shells announce the journal before selecting its page. The Windows
+// shell is pinned, so mount the same sheet here without replacing its book API.
+window.addEventListener('pet-page', function mountMail() {
+  const host=document.getElementById('shore-book'), root=host?.shadowRoot;
+  if(!root)return;
+  window.removeEventListener('pet-page',mountMail);
+  const style=document.createElement('style');
+  style.textContent=css;
+  root.append(style);
+  const media=matchMedia('(prefers-reduced-motion:reduce)');
+  const page=root.getElementById('page');
+  function syncMailMotion(){
+    if(host.dataset.view!=='2'||host.hidden)return;
+    if(!media.matches && ![host,document.documentElement].some(el=>el.matches('[data-motion=off],[data-motion=reduced]')))return;
+    // The journal's entry cue uses Web Animations even when CSS is still.
+    page.querySelector('.v37-book-tiles')?.remove();
+    for(const animation of page.getAnimations())animation.cancel();
+    for(const animation of root.getElementById('who').getAnimations({subtree:true}))animation.finish();
+  }
+  const observer=new MutationObserver(syncMailMotion);
+  observer.observe(host,{attributeFilter:['data-view','data-motion']});
+  observer.observe(document.documentElement,{attributeFilter:['data-motion']});
+  media.addEventListener('change',syncMailMotion);
+});
+
 const pad=n=>String(n).padStart(2,'0');
 const text=(node,s)=>{if(node.textContent!==s)node.textContent=s};
 
@@ -58,15 +83,17 @@ export function kitchen({root,act,selectBed,syncMotion,motionAllowed}){
   const style=document.createElement('style');style.textContent=css;root.append(style);
   const open=document.createElement('button');open.id='kitchenOpen';open.type='button';
   open.setAttribute('aria-haspopup','dialog');
-  open.innerHTML='<span></span><span><strong>伙伴厨房</strong><small></small></span><b>›</b>';
+  open.setAttribute('aria-controls','supper');
+  open.setAttribute('aria-expanded','false');
+  open.innerHTML='<span></span><span><strong>伙伴厨房</strong><small></small></span><b aria-hidden="true"></b>';
   $('gardenPet').after(open);
   const dlg=document.createElement('dialog');dlg.id='supper';
   dlg.setAttribute('aria-labelledby','supperTitle');
   dlg.innerHTML='<form method="dialog"><button class="dismiss" aria-label="关闭厨房">×</button></form>'+
-    '<header><small>BLACK SHORES &nbsp; / &nbsp; KITCHEN</small><h2 id="supperTitle">伙伴厨房</h2><b id="collectionCount"></b></header>'+
+    '<header><small>海角晚餐 &nbsp; / &nbsp; SUPPER</small><h2 id="supperTitle">伙伴厨房</h2><b id="collectionCount"></b></header>'+
     '<section class="note"><img alt=""><div><strong></strong><p></p></div>'+postmark+'</section>'+
     '<div id="cookbook" role="group" aria-label="选择料理">'+dishes.map((d,i)=>'<button type="button" data-meal="'+i+'"><span class="platter">'+plate(i)+aroma+'</span><b>'+d.name+'</b><small><span>偏爱</span><span></span></small></button>').join('')+'</div>'+
-    '<div id="recipeCosts"></div><section id="returnGift"><i></i><span><small></small><strong></strong><p></p></span>'+coast+'</section>'+
+    '<div id="recipeCosts" role="group" aria-label="食材库存与所需数量"></div><section id="returnGift"><i></i><span><small></small><strong></strong><p></p></span>'+coast+'</section>'+
     '<div class="supperTip" role="status"></div><div class="supperActions"><button type="button" id="seeBeds">看菜地</button><button type="button" id="makeMeal"></button></div>';
   root.append(dlg);
   const note=dlg.querySelector('.note'),cards=[...$('cookbook').children],gift=$('returnGift');
@@ -85,7 +112,7 @@ export function kitchen({root,act,selectBed,syncMotion,motionAllowed}){
     const mealReady=!owned&&!task;
     const active=wear===index;
     const lead=chosen&&!owned?index:wear>=0?wear:fav;
-    const suffix=wear>=0&&!(!owned&&chosen)?dishes[wear].power:mealReady?'食材齐了，去做'+d.name:
+    const suffix=wear>=0&&!(!owned&&chosen)?dishes[wear].power:mealReady?'食材已齐 · '+d.name:
       (chosen?'备料中 · ':'想吃 · ')+dishes[lead].name;
     if(open.dataset.icon!==String(lead)){
       open.firstChild.innerHTML=charmSVG(lead);
@@ -107,11 +134,12 @@ export function kitchen({root,act,selectBed,syncMotion,motionAllowed}){
         index===fav?'今天想吃'+d.name+'。做好了，我们一起尝尝吧。':'我们一起尝尝这道'+d.name+'吧。');
       for(const [j,card] of cards.entries()){
         card.setAttribute('aria-pressed',String(index===j));
-        card.toggleAttribute('data-ready',!earned(j)&&dishes[j].need.every((n,k)=>g.stock[k]>=n));
+        const ready=!earned(j)&&dishes[j].need.every((n,k)=>g.stock[k]>=n);
+        card.toggleAttribute('data-ready',ready);
         card.dataset.state=wear===j?'worn':earned(j)?'received':'new';
         const [preference,status]=card.querySelector('small').children;
         preference.hidden=fav!==j;
-        text(status,wear===j?'佩戴中':earned(j)?'已收到':fav===j?'':'待品尝');
+        text(status,wear===j?'佩戴中':earned(j)?'已收到':ready?'可制作':fav===j?'':'待品尝');
       }
       $('recipeCosts').hidden=owned;
       $('recipeCosts').innerHTML=owned?'':d.need.map((n,j)=>n?
@@ -168,14 +196,17 @@ export function kitchen({root,act,selectBed,syncMotion,motionAllowed}){
     if(!owner||dlg.open)return;
     const p=current.kitchen?.[owner];
     if(!chosen)index=p?.wear>=0?p.wear:favorite(owner)[0];
-    dlg.showModal();syncMotion();last='';paint();
+    dlg.showModal();open.setAttribute('aria-expanded','true');syncMotion();last='';paint();
   };
   dlg.onclick=e=>{
     if(e.target!==dlg)return;
     const r=dlg.getBoundingClientRect();
     if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dlg.close();
   };
-  dlg.addEventListener('close',()=>{endServing();syncMotion();paint()});
+  dlg.addEventListener('close',()=>{
+    open.setAttribute('aria-expanded',String(dlg.open));
+    endServing();syncMotion();paint();
+  });
   document.addEventListener('visibilitychange',paint);
   dlg.onkeydown=e=>{e.stopPropagation();if(e.key==='Escape'){e.preventDefault();dlg.close()}};
   open.onkeydown=e=>{if(e.key==='Enter')e.stopPropagation()};

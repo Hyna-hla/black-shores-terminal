@@ -75,6 +75,8 @@ function mount(api) {
   const main = root.querySelector('.main');
   const nav = [...root.querySelectorAll('[data-tab]')];
   const reduced = matchMedia('(prefers-reduced-motion:reduce)');
+  const skipMotion = () => reduced.matches || [document.documentElement, host].some(el =>
+    el.matches('[data-motion=off],[data-motion=reduced]'));
   const instruments = createInstruments(root);
   for (const id of ['modelThumbnails', 'roster', 'teamLine']) wheelScroll($(id), true);
   let snap, toastTimer, transition, targetPage, generation = 0, origin;
@@ -128,7 +130,7 @@ function mount(api) {
     for (const section of root.querySelectorAll('.tab')) {
       section.classList.toggle('active', section.id === 'tab-' + tab);
     }
-    if (!host.hasAttribute('desktop') && !opening && previous && selected && previous !== selected && !reduced.matches && document.startViewTransition) {
+    if (!host.hasAttribute('desktop') && !opening && previous && selected && previous !== selected && !skipMotion() && document.startViewTransition) {
       const offset = from - selected.offsetLeft;
       selected.animate([{ transform: 'translateX(' + offset + 'px) skew(-9deg)' }, { transform: 'skew(-9deg)' }],
         { pseudoElement: '::before', duration: 230, easing: 'cubic-bezier(.2,.76,.24,1)' });
@@ -136,7 +138,7 @@ function mount(api) {
     signal('pet-page');
     if (host.hasAttribute('desktop')) {
       signal('v37-atlas-page', { tab });
-      if (tab !== 'trial') enterPage(root.getElementById('tab-' + tab));
+      if (tab !== 'trial' && (!['garden', 'map'].includes(tab) || !skipMotion())) enterPage(root.getElementById('tab-' + tab));
     }
   }
 
@@ -150,7 +152,7 @@ function mount(api) {
     if (old === tab) return;
     if (old === 'shelf' && tab === 'model') playEffect('book');
     if (host.hasAttribute('desktop')) return apply(tab);
-    if (reduced.matches || !document.startViewTransition || document.hidden) return apply(tab);
+    if (skipMotion() || !document.startViewTransition || document.hidden) return apply(tab);
     targetPage = tab;
     document.documentElement.classList.toggle('atlas-backwards', tabs.indexOf(tab) < tabs.indexOf(old));
     transition = document.startViewTransition(() => {

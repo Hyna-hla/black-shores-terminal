@@ -41,6 +41,31 @@ export function watchGarden(read) {
     peek.hidden = true;
     peek.innerHTML = '<svg viewBox="-44 -46 88 85" aria-hidden="true"></svg><span><small></small><b></b></span><i></i>';
     anchor.after(peek);
+    // These two controls live in the settings document, outside the Atlas
+    // shadow root. A pending count uses the rail's existing number column.
+    const style = document.createElement('style');
+    style.textContent = `
+      @layer shore-shell {
+        .rail #mainNav [data-tab=garden]:has(.crop-count:not([hidden])) .n {display:none!important}
+      }
+      .app aside.rail #mainNav button[data-tab=garden] .crop-count:not([hidden]) {
+        position:static;grid-area:1/3;justify-self:end;min-width:18px;height:18px;
+        margin:0;font-size:11px;font-variant-numeric:tabular-nums;
+      }
+      .app .rail #gardenPeek {
+        background:var(--c-paper);border:1px solid var(--c-line);color:var(--c-ink);
+        font-variant-numeric:tabular-nums;gap:5px;
+      }
+      .app .rail #gardenPeek small {color:var(--c-note)}
+      .app .rail #gardenPeek svg {filter:saturate(.8)}
+      .app .rail #gardenPeek:focus-visible {outline:2px solid var(--c-blue);outline-offset:2px}
+      @media(hover:hover) {.app .rail #gardenPeek:hover {background:var(--c-soft);border-color:var(--c-blue)}}
+      .app .rail #gardenPeek:active {background:var(--c-water)}
+      html[data-motion=off] .rail #gardenPeek {animation:none!important;transition:none!important;scale:none!important}
+      @media(prefers-reduced-motion:reduce) {
+        .app .rail #gardenPeek {animation:none!important;transition:none!important;scale:none!important}
+      }`;
+    document.head.append(style);
   }
   let plots = [], timer, revision = 0, last = '';
   const put = (node, text) => { if (node.textContent !== text) node.textContent = text; };
