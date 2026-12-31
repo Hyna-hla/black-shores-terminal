@@ -11,11 +11,12 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
   const strip = $('quickCast');
   const homeTab = $('tab-home');
   const shell = document.querySelector('.app');
+  const sheetWrap = $('v37-sheet-wrap');
   const reduceMedia = matchMedia('(prefers-reduced-motion:reduce)');
-  const isReduced = () => (K ? K.isReduced() : reduceMedia.matches);
+  const isReduced = () => petMotionReduced(reduceMedia) || !!K?.isReduced();
   const pad = (n, l = 2) => String(n).padStart(l, '0');
 
-  const gesture = createPetGestures(pet);
+  const gesture = createPetGestures(pet, reduceMedia, () => isReduced() || pet.suspended);
   const { icon } = window.Shore;
   const scenes = [
     ['shores.png', '黑海岸 · 余晖'],
@@ -52,6 +53,7 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
   let snapshot, active, displayed, chosen, pendingId = '', listKey, lineTimer, loadingTimer = 0, turn = 0, dir = 1;
   let loadingKey = '';
   let press, holdTimer, lineCounter = 1;
+  let lastAction, replyRevision = 0;
   let standbyTimer = 0;
   let sheetWireDispose = null, sheetFocus, closing, lastSelected;
 
@@ -62,8 +64,10 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     !arcadeUp() &&
     homeTab.classList.contains('active') &&
     !atlasUp() &&
+    !document.documentElement.hasAttribute('data-game-paused') &&
     !document.documentElement.hasAttribute('data-window-hidden') && !document.hidden;
-  const isStageLive = () => isHome();
+  // Opening also makes .app inert. Let the first rig load behind it.
+  const isStageLive = () => isHome() && !(sheetWrap.classList.contains('open') && !sheetWrap.inert);
 
   const status = $('shoreLine');
   pet.maxFps = 30;
@@ -125,13 +129,15 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
   }
 
   function setLine(text) {
+    if (status.textContent === text) return;
     status.textContent = text;
     status.title = text;
     status.getAnimations().filter(a => a.id === 'reply').forEach(a => a.cancel());
-    if (!isReduced()) K.A(status,[{opacity:.45,translate:'0 3px'},{opacity:1,translate:'none'}],
+    if (isStageLive() && !isReduced()) K.A(status,[{opacity:.65,translate:'0 2px'},{opacity:1,translate:'none'}],
       {duration:160,easing:K.E.out,id:'reply'});
   }
   function say(text) {
+    if (!isStageLive() || !text || (status.textContent === text && stage.classList.contains('saying'))) return;
     clearTimeout(lineTimer);
     setLine(text);
     lineCounter = (lineCounter % 6) + 1;
@@ -145,21 +151,26 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
       const baseLine = book.link.value?.greet || active?.greet || '';
       setLine(baseLine);
       stage.classList.remove('saying');
-    }, 2800);
+    }, Math.min(5200, Math.max(2600, 1500 + [...text].length * 85)));
   }
 
-  function act(kind, fallbackLine) {
-    if (!active) return;
-    window.ShorePlanet?.react?.(kind);
-    if (kind === 'cheek') gesture.cheek(1);
+  const touchLines = { cuddle: '再摸一下，好吗？', cheek: '被你发现啦。', snack: '唔，好吃！' };
+  function act(kind, fallbackLine = touchLines[kind], side = 1) {
+    if (!active || !isStageLive() || pendingId) return;
+    const now = performance.now();
+    if (lastAction?.kind === kind && now - lastAction.time < (kind === 'cheek' ? 125 : 320)) return;
+    lastAction = { kind, time: now };
+    const revision = ++replyRevision;
+    if (!isReduced() && !shell.classList.contains('immersive')) window.ShorePlanet?.react?.(kind);
+    if (kind === 'cheek') gesture.cheek(side);
     else if (kind === 'cuddle') gesture.cuddle();
     else if (kind === 'snack') gesture.snack();
     else gesture.play(kind);
     window.ShoreRetention?.recordInteraction?.(active.id);
-    Promise.resolve(book.touch(kind)).then((res) => {
-      if (!res?.reply && fallbackLine) say(fallbackLine);
-    }).catch(() => {
-      if (fallbackLine) say(fallbackLine);
+    // Use the same journal transaction, but deliver its reply only to the
+    // character and gesture that requested it, even if IPC returns out of order.
+    book.link.act('touch', { kind }).catch(() => null).then(res => {
+      if (revision === replyRevision) say(res?.reply || fallbackLine);
     });
     api.action('companion', { clip: kind }).catch(() => showToast('桌宠暂时无法回应', true));
   }
@@ -257,7 +268,6 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
   // Register magnetic primary CTA
 
   // Keep the active character and keyboard focus stable while inspecting its archive.
-  const sheetWrap = $('v37-sheet-wrap');
   const sheetBox = $('v37-sheet');
   function openQuickSheet() {
     if (!active || !sheetWrap || (sheetWrap.classList.contains('open') && !closing)) return;
@@ -295,6 +305,7 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     sheetWrap.classList.add('open');
     sheetWrap.inert = false;
     shell.inert = true;
+    render();
     $('shClose').focus({preventScroll:true});
     const wire = $('shWire');
     if (wire && typeof wire.getContext === 'function') {
@@ -345,7 +356,7 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
         drawReticle(1);
       } else {
         const tick = (now) => {
-          const p = Math.min(1, (now - t0) / 360);
+          const p = !isHome() || isReduced() ? 1 : Math.min(1, (now - t0) / 360);
           drawReticle(1 - Math.pow(1 - p, 3));
           if (p < 1) rafId = requestAnimationFrame(tick);
         };
@@ -356,7 +367,7 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
         wctx?.clearRect(0, 0, wire.width, wire.height);
       };
     }
-    if (K && !K.isReduced()) {
+    if (K && !isReduced()) {
       K.A(sheetWrap, [{opacity:0},{opacity:1}], {duration:150,easing:'cubic-bezier(0.23, 1, 0.32, 1)'});
       K.A(sheetBox, [{transform:'translate3d(0, 10px, 0) scale(0.96)', opacity:0},{transform:'translate3d(0, 0, 0) scale(1)', opacity:1}], {duration:200,easing:'cubic-bezier(0.23, 1, 0.32, 1)'});
     }
@@ -367,6 +378,7 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     sheetWireDispose = null;
     shell.inert = false;
     sheetWrap.inert = true;
+    render();
     sheetFocus?.focus({preventScroll:true});
     if (isReduced()) {
       sheetWrap.classList.remove('open');
@@ -558,28 +570,37 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     const isVisible = isStageLive();
     if (undoChoice && (!isVisible || current?.character !== undoChoice.id)) clearUndo();
     shell.classList.toggle('obscured', !isVisible);
-    pet.setSuspended(!isVisible);
+    pet.setSuspended(!isVisible || !current || !displayed);
     // A roster change must also update the sidebar when the home stage is suspended.
     if (!document.hidden && current && snapshot?.characters?.length && (!active || !isVisible)) {
       const curChar = snapshot.characters.find((i) => i.id === current.character);
       if (curChar) updateRailMainPet(curChar);
     }
     if (!isVisible || !current) {
+      ++replyRevision;
+      clearTimeout(standbyTimer);
+      clearTimeout(calmTimer);
+      standbyTimer = calmTimer = 0;
+      releaseGaze();
       pet.relay?.clear();
       clearLoadState();
       ++turn;
       clearPress();
       return;
     }
+    if (!standbyTimer && !shell.classList.contains('v37-standby')) resetStandby();
+    if (!calmTimer && shell.classList.contains('immersive')) bumpImmersiveHud();
     const c = snapshot.characters.find((i) => i.id === current.character);
     if (!c) {
       ++turn;
+      pet.setSuspended(true);
       clearLoadState();
       return;
     }
     const idx = snapshot.characters.indexOf(c);
     const key = c.id + ':' + c.packVersion;
-    const changed = active?.id !== c.id || active?.packVersion !== c.packVersion;
+    const switched = active?.id !== c.id;
+    const changed = switched || active?.packVersion !== c.packVersion;
 
     if (!changed && displayed === key) {
       // A → B → A can reuse A immediately, but B must no longer commit.
@@ -598,6 +619,9 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     const revision = ++turn;
     const firstMount = !displayed;
     chosen = c.id;
+    ++replyRevision;
+    lastAction = null;
+    releaseGaze();
     clearPress();
     clearTimeout(lineTimer);
     clearLoadState();
@@ -620,8 +644,8 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     clearLoadState();
 
     // Phase 2 (Model Ready / Fallback): Commit Name, Metadata, Archive & Stage Rig in ONE atomic frame!
+    pet.setSuspended(!model);
     commitCharacterStage(c, idx, firstMount);
-
 
     if (!model) {
       displayed = '';
@@ -642,6 +666,9 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     if (fallbackCard) fallbackCard.hidden = true;
     pet.style.opacity = '1';
     if (!firstMount && !isReduced()) pet.relay?.before(dir);
+    // The home reuses one rig name. Capture the departing expression first,
+    // then keep its unfinished gestures off the incoming character.
+    if (!firstMount && switched) pet.clearActions();
     window.BotAvatar.define('coast-live', model);
     if (!displayed) pet.setAttribute('rig', 'coast-live');
     displayed = key;
@@ -659,22 +686,24 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     if (previous && petHit.hasPointerCapture(previous.id)) petHit.releasePointerCapture(previous.id);
   }
 
-  // Pet interaction gestures (priority over planet canvas behind it!)
+  // Direct contact already moves the rig. Do not rotate or squash its
+  // parent a second time via the toolbar's full-stage animation.
   const petHit = $('petbox');
+  const stroke = () => act('cuddle');
   petHit.onpointermove = (e) => {
     if (!press || e.pointerId !== press.id || press.long) return;
     const dx = e.clientX - press.last;
-    if (Math.abs(dx) >= 9) {
+    if (Math.abs(dx) >= press.stride) {
       const sign = Math.sign(dx);
       if (press.dir && sign !== press.dir) press.turns++;
       press.dir = sign;
       press.last = e.clientX;
       if (press.turns) pet.relay?.release();
-      if (press.turns >= 2) {
+      if (press.turns >= 2 && Math.abs(e.clientY - press.y) < press.stride * 3) {
         press.long = true;
         clearTimeout(holdTimer);
         stage.classList.remove('holding');
-        coast.act('cuddle');
+        stroke();
         return;
       }
     }
@@ -690,23 +719,24 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
       stage.classList.remove('holding');
     }
   };
-  petHit.onpointerleave = () => pet.rest?.();
   petHit.onpointerdown = (e) => {
-    if (e.button !== 0 || !e.isPrimary || press || e.target.closest?.('button')) return;
+    if (!isStageLive() || pendingId || e.button !== 0 || !e.isPrimary || press || e.target.closest?.('button')) return;
     e.stopPropagation();
     petHit.setPointerCapture(e.pointerId);
-    press = { id: e.pointerId, x: e.clientX, last: e.clientX, y: e.clientY, turns: 0, dir: 0 };
-    stage.classList.add('holding');
+    const box = petHit.getBoundingClientRect();
+    press = { id: e.pointerId, x: e.clientX, last: e.clientX, y: e.clientY, turns: 0, dir: 0,
+      stride: Math.min(18, Math.max(10, box.width * .04)), side: e.clientX < box.left + box.width / 2 ? -1 : 1 };
+    if (!isReduced()) stage.classList.add('holding');
     holdTimer = setTimeout(() => {
-      if (press) {
+      if (press && isStageLive()) {
         stage.classList.remove('holding');
         press.long = true;
-        coast.act('cuddle');
+        stroke();
       }
     }, 450);
   };
   petHit.onpointercancel = petHit.onlostpointercapture = clearPress;
-  window.addEventListener('blur', () => clearPress());
+  window.addEventListener('blur', () => { clearPress(); releaseGaze(); });
   petHit.onpointerup = (e) => {
     const p = press;
     if (!p || e.pointerId !== p.id) return;
@@ -719,21 +749,36 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
       }
       return;
     }
-    coast.act('cheek');
+    act('cheek', touchLines.cheek, p.side);
   };
   stage.onkeydown = (e) => {
     if (e.target !== stage) return;
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
-      if (!e.repeat) coast.act('cuddle');
+      if (!e.repeat) stroke();
     }
   };
 
-  // Stage gaze tracking (zero parent CSS variable churn, zero fake X/Y DOM writes!)
+  // A high-rate mouse can produce many events between draws. Read the box
+  // only for the last sample, and invalidate that sample on blur or a page change.
+  let gazeFrame = 0, gazeX, gazeY;
+  function releaseGaze() {
+    cancelAnimationFrame(gazeFrame);
+    gazeFrame = 0;
+    if (pet.following) pet.rest();
+  }
+  function follow() {
+    gazeFrame = 0;
+    if (isStageLive() && !isReduced() && !pendingId) pet.lookAt(gazeX, gazeY);
+  }
   homeTab.addEventListener('pointermove', (e) => {
-    if (!isHome() || isReduced()) return;
-    pet.lookAt?.(e.clientX, e.clientY);
+    if (!isStageLive() || isReduced() || pendingId || !e.isPrimary) return;
+    gazeX = e.clientX;
+    gazeY = e.clientY;
+    if (!gazeFrame) gazeFrame = requestAnimationFrame(follow);
   }, { passive: true });
+  homeTab.addEventListener('pointerleave', releaseGaze);
+  homeTab.addEventListener('pointercancel', releaseGaze);
 
   // Home Diagonal Split-Line Easter Egg (gated behind Alt+Drag so it never conflicts with particle sweep or pet gestures)
   const splitLens = $('v37-split-lens');
@@ -786,11 +831,13 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     const ms = standbyDue - performance.now();
     if (ms > 1) { standbyTimer = setTimeout(scheduleStandby, ms); return; }
     standbyTimer = 0;
-    if (isHome() && !shell.classList.contains('immersive') && !sheetWrap?.classList.contains('open')) {
+    if (isStageLive() && !shell.classList.contains('immersive') && !sheetWrap?.classList.contains('open')) {
+      releaseGaze();
       shell.classList.add('v37-standby');
     }
   }
   function resetStandby() {
+    if (!isStageLive() || shell.classList.contains('immersive')) return;
     if (shell.classList.contains('v37-standby')) shell.classList.remove('v37-standby');
     standbyDue = performance.now() + 60000;
     if (!standbyTimer) standbyTimer = setTimeout(scheduleStandby, 60000);
@@ -809,7 +856,7 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
   const imMusic = $('imMusic');
   const imTrack = $('imTrack');
   const imExit = $('imExit');
-  let calmTimer = 0;
+  let calmTimer = 0, calmDue = 0;
 
   if (imPrev) {
     imPrev.innerHTML = icon('left');
@@ -834,7 +881,7 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
       btn.title = label;
       btn.setAttribute('aria-label', label);
       btn.innerHTML = icon(kind);
-      btn.onclick = () => coast.act(kind);
+      btn.onclick = () => act(kind);
       imActs.append(btn);
     }
   }
@@ -860,19 +907,19 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
   }
   if (imExit) imExit.onclick = () => quiet(false);
 
+  function settleHud() {
+    calmTimer = 0;
+    if (!isStageLive() || !shell.classList.contains('immersive')) return;
+    const wait = calmDue - performance.now();
+    if (wait > 1) { calmTimer = setTimeout(settleHud, wait); return; }
+    if (!places.hidden || imDock?.matches(':hover') || document.querySelector('.top')?.matches(':hover')) return;
+    shell.classList.add('immersive-calm');
+  }
   function bumpImmersiveHud() {
-    clearTimeout(calmTimer);
-    if (!shell.classList.contains('immersive')) {
-      shell.classList.remove('immersive-calm');
-      return;
-    }
+    if (!shell.classList.contains('immersive') || !isStageLive()) return;
     shell.classList.remove('immersive-calm');
-    calmTimer = setTimeout(() => {
-      if (!shell.classList.contains('immersive')) return;
-      if (!places.hidden) return;
-      if (imDock?.matches(':hover') || document.querySelector('.top')?.matches(':hover')) return;
-      shell.classList.add('immersive-calm');
-    }, 3600);
+    calmDue = performance.now() + 3600;
+    if (!calmTimer) calmTimer = setTimeout(settleHud, 3600);
   }
   for (const ev of ['pointermove', 'pointerdown', 'keydown']) {
     window.addEventListener(ev, bumpImmersiveHud, { passive: true });
@@ -880,10 +927,15 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
 
   function quiet(on) {
     if (on) clearUndo();
+    releaseGaze();
+    clearTimeout(standbyTimer);
+    standbyTimer = 0;
     shell.classList.toggle('immersive', on);
     if (!on) {
       clearTimeout(calmTimer);
+      calmTimer = 0;
       shell.classList.remove('immersive-calm');
+      resetStandby();
     }
     if (shell.classList.contains('v37-standby')) shell.classList.remove('v37-standby');
     for (const selector of ['.rail', '.hero-l', '#bank']) {
@@ -912,14 +964,21 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
   };
   document.querySelector('.coastBrand')?.addEventListener('click', () => openPage('home'));
 
-  window.addEventListener('v37-prefs', () => {
+  function syncMotion() {
     if (!active) return;
     pet.setBreathing(snapshot.current.ambientIdle !== false && !isReduced(), active.id);
     if (isReduced()) {
+      releaseGaze();
+      pet.relay?.clear();
+      stage.classList.remove('holding');
+      splitDrag = false;
+      clearSplit();
       window.Lettering.render($('partnerName'), active.name, { tier: 'name', size: nameSizeFor(active.name), animate: false });
     }
     syncCastEdges();
-  });
+  }
+  window.addEventListener('v37-prefs', syncMotion);
+  reduceMedia.addEventListener('change', syncMotion);
   window.addEventListener('resize', () => {
     if (active && isHome()) {
       window.Lettering.render($('partnerName'), active.name, { tier: 'name', size: nameSizeFor(active.name), animate: false });
@@ -1059,6 +1118,7 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
   new ResizeObserver(() => { syncCastEdges(); centerCast(); }).observe(strip);
   api.onRenderPause(paused => {
     document.documentElement.toggleAttribute('data-game-paused', paused);
+    render();
   });
   api.onVisibility(visible => {
     document.documentElement.toggleAttribute('data-window-hidden', !visible);

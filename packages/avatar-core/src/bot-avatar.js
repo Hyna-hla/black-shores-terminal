@@ -188,16 +188,32 @@
   const packFetches = {};
 
   // Springs (per-second units). The eyes are quick, the head lags behind them.
-  const HEAD_SPRING = { stiffness: 110, damping: 0.8 };
-  const EYE_SPRING = { stiffness: 520, damping: 0.85 };
-  const LOCK_SPRING = { stiffness: 60, damping: 0.45 }; // side locks: a slower follower → a swing or two
+  const HEAD_SPRING = { stiffness: 112, damping: 0.9 };
+  const PITCH_SPRING = { stiffness: 98, damping: 0.94 };
+  const REST_SPRING = { stiffness: 72, damping: 1 };
+  const EYE_SPRING = { stiffness: 660, damping: 0.94 };
+  const LOCK_SPRING = { stiffness: 68, damping: 0.56 };
   const NAPE_SPRING = { stiffness: 390, damping: 0.94 }; // a short delay along the hanging length
   const BACK_EXTRA_SPRING = { stiffness: 85, damping: 0.75 }; // rear ornaments / floating ponytail lag
-  const AHOGE_SPRING = { stiffness: 135, damping: 0.28 }; // lively underdamped ahoge sway
-  const AHOGE_BOB_SPRING = { stiffness: 165, damping: 0.30 }; // elastic vertical ahoge bob
-  const JELLY_SPRING = { stiffness: 360, damping: 0.3 }; // mouthless chibi jelly: underdamped squash & stretch
+  const AHOGE_SPRING = { stiffness: 135, damping: 0.43 };
+  const AHOGE_BOB_SPRING = { stiffness: 165, damping: 0.48 };
+  const JELLY_SPRING = { stiffness: 360, damping: 0.46 };
+  const DRAG_SPRING = { stiffness: 210, damping: 0.72 };
   const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
   const clamp = (v, [lo, hi]) => Math.min(hi, Math.max(lo, v));
+  const finite = (v, fallback = 0) => Number.isFinite(v) ? v : fallback;
+  const root = document.documentElement;
+  const reduced = () => reduceMotion?.matches || root.dataset.motion === 'off' || root.dataset.motion === 'reduced';
+  const hidden = () => document.hidden || root.hasAttribute('data-window-hidden') || root.hasAttribute('data-game-paused');
+
+  // One observer also covers embedded avatars whose host never calls setBreathing().
+  const mounted = new Set();
+  const syncActivity = () => { for (const av of mounted) av.syncActivity(); };
+  document.addEventListener('visibilitychange', syncActivity);
+  reduceMotion?.addEventListener?.('change', syncActivity);
+  new MutationObserver(syncActivity).observe(root, {
+    attributes: true, attributeFilter: ['data-motion', 'data-window-hidden', 'data-game-paused'],
+  });
 
   // ---------------------------------------------------------------------------
   // Geometry
@@ -275,7 +291,7 @@
       pos.set([u - 0.5, 0.5 - v, z], k * 3);
       uv.set([u, v], k * 2);
       // outward normal of the ellipsoid (u/rx)² + (v/ry)² + (z/d)² = 1, model y-up
-      const dSafe = chinInset > 0 ? Math.max(d, 1e-3) : d;
+      const dSafe = Math.max(d, 1e-3);
       const n = [nx / h.rx, -ny / h.ry, z / (dSafe * dSafe)];
       const len = Math.hypot(...n) || 1;
       nrm.set(n.map((c) => c / len), k * 3);
@@ -1723,14 +1739,16 @@
       const [yaw, motionPitch] = av.headPose();
       // Breathing is a sampled whole-head pose, not a fresh pointer impulse.
       // Including it in the spring targets keeps the idle renderer awake.
-      const pitch = motionPitch + (fx.breathPitch || 0);
+      const pitch = clamp(motionPitch + (fx.breathPitch || 0),
+        [rig.headPitch[0] - ACTION_MARGIN, rig.headPitch[1] + ACTION_MARGIN]);
       const lk = rig.locks;
       // swing angle from how far the locks trail the head, softly capped at maxSwing
-      const swing = lk && lk.maxSwing > 0 ? lk.maxSwing * Math.tanh(((av.lockYaw - yaw) * DEG * lk.swing) / lk.maxSwing) : 0;
-      gl.uniform1f(loc.uSwing, swing + (lk ? av.breeze || 0 : 0));
+      const swing = lk?.maxSwing > 0
+        ? lk.maxSwing * Math.tanh(((av.lockYaw - yaw) * DEG * lk.swing + av.breeze) / lk.maxSwing) : 0;
+      gl.uniform1f(loc.uSwing, swing);
       // Always set the entire uniform. A shared program can render a
       // separate classic (non-illustrated) character on the very next draw.
-      if (rig.backRecess?.joined && lk?.maxSwing > 0 && !reduceMotion?.matches) {
+      if (rig.backRecess?.joined && lk?.maxSwing > 0 && !av.still) {
         const tip = lk.maxSwing * Math.tanh((av.napeYaw - yaw) * DEG * lk.swing / lk.maxSwing);
         const bob = 0.033 * Math.tanh((av.napePitch - motionPitch) * 0.07);
         const tilt = (av.breeze || 0) * 0.52 - (fx.roll || 0) * DEG * 0.55;
@@ -1762,7 +1780,7 @@
       gl.uniform1f(loc.uCam, rig.camera ?? 4);
       gl.uniform1f(loc.uScale, (2 * zoomOf(rig)) / (1 + 2 * bleedOf(rig)));
       const L = rig.light ?? [-0.35, 0.55, 0.76];
-      const ll = Math.hypot(...L);
+      const ll = Math.hypot(...L) || 1;
       gl.uniform3f(loc.uLight, L[0] / ll, L[1] / ll, L[2] / ll);
       gl.uniform1f(loc.uShade, rig.shade ?? 0);
       gl.uniform1f(loc.uSmoothShade, rig.smoothShade ? 1 : 0);
@@ -1771,10 +1789,10 @@
       // horizontal ÷ sqrt(1 + jelly) about the pivot (uJellyX) — identity at jelly = 0.
       const jelly = av.jelly || 0;
       const jellyActive = Math.abs(jelly) > 1e-4;
-      const roll = fx.roll - (rig.portrait && !reduceMotion?.matches ? 0.14 * yaw : 0);
+      const roll = fx.roll - (rig.portrait && !av.still ? 0.14 * yaw : 0);
       const moving = roll !== 0 || fx.x !== 0 || fx.y !== 0 || fx.sy !== 0 || jellyActive;
       const ra = moving ? roll * DEG : 0;
-      const squash = 1 + fx.sy;
+      const squash = Math.max(0.5, 1 + fx.sy);
       gl.uniform1f(loc.uMove, moving ? 1 : 0);
       gl.uniform3f(loc.uRoll, Math.cos(ra), Math.sin(ra), ra);
       gl.uniform4f(loc.uBody, fx.x, fx.y, 1 / Math.sqrt(squash), squash * (1 + jelly));
@@ -1790,7 +1808,7 @@
       const paintedEyes = eyeMode === 2 && !!geo && rig.eyes?.painted === true;
       const wuwaEyes = eyeMode === 2 && !!geo && (paintedEyes || eyeStyle === 'wuwa' || (fx.star || 0) > 0.001);
       // Grok-style thinking star-orbit bean eyes need the measured eye geometry too.
-      const thinking = av.agentState === 'thinking' && eyeMode === 2 && !!geo;
+      const thinking = av.thinkingEyes();
       gl.uniform1f(loc.uForm, form ? 1 : 0);
       const portrait = wuwaEyes && eyes.at && av.hairTex && rig.portrait;
       const ink = paintedEyes && eyes.at && av.hairTex && rig.illustration;
@@ -2010,15 +2028,12 @@
         const ah = rig.ahoge || {};
         const piv = ah.pivot || [rig.head.x, Math.max(0.08, rig.head.y - rig.head.ry * 0.92)];
         const span = ah.span ?? 0.14;
-        const maxAng = ah.maxAngle ?? 0.45;
-        const angle = clamp(
-          (yaw - av.ahogeYaw) * DEG * (ah.sway ?? 1.85) - (fx.roll || 0) * DEG * 0.45,
-          [-maxAng, maxAng],
-        );
-        const bob = clamp(
-          (motionPitch - av.ahogePitch) * DEG * (ah.bob ?? 1.5) + (av.jelly || 0) * 1.8,
-          [-0.38, 0.38],
-        );
+        const maxAng = finite(ah.maxAngle, 0.45);
+        // Compress the last few degrees instead of pinning the tip against a hard stop.
+        const sway = (yaw - av.ahogeYaw) * DEG * (ah.sway ?? 1.85) - fx.roll * DEG * 0.45;
+        const angle = maxAng > 0 ? maxAng * Math.tanh(sway / maxAng) : 0;
+        const lift = (motionPitch - av.ahogePitch) * DEG * (ah.bob ?? 1.5) + jelly * 1.4;
+        const bob = 0.32 * Math.tanh(lift / 0.32);
         gl.disable(gl.DEPTH_TEST);
         gl.depthMask(false);
         gl.uniform1f(loc.uCutoff, 0.002);
@@ -2148,7 +2163,7 @@
     }
 
     wake(av) {
-      if (av.suspended) return;
+      if (!av.canAnimate() || !av.tex) return;
       this.active.add(av);
       if (!this.frame) {
         this.last = performance.now();
@@ -2157,10 +2172,18 @@
       }
     }
 
+    sleep(av) {
+      this.active.delete(av);
+      if (!this.active.size && this.frame) {
+        cancelAnimationFrame(this.frame);
+        this.frame = 0;
+      }
+    }
+
     tick(now) {
       // Keep the physics clock in elapsed seconds. Carry the deadline across refresh
       // boundaries so non-divisible rates (e.g. 144 Hz -> 60 fps) don't drift.
-      const limit = this.direct?.maxFps;
+      const limit = finite(this.direct?.maxFps);
       if (limit > 0) {
         if (now + 0.5 < this.deadline) {
           this.frame = requestAnimationFrame(this.tick);
@@ -2209,12 +2232,14 @@
     for (const av of pageAvatars) av.rest();
   };
   document.documentElement.addEventListener('pointerleave', pageRest);
-  addEventListener('blur', pageRest);
+  addEventListener('blur', () => {
+    pagePointer = null;
+    for (const av of mounted) if (av.following) av.rest();
+  });
 
   // Critically-ish damped spring step on one value; returns [value, velocity].
   function spring(x, v, target, cfg, h) {
-    const zeta = reduceMotion?.matches ? 1 : cfg.damping;
-    const c = 2 * zeta * Math.sqrt(cfg.stiffness);
+    const c = 2 * cfg.damping * Math.sqrt(cfg.stiffness);
     v += (cfg.stiffness * (target - x) - c * v) * h;
     return [x + v * h, v];
   }
@@ -2234,7 +2259,7 @@
   const BODY_CHANNELS = ['yaw', 'pitch', 'roll', 'x', 'y', 'sy'];
   const LAYERS = ['expr', 'action', 'blink']; // later ones win on the eyes
   const ACTION_MARGIN = 6; // degrees an action may take the head past headYaw / headPitch
-  const HANDOFF = 0.2; // s: a replaced action's head motion fades out over this
+  const HANDOFF = 0.14; // s: blend out one snapshot of the interrupted gesture
 
   // Held expressions (the `expression` attribute): where the eyes rest.
   const EXPRESSIONS = {
@@ -2293,7 +2318,7 @@
   const clipDuration = (clip) => {
     let d = durations.get(clip);
     if (d == null) {
-      d = Math.max(0, ...Object.values(clip.tracks).map((k) => k[k.length - 1][0]));
+      d = Math.max(0, ...Object.values(clip.tracks).map((k) => finite(k?.at(-1)?.[0])));
       durations.set(clip, d);
     }
     return d;
@@ -2302,10 +2327,11 @@
   // Built-in actions: el.play(name). layer 'blink' plays over whatever else is going on;
   // other clips replace each other. Every track ends where it started (0 / 'base').
   const CLIPS = {
-    blink: { layer: 'blink', tracks: { lid: [[0, 'base'], [0.09, 0, 'in'], [0.26, 'base', 'out']] } },
+    blink: { layer: 'blink', tracks: { lid: [[0, 'from'], [0.075, 0, 'in'], [0.117, 0], [0.265, 'base', 'out']] } },
     blink2: {
       layer: 'blink',
-      tracks: { lid: [[0, 'base'], [0.08, 0, 'in'], [0.2, 'base', 'out'], [0.27, 'base'], [0.35, 0, 'in'], [0.5, 'base', 'out']] },
+      tracks: { lid: [[0, 'from'], [0.07, 0, 'in'], [0.11, 0], [0.22, 'base', 'out'],
+        [0.29, 'base'], [0.36, 0, 'in'], [0.40, 0], [0.55, 'base', 'out']] },
     },
     nod: { tracks: { pitch: [[0, 0], [0.17, 9], [0.36, -2], [0.54, 6], [0.78, 0]] } },
     shake: { tracks: { yaw: [[0, 0], [0.14, -11, 'out'], [0.33, 10], [0.51, -7], [0.67, 4], [0.84, 0]] } },
@@ -2571,19 +2597,24 @@
       this.ahogeYaw = this.vAhogeYaw = 0; // independent ahoge horizontal spring follower
       this.ahogePitch = this.vAhogePitch = 0; // independent ahoge vertical elastic bob follower
       this._pokeDir = 1;
+      this.contact = 0;
       this.following = false; // looking at the pointer (else resting at the idle pose)
+      this.still = reduced();
+      this.inactive = hidden();
+      this.drag = null;
       // expression + playing actions (one clip per layer, see LAYERS) → this.fx, the current
       // value of every channel
       this.expr = EXPRESSIONS.neutral;
       this.layers = { expr: null, action: null, blink: null };
-      this.fading = [];
+      this.handoff = null;
       this.fx = this.computeFx();
       this.blinkTimer = 0;
       this.breathTimer = 0;
       this.breathEnabled = false;
       this.breathStart = 0;
       this.breeze = 0;
-      this.onBreathVisibility = () => this.resumeBreath();
+      this.breathWeight = this.breathFocus = 0;
+      this.onBreath = () => this.resumeBreath();
       // Mouthless chibi expressiveness: jelly spring, blush warmth, bounded wing/twinkle afterglow.
       this.jelly = 0;
       this.vJelly = 0;
@@ -2634,7 +2665,9 @@
       this.ro.observe(this);
       addEventListener('resize', this.onWindowResize); // zoom / DPR changes
       this.bindTracking();
-      this.listenBreath();
+      mounted.add(this);
+      this.still = reduced();
+      this.inactive = hidden() || !!this.suspended;
       this.expr = EXPRESSIONS[this.getAttribute('expression')] || EXPRESSIONS.neutral;
       this.fx = this.computeFx();
       this.reset();
@@ -2647,51 +2680,46 @@
       if (!this.isConnected) return;
       const r = this.config;
       if (!keepPose) {
-        const idle = this.idlePose();
-        this.following = false;
-        this.gy = idle.yaw;
-        this.gp = idle.pitch;
-        [this.yaw, this.pitch] = this.headTarget();
-        this.vy = this.vp = this.vex = this.vey = 0;
-        this.lockYaw = this.yaw;
-        this.vLock = 0;
-        this.resetNape(this.yaw, this.pitch);
-        this.backExtraYaw = this.yaw;
-        this.vBackExtra = 0;
-        this.ahogeYaw = this.yaw;
-        this.vAhogeYaw = 0;
-        this.ahogePitch = this.pitch;
-        this.vAhogePitch = 0;
+        this.clearActions();
+        this.resetLook();
       }
       // (Re)start the mouthless chibi state from a clean, zero-energy slate.
-      this.jelly = 0;
-      this.vJelly = 0;
-      this.jellyTarget = 0;
-      this.blushBoost = 0;
-      this.flapEnergy = 0;
-      this.twinkleEnergy = 0;
-      this.fxClock = 0;
+      this.clearEnergy();
       this.agentState = 'idle';
       this.style.setProperty('--bot-avatar-bleed', `${(bleedOf(r) * 100).toFixed(2)}%`);
       this.resize();
       const loaded = this.load();
-      if (!keepPose) this.applyPose();
       return loaded;
     }
 
     disconnectedCallback() {
+      mounted.delete(this);
+      this.loading = null;
       this.ro?.disconnect();
       removeEventListener('resize', this.onWindowResize);
       this.unbindTracking();
-      currentRenderer(this)?.active.delete(this);
-      this.listenBreath(false);
+      currentRenderer(this)?.sleep(this);
+      clearTimeout(this.breathTimer);
+      this.breathTimer = 0;
       clearTimeout(this.blinkTimer);
       this.blinkTimer = 0;
-      // Actions don't survive being taken off the page (their promises resolve).
+      this.clearActions();
+    }
+
+    clearActions() {
       for (const name of LAYERS) this.layers[name]?.done();
       this.layers = { expr: null, action: null, blink: null };
-      this.fading = [];
+      this.handoff = null;
       this.fx = this.computeFx();
+    }
+
+    clearEnergy() {
+      this.drag = null;
+      this.contact = 0;
+      this.jelly = this.vJelly = this.jellyTarget = 0;
+      this.blushBoost = this.flapEnergy = this.twinkleEnergy = this.fxClock = 0;
+      this.breeze = this.breathWeight = this.breathFocus = 0;
+      this.breathSample = undefined;
     }
 
     attributeChangedCallback(name) {
@@ -2703,7 +2731,13 @@
         this.unbindTracking();
         this.bindTracking();
       }
-      if (name === 'pose') this.applyPose();
+      if (name === 'pose') {
+        if (this.hasAttribute('pose')) this.applyPose();
+        else {
+          this.rest();
+          if (this.breathEnabled) this.resumeBreath();
+        }
+      }
       if (name === 'idle' && !this.following) this.rest(); // turn to the new idle pose
       if (name === 'expression') this.setExpression(this.getAttribute('expression'));
       if (name === 'blink' || name === 'pose') this.scheduleBlink();
@@ -2766,6 +2800,7 @@
         if (this.isConnected && !this.canvas.isConnected) {
           this.style.removeProperty('background');
           this.append(this.canvas);
+          this.syncActivity();
         }
         [this.tex, this.eyesTex, this.hairTex, this.backTex, this.backExtraTex, this.frontExtraTex, this.ahogeTex] = tex;
         // Liner wings increase the bounding box, but blinking, gaze, orbit
@@ -2781,13 +2816,16 @@
         [this.ex, this.ey] = this.eyeTarget();
         r.draw(this);
         if (this.direct) r.retainFrame(this.rigName, layers);
-        if (this.busy() || this.breathEnabled) r.wake(this); // actions asked for before the layers were there
+        const [hy, hp] = this.headTarget();
+        if (this.busy() || this.breathEnabled || hy !== this.yaw || hp !== this.pitch) r.wake(this);
         this.dispatchEvent(new Event('load'));
       } catch (err) {
         if (token !== this.loading) return;
         console.error(err);
         // No WebGL (or a tainted image): show the flat drawing instead.
         this.canvas.remove();
+        this.tex = null;
+        this.syncActivity();
         const flat = this.getAttribute('fallback') || pk?.flat || src;
         this.dispatchEvent(new CustomEvent('avatar-fallback', { detail: { flat, zoom: zoomOf(this.config) } }));
         this.style.background = `center / ${(zoomOf(this.config) * 100).toFixed(1)}% no-repeat url("${flat}")`;
@@ -2832,14 +2870,14 @@
       this.vNapeYaw = this.vNapePitch = 0;
     }
 
-    applyPose() {
+    resetLook() {
       const pose = this.getAttribute('pose');
-      if (!pose) return;
-      const [y, p] = pose.trim().split(/[\s,]+/).map(Number);
+      const idle = this.idlePose();
+      const [y, p] = pose ? pose.trim().split(/[\s,]+/).map(Number) : [idle.yaw, idle.pitch];
+      this.following = this.returning = false;
       this.breeze = 0;
-      this.fx = this.computeFx();
-      this.gy = y || 0;
-      this.gp = p || 0;
+      this.gy = finite(y);
+      this.gp = finite(p);
       [this.yaw, this.pitch] = this.headTarget();
       [this.ex, this.ey] = this.eyeTarget();
       this.vy = this.vp = this.vex = this.vey = 0;
@@ -2853,32 +2891,50 @@
       this.vAhogeYaw = 0;
       this.ahogePitch = headPitchNow;
       this.vAhogePitch = 0;
+    }
+
+    applyPose() {
+      if (!this.hasAttribute('pose')) return;
+      clearTimeout(this.breathTimer);
+      this.breathTimer = 0;
+      this.fx = this.computeFx();
+      this.resetLook();
       currentRenderer(this)?.draw(this);
     }
 
     // Look toward a viewport point. The gaze saturates smoothly with distance, so the
     // face looks straight at you when the pointer sits on it and fully away when far.
     lookAt(px, py) {
-      if (this.hasAttribute('pose')) return;
-      this.following = true;
+      if (!this.canAnimate() || this.hasAttribute('pose') || !Number.isFinite(px) || !Number.isFinite(py)) return;
       const r = this.config;
       const box = this.getBoundingClientRect();
+      if (!(box.width > 0 && box.height > 0)) return;
       const z = zoomOf(r);
       const dx = px - (box.left + box.width * (0.5 + (r.head.x - 0.5) * z));
       const dy = py - (box.top + box.height * (0.5 + (r.head.y - 0.5) * z));
-      const d = Math.hypot(dx, dy, box.width * r.reach);
-      const nx = dx / d;
-      const ny = dy / d;
+      const distance = Math.hypot(dx, dy);
+      const dead = clamp(box.width * 0.018, [2, 6]);
+      const gain = smoothstep(dead, 2.5 * dead, distance) / Math.hypot(distance, box.width * (r.reach || 1.4));
+      const nx = dx * gain;
+      const ny = dy * gain;
       const [y0, y1] = r.gazeYaw;
       const [p0, p1] = r.gazePitch;
-      this.setGaze(nx * (nx < 0 ? -y0 : y1), ny * (ny < 0 ? -p0 : p1));
+      const yaw = nx * (nx < 0 ? -y0 : y1), pitch = ny * (ny < 0 ? -p0 : p1);
+      // Compare to the last accepted target, so small deliberate movements accumulate.
+      if (this.following && Math.abs(yaw - this.gy) < .08 && Math.abs(pitch - this.gp) < .08 &&
+          (distance > dead || (!this.gy && !this.gp))) return;
+      this.following = true;
+      this.setGaze(yaw, pitch);
     }
 
     rest() {
       this.following = false;
       if (this.hasAttribute('pose')) return;
       const idle = this.idlePose();
-      this.setGaze(idle.yaw, idle.pitch);
+      if (this.still) {
+        this.resetLook();
+        if (!this.inactive) currentRenderer(this)?.draw(this);
+      } else this.setGaze(idle.yaw, idle.pitch, true);
     }
 
     // Where it looks while not following the pointer: the `idle` attribute ("yaw pitch",
@@ -2893,7 +2949,10 @@
       return this.config.idle ?? this.config.rest;
     }
 
-    setGaze(yaw, pitch) {
+    setGaze(yaw, pitch, returning = false) {
+      if (!this.canAnimate() || !Number.isFinite(yaw) || !Number.isFinite(pitch)) return;
+      this.returning = returning;
+      if (yaw === this.gy && pitch === this.gp) return;
       this.gy = yaw;
       this.gp = pitch;
       if (this.tex) getRenderer(this).wake(this);
@@ -2911,61 +2970,104 @@
       }
       if (!!enabled === this.breathEnabled) return;
       this.breathEnabled = !!enabled;
-      this.breathStart = performance.now();
-      this.listenBreath();
+      this.breathStart = this.breathSample = performance.now();
+      this.breathWeight = 0;
       this.resumeBreath();
-    }
-
-    listenBreath(connected = this.isConnected) {
-      clearTimeout(this.breathTimer);
-      const method = connected && this.breathEnabled ? 'addEventListener' : 'removeEventListener';
-      document[method]('visibilitychange', this.onBreathVisibility);
-      reduceMotion?.[method]?.('change', this.onBreathVisibility);
     }
 
     resumeBreath() {
       clearTimeout(this.breathTimer);
-      if (this.isConnected && this.tex && !this.suspended && !document.hidden) currentRenderer(this)?.wake(this);
+      this.breathTimer = 0;
+      if (!this.hasAttribute('pose')) currentRenderer(this)?.wake(this);
     }
 
-    breathe() {
-      clearTimeout(this.breathTimer);
+    breathe(dt) {
+      if (this.breathTimer) {
+        clearTimeout(this.breathTimer);
+        this.breathTimer = 0;
+      }
       this.breeze = 0;
-      if (!this.breathEnabled || document.hidden || this.suspended || reduceMotion?.matches ||
-          this.hasAttribute('pose') || this.grooveBpm || this.agentState !== 'idle') return false;
+      if (!this.breathEnabled || this.hasAttribute('pose')) return false;
+      // Follow changes in attention without stepping the whole head vertically
+      // when a gesture starts or ends. Ambient sampling does not hold the RAF.
+      const now = performance.now();
+      // The renderer resets its frame clock when waking from an idle timer.
+      dt = Math.max(dt, Math.min(.1, (now - (this.breathSample ?? now)) / 1000));
+      this.breathSample = now;
+      const quiet = this.grooveBpm || this.agentState !== 'idle';
+      const target = quiet ? 0 : this.layers.action || this.drag ? .34 : 1;
+      this.breathWeight += (target - this.breathWeight) * -Math.expm1(-dt / (target === 1 ? .22 : .11));
+      this.breathFocus += (Number(this.following) - this.breathFocus) * -Math.expm1(-dt / .16);
+      if (quiet && this.breathWeight < .001) return false;
       // Faster inhalation, longer exhalation and a short rest. The fringe
       // follows the head with phase lag instead of scaling the canvas.
-      const cycles = (performance.now() - this.breathStart) / (this.breathPeriod || 4800);
+      const elapsed = (now - this.breathStart) / (this.breathPeriod || 4800);
+      const cycles = elapsed + .035 * Math.sin(elapsed * 1.7);
       const phase = cycles % 1;
       const theta = Math.PI * (phase < .39 ? phase / .39 : 1 + Math.min(1,(phase-.39)/.54));
       const volume = .5 - .5 * Math.cos(theta);
       const drift = Math.sin(cycles * Math.PI);
-      const weight = this.layers.action ? .32 : 1;
+      const weight = this.breathWeight;
       const fx = this.fx;
-      fx.y += weight * (.025 * volume - .01);
-      fx.sy += weight * .009 * (volume - .5);
+      fx.y += weight * (.018 * volume - .008);
+      fx.sy += weight * .008 * (volume - .5);
       fx.breathPitch = weight * (1.0 - 2.45 * volume);
-      fx.roll += weight * drift * (this.following ? .68 : 1.42);
-      this.breeze = weight * (.021 * Math.sin(cycles * Math.PI * 2 - .75) + .013 * drift);
+      fx.roll += weight * drift * (1.05 - .55 * this.breathFocus);
+      this.breeze = weight * (.016 * Math.sin(cycles * Math.PI * 2 - .75) + .009 * drift);
       return true;
+    }
+
+    // The host owns window position and the hit mask. Only the rig trails a
+    // drag. Let the drive decay even if the pointer stops sending samples.
+    _dragVelocity(x, y) {
+      if (!this.canAnimate() || this.hasAttribute('pose')) return;
+      if (!this.drag && !x && !y) return;
+      const d = this.drag ??= { x: 0, y: 0, vx: 0, vy: 0 };
+      d.tx = Math.tanh(finite(x) / 900);
+      d.ty = Math.tanh(finite(y) / 900);
+      currentRenderer(this)?.wake(this);
     }
 
     // Advance the actions and the springs; returns true once everything has settled.
     step(dt) {
+      if (!this.canAnimate()) return true;
+      dt = clamp(finite(dt), [0, .1]);
+      this.contact = Math.max(0, this.contact - 1.4 * dt);
       this.advance(dt);
-      const breathing = this.breathe();
+      const breathing = this.breathe(dt);
       const steps = Math.max(1, Math.ceil(dt / (1 / 240)));
       const h = dt / steps;
       const [hy, hp] = this.headTarget();
       const hasBackExtraLag = (this.config.backExtra?.lag ?? 0) > 0;
       const hasAhoge = !!this.ahogeTex;
-      const hasNape = this.config.backRecess?.joined && this.config.locks?.maxSwing > 0 && !reduceMotion?.matches;
+      const hasNape = this.config.backRecess?.joined && this.config.locks?.maxSwing > 0;
+      const rig = this.config;
+      const drag = this.drag;
+      if (drag) {
+        for (let i = 0; i < steps; i++) {
+          [drag.x, drag.vx] = spring(drag.x, drag.vx, drag.tx, DRAG_SPRING, h);
+          [drag.y, drag.vy] = spring(drag.y, drag.vy, drag.ty, DRAG_SPRING, h);
+        }
+        drag.tx *= Math.exp(-dt * 15);
+        drag.ty *= Math.exp(-dt * 15);
+        this.fx.roll -= 4.2 * drag.x;
+        this.fx.x -= .009 * drag.x;
+        this.fx.pitch -= 1.6 * drag.y;
+        this.fx.sy += .022 * Math.abs(drag.y);
+        if (Math.hypot(drag.tx, drag.ty, drag.x, drag.y, drag.vx / 12, drag.vy / 12) < .002) this.drag = null;
+      }
       for (let i = 0; i < steps; i++) {
-        [this.yaw, this.vy] = spring(this.yaw, this.vy, hy, HEAD_SPRING, h);
-        [this.pitch, this.vp] = spring(this.pitch, this.vp, hp, HEAD_SPRING, h);
+        [this.yaw, this.vy] = spring(this.yaw, this.vy, hy, this.returning ? REST_SPRING : HEAD_SPRING, h);
+        [this.pitch, this.vp] = spring(this.pitch, this.vp, hp, this.returning ? REST_SPRING : PITCH_SPRING, h);
+        this.yaw = clamp(this.yaw, rig.headYaw);
+        this.pitch = clamp(this.pitch, rig.headPitch);
         const [ex, ey] = this.eyeTarget();
         [this.ex, this.vex] = spring(this.ex, this.vex, ex, EYE_SPRING, h);
         [this.ey, this.vey] = spring(this.ey, this.vey, ey, EYE_SPRING, h);
+        if (this.eyesTex && rig.eyes) {
+          this.ex = clamp(this.ex, rig.eyes.x);
+          this.ey = clamp(this.ey, rig.eyes.y);
+        }
         const [headYawNow, headPitchNow] = this.headPose();
         [this.lockYaw, this.vLock] = spring(this.lockYaw, this.vLock, headYawNow, LOCK_SPRING, h);
         if (hasNape) {
@@ -2997,18 +3099,19 @@
         this.jelly = Math.sin(this.groovePhase) * 0.032;
         this.jellyTarget = this.jelly;
         this.vJelly = 0;
+        this.fx.roll += Math.sin(this.groovePhase * .5) * 3.2;
       }
       // Bounded exponential decay: blush / wing-flap / twinkle afterglow settles to zero in
       // ~1.8–2.4s, so the renderer can drop this avatar from its active set (zero idle RAF).
-      const decayFast = Math.exp(-dt * 2.2);
-      const decaySlow = Math.exp(-dt * 1.4);
+      const decayFast = Math.exp(-dt * 4.6);
+      const decaySlow = Math.exp(-dt * 3.1);
       this.blushBoost = this.blushBoost > 1e-3 ? this.blushBoost * decaySlow : 0;
       this.flapEnergy = this.flapEnergy > 1e-3 ? this.flapEnergy * decayFast : 0;
       this.twinkleEnergy =
-        this.agentState !== 'idle'
+        this.agentState !== 'idle' && this.frontExtraTex
           ? Math.max(0.65, this.twinkleEnergy)
           : this.twinkleEnergy > 1e-3 ? this.twinkleEnergy * decaySlow : 0;
-      if (this.flapEnergy > 0 || this.twinkleEnergy > 0 || this.agentState === 'thinking') {
+      if (this.flapEnergy > 0 || this.twinkleEnergy > 0 || this.thinkingEyes()) {
         this.fxClock = (this.fxClock + dt) % 600;
       }
       const [ex, ey] = this.eyeTarget();
@@ -3053,7 +3156,7 @@
         this.flapEnergy = 0;
         this.twinkleEnergy = 0;
         // The ambient pass yields the animation loop between samples.
-        if (breathing) this.breathTimer = setTimeout(this.onBreathVisibility, this.breathDelay || 40);
+        if (breathing) this.breathTimer = setTimeout(this.onBreath, this.breathDelay || 40);
       }
       return done;
     }
@@ -3066,26 +3169,22 @@
     play(what) {
       const clip = typeof what === 'string' ? CLIPS[what] : what;
       if (!clip?.tracks) return Promise.reject(new Error(`bot-avatar: unknown action "${what}"`));
-      // Charge a bounded wing-flap / twinkle afterglow for expressive clips on 6-layer packs
-      // (never for blinks, never for v1 packs without extras → v1 baseline stays untouched).
-      if (what !== 'blink' && what !== 'blink2' && (this.backExtraTex || this.frontExtraTex || this.ahogeTex)) {
-        this.flapEnergy = Math.min(1.0, this.flapEnergy + 0.65);
-        this.twinkleEnergy = Math.min(1.0, this.twinkleEnergy + 0.75);
-        if (this.ahogeTex) {
-          this._pokeDir = -this._pokeDir;
-          this.vAhogeYaw += this._pokeDir * 95;
-          this.vAhogePitch -= 85;
-        }
-      }
+      if (!this.canAnimate()) return Promise.resolve();
       const layer = clip.layer === 'blink' ? 'blink' : 'action';
       if (layer === 'blink' && this.fx.lid < 0.5) return Promise.resolve(); // eyes are shut already (^ ^)
-      return new Promise((done) => {
-        const old = this.layers[layer];
-        if (old) {
-          old.done();
-          // its head motion fades out instead of snapping back
-          if (layer === 'action') this.fading.push(Object.assign(old, { fade: 0 }));
+      if (layer === 'action') {
+        // Head tracks already drive the tuft. Reserve the extra impulse for contact.
+        if (this.backExtraTex) this.flapEnergy = Math.max(this.flapEnergy, .46);
+        if (this.frontExtraTex || this.backExtraTex) this.twinkleEnergy = Math.max(this.twinkleEnergy, .58);
+        if (clip.tracks.lid && this.layers.blink) {
+          this.layers.blink.done();
+          this.layers.blink = null;
         }
+        // A burst must not sum dozens of squashes, or restart their unseen future keys.
+        if (this.layers.action) this.handoff = { pose: this.computeFx(), age: 0 };
+      }
+      return new Promise((done) => {
+        this.layers[layer]?.done();
         this.layers[layer] = { clip, t: 0, end: clipDuration(clip), from: { ...this.fx }, done };
         if (this.tex) getRenderer(this).wake(this);
       });
@@ -3099,12 +3198,13 @@
       this.expr = to;
       this.layers.expr?.done();
       this.layers.expr = null;
-      if (this.tex && this.isConnected) {
+      if (this.tex && this.canAnimate()) {
         const clip = expressionClip(from, to);
         this.layers.expr = { clip, t: 0, end: clipDuration(clip), from, done() {} };
         getRenderer(this).wake(this);
       } else {
         this.fx = this.computeFx();
+        if (!this.inactive && this.isConnected) currentRenderer(this)?.draw(this);
       }
     }
 
@@ -3113,25 +3213,32 @@
     /** Trigger a volume-keeping jelly squash & stretch with blush warmth and a bounded
      *  wing-flap / star-twinkle afterglow (face poke, head pat, speech bubble pop). */
     poke(strength = 0.14) {
-      const s = Math.max(0.02, Math.min(0.3, Number(strength) || 0.14));
-      this.vJelly -= s * 16.0;
+      if (!this.canAnimate()) return;
+      // Allow an immediate stronger follow-up, but only inject the difference.
+      // Capping velocity alone still lets repeated inputs compress every frame.
+      const s = clamp(finite(Number(strength), .14), [.02, .3]) - this.contact;
+      if (s <= 0) return;
+      this.contact += s;
+      this.vJelly = Math.max(-3.4, this.vJelly - s * 14);
       if (this.ahogeTex) {
         this._pokeDir = -this._pokeDir;
-        this.vAhogeYaw += this._pokeDir * s * 950;
-        this.vAhogePitch -= s * 780;
+        this.vAhogeYaw = clamp(this.vAhogeYaw + this._pokeDir * s * 630, [-145, 145]);
+        this.vAhogePitch = Math.max(-125, this.vAhogePitch - s * 520);
       }
-      this.blushBoost = Math.min(0.75, this.blushBoost + s * 2.2);
-      this.flapEnergy = Math.min(1.0, this.flapEnergy + 0.85);
-      this.twinkleEnergy = Math.min(1.0, this.twinkleEnergy + 0.95);
+      this.blushBoost = Math.min(.6, this.blushBoost + s * 1.8);
+      if (this.backExtraTex) this.flapEnergy = Math.max(this.flapEnergy, s * 3);
+      if (this.frontExtraTex || this.backExtraTex) this.twinkleEnergy = Math.max(this.twinkleEnergy, s * 3);
       if (this.tex) getRenderer(this).wake(this);
     }
 
     /** Feed a 0..1 real-time voice / music amplitude envelope: the mouthless dango head
      *  bounces softly with the sound (no mouth, no lip-sync — volume-keeping jelly only). */
     setVoiceAmplitude(amp) {
-      const a = Math.max(0, Math.min(1, Number(amp) || 0));
-      this.jellyTarget = a * 0.11;
-      if (a > 0.01) this.twinkleEnergy = Math.max(this.twinkleEnergy, a * 0.65);
+      if (!this.canAnimate()) return;
+      const a = clamp(finite(Number(amp)), [0, 1]);
+      if (!a && !this.jellyTarget) return;
+      this.jellyTarget = a * .068;
+      if (a > .01 && this.frontExtraTex) this.twinkleEnergy = Math.max(this.twinkleEnergy, a * .45);
       if (this.tex) getRenderer(this).wake(this);
     }
 
@@ -3144,7 +3251,7 @@
       this.agentState = next;
       if (next === 'idle') this.jellyTarget = 0;
       if (prev === 'thinking' && next !== 'thinking') this.play('blink');
-      if (next !== 'idle') this.twinkleEnergy = Math.max(this.twinkleEnergy, 0.8);
+      if (next !== 'idle' && this.frontExtraTex && this.canAnimate()) this.twinkleEnergy = Math.max(this.twinkleEnergy, 0.8);
       if (this.tex) getRenderer(this).wake(this);
     }
 
@@ -3153,14 +3260,19 @@
      *  and sways ±3.2° in roll; setGrooveBpm(0) lets the spring settle back within ~0.3s
      *  and the renderer drops the avatar from its active set again. */
     setGrooveBpm(bpm = 0) {
-      const val = Math.max(0, Math.min(200, Number(bpm) || 0));
+      const val = clamp(finite(Number(bpm)), [0, 200]);
       this.grooveBpm = val;
       this.groovePhase = 0;
       if (val === 0) this.jellyTarget = 0;
       if (this.tex) getRenderer(this).wake(this);
     }
 
+    thinkingEyes() {
+      return !this.still && this.agentState === 'thinking' && !!this.eyesTex && !!this.eyeGeo && this.config.eyes?.mode === 'sprite';
+    }
+
     busy() {
+      if (!this.canAnimate()) return false;
       // Bounded chibi energy keeps the RAF loop alive only while something is actually
       // moving; once it decays below threshold (and no thinking state), the avatar sleeps.
       const chibiBusy =
@@ -3170,8 +3282,8 @@
         this.blushBoost > 1e-3 ||
         this.flapEnergy > 1e-3 ||
         this.twinkleEnergy > 1e-3 ||
-        this.agentState === 'thinking';
-      return !!(this.layers.expr || this.layers.action || this.layers.blink || this.fading.length || chibiBusy);
+        this.thinkingEyes();
+      return !!(this.layers.expr || this.layers.action || this.layers.blink || this.handoff || this.drag || chibiBusy);
     }
 
     advance(dt) {
@@ -3184,44 +3296,34 @@
           c.done();
         }
       }
-      for (const c of this.fading) {
-        c.t += dt;
-        c.fade += dt;
-      }
-      this.fading = this.fading.filter((c) => c.fade < HANDOFF);
+      if (this.handoff && (this.handoff.age += dt) >= HANDOFF) this.handoff = null;
       this.fx = this.computeFx();
     }
 
     // Every channel's value right now: the expression, then the clips layered on top.
     computeFx(layers = LAYERS) {
-      const fx = { ...this.expr, yaw: 0, pitch: 0, roll: 0, x: 0, y: 0, sy: 0 };
+      const fx = { ...EXPRESSIONS.neutral, ...this.expr, yaw: 0, pitch: 0, roll: 0, x: 0, y: 0, sy: 0 };
       const apply = (c) => {
         for (const ch in c.clip.tracks) {
           const keys = c.clip.tracks[ch];
-          if (EYE_CHANNELS.has(ch)) fx[ch] = sampleTrack(keys, c.t, fx[ch], c.from[ch]);
-          else if (ch in fx) fx[ch] += sampleTrack(keys, c.t, 0, 0);
+          if (!keys?.length) continue;
+          if (EYE_CHANNELS.has(ch)) fx[ch] = finite(sampleTrack(keys, c.t, fx[ch], c.from[ch]), fx[ch]);
+          else if (BODY_CHANNELS.includes(ch)) fx[ch] += finite(sampleTrack(keys, c.t, 0, 0));
         }
       };
       for (const name of layers) {
         const c = this.layers[name];
-        if (name === 'action' && layers === LAYERS) {
-          // A replaced action eases out: its head motion fades, its eyes go back to what's
-          // under them (unless the new action sets them itself; it starts from where they were).
-          for (const old of this.fading) {
-            const w = 1 - smoothstep(0, HANDOFF, old.fade);
-            for (const ch in old.clip.tracks) {
-              const v = sampleTrack(old.clip.tracks[ch], old.t, EYE_CHANNELS.has(ch) ? fx[ch] : 0, old.from[ch]);
-              if (!EYE_CHANNELS.has(ch)) fx[ch] += w * v;
-              else if (!c?.clip.tracks[ch]) fx[ch] += w * (v - fx[ch]);
-            }
+        if (c) apply(c);
+        if (name === 'action' && this.handoff) {
+          const { pose, age } = this.handoff;
+          const w = 1 - smoothstep(0, HANDOFF, age);
+          for (const ch of BODY_CHANNELS) if (pose[ch]) fx[ch] += w * (pose[ch] - fx[ch]);
+          for (const ch of EYE_CHANNELS) {
+            if (!c?.clip.tracks[ch] && pose[ch] != null) fx[ch] += w * (pose[ch] - (fx[ch] || 0));
           }
         }
-        if (c) apply(c);
       }
-      // Optional groove sway: gentle ±3.2° roll at half the beat frequency (roll is consumed
-      // by the renderer from fx, so it is layered here rather than in the [yaw,pitch] headPose pair).
-      if (this.grooveBpm > 0) fx.roll += Math.sin(this.groovePhase * 0.5) * 3.2;
-      if (reduceMotion?.matches) for (const ch of BODY_CHANNELS) fx[ch] = 0; // expressions only, no motion
+      if (this.still) for (const ch of BODY_CHANNELS) fx[ch] = 0;
       return fx;
     }
 
@@ -3278,11 +3380,29 @@
     setSuspended(value) {
       if (!!this.suspended === !!value) return;
       this.suspended = !!value;
+      this.syncActivity();
+    }
+
+    canAnimate() {
+      return this.isConnected && !this.inactive && !this.still;
+    }
+
+    syncActivity() {
+      const inactive = hidden() || !!this.suspended || !this.canvas.isConnected, still = reduced();
+      if (this.inactive === inactive && this.still === still) return;
+      this.inactive = inactive;
+      this.still = still;
       clearTimeout(this.breathTimer);
+      this.breathTimer = 0;
       this.scheduleBlink();
       const r = currentRenderer(this);
-      if (this.suspended) r?.active.delete(this);
-      else if (this.tex && this.isConnected) r?.wake(this);
+      if (!this.canAnimate()) {
+        r?.sleep(this);
+        this.clearActions();
+        this.clearEnergy();
+        this.resetLook();
+        if (!inactive && this.isConnected) r?.draw(this);
+      } else r?.wake(this);
     }
 
     // Blink now and then (not with `pose` — static —, blink="off", or reduced motion), only
@@ -3291,14 +3411,15 @@
       clearTimeout(this.blinkTimer);
       this.blinkTimer = 0;
       const off = ['off', 'false', 'none'].includes(this.getAttribute('blink'));
-      if (this.suspended || !this.isConnected || off || this.hasAttribute('pose')) return;
+      if (!this.canAnimate() || off || this.hasAttribute('pose')) return;
       this.blinkTimer = setTimeout(() => {
         const b = this.getBoundingClientRect();
         const onScreen = b.width > 0 && b.bottom > 0 && b.right > 0 && b.top < innerHeight && b.left < innerWidth;
-        if (this.tex && onScreen && !document.hidden && !reduceMotion?.matches)
-          this.play(Math.random() < 0.2 ? 'blink2' : 'blink');
+        if (this.tex && this.eyeGeo && onScreen && !this.layers.action && !this.layers.expr &&
+            !this.layers.blink && this.fx.lid > .6 && !this.fx.wink && !this.drag)
+          this.play(Math.random() < .1 ? 'blink2' : 'blink');
         this.scheduleBlink();
-      }, 2000 + Math.random() * 4000);
+      }, 2600 + (Math.random() + Math.random()) * 1900);
     }
 
     // For tools: show an action frozen at time t (s), e.g. tools/poses.html?act=happy&t=0.3.
