@@ -1,100 +1,112 @@
 :root {
-  --ink: #123956;
-  --accent: #176c98;
-  --line: #92bdd6a8;
-  --ease-out: cubic-bezier(.23, 1, .32, 1);
+  color-scheme: light;
+  --canvas: #f5f6f8; --paper: #fff; --soft: #f0f2f5; --hover: #e9edf1; --selected: #e5edf5;
+  --ink: #20242a; --note: #59636f; --accent: #345c7c; --focus: #216fa9;
+  --line: #20283024; --edge: #20283040; --good: #226550; --error: #a23c36;
 }
-* { box-sizing: border-box; margin: 0; user-select: none }
-body { overflow: hidden; background: transparent; color: var(--ink); font: 13px/1.4 "Microsoft YaHei UI", "Microsoft YaHei", sans-serif }
+:root[data-theme="paper"] {
+  --canvas: #f6f4ef; --paper: #fffdf8; --soft: #f0eee8; --hover: #eae8e1; --selected: #e5ece7;
+  --ink: #302f2b; --note: #635f56; --accent: #3a5e54; --focus: #347366;
+  --line: #413a2c24; --edge: #413a2c40; --good: #30624b; --error: #9b3c31;
+}
+:root[data-tone="low"]:not([data-theme="paper"]) {
+  color-scheme: dark;
+  --canvas: #1c1d1f; --paper: #262729; --soft: #313336; --hover: #373a3d; --selected: #33414c;
+  --ink: #e4e5e7; --note: #b1b5bb; --accent: #bad3e6; --focus: #93c7eb;
+  --line: #e8edf025; --edge: #e8edf046; --good: #9ed4bd; --error: #f3aaa2;
+}
+* { box-sizing: border-box }
+html, body { height: 100%; margin: 0; overflow: hidden }
 [hidden] { display: none !important }
-button {
-  display: flex; align-items: center; justify-content: center; gap: 6px;
-  cursor: pointer; font: inherit; padding: 0; border: 0; background: none; color: inherit;
+body {
+  color: var(--ink); font: 13px/1.45 "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", sans-serif;
+  font-variant-numeric: tabular-nums;
 }
-button:disabled { opacity: .55; cursor: wait }
-button:focus-visible, #drop:focus-visible { outline: 2px solid #2485c0; outline-offset: 1px }
+button {
+  display: inline-flex; gap: 5px; justify-content: center; align-items: center; font: inherit;
+  font-variant-numeric: tabular-nums; color: inherit; user-select: none; cursor: pointer;
+  white-space: nowrap; border: 1px solid transparent; border-radius: 7px; background: transparent;
+}
 svg {
   width: 16px; height: 16px; fill: none; stroke: currentColor;
-  stroke-width: 1.75; stroke-linejoin: round; stroke-linecap: round; pointer-events: none;
+  stroke-linejoin: round; stroke-linecap: round; stroke-width: 1.7; pointer-events: none;
 }
+
+html, body { background: transparent; user-select: none }
+button { padding: 0 }
+button:disabled { opacity: .55; cursor: wait }
+button:focus-visible, #drop:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px }
+/* Keep all paint and focus rings inside the native 32 × 106 edge window. */
 #tab {
-  position: absolute; inset: 2px 0 2px 2px; flex-direction: column; gap: 9px;
-  background: radial-gradient(ellipse 140% 40% at 4% 0, #8fefff4d, transparent),
-    linear-gradient(160deg, #225d81f7, #133653f7 75%, #183853f7);
-  color: #dbf4ff; border-radius: 15px 0 0 15px; border: 1px solid #a3d9f698; border-right: 0;
-  box-shadow: inset 1px 1px #e4faff30, inset -1px -1px #e4faff0f, 0 1px 4px #041a3866;
+  position: absolute; inset: 2px 0 2px 2px; flex-direction: column; gap: 8px;
+  color: var(--ink); background: var(--paper); border: 1px solid var(--edge); border-right: 0;
+  border-radius: 12px 0 0 12px;
 }
-#tab svg { color: #b2f2ff; width: 19px; height: 19px }
-#tab span { writing-mode: vertical-rl; letter-spacing: .18em; font-weight: 600; font-size: 13px }
-#tab::after { content: ""; width: 11px; height: 2px; border-radius: 2px; background: #a2eee6; box-shadow: 0 0 6px #88eeff8c }
-#tab:focus-visible { outline-offset: -3px; outline-color: #aef2ff }
+#tab svg { width: 18px; height: 18px }
+#tab span { writing-mode: vertical-rl; letter-spacing: .15em; font-weight: 600; font-size: 13px }
+#tab::after { content: ""; width: 10px; height: 2px; border-radius: 2px; background: var(--note) }
+#tab:focus-visible { outline-offset: -4px }
 main {
-  position: absolute; inset: 3px 0 4px 4px; display: flex; flex-direction: column; gap: 7px; padding: 8px 12px 11px;
-  border: 1px solid var(--line); border-right: 0; border-radius: 18px 0 0 18px;
-  background: radial-gradient(ellipse at top left, #ffffffa8, transparent 78%),
-    linear-gradient(145deg, #f5fbfffa, #e1f2fdf7 70%, #d9f0f6fa);
-  box-shadow: inset 1px 1px #fff, inset 0 -1px #fff9, -1px 2px 5px #0729424d;
+  position: absolute; inset: 3px 0 4px 4px; display: flex; flex-direction: column; gap: 8px; padding: 8px 12px 11px;
+  border: 1px solid var(--edge); border-right: 0; border-radius: 15px 0 0 15px; background: var(--paper);
 }
 header, footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex: none }
 header { height: 26px }
-header b { display: flex; align-items: center; gap: 7px; font-size: 14px; letter-spacing: .04em }
-header b::before { content: ""; width: 4px; height: 13px; border-radius: 5px; background: linear-gradient(#4aaec5, #196995) }
-#fold { width: 27px; height: 26px; border-radius: 8px; color: #426782 }
+header b { font-size: 14px; font-weight: 600; padding-left: 2px }
+#fold { width: 28px; height: 26px; color: var(--note) }
 #drop {
-  position: relative; flex: 1; min-height: 0; display: grid; align-content: center; justify-items: center;
-  gap: 3px; border-radius: 13px; background: radial-gradient(ellipse at 50% 0, #c6eeff66, transparent 70%), #f6fcffb5;
-  border: 1px dashed #71a4c7; box-shadow: inset 0 1px #fff;
+  flex: 1; min-height: 0; display: grid; align-content: center; justify-items: center; gap: 3px;
+  border-radius: 10px; background: var(--canvas); border: 1px dashed var(--edge);
 }
 #drop > * { pointer-events: none }
-.inbox { width: 37px; height: 31px; color: var(--accent); stroke-width: 1.8; margin-bottom: 1px }
-.inbox .back { fill: #addbef }
-.inbox .sheet { fill: #fff }
-.inbox .front { fill: #d6f1ff }
+.inbox { width: 34px; height: 28px; color: var(--accent); stroke-width: 1.8; margin-bottom: 1px }
+.inbox .back { fill: var(--hover) }
+.inbox .sheet { fill: var(--paper) }
+.inbox .front { fill: var(--soft) }
 .inbox .tick { display: none }
-#prompt { font-size: 14px; color: #143f5c }
+#prompt { font-size: 14px; font-weight: 600 }
 #status {
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
-  max-width: 238px; overflow: hidden; overflow-wrap: anywhere; color: #496981; font-size: 12px; text-align: center;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-variant-numeric: tabular-nums;
+  max-width: calc(100% - 12px); overflow: hidden; overflow-wrap: anywhere; color: var(--note); font-size: 12px; text-align: center;
 }
-#drop[data-state="error"] { border-color: #c6836c; background: #fff7f1 }
-#drop[data-state="error"] :is(#prompt, #status, .inbox) { color: #963a26 }
-#drop[data-state="error"] .inbox { height: 24px }
-#drop[data-state="success"] :is(#prompt, .inbox) { color: #0b705f }
+#drop[data-state="error"] { border-color: var(--error) }
+#drop[data-state="error"] :is(#prompt, #status, .inbox) { color: var(--error) }
+#drop[data-state="error"] .inbox { height: 21px }
+#drop[data-state="success"] :is(#prompt, .inbox) { color: var(--good) }
 #drop[data-state="success"] .tick { display: block }
 #drop[data-state="success"] .arrow { display: none }
-body.hot #tab { background: #105975 }
-body.hot main { border-color: #6bbec6 }
-body.hot #drop {
-  background: radial-gradient(ellipse at top, #f6fffe, transparent 95%), #b6ece7;
-  border: 1px solid #168a88; box-shadow: inset 0 1px #fff, 0 0 0 3px #228b8b26;
+body.hot #tab, body.hot #drop {
+  color: var(--accent); background: var(--selected); border-style: solid; border-color: var(--accent);
 }
-body.hot #drop :is(.inbox, #prompt) { color: #08635f }
-body.hot .front { fill: #9aebdc }
-body.hot #status { color: #23625f }
-footer button {
-  height: 34px; background: linear-gradient(#fff, #edf8ff); color: #195477;
-  border-radius: 10px; border: 1px solid var(--line); font-weight: 600; padding-inline: 13px;
-  box-shadow: 0 2px 5px -3px #083d6552, inset 0 1px #fff9;
-}
-#open {
-  flex: 1; background: linear-gradient(125deg, #205d8e, #126a83); color: #fff;
-  border-color: #11577e; box-shadow: inset 0 1px #fff3, 0 3px 7px -4px #0a335e8c;
-}
+body.hot #drop { outline: 1px solid var(--accent); outline-offset: -2px }
+body.hot #status { color: var(--ink) }
+footer button { height: 33px; background: var(--soft); border: 1px solid var(--line); font-weight: 500; padding-inline: 13px }
+#open { flex: 1; background: var(--ink); color: var(--paper); border-color: transparent; font-weight: 600 }
 @media (hover: hover) and (pointer: fine) {
-  #tab:hover { border-color: #d0f6ff; background-color: #236d95; color: #fff }
-  #fold:hover { background: #cce4f2; color: #13466e }
-  #paste:enabled:hover { background: #fff; border-color: #4b8eb1 }
-  #open:hover { background: linear-gradient(125deg, #174f7b, #105c74) }
+  #tab:hover, #fold:hover, #paste:enabled:hover { background: var(--hover); color: var(--ink) }
+  #open:hover { background: color-mix(in srgb, var(--ink) 78%, var(--accent)) }
+}
+@media (max-width: 245px) {
+  main { padding-inline: 7px; gap: 5px }
+  header, footer { gap: 3px }
+  header b { font-size: 12px }
+  footer button { padding-inline: 5px; font-size: 12px }
+  footer button svg, #drop .inbox { display: none }
+  #prompt { font-size: 12px }
+}
+@media (max-height: 165px) {
+  main { padding-block: 4px; gap: 4px }
+  #drop .inbox { display: none }
+  footer button { height: 27px }
 }
 @media (prefers-reduced-motion: no-preference) {
-  :root:not([data-motion="off"]) body:not([data-motion="off"]) {
-    & main { transition: transform 180ms var(--ease-out), opacity 150ms var(--ease-out) }
-    @starting-style { & main { transform: translateX(8%); opacity: 0 } }
-    & button:not(#tab), & .sheet, & #open svg { transition: transform 160ms var(--ease-out) }
-    & button:not(#tab):enabled:active { transform: scale(.97) }
-    &.hot .sheet { transform: translateY(3px) }
-    @media (hover: hover) and (pointer: fine) {
-      & #open:hover svg { transform: translateX(2px) }
-    }
-  }
+  button, #drop { transition: background-color 130ms ease, border-color 130ms ease, color 130ms ease }
+  main { transition: opacity 120ms ease-out }
+  @starting-style { main { opacity: 0 } }
+}
+html:is([data-motion="off"], [data-motion="reduced"]) {
+  & *, & *::before, & *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important }
 }

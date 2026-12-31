@@ -7,6 +7,47 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { createClipboardTools, imageData, normalizeText } = require('../apps/desktop/src/clip-tools.cjs');
 
+test('剪贴板与独立钉图共用晴岚、纸墨和低亮配色，键盘与减弱动效均可用', () => {
+  const palettes = [];
+  for (const name of ['clip-tools', 'clip-pin-window']) {
+    const css = fs.readFileSync(new URL('../apps/desktop/src/' + name + '.css', import.meta.url), 'utf8');
+    const themes = [...css.matchAll(/([^{}]+)\{([^{}]*--(?:q-)?canvas:[^{}]*)\}/g)];
+    assert.equal(themes.length, 3, name);
+    const [qinglan, paper, low] = themes;
+    assert.match(qinglan[2], /color-scheme:\s*light/);
+    assert.match(paper[1], /\[data-theme="paper"\]/);
+    assert.match(low[1], /\[data-tone="low"\]:not\(\[data-theme="paper"\]\)/);
+    assert.match(low[2], /color-scheme:\s*dark/);
+    const colors = themes.map(([, , body]) => {
+      const tokens = Object.fromEntries([...body.matchAll(/--(?:q-)?(canvas|paper|ink|note|focus):\s*(#[\da-f]+)/gi)]
+        .map(([, key, value]) => [key, value]));
+      assert.equal(Object.keys(tokens).length, 5, name);
+      assert.notEqual(tokens.ink, tokens.paper);
+      return tokens;
+    });
+    assert.equal(new Set(colors.map(c => c.canvas)).size, 3);
+    palettes.push(colors);
+    assert.match(css, /:focus-visible[^{]*\{[^}]*outline:\s*2px solid var\(--(?:q-)?focus\)/);
+    assert.match(css, /@media\s*\(prefers-reduced-motion:\s*reduce\)[^{]*\{[^}]*transition:\s*none/);
+    assert.match(css, /html:is\(\[data-motion="off"\][^}]*animation:\s*none/);
+    assert.doesNotMatch(css, /(?:linear|radial)-gradient\(|(?:box|text)-shadow:\s*(?!none\b)\S/);
+    const numeric = name === 'clip-tools' ? ['.clip-count', '.clip-copy small', '.pin-info b', '.pin-row output'] : ['#zoom', '#opacity span', '#count'];
+    for (const selector of numeric) {
+      const rule = [...css.matchAll(/([^{}]+)\{([^{}]+)\}/g)].find(([, s, body]) =>
+        s.split(',').some(part => part.trim() === selector) && /font-variant-numeric:\s*tabular-nums/.test(body));
+      assert.ok(rule, name + ' ' + selector);
+    }
+  }
+  assert.deepEqual(palettes[0], palettes[1]);
+});
+
+test('钉图保留原生拖动条、可交互按钮及键盘显隐路径', () => {
+  const css = fs.readFileSync(new URL('../apps/desktop/src/clip-pin-window.css', import.meta.url), 'utf8');
+  assert.match(css, /header\s*\{[^}]*height:\s*38px[^}]*-webkit-app-region:\s*drag/);
+  assert.match(css, /header button\s*\{[^}]*-webkit-app-region:\s*no-drag/);
+  assert.match(css, /:not\(:hover,\s*:has\(:focus-visible,[^{]+\.pin-actions[^{]+\{[^}]*pointer-events:\s*none/);
+});
+
 test('clipboard tools normalize, persist, search-safe text and favorites', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'clip-tools-'));
   try {

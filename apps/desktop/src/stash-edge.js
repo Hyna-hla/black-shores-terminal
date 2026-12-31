@@ -1,6 +1,21 @@
 'use strict';
 const api = window.edgeStash, $ = id => document.getElementById(id);
-let timer, expanded = false, busy = false, expanding = false;
+// Standalone windows share the control center's appearance preferences only.
+function syncAppearance() {
+  try {
+    const root = document.documentElement;
+    root.dataset.theme = localStorage.getItem('omni-ui-theme') === 'paper' ? 'paper' : 'qinglan';
+    const tone = localStorage.getItem('omni-ui-qinglan-tone');
+    root.dataset.tone = ['low', 'bright'].includes(tone) ? tone : 'soft';
+    const motion = localStorage.getItem('omni-ui-motion');
+    root.dataset.motion = ['off', 'reduced'].includes(motion) ? motion : 'full';
+  } catch { /* The default palette also works without storage. */ }
+}
+syncAppearance();
+window.addEventListener('storage', e => {
+  if (!e.key || ['omni-ui-theme', 'omni-ui-qinglan-tone', 'omni-ui-motion'].includes(e.key)) syncAppearance();
+});
+let timer, expanded = false, busy = false, expanding = false, keyboard = false;
 
 function fold() {
   clearTimeout(timer);
@@ -8,6 +23,7 @@ function fold() {
 }
 function later(delay = 1400) {
   clearTimeout(timer);
+  if (keyboard) return;
   timer = setTimeout(fold, delay);
 }
 function expand() {
@@ -35,11 +51,16 @@ api.expanded(on => {
   $('tab').hidden = on;
   $('tab').setAttribute('aria-expanded', String(on));
   document.querySelector('main').hidden = !on;
-  if (on) later(6500);
+  if (on) {
+    if (keyboard) $('fold').focus({preventScroll:true});
+    later(6500);
+  }
   else {
     clearTimeout(timer);
     document.body.classList.remove('hot');
     status();
+    if (keyboard) $('tab').focus({preventScroll:true});
+    keyboard = false;
   }
 });
 async function submit(op, data) {
@@ -63,7 +84,10 @@ async function submit(op, data) {
     $('drop').removeAttribute('aria-busy');
   }
 }
-$('tab').onclick = expand;
+$('tab').onclick = e => {
+  keyboard = e.detail === 0;
+  expand();
+};
 $('fold').onclick = fold;
 $('open').onclick = () => api.call('open');
 $('paste').onclick = () => submit('paste');
@@ -108,8 +132,10 @@ document.addEventListener('drop', e => {
 });
 document.addEventListener('paste', e => { e.preventDefault(); submit('paste'); });
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') fold();
-  else if (expanded) later(6500);
+  if (e.key === 'Escape' && !e.isComposing) fold();
+  else if (expanded && e.key === 'Tab') { keyboard = true; clearTimeout(timer); }
 });
+document.addEventListener('pointerdown', () => { keyboard = false; if (expanded) later(6500); });
+window.addEventListener('blur', () => { keyboard = false; if (expanded) later(); });
 document.addEventListener('pointermove', () => { if (expanded) later(6500); });
 document.addEventListener('pointerleave', () => { if (expanded) later(); });
