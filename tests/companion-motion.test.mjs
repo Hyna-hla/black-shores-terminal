@@ -338,13 +338,15 @@ test('A typing scene releases its simulated hand when a real interaction starts'
 // can build vendor/ concurrently. No installed app, saved profile or speakers.
 async function inPetPage(modules, measure, setup) {
   let result;
-  await withHeadlessPage(async ({navigate, evaluate}) => {
+  await withHeadlessPage(async ({navigate, evaluate, logs}) => {
     await navigate('/tools/character-pipeline/qa-stage.html');
     if (setup) await evaluate('('+setup.toString()+')()');
     for (const name of [modules].flat()) {
       await evaluate(readFileSync(new URL('../apps/desktop/src/'+name+'.js', import.meta.url), 'utf8'));
     }
-    result = await evaluate('('+measure.toString()+')()');
+    result = await evaluate(`Promise.race([(${measure})(),
+      new Promise((_, reject) => setTimeout(() => reject(Error("Pet probe timed out")), 20000))])`);
+    assert.deepEqual(logs.filter(line => /^\[(exception|console\.error)\]/.test(line)), []);
   });
   return result;
 }
@@ -378,9 +380,14 @@ test('The eyes lead the head, contact stays bounded and paused rigs release the 
       for (let i = 0; i < hz/10; i++) pet.step(1/hz);
       return [pet.ex/eyes.x[1], pet.yaw/headYaw[1], pet.lockYaw, pet.ahogeYaw];
     });
+    const loaded = () => new Promise(resolve=>pet.addEventListener('load', resolve, {once:true}));
     window.dispatchEvent(new Event('blur'));
     for (let i = 0; i < 180; i++) pet.step(1/60);
-    const idle = !pet.following && !pet.ex && !pet.yaw && !pet.ahogeYaw;
+    const idle = !pet.following && !pet.ex && !pet.yaw && !pet.ahogeYaw &&
+      !pet.tex && !pet.blinkTimer && !pending.size && !pet.zone;
+    const focused = loaded();
+    window.dispatchEvent(new Event('focus'));
+    await focused;
     pet.play('blink');
     const lids = [.05, .05, .08, .1].map(dt => {pet.step(dt); return pet.fx.lid;});
     pet.setGaze(NaN, Infinity);
@@ -401,7 +408,9 @@ test('The eyes lead the head, contact stays bounded and paused rigs release the 
     }
     pet.setSuspended(true);
     await Promise.all(actions);
+    const resumed = loaded();
     pet.setSuspended(false);
+    await resumed;
     let masks = 0;
     const motion = createPetMotion(pet, () => masks++);
     const pointer = (kind, x, t) => {
@@ -446,6 +455,215 @@ test('The eyes lead the head, contact stays bounded and paused rigs release the 
   assert.ok(r.tilt < 0 && r.rebounded && r.masks >= 4);
   assert.deepEqual(r.stopped, [true, true, true, true]);
   assert.equal(r.frames, 0);
+});
+
+test('Gaze and ornaments settle across frame rates, timer stalls and live OS motion changes', async () => {
+  async function sample() {
+    BotAvatar.define('physics', await (await fetch('/avatars/wuwa/denia.json')).json());
+    document.body.innerHTML = '<bot-avatar data-direct-webgl idle="0 0" style="width:200px"></bot-avatar>';
+    const pet = window.probe = document.querySelector('bot-avatar');
+    const ready = new Promise(ok => pet.addEventListener('load', ok, {once:true}));
+    pet.rig = 'physics';
+    await ready;
+    const trace = [24, 30, 60, 120, 144].map(hz => {
+      pet.resetLook();
+      pet.setGaze(40, -28);
+      let peak = 0, first, rest = 0;
+      for (let i=1; i<=3*hz; i++) {
+        const done = pet.step(1/hz);
+        if (i === hz/6) first = [pet.yaw, pet.ex, pet.ahogeYaw, pet.lockYaw];
+        peak = Math.max(peak, pet.ahogeYaw, pet.lockYaw);
+        if (done && !rest) rest = i/hz;
+      }
+      return {first, peak, rest};
+    });
+    pet.resetLook();
+    pet.setGaze(40, -28);
+    for (const dt of [-1, NaN, Infinity, 0]) pet.step(dt);
+    const valid = pet.yaw === 0;
+    pet.step(8);
+    const spike = [pet.yaw, pet.pitch, pet.ahogeYaw];
+    pet.resetLook();
+    let time = performance.now();
+    const realTime = performance.now.bind(performance);
+    performance.now = () => time;
+    pet.setBreathing(true, 'physics');
+    const breathe = gap => { time += gap; pet.step(1/60); return pet.fx.y; };
+    const cycle = Array.from({length:360}, () => breathe(1000/60));
+    const jump = Math.abs(breathe(9000) - cycle.at(-1));
+    const before = pet.fx.y;
+    pet.setBreathing(false);
+    const fading = Math.abs(before - breathe(1000/60));
+    for (let i=0; i<90; i++) breathe(1000/60);
+    const faded = !pet.breathTimer && !pet.fx.y && !pet.breeze;
+    performance.now = realTime;
+    pet.setBreathing(true, 'physics');
+    pet.play('cheer');
+    pet.poke(.25);
+    window.motion = createPetMotion(pet, () => {});
+    motion.showHistory(true);
+    return {trace, valid, spike, range:Math.max(...cycle)-Math.min(...cycle), jump, fading, faded};
+  }
+  await withHeadlessPage(async ({navigate, evaluate, send, logs}) => {
+    await navigate('/tools/character-pipeline/qa-stage.html');
+    await evaluate(readFileSync(new URL('../apps/desktop/src/motion.js', import.meta.url), 'utf8'));
+    const r = await evaluate('('+sample+')()');
+    for (const {first, peak, rest} of r.trace) {
+      assert.ok(peak <= 18.6 && rest > .5 && rest < 2.5, JSON.stringify(r.trace));
+      for (let k=0; k<first.length; k++) {
+        assert.ok(Math.abs(first[k]-r.trace[0].first[k]) < (k === 1 ? .0001 : .07), JSON.stringify(r.trace));
+      }
+    }
+    assert.ok(r.valid && r.spike[0] > 0 && r.spike[0] < 2.1 && r.spike[1] > -1.5 && r.spike[2] < .2);
+    assert.ok(r.range > .015 && r.range < .021 && r.jump < .002 && r.fading < .0016 && r.faded, JSON.stringify(r));
+    const system = async value => {
+      await send('Emulation.setEmulatedMedia', {features:[{name:'prefers-reduced-motion', value}]});
+      await evaluate('new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>ok())))');
+    };
+    await system('reduce');
+    const idle = `!probe.busy() && !probe.surface.frame && !probe.blinkTimer && !probe.breathTimer &&
+      !probe.getAnimations().length && !probe.fx.roll && !probe.jelly && !probe.following`;
+    assert.equal(await evaluate(`motion.cheek(1); probe.lookAt(900,500); probe.setVoiceAmplitude(.9); ${idle}`), true);
+    await evaluate("document.documentElement.dataset.motion = 'off'");
+    await system('no-preference');
+    assert.equal(await evaluate(idle), true);
+    await evaluate('delete document.documentElement.dataset.motion');
+    assert.equal(await evaluate('probe.canAnimate() && !!probe.blinkTimer && !!probe.tex'), true);
+    await evaluate('probe.remove()');
+    assert.deepEqual(logs.filter(line => /^\[(exception|console\.error)\]/.test(line)), []);
+  });
+});
+
+test('Direct and shared WebGL surfaces restore complete frames and retire only unused layers', async () => {
+  async function measure() {
+    const model = await (await fetch('/avatars/wuwa/denia.json')).json();
+    const other = await (await fetch('/avatars/wuwa/camellya.json')).json();
+    BotAvatar.define('first', model);
+    BotAvatar.define('last', other);
+    const surfaces = [];
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function(type, ...rest) {
+      const ctx = getContext.call(this, type, ...rest);
+      if (type === 'webgl') surfaces.push(ctx);
+      return ctx;
+    };
+    const once = (el, name = 'load') => new Promise(ok => el.addEventListener(name, ok, {once:true}));
+    const flush = () => new Promise(ok => setTimeout(ok, 0));
+    document.body.innerHTML = '<bot-avatar data-direct-webgl></bot-avatar><bot-avatar></bot-avatar><bot-avatar></bot-avatar>';
+    const [a, b, c] = document.querySelectorAll('bot-avatar');
+    const baseline = new Map();
+    const frame = el => {
+      const ctx = document.createElement('canvas').getContext('2d', {willReadFrequently:true});
+      ctx.drawImage(el.canvas, 0, 0, 80, 80);
+      const pixels = ctx.getImageData(0, 0, 80, 80).data;
+      const before = baseline.get(el) || pixels;
+      baseline.set(el, pixels);
+      let area = 0, color = 0, difference = 0;
+      for (let i=0; i<pixels.length; i+=4) {
+        if (pixels[i+3] > 64) area++;
+        color += pixels[i] + 2*pixels[i+1] + 3*pixels[i+2];
+        for (let ch=0; ch<4; ch++) difference += Math.abs(pixels[i+ch] - before[i+ch]);
+      }
+      return [area, color, difference / pixels.length];
+    };
+    const firstFrame = el => new Promise(ok => el.addEventListener('load', () => ok(frame(el)), {once:true}));
+    const ready = [a,b,c].map(firstFrame);
+    for (const el of [a,b,c]) {
+      el.style.width = '180px';
+      el.idle = '0 0';
+      el.blink = 'off';
+      el.rig = 'first';
+    }
+    const initial = await Promise.all(ready);
+    const direct = a.surface, gl = direct.gl;
+    const shared = surfaces.find(ctx => ctx !== gl);
+    const lose = async ctx => {
+      const ext = ctx.getExtension('WEBGL_lose_context');
+      const lost = once(ctx.canvas, 'webglcontextlost');
+      ext.loseContext();
+      const event = await lost;
+      if (!event.defaultPrevented) throw Error('context loss was not acknowledged');
+      await flush();
+      return ext;
+    };
+    const empty = () => !direct.frame && !direct.active.size && !direct.owners.size &&
+      !direct.program && !direct.textures.size && !direct.meshes.size && !direct.shellMaps.size &&
+      !direct.floatMaps.size && !direct.eyeGeos.size && !direct.decoding.size && !a.tex;
+    const gesture = a.play('happy');
+    a.poke(.19);
+    const restore = await lose(gl);
+    await gesture;
+    const lost = empty() && !!a.style.backgroundImage && !!b.tex;
+    const recovered = firstFrame(a);
+    restore.restoreContext();
+    const first = await recovered;
+    const clean = !a.style.backgroundImage && !a.layers.action && !!a.ahogeTex && gl.getError() === gl.NO_ERROR;
+    const old = b.tex;
+    b.remove();
+    await flush();
+    const sharedAlive = shared.isTexture(old) && c.tex === old;
+    const recoverShared = await lose(shared);
+    const sharedFrame = firstFrame(c);
+    recoverShared.restoreContext();
+    const second = await sharedFrame;
+    const again = await lose(gl);
+    document.documentElement.dataset.windowHidden = '';
+    a.rig = 'last';
+    const restored = once(gl.canvas, 'webglcontextrestored');
+    again.restoreContext();
+    await restored;
+    const background = empty();
+    const swap = firstFrame(a);
+    delete document.documentElement.dataset.windowHidden;
+    const final = await swap;
+    const current = !a.ahogeTex && a.rigName === 'last' && !direct.textures.has(model.layers.face) &&
+      direct.textures.has(other.layers.face) && !a.style.backgroundImage;
+    const tex = a.tex, program = direct.program;
+    const motion = createPetMotion(a, () => {});
+    motion.showHistory(true);
+    a.remove();
+    c.remove();
+    await flush();
+    const released = empty() && !gl.isTexture(tex) && !gl.isProgram(program) && !a.getAnimations().length;
+    return {initial, first, second, final, lost, clean, sharedAlive, background, current, released};
+  }
+  const r = await inPetPage('motion', measure);
+  assert.ok(r.initial.every(([area, color]) => area > 500 && color > 0));
+  // Resampling from the compositor can round an individual channel by one.
+  for (const [restored, original] of [[r.first,r.initial[0]], [r.second,r.initial[2]]]) {
+    assert.ok(Math.abs(restored[0] - original[0]) <= 2 && restored[2] < .05, 'changed first restored frame ' + restored);
+  }
+  assert.ok(r.final[0] > 500 && r.final[2] > 2);
+  for (const key of ['lost','clean','sharedAlive','background','current','released']) assert.ok(r[key], key);
+});
+
+test('Concurrent local pack readers share one fetch and cancel only the last obsolete request', async () => {
+  async function measure() {
+    const pack = await (await fetch('/avatars/wuwa/denia.json')).json();
+    const requests = [];
+    window.fetch = (url, {signal}) => new Promise(resolve => {
+      requests.push({url, signal, finish:() => resolve({ok:true, json:() => pack})});
+    });
+    const add = () => {
+      const el = document.createElement('bot-avatar');
+      el.pack = 'shared.json';
+      document.body.append(el);
+      return el;
+    };
+    const one = add(), two = add();
+    one.remove();
+    const shared = requests.length === 1 && !requests[0].signal.aborted;
+    const ready = new Promise(ok => two.addEventListener('load', ok, {once:true}));
+    requests[0].finish();
+    await ready;
+    const valid = !!two.tex && !!two.eyesTex;
+    two.pack = 'obsolete.json';
+    two.remove();
+    requests[1].finish();
+    await new Promise(ok => setTimeout(ok, 0));
+    return {shared, valid, aborted:requests[1].signal.aborted, stale:!!BotAvatar.packs['obsolete.json'] || !!two.tex};
+  }
+  assert.deepEqual(await inPetPage([], measure), {shared:true, valid:true, aborted:true, stale:false});
 });
 
 test('Home coalesces gaze, rejects stale replies and retires the previous character’s gesture', async () => {
@@ -504,16 +722,35 @@ test('Home coalesces gaze, rejects stale replies and retires the previous charac
     replies.at(-1)({reply:'old character'});
     await frame();
     const switched = !pet.layers.action && $('shoreLine').textContent === 'camellya';
+    const root = document.documentElement;
+    root.classList.add('journal-open');
+    window.dispatchEvent(new Event('pet-page'));
+    const portrait = pet.printPortrait()?.startsWith('data:image/png');
+    await Promise.resolve();
+    const retired = pet.suspended && !pet.tex && !pet.surface.program;
+    const reopened = new Promise(ok=>pet.addEventListener('load',ok,{once:true}));
+    root.classList.remove('journal-open');
+    window.dispatchEvent(new Event('pet-page'));
+    await reopened;
+    let finish;
+    api.getModel = () => new Promise(ok => { finish = ok; });
+    const delayed = app.render({current:{character:'denia'}, characters});
+    const waiting = pet.suspended && !pet.surface.frame && !pet.blinkTimer;
+    await show('camellya');
+    finish(null);
+    await delayed;
+    const latest = !pet.suspended && !!pet.tex && $('shoreLine').textContent === 'camellya';
     events.pause(true);
     const paused = pet.suspended && !pet.surface.frame && !pet.blinkTimer && !pet.breathTimer;
     events.visible(false);
     events.pause(false);
-    return {actions, gazeStopped, response, switched, paused, hidden:pet.suspended};
+    return {actions, gazeStopped, response, switched, portrait, retired, waiting, latest, paused, hidden:pet.suspended};
   }
   const r = await inPetPage(['motion','companion'], measure);
   assert.deepEqual(r.actions, ['cheek', 'cuddle', 'snack']);
   assert.equal(r.response, 'latest');
   assert.ok(r.gazeStopped && r.switched && r.paused && r.hidden);
+  assert.ok(r.portrait && r.retired && r.waiting && r.latest);
 });
 
 test('Local speech deduplicates requests and cuts smoothly through attack, sustain and release', async () => {
@@ -561,14 +798,86 @@ test('Local speech deduplicates requests and cuts smoothly through attack, susta
   }
 });
 
-test('Muted openings stay idle, rapid switches do not stack cues and removing the opening closes its context', async () => {
-  function setupScore() {
-    document.body.innerHTML = '<div id="openingMusic"><button data-value="off"></button><button data-value="normal"></button><button data-value="soft"></button></div>' +
-      '<template id="openingSoundToggle"><button></button></template>' +
-      '<div id="v37-opening" class="cape"><i class="boot-progress"></i><button></button></div>';
-    localStorage.setItem('shore-opening-music','off');
-    window.settingsAPI = { onMusic(fn) { this.radio = fn; } };
+test('Superseded speech cannot leak through a late decode, scheduled start or quiet-mode change', async () => {
+  async function measure() {
+    const rate = 48000, graph = new OfflineAudioContext(1, rate * .25, rate);
+    const signals = [], levels = [], nodes = [];
+    let release, decoding;
+    const pending = new Promise(ok => { decoding = ok; });
+    const track = node => {
+      const drop = node.disconnect.bind(node);
+      node.drops = 0;
+      node.disconnect = () => { node.drops++; drop(); };
+      nodes.push(node);
+      return node;
+    };
+    const audio = {
+      state:'running', destination:graph.destination, get currentTime() { return graph.currentTime; },
+      createBufferSource:() => track(graph.createBufferSource()),
+      createGain:() => track(graph.createGain()),
+      createAnalyser() {
+        const node = track(graph.createAnalyser());
+        node.getFloatTimeDomainData = samples => samples.fill(.25);
+        return node;
+      },
+      decodeAudioData(name) {
+        const buffer = graph.createBuffer(1, rate * .12, rate);
+        buffer.getChannelData(0).fill(name === 'latest' ? -.5 : 1);
+        if (name !== 'late') return buffer;
+        decoding();
+        return new Promise(ok => { release = () => ok(buffer); });
+      },
+    };
+    const player = createVoicePlayer({
+      context:() => audio, amplitude:x => levels.push(x),
+      request:async (url, {signal}) => {
+        signals.push(signal);
+        return {ok:true, arrayBuffer:() => new URL(url).searchParams.get('text')};
+      },
+    });
+    const speak = text => player.speak('sovits', text);
+    const late = speak('late');
+    await pending;
+    await speak('first');
+    release();
+    await late;
+    const detached = signals[0].aborted && nodes.length === 3 && levels.at(-1) > 0;
+    const cut = graph.suspend(.04);
+    const rendering = graph.startRendering();
+    await cut;
+    document.documentElement.dataset.motion = 'off';
+    await Promise.resolve();
+    const quiet = levels.at(-1) === 0;
+    const oldEnd = nodes[0].onended;
+    await speak('replaced before start');
+    await speak('latest');
+    oldEnd();
+    const current = signals[1].aborted && signals[2].aborted && !signals[3].aborted;
+    await graph.resume();
+    const data = (await rendering).getChannelData(0);
+    player.stop();
+    let edge = 0;
+    for (let i=1; i<data.length; i++) edge = Math.max(edge, Math.abs(data[i] - data[i-1]));
+    const at = seconds => data[Math.round(rate * seconds)];
+    return {detached, quiet, current, edge, first:at(.025), latest:at(.085), tail:at(.2),
+      drops:nodes.map(n => n.drops), silence:levels.at(-1)};
   }
+  const r = await inPetPage('voice', measure);
+  assert.ok(r.detached && r.quiet && r.current);
+  assert.ok(r.first > .9 && r.latest < -.45 && r.tail === 0 && r.edge < .003, JSON.stringify(r));
+  assert.deepEqual(r.drops, Array(9).fill(1));
+  assert.equal(r.silence, 0);
+});
+
+function setupScore() {
+  document.body.innerHTML = '<div id="openingMusic"><button data-value="off"></button><button data-value="normal"></button><button data-value="soft"></button></div>' +
+    '<template id="openingSoundToggle"><button></button></template>' +
+    '<div id="v37-opening" class="cape"><i class="boot-progress"></i><button></button></div>';
+  localStorage.setItem('shore-opening-music','off');
+  window.settingsAPI = { onMusic(fn) { this.radio = fn; } };
+}
+
+test('Muted openings stay idle, rapid switches do not stack cues and removing the opening closes its context', async () => {
   async function measureScore() {
     const frames = new Set(), tracks = [];
     let serial = 0, closed = 0, started = 0, disconnected = 0, suspended = 0;
@@ -631,4 +940,80 @@ test('Muted openings stay idle, rapid switches do not stack cues and removing th
   assert.deepEqual(r.tracks, ['cape']);
   assert.ok(r.level > .8 && r.edge < .002 && r.tail === 0);
   assert.deepEqual([r.started, r.disconnected, r.suspendedOnMute, r.closed], [1, 1, 1, 1]);
+});
+
+test('A replay waits for its predecessor, cancels stale decodes and drains a frozen audio clock', async () => {
+  async function measure() {
+    const contexts = [], nodes = [], sources = [], tracks = [], frames = new Set();
+    const flush = () => new Promise(ok => setTimeout(ok, 0));
+    let frame = 0, finishDecode;
+    window.requestAnimationFrame = () => { frames.add(++frame); return frame; };
+    window.cancelAnimationFrame = id => frames.delete(id);
+    const node = () => {
+      const result = {drops:0, connect:next => next, disconnect() { this.drops++; }};
+      nodes.push(result);
+      return result;
+    };
+    window.AudioContext = class {
+      state = 'running';
+      currentTime = 0;
+      closed = 0;
+      constructor() { contexts.push(this); }
+      decodeAudioData(name) {
+        if (name !== 'classic') return {duration:4};
+        return new Promise(ok => { finishDecode = () => ok({duration:4}); });
+      }
+      createGain() {
+        return Object.assign(node(), {gain:{setValueAtTime(){}, linearRampToValueAtTime(){},
+          cancelScheduledValues(){}, setTargetAtTime(){}}});
+      }
+      createBufferSource() {
+        const source = Object.assign(node(), {
+          start(_when, offset) { this.offset = offset; }, stop(end) { this.cut = end; },
+        });
+        sources.push(source);
+        return source;
+      }
+      async close() { this.closed++; this.state = 'closed'; }
+      async suspend() { this.state = 'suspended'; }
+      async resume() { this.state = 'running'; }
+    };
+    settingsAPI.openingTrack = async edit => { tracks.push(edit); return edit; };
+    const start = (time, classic = false) => ShoreOpeningScore.start({time, duration:4, isPlaying:()=>true}, {classic});
+    document.querySelector('[data-value=normal]').click();
+    start(.1, true);
+    await flush();
+    start(.2);
+    await flush();
+    finishDecode();
+    await flush();
+    contexts[1].currentTime = .075;
+    start(.3);
+    start(.4);
+    await flush();
+    const waiting = !frames.size && sources.length === 1 && sources[0].cut > .075;
+    const finish = sources[0].onended;
+    finish();
+    finish();
+    await flush();
+    const latest = sources.length === 2 && sources[1].offset === .4 && frames.size === 1;
+    contexts[2].currentTime = .02;
+    // A stopped device can lose the ended event altogether.
+    document.documentElement.dataset.motion = 'off';
+    await new Promise(ok => setTimeout(ok, 190));
+    start(.5);
+    delete document.documentElement.dataset.motion;
+    settingsAPI.radio({playing:true});
+    start(.6);
+    await flush();
+    return {waiting, latest, tracks, frames:frames.size, closed:contexts.map(c=>c.closed),
+      drops:nodes.map(n=>n.drops), buttons:document.querySelectorAll('#v37-opening button').length};
+  }
+  const r = await inPetPage('opening-score', measure, setupScore);
+  assert.ok(r.waiting && r.latest);
+  assert.deepEqual(r.tracks, ['classic','cape','cape']);
+  assert.deepEqual(r.closed, [1,1,1]);
+  assert.deepEqual(r.drops, Array(6).fill(1));
+  assert.equal(r.frames, 0);
+  assert.equal(r.buttons, 1);
 });

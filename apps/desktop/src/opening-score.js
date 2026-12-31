@@ -9,8 +9,22 @@ window.ShoreOpeningScore = (() => {
   const choices = document.getElementById('openingMusic');
   const media = matchMedia('(prefers-reduced-motion: reduce)');
   const doc = document.documentElement;
+  const lifetime = new AbortController();
+  const { signal } = lifetime;
   const reduced = () => media.matches || doc.dataset.motion === 'off' || doc.dataset.motion === 'reduced';
   let level = 'normal', previous = 'normal', active = null, radio = false;
+  // Replays have separate contexts and unrelated currentTime values. Wait
+  // for the outgoing tail's ended event, not a comparison of their clocks.
+  let fading = null;
+  // Keep a computable envelope so an interrupt can start at the instantaneous
+  // gain even on devices without AudioParam.cancelAndHoldAtTime().
+  const shape = t => t < .25 ? .6 * t : t > .75 ? .4 + .6 * t : 1.4 * t - .2;
+  function ramp(param, start, end, from, to) {
+    param.setValueAtTime(from, start);
+    for (const t of [.25, .75, 1]) {
+      param.linearRampToValueAtTime(from + (to - from) * shape(t), start + (end - start) * t);
+    }
+  }
   try {
     const saved = localStorage.getItem(preference);
     if (Object.hasOwn(levels, saved)) level = saved;
@@ -36,25 +50,33 @@ window.ShoreOpeningScore = (() => {
   choices.addEventListener('click', event => {
     const button = event.target.closest('button[data-value]');
     if (button) select(button.dataset.value);
-  });
+  }, { signal });
   window.addEventListener('storage', event => {
     if (event.key === preference) select(event.newValue ?? 'normal', false);
-  });
-  media.addEventListener('change', () => active?.update());
+  }, { signal });
+  media.addEventListener('change', () => active?.update(), { signal });
   paint();
 
   const toggleSound = () => select(level === 'off' ? previous : 'off');
   const hidden = () => document.hidden || doc.hasAttribute('data-window-hidden') || doc.hasAttribute('data-game-paused');
   function stop() {
-    active?.dispose();
+    const opening = active;
     active = null;
+    opening?.dispose();
   }
-  api.onMusic(state => {
+  const unsubscribe = api.onMusic(state => {
     radio = !!state?.playing;
     if (radio) stop();
   });
-  window.addEventListener('pagehide', stop);
-  window.addEventListener('bootend', stop);
+  window.addEventListener('pagehide', event => {
+    stop();
+    fading?.finish();
+    if (!event.persisted) {
+      lifetime.abort();
+      if (typeof unsubscribe === 'function') unsubscribe();
+    }
+  }, { signal });
+  window.addEventListener('bootend', stop, { signal });
   // Register ahead of the opening's skip handler, which also uses Enter and Space.
   window.addEventListener('keydown', event => {
     if (!active || !active.clock.isPlaying() || event.ctrlKey || event.metaKey ||
@@ -70,19 +92,20 @@ window.ShoreOpeningScore = (() => {
       event.stopImmediatePropagation();
       if (!event.repeat) toggleSound();
     }
-  }, true);
+  }, { capture: true, signal });
 
   function start(clock, options = {}) {
-    if (active?.clock === clock && active.root === document.getElementById('v37-opening') && !options.manual) return;
-    stop();
     const root = document.getElementById('v37-opening');
-    if (!root || radio || options.manual || !clock.isPlaying() || reduced() || root.classList.contains('reduced')) return;
+    if (signal.aborted || !root || radio || options.manual || !clock.isPlaying() || reduced() ||
+        root.classList.contains('reduced')) return stop();
     const edit = options.classic ? 'classic' : root.classList.contains('cape') ? 'cape' : 'harbor';
+    if (active?.clock === clock && active.root === root && active.edit === edit && !active.completed) return;
+    stop();
     const skip = root.querySelector('button');
     const toggle = document.getElementById('openingSoundToggle').content.firstElementChild.cloneNode(true);
     toggle.addEventListener('click', event => {
       event.stopPropagation();
-      toggleSound();
+      if (active?.toggle === toggle) toggleSound();
     });
     root.append(toggle);
 
@@ -94,10 +117,11 @@ window.ShoreOpeningScore = (() => {
       if (ended) return;
       if (!root.isConnected) return stop();
       if (toggle.style.opacity !== skip.style.opacity) toggle.style.opacity = skip.style.opacity;
-      if (records.some(r => r.target === doc)) update();
+      if (records.some(r => r.target === doc || r.target === root)) update();
     });
     visible.observe(doc, { attributes: true, attributeFilter: ['data-window-hidden', 'data-game-paused', 'data-motion'] });
     visible.observe(root.parentNode, { childList: true });
+    visible.observe(root, { attributes: true, attributeFilter: ['class'] });
     visible.observe(skip, { attributes: true, attributeFilter: ['style'] });
     toggle.style.opacity = skip.style.opacity;
     document.addEventListener('visibilitychange', update);
@@ -112,9 +136,10 @@ window.ShoreOpeningScore = (() => {
     async function setRunning(run) {
       if (switching) return;
       switching = true;
+      const context = ctx;
       try {
-        if (run) await ctx.resume();
-        else await ctx.suspend();
+        if (run) await context.resume();
+        else await context.suspend();
       } catch {
         if (!ended) stop();
         return;
@@ -122,23 +147,31 @@ window.ShoreOpeningScore = (() => {
         switching = false;
       }
       // A minimize or a second toggle may have arrived during the transition.
-      if (!ended) update();
+      if (ended || context !== ctx) return;
+      const running = context.state === 'running';
+      if (running !== run && run === !silent()) return stop();
+      update();
     }
     function idle() {
-      if (!ctx || remaining || ctx.state === 'closed') return;
+      if (!ctx || remaining || (!ended && !completed && !silent())) return;
+      mix?.disconnect();
+      mix = null;
       if (ended || completed) {
-        mix?.disconnect();
         buffer = null;
-        ctx.close().catch(() => {});
-      } else if (silent() && ctx.state === 'running') setRunning(false);
+        const context = ctx;
+        ctx = null;
+        if (context.state !== 'closed') context.close().catch(() => {});
+      } else if (ctx.state === 'running') setRunning(false);
     }
     function retire(cue) {
       if (cue.done) return;
       cue.done = true;
+      const wasFading = fading === cue;
+      if (wasFading) fading = null;
       clearTimeout(cue.cleanup);
       cue.source.onended = null;
       cue.source.disconnect();
-      cue.gain.disconnect();
+      cue.gain?.disconnect();
       remaining--;
       if (voice === cue) {
         voice = null;
@@ -146,6 +179,7 @@ window.ShoreOpeningScore = (() => {
         cancelFrame();
       }
       idle();
+      if (wasFading) active?.update();
     }
     function release(fade) {
       if (!voice) return idle();
@@ -155,14 +189,14 @@ window.ShoreOpeningScore = (() => {
       const param = cue.gain.gain;
       try {
         if (ctx.state === 'running' && now > cue.start && now < cue.end) {
-          const level = Math.min(1, (now - cue.start) / cue.attack, (cue.end - now) / cue.tail);
+          const level = shape(Math.min(1, (now - cue.start) / cue.attack, (cue.end - now) / cue.tail));
           const end = Math.min(cue.end, now + fade);
           param.cancelScheduledValues(now);
-          param.setValueAtTime(level, now);
-          param.linearRampToValueAtTime(0, end);
-          cue.source.stop(end + .003);
+          ramp(param, now, end, level, 0);
           // Suspended audio clocks may never reach the scheduled stop time.
-          cue.cleanup = setTimeout(() => retire(cue), fade * 1000 + 120);
+          cue.cleanup = setTimeout(cue.finish, fade * 1000 + 120);
+          fading = cue;
+          cue.source.stop(end + .003);
           return;
         }
         cue.source.stop();
@@ -190,13 +224,8 @@ window.ShoreOpeningScore = (() => {
         if (ended) return;
         if (!Number.isFinite(decoded.duration) || decoded.duration <= 0) return stop();
         buffer = decoded;
-        mix = ctx.createGain();
-        mix.gain.value = levels[level];
-        mixLevel = level;
-        mix.connect(ctx.destination);
-      } catch (error) {
+      } catch {
         if (ended) return;
-        console.warn('Opening music unavailable', error);
         stop();
       } finally {
         loading = false;
@@ -216,19 +245,19 @@ window.ShoreOpeningScore = (() => {
       }
       // Keep the stereo recording intact. Cue fades and preference changes
       // have separate gains, so adjusting volume never erases a scheduled tail.
-      const source = ctx.createBufferSource(), gain = ctx.createGain();
+      const source = ctx.createBufferSource();
       const attack = Math.min(time < .09 ? .028 : .048, length / 3);
       const tail = Math.min(.18, length / 3);
-      const cue = { source, gain, origin: now - time, start: now, end: now + length, attack, tail };
+      const cue = { source, origin: now - time, start: now, end: now + length, attack, tail };
+      cue.finish = () => retire(cue);
       remaining++;
       try {
+        const gain = cue.gain = ctx.createGain();
         source.buffer = buffer;
         source.connect(gain).connect(mix);
-        source.onended = () => retire(cue);
-        gain.gain.setValueAtTime(0, now);
-        gain.gain.linearRampToValueAtTime(1, now + attack);
-        gain.gain.setValueAtTime(1, now + length - tail);
-        gain.gain.linearRampToValueAtTime(0, now + length);
+        source.onended = cue.finish;
+        ramp(gain.gain, now, now + attack, 0, 1);
+        ramp(gain.gain, cue.end - tail, cue.end, 1, 0);
         source.start(now, offset, length);
         voice = cue;
       } catch (error) {
@@ -241,14 +270,19 @@ window.ShoreOpeningScore = (() => {
       if (ended || completed) return;
       if (!root.isConnected || !clock.isPlaying() || reduced() || root.classList.contains('reduced')) return stop();
       if (silent()) return release(.018);
-      if (loading || switching) return;
+      if (loading || switching || fading) return;
       if (!buffer) return load();
       if (ctx.state === 'suspended') return setRunning(true);
       if (ctx.state !== 'running') return stop();
       const time = clock.time;
       if (!Number.isFinite(time)) return stop();
       try {
-        if (mixLevel !== level) {
+        if (!mix) {
+          mix = ctx.createGain();
+          mixLevel = level;
+          mix.gain.value = levels[level];
+          mix.connect(ctx.destination);
+        } else if (mixLevel !== level) {
           mix.gain.setTargetAtTime(levels[level], ctx.currentTime, .021);
           mixLevel = level;
         }
@@ -259,7 +293,7 @@ window.ShoreOpeningScore = (() => {
         }
         if (!remaining && time > 0 && time !== stalledAt) play(time);
         lastTime = time;
-        if (completed) return;
+        if (completed || fading) return;
         // During texture warmup or a frozen timeline, let the opening's own
         // progress marker wake us on the first advancing frame.
         const progress = (time <= 0 || time === stalledAt) && root.querySelector('.boot-progress');
@@ -271,7 +305,7 @@ window.ShoreOpeningScore = (() => {
         stop();
       }
     }
-    active = { root, clock, skip, toggle, dispose, update };
+    active = { root, clock, edit, skip, toggle, dispose, update, get completed() { return completed; } };
     paint();
     update();
   }

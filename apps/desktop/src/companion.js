@@ -12,6 +12,9 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
   const homeTab = $('tab-home');
   const shell = document.querySelector('.app');
   const sheetWrap = $('v37-sheet-wrap');
+  const lifetime = new AbortController();
+  const { signal } = lifetime;
+  const listen = (target, type, fn, options) => target?.addEventListener(type, fn, { ...options, signal });
   const reduceMedia = matchMedia('(prefers-reduced-motion:reduce)');
   const isReduced = () => petMotionReduced(reduceMedia) || !!K?.isReduced();
   const pad = (n, l = 2) => String(n).padStart(l, '0');
@@ -54,12 +57,14 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
   let loadingKey = '';
   let press, holdTimer, lineCounter = 1;
   let lastAction, replyRevision = 0;
-  let standbyTimer = 0;
+  let standbyTimer = 0, castFrame = 0, centerTimer, radioTimer, radioObserver;
+  let blurred = false, pageHidden = false;
   let sheetWireDispose = null, sheetFocus, closing, lastSelected;
 
   const atlasUp = () => document.documentElement.classList.contains('atlas-visible');
   const arcadeUp = () => document.documentElement.classList.contains('v38-arcade-open');
   const isHome = () =>
+    !signal.aborted && !blurred && !pageHidden && pet.isConnected &&
     !document.documentElement.classList.contains('journal-open') &&
     !arcadeUp() &&
     homeTab.classList.contains('active') &&
@@ -93,9 +98,10 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     strip.toggleAttribute('data-last',strip.scrollLeft+strip.clientWidth>=strip.scrollWidth-1);
   }
 
-  strip.addEventListener('scroll', () => syncCastEdges(), { passive: true });
+  listen(strip, 'scroll', syncCastEdges, { passive: true });
 
   function centerCast(targetId) {
+    if (!isHome()) return;
     const focusId = targetId || pendingId || active?.id;
     if (!focusId) return;
     const btn = strip.querySelector(`button[data-id="${CSS.escape(focusId)}"]`) || strip.querySelector('button[aria-pressed="true"]');
@@ -104,7 +110,7 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
       left: btn.offsetLeft + (btn.offsetWidth - strip.clientWidth) / 2,
       behavior: isReduced() ? 'instant' : 'smooth',
     });
-    requestAnimationFrame(() => syncCastEdges());
+    syncCastEdges();
   }
 
   function renderBondRows() {
@@ -205,11 +211,16 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     chosen = id;
     // T = 0..80ms: Immediate selection feedback on bottom rail before async IPC & model load
     markPendingSelection(id);
-    update({ character: id }).then((ok) => {
+    update({ character: id }).catch(() => false).then((ok) => {
       if (ticket !== switchToken) return;
       if (!ok && chosen === id && active) {
         chosen = active.id;
-        markPendingSelection(active.id);
+        clearLoadState();
+        ++turn;
+        pet.relay?.clear();
+        if (isStageLive() && displayed) pet.setSuspended(false);
+        gallery(active.id);
+        centerCast(active.id);
       } else if (ok && offerUndo && previous && previous !== id && snapshot.current.character === id && isHome() && !shell.classList.contains('immersive')) {
         const next = snapshot.characters.find(c => c.id === id);
         const before = snapshot.characters.find(c => c.id === previous);
@@ -362,9 +373,10 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
         };
         rafId = requestAnimationFrame(tick);
       }
-      sheetWireDispose = () => {
+      sheetWireDispose = finish => {
         cancelAnimationFrame(rafId);
-        wctx?.clearRect(0, 0, wire.width, wire.height);
+        if (finish) drawReticle(1);
+        else wctx?.clearRect(0, 0, wire.width, wire.height);
       };
     }
     if (K && !isReduced()) {
@@ -393,15 +405,15 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     }
     return true;
   }
-  sheetWrap.addEventListener('keydown', e => {
+  listen(sheetWrap, 'keydown', e => {
     if (e.key !== 'Tab') return;
     e.preventDefault();
     const next = document.activeElement === $('shOpen3D') ? $('shClose') : $('shOpen3D');
     next.focus({preventScroll:true});
   });
-  $('shClose')?.addEventListener('click', closeQuickSheet);
-  sheetWrap?.addEventListener('click', (e) => { if (e.target === sheetWrap) closeQuickSheet(); });
-  $('shOpen3D')?.addEventListener('click', () => {
+  listen($('shClose'), 'click', closeQuickSheet);
+  listen(sheetWrap, 'click', (e) => { if (e.target === sheetWrap) closeQuickSheet(); });
+  listen($('shOpen3D'), 'click', () => {
     closeQuickSheet();
     openPage('model');
   });
@@ -475,7 +487,9 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     const allRosterBtn = $('btnQuickAllRoster');
     if (allRosterBtn) allRosterBtn.textContent = `全部 ${chars.length} ↗`;
     window.ShoreRetention?.syncUi?.();
-    requestAnimationFrame(() => centerCast(selectedId));
+    cancelAnimationFrame(castFrame);
+    if (isReduced()) centerCast(selectedId);
+    else castFrame = requestAnimationFrame(() => centerCast(pendingId || active?.id || selectedId));
   }
 
   let railVersion = '';
@@ -565,12 +579,12 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
   }
 
   async function render(next) {
+    if (signal.aborted) return;
     if (next) snapshot = next;
     const current = snapshot?.current;
     const isVisible = isStageLive();
     if (undoChoice && (!isVisible || current?.character !== undoChoice.id)) clearUndo();
     shell.classList.toggle('obscured', !isVisible);
-    pet.setSuspended(!isVisible || !current || !displayed);
     // A roster change must also update the sidebar when the home stage is suspended.
     if (!document.hidden && current && snapshot?.characters?.length && (!active || !isVisible)) {
       const curChar = snapshot.characters.find((i) => i.id === current.character);
@@ -578,10 +592,18 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     }
     if (!isVisible || !current) {
       ++replyRevision;
+      pet.setSuspended(true);
+      cancelAnimationFrame(castFrame);
+      clearTimeout(centerTimer);
+      clearTimeout(lineTimer);
+      if (stage.classList.contains('saying')) setLine(book.link.value?.greet || active?.greet || '');
+      stage.classList.remove('saying');
+      if (!isHome()) sheetWireDispose?.(true);
       clearTimeout(standbyTimer);
       clearTimeout(calmTimer);
       standbyTimer = calmTimer = 0;
       releaseGaze();
+      splitDrag = false;
       pet.relay?.clear();
       clearLoadState();
       ++turn;
@@ -593,6 +615,8 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     const c = snapshot.characters.find((i) => i.id === current.character);
     if (!c) {
       ++turn;
+      releaseGaze();
+      clearPress();
       pet.setSuspended(true);
       clearLoadState();
       return;
@@ -607,8 +631,10 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
       if (loadingKey || pendingId) {
         ++turn;
         clearLoadState();
+        pet.relay?.clear();
         chosen = c.id;
       }
+      pet.setSuspended(false);
       pet.setBreathing(current.ambientIdle !== false && !isReduced(), c.id);
       gallery(c.id);
       renderBondRows();
@@ -628,7 +654,10 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     loadingKey = key;
     stage.classList.remove('saying');
 
-    // Keep the previous name and rig together until the selected model is ready.
+    // Capture the visible pose before pausing the outgoing rig. A late reply
+    // cannot resume it or commit its gestures onto the new coast-live pack.
+    if (!firstMount && !isReduced()) pet.relay?.before(dir);
+    pet.setSuspended(true);
     pendingId = c.id;
     gallery(c.id);
     if (!firstMount) {
@@ -641,13 +670,14 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
 
     const model = await api.getModel(c.id).catch(() => null);
     if (revision !== turn) return;
+    if (!isStageLive()) return clearLoadState();
     clearLoadState();
 
     // Phase 2 (Model Ready / Fallback): Commit Name, Metadata, Archive & Stage Rig in ONE atomic frame!
-    pet.setSuspended(!model);
     commitCharacterStage(c, idx, firstMount);
 
     if (!model) {
+      pet.relay?.clear();
       displayed = '';
       pet.style.opacity = '0';
       if (fallbackCard) {
@@ -665,15 +695,11 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
 
     if (fallbackCard) fallbackCard.hidden = true;
     pet.style.opacity = '1';
-    if (!firstMount && !isReduced()) pet.relay?.before(dir);
-    // The home reuses one rig name. Capture the departing expression first,
-    // then keep its unfinished gestures off the incoming character.
-    if (!firstMount && switched) pet.clearActions();
     window.BotAvatar.define('coast-live', model);
     if (!displayed) pet.setAttribute('rig', 'coast-live');
+    if (switched) pet.resetLook();
     displayed = key;
-
-
+    pet.setSuspended(false);
   }
 
   function clearPress(e) {
@@ -690,7 +716,7 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
   // parent a second time via the toolbar's full-stage animation.
   const petHit = $('petbox');
   const stroke = () => act('cuddle');
-  petHit.onpointermove = (e) => {
+  listen(petHit, 'pointermove', e => {
     if (!press || e.pointerId !== press.id || press.long) return;
     const dx = e.clientX - press.last;
     if (Math.abs(dx) >= press.stride) {
@@ -718,8 +744,8 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
       }
       stage.classList.remove('holding');
     }
-  };
-  petHit.onpointerdown = (e) => {
+  });
+  listen(petHit, 'pointerdown', e => {
     if (!isStageLive() || pendingId || e.button !== 0 || !e.isPrimary || press || e.target.closest?.('button')) return;
     e.stopPropagation();
     petHit.setPointerCapture(e.pointerId);
@@ -734,10 +760,16 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
         stroke();
       }
     }, 450);
-  };
-  petHit.onpointercancel = petHit.onlostpointercapture = clearPress;
-  window.addEventListener('blur', () => { clearPress(); releaseGaze(); });
-  petHit.onpointerup = (e) => {
+  });
+  for (const type of ['pointercancel', 'lostpointercapture']) listen(petHit, type, clearPress);
+  for (const type of ['blur', 'focus', 'pagehide', 'pageshow']) listen(window, type, () => {
+    if (type === 'blur') blurred = true;
+    if (type === 'focus') blurred = false;
+    if (type === 'pagehide') pageHidden = true;
+    if (type === 'pageshow') pageHidden = blurred = false;
+    render();
+  });
+  listen(petHit, 'pointerup', e => {
     const p = press;
     if (!p || e.pointerId !== p.id) return;
     clearPress();
@@ -750,14 +782,14 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
       return;
     }
     act('cheek', touchLines.cheek, p.side);
-  };
-  stage.onkeydown = (e) => {
+  });
+  listen(stage, 'keydown', e => {
     if (e.target !== stage) return;
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
       if (!e.repeat) stroke();
     }
-  };
+  });
 
   // A high-rate mouse can produce many events between draws. Read the box
   // only for the last sample, and invalidate that sample on blur or a page change.
@@ -769,16 +801,16 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
   }
   function follow() {
     gazeFrame = 0;
-    if (isStageLive() && !isReduced() && !pendingId) pet.lookAt(gazeX, gazeY);
+    if (isStageLive() && !isReduced() && !pendingId && !pet.inactive) pet.lookAt(gazeX, gazeY);
   }
-  homeTab.addEventListener('pointermove', (e) => {
-    if (!isStageLive() || isReduced() || pendingId || !e.isPrimary) return;
+  listen(homeTab, 'pointermove', (e) => {
+    if (!isStageLive() || isReduced() || pendingId || pet.inactive || !e.isPrimary) return;
     gazeX = e.clientX;
     gazeY = e.clientY;
     if (!gazeFrame) gazeFrame = requestAnimationFrame(follow);
   }, { passive: true });
-  homeTab.addEventListener('pointerleave', releaseGaze);
-  homeTab.addEventListener('pointercancel', releaseGaze);
+  listen(homeTab, 'pointerleave', releaseGaze);
+  listen(homeTab, 'pointercancel', releaseGaze);
 
   // Home Diagonal Split-Line Easter Egg (gated behind Alt+Drag so it never conflicts with particle sweep or pet gestures)
   const splitLens = $('v37-split-lens');
@@ -813,15 +845,15 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     splitLens.style.clipPath = 'polygon(0 0,0 0,0 0)';
     if (splitSvg) splitSvg.textContent = '';
   }
-  homeTab.addEventListener('pointerdown', (e) => {
+  listen(homeTab, 'pointerdown', (e) => {
     if (!e.altKey || e.button !== 0 || isReduced()) return;
     if (e.target.closest('button, #petbox, #bank, #immerseDock, .hero-l')) return;
     splitDrag = true;
     updateSplit(e.clientX, e.clientY);
   });
-  window.addEventListener('pointermove', (e) => { if (splitDrag) updateSplit(e.clientX, e.clientY); }, { passive: true });
-  window.addEventListener('pointerup', () => { splitDrag = false; }, { passive: true });
-  homeTab.addEventListener('dblclick', (e) => {
+  listen(window, 'pointermove', (e) => { if (splitDrag) updateSplit(e.clientX, e.clientY); }, { passive: true });
+  listen(window, 'pointerup', () => { splitDrag = false; }, { passive: true });
+  listen(homeTab, 'dblclick', (e) => {
     if (splitActive && !e.target.closest('button, #petbox')) clearSplit();
   });
 
@@ -843,7 +875,7 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     if (!standbyTimer) standbyTimer = setTimeout(scheduleStandby, 60000);
   }
   for (const ev of ['pointermove', 'pointerdown', 'keydown', 'wheel']) {
-    window.addEventListener(ev, resetStandby, { passive: true });
+    listen(window, ev, resetStandby, { passive: true });
   }
   resetStandby();
 
@@ -897,11 +929,13 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
   if (imMusic) {
     imMusic.onclick = () => {
       $('radio')?.querySelector('.playToggle')?.click();
-      setTimeout(syncImMusic, 40);
+      clearTimeout(radioTimer);
+      radioTimer = setTimeout(syncImMusic, 40);
     };
     const radioEl = $('radio');
     if (radioEl && typeof MutationObserver !== 'undefined') {
-      new MutationObserver(syncImMusic).observe(radioEl, { attributes: true, subtree: true, childList: true, characterData: true });
+      radioObserver = new MutationObserver(syncImMusic);
+      radioObserver.observe(radioEl, { attributes: true, subtree: true, childList: true, characterData: true });
     }
     syncImMusic();
   }
@@ -922,7 +956,7 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     if (!calmTimer) calmTimer = setTimeout(settleHud, 3600);
   }
   for (const ev of ['pointermove', 'pointerdown', 'keydown']) {
-    window.addEventListener(ev, bumpImmersiveHud, { passive: true });
+    listen(window, ev, bumpImmersiveHud, { passive: true });
   }
 
   function quiet(on) {
@@ -949,7 +983,8 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     expand(false);
     syncImMusic();
     window.dispatchEvent(new CustomEvent('v37-immersive', { detail: { on } }));
-    setTimeout(centerCast, 680);
+    clearTimeout(centerTimer);
+    centerTimer = setTimeout(centerCast, 680);
     if (on) {
       bumpImmersiveHud();
       stage.focus({ preventScroll: true });
@@ -962,12 +997,14 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     if (window.ShoreRetention?.openDrawer) window.ShoreRetention.openDrawer('focus');
     else book.open(1);
   };
-  document.querySelector('.coastBrand')?.addEventListener('click', () => openPage('home'));
+  listen(document.querySelector('.coastBrand'), 'click', () => openPage('home'));
 
   function syncMotion() {
     if (!active) return;
     pet.setBreathing(snapshot.current.ambientIdle !== false && !isReduced(), active.id);
     if (isReduced()) {
+      cancelAnimationFrame(castFrame);
+      sheetWireDispose?.(true);
       releaseGaze();
       pet.relay?.clear();
       stage.classList.remove('holding');
@@ -977,9 +1014,9 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     }
     syncCastEdges();
   }
-  window.addEventListener('v37-prefs', syncMotion);
-  reduceMedia.addEventListener('change', syncMotion);
-  window.addEventListener('resize', () => {
+  listen(window, 'v37-prefs', syncMotion);
+  listen(reduceMedia, 'change', syncMotion);
+  listen(window, 'resize', () => {
     if (active && isHome()) {
       window.Lettering.render($('partnerName'), active.name, { tier: 'name', size: nameSizeFor(active.name), animate: false });
     }
@@ -1013,7 +1050,7 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
       places.querySelectorAll(':scope > button')[8]?.style.setProperty('--photo', sceneURL(8));
     }
   }
-  document.addEventListener('visibilitychange',syncCoastTime);
+  listen(document, 'visibilitychange',syncCoastTime);
   function scene(i, animate = true) {
     if (!scenes[i]) i = 4;
     liveScene=i;
@@ -1046,7 +1083,7 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     expand(places.hidden);
     if (!places.hidden && !e.detail) places.querySelector('[aria-pressed=true]')?.focus();
   };
-  places.addEventListener('keydown',e => {
+  listen(places, 'keydown',e => {
     if(e.target.closest('.to-scene'))return;
     const delta = {ArrowLeft:-1,ArrowRight:1,ArrowUp:-2,ArrowDown:2}[e.key];
     if (!delta) return;
@@ -1055,7 +1092,7 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     const i=tiles.indexOf(document.activeElement);
     if(i>=0)tiles[(i+delta+tiles.length)%tiles.length].focus();
   });
-  $('landscape').addEventListener('focusout',e => {
+  listen($('landscape'), 'focusout',e => {
     if (!e.currentTarget.contains(e.relatedTarget)) expand(false);
   });
   window.TideObjects.install({
@@ -1064,17 +1101,17 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     close(focus=true){expand(false);if(focus)spot.focus({preventScroll:true})}
   });
   const castLabel = $('toCast')?.querySelector('span');
-  window.addEventListener('haven-scene', () => { openPage('home'); scene(8); });
+  listen(window, 'haven-scene', () => { openPage('home'); scene(8); });
   if (castLabel) castLabel.textContent = '角色唱片';
   const initialScene = localStorage.getItem('shore-scene');
   const firstCoast = !localStorage.getItem('shore-coast-v39');
   scene(firstCoast && !Number(initialScene) ? 4 : Number(initialScene), false);
   localStorage.setItem('shore-coast-v39','1');
-  document.addEventListener('pointerdown', (e) => {
+  listen(document, 'pointerdown', (e) => {
     if (!e.target.closest('#landscape')) expand(false);
   });
 
-  window.addEventListener('keydown', (e) => {
+  listen(window, 'keydown', (e) => {
     if (document.querySelector('#v37-cmd-wrap.open')) return;
     if (e.key === 'Escape' && closeQuickSheet()) {
       e.preventDefault();
@@ -1111,21 +1148,49 @@ window.createCompanion = function ({ api, update, openPage, showToast, getPortra
     }
   });
 
-  window.addEventListener('pet-page', () => {
+  listen(window, 'pet-page', () => {
     clearSplit();
-    render();
+    // The journal takes its portrait synchronously just after this event.
+    // Retire the GL layers after capture, still before the next animation frame.
+    if (document.documentElement.classList.contains('journal-open')) queueMicrotask(render);
+    else render();
   });
-  new ResizeObserver(() => { syncCastEdges(); centerCast(); }).observe(strip);
-  api.onRenderPause(paused => {
+  const stripObserver = new ResizeObserver(() => { syncCastEdges(); centerCast(); });
+  stripObserver.observe(strip);
+  const preferences = new MutationObserver(records => {
+    if (records.some(item => item.attributeName === 'data-motion')) syncMotion();
+    if (records.some(item => item.attributeName !== 'data-motion')) render();
+  });
+  preferences.observe(document.documentElement, {
+    attributes: true, attributeFilter: ['data-motion', 'data-window-hidden', 'data-game-paused'],
+  });
+  const offPause = api.onRenderPause(paused => {
+    if (signal.aborted) return;
     document.documentElement.toggleAttribute('data-game-paused', paused);
     render();
   });
-  api.onVisibility(visible => {
+  const offVisibility = api.onVisibility(visible => {
+    if (signal.aborted) return;
     document.documentElement.toggleAttribute('data-window-hidden', !visible);
     render();
     window.ShorePlanet?.syncRunning();
   });
-  document.addEventListener('visibilitychange', () => render());
+  listen(document, 'visibilitychange', () => render());
+  pet.addEventListener('avatar-disconnect', () => {
+    lifetime.abort();
+    ++turn;
+    ++switchToken;
+    ++replyRevision;
+    releaseGaze();
+    clearPress();
+    cancelAnimationFrame(castFrame);
+    sheetWireDispose?.();
+    closing?.cancel();
+    for (const timer of [standbyTimer, calmTimer, lineTimer, loadingTimer, undoTimer, boundaryTimer, centerTimer, radioTimer])
+      clearTimeout(timer);
+    for (const observer of [stripObserver, portraitWindow, radioObserver, preferences]) observer?.disconnect();
+    for (const unsubscribe of [offPause, offVisibility]) if (typeof unsubscribe === 'function') unsubscribe();
+  }, { once: true });
 
   return { render, player: coast.player, book, step, choose, openQuickSheet, closeQuickSheet, quiet };
 };

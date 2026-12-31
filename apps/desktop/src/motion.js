@@ -8,6 +8,8 @@ function petMotionReduced(media) {
 // Pet clips use the rig's action mixer, so changing gestures blends the previous
 // pose out and keeps the eye, hair and accessory physics running.
 function createPetMotion(pet, syncRect) {
+  const controller = new AbortController();
+  const { signal } = controller;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const hover = matchMedia('(hover: hover) and (pointer: fine)');
   const root = document.documentElement;
@@ -24,7 +26,7 @@ function createPetMotion(pet, syncRect) {
     if (!root.dataset.motion) syncPreference();
     window.addEventListener('storage', e => {
       if (!e.key || e.key === 'omni-ui-motion') syncPreference();
-    });
+    }, { signal });
   }
   let flight;
   let frame;
@@ -33,8 +35,9 @@ function createPetMotion(pet, syncRect) {
   let history = false;
   let blocked = false;
   let size = 220;
+  let character, version;
 
-  const resting = () => blocked || document.hidden || pet.suspended || petMotionReduced(reduced) ||
+  const resting = () => signal.aborted || blocked || document.hidden || pet.suspended || pet.inactive || petMotionReduced(reduced) ||
     root.hasAttribute('data-window-hidden') || root.hasAttribute('data-game-paused');
   const gestures = createPetGestures(pet, reduced, () => resting() || !!peek);
 
@@ -63,10 +66,18 @@ function createPetMotion(pet, syncRect) {
     pet.canvas.style.transform = tilt ? 'rotate(' + tilt + 'deg)' : '';
   }
 
-  function settle() {
+  function cancelFlight() {
     cancelAnimationFrame(frame);
     frame = 0;
+    if (flight) {
+      flight.onfinish = flight.oncancel = null;
+      flight.cancel();
+    }
     flight = null;
+  }
+
+  function settle() {
+    cancelFlight();
     pet.style.transform = pose();
     // Resize the backing texture only after changing size, never at each interpolated scale.
     if (pet.tex) pet.resize();
@@ -74,11 +85,11 @@ function createPetMotion(pet, syncRect) {
   }
 
   function layout(animate, shift, duration = 250) {
+    if (signal.aborted) return;
     animate = animate && !resting();
     const from = animate ? getComputedStyle(pet).transform : 'none';
     const to = pose();
-    flight?.cancel();
-    cancelAnimationFrame(frame);
+    cancelFlight();
     pet.style.transform = to;
     lean(animate);
     if (!animate) return settle();
@@ -98,6 +109,9 @@ function createPetMotion(pet, syncRect) {
   }
 
   function configure(st) {
+    const switched = character != null && (character !== st.character || version !== st.packVersion);
+    character = st.character;
+    version = st.packVersion;
     const next = st.peek?.diameter > 0 && Number.isFinite(st.peek.diameter) && Number.isFinite(st.peek.along) ? st.peek : null;
     const changed = next?.edge !== peek?.edge || next?.diameter !== peek?.diameter;
     const slid = next?.along !== peek?.along;
@@ -105,12 +119,12 @@ function createPetMotion(pet, syncRect) {
     const wasExpanded = expanded;
     const wasBlocked = blocked;
     blocked = !!(st.suspended || st.lockedClickThrough);
-    if (changed || blocked) expanded = false;
+    if (changed || blocked || switched) expanded = false;
     if (resized) size = st.size;
     peek = next;
-    if (blocked || peek) endDrag();
-    if (changed || slid || resized || st.shift || wasExpanded !== expanded || wasBlocked !== blocked)
-      layout(Boolean(st.shift), st.shift);
+    if (blocked || peek || switched) endDrag();
+    if (switched || changed || slid || resized || st.shift || wasExpanded !== expanded || wasBlocked !== blocked)
+      layout(!switched && Boolean(st.shift), st.shift);
   }
 
   function approach(x, y) {
@@ -153,10 +167,9 @@ function createPetMotion(pet, syncRect) {
   window.addEventListener('pointerdown', e => {
     if (sample || e.button !== 0 || !e.isPrimary || peek || resting()) return;
     sample = { id: e.pointerId, x: e.screenX, y: e.screenY, time: e.timeStamp };
-    window.addEventListener('pointermove', trackDrag, { passive: true });
-  });
-  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) window.addEventListener(type, endDrag);
-  window.addEventListener('blur', () => endDrag());
+    window.addEventListener('pointermove', trackDrag, { passive: true, signal });
+  }, { signal });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) window.addEventListener(type, endDrag, { signal });
   function syncActivity() {
     endDrag();
     expanded = false;
@@ -166,19 +179,28 @@ function createPetMotion(pet, syncRect) {
   // Fractional DPI rounding can emit a resize during a snap.
   window.addEventListener('resize', () => {
     if (!flight) layout(false);
-  });
-  pet.canvas.addEventListener('transitionend', syncRect);
-  reduced.addEventListener('change', syncActivity);
-  document.addEventListener('visibilitychange', syncActivity);
-  new MutationObserver(syncActivity).observe(root, {
+  }, { signal });
+  pet.canvas.addEventListener('transitionend', syncRect, { signal });
+  pet.canvas.addEventListener('webglcontextlost', syncActivity, { signal });
+  for (const type of ['blur', 'focus', 'pagehide', 'pageshow']) window.addEventListener(type, syncActivity, { signal });
+  reduced.addEventListener('change', syncActivity, { signal });
+  document.addEventListener('visibilitychange', syncActivity, { signal });
+  const observer = new MutationObserver(syncActivity);
+  observer.observe(root, {
     attributes: true, attributeFilter: ['data-motion', 'data-window-hidden', 'data-game-paused'],
   });
+  pet.addEventListener('avatar-disconnect', () => {
+    controller.abort();
+    observer.disconnect();
+    endDrag();
+    cancelFlight();
+  }, { once: true });
   return { configure, approach, showHistory, ...gestures };
 }
 
 // Used on Android without Electron's window placement or mouse handling.
 function createPetGestures(pet, reduced = matchMedia('(prefers-reduced-motion: reduce)'),
-  resting = () => document.hidden || pet.suspended || petMotionReduced(reduced)) {
+  resting = () => document.hidden || pet.suspended || pet.inactive || petMotionReduced(reduced)) {
   function play(clip) {
     return resting() ? Promise.resolve() : pet.play(clip);
   }
