@@ -55,6 +55,7 @@ function embedWindowsIcon(exePath, icoPath) {
 function assemble() {
   fs.cpSync(electronDistDir, outDir, { recursive: true });
   // Keep Electron's own LICENSE intact.
+  fs.copyFileSync(path.resolve(appRoot, '../..', 'V3.20.0.md'), path.join(outDir, 'V3.20.0更新说明.md'));
   fs.copyFileSync(path.resolve(appRoot, '../..', 'V3.19.1.md'), path.join(outDir, '猪群友与猫咪爱弥斯.md'));
   fs.copyFileSync(path.resolve(appRoot, '../..', 'V3.19.0.md'), path.join(outDir, '超频战场更新说明.md'));
   fs.copyFileSync(path.resolve(appRoot, '../..', 'games/overdrive/GUIDE.md'), path.join(outDir, '超频战场操作指南.md'));
