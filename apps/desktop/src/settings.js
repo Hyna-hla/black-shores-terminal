@@ -2339,18 +2339,35 @@
 
   // Appearance actions — Audio preview
   const samples = [['tap', '轻点'], ['cheek', '戳脸'], ['double', '双击'], ['cuddle', '摸头'], ['snack', '投喂']];
-  let previewCtx, previewSource, audition = 0, nextSample = 0;
+  let previewSource, audition = 0, nextSample = 0;
   function previewLabel() {
     const btn = $('hearSound');
     if (btn?.lastChild) btn.lastChild.textContent = snap?.current.hasTouchSound ? '试听' : '试听 · ' + samples[nextSample][1];
   }
   const filePicker = $('soundFile');
-  const audioContext = () => (previewCtx ??= new AudioContext());
+  const audioContext = () => window.ShoreAudio?.getContext();
   function stopPreview() {
     audition++;
     if (previewSource) {
-      try { previewSource.stop(); } catch {}
+      const { src, gain, end, finish } = previewSource;
       previewSource = null;
+      try {
+        const t = src.context.currentTime;
+        const level = gain.value;
+        if (gain.cancelAndHoldAtTime) gain.cancelAndHoldAtTime(t);
+        else gain.cancelScheduledValues(t);
+        gain.setValueAtTime(level, t);
+        gain.setTargetAtTime(0, t, .02);
+        // A short sample may run out before the scheduled stop. Land on zero
+        // at either boundary, including a stop in the middle of the attack.
+        const until = Math.min(t + .1, end);
+        if (until > t) {
+          const tail = Math.max(t, until - .01);
+          gain.setValueAtTime(level * Math.exp((t - tail) / .02), tail);
+          gain.linearRampToValueAtTime(0, until);
+        }
+        src.stop(t + .1);
+      } catch { finish(); }
     }
     previewLabel();
   }
@@ -2380,20 +2397,34 @@
     if (previewSource) return stopPreview();
     const ticket = ++audition;
     try {
-      const ctx = audioContext();
-      await ctx.resume();
+      const ctx = await window.ShoreAudio?.resume();
+      if (!ctx || ticket !== audition) return;
       const custom = snap.current.hasTouchSound;
       const bytes = await api.previewSound(custom, samples[nextSample][0]);
       const decoded = await ctx.decodeAudioData(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
-      if (ticket !== audition) return;
-      const src = (previewSource = ctx.createBufferSource());
-      const gain = ctx.createGain();
+      if (ticket !== audition || window.ShoreAudio.muted) return;
+      const src = ctx.createBufferSource(), envelope = ctx.createGain();
+      const gain = envelope.gain, t = ctx.currentTime, end = t + decoded.duration;
       src.buffer = decoded;
-      gain.gain.value = 0.88;
-      src.connect(gain).connect(ctx.destination);
-      src.onended = () => { if (src === previewSource) stopPreview(); };
+      gain.setValueAtTime(0, t);
+      gain.linearRampToValueAtTime(0.88, t + 0.012);
+      gain.setValueAtTime(0.88, Math.max(t + .012, end - .02));
+      gain.linearRampToValueAtTime(0, end);
+      src.connect(envelope).connect(window.ShoreAudio.bus.ui);
       home.player.send('duck');
-      src.start();
+      src.start(t);
+      const endDuck = window.ShoreAudio.begin('ui');
+      const finish = src.onended = () => {
+        src.onended = null;
+        src.disconnect();
+        envelope.disconnect();
+        endDuck();
+        if (previewSource?.src === src) {
+          previewSource = null;
+          previewLabel();
+        }
+      };
+      previewSource = { src, gain, end, finish };
       if (!custom) nextSample = (nextSample + 1) % samples.length;
       $('hearSound').lastChild.textContent = '停止';
     } catch {

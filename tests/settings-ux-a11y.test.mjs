@@ -37,6 +37,124 @@ test('the settings entry keeps its CSP, local resources and safe DOM rendering',
   assert.deepEqual(resources.filter(path => scripts.includes(path)), scripts);
 });
 
+test('an opening waits for a gesture and releases its UI voice without closing the shared clock', async () => {
+  await withHeadlessPage(async ({ navigate, evaluate, send, logs }) => {
+    await navigate('/tools/character-pipeline/qa-stage.html');
+    await evaluate(`{
+      document.body.replaceChildren();
+      const add = (tag, id) => {
+        const el = document.createElement(tag);
+        el.id = id;
+        document.body.append(el);
+        return el;
+      };
+      add('div', 'openingMusic');
+      add('template', 'openingSoundToggle').content.append(document.createElement('button'));
+      add('div', 'v37-opening').append(document.createElement('button'));
+      localStorage.setItem('shore-opening-music', 'normal');
+      window.counts = { loads: 0, clocks: 0, ui: 0, closed: 0, suspended: 0 };
+      window.settingsAPI = { onMusic() {}, async openingTrack() { counts.loads++; return new ArrayBuffer(4); } };
+      window.AudioContext = class extends OfflineAudioContext {
+        constructor() { super(1, 48000, 48000); counts.clocks++; }
+        get state() { return 'running'; }
+        decodeAudioData() { return this.createBuffer(1, 48000, 48000); }
+        createGain() {
+          const gain = super.createGain(), connect = gain.connect.bind(gain);
+          gain.connect = node => { if (node === ShoreAudio.bus.ui) counts.ui++; return connect(node); };
+          return gain;
+        }
+        async suspend() { counts.suspended++; }
+        async close() { counts.closed++; }
+      };
+    }`);
+    await evaluate(read('src/shore-audio.js'));
+    await evaluate(read('src/opening-score.js'));
+    await evaluate('ShoreOpeningScore.start({time:.1, duration:1, isPlaying:()=>true})');
+    assert.deepEqual(await evaluate('[counts.loads, counts.clocks]'), [0, 0]);
+    for (const type of ['mousePressed', 'mouseReleased']) {
+      await send('Input.dispatchMouseEvent', { type, x: 50, y: 100, button: 'left', clickCount: 1 });
+    }
+    const result = await evaluate(`(async () => {
+      await new Promise(resolve => setTimeout(resolve, 0));
+      const clock = ShoreAudio.context;
+      ShoreOpeningScore.stop();
+      return [counts, !!clock && await ShoreAudio.resume() === clock];
+    })()`);
+    assert.deepEqual(result, [{ loads: 1, clocks: 1, ui: 1, closed: 0, suspended: 0 }, true]);
+    assert.deepEqual(logs.filter(s => /^\[(exception|console\.error)\]/.test(s)), []);
+  });
+});
+
+test('twenty preview clicks, a natural end and focus reversals stay continuous on the shared output', async () => {
+  const start = js.indexOf('// Appearance actions — Audio preview');
+  const end = js.indexOf('// Size slider + presets', start);
+  assert.ok(start > 0 && end > start);
+  assert.ok(html.indexOf('./shore-audio.js') > 0);
+  for (const file of ['retention.js', 'opening-score.js', 'settings.js']) {
+    assert.ok(html.indexOf('./shore-audio.js') < html.indexOf('./' + file));
+  }
+  // Render DC instead of a recording. Every adjacent-sample step is caused
+  // by an envelope, including a manual stop during the 12 ms attack.
+  async function measure(bindPreview) {
+    const rate = 48000;
+    let contexts = 0, starts = 0;
+    Object.defineProperty(navigator, 'userActivation', { value: { hasBeenActive: true } });
+    window.AudioContext = class extends OfflineAudioContext {
+      constructor() { super(1, rate * 2, rate); contexts++; }
+      get state() { return 'running'; }
+      decodeAudioData() {
+        const buffer = this.createBuffer(1, rate * .18, rate);
+        buffer.getChannelData(0).fill(1);
+        return buffer;
+      }
+    };
+    const button = bindPreview(() => { starts++; });
+    const ac = ShoreAudio.getContext();
+    const change = (time, fn) => ac.suspend(time).then(async () => { await fn(); await ac.resume(); });
+    await button.onclick();
+    const changes = [];
+    for (let i = 1; i < 20; i++) changes.push(change(i * .008, () => button.onclick()));
+    changes.push(change(.35, () => button.onclick()));
+    const probe = ac.createConstantSource();
+    probe.connect(ShoreAudio.bus.voice);
+    probe.start(.7);
+    for (const [t, type] of [[.9, 'blur'], [1.1, 'focus'], [1.19, 'blur'], [1.25, 'focus']]) {
+      changes.push(change(t, () => window.dispatchEvent(new Event(type))));
+    }
+    const pcm = (await ac.startRendering()).getChannelData(0);
+    await Promise.all(changes);
+    let peak = 0, step = 0, where = 0;
+    for (let i = 1; i < pcm.length; i++) {
+      peak = Math.max(peak, Math.abs(pcm[i]));
+      if (i >= .7 * rate && i < .85 * rate) continue; // unshaped reference source
+      const edge = Math.abs(pcm[i] - pcm[i - 1]);
+      if (edge > step) { step = edge; where = i / rate; }
+    }
+    const at = t => pcm[Math.round(rate * t)];
+    return { contexts, starts, step, where, peak, during: at(.1), stopped: at(.3), natural: at(.45),
+      end: at(.56), muted: at(1.003), restored: at(1.8) };
+  }
+  const bindPreview = `function (onStart) {
+    const controls = Object.fromEntries(['hearSound', 'soundFile', 'resetSound', 'chooseSound'].map(id =>
+      [id, {lastChild: {textContent: ''}}]));
+    const $ = id => controls[id], snap = {current: {hasTouchSound: true}};
+    const api = {previewSound: async () => new Uint8Array(4)}, home = {player: {send: onStart}};
+    const showToast = text => { throw Error(text); };
+    ${js.slice(start, end)}
+    return controls.hearSound;
+  }`;
+  await withHeadlessPage(async ({ navigate, evaluate, logs }) => {
+    await navigate('/tools/character-pipeline/qa-stage.html');
+    await evaluate(read('src/shore-audio.js'));
+    const r = await evaluate(`(${measure})(${bindPreview})`);
+    assert.deepEqual([r.contexts, r.starts], [1, 11]);
+    assert.ok(r.during > .1 && r.natural > .1 && r.restored > .1, JSON.stringify(r));
+    assert.deepEqual([r.stopped, r.end, r.muted], [0, 0, 0]);
+    assert.ok(r.step < .006 && r.peak <= 10 ** (-1 / 20), JSON.stringify(r));
+    assert.deepEqual(logs.filter(s => /^\[(exception|console\.error)\]/.test(s)), []);
+  });
+});
+
 test('landmarks, manual tabs, dialogs and notifications have stable names and targets', () => {
   const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]);
   assert.equal(new Set(ids).size, ids.length);

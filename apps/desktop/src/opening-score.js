@@ -13,8 +13,7 @@ window.ShoreOpeningScore = (() => {
   const { signal } = lifetime;
   const reduced = () => media.matches || doc.dataset.motion === 'off' || doc.dataset.motion === 'reduced';
   let level = 'normal', previous = 'normal', active = null, radio = false;
-  // Replays have separate contexts and unrelated currentTime values. Wait
-  // for the outgoing tail's ended event, not a comparison of their clocks.
+  // Wait for the outgoing tail even when a replay shares the same clock.
   let fading = null;
   // Keep a computable envelope so an interrupt can start at the instantaneous
   // gain even on devices without AudioParam.cancelAndHoldAtTime().
@@ -109,6 +108,7 @@ window.ShoreOpeningScore = (() => {
     });
     root.append(toggle);
 
+    const shared = window.ShoreAudio;
     let ctx, mix, buffer, voice, waiting, loading = false, ended = false, frame = 0;
     let remaining = 0, completed = false, switching = false, mixLevel, lastTime = -1, stalledAt = -1;
     // A skipped opening removes the root without firing bootend. Observe its
@@ -125,8 +125,9 @@ window.ShoreOpeningScore = (() => {
     visible.observe(skip, { attributes: true, attributeFilter: ['style'] });
     toggle.style.opacity = skip.style.opacity;
     document.addEventListener('visibilitychange', update);
+    window.addEventListener('shore-audio-change', update);
 
-    const silent = () => hidden() || level === 'off';
+    const silent = () => hidden() || shared?.muted || level === 'off';
     function cancelFrame() {
       if (frame) cancelAnimationFrame(frame);
       frame = 0;
@@ -138,7 +139,8 @@ window.ShoreOpeningScore = (() => {
       switching = true;
       const context = ctx;
       try {
-        if (run) await context.resume();
+        if (shared) await shared.resume();
+        else if (run) await context.resume();
         else await context.suspend();
       } catch {
         if (!ended) stop();
@@ -160,8 +162,8 @@ window.ShoreOpeningScore = (() => {
         buffer = null;
         const context = ctx;
         ctx = null;
-        if (context.state !== 'closed') context.close().catch(() => {});
-      } else if (ctx.state === 'running') setRunning(false);
+        if (!shared && context.state !== 'closed') context.close().catch(() => {});
+      } else if (!shared && ctx.state === 'running') setRunning(false);
     }
     function retire(cue) {
       if (cue.done) return;
@@ -172,6 +174,7 @@ window.ShoreOpeningScore = (() => {
       cue.source.onended = null;
       cue.source.disconnect();
       cue.gain?.disconnect();
+      cue.endDuck?.();
       remaining--;
       if (voice === cue) {
         voice = null;
@@ -208,6 +211,7 @@ window.ShoreOpeningScore = (() => {
       cancelFrame();
       visible.disconnect();
       document.removeEventListener('visibilitychange', update);
+      window.removeEventListener('shore-audio-change', update);
       toggle.remove();
       buffer = null;
       release(.032);
@@ -219,7 +223,7 @@ window.ShoreOpeningScore = (() => {
         if (ended) return;
         if (!bytes) return stop();
         if (silent() || reduced()) return;
-        ctx = new AudioContext({ latencyHint: 'interactive' });
+        if (!shared) ctx = new AudioContext({ latencyHint: 'interactive' });
         const decoded = await ctx.decodeAudioData(bytes);
         if (ended) return;
         if (!Number.isFinite(decoded.duration) || decoded.duration <= 0) return stop();
@@ -259,6 +263,7 @@ window.ShoreOpeningScore = (() => {
         ramp(gain.gain, now, now + attack, 0, 1);
         ramp(gain.gain, cue.end - tail, cue.end, 1, 0);
         source.start(now, offset, length);
+        cue.endDuck = shared?.begin('ui');
         voice = cue;
       } catch (error) {
         retire(cue);
@@ -271,6 +276,8 @@ window.ShoreOpeningScore = (() => {
       if (!root.isConnected || !clock.isPlaying() || reduced() || root.classList.contains('reduced')) return stop();
       if (silent()) return release(.018);
       if (loading || switching || fading) return;
+      // A locked window waits for the first gesture without decoding or polling.
+      if (shared && !ctx && !(ctx = shared.getContext())) return;
       if (!buffer) return load();
       if (ctx.state === 'suspended') return setRunning(true);
       if (ctx.state !== 'running') return stop();
@@ -281,7 +288,7 @@ window.ShoreOpeningScore = (() => {
           mix = ctx.createGain();
           mixLevel = level;
           mix.gain.value = levels[level];
-          mix.connect(ctx.destination);
+          mix.connect(shared ? shared.bus.ui : ctx.destination);
         } else if (mixLevel !== level) {
           mix.gain.setTargetAtTime(levels[level], ctx.currentTime, .021);
           mixLevel = level;

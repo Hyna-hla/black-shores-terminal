@@ -121,7 +121,7 @@ window.TideObjects=(()=>{
       if(still()){snap();return}
       const dt=clamp((t-prev)/1000,0,.1);
       prev=t;raf=0;
-      if(step(dt))raf=requestAnimationFrame(frame);else prev=0;
+      if(step(dt,t))raf=requestAnimationFrame(frame);else prev=0;
     }
     return {run(){
       if(still()){snap();return}
@@ -154,10 +154,16 @@ window.TideObjects=(()=>{
     }
     const plate=$('.to-vinyl',d),label=$('.to-print',d),motor=$('.to-motor',d),hint=$('.to-drive span',d),play=$('.to-play',d);
     const host=$('#radio');
+    const vinyl=window.CoastRadio.vinyl;
     let at=0,omega=0,direction=1,held=false,auto=null,playing=false,track=-1;
+    let turn=null,manual=false;
     const baseline=()=>auto??playing;
-    const idleRate=()=>baseline()?direction*.74:0;
+    const idleRate=()=>baseline()?direction*vinyl.omega0:0;
     const paint=()=>label.style.transform='rotate('+at+'rad)';
+    function steer(on){
+      manual=on&&playing&&!still();
+      vinyl.drive(manual?omega:null);
+    }
     let lastStatus='';
     function status(){
       const text=held?'按住停盘':Math.abs(omega)>.82?(direction<0?'逆时针滑转':'顺时针滑转'):baseline()&&!still()?(direction<0?'逆时针旋转':'顺时针旋转'):'轻点换向 · 拖动拨盘';
@@ -167,17 +173,27 @@ window.TideObjects=(()=>{
       motor.setAttribute('aria-pressed',String(baseline()&&!still()));motor.disabled=off();
       motor.title=off()?'已减弱动效':baseline()?'停止唱片自转':'让唱片自转';
     }
-    const motion=animate(dt=>{
+    const motion=animate((dt,t)=>{
       if(held||!d.open)return false;
-      const dest=idleRate(),k=2.65,fast=Math.abs(omega)>.82;
-      const decay=Math.exp(-dt*k);
-      at=mod(at+dest*dt+(omega-dest)*(1-decay)/k,TAU);
-      omega=dest+(omega-dest)*decay;
-      if(Math.abs(omega-dest)<.013)omega=dest;
+      const dest=idleRate(),k=vinyl.k,fast=Math.abs(omega)>.82;
+      if(turn){
+        // The owner's timestamp may arrive just after the IPC state update.
+        const elapsed=(t-vinyl.startedAt(playing,turn.start))/1000;
+        const state=vinyl.rotation(turn.from,dest,elapsed,turn.duration);
+        at=mod(turn.angle+state.angle,TAU);
+        omega=state.omega;
+        if(elapsed>=turn.duration)turn=null;
+      }else{
+        const decay=Math.exp(-dt*k);
+        at=mod(at+dest*dt+(omega-dest)*(1-decay)/k,TAU);
+        omega=dest+(omega-dest)*decay;
+        if(Math.abs(omega-dest)<.013)omega=dest;
+        if(manual)steer(omega!==dest);
+      }
       paint();
       if(fast!==(Math.abs(omega)>.82))status();
       return omega!==0||dest!==0;
-    },()=>{omega=0;status()});
+    },()=>{turn=null;omega=0;steer(false);status()});
     function sync(){
       if(!d.open){motion.stop();return}
       const id=Math.max(0,tracks.findIndex(b=>b.getAttribute('aria-pressed')==='true'));
@@ -187,7 +203,14 @@ window.TideObjects=(()=>{
         $('strong',studio).textContent=$('b',tracks[id]).textContent;
         d.dataset.track=id;
       }
-      playing=host.classList.contains('playing');
+      const next=host.classList.contains('playing');
+      if(playing!==next){
+        playing=next;
+        steer(false);
+        if(!held&&auto===null&&!still()){
+          turn={from:omega,angle:at,duration:playing?vinyl.up:vinyl.down,start:performance.now()};
+        }
+      }
       const tip=playing?'暂停配乐':'播放配乐';
       if(play.title!==tip||!play.dataset.ready){
         play.title=tip;play.setAttribute('aria-label',tip);play.innerHTML=icon(playing?'pause':'play');play.dataset.ready='1';
@@ -199,7 +222,8 @@ window.TideObjects=(()=>{
     function spin(dir){
       if(held||paused()||!d.open)return;
       direction=dir;
-      if(off()){at=mod(at+direction*pi/6,TAU);paint()}else{omega=direction*5;motion.run()}
+      turn=null;
+      if(off()){at=mod(at+direction*pi/6,TAU);paint()}else{omega=direction*5;steer(true);motion.run()}
       status();
     }
     const reverse=()=>spin(-direction);
@@ -209,7 +233,7 @@ window.TideObjects=(()=>{
     }
     const cancel=drag(plate,{
       radial:true,
-      start(p){p.a=angle(p);p.dir=direction;held=true;motion.stop();omega=0;status()},
+      start(p){p.a=angle(p);p.dir=direction;held=true;turn=null;motion.stop();omega=0;steer(true);status()},
       move(p){
         const a=angle(p);
         if(p.idle)omega=0;
@@ -222,12 +246,14 @@ window.TideObjects=(()=>{
           }
         }else if(a===null)omega=0;
         p.a=a;
+        steer(true);
       },
       end(p,abort){
         held=false;
         if(!abort&&!p.moved&&p.held<246){reverse();return}
         if(abort){direction=p.dir;omega=0}
         omega=off()?0:omega*p.release;
+        steer(!abort&&omega!==idleRate());
         if(d.open&&(baseline()||omega)&&!still())motion.run();status();
       }
     });
@@ -238,7 +264,7 @@ window.TideObjects=(()=>{
       if(e.repeat&&e.key==='Enter')consume(e);
     };
     $('.to-spin',table).onclick=reverse;
-    motor.onclick=()=>{if(held||still())return;auto=!baseline();omega=idleRate();status();if(omega)motion.run();else motion.stop()};
+    motor.onclick=()=>{if(held||still())return;turn=null;steer(false);auto=!baseline();omega=idleRate();status();if(omega)motion.run();else motion.stop()};
     play.onclick=()=>$('.playToggle',host).click();
     $('.to-next',controls).onclick=()=>$('.skipTrack',host).click();
     $('.to-prev',controls).onclick=()=>tracks[mod(track-1,tracks.length)]?.click();
@@ -247,7 +273,7 @@ window.TideObjects=(()=>{
     observer.observe(host,{attributes:true,attributeFilter:['class']});
     tracks.forEach(t=>observer.observe(t,{attributes:true,attributeFilter:['aria-pressed']}));
     observer.observe(d,{attributes:true,attributeFilter:['open']});
-    d.addEventListener('close',()=>{cancel();motion.stop();held=false;omega=0;auto=null;d.classList.remove('to-on-air')});
+    d.addEventListener('close',()=>{cancel();motion.stop();turn=null;steer(false);held=false;omega=0;auto=null;d.classList.remove('to-on-air')});
     refresh.add(sync);
   }
 
