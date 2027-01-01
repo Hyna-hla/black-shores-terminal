@@ -10,28 +10,39 @@ import {EventEmitter} from 'node:events';
 import {writeZip} from '../apps/desktop/src/stash-zip.cjs';
 
 test('收纳箱和边缘窗的三主题、焦点、等宽数字和减弱动效契约',async()=>{
-  const sheets=await Promise.all(['stash-tools','stash-edge'].map(name=>
-    fs.readFile(new URL('../apps/desktop/src/'+name+'.css',import.meta.url),'utf8')));
-  const palettes=sheets.map(css=>{
-    const themes=[...css.matchAll(/([^{}]+)\{([^{}]*--(?:q-)?canvas:[^{}]*)\}/g)];
-    assert.equal(themes.length,3);
-    const [qinglan,paper,low]=themes;
-    assert.match(qinglan[2],/color-scheme:\s*light/);
-    assert.match(paper[1],/\[data-theme="paper"\]/);
-    assert.match(low[1],/\[data-tone="low"\]:not\(\[data-theme="paper"\]\)/);
-    assert.match(low[2],/color-scheme:\s*dark/);
-    assert.match(css,/:focus-visible[^{]*\{[^}]*outline:\s*2px solid var\(--(?:q-)?focus\)/);
-    assert.match(css,/@media\s*\(prefers-reduced-motion:\s*reduce\)[^{]*\{[^}]*transition:\s*none/);
-    assert.match(css,/html:is\(\[data-motion="off"\][^}]*animation:\s*none/);
-    assert.doesNotMatch(css,/(?:linear|radial)-gradient\(|(?:box|text)-shadow:\s*(?!none\b)\S/);
-    return themes.map(([, ,body])=>Object.fromEntries(
-      [...body.matchAll(/--(?:q-)?(canvas|paper|ink|note|focus|good|error):\s*(#[\da-f]+)/gi)]
-        .map(([,key,value])=>[key,value])));
-  });
-  assert.deepEqual(palettes[0],palettes[1]);
-  assert.equal(new Set(palettes[0].map(c=>c.canvas)).size,3);
-  for(const theme of palettes[0])assert.equal(Object.keys(theme).length,7);
-  const [panel,edge]=sheets;
+  const [panel,edge,tokensCss,edgeHtml]=await Promise.all([
+    fs.readFile(new URL('../apps/desktop/src/stash-tools.css',import.meta.url),'utf8'),
+    fs.readFile(new URL('../apps/desktop/src/stash-edge.css',import.meta.url),'utf8'),
+    fs.readFile(new URL('../apps/desktop/src/shore-tokens.css',import.meta.url),'utf8'),
+    fs.readFile(new URL('../apps/desktop/src/stash-edge.html',import.meta.url),'utf8'),
+  ]);
+  const themes=[...panel.matchAll(/([^{}]+)\{([^{}]*--(?:q-)?canvas:[^{}]*)\}/g)];
+  assert.equal(themes.length,3);
+  const [qinglan,paper,low]=themes;
+  assert.match(qinglan[2],/color-scheme:\s*light/);
+  assert.match(paper[1],/\[data-theme="paper"\]/);
+  assert.match(low[1],/\[data-tone="low"\]:not\(\[data-theme="paper"\]\)/);
+  assert.match(low[2],/color-scheme:\s*dark/);
+  assert.match(panel,/:focus-visible[^{]*\{[^}]*outline:\s*2px solid var\(--(?:q-)?focus\)/);
+  assert.match(panel,/@media\s*\(prefers-reduced-motion:\s*reduce\)[^{]*\{[^}]*transition:\s*none/);
+  assert.match(panel,/html:is\(\[data-motion="off"\][^}]*animation:\s*none/);
+  assert.doesNotMatch(panel,/(?:linear|radial)-gradient\(|(?:box|text)-shadow:\s*(?!none\b)\S/);
+  const panelColors=themes.map(([, ,body])=>Object.fromEntries(
+    [...body.matchAll(/--(?:q-)?(canvas|paper|ink|note|focus|good|error):\s*(#[\da-f]+)/gi)]
+      .map(([,key,value])=>[key,value])));
+  assert.equal(new Set(panelColors.map(c=>c.canvas)).size,3);
+  for(const theme of panelColors)assert.equal(Object.keys(theme).length,7);
+
+  assert.match(edgeHtml,/<html[^>]*data-shore-window/);
+  assert.match(edgeHtml,/<link[^>]*href="shore-tokens\.css"/);
+  assert.match(tokensCss,/@layer\s+shore-calm[\s\S]*animation:\s*none\s*!important[\s\S]*transition-property:\s*opacity/);
+  assert.match(tokensCss,/html\[data-motion=off\]\s*\{\s*--d-fade-calm:\s*80ms/);
+  assert.match(edge,/:root\s*\{\s*color-scheme:\s*light\s*\}/);
+  assert.match(edge,/:root\[data-tone=low\]:not\(\[data-theme=paper\]\)\s*\{\s*color-scheme:\s*dark\s*\}/);
+  assert.match(edge,/:focus-visible[^{]*\{[^}]*outline:\s*2px solid var\(--focus\)/);
+  assert.doesNotMatch(edge,/[: ,\(]#[0-9a-f]{3,8}\b/i,'stash-edge should use shore-tokens colors only');
+  assert.doesNotMatch(edge,/(?:linear|radial)-gradient\(|(?:box|text)-shadow:\s*(?!none\b)\S/);
+
   assert.match(panel,/\.stash-bar\s*\{[^}]*font-variant-numeric:\s*tabular-nums/);
   assert.match(panel,/\.stash-size\s*\{[^}]*font-variant-numeric:\s*tabular-nums/);
   assert.match(edge,/#status\s*\{[^}]*font-variant-numeric:\s*tabular-nums/);

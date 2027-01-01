@@ -286,15 +286,18 @@ test('receiver retains the local screen protocol, native code field and accessib
   const html = source('receiver.html');
   const js = source('receiver.js');
   assert.match(html, /<bot-avatar data-direct-webgl id="actor" blink="auto"><\/bot-avatar>/);
+  assert.deepEqual([...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map(m => m[1]), ['/shore-tokens.css']);
   assert.deepEqual([...html.matchAll(/<script src="([^"]+)"/g)].map(m => m[1]), ['/avatar.js', '/receiver.js']);
   for (const id of ['actor', 'pet', 'leave', 'code', 'connect', 'status', 'connection']) {
     assert.equal(html.split('id="' + id + '"').length, 2, id);
   }
   for (const feature of ['inputmode="numeric"', 'maxlength="6"', 'pattern="[0-9]{6}"', 'autocomplete="one-time-code"',
-    '摸摸头', '送回电脑', 'aria-live="polite"', ':focus-visible', 'prefers-color-scheme: light', 'prefers-reduced-motion: reduce']) {
+    '摸摸头', '送回电脑', 'aria-live="polite"', ':focus-visible', 'prefers-color-scheme: light', 'data-shore-window']) {
     assert.ok(html.includes(feature), feature);
   }
-  assert.doesNotMatch(html + js, /https?:|(?:src|href)=["']\/\/|@import|@font-face|radial-gradient|\.innerHTML/i);
+  const tokens = source('shore-tokens.css');
+  assert.match(tokens, /prefers-reduced-motion:\s*reduce\b/);
+  assert.doesNotMatch(html + js + tokens, /https?:|(?:src|href)=["']\/\/|@import|@font-face|radial-gradient|\.innerHTML/i);
   for (const header of ['X-Code', 'X-Screen', 'X-Actor']) assert.ok(js.includes(header));
 });
 
@@ -322,10 +325,13 @@ async function captureLayouts({ send, evaluate, screenshot }, phase) {
       const layout = await evaluate(`new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => {
         const rect = el => el.getBoundingClientRect();
         const buttons = [...document.querySelectorAll('button')].filter(b => rect(b).width);
+        const style = getComputedStyle(buttons[0]);
         done({
           state: document.querySelector('main').dataset.state,
           theme: getComputedStyle(document.documentElement).colorScheme,
-          motion: getComputedStyle(buttons[0]).transitionDuration,
+          motion: [style.transitionDuration, style.transitionTimingFunction, style.transitionProperty,
+            style.transform, style.translate, style.scale, style.rotate, style.animationName,
+            getComputedStyle(document.querySelector('#connection'), '::before').animationName],
           overflow: document.documentElement.scrollWidth > innerWidth || document.documentElement.scrollHeight > innerHeight,
           hit: buttons.every(b => rect(b).height >= 44 && rect(b).width >= 44),
           count: buttons.length,
@@ -335,7 +341,8 @@ async function captureLayouts({ send, evaluate, screenshot }, phase) {
       })))`);
       assert.equal(layout.state, phase);
       assert.equal(layout.theme, theme);
-      if (reduced) assert.equal(layout.motion, '0s');
+      if (reduced) assert.deepEqual(layout.motion, ['0.12s', 'linear', 'opacity, color, background-color, border-color, outline-color',
+        'none', 'none', 'none', 'none', 'none', 'none']);
       assert.equal(layout.overflow, false, JSON.stringify({ width, height, layout }));
       assert.ok(layout.hit);
       assert.equal(layout.count, phase === 'live' ? 2 : 1);
@@ -392,6 +399,11 @@ test('headless Edge pairs on loopback, recovers the session, returns the avatar 
     t.after(() => screen.stop());
     await screen.start('127.0.0.1');
     const { url, code } = screen.view().session;
+    const css = await fetch(url + '/shore-tokens.css');
+    assert.equal(css.status, 200);
+    assert.equal(css.headers.get('content-type'), 'text/css; charset=utf-8');
+    assert.equal(await css.text(), source('shore-tokens.css'));
+    assert.equal((await fetch(url + '/coast-desktop.css')).status, 403);
     await withHeadlessPage(async page => {
       const { evaluate, navigate, send, logs } = page;
       const wait = async condition => {
@@ -406,7 +418,12 @@ test('headless Edge pairs on loopback, recovers the session, returns the avatar 
         })`);
         assert.equal(result, true, condition + ' — ' + result + ' ' + logs.join('\n'));
       };
+      await send('Page.addScriptToEvaluateOnNewDocument', {
+        source: "window.cspErrors = []; addEventListener('securitypolicyviolation', e => cspErrors.push([e.violatedDirective, e.blockedURI]))",
+      });
       await navigate(url);
+      assert.deepEqual(await evaluate('cspErrors'), []);
+      assert.equal(await evaluate("getComputedStyle(document.documentElement).getPropertyValue('--d-fade-calm').trim()"), '120ms');
       await captureLayouts(page, 'idle');
       await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
       await evaluate(`{
@@ -452,6 +469,7 @@ test('headless Edge pairs on loopback, recovers the session, returns the avatar 
       assert.equal(await evaluate('document.querySelector("h1").textContent'), pet.nameZh);
       assert.equal(await evaluate('document.querySelector("input").value'), '');
       await captureLayouts(page, 'live');
+      assert.deepEqual(await evaluate('cspErrors'), []);
       await evaluate('document.getElementById("pet").click()');
       assert.equal(await evaluate('document.getElementById("status").textContent'), '我在呢。');
       await evaluate('window.failState = true; dispatchEvent(new Event("online"))');

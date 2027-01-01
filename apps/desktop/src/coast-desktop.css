@@ -1,52 +1,40 @@
 /* Shared materials for the frame and its controls. Keep feature-page palettes local. */
 :root {
-  --tide-ink:#182f40;
-  --tide-note:#475f70;
-  --tide-accent:#245c7b;
-  --tide-on-accent:#fff;
-  --tide-line:#21465e27;
-  --tide-edge:#21465e50;
+  --cn:var(--font-ui);
+  --num:var(--font-ui);
+  --mono:var(--font-mono);
+  --tide-ink:var(--shore-ink);
+  --tide-note:var(--ink-2);
+  --tide-accent:var(--shore-accent);
+  --tide-on-accent:var(--surface-2);
+  --tide-line:var(--hair);
+  --tide-edge:var(--hair-strong);
+  /* The header, floating panels and active navigation expose six-digit hex values. */
   --tide-chrome:#f4f9fc;
   --tide-rail:linear-gradient(170deg,#f7fbfd,#edf5f9);
-  --tide-panel:#fbfdfe;
+  --tide-panel:var(--surface-1);
   --tide-card:linear-gradient(148deg,#fcfefffa 5%,#f2f9fcf5 60%,#e9f3f8f5);
   --tide-key:#ffffffcd;
-  --tide-hover:#e6f0f6;
-  --tide-active:#dcebf4;
+  --tide-hover:var(--shore-hover);
+  --tide-active:var(--shore-active);
   --tide-inset:#ffffffc9;
-  --tide-shadow:0 12px 34px -15px #102f4752,0 2px 5px #102f470d;
+  --tide-shadow:var(--shadow-2);
+  --shell-blur:var(--blur-glass);
 }
 :root[data-theme=paper] {
-  --tide-ink:#2f312d;
-  --tide-note:#5e5e55;
-  --tide-accent:#405e56;
-  --tide-line:#403d302b;
-  --tide-edge:#403d3059;
   --tide-chrome:#faf9f5;
   --tide-rail:linear-gradient(170deg,#fbfaf6,#f2f0e9);
-  --tide-panel:#fffefa;
   --tide-card:linear-gradient(150deg,#fffefbfc,#fbfaf5f7 58%,#f3f1e9f7);
   --tide-key:#fffffbdb;
-  --tide-hover:#efeee7;
-  --tide-active:#e3e9e3;
-  --tide-shadow:0 12px 34px -15px #37322652,0 2px 5px #3732260c;
 }
 :root[data-tone=low]:not([data-theme=paper]) {
-  --tide-ink:#e4e7e9;
-  --tide-note:#b2bbc2;
-  --tide-accent:#b1cada;
   --tide-on-accent:#13222b;
-  --tide-line:#d9e3ed26;
-  --tide-edge:#d9e3ed50;
   --tide-chrome:#202225;
   --tide-rail:linear-gradient(170deg,#232528,#1b1d20);
   --tide-panel:#282b2f;
   --tide-card:linear-gradient(145deg,#303337fa,#282b2ff7 55%,#232529f7);
   --tide-key:#363a3f;
-  --tide-hover:#3d4248;
-  --tide-active:#37424a;
   --tide-inset:#ffffff0a;
-  --tide-shadow:0 14px 36px -14px #0009,0 2px 5px #0002;
 }
 .app :is(aside.rail,header.top,#tab-home .hero-l) {
   --shell-ink:var(--tide-ink);
@@ -82,7 +70,7 @@
     align-items:center;
     gap:5px !important;
     padding:0 8px 0 10px !important;
-    border-radius:10px !important;
+    border-radius:var(--r-sm) !important;
     color:var(--tide-note) !important;
     background:transparent !important;
     box-shadow:none !important;
@@ -102,7 +90,7 @@
   }
   .rail #mainNav .nav-copy { grid-column:2; grid-row:1; }
   .rail #mainNav .nav-item .nav-copy b {
-    color:inherit !important; font:500 13px/1.35 var(--cn) !important; letter-spacing:0 !important;
+    color:inherit !important; font:500 var(--t-13)/1.35 var(--font-ui) !important; letter-spacing:0 !important;
   }
   .rail #mainNav .nav-item .n {
     display:block !important; grid-column:3; grid-row:1;
@@ -127,7 +115,7 @@
   }
   .app:not(.immersive) header.top #topTools :is(.sq,.v38-pill,#spot) {
     border:1px solid transparent !important;
-    border-radius:9px !important;
+    border-radius:var(--r-sm) !important;
     background:transparent !important;
     box-shadow:none !important;
     color:var(--tide-ink) !important;
@@ -161,11 +149,11 @@
 }
 .app aside.rail #v38DockVernier { transition:transform 190ms cubic-bezier(.22,.85,.26,1); }
 .app #mainNav #v38DockVernier::before {
-  left:2px; width:3px; height:44%; border-radius:3px;
+  left:2px; width:3px; height:44%; border-radius:var(--r-pill);
   background:var(--tide-accent); box-shadow:none;
 }
 .app aside.rail #mainNav .nav-item .n {
-  font:500 11px/1 "Segoe UI",sans-serif; font-variant-numeric:tabular-nums;
+  font:500 var(--t-11)/1 var(--font-ui); font-variant-numeric:tabular-nums;
   letter-spacing:.015em; margin:0;
 }
 .app aside.rail #mainNav .nav-item .crop-count:not([hidden]) {
@@ -176,7 +164,7 @@
 .app aside.rail #findAnything {
   display:flex; flex:none; align-items:center; justify-content:center;
   white-space:nowrap; gap:5px; min-height:36px;
-  background:var(--tide-key); border:1px solid var(--tide-line); border-radius:18px;
+  background:var(--tide-key); border:1px solid var(--tide-line); border-radius:var(--r-pill);
   color:var(--tide-note); font-weight:500; box-shadow:none; cursor:pointer;
 }
 .app aside.rail #findAnything svg {
@@ -184,11 +172,12 @@
   stroke-width:1.8; stroke-linecap:round;
 }
 .app aside.rail #findAnything kbd, .app #shoreMorePanel button kbd {
-  padding-inline:4px; height:19px; border:1px solid var(--tide-line); border-radius:5px;
-  background:var(--tide-chrome); color:var(--tide-note); font:550 10.5px/1 "Segoe UI",sans-serif; box-shadow:none;
+  padding-inline:4px; height:19px; border:1px solid var(--tide-line); border-radius:var(--r-xs);
+  background:var(--tide-chrome); color:var(--tide-note); font:550 var(--t-11)/1 var(--font-ui); box-shadow:none;
+  font-variant-numeric:tabular-nums;
 }
 .app aside.rail #findAnything:is(:hover,:focus-visible) { border-color:var(--tide-edge); }
-.app aside.rail #railMainPet { border-radius:12px; }
+.app aside.rail #railMainPet { border-radius:var(--r-md); }
 .app aside.rail .coastBrand img { filter:none; }
 :root[data-theme=paper] .app aside.rail .coastBrand img { filter:grayscale(1) sepia(.15); }
 :root[data-tone=low]:not([data-theme=paper]) .app aside.rail .coastBrand img { filter:brightness(0) invert(.88); }
@@ -197,7 +186,7 @@
 .app header.top #topTools #spot svg:first-child { width:16px; height:16px; }
 .app header.top #topTools #spot svg:last-child { width:13px; height:13px; }
 .app header.top #topTools #btnQuickTone::before { color:var(--tide-note); }
-.app header.top #shoreMorePanel { border-radius:15px; }
+.app header.top #shoreMorePanel { border-radius:var(--r-md); }
 .app header.top #shoreMorePanel hr { background:var(--tide-line); }
 
 /* Leave the vista, stage and immersive view intact. The veil sits below all
@@ -214,7 +203,7 @@
 .app #tab-home .hero-l #partnerName .ql-name linearGradient:first-child stop:last-child { stop-color:var(--tide-accent); }
 .app #tab-home .hero-l #castQuick {
   margin:0; background:var(--tide-key); border:1px solid var(--tide-line);
-  color:var(--tide-ink); border-radius:9px;
+  color:var(--tide-ink); border-radius:var(--r-sm);
 }
 .app #tab-home .hero-l #castQuick:is(:hover,:focus-visible) { background:var(--tide-hover); border-color:var(--tide-edge); }
 .app #tab-home .hero-l #shoreLine.utterance {
@@ -230,13 +219,13 @@
     padding:20px var(--hero-padding) 15px !important;
     gap:var(--hero-gap) !important;
     border:1px solid var(--tide-edge) !important;
-    border-radius:22px !important;
+    border-radius:var(--r-lg) !important;
     background:var(--tide-card) !important;
     box-shadow:var(--tide-shadow),inset 0 1px var(--tide-inset) !important;
   }
   #tab-home .hero-l :is(#touchKeys .tile,#showFile,#focusPet) {
     border:1px solid var(--tide-line) !important;
-    border-radius:12px !important;
+    border-radius:var(--r-md) !important;
     box-shadow:none !important;
     color:var(--tide-ink) !important;
     background:transparent !important;
@@ -260,7 +249,7 @@
     .app > aside.rail #mainNav .rail-break { margin-block:4px !important; }
     .app:not(.immersive) #tab-home .hero-l {
       --hero-gap:7px;
-      padding:12px 15px 10px !important; border-radius:18px !important;
+      padding:12px 15px 10px !important; border-radius:var(--r-lg) !important;
       top:calc((100% - var(--shell-bank-clearance)) / 2 + 5px) !important;
       max-height:calc(100% - var(--shell-bank-clearance) - 12px);
     }

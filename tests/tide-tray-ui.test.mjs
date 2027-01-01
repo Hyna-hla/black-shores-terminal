@@ -17,7 +17,7 @@ test('tray keeps the original CSP, local dependencies, DOM controls and isolated
   const csp = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'";
   assert.deepEqual([...html.matchAll(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/g)].map(m => m[1]), [csp]);
   assert.deepEqual([...html.matchAll(/<(?:link|script)\b[^>]*?(?:src|href)="([^"]+)"/g)].map(m => m[1]),
-    ['tide-tray.css','tide-icons.js','tide-tray.js']);
+    ['shore-tokens.css','tide-tray.css','tide-icons.js','tide-tray.js']);
   assert.doesNotMatch(html, /<style\b|<script(?! src=)|\son\w+=|\sstyle=/i);
   const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]);
   assert.equal(new Set(ids).size,ids.length);
@@ -40,8 +40,11 @@ test('tray keeps the original CSP, local dependencies, DOM controls and isolated
   assert.doesNotMatch(js,/ipcRenderer|require\(|\.innerHTML\s*=/);
   for (const key of ['omni-ui-theme','omni-ui-qinglan-tone','omni-ui-motion']) assert.ok(js.includes(key));
   assert.match(html, /data-theme="qinglan"/);
-  for (const rule of ['[data-theme=paper]', '[data-tone=low]', 'html[data-motion=off]', ':focus-visible']) assert.ok(css.includes(rule),rule);
-  assert.match(css, /prefers-reduced-motion:\s*reduce\b/);
+  for (const rule of ['[data-theme=paper]', '[data-tone=low]', ':focus-visible']) assert.ok(css.includes(rule),rule);
+  const tokens = src('shore-tokens.css');
+  assert.match(html, /<html\b[^>]*\bdata-shore-window\b/);
+  for (const rule of ['@layer shore-calm', 'html[data-motion=off]', 'html[data-motion=reduced]']) assert.ok(tokens.includes(rule),rule);
+  assert.match(tokens, /prefers-reduced-motion:\s*reduce\b/);
   assert.match(css, /font-variant-numeric:\s*tabular-nums/);
   assert.doesNotMatch(css, /gradient\(|drop-shadow\(|url\(/i);
 });
@@ -60,6 +63,8 @@ function browser(check) {
     }
     async function capture(name, tray=false) {
       await paint();
+      if (tray) await run(() => Promise.all(document.getAnimations()
+        .filter(a => a instanceof CSSTransition).map(a => a.finished)).then(() => true));
       const png = await screenshot();
       if (shots) {
         fs.mkdirSync(shots,{recursive:true});
@@ -118,6 +123,23 @@ function mockTray() {
   };
 }
 
+async function checkTrayMotion(run, duration, visible = true) {
+  const motion = await run(() => {
+    const style = getComputedStyle(clock);
+    const knob = getComputedStyle(visibility.querySelector('.knob'), '::after');
+    return {
+      duration: style.transitionDuration, timing: style.transitionTimingFunction, properties: style.transitionProperty,
+      sheet: getComputedStyle(sub).animationName, left: knob.left,
+      transform: knob.transform, translate: knob.translate, scale: knob.scale, rotate: knob.rotate,
+    };
+  });
+  assert.deepEqual(motion, {
+    duration, timing: 'linear', properties: 'opacity, color, background-color, border-color, outline-color',
+    sheet: 'none', left: visible ? '18px' : '3px',
+    transform: 'none', translate: 'none', scale: 'none', rotate: 'none',
+  });
+}
+
 test('Edge renders the compact tray, synchronizes audio and traps keyboard input in sheets', {timeout:60000}, () => browser(async page => {
   const {run,evaluate,send,navigate,setViewport,key,paint,capture} = page;
   await send('Page.addScriptToEvaluateOnNewDocument',{source:'('+mockTray+')()'});
@@ -144,7 +166,7 @@ test('Edge renders the compact tray, synchronizes audio and traps keyboard input
     await capture('tray-'+theme,true);
     colors.add(await run(() => getComputedStyle(surface).backgroundColor));
     assert.equal(await run(() => mix.textContent),'海浪、微雨');
-    assert.equal(await run(() => getComputedStyle(clock).transitionDuration),'0s');
+    await checkTrayMotion(run, '0.08s', theme !== 'low');
     assert.equal(await run(() => phase.textContent),{qinglan:'专注',paper:'已暂停',low:'专注中'}[theme]);
     assert.equal(await run(() => music.getAttribute('aria-pressed')),String(theme!=='paper'));
     assert.equal(await run(() => visibility.getAttribute('aria-checked')),String(theme!=='low'));
@@ -205,9 +227,12 @@ test('Edge renders the compact tray, synchronizes audio and traps keyboard input
   await run(() => {finish.click();water.click();music.click();document.querySelector('[data-op=music-next]').click()});
   assert.deepEqual(await run(() => commands.slice(-4)),['haven-finish/17','haven-water','music','music-next']);
   assert.match(await run(() => tip.textContent),/7 杯水/);
+  await run(() => {localStorage.setItem('omni-ui-motion','reduced');openPanel(sample);duration.click()});
+  await checkTrayMotion(run, '0.12s');
+  await key('Escape');
   await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
   await run(() => {localStorage.setItem('omni-ui-motion','full');openPanel(sample);duration.click()});
-  assert.deepEqual(await run(() => [getComputedStyle(sub).animationName,getComputedStyle(clock).transitionDuration]),['none','0s']);
+  await checkTrayMotion(run, '0.12s');
 }));
 
 function mountTools() {
@@ -260,7 +285,7 @@ function toolsFixture() {
   const html=src('settings.html');
   const shell=html.slice(html.indexOf('<aside class="rail">'),html.indexOf('</header>')+9);
   const tab=html.match(/<section class="tab" id="tab-tools"[\s\S]*?<\/section>/)[0];
-  const css=[read('assets/shore/kinetics.css'),read('assets/shore/desktop.css'),
+  const css=[src('shore-tokens.css'),read('assets/shore/kinetics.css'),read('assets/shore/desktop.css'),
     ...['v38-spatial.css','shore-ui.css','shore-craft.css','coast-desktop.css','sys-tools.css','quick-panel.css','efficiency-tools.css'].map(src)];
   return {
     css:'*{box-sizing:border-box;margin:0;padding:0}[hidden]{display:none!important}'+css.join('\n'),
