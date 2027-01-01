@@ -19,8 +19,9 @@ test('system tools keep the three local palettes, numeric alignment and keyboard
   assert.match(css, /font-variant-numeric:\s*tabular-nums/);
   assert.match(css, /input:focus-visible\s*\+\s*i/);
   assert.match(css, /:is\(button, select, summary\):focus-visible/);
-  assert.match(css, /prefers-reduced-motion:\s*reduce\b/);
-  assert.match(css, /html\[data-motion=off\]/);
+  const calm = fs.readFileSync(path.join(__dirname,'../apps/desktop/src/v38-spatial.css'),'utf8').split('@layer shore-calm {')[1];
+  assert.match(calm, /\.sys-tool[\s\S]*transition-duration: var\(--d-fade-calm\)/);
+  assert.doesNotMatch(css, /transition:\s*none\s*!important/);
   assert.doesNotMatch(css, /gradient\(|drop-shadow\(|url\(/i);
 });
 

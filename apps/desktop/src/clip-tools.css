@@ -234,9 +234,3 @@
   .clip-tool :is(button, .clip-row, .clip-favorites, .pin-drop) { transition: background-color 130ms ease, border-color 130ms ease, color 130ms ease }
   .clip-switch span::after { transition: transform 140ms ease-out }
 }
-html:is([data-motion="off"], [data-motion="reduced"]) .clip-tool {
-  & *, & *::before, & *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important }
-}
-@media (prefers-reduced-motion: reduce) {
-  .clip-tool *, .clip-tool *::before, .clip-tool *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important }
-}

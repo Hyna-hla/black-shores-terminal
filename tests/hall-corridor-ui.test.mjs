@@ -33,8 +33,8 @@ test('hall bundles the exact WebGL2 fragment source and shares the picking geome
 
 test('hall scopes keyboard focus, tabular labels, reduced motion and resource lifetimes', () => {
   const css = src('hall.css');
-  for (const rule of [/:focus-visible/, /font-variant-numeric:\s*tabular-nums/, /prefers-reduced-motion:\s*reduce/,
-    /html\[data-motion=["']?off["']?\]/]) assert.match(css, rule);
+  for (const rule of [/:focus-visible/, /font-variant-numeric:\s*tabular-nums/, /@layer shore-calm/,
+    /@container style\(--shore-calm: 1\)/]) assert.match(css, rule);
   for (const hook of ['v.pause', 'v.resume', 'v.visible()', 'cancelAnimationFrame', 'webglcontextlost',
     'webglcontextrestored', 'deleteTexture', 'deleteShader', 'deleteProgram', 'WEBGL_lose_context']) {
     assert.ok(hall.includes(hook), hook);
@@ -143,6 +143,17 @@ function installProbe(characters) {
     check();
   });
   window.settle = () => new Promise(done => requestAnimationFrame(()=>requestAnimationFrame(()=>done(true))));
+  window.checkDetailMotion = async () => {
+    const animations = () => $('.hdetail').getAnimations({subtree:true});
+    const effects = animations();
+    for (const a of effects) {
+      if (!(a instanceof CSSTransition) || !/^(opacity|color|background-color|border-(top-|bottom-|left-|right-)?color|outline-color)$/.test(a.transitionProperty) ||
+          a.effect.getTiming().easing !== 'linear' || a.effect.getComputedTiming().endTime > 160)
+        throw Error('Unexpected detail motion: ' + (a.transitionProperty || a.constructor.name));
+    }
+    await Promise.all(effects.map(a => a.finished));
+    return animations().length;
+  };
 }
 
 function inspectLayout() {
@@ -271,7 +282,7 @@ if (edge || shots || process.platform === 'win32') test('Edge SwiftShader render
       assert.equal(await e("$('.hdetail:modal h2').textContent"),name);
       await checkScene('1440-detail');
       await key('ArrowRight');
-      assert.equal(await e("$('.hdetail').getAnimations({subtree:true}).length"),0);
+      assert.equal(await e('checkDetailMotion()'),0);
       await idle();
       await key('Escape');
       await settle();
@@ -296,7 +307,7 @@ if (edge || shots || process.platform === 'win32') test('Edge SwiftShader render
       assert.ok(await e("document.querySelectorAll('.hcard').length>0"));
       await e("$('.hcard').click()");
       await key('ArrowRight');
-      assert.equal(await e("$('.hdetail').getAnimations({subtree:true}).length"),0);
+      assert.equal(await e('checkDetailMotion()'),0);
       await checkScene('850-detail');
       await key('Escape');
       await settle();

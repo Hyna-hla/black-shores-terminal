@@ -4,9 +4,6 @@ html:root {
   --railw: 148px !important;
   --railw-fixed: 148px !important;
   --toph: 48px !important;
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
-  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 
   /* These public tokens also feed the drawers and legacy page headers.
      The frame palette is supplied by coast-desktop.css in the same document. */
@@ -667,8 +664,10 @@ html.atlas-visible header.top #immerse {
   height: 100%;
   overflow: visible;
 }
-#astroSvg .v38-ring-spin {
-  animation: v38AstroSpin 56s linear infinite;
+/* The dial keeps the timer hand fixed. Only the decorative rings turn. */
+html:not([data-planet="off"]) #tab-home #astroSvg[data-clock="active"] .v38-ring-spin {
+  display: block;
+  animation: v38AstroSpin 120s linear infinite;
   transform-origin: center;
 }
 @keyframes v38AstroSpin {
@@ -1280,32 +1279,32 @@ button.danger,
 #dailyNoteGrid .stamina-track {
   position: relative !important;
   height: 12px !important;
-  padding: 2px !important;
-  border-radius: 999px !important;
+  /* Clip at the inner edge so a translated fill never bleeds into the 2px gutter. */
+  border: 2px solid transparent !important;
+  padding: 0 !important;
+  border-radius: var(--r-pill, 999px) !important;
   background: var(--tide-hover) !important;
   box-shadow: none !important;
   overflow: hidden !important;
 }
 #dailyNoteGrid .stamina-fill {
   position: relative !important;
-  width: var(--fill-pct, 0%) !important;
-  min-width: 8px !important;
+  width: 100% !important;
+  translate: calc(var(--fill-pct, 0%) - 100%) 0;
   height: 100% !important;
-  border-radius: 999px !important;
+  border-radius: var(--r-pill, 999px) !important;
   background: var(--ink-primary) !important;
   box-shadow: none !important;
-  transition: width 320ms var(--ease-out) !important;
+  transition: translate 320ms var(--ease-out) !important;
   overflow: hidden !important;
 }
 #dailyNoteGrid .stamina-meter.is-empty .stamina-fill {
-  width: 0% !important;
-  min-width: 0 !important;
   opacity: 0 !important;
 }
 /* Precision 25% / 50% / 75% scale ticks + 90% warning threshold notch */
 #dailyNoteGrid .stamina-ticks {
   position: absolute !important;
-  inset: 0 2px !important;
+  inset: -2px 0 !important;
   pointer-events: none !important;
 }
 #dailyNoteGrid .stamina-ticks > i {
@@ -1615,13 +1614,27 @@ button.danger,
   flex-direction: column;
   gap: 11px;
   color: var(--ink-primary);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  :root:not([data-window-hidden], [data-motion="off"], [data-motion="reduced"]) .v38-drawer:not([hidden]) {
-    transition: opacity 150ms var(--ease-out);
-    @starting-style { opacity: 0; }
+  transition: opacity var(--d-2) var(--ease-out), translate var(--d-3) var(--ease-drawer),
+    display var(--d-2) allow-discrete;
+  translate: none !important;
+  @starting-style {
+    opacity: 0;
+    translate: 8px 0 !important;
   }
+}
+.v38-drawer[hidden] {
+  display: none;
+  opacity: 0;
+  translate: 8px 0 !important;
+  pointer-events: none;
+}
+/* Reserve translate for the horizontal entrance. Center on the same vertical
+   interval as shore-ui.css, including when calm motion suppresses translate. */
+#v38DrawerFocus.v38-drawer {
+  top: var(--toph);
+  bottom: 70px;
+  height: fit-content;
+  margin-block: auto;
 }
 
 .v38-roster-search {
@@ -1631,19 +1644,27 @@ button.danger,
   font-size: 12px !important;
   border-radius: 8px !important;
 }
-.acct-hint {
-  font-size: 11.5px;
-  line-height: 1.45;
-  color: var(--ink-secondary);
-  padding: 4px 8px;
-  border-radius: 6px;
-  background: rgba(15, 25, 38, 0.045);
-  border-left: 2px solid rgba(214, 152, 46, 0.65);
-}
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 170ms;
-  animation-timing-function: ease-out;
+@layer shore-shell {
+  .acct-hint {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    font-size: 11.5px;
+    line-height: 1.45;
+    padding: 4px 8px !important;
+    background: var(--surface-sunken);
+    color: var(--ink-2) !important;
+    border-radius: var(--r-sm);
+    border-left: 0;
+  }
+  .acct-hint::before {
+    content: "";
+    flex: 0 0 12px;
+    height: 12px;
+    margin-top: calc((1lh - 12px) / 2);
+    background: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round'%3E%3Ccircle cx='6' cy='6' r='5'/%3E%3Cpath d='M6 3.5h0M6 6v2.5'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
 }
 .v38-dhead {
   display: flex;
@@ -2069,21 +2090,48 @@ body:has(.road-wide iframe[src$="/overdrive.html"]) #v38RewardToast { visibility
   }
 }
 
-/* Suppress only frame motion. Preserve the transforms used for centering
-   and the measured positions of the navigation marker and progress bars. */
-@layer shore-motion {
-  html[data-motion="off"], html[data-motion="reduced"], html[data-window-hidden] {
-    & :is(#planetCanvas, #v38DockVernier, #v38CastDatum, #astroSvg .v38-ring-spin, .v38-pill,
-      .v38-task-btn, #v38RewardToast, .v38-drawer *, .v38-compass-btn, #dailyNoteGrid .stamina-fill) {
-      animation: none !important;
-      transition: none !important;
+/* All settings panels load this sheet. One inherited flag combines the app
+   preference and the OS override without duplicating rules in each panel. */
+@layer shore-calm {
+  html[data-motion="off"], html[data-motion="reduced"] { --shore-calm: 1; }
+  @media (prefers-reduced-motion: reduce) {
+    html { --shore-calm: 1; }
+  }
+
+  @container style(--shore-calm: 1) {
+    :where(aside.rail, header.top, #pages > .tab, #pages > .atlas-panel,
+      #vista, #planetCanvas, #shorePoints,
+      .v38-drawer, .v38-modal-backdrop, #v38RadialCompass, #v38RewardToast,
+      #v37-toasts, #v37-sheet-wrap, #castShelf, #gardenPeek, .account-form,
+      #havenDialog, #lifeDialog, #openLife, dialog.ts-view, #tsArcadeHall,
+      .clip-tool, .stash-tool, .sys-tool, #v38ArcadeOverlay :is(.ar-top, .ar-deck,
+        #v38aBtnGo, #arDone, #arSetup, .craft-ar-beacon, .v38a-pier-status)) {
+      /* The home card and transport use translate for layout centering. */
+      &, & :not(.hero-l, #bank), &::before, &::after, & *::before, & *::after {
+        translate: none !important;
+      }
+      &, & *, &::before, &::after, & *::before, & *::after {
+        animation: none !important;
+        scale: none !important;
+        rotate: none !important;
+        scroll-behavior: auto !important;
+        transition-property: opacity, color, background-color, border-color, outline-color !important;
+        transition-duration: var(--d-fade-calm) !important;
+        transition-timing-function: linear !important;
+        transition-delay: 0s !important;
+      }
+    }
+    /* Show the final percentage immediately when translation is disabled. */
+    #dailyNoteGrid .stamina-fill {
+      clip-path: inset(0 calc(100% - var(--fill-pct, 0%)) 0 0 round var(--r-pill, 999px));
     }
   }
-  @media (prefers-reduced-motion: reduce) {
-    :is(#planetCanvas, #v38DockVernier, #v38CastDatum, #astroSvg .v38-ring-spin, .v38-pill,
-      .v38-task-btn, #v38RewardToast, .v38-drawer *, .v38-compass-btn, #dailyNoteGrid .stamina-fill) {
+
+  html[data-window-hidden], dialog.ts-view[data-suspended="true"] {
+    &, & *, &::before, &::after, & *::before, & *::after {
       animation: none !important;
       transition: none !important;
+      scroll-behavior: auto !important;
     }
   }
 }

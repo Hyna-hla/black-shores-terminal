@@ -163,6 +163,20 @@ async function inspect(id, [theme, tone, label, color], isAtlas, onRail) {
   const root = document.documentElement;
   const problems = [];
   const check = (result, message) => { if (!result) problems.push(message); };
+  const fades = [];
+  const checkCalm = el => {
+    const style = getComputedStyle(el);
+    check(style.transitionProperty === 'opacity, color, background-color, border-color, outline-color' &&
+      style.transitionDuration === '0.08s' && style.transitionTimingFunction === 'linear' &&
+      style.transitionDelay === '0s' && style.animationName === 'none', el.id + ' missing motion-off contract');
+    for (const animation of el.getAnimations()) {
+      const allowed = animation instanceof CSSTransition &&
+        /^(opacity|color|background-color|border-(top-|bottom-|left-|right-)?color|outline-color)$/.test(animation.transitionProperty) &&
+        animation.effect.getTiming().easing === 'linear' && animation.effect.getComputedTiming().endTime <= 160;
+      check(allowed, el.id + ' unexpected motion ' + (animation.transitionProperty || animation.constructor.name));
+      if (allowed) fades.push(animation);
+    }
+  };
   const route = () => q('.app').dataset.active;
   const rect = el => el.getBoundingClientRect();
   const fit = el => {
@@ -188,7 +202,7 @@ async function inspect(id, [theme, tone, label, color], isAtlas, onRail) {
   check(document.querySelectorAll('#mainNav [tabindex="0"]').length === 1, 'roving tab stop');
   if (onRail) {
     check(tab.tabIndex === 0 && tab.getAttribute('aria-current') === 'page', 'current tab');
-    check(!tab.getAnimations().length, 'navigation transition with motion off');
+    checkCalm(tab);
     check(tab.getAttribute('aria-controls') === panel.id && panel.getAttribute('aria-labelledby') === tab.id, 'tab relation');
     check(!panel.hidden && panel.classList.contains('active'), 'inactive tab panel');
   }
@@ -205,7 +219,7 @@ async function inspect(id, [theme, tone, label, color], isAtlas, onRail) {
   } else {
     fit(panel);
     check(!host || host.hidden, 'Atlas obscures page');
-    check(!panel.getAnimations().length, 'page moved with motion disabled');
+    checkCalm(panel);
     const anchors = {
       home: '#partnerName svg', games: '#glCards .gl-card', roster: '#charGrid .char-card',
       tools: '#etSurface .et-item', haven: '#hvHello', community: '#ckDays button',
@@ -215,6 +229,8 @@ async function inspect(id, [theme, tone, label, color], isAtlas, onRail) {
     check(el?.getClientRects().length && rect(el).top < innerHeight && rect(el).bottom > 0, 'content not painted');
   }
   check(!document.activeElement.closest('[hidden], [inert]'), 'focus inside inactive content');
+  await Promise.all(fades.map(a => a.finished));
+  check(fades.every(a => a.playState === 'finished'), 'navigation fade did not settle');
   await frame();
   return problems;
 }

@@ -24,8 +24,9 @@ test('收纳箱和边缘窗的三主题、焦点、等宽数字和减弱动效�
   assert.match(low[1],/\[data-tone="low"\]:not\(\[data-theme="paper"\]\)/);
   assert.match(low[2],/color-scheme:\s*dark/);
   assert.match(panel,/:focus-visible[^{]*\{[^}]*outline:\s*2px solid var\(--(?:q-)?focus\)/);
-  assert.match(panel,/@media\s*\(prefers-reduced-motion:\s*reduce\)[^{]*\{[^}]*transition:\s*none/);
-  assert.match(panel,/html:is\(\[data-motion="off"\][^}]*animation:\s*none/);
+  const calm=(await fs.readFile(new URL('../apps/desktop/src/v38-spatial.css',import.meta.url),'utf8')).split('@layer shore-calm {')[1];
+  assert.match(calm,/\.stash-tool[\s\S]*transition-duration: var\(--d-fade-calm\)/);
+  assert.doesNotMatch(panel,/transition:\s*none\s*!important/);
   assert.doesNotMatch(panel,/(?:linear|radial)-gradient\(|(?:box|text)-shadow:\s*(?!none\b)\S/);
   const panelColors=themes.map(([, ,body])=>Object.fromEntries(
     [...body.matchAll(/--(?:q-)?(canvas|paper|ink|note|focus|good|error):\s*(#[\da-f]+)/gi)]

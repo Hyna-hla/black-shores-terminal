@@ -27,10 +27,19 @@ test('shell styles keep the three theme, keyboard, numeric and motion contracts 
     assert.doesNotMatch(source, /(?:url\(\s*|@import\s+|(?:src|href)\s*=\s*|fetch\(\s*)["']?(?:https?:)?\/\//i, file);
     if (!file.endsWith('.css')) continue;
     const css = source.replaceAll(/[\s"']/g, '');
-    for (const rule of ['[data-theme=paper]', '[data-tone=low]', ':focus-visible', 'tabular-nums',
-      'prefers-reduced-motion:reduce', '[data-motion=off]']) {
+    const motion = file === 'v38-spatial.css' || file === 'shore-ui.css'
+      ? ['prefers-reduced-motion:reduce', '[data-motion=off]'] : [];
+    for (const rule of ['[data-theme=paper]', '[data-tone=low]', ':focus-visible', 'tabular-nums', ...motion]) {
       assert.ok(css.includes(rule), file + ' missing ' + rule);
     }
+  }
+  const calm = read('src/v38-spatial.css').replaceAll(/[\s"']/g, '').split('@layershore-calm{')[1];
+  for (const token of ['html[data-motion=reduced]', 'html[data-motion=off]', 'prefers-reduced-motion:reduce',
+    '@containerstyle(--shore-calm:1)', 'aside.rail', 'header.top', '#pages>.tab', 'dialog.ts-view', '.v38-drawer',
+    '#castShelf', 'animation:none!important', 'translate:none!important', 'scale:none!important', 'rotate:none!important',
+    'scroll-behavior:auto!important', 'transition-property:opacity,color,background-color,border-color,outline-color!important',
+    'transition-duration:var(--d-fade-calm)!important', 'transition-timing-function:linear!important', 'transition-delay:0s!important']) {
+    assert.ok(calm?.includes(token), 'missing shell motion rule ' + token);
   }
 });
 
@@ -89,9 +98,14 @@ async function checkTransitions(motion, systemReduced) {
   const { q, frame } = shellQA;
   ShoreKinetics.setPref('motion', motion);
   await frame();
-  const effects = el => el.getAnimations().map(({ effect }) => {
+  const calm = systemReduced || motion !== 'full';
+  const effects = el => el.getAnimations().map(animation => {
+    const { effect } = animation;
     const frames = effect.getKeyframes();
-    if (frames.some(f => f.translate || f.transform)) throw Error('View entry moved its contents');
+    if (frames.some(f => f.translate || f.transform || f.scale || f.rotate)) throw Error('View entry moved its contents');
+    if (calm && (!(animation instanceof CSSTransition) || animation.transitionProperty !== 'opacity' ||
+        effect.getTiming().easing !== 'linear' || effect.getComputedTiming().endTime > 160))
+      throw Error('Unexpected calm view animation on ' + el.id);
     return [frames[0].opacity, frames.at(-1).opacity, effect.getTiming().duration];
   });
   const route = async id => {
@@ -300,14 +314,15 @@ test('Edge renders the production shell and routes focus through stacked views i
         document.querySelectorAll('#quickCast img').length === count && q('#quickCast img').naturalWidth, 'companion');
     }, snapshot.characters.length);
 
-    const page = [['0.72', '1', 150]], view = [['0', '1', 150]];
+    const page = [['0.72', '1', 150]], view = [['0', '1', 140]];
     const still = { stale: [], covered: [], resumed: [], focus: 'tsStudio' };
     assert.deepEqual(await run(checkTransitions, 'full', false),
       { ...still, roster: page, home: page, entry: view, cover: view });
     for (const [mode, reduced] of [['reduced', false], ['off', false], ['full', true]]) {
       if (reduced) await media('reduce');
+      const fade = [['0', '1', mode === 'off' ? 80 : 120]];
       assert.deepEqual(await run(checkTransitions, mode, reduced),
-        { ...still, roster: [], home: [], entry: [], cover: [] }, mode + ', system reduce=' + reduced);
+        { ...still, roster: [], home: [], entry: fade, cover: fade }, mode + ', system reduce=' + reduced);
     }
     await evaluate("ShoreKinetics.setPref('motion', 'off')");
     await media('no-preference');
@@ -329,6 +344,11 @@ test('Edge renders the production shell and routes focus through stacked views i
       for (const [name, palette] of Object.entries(themes)) {
         const capture = async state => {
           const label = [name, width, state].join('-');
+          // Read the final theme colors, after the actual short cross-fade.
+          await run(async () => {
+            await Promise.allSettled(document.getAnimations().filter(a => a instanceof CSSTransition)
+              .map(a => a.finished));
+          });
           const issues = await run(inspect, state, palette);
           if (issues.length) problems.push([label, ...issues]);
           const png = await screenshot();

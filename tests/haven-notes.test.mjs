@@ -37,8 +37,9 @@ test('Haven keeps three readable palettes, numeric alignment, keyboard focus and
     assert.ok(css.split('}').some(rule=>rule.includes(target)&&/font-variant-numeric:\s*tabular-nums/.test(rule)),target);
   }
   assert.match(css,/:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--hv-ink\)/);
-  assert.match(css,/html\[data-motion=off\][^{]*#havenDialog[^{]*\{[^}]*animation:none[^}]*transition:none/);
-  assert.match(css,/@media\s*\(prefers-reduced-motion:\s*reduce\)[^}]*#tab-haven[^}]*transition:none/);
+  const calm=renderer('v38-spatial.css').split('@layer shore-calm {')[1];
+  assert.match(calm,/#pages > \.tab[\s\S]*#havenDialog[\s\S]*transition-duration: var\(--d-fade-calm\)/);
+  assert.doesNotMatch(css,/transition:\s*none\s*!important/);
 });
 
 test('Haven keeps the Token summary mount and its detail button in the application card',()=>{

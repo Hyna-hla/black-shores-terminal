@@ -15,12 +15,16 @@ const shots = process.env.LIBRARY_QUICK_SHOTS_DIR;
 test('library, GitHub, tools and popup keep local themes, focus and motion controls', () => {
   for (const name of ['game-library', 'github', 'efficiency-tools']) {
     const css = src(name + '.css').replace(/[\s"']/g, '');
-    for (const token of ['[data-theme=paper]', '[data-tone=low]', ':focus-visible', 'font-variant-numeric:tabular-nums',
-      'prefers-reduced-motion:reduce', 'html[data-motion=off]', 'transition:none!important', 'animation:none!important']) {
+    for (const token of ['[data-theme=paper]', '[data-tone=low]', ':focus-visible', 'font-variant-numeric:tabular-nums']) {
       assert.ok(css.includes(token), name + ' missing ' + token);
     }
-    assert.doesNotMatch(css, /@import|url\((?:https?:)?\/\//i);
+    assert.doesNotMatch(css, /transition:none!important|@import|url\((?:https?:)?\/\//i);
     assert.ok(settings.includes('./' + name + '.css'));
+  }
+  const shell = src('v38-spatial.css').replace(/[\s"']/g, '');
+  for (const token of ['@layershore-calm', '#pages>.tab', 'html[data-motion=off]', 'html[data-motion=reduced]',
+    'prefers-reduced-motion:reduce', 'transition-duration:var(--d-fade-calm)!important']) {
+    assert.ok(shell.includes(token), 'library panels missing ' + token);
   }
   const popup = (src('shore-tokens.css') + src('quick-panel.css')).replace(/[\s"']/g, '');
   for (const token of ['[data-theme=paper]', '[data-tone=low]', ':focus-visible', 'font-variant-numeric:tabular-nums',
@@ -223,14 +227,13 @@ function audit() {
     if (el.scrollWidth > el.clientWidth + 1 && !el.matches('input')) issues.push(name + ' horizontal overflow');
     if (el.scrollHeight > el.clientHeight + 1 && (/hidden|clip/.test(style.overflowY) || el.matches('.qs-ring button span')))
       issues.push(name + ' clipped height');
-    if (root.id === 'quickRoot' && el.matches('button,input,select')) {
+    if (el.matches('button,input,select')) {
       const duration = document.documentElement.dataset.motion === 'off' ? '0.08s' : '0.12s';
       if (style.transitionDuration !== duration || style.transitionTimingFunction !== 'linear' ||
           style.transitionProperty !== 'opacity, color, background-color, border-color, outline-color' ||
           [style.animationName, style.transform, style.translate, style.scale, style.rotate].some(v => v !== 'none'))
-        issues.push(name + ' unexpected popup motion');
-    } else if (el.matches('button,input,select') && (parseFloat(style.transitionDuration) || style.animationName !== 'none'))
-      issues.push(name + ' motion enabled');
+        issues.push(name + ' unexpected calm motion');
+    }
     const placeholder = el.matches('input:placeholder-shown');
     if (placeholder || el.matches('select') || [...el.childNodes].some(n => n.nodeType === 3 && n.data.trim())) {
       const ratio = contrast(el, placeholder ? getComputedStyle(el, '::placeholder').color : style.color);
@@ -254,8 +257,8 @@ function audit() {
 
 async function check(page, name, capture = true) {
   await page.evaluate('document.fonts.ready.then(framesReady)');
-  // Measure the standalone popup after its theme cross-fade.
-  await page.evaluate(`Promise.all(($('#quickRoot')?.getAnimations({subtree: true}) || [])
+  // Check the settled palette in both the settings panels and standalone popup.
+  await page.evaluate(`Promise.all($('#quickRoot, #pages > .tab.active').getAnimations({subtree: true})
     .filter(a => a instanceof CSSTransition).map(a => a.finished)).then(() => true)`);
   if (capture) {
     const png = await page.screenshot();

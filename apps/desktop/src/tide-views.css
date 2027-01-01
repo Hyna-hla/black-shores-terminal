@@ -39,27 +39,15 @@ html[data-tone="low"]:not([data-theme="paper"]) dialog.ts-view {
 dialog.ts-view::backdrop { background: transparent; }
 html[data-ts-view] :is(#shoreGlider, #gliderWake) { display: none !important; }
 
-/* Only insertion animates. A covered dialog settles immediately, so popping
-   the stack or restoring the window cannot start another entry. */
-@media (prefers-reduced-motion: no-preference) {
-  dialog.ts-view[open]:not([data-suspended="true"]) {
-    transition: opacity 150ms var(--ease-out, ease-out);
-    @starting-style { opacity: 0; }
-  }
+/* Apply the same timing on both sides of [open]. Covered dialogs settle
+   immediately in shore-calm and never replay their entrance on resume. */
+dialog.ts-view {
+  transition: opacity var(--d-2) var(--ease-out), overlay var(--d-2) allow-discrete,
+    display var(--d-2) allow-discrete;
 }
-@layer shore-motion {
-  :is(html[data-motion="off"], html[data-motion="reduced"], html[data-window-hidden])
-    :is(dialog.ts-view, #tsStudio, #tsRosterHall, #tsArcadeHall),
-  dialog.ts-view[data-suspended="true"] {
-    transition: none !important;
-    animation: none !important;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    dialog.ts-view, #tsStudio, #tsRosterHall, #tsArcadeHall {
-      transition: none !important;
-      animation: none !important;
-    }
-  }
+dialog.ts-view:not([open]) { opacity: 0; pointer-events: none; }
+dialog.ts-view[open]:not([data-suspended="true"]) {
+  @starting-style { opacity: 0; }
 }
 
 :where(dialog.ts-view) :where(button, input, select, a, [tabindex]):focus-visible {

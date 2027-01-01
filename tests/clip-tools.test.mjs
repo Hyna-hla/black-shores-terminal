@@ -37,8 +37,9 @@ test('剪贴板与独立钉图共用晴岚、纸墨和低亮配色，键盘与�
         return tokens;
       });
       assert.equal(new Set(colors.map(c => c.canvas)).size, 3);
-      assert.match(css, /@media\s*\(prefers-reduced-motion:\s*reduce\)[^{]*\{[^}]*transition:\s*none/);
-      assert.match(css, /html:is\(\[data-motion="off"\][^}]*animation:\s*none/);
+      const calm = fs.readFileSync(new URL('../apps/desktop/src/v38-spatial.css', import.meta.url), 'utf8').split('@layer shore-calm {')[1];
+      assert.match(calm, /\.clip-tool[\s\S]*transition-duration: var\(--d-fade-calm\)/);
+      assert.doesNotMatch(css, /transition:\s*none\s*!important/);
     } else {
       assert.match(css, /:root\s*\{\s*color-scheme:\s*light\s*\}/);
       assert.match(css, /:root\[data-tone=low\]:not\(\[data-theme=paper\]\)\s*\{\s*color-scheme:\s*dark\s*\}/);

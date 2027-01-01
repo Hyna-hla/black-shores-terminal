@@ -169,9 +169,3 @@
   .stash-tool :is(button, .stash-item, .stash-drop) { transition: background-color 130ms ease, border-color 130ms ease, color 130ms ease }
   .stash-head-actions [data-s="toggle"] span::before { transition: transform 140ms ease-out }
 }
-html:is([data-motion="off"], [data-motion="reduced"]) .stash-tool {
-  & *, & *::before, & *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important }
-}
-@media (prefers-reduced-motion: reduce) {
-  .stash-tool *, .stash-tool *::before, .stash-tool *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important }
-}
