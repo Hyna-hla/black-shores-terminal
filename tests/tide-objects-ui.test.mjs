@@ -66,6 +66,7 @@ async function fixture(characters) {
   for (const file of ['kinetics', 'flip', 'desktop', 'qinglan']) await load('/assets/shore/' + file + '.css');
   const calls = [];
   window.settingsAPI = { onMusic() {}, music(op) { if (op !== 'status') calls.push(['music', op]); } };
+  await load('./shore-audio.js');
   await load('./coast-radio.js');
   await load('/assets/desktop/atlas.js');
   await load('/assets/desktop/lettering.js');
@@ -269,6 +270,15 @@ test('Edge renders home, balance and gesture surfaces', async () => {
       await setViewport(width, height);
       await evaluate('Object.assign(ui.root.dataset,' + JSON.stringify({ theme, tone }) + ');ui.mark();ui.frames()');
       await evaluate('ui.$("#btnQuickTone").textContent=' + JSON.stringify(theme === 'paper' ? '纸面' : tone === 'low' ? '低亮' : '柔光'));
+      // Follow the whole calm-mode transition. Changing palettes must leave
+      // the audio clock unallocated, including when a meter reads silence.
+      const silent = await evaluate(`(async () => {
+        const idle = () => ShoreAudio.readRMS() === 0 && !ShoreAudio.context;
+        if (!idle()) return false;
+        await Promise.allSettled(document.getAnimations().filter(a => a instanceof CSSTransition).map(a => a.finished));
+        return idle();
+      })()`);
+      assert.ok(silent, name + ' started audio while switching themes');
       const capture = async (area, setup) => {
         if (setup) await evaluate(setup + ';ui.frames()');
         const problems = await evaluate('(' + inspect + ')(' + JSON.stringify(area) + ')');
@@ -411,6 +421,26 @@ async function exerciseGestures() {
     $('#v38DrawerContracts').hidden = true;
     $('.recordLabel').click();
     await Promise.resolve();
+    // Sample the actual label over deliberately sparse frames. Spin-up must
+    // reach cruise speed at 600 ms and braking must finish at 900 ms.
+    const angle = () => Number($('.to-print').style.transform.match(/rotate\(([-.\de]+)rad\)/)?.[1] || 0);
+    $('#radio').classList.add('playing');
+    await Promise.resolve();
+    tick(300);
+    const halfway = angle();
+    tick(300);
+    const cruise = angle();
+    tick(16);
+    const brake = angle();
+    check(halfway > 0 && cruise > halfway * 2, 'the platter did not accelerate');
+    check(Math.abs((brake - cruise) / .016 - .74) < .0001, 'incorrect 600 ms cruise speed');
+    $('#radio').classList.remove('playing');
+    await Promise.resolve();
+    tick(450);
+    const coast = angle();
+    tick(450);
+    check(coast > brake && angle() > coast && angle() - coast < coast - brake, 'non-decaying brake');
+    check(!queue.size && !calls.length, '900 ms brake leaked a frame or changed the transport');
     $('.to-motor').click(); tick();
     check(queue.size && !calls.length, 'motor failed or sent an audio command');
     $('#radio').classList.add('playing');

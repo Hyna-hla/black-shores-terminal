@@ -845,6 +845,7 @@
   // =====================================================================
   function createAmbientSoundscape(host = root.window || root) {
     const doc = host.document;
+    const shared = host.ShoreAudio;
     const active = { waves: false, rain: false, chime: false };
     const tracks = new Map();
     const buffers = new Map();
@@ -891,7 +892,7 @@
       tracks.forEach(release);
       buffers.clear();
       try { master?.disconnect(); } catch {}
-      try { ctx?.close()?.catch(() => {}); } catch {}
+      if (!shared) try { ctx?.close()?.catch(() => {}); } catch {}
       ctx = master = null;
     }
 
@@ -980,6 +981,7 @@
       idleTimer = 0;
       if (audible() || !ctx) return;
       tracks.forEach(release);
+      if (shared) return;
       const ac = ctx;
       try {
         await ac.suspend();
@@ -1004,13 +1006,16 @@
         clearTimeout(idleTimer);
         idleTimer = 0;
         if (!ctx) {
-          const AC = host.AudioContext || host.webkitAudioContext;
-          ctx = new AC();
+          // Standalone embeds can still supply their own (including offline) context.
+          ctx = shared ? shared.getContext() : new (host.AudioContext || host.webkitAudioContext)();
+          if (!ctx) return false;
           master = ctx.createGain();
           master.gain.setValueAtTime(0, ctx.currentTime);
-          master.connect(ctx.destination);
+          master.connect(shared ? shared.lowpass : ctx.destination);
         }
-        if (ctx.state === 'suspended' || ctx.state === 'interrupted') {
+        if (shared) {
+          if (ctx.state !== 'running') void shared.resume();
+        } else if (ctx.state === 'suspended' || ctx.state === 'interrupted') {
           const ac = ctx;
           ac.resume()?.catch(() => { if (ctx === ac && ac.state !== 'running') closeContext(); });
         }
@@ -1047,7 +1052,7 @@
     }
 
     function toggle(kind) {
-      if (disposed || typeof kind !== 'string' || !Object.hasOwn(active, kind) || !(host.AudioContext || host.webkitAudioContext)) return false;
+      if (disposed || typeof kind !== 'string' || !Object.hasOwn(active, kind) || !(shared || host.AudioContext || host.webkitAudioContext)) return false;
       active[kind] = !active[kind];
       if (!sync()) active[kind] = false;
       return active[kind];
@@ -1195,8 +1200,21 @@
       }
     });
 
+    let lightSample;
+    function syncSoundTone() {
+      const sky = window.ShoreSky;
+      if (!window.ShoreAudio || !sky?.palette) return;
+      const choice = sky.setting('light');
+      const sample = choice === 'auto' ? Math.floor(Date.now() / 60000) : choice;
+      if (lightSample === sample) return;
+      lightSample = sample;
+      window.ShoreAudio.setNightMode(sky.palette().night >= .5);
+    }
+
     function syncPlanetCalmAndHalo() {
       const halo = core.getActiveHalo();
+      window.ShoreAudio?.setFocusMode(pomoRunning);
+      syncSoundTone();
       window.ShorePlanet?.setPalette?.(halo.pal);
       window.ShorePlanet?.setCalm?.(pomoRunning || soundscape.isAnyActive());
       const astro = document.getElementById('astroSvg');
@@ -1706,6 +1724,8 @@
     }
 
     function bindDomControls() {
+      document.querySelector('[data-sky-control="light"]')?.addEventListener('click', () => queueMicrotask(syncSoundTone));
+      window.addEventListener('focus', syncSoundTone);
       document.getElementById('btnStreakPill')?.addEventListener('click', () => openDrawer('contracts'));
       document.getElementById('btnCrystalsPill')?.addEventListener('click', () => openDrawer('codex'));
       document.getElementById('btnAmbientPill')?.addEventListener('click', () => openDrawer('focus'));

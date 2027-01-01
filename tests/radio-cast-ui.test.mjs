@@ -65,6 +65,106 @@ test('the shared 22-track catalogue restores every index and uses the existing p
   assert.equal(seen.size, tracks.length);
 });
 
+test('the shipped dial shares a clock for start, drag, interrupted braking and reduced motion', async t => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout', 'setInterval'] });
+  const frames = new Map(), listeners = [], prefs = new Map(), gains = [], states = [], channels = [];
+  let serial = 0, element, clock, nodes = 0;
+  const media = Object.assign(new EventTarget(), { matches: false });
+  class Audio extends EventTarget {
+    paused = true;
+    playbackRate = 1;
+    #volume = 1;
+    constructor() { super(); element = this; nodes++; }
+    get volume() { return this.#volume; }
+    set volume(value) { this.#volume = value; }
+    async play() { this.paused = false; }
+    pause() { this.paused = true; }
+  }
+  const context = {
+    state: 'running', get currentTime() { return Date.now() / 1000; },
+    createGain: () => ({ context, connect() {}, gain: { setTargetAtTime(...args) { gains.push(args); } } }),
+    createMediaElementSource(audio) { assert.equal(audio, element); clock = this; return { connect() {} }; },
+  };
+  class Channel {
+    constructor() { channels.push(this); }
+    postMessage(data) { for (const item of channels) if (item !== this) item.onmessage({ data }); }
+    close() {}
+  }
+  const document = { documentElement: { dataset: {} }, querySelectorAll: () => [], getElementById: () => null,
+    currentScript: { src: 'file:///desktop/vendor/dial.js' } };
+  const window = {
+    Audio, HTMLMediaElement: Audio, BroadcastChannel: Channel, document, URL,
+    addEventListener() {}, matchMedia: () => media, MutationObserver: class { observe() {} },
+    createVoicePlayer: o => o, petAPI: { onMusic: cb => listeners.push(cb), reportMusic: s => states.push(s) },
+    localStorage: { getItem: k => prefs.get(k) ?? null, setItem: (k, v) => prefs.set(k, v) },
+    setTimeout, clearTimeout, setInterval, clearInterval, performance: { now: () => Date.now(), timeOrigin: 0 },
+    requestAnimationFrame(fn) { frames.set(++serial, fn); return serial; }, cancelAnimationFrame: id => frames.delete(id),
+  };
+  window.window = window;
+  const createVoice = window.createVoicePlayer;
+  runInNewContext(source('coast-radio.js'), window);
+  runInNewContext(readFileSync(new URL('../assets/desktop/dial.js', import.meta.url), 'utf8'), window);
+  window.createVoicePlayer({ context: () => context });
+  assert.equal(window.createVoicePlayer, createVoice);
+  const control = { BroadcastChannel: Channel, settingsAPI: {}, addEventListener() {} };
+  runInNewContext(source('coast-radio.js'), { window: control });
+  const { drive } = control.CoastRadio.vinyl;
+  const send = async (op, n) => { for (const cb of listeners) cb(op, n); await Promise.resolve(); };
+  const tick = ms => {
+    t.mock.timers.tick(ms);
+    for (const [id, fn] of [...frames]) if (frames.delete(id)) fn(Date.now());
+  };
+  await send('status');
+  assert.equal(window.Audio, Audio, 'the very next Audio must be native');
+  assert.equal(clock, undefined, 'status alone must not start an audio graph');
+  await send('toggle');
+  assert.equal(clock, context);
+  assert.equal(element.preservesPitch, false);
+  assert.equal(element.playbackRate, .94);
+  assert.deepEqual(gains.at(-1), [.38, 0, .15]);
+  tick(225);
+  assert.ok(element.playbackRate > .97 && element.playbackRate < 1);
+  tick(225);
+  assert.equal(element.playbackRate, 1);
+  assert.equal(frames.size, 0);
+  for (const [omega, rate] of [[.37, .5], [.925, 1.25], [30, 1.5], [-4, .5], [null, 1]]) {
+    drive(omega);
+    assert.equal(element.playbackRate, rate);
+  }
+  await send('toggle');
+  assert.deepEqual(gains.at(-1), [0, .45, .12]);
+  assert.equal(states.at(-1).playing, false);
+  tick(450);
+  assert.ok(!element.paused && element.playbackRate < .925 && element.playbackRate > .85);
+  tick(450);
+  assert.equal(element.playbackRate, .85);
+  assert.ok(element.paused && !frames.size);
+  await send('toggle');
+  tick(100);
+  await send('toggle');
+  tick(170);
+  await send('toggle');
+  tick(950);
+  assert.ok(!element.paused && states.at(-1).playing && element.playbackRate === 1);
+  await send('volume', 61);
+  tick(60);
+  assert.equal(prefs.get('omni-shore-volume'), '61');
+  document.documentElement.dataset.motion = 'off';
+  await send('toggle');
+  tick(300);
+  assert.equal(element.playbackRate, 1);
+  assert.ok(!element.paused && !frames.size);
+  tick(600);
+  delete document.documentElement.dataset.motion;
+  media.matches = true;
+  await send('toggle');
+  drive(5);
+  assert.equal(element.playbackRate, 1);
+  assert.equal(gains.at(-1)[0], .61);
+  assert.equal(gains.at(-1)[2], .15);
+  assert.equal(nodes, 1);
+});
+
 // Run the real renderer and event bindings without booting the Electron app or reading a user profile.
 function rosterRenderer() {
   const js = source('settings.js');

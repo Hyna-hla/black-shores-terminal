@@ -115,6 +115,7 @@ function audioFixture() {
     value = 1;
     events = [];
     setValueAtTime(value, time) { this.events.push(['set', value, time]); }
+    setTargetAtTime(value, time, tau) { this.events.push(['target', value, time, tau]); }
     cancelAndHoldAtTime(time) { this.events.push(['hold', time]); }
     linearRampToValueAtTime(value, time) { this.events.push(['ramp', value, time]); }
     exponentialRampToValueAtTime(value, time) { this.events.push(['exp', value, time]); }
@@ -128,11 +129,15 @@ function audioFixture() {
     buffers = 0;
     constructor() { contexts.push(this); }
     node(props) {
-      const node = { ...props, connect(to) { this.to = to; return to; }, disconnect() { this.disconnected = true; } };
+      const node = { context: this, ...props, connect(to) { this.to = to; return to; }, disconnect() { this.disconnected = true; } };
       this.nodes.push(node);
       return node;
     }
     createGain() { return this.node({ gain: new Param() }); }
+    createDynamicsCompressor() {
+      return this.node(Object.fromEntries(['threshold', 'knee', 'ratio', 'attack', 'release'].map(name => [name, new Param()])));
+    }
+    createAnalyser() { return this.node({ getFloatTimeDomainData(data) { data.fill(.25); } }); }
     createBiquadFilter() { return this.node({ frequency: new Param(), Q: new Param() }); }
     createBuffer(channels, length) {
       this.buffers++;
@@ -148,6 +153,137 @@ function audioFixture() {
   };
   return { host, contexts, mix: createAmbientSoundscape(host) };
 }
+
+test('one gesture-gated graph mixes ambience, ducks overlapping voices and sleeps only when hidden', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { host, contexts, mix: standalone } = audioFixture();
+  standalone.dispose();
+  host.navigator = { userActivation: { hasBeenActive: false } };
+  const sandbox = { window: host, setTimeout, clearTimeout, requestAnimationFrame: assert.fail };
+  runInNewContext(source('shore-audio.js'), sandbox);
+  const audio = host.ShoreAudio;
+  assert.equal(audio.getContext(), null);
+  assert.equal(audio.readRMS(), 0);
+  assert.equal(contexts.length, 0);
+  host.navigator.userActivation.hasBeenActive = true;
+  const mix = createAmbientSoundscape(host);
+  assert.ok(mix.toggle('rain'));
+  const ac = audio.getContext(), compressor = audio.master.to;
+  assert.equal(contexts.length, 1);
+  assert.ok(ac.nodes.some(n => n.to === audio.lowpass));
+  assert.equal(audio.lowpass.to, audio.bus.ambience);
+  assert.equal(audio.bus.ambience.to.to, audio.master);
+  assert.equal(audio.bus.ui.to, audio.master);
+  assert.equal(audio.bus.voice.to, audio.master);
+  assert.deepEqual(['threshold', 'knee', 'ratio', 'attack', 'release'].map(n => compressor[n].value),
+    [-18, 12, 3, .003, .25]);
+  assert.equal(audio.readRMS(), .25);
+  audio.setNightMode(true);
+  assert.deepEqual(audio.lowpass.frequency.events.at(-1), ['target', 4500, 0, 30]);
+  audio.setFocusMode(true);
+  assert.equal(audio.bus.ambience.to.gain.events.at(-1)[1], 10 ** (-2 / 20));
+  const ui = audio.begin('ui'), voice = audio.begin('voice');
+  const duck = audio.bus.ambience.gain.events;
+  ui(); ui();
+  assert.deepEqual(duck.at(-1), ['target', .5, 0, .06]);
+  ac.currentTime = 1;
+  voice();
+  assert.deepEqual(duck.at(-1), ['target', 1, 1.15, .25]);
+  ac.currentTime = 1.1;
+  const next = audio.begin('ui');
+  assert.deepEqual(duck.slice(-3).map(e => e[0]), ['hold', 'set', 'target']);
+  next();
+  mix.toggle('rain');
+  t.mock.timers.tick(500);
+  mix.dispose();
+  assert.equal(ac.state, 'running', 'a retired ambience layer must not suspend the opening or preview');
+  host.dispatchEvent(new Event('blur'));
+  assert.ok(audio.master.gain.events.some(e => e[0] === 'target' && e[1] === 0 && e[3] === .08));
+  t.mock.timers.tick(399);
+  assert.equal(ac.state, 'running');
+  host.dispatchEvent(new Event('focus'));
+  t.mock.timers.tick(2);
+  assert.equal(ac.state, 'running');
+  host.document.hidden = true;
+  host.document.dispatchEvent(new Event('visibilitychange'));
+  host.dispatchEvent(new Event('focus'));
+  t.mock.timers.tick(400);
+  assert.equal(ac.state, 'suspended');
+  assert.equal(audio.readRMS(), 0);
+  host.document.hidden = false;
+  host.document.dispatchEvent(new Event('visibilitychange'));
+  await Promise.resolve();
+  assert.equal(ac.state, 'running');
+  assert.deepEqual(audio.master.gain.events.at(-1), ['ramp', 1, ac.currentTime + .25]);
+  assert.equal(audio.getContext(), ac);
+  host.dispatchEvent(new Event('pagehide'));
+  assert.equal(ac.state, 'closed');
+});
+
+test('the desktop ambient owner receives duck and tone changes without saving a different volume', async () => {
+  const channels = new Set(), commands = [], reports = [];
+  class Channel {
+    constructor(name) { this.name = name; channels.add(this); }
+    postMessage(data) {
+      for (const other of channels) if (other !== this && other.name === this.name) other.onmessage?.({ data });
+    }
+    close() { channels.delete(this); }
+  }
+  const pet = audioFixture(), control = audioFixture();
+  pet.mix.dispose();
+  control.mix.dispose();
+  const window = pet.host;
+  Object.assign(window, { BroadcastChannel: Channel, Audio: class {}, HTMLMediaElement: class {},
+    createVoicePlayer: () => ({}),
+    petAPI: { onAmbient: fn => commands.push(fn), reportAmbient: state => reports.push(state), onMusic() {} } });
+  Object.assign(control.host, { BroadcastChannel: Channel, settingsAPI: { ambient() {} },
+    navigator: { userActivation: { hasBeenActive: true } } });
+  const sandbox = { window, document: window.document, setTimeout, clearTimeout, queueMicrotask,
+    AudioContext: window.AudioContext, localStorage: { getItem: () => null, setItem: assert.fail } };
+  runInNewContext(source('shore-audio.js'), { window: control.host, setTimeout, clearTimeout });
+  runInNewContext(source('shore-audio.js'), sandbox);
+  runInNewContext(source('coast-radio.js'), sandbox);
+  sandbox.createVoicePlayer = window.createVoicePlayer;
+  const renderer = source('renderer.js'), start = renderer.indexOf('let audioCtx;');
+  const end = renderer.indexOf("window.addEventListener('pagehide',", start);
+  assert.ok(start > 0 && end > start);
+  runInNewContext(renderer.slice(start, end), sandbox);
+  for (const fn of commands) fn('status');
+  assert.equal(pet.contexts.length, 0);
+  for (const fn of commands) fn('toggle', 'rain');
+  await Promise.resolve();
+  const [ac] = pet.contexts, audio = window.ShoreAudio, ui = control.host.ShoreAudio;
+  assert.equal(ac.createGain, window.AudioContext.prototype.createGain);
+  assert.equal(pet.contexts.length, 1);
+  assert.equal(ac, audio.context);
+  assert.ok(ac.nodes.some(node => node.to === audio.lowpass && node.gain.value === .55));
+  ui.getContext();
+  ui.setNightMode(true);
+  ui.setFocusMode(true);
+  const done = ui.begin('ui');
+  assert.deepEqual(audio.bus.ambience.gain.events.at(-1), ['target', .5, 0, .06]);
+  assert.deepEqual(audio.lowpass.frequency.events.at(-1), ['target', 4500, 0, 30]);
+  assert.equal(audio.bus.ambience.to.gain.events.at(-1)[1], 10 ** (-2 / 20));
+  done();
+  assert.deepEqual(audio.bus.ambience.gain.events.at(-1), ['target', 1, .15, .25]);
+  control.host.dispatchEvent(new Event('pagehide'));
+  assert.ok(reports.at(-1).rain && reports.at(-1).volume === .55 && ac.state === 'running');
+  window.dispatchEvent(new Event('pagehide'));
+  assert.equal(ac.state, 'running', 'only renderer.js owns the borrowed context');
+});
+
+test('missing or rejected Web Audio leaves the public hooks quiet and retryable', async () => {
+  const window = { navigator: { userActivation: { hasBeenActive: true } } };
+  runInNewContext(source('shore-audio.js'), { window });
+  const audio = window.ShoreAudio;
+  audio.setNightMode(true);
+  audio.setFocusMode(true);
+  audio.begin('voice')();
+  assert.equal(await audio.resume(), null);
+  window.AudioContext = class { constructor() { throw Error('device unavailable'); } };
+  assert.equal(await audio.resume(), null);
+  assert.equal(audio.readRMS(), 0);
+});
 
 test('mixer reverses fades without a step, reuses buffers and suspends silent or hidden graphs', async t => {
   t.mock.timers.enable({ apis: ['setTimeout'] });

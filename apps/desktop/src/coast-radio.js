@@ -10,7 +10,235 @@ window.CoastRadio = (() => {
   const modeKey='omni-shore-play-mode';
   const pad=n=>String(n).padStart(2,'0');
   const clock=n=>Math.floor(n/60)+':'+pad(Math.floor(n%60));
+
+  // Both windows sample the same finite exponential. Its integral gives the
+  // label angle without accumulating a different error at 60 and 120 Hz.
+  const k=2.65,omega0=.74,up=.6,down=.9,pitchUp=.45;
+  const progress=(t,duration)=>Math.expm1(-k*Math.min(duration,Math.max(0,t)))/Math.expm1(-k*duration);
+  function rotation(from,to,t,duration){
+    const elapsed=Math.min(duration,Math.max(0,t));
+    const area=(elapsed+Math.expm1(-k*elapsed)/k)/-Math.expm1(-k*duration);
+    return {
+      omega:t>=duration?to:from+(to-from)*progress(elapsed,duration),
+      angle:from*elapsed+(to-from)*area+to*Math.max(0,t-duration),
+    };
+  }
+  const manualRate=omega=>Math.max(.5,Math.min(1.5,omega/omega0));
+  const mediaQuery=window.matchMedia?.('(prefers-reduced-motion: reduce)');
+  const reduced=()=>mediaQuery?.matches||['off','reduced'].includes(document.documentElement.dataset.motion);
+  let channel,owner,pendingAudio,petContext,busScript,lastTurn,lastRate=null;
+  if(window.BroadcastChannel&&(window.petAPI||window.settingsAPI)){
+    try { channel=new window.BroadcastChannel('shore-radio-vinyl'); } catch {}
+  }
+  if(channel){
+    channel.onmessage=({data})=>{
+      if(window.petAPI){
+        if(data?.rate===null||Number.isFinite(data?.rate))owner?.manual(data.rate);
+      }else if(typeof data?.playing==='boolean'&&Number.isFinite(data.at)){
+        lastTurn=data;
+      }
+    };
+    window.addEventListener('pagehide',e=>{
+      if(lastRate!==null)drive(null);
+      if(!e.persisted)channel.close();
+    });
+  }
+  function drive(omega){
+    const rate=omega===null?null:manualRate(omega);
+    if(rate===lastRate)return;
+    lastRate=rate;
+    channel?.postMessage({rate});
+  }
+  function startedAt(playing,now){
+    const time=lastTurn?.at-performance.timeOrigin;
+    return lastTurn?.playing===playing&&Math.abs(now-time)<1000?time:now;
+  }
+  const vinyl=Object.freeze({k,omega0,up,down,rotation,drive,startedAt});
+
+  function route(node,output){
+    const shared=window.ShoreAudio;
+    if(!shared){
+      busScript?.addEventListener('load',()=>route(node,output),{once:true});
+      return;
+    }
+    const ac=node.context;
+    if(shared.getContext(ac)!==ac)return;
+    // Preserve the original path if this host no longer uses a direct output.
+    try {node.disconnect(ac.destination)} catch {return}
+    node.connect(shared[output]);
+  }
+
+  // The floating window has no settings.html. Join its persistent mixer at
+  // the first layer toggle, before the host allocates the master and layers.
+  // Only that instance's first gain is observed, never AudioNode.prototype.
+  function installPlayerBus(){
+    if(!window.ShoreAudio&&document.currentScript?.src){
+      busScript=document.createElement('script');
+      busScript.src=new URL('shore-audio.js',document.currentScript.src).href;
+      document.head.append(busScript);
+    }
+    let attached=false;
+    window.petAPI.onAmbient((op,kind)=>{
+      if(attached||op!=='toggle'||!['waves','rain','chime'].includes(kind)||!petContext)return;
+      let ac;
+      try {ac=petContext()} catch {return}
+      const create=ac.createGain,own=Object.hasOwn(ac,'createGain');
+      function restoreGain(){
+        if(ac.createGain!==capture)return;
+        if(own)ac.createGain=create;else delete ac.createGain;
+      }
+      function capture(){
+        restoreGain();
+        const master=create.call(ac);
+        attached=true;
+        queueMicrotask(()=>route(master,'lowpass'));
+        return master;
+      }
+      ac.createGain=capture;
+      setTimeout(restoreGain,0);
+    });
+  }
+
+  // The pinned desktop dial creates one detached Audio and keeps it private.
+  // Capture only that construction, during its first IPC command. restore()
+  // confirms the catalogue before attaching anything to the instance.
+  if(window.petAPI?.onMusic&&window.Audio&&window.HTMLMediaElement){
+    const createVoice=window.createVoicePlayer;
+    if(createVoice)window.createVoicePlayer=function(options){
+      window.createVoicePlayer=createVoice;
+      petContext=options.context; // Borrow the renderer's lazy clock, never create another one.
+      return createVoice(options);
+    };
+    if(window.petAPI.onAmbient)installPlayerBus();
+    window.petAPI.onMusic(op=>{
+      if(owner){
+        if(op==='toggle')owner.brake();
+        return;
+      }
+      const Native=window.Audio;
+      const capture=new Proxy(Native,{construct(target,args){
+        window.Audio=Native;
+        pendingAudio=Reflect.construct(target,args);
+        return pendingAudio;
+      }});
+      window.Audio=capture;
+      setTimeout(()=>{
+        if(window.Audio===capture)window.Audio=Native;
+        pendingAudio=null;
+      },0);
+    });
+  }
+
+  function attachPlatter(audio){
+    const play=audio.play.bind(audio),pause=audio.pause.bind(audio);
+    const volume=Object.getOwnPropertyDescriptor(window.HTMLMediaElement.prototype,'volume');
+    volume.set.call(audio,0);
+    let envelope,playing=false,braking=false,manual=null,level=0,frame=0,timer=0;
+    let at=0,duration=0,from=1,to=1,fade=null;
+    function connect(){
+      if(envelope||!petContext)return;
+      try{
+        const ac=petContext();
+        if(ac.state!=='running')return;
+        const node=ac.createGain();
+        node.gain.value=0;
+        node.connect(ac.destination);
+        ac.createMediaElementSource(audio).connect(node);
+        envelope=node;
+        fade=null;
+        volume.set.call(audio,1);
+        route(node,'master');
+      }catch{} // A blocked device keeps the native element and its volume envelope.
+    }
+    function target(value,tau){
+      level=value;
+      if(envelope)envelope.gain.setTargetAtTime(value,envelope.context.currentTime,tau);
+      else if(tau>.01)fade={from:volume.get.call(audio),at:performance.now(),tau};
+      else {fade=null;volume.set.call(audio,value)}
+    }
+    function setRate(value){
+      const quiet=reduced();
+      if(!quiet&&audio.preservesPitch!==false)audio.preservesPitch=false;
+      const rate=quiet?1:value;
+      if(audio.playbackRate!==rate)audio.playbackRate=rate;
+    }
+    function tick(){
+      frame=0;
+      const now=performance.now(),elapsed=(now-at)/1000;
+      if(fade){
+        const decay=Math.exp((fade.at-now)/(1000*fade.tau));
+        volume.set.call(audio,decay<.001?level:level+(fade.from-level)*decay);
+        if(decay<.001)fade=null;
+      }
+      setRate(manual??(from+(to-from)*progress(elapsed,duration)));
+      if(fade||(!reduced()&&elapsed<duration))frame=requestAnimationFrame(tick);
+    }
+    function spin(on){
+      if(frame)cancelAnimationFrame(frame);
+      clearTimeout(timer);
+      at=performance.now();
+      from=on ? .94 : audio.playbackRate;
+      to=on?1:.85;
+      duration=on?pitchUp:down;
+      manual=null;
+      channel?.postMessage({playing:on,at:performance.timeOrigin+at});
+      tick();
+      // The pet may stop receiving frames while the control centre is closed.
+      timer=setTimeout(()=>{
+        if(on){if(manual===null)setRate(1)}
+        else {setRate(.85);stop()}
+      },duration*1000);
+    }
+    function stop(){
+      clearTimeout(timer);
+      cancelAnimationFrame(frame);
+      frame=0;playing=braking=false;manual=fade=null;
+      pause();
+      target(0,.008);
+    }
+    function brake(){
+      if(!playing)return;
+      playing=false;braking=true;
+      target(0,.12);
+      spin(false);
+    }
+    function syncRate(){
+      if(reduced())manual=null;
+      if(frame)cancelAnimationFrame(frame);
+      if(playing||braking)tick();else setRate(1);
+    }
+    mediaQuery?.addEventListener('change',syncRate);
+    new MutationObserver(syncRate).observe(document.documentElement,{attributes:true,attributeFilter:['data-motion']});
+    window.addEventListener('pagehide',stop);
+    audio.addEventListener('error',stop);
+    audio.addEventListener('ended',()=>{playing=false},true);
+    // Keep the dial's level, duck, seek and shuffle protocol intact. Its old
+    // 150 ms pause callback must not truncate the 900 ms braking envelope.
+    Object.defineProperties(audio,{
+      volume:{get:()=>level,set:value=>{if(!braking&&value!==level)target(value,.008)}},
+      pause:{value:()=>{if(!braking)stop()}},
+      play:{value:()=>{
+        const start=!playing;
+        connect();
+        playing=true;braking=false;
+        const saved=Number(localStorage.getItem('omni-shore-volume')??38);
+        target(Number.isFinite(saved)?Math.max(0,Math.min(1,saved/100)):.38,.15);
+        if(start)spin(true);
+        else if(fade&&!frame)tick();
+        return play().catch(error=>{if(audio.paused)stop();throw error});
+      }},
+    });
+    return {brake,manual(rate){
+      if(!playing)return;
+      manual=rate===null||reduced()?null:Math.max(.5,Math.min(1.5,rate));
+      syncRate();
+    }};
+  }
   function restore(list){
+    if(pendingAudio&&list[2]===added[0]&&pendingAudio.preload==='none'&&pendingAudio.onended){
+      owner=attachPlatter(pendingAudio);
+      pendingAudio=null;
+    }
     const last=localStorage.getItem('omni-shore-song');
     return Math.max(0,list.findIndex(t=>t.id===last));
   }
@@ -263,5 +491,5 @@ window.CoastRadio = (() => {
     });
     update();
   }
-  return Object.freeze({added,restore,phase,advance,nextIndex,remember,mount,duration:i=>info[i]?.duration||0});
+  return Object.freeze({added,restore,phase,advance,nextIndex,remember,mount,vinyl,duration:i=>info[i]?.duration||0});
 })();
