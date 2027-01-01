@@ -8,28 +8,43 @@ const require = createRequire(import.meta.url);
 const { createClipboardTools, imageData, normalizeText } = require('../apps/desktop/src/clip-tools.cjs');
 
 test('剪贴板与独立钉图共用晴岚、纸墨和低亮配色，键盘与减弱动效均可用', () => {
-  const palettes = [];
+  const tokensCss = fs.readFileSync(new URL('../apps/desktop/src/shore-tokens.css', import.meta.url), 'utf8');
+  const pinHtml = fs.readFileSync(new URL('../apps/desktop/src/clip-pin-window.html', import.meta.url), 'utf8');
+  assert.match(pinHtml, /<html[^>]*data-shore-window/);
+  assert.match(pinHtml, /<link[^>]*href="shore-tokens\.css"/);
+  assert.match(tokensCss, /@layer\s+shore-calm[\s\S]*animation:\s*none\s*!important[\s\S]*transition-property:\s*opacity/);
+  assert.match(tokensCss, /html\[data-motion=off\]\s*\{\s*--d-fade-calm:\s*80ms/);
+  const sharedThemes = [...tokensCss.matchAll(/([^{}]+)\{([^{}]*--surface-0:[^{}]*)\}/g)];
+  assert.equal(sharedThemes.length, 3, 'shore-tokens themes');
+  assert.match(sharedThemes[1][1], /\[data-theme=paper\]/);
+  assert.match(sharedThemes[2][1], /\[data-tone=low\]:not\(\[data-theme=paper\]\)/);
+
   for (const name of ['clip-tools', 'clip-pin-window']) {
     const css = fs.readFileSync(new URL('../apps/desktop/src/' + name + '.css', import.meta.url), 'utf8');
-    const themes = [...css.matchAll(/([^{}]+)\{([^{}]*--(?:q-)?canvas:[^{}]*)\}/g)];
-    assert.equal(themes.length, 3, name);
-    const [qinglan, paper, low] = themes;
-    assert.match(qinglan[2], /color-scheme:\s*light/);
-    assert.match(paper[1], /\[data-theme="paper"\]/);
-    assert.match(low[1], /\[data-tone="low"\]:not\(\[data-theme="paper"\]\)/);
-    assert.match(low[2], /color-scheme:\s*dark/);
-    const colors = themes.map(([, , body]) => {
-      const tokens = Object.fromEntries([...body.matchAll(/--(?:q-)?(canvas|paper|ink|note|focus):\s*(#[\da-f]+)/gi)]
-        .map(([, key, value]) => [key, value]));
-      assert.equal(Object.keys(tokens).length, 5, name);
-      assert.notEqual(tokens.ink, tokens.paper);
-      return tokens;
-    });
-    assert.equal(new Set(colors.map(c => c.canvas)).size, 3);
-    palettes.push(colors);
+    if (name === 'clip-tools') {
+      const themes = [...css.matchAll(/([^{}]+)\{([^{}]*--(?:q-)?canvas:[^{}]*)\}/g)];
+      assert.equal(themes.length, 3, name);
+      const [qinglan, paper, low] = themes;
+      assert.match(qinglan[2], /color-scheme:\s*light/);
+      assert.match(paper[1], /\[data-theme="paper"\]/);
+      assert.match(low[1], /\[data-tone="low"\]:not\(\[data-theme="paper"\]\)/);
+      assert.match(low[2], /color-scheme:\s*dark/);
+      const colors = themes.map(([, , body]) => {
+        const tokens = Object.fromEntries([...body.matchAll(/--(?:q-)?(canvas|paper|ink|note|focus):\s*(#[\da-f]+)/gi)]
+          .map(([, key, value]) => [key, value]));
+        assert.equal(Object.keys(tokens).length, 5, name);
+        assert.notEqual(tokens.ink, tokens.paper);
+        return tokens;
+      });
+      assert.equal(new Set(colors.map(c => c.canvas)).size, 3);
+      assert.match(css, /@media\s*\(prefers-reduced-motion:\s*reduce\)[^{]*\{[^}]*transition:\s*none/);
+      assert.match(css, /html:is\(\[data-motion="off"\][^}]*animation:\s*none/);
+    } else {
+      assert.match(css, /:root\s*\{\s*color-scheme:\s*light\s*\}/);
+      assert.match(css, /:root\[data-tone=low\]:not\(\[data-theme=paper\]\)\s*\{\s*color-scheme:\s*dark\s*\}/);
+      assert.doesNotMatch(css, /[: ,\(]#[0-9a-f]{3,8}\b/i, 'clip-pin-window should use shore-tokens colors only');
+    }
     assert.match(css, /:focus-visible[^{]*\{[^}]*outline:\s*2px solid var\(--(?:q-)?focus\)/);
-    assert.match(css, /@media\s*\(prefers-reduced-motion:\s*reduce\)[^{]*\{[^}]*transition:\s*none/);
-    assert.match(css, /html:is\(\[data-motion="off"\][^}]*animation:\s*none/);
     assert.doesNotMatch(css, /(?:linear|radial)-gradient\(|(?:box|text)-shadow:\s*(?!none\b)\S/);
     const numeric = name === 'clip-tools' ? ['.clip-count', '.clip-copy small', '.pin-info b', '.pin-row output'] : ['#zoom', '#opacity span', '#count'];
     for (const selector of numeric) {
@@ -38,7 +53,6 @@ test('剪贴板与独立钉图共用晴岚、纸墨和低亮配色，键盘与�
       assert.ok(rule, name + ' ' + selector);
     }
   }
-  assert.deepEqual(palettes[0], palettes[1]);
 });
 
 test('钉图保留原生拖动条、可交互按钮及键盘显隐路径', () => {

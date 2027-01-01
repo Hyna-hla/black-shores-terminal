@@ -35,7 +35,7 @@ function createScreen({current,pack,away,available=networks,now=Date.now}){
         if(res.destroyed)return;
         res.writeHead(status,{'Content-Type':mime+'; charset=utf-8','Cache-Control':'no-store',
           'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY',
-          'Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data: blob:; frame-ancestors 'none'"});
+          'Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data: blob:; frame-ancestors 'none'"});
         res.end(obj);
       };
       const json=(status,o)=>send(status,'application/json',JSON.stringify(o));

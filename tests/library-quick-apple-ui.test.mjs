@@ -137,9 +137,12 @@ async function mountSettings(page) {
   });
   await navigate('/assets/actors/pixel-cast.json');
   const shell = settings.slice(0, settings.indexOf('<section class="tab" id="tab-haven"'))
+    .replace('./shore-tokens.css', '/apps/desktop/src/shore-tokens.css')
     .replace('../vendor/app-icon.png', '/assets/brand/app-icon.png');
   const links = ['kinetics', 'flip', 'desktop', 'qinglan'].map(n => '/assets/shore/' + n + '.css')
-    .concat([...settings.matchAll(/<link rel="stylesheet" href="\.\/([^"]+)"/g)].map(m => '/apps/desktop/src/' + m[1]));
+    .concat([...settings.matchAll(/<link rel="stylesheet" href="\.\/([^"]+)"/g)]
+      .filter(m => m[1] !== 'shore-tokens.css')
+      .map(m => '/apps/desktop/src/' + m[1]));
   const html = shell + '</div></main></div>' + links.map(href => '<link rel="stylesheet" href="' + href + '">').join('') + '</body></html>';
   await evaluate('document.open();document.write(' + JSON.stringify(html) + ');document.close();true');
   await evaluate("document.readyState==='complete'||new Promise(r=>addEventListener('load',()=>r(true),{once:true}))");
