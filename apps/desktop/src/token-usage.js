@@ -52,7 +52,7 @@
         <button type="button" data-export="csv" disabled>导出 CSV</button>
       </div>
     </footer>
-    <div class="tu-tip" role="tooltip" id="tuTip" hidden></div>`;
+    <div class="tu-tip" role="tooltip" id="tuTip" aria-hidden="true"></div>`;
   document.body.append(dialog);
   const $ = selector => dialog.querySelector(selector);
   const make = (tag, cls, text) => {
@@ -135,17 +135,75 @@
     return d;
   }
 
-  const tip = $('.tu-tip');
-  let activeChart;
+  const tip = $('.tu-tip'), scroll = $('.tu-scroll');
+  const labels = ['输入', '输出', '缓存读取', '缓存写入', '推理', 'Harness', '主要模型'];
+  const dateSlot = make('span', 'tu-date'), totalSlot = make('strong'), grid = make('div', 'tu-values');
+  tip.append(dateSlot, totalSlot, grid);
+  // Each field uses one clipped strip. Overlapping grid cells reserve the
+  // tallest wrapped value, so one step always equals one full cell height.
+  const slots = [dateSlot, totalSlot, ...labels.map(label => {
+    const field = make('div'), value = make('b');
+    field.append(make('span', '', label), value);
+    grid.append(field);
+    return value;
+  })].map(element => {
+    const track = make('span', 'tu-track');
+    element.append(track);
+    return { track, values: new Map() };
+  });
+  function reading({ x, y, date, row }) {
+    const total = full(row.total) + ' Token';
+    const details = [full(row.input), full(row.output), full(row.cacheRead), full(row.cacheWrite),
+      full(row.reasoning), row.topHarness || '—', row.topModel || '—'];
+    const cells = [date, total, ...details].map((text, i) => {
+      const { track, values } = slots[i];
+      if (!values.has(text)) {
+        const cell = make('span', 'tu-value', text), offset = values.size * 100;
+        cell.style.translate = '0 ' + offset + '%';
+        cell.setAttribute('aria-hidden', 'true');
+        track.append(cell);
+        values.set(text, { cell, translate: '0 ' + -offset + '%' });
+      }
+      return values.get(text);
+    });
+    return { x, y, cells, text: [date, total, ...labels.map((label, i) => label + ' ' + details[i])].join('，') };
+  }
+
+  let activeChart, activeCells = [];
+  const charts = new Map();
+  function measureCharts() {
+    if (!dialog.open || !charts.size) return;
+    const parent = dialog.getBoundingClientRect(), body = scroll.getBoundingClientRect();
+    const size = tip.getBoundingClientRect();
+    for (const [chart, layout] of charts) layout.rect = chart.getBoundingClientRect();
+    for (const layout of charts.values()) layout.update(parent, body, size);
+  }
+  const chartResize = new ResizeObserver(() => {
+    // Transparent overlays still contribute to scrollable overflow on shrink.
+    if (!activeChart) tip.style.removeProperty('translate');
+    measureCharts();
+  });
   function hideTip() {
     if (!activeChart) return;
-    activeChart.classList.remove('tu-inspecting');
+    activeChart.classList.remove('tu-inspecting', 'tu-gliding');
     activeChart.removeAttribute('aria-describedby');
-    tip.hidden = true;
+    tip.setAttribute('aria-hidden', 'true');
     activeChart = null;
+  }
+  function resetCharts() {
+    hideTip();
+    chartResize.disconnect();
+    charts.clear();
+    activeCells = [];
+    for (const { track, values } of slots) {
+      track.replaceChildren();
+      values.clear();
+    }
   }
   function inspect(chart, label, length, getPoint, nearest, initial = 0) {
     const guide = make('i', 'tu-guide'), point = make('i', 'tu-point');
+    const band = chart.classList.contains('tu-stack');
+    const readings = Array.from({ length }, (_, i) => reading(getPoint(i)));
     chart.append(guide, point);
     chart.tabIndex = 0;
     chart.setAttribute('role', 'slider');
@@ -153,51 +211,64 @@
     chart.setAttribute('aria-valuemin', '0');
     chart.setAttribute('aria-valuemax', String(length - 1));
     let index;
+    const bounds = { update: updateBounds };
+    function updateBounds(parent, body, { width: w, height: h }) {
+      const { rect } = bounds;
+      const top = band ? (rect.top - h - 8 >= body.top ? rect.top - h - 8 : rect.bottom + 8)
+        : rect.top + Math.min((rect.height - h) / 2, rect.height - h + 9);
+      bounds.parent = parent;
+      bounds.w = w;
+      bounds.top = Math.max(8, Math.min(parent.height - h - 8,
+        Math.max(body.top + 4, Math.min(body.bottom - h - 4, top)) - parent.top));
+      position();
+    }
+    function position() {
+      const { x, y } = readings[index], { rect, parent, w, top } = bounds;
+      const dx = rect.width * x;
+      point.style.setProperty('--tu-px', dx + 'px');
+      point.style.setProperty('--tu-py', rect.height * y + 'px');
+      guide.style.setProperty('--tu-px', dx + 'px');
+      if (activeChart !== chart) return;
+      const px = rect.left - parent.left + dx;
+      const left = band ? px - w / 2 : px + 17 + w < parent.width - 12 ? px + 17 : px - w - 17;
+      tip.style.translate = Math.max(12, Math.min(parent.width - w - 12, left)) + 'px ' + top + 'px';
+    }
+    charts.set(chart, bounds);
+    chartResize.observe(chart);
     function select(i, show = true) {
       const next = Math.max(0, Math.min(length - 1, i));
       if (next === index && chart === activeChart) return;
       index = next;
-      const { x, y, date, row } = getPoint(index);
-      const pairs = [['输入', full(row.input)], ['输出', full(row.output)], ['缓存读取', full(row.cacheRead)],
-        ['缓存写入', full(row.cacheWrite)], ['推理', full(row.reasoning)],
-        ['Harness', row.topHarness || '—'], ['主要模型', row.topModel || '—']];
-      const total = full(row.total) + ' Token';
+      const { cells, text } = readings[index];
       chart.setAttribute('aria-valuenow', String(index));
-      chart.setAttribute('aria-valuetext', [date, total, ...pairs.map(p => p.join(' '))].join('，'));
+      chart.setAttribute('aria-valuetext', text);
       if (!show) return;
-      if (activeChart !== chart) hideTip();
-      activeChart = chart;
-      chart.classList.add('tu-inspecting');
-      chart.setAttribute('aria-describedby', tip.id);
-      chart.style.setProperty('--tu-x', x * 100 + '%');
-      chart.style.setProperty('--tu-y', y * 100 + '%');
-      tip.replaceChildren(make('span', 'tu-date', date), make('strong', '', total));
-      const grid = make('div', 'tu-values');
-      for (const [key, value] of pairs) {
-        const field = make('div');
-        field.append(make('span', '', key), make('b', '', value));
-        grid.append(field);
+      // Fade in at the first sample, then glide between selected samples.
+      if (activeChart === chart) chart.classList.add('tu-gliding');
+      else {
+        hideTip();
+        activeChart = chart;
+        chart.classList.add('tu-inspecting');
+        chart.setAttribute('aria-describedby', tip.id);
+        tip.setAttribute('aria-hidden', 'false');
       }
-      tip.append(grid);
-      tip.hidden = false;
-      const parent = dialog.getBoundingClientRect(), rect = chart.getBoundingClientRect();
-      const px = rect.left - parent.left + rect.width * x;
-      const w = tip.offsetWidth, h = tip.offsetHeight;
-      const band = chart.classList.contains('tu-stack');
-      const left = band ? px - w / 2 : px + 17 + w < parent.width - 12 ? px + 17 : px - w - 17;
-      const body = $('.tu-scroll').getBoundingClientRect();
-      const top = band ? (rect.top - h - 8 >= body.top ? rect.top - h - 8 : rect.bottom + 8)
-        : rect.top + Math.min((rect.height - h) / 2, rect.height - h + 9);
-      tip.style.left = Math.max(12, Math.min(parent.width - w - 12, left)) + 'px';
-      tip.style.top = Math.max(8, Math.min(parent.height - h - 8,
-        Math.max(body.top + 4, Math.min(body.bottom - h - 4, top)) - parent.top)) + 'px';
+      cells.forEach(({ cell, translate }, n) => {
+        if (cell === activeCells[n]?.cell) return;
+        activeCells[n]?.cell.setAttribute('aria-hidden', 'true');
+        cell.removeAttribute('aria-hidden');
+        slots[n].track.style.translate = translate;
+      });
+      activeCells = cells;
+      position();
     }
     select(initial, false);
-    chart.onpointermove = chart.onpointerdown = e => {
-      const rect = chart.getBoundingClientRect();
-      if (rect.width) select(nearest(Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width))));
-    };
-    chart.onfocus = () => select(index);
+    function move(e) {
+      const { rect } = bounds;
+      if (rect?.width) select(nearest(Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width))));
+    }
+    chart.onpointerenter = e => { measureCharts(); move(e); };
+    chart.onpointermove = chart.onpointerdown = move;
+    chart.onfocus = () => { measureCharts(); select(index); };
     chart.onblur = chart.onpointercancel = () => { if (activeChart === chart) hideTip(); };
     chart.onpointerleave = () => { if (!chart.matches(':focus-visible')) chart.onblur(); };
     chart.onkeydown = e => {
@@ -206,9 +277,10 @@
       if (i != null) { e.preventDefault(); select(i); }
     };
   }
-  $('.tu-scroll').addEventListener('scroll', hideTip, { passive: true });
-  window.addEventListener('resize', hideTip);
-  dialog.addEventListener('close', hideTip);
+  scroll.addEventListener('scroll', () => { hideTip(); measureCharts(); }, { passive: true });
+  // A centered dialog can move without changing any observed dimensions.
+  window.addEventListener('resize', measureCharts);
+  dialog.addEventListener('close', () => { if (!dialog.open) resetCharts(); });
 
   function trend(v) {
     const days = v.hourly || v.daily, last = days.length - 1, plot = $('.tu-plot');
@@ -235,8 +307,11 @@
     for (const n of [ceiling, ceiling / 2, 0]) scale.append(make('span', '', short(n)));
     const path = last ? spline(ys) : 'M500 ' + ys[0];
     chart.innerHTML = '<svg class="tu-curve" viewBox="0 0 1000 120" preserveAspectRatio="none" aria-hidden="true">' +
+      '<defs><linearGradient id="tuAreaGradient" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0" stop-color="var(--tu-ink)" stop-opacity=".1"/>' +
+      '<stop offset="1" stop-color="var(--tu-ink)" stop-opacity="0"/></linearGradient></defs>' +
       '<path class="tu-grid" d="M0 0H1000 M0 60H1000 M0 120H1000" vector-effect="non-scaling-stroke"/>' +
-      (last ? '<path class="tu-area" d="' + path + ' L1000 120 H0 Z"/>' : '') +
+      (last ? '<path class="tu-area" fill="url(#tuAreaGradient)" d="' + path + ' L1000 120 H0 Z"/>' : '') +
       '<path class="tu-stroke" vector-effect="non-scaling-stroke" d="' + path + '"/></svg>';
     for (let i = last <= 7 ? 0 : last; i <= last; i++) {
       const dot = make('i', i === last ? 'tu-end' : 'tu-sample');
@@ -498,7 +573,7 @@
   }
 
   function render() {
-    hideTip();
+    resetCharts();
     for (const button of dialog.querySelectorAll('[data-window]')) button.setAttribute('aria-pressed', String(button.dataset.window === range));
     if (!report) return;
     const v = report.ranges[range];
@@ -519,6 +594,7 @@
     trend(v);
     distribution(v);
     breakdown(v);
+    for (const el of [dialog, scroll, tip]) chartResize.observe(el);
     for (const button of dialog.querySelectorAll('[data-export]')) button.disabled = !hasData(v);
     const scanned = new Date(report.scannedAt);
     $('.tu-time').textContent = '更新于 ' + scanned.toLocaleTimeString('zh-CN', { hour12: false });

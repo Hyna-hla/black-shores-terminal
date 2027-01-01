@@ -500,6 +500,43 @@ function previewPage() {
     </main></body></html>`;
 }
 
+async function checkChartGlide({ evaluate, send, paint }, selector) {
+  const box = await evaluate(`q('${selector}').getBoundingClientRect().toJSON()`);
+  const move = fraction => send('Input.dispatchMouseEvent', {
+    type: 'mouseMoved', x: box.left + 1 + fraction * (box.width - 2), y: box.top + box.height / 2
+  });
+  const layouts = async () => (await send('Performance.getMetrics')).metrics.find(m => m.name === 'LayoutCount').value;
+  await move(0); // pointerenter may measure; subsequent pointermoves must not.
+  await paint();
+  await evaluate(`window.sweep={reads:0,rect:Element.prototype.getBoundingClientRect,glides:new Set(),
+      transition(e){ if(e.propertyName==='translate') sweep.glides.add(e.target.className) }};
+    Element.prototype.getBoundingClientRect=function(){ sweep.reads++; return sweep.rect.call(this) };
+    q('${selector}').addEventListener('transitionrun',sweep.transition)`);
+  const before = await layouts();
+  try {
+    for (let i = 1; i <= 18; i++) await move(i / 18);
+    await paint();
+    assert.equal(await evaluate('sweep.reads'), 0, selector + ' read geometry during pointermove');
+    assert.equal(await layouts(), before, selector + ' caused layout during the sweep');
+    assert.deepEqual(await evaluate('[...sweep.glides].sort()'), ['tu-guide', 'tu-point']);
+  } finally {
+    await evaluate(`Element.prototype.getBoundingClientRect=sweep.rect;
+      q('${selector}').removeEventListener('transitionrun',sweep.transition); delete window.sweep`);
+  }
+  assert.ok(await evaluate(`(()=>{const el=q('${selector}');
+    return el.getAttribute('aria-valuenow')===el.getAttribute('aria-valuemax') &&
+      el.getAttribute('aria-describedby')==='tuTip' && !q('.tu-tip').style.left && !q('.tu-tip').style.top;
+  })()`));
+  assert.deepEqual(await evaluate(`[...q('${selector}').querySelectorAll('.tu-point,.tu-guide')].map(el=>{
+    const css=getComputedStyle(el);
+    return [css.transitionProperty,css.transitionDuration,css.opacity,el.style.left,el.style.top];
+  })`), Array(2).fill(['translate, opacity', '0.09s, 0.08s', '1', '', '']));
+  assert.ok(await evaluate(`(()=>{const guide=q('${selector} .tu-guide');
+    return guide.getBoundingClientRect().width===1 && guide.getBoundingClientRect().height===${box.height} &&
+      ['::before','::after'].every(p=>getComputedStyle(guide,p).content==='none');
+  })()`), 'only the vertical guide should remain');
+}
+
 test('Headless Edge: inspect both charts, responsive themes, entries, sorting, private exports and recovery', { timeout: 60000 }, async t => {
   const { result, empty } = await sampleReport(t);
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'shore-token-export-'));
@@ -510,24 +547,50 @@ test('Headless Edge: inspect both charts, responsive themes, entries, sorting, p
   await withHeadlessPage(async ({ navigate, evaluate, setViewport, send, screenshot, logs }) => {
     const paint = () => evaluate('new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))');
     const click = selector => evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);
+    const tooltip = async () => (await send('Accessibility.getFullAXTree')).nodes
+      .find(n => !n.ignored && n.role.value === 'tooltip')?.name.value;
+    const gradient = async ink => {
+      assert.deepEqual(await evaluate(`(()=>{
+        const area=q('.tu-area'), gradient=q('.tu-curve defs linearGradient');
+        return [getComputedStyle(area).fill, gradient.id, gradient.x1.baseVal.value, gradient.x2.baseVal.value,
+          gradient.y1.baseVal.value, gradient.y2.baseVal.value, getComputedStyle(q('.tu-stroke')).stroke,
+          ...[...gradient.children].map(stop=>[stop.offset.baseVal,getComputedStyle(stop).stopColor,getComputedStyle(stop).stopOpacity])];
+      })()`), ['url("#tuAreaGradient")', 'tuAreaGradient', 0, 0, 0, 1, ink, [0, ink, '0.1'], [1, ink, '0']]);
+    };
+    const calm = async duration => {
+      assert.deepEqual(await evaluate(`[...document.querySelectorAll('.tu-point,.tu-guide,.tu-tip')].map(el=>{
+        const css=getComputedStyle(el); return [css.transitionProperty,css.transitionDuration];
+      })`), Array(5).fill(['opacity', duration]));
+    };
     const key = async name => {
       await send('Input.dispatchKeyEvent', { type: 'keyDown', key: name, code: name });
       await send('Input.dispatchKeyEvent', { type: 'keyUp', key: name, code: name });
     };
     const shot = async (name, width, height) => {
       await paint();
+      await evaluate(`Promise.allSettled(q('#tokenUsageDialog').getAnimations({subtree:true})
+        .filter(a=>a instanceof CSSTransition).map(a=>a.finished)).then(()=>true)`);
       const overflow = await evaluate(`[...document.querySelectorAll('#tokenUsageDialog, .tu-scroll, .tu-head, .tu-kpi, .tu-kpi>div, .tu-plot, .tu-harness, .tu-models, .tu-tip, .tu-actions, .ac-title, .hv-tokens')]
         .filter(el=>el.clientWidth && el.scrollWidth > el.clientWidth+1).map(el=>[el.className,el.clientWidth,el.scrollWidth])`);
       assert.deepEqual(overflow, [], name + ' horizontal overflow ' + JSON.stringify(overflow));
       assert.ok(await evaluate(`[...document.querySelectorAll('.tu-kpi strong')].every(el =>
         !el.clientHeight || el.clientHeight <= parseFloat(getComputedStyle(el).lineHeight)+1)`), name + ' wrapped KPI');
-      assert.ok(await evaluate(`[...document.querySelectorAll('dialog[open], .tu-tip:not([hidden])')].every(el=>{
+      assert.ok(await evaluate(`[...document.querySelectorAll('dialog[open], .tu-tip[aria-hidden=false]')].every(el=>{
         const r=el.getBoundingClientRect(); return r.left>=0 && r.right<=innerWidth && r.top>=0 && r.bottom<=innerHeight;
       })`), name + ' clipped panel or tooltip');
       assert.ok(await evaluate(`[...document.querySelectorAll('.tu-inspecting .tu-point')].every(el=>{
         const p=el.getBoundingClientRect(), tip=q('.tu-tip').getBoundingClientRect();
-        return p.right<=tip.left || p.left>=tip.right || p.bottom<=tip.top || p.top>=tip.bottom;
-      })`), name + ' obscured crosshair');
+        const body=q('.tu-scroll').getBoundingClientRect(), panel=q('dialog').getBoundingClientRect();
+        const guide=el.parentElement.querySelector('.tu-guide').getBoundingClientRect();
+        return Math.abs(p.x+p.width/2-guide.x-guide.width/2)<.1 &&
+          tip.left>=panel.left+11 && tip.right<=panel.right-11 && tip.top>=body.top+3 && tip.bottom<=body.bottom-3 &&
+          (p.right<=tip.left || p.left>=tip.right || p.bottom<=tip.top || p.top>=tip.bottom);
+      })`), name + ' misaligned guide or clipped/overlapping tooltip');
+      assert.ok(await evaluate(`[...document.querySelectorAll('.tu-tip[aria-hidden=false] .tu-track')].every(track=>{
+        const frame=track.parentElement.getBoundingClientRect();
+        const active=track.querySelector('.tu-value:not([aria-hidden])').getBoundingClientRect();
+        return Math.abs(frame.top-active.top)<.1 && Math.abs(frame.bottom-active.bottom)<.1;
+      })`), name + ' visible value differs from the accessible value');
       const png = await screenshot();
       assert.equal(png.readUInt32BE(16), width);
       assert.equal(png.readUInt32BE(20), height);
@@ -537,6 +600,8 @@ test('Headless Edge: inspect both charts, responsive themes, entries, sorting, p
     // The existing CDP helper serves only the local renderer directory. Build
     // the host in memory so no HTML fixture or private profile is written.
     await navigate('/local-day.js');
+    await send('Emulation.setFocusEmulationEnabled', { enabled: true });
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
     await evaluate('document.open();document.write(' + JSON.stringify(previewPage()) + ');document.close()');
     await evaluate('document.readyState === "complete" || new Promise(done=>addEventListener("load",()=>done(true),{once:true}))');
     await evaluate(`window.demo=${JSON.stringify(result)};window.emptyReport=${JSON.stringify(empty)};
@@ -555,42 +620,75 @@ test('Headless Edge: inspect both charts, responsive themes, entries, sorting, p
     assert.equal(await evaluate(`getComputedStyle(q('dialog')).animationName`), 'none');
     assert.equal(await evaluate(`q('.tu-delta b').textContent`), '+' + Number((result.todayVsWeek * 100).toFixed(1)) + '%');
     await shot('dark', 1440, 900);
+    await gradient('rgb(244, 244, 243)');
+    await evaluate('root.dataset.motion="full"');
+    await send('Performance.enable');
+    for (const selector of ['.tu-chart', '.tu-stack']) {
+      await checkChartGlide({ evaluate, send, paint }, selector);
+      await shot(selector === '.tu-chart' ? 'trend-right' : 'distribution-right', 1440, 900);
+    }
+    await send('Performance.disable');
     const pos = await evaluate(`(()=>{const r=q('.tu-chart').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+20}})()`);
     await send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...pos });
-    const info = await evaluate(`q('.tu-tip:not([hidden])').innerText`);
+    const info = await tooltip();
+    assert.doesNotMatch(info, /2026-12-2[5679]|2026-12-3[01]/, 'inactive dates leaked to the reader');
     const bucket = result.ranges['7d'].breakdown['2026-12-28'];
     for (const text of ['2026-12-28', '输入', '缓存读取', '缓存写入', '输出', '推理', '主要模型', 'Harness', 'Codex', 'gpt-5.4',
       result.ranges['7d'].daily[3].total.toLocaleString('en-US'), ...['input','output','cacheRead','cacheWrite','reasoning'].map(k => bucket[k].toLocaleString('en-US'))]) {
       assert.ok(info.includes(text), text + ' missing from ' + info);
     }
     await shot('trend-tip', 1440, 900);
+    // The panel is already at max width. Only its viewport position changes.
+    await setViewport(1760, 900);
+    await paint();
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: pos.x + 160, y: pos.y });
+    assert.equal(await evaluate(`q('.tu-chart').getAttribute('aria-valuenow')`), '3');
+    await setViewport(1440, 900);
+    await paint();
     await evaluate(`q('.tu-chart').focus()`);
     await key('Home');
     assert.match(await evaluate(`q('.tu-chart').getAttribute('aria-valuetext')`), /2026-12-25/);
+    await shot('trend-left', 1440, 900);
     await key('ArrowRight');
-    assert.match(await evaluate(`q('.tu-tip').innerText`), /2026-12-26/);
+    assert.match(await tooltip(), /2026-12-26/);
     await key('End');
-    assert.match(await evaluate(`q('.tu-tip').innerText`), /2026-12-31/);
+    assert.match(await tooltip(), /2026-12-31/);
+    await evaluate('root.dataset.motion="off"');
+    await calm('0.08s');
     await key('Escape');
-    assert.ok(await evaluate(`q('.tu-tip').hidden && q('dialog').open`));
+    assert.ok(await evaluate(`q('.tu-tip').getAttribute('aria-hidden')==='true' &&
+      !q('.tu-chart').hasAttribute('aria-describedby') && q('dialog').open`));
+    assert.equal(await tooltip(), undefined);
+    await evaluate('root.dataset.motion="reduced"');
     await evaluate(`q('.tu-stack').focus()`);
+    await key('Home');
     await key('ArrowRight');
-    assert.match(await evaluate(`q('.tu-tip:not([hidden])').innerText`), /Claude Code/);
+    await calm('0.12s');
+    assert.match(await tooltip(), /Claude Code/);
     await shot('distribution-tip', 1440, 900);
     await evaluate(`q('.tu-stack').blur();root.dataset.theme="paper"`);
     assert.equal(await evaluate(`getComputedStyle(q('dialog')).backgroundColor`), 'rgb(251, 250, 246)');
+    await gradient('rgb(37, 37, 35)');
     await shot('paper', 1440, 900);
     await evaluate(`q('.tu-scroll').scrollTop=q('.tu-scroll').scrollHeight`);
     await shot('paper-tables', 1440, 900);
     await evaluate(`q('.tu-scroll').scrollTop=0;root.dataset.theme="qinglan";root.dataset.tone="low";root.dataset.motion="full"`);
     await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+    await gradient('rgb(230, 232, 234)');
+    await calm('0.12s');
     assert.equal(await evaluate(`getComputedStyle(q('.tu-refresh')).transitionDuration`), '0s');
     await setViewport(1024, 768);
     await shot('low-1024', 1024, 768);
     await setViewport(850, 760);
     await shot('narrow-850', 850, 760);
     await evaluate(`q('.tu-chart').focus()`);
+    await key('Home');
     await key('End');
+    await calm('0.12s');
+    assert.ok(await evaluate(`(()=>{
+      const p=q('.tu-chart .tu-point').getBoundingClientRect(), end=q('.tu-end').getBoundingClientRect();
+      return Math.abs(p.x+p.width/2-end.x-end.width/2)<.1 && Math.abs(p.y+p.height/2-end.y-end.height/2)<.1;
+    })()`), 'reduced motion should reach the resized endpoint immediately');
     await shot('narrow-tip', 850, 760);
     await evaluate(`q('.tu-chart').blur()`);
     for (const [table, key] of [['.tu-models', 'models'], ['.tu-harness', 'harnesses']]) {
