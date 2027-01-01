@@ -97,7 +97,7 @@ html:is([data-tone="soft"], [data-tone="bright"]):not([data-theme="paper"]) #qui
   opacity: 0;
   stroke: var(--dial-glide);
 }
-#quick .to-glide path { stroke-width: 2px; }
+#quick .to-glide path { stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 
 #stage #quick button {
   position: absolute;
@@ -112,7 +112,7 @@ html:is([data-tone="soft"], [data-tone="bright"]):not([data-theme="paper"]) #qui
   box-shadow: var(--dial-shadow);
   animation: none;
   opacity: 1;
-  font: 500 clamp(10px, 3.15cqw, 16px)/1.18 var(--ui-font, sans-serif);
+  font: 500 clamp(10px, 3.15cqw, 16px)/1.18 var(--font-ui, "Segoe UI Variable Text","Segoe UI","Microsoft YaHei UI","Microsoft YaHei",sans-serif);
   font-variant-numeric: tabular-nums;
   color: var(--dial-ink);
 }
@@ -243,7 +243,7 @@ html:is([data-tone="soft"], [data-tone="bright"]):not([data-theme="paper"]) #qui
     .to-glide.moving { transition: transform 175ms cubic-bezier(.2, .82, .25, 1), opacity 115ms ease-out; }
     > svg { transition: opacity 175ms ease-out; }
     :is(.orb-face, b) {
-      transition: transform 135ms var(--ease-out), background-color 110ms ease, color 110ms ease,
+      transition: transform 135ms var(--ease-out, cubic-bezier(.22,1,.36,1)), background-color 110ms ease, color 110ms ease,
         border-color 110ms ease, box-shadow 125ms ease, opacity 145ms ease-out calc(var(--order) * 8ms);
     }
     button:enabled:active .orb-face { transform: scale(.955); transition-duration: 65ms; }
@@ -254,10 +254,13 @@ html:is([data-tone="soft"], [data-tone="bright"]):not([data-theme="paper"]) #qui
     }
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  #quick :is(.orb-face, b, .to-glide, svg) { transition: none; animation: none; }
-}
-html:is([data-motion="off"], [data-motion="reduced"]) #quick :is(.orb-face, b, .to-glide, svg) {
-  transition: none;
-  animation: none;
+@layer shore-calm {
+  /* The stage supplies the fade timing. Keep the static arc angle and the
+     button centering transforms, suppress only the press/reveal scale. */
+  html:is([data-motion="off"], [data-motion="reduced"]) #quick .orb-face {
+    transform: none !important;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #quick .orb-face { transform: none !important; }
+  }
 }

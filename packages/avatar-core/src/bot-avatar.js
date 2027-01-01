@@ -57,6 +57,8 @@
  *   expression  held expression: "neutral" (default), "happy" (^ ^ eyes), "angry" (slanted
  *            lids). Switching goes through a blink. More in BotAvatar.expressions.
  *   blink    "off" – no idle blinking (it also doesn't blink with `pose` or reduced motion).
+ *   legibility-halo  "auto" (default) for transparent backgrounds, "on" or "off".
+ *                    el.legibilityHalo also accepts true/false. WebGL 1 keeps the original pass.
  *
  *   el.play('blink' | 'nod' | 'shake' | 'happy' | 'angry') plays an action on top of the
  *   pointer following and returns a promise for its end. Actions are keyframed curves
@@ -1358,16 +1360,51 @@
       gl_FragColor = c;
     }`;
 
+  // The resolved drawing already contains the coverage of every strand and accessory.
+  // Only the *additional* coverage of each radius goes into its ring. Opaque paint
+  // stays byte-identical and translucent edges remain premultiplied.
+  const HALO_VS = `#version 300 es
+    void main() {
+      vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
+      gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
+    }`;
+  const HALO_FS = `#version 300 es
+    precision highp float;
+    uniform sampler2D image;
+    uniform vec2 pixel, edge;
+    out vec4 color;
+    // A shared canvas may still hold a larger avatar outside this viewport.
+    float alphaAt(vec2 uv) { return texture(image, min(uv, edge)).a; }
+    float rim(vec2 uv, vec2 d) {
+      vec2 x = vec2(d.x, 0.0), y = vec2(0.0, d.y);
+      vec2 a = d * 0.707107, b = vec2(a.x, -a.y);
+      return max(max(max(alphaAt(uv+x), alphaAt(uv-x)), max(alphaAt(uv+y), alphaAt(uv-y))),
+                 max(max(alphaAt(uv+a), alphaAt(uv-a)), max(alphaAt(uv+b), alphaAt(uv-b))));
+    }
+    void main() {
+      vec2 uv = gl_FragCoord.xy / vec2(textureSize(image, 0));
+      vec4 src = texelFetch(image, ivec2(gl_FragCoord.xy), 0);
+      if (src.a == 1.0) { color = src; return; }
+      float inner = max(src.a, rim(uv, pixel));
+      float black = 0.18 * (inner - src.a);
+      float white = 0.14 * max(0.0, rim(uv, 2.0 * pixel) - inner);
+      color = src + vec4(vec3(white), black + white);
+    }`;
+
   class Renderer {
     constructor(direct = null) {
       this.direct = direct;
       this.canvas = direct?.canvas ?? document.createElement('canvas');
-      const gl = this.canvas.getContext('webgl', {
+      const options = {
         alpha: true,
         premultipliedAlpha: true,
-        antialias: true,
+        // The desktop packs already render at 2x on each axis. A second 4x
+        // MSAA resolve on that supersampled surface is pure bandwidth cost.
+        antialias: !(direct?.config.supersample >= 2),
         depth: true,
-      });
+      };
+      const gl = this.canvas.getContext('webgl2', options) ||
+        this.canvas.getContext('webgl', { ...options, antialias: true });
       if (!gl) throw new Error('bot-avatar: WebGL unavailable');
       this.gl = gl;
       this.meshes = new Map();
@@ -1401,9 +1438,8 @@
       this.canvas.addEventListener('webglcontextrestored', this.onRestore);
     }
 
-    prepare() {
+    link(vertex, fragment) {
       const gl = this.gl;
-      if (this.program) return;
       const prog = gl.createProgram();
       const compile = (type, src) => {
         const s = gl.createShader(type);
@@ -1417,15 +1453,21 @@
         }
       };
       try {
-        compile(gl.VERTEX_SHADER, VS);
-        compile(gl.FRAGMENT_SHADER, FS);
+        compile(gl.VERTEX_SHADER, vertex);
+        compile(gl.FRAGMENT_SHADER, fragment);
         gl.linkProgram(prog);
         if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
       } catch (error) {
         gl.deleteProgram(prog);
         throw error;
       }
-      this.program = prog;
+      return prog;
+    }
+
+    prepare() {
+      const gl = this.gl;
+      if (this.program) return;
+      const prog = this.program = this.link(VS, FS);
       gl.useProgram(prog);
       const U = (name) => gl.getUniformLocation(prog, name);
       this.loc = {
@@ -1536,6 +1578,49 @@
       gl.enable(gl.SCISSOR_TEST);
     }
 
+    // Copy only the current viewport on the GPU. One texture per renderer
+    // serves all rigs without changing their projection or reading pixels back.
+    compositeHalo(av) {
+      const gl = this.gl;
+      if (!gl.texStorage2D || !av.haloEnabled) return;
+      if (!this.halo) {
+        const program = this.link(HALO_VS, HALO_FS);
+        this.halo = { program, texture: gl.createTexture(),
+          pixel: gl.getUniformLocation(program, 'pixel'), edge: gl.getUniformLocation(program, 'edge') };
+      }
+      const halo = this.halo;
+      const { width: w, height: h } = av.canvas;
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, halo.texture);
+      if (halo.width !== this.canvas.width || halo.height !== this.canvas.height) {
+        halo.width = this.canvas.width;
+        halo.height = this.canvas.height;
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, halo.width, halo.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      }
+      gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, w, h);
+      gl.useProgram(halo.program);
+      gl.uniform2f(halo.pixel, av.pixelsPerCss / halo.width, av.pixelsPerCss / halo.height);
+      gl.uniform2f(halo.edge, (w - .5) / halo.width, (h - .5) / halo.height);
+      gl.disable(gl.DEPTH_TEST);
+      gl.disable(gl.BLEND);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.enable(gl.BLEND);
+      gl.useProgram(this.program);
+    }
+
+    releaseHalo() {
+      if (!this.halo) return;
+      if (!this.lost) {
+        this.gl.deleteTexture(this.halo.texture);
+        this.gl.deleteProgram(this.halo.program);
+      }
+      this.halo = null;
+    }
+
     mesh(rigName, back = false) {
       const key = back ? `${rigName}|back` : rigName;
       let m = this.meshes.get(key);
@@ -1629,6 +1714,7 @@
         }
       }
       if (!this.owners.size && this.program) {
+        this.releaseHalo();
         if (!this.lost) {
           this.gl.useProgram(null);
           this.gl.deleteProgram(this.program);
@@ -1638,6 +1724,7 @@
     }
 
     dispose() {
+      this.releaseHalo();
       this.canvas.removeEventListener('webglcontextlost', this.onLoss);
       this.canvas.removeEventListener('webglcontextrestored', this.onRestore);
       // A direct canvas can be reattached and the host listens for real GPU
@@ -1772,7 +1859,7 @@
       return t;
     }
 
-    draw(av) {
+    draw(av, halo = true) {
       const { gl, loc } = this;
       const w = av.canvas.width;
       const h = av.canvas.height;
@@ -1882,6 +1969,7 @@
       gl.uniform1f(loc.uJellyX, jellyActive ? 1 / Math.sqrt(Math.max(0.5, 1 + jelly)) : 1);
       gl.uniform2f(loc.uAnchor, rig.head.x - 0.5, 0.5 - (rig.head.y + rig.head.ry));
       const eyes = av.eyesTex && rig.eyes;
+      const eyeX = av.eyeShiftX();
       const eyeMode = !eyes ? 0 : rig.eyes.mode === 'sprite' ? 2 : 1;
       // Expressions reshape the eyes (needs their measured size, see eyeGeometry()).
       const geo = eyes && av.eyeGeo;
@@ -1918,7 +2006,7 @@
         const [l, r, v] = eyes.irisFraction ? [geo.L[0],geo.R[0],eyes.at[2]] : eyes.at;
         const h = rig.head;
         const mid = (l + r) * 0.5;
-        const x = mid + turn * h.depth * portrait.depth + av.ex * 0.82;
+        const x = mid + turn * h.depth * portrait.depth + eyeX * 0.82;
         const y = v - portrait.lift + nod * h.depth * 0.63 + av.ey * 0.82;
         const half = (r - l) * 0.5 * portrait.spacing * (rig.faceWidth ?? 1) * (1 - 0.65 * turn * turn);
         gl.uniform4f(loc.uPortrait, x - half, x + half, y, turn);
@@ -1955,7 +2043,7 @@
       if (eyes) {
         const hid = rig.eyes.hidden;
         gl.uniform2f(loc.uEyeHide, hid?.[0] ? 1 : 0, hid?.[1] ? 1 : 0);
-        gl.uniform2f(loc.uEyeShift, av.ex, av.ey);
+        gl.uniform2f(loc.uEyeShift, eyeX, av.ey);
         if (eyeMode === 2) {
           const at = rig.eyes.at;
           gl.uniform4f(loc.uEyeAt, at?.[0] ?? 0.5, at?.[1] ?? 0.5, at?.[2] ?? 0.5, at ? rig.eyes.scale || 1 : 1);
@@ -2239,6 +2327,7 @@
       // Stage 7: front-sourced independent ahoge (呆毛) with lively spring sway & elastic bob.
       if (av.ahogeTex && !rig.ahoge?.behindHair) drawAhoge();
 
+      if (halo) this.compositeHalo(av);
       if (this.direct) return;
       // Viewport (0,0) is the bottom-left of the GL canvas.
       av.ctx.globalCompositeOperation = 'copy';
@@ -2356,7 +2445,7 @@
     neutral: { lid: 1, bend: 0, cut: 0, wink: 0, star: 0, squeeze: 0, shy: 0 },
     happy: { lid: 0, bend: 1, cut: 0, wink: 0, star: 0, squeeze: 0, shy: 0 },
     angry: { lid: 0.9, bend: 0, cut: 1, wink: 0, star: 0, squeeze: 0, shy: 0 },
-    sleepy: { lid: 0.38, bend: 0, cut: 0, wink: 0, star: 0, squeeze: 0, shy: 0 },
+    sleepy: { lid: 0.85, bend: 0, cut: 0, wink: 0, star: 0, squeeze: 0, shy: 0 },
     wink: { lid: 1, bend: 0, cut: 0, wink: 1, star: 0.55, squeeze: 0, shy: 0.35 },
     starry: { lid: 1, bend: 0, cut: 0, wink: 0, star: 1, squeeze: 0, shy: 0.25 },
   };
@@ -2662,7 +2751,7 @@
     }
 
     static get observedAttributes() {
-      return ['pose', 'idle', 'src', 'eyes', 'hair', 'back', 'back-extra', 'front-extra', 'ahoge', 'eye-style', 'rig', 'pack', 'track', 'expression', 'blink'];
+      return ['pose', 'idle', 'src', 'eyes', 'hair', 'back', 'back-extra', 'front-extra', 'ahoge', 'eye-style', 'rig', 'pack', 'track', 'expression', 'blink', 'legibility-halo'];
     }
 
     constructor() {
@@ -2694,6 +2783,8 @@
       this.handoff = null;
       this.fx = this.computeFx();
       this.blinkTimer = 0;
+      this.gazeTrail = [];
+      this.microSaccade = null;
       this.breathTimer = 0;
       this.breathEnabled = false;
       this.breathStart = 0;
@@ -2708,7 +2799,7 @@
       this.flapEnergy = 0;
       this.twinkleEnergy = 0;
       this.fxClock = 0;
-      this.agentState = 'idle'; // 'idle' | 'thinking' | 'speaking'
+      this.agentState = 'idle';
       this.grooveBpm = 0; // optional BPM groove mode (0 = fully off → zero idle RAF)
       this.groovePhase = 0;
       this.clearTextures();
@@ -2740,7 +2831,7 @@
       if (this.direct) directOwner = new WeakRef(this);
       if (!this.canvas.isConnected) this.append(this.canvas);
       this.ro = new ResizeObserver(() => this.resize());
-      this.still = reduced();
+      this.still = reduced() || !!this.motionPaused;
       this.inactive = hidden() || !!this.suspended;
       this.watchSize(!this.inactive);
       this.bindTracking();
@@ -2831,6 +2922,8 @@
     }
 
     clearEnergy() {
+      this.gazeTrail.length = 0;
+      this.microSaccade = null;
       this.drag = null;
       this.contact = 0;
       this.jelly = this.vJelly = this.jellyTarget = 0;
@@ -2843,7 +2936,8 @@
       if (!this.isConnected) return;
       if (name === 'rig' || name === 'pack') this.reset();
       else if (['src', 'eyes', 'hair', 'back', 'back-extra', 'front-extra', 'ahoge'].includes(name)) this.load();
-      if (name === 'eye-style') currentRenderer(this)?.draw(this);
+      if (name === 'legibility-halo') this.syncHalo();
+      if (name === 'eye-style' || name === 'legibility-halo') currentRenderer(this)?.draw(this);
       if (name === 'track') {
         this.unbindTracking();
         this.bindTracking();
@@ -2857,7 +2951,11 @@
       }
       if (name === 'idle' && !this.following) this.rest(); // turn to the new idle pose
       if (name === 'expression') this.setExpression(this.getAttribute('expression'));
-      if (name === 'blink' || name === 'pose') this.scheduleBlink();
+      if (name === 'blink' || name === 'pose') {
+        this.gazeTrail.length = 0;
+        this.microSaccade = null;
+        this.scheduleBlink();
+      }
     }
 
     bindTracking() {
@@ -2986,7 +3084,10 @@
         this.shellMapFor = rig.head; // measured for this head; a redefined rig waits for its own
         if (!this.following) [this.ex, this.ey] = this.eyeTarget();
         this.resize(false);
-        r.draw(this);
+        // The desktop takes its hit mask synchronously in 'load'. Give it the
+        // original silhouette before adding decorative pixels in the same frame.
+        const maskFirst = this.direct && this.hasAttribute('data-mask-before-halo');
+        r.draw(this, !maskFirst);
         this.loading = null;
         if (this.poster) {
           this.style.removeProperty('background');
@@ -2996,6 +3097,7 @@
         const [hy, hp] = this.headTarget();
         if (this.busy() || this.breathEnabled || this.following || hy !== this.yaw || hp !== this.pitch) r.wake(this);
         this.dispatchEvent(new Event('load'));
+        if (maskFirst && this.tex === tex[0] && !r.lost) r.compositeHalo(this);
       } catch {
         if (token !== this.loading || currentRenderer(this)?.gl.isContextLost()) return;
         this.showPoster(true);
@@ -3016,13 +3118,30 @@
       }
     }
 
+    syncHalo() {
+      const mode = this.getAttribute('legibility-halo');
+      const transparent = el => {
+        const { backgroundColor, backgroundImage } = getComputedStyle(el);
+        // Transparent paint can carry any RGB value, including white.
+        return backgroundImage === 'none' &&
+          (/^rgba\(.*?,\s*0\)$/.test(backgroundColor) || /\/\s*0%?\)$/.test(backgroundColor));
+      };
+      this.haloEnabled = mode == null || mode === 'auto'
+        ? (this.poster || transparent(this)) && transparent(this.canvas)
+        : !['off', 'false', 'none', '0'].includes(mode);
+    }
+
     resize(draw = true) {
       if (this.inactive || (draw && this.loading)) return;
       const ss = this.config.supersample ?? 1;
       const dpr = Math.min((window.devicePixelRatio || 1) * ss, 4);
       const box = this.getBoundingClientRect();
-      const rawSide = Math.round(box.width * (1 + 2 * bleedOf(this.config)) * dpr);
+      const cssSide = box.width * (1 + 2 * bleedOf(this.config));
+      const rawSide = Math.round(cssSide * dpr);
       const side = ss > 1 ? Math.min(rawSide, 1536) : rawSide;
+      const previousHalo = this.haloEnabled;
+      this.syncHalo();
+      if (cssSide) this.pixelsPerCss = side / cssSide;
       if (side && side !== this.canvas.width) {
         this.canvas.width = this.canvas.height = side;
         if (this.ctx) {
@@ -3030,7 +3149,7 @@
           if ('imageSmoothingQuality' in this.ctx) this.ctx.imageSmoothingQuality = 'high';
         }
         if (draw) currentRenderer(this)?.draw(this);
-      }
+      } else if (draw && side && previousHalo !== this.haloEnabled) currentRenderer(this)?.draw(this);
     }
 
     // Head goes as far as it's allowed toward the gaze; eyes cover the rest of the way
@@ -3049,6 +3168,16 @@
       return [clamp((this.gy - this.yaw) * e.perDeg, e.x), clamp(y, e.y)];
     }
 
+    // A small refixation of the eyes alone, after the lids have reopened.
+    // Keep it out of the head and hair springs and the user's gaze target.
+    eyeShiftX() {
+      const move = this.microSaccade;
+      if (!move || move.age <= .08) return this.ex;
+      const e = this.config.eyes;
+      const weight = smoothstep(.08, .115, move.age) * (1 - smoothstep(.135, .225, move.age));
+      return clamp(this.ex + move.direction * .6 * e.perDeg * weight, e.x);
+    }
+
     resetNape(yaw, pitch) {
       this.napeYaw = yaw;
       this.napePitch = pitch;
@@ -3056,6 +3185,8 @@
     }
 
     resetLook() {
+      this.gazeTrail.length = 0;
+      this.microSaccade = null;
       const pose = this.getAttribute('pose');
       const idle = this.idlePose();
       const [y, p] = pose ? pose.trim().split(/[\s,]+/).map(Number) : [idle.yaw, idle.pitch];
@@ -3140,6 +3271,8 @@
       if (yaw === this.gy && pitch === this.gp) return;
       this.gy = yaw;
       this.gp = pitch;
+      if (returning) this.gazeTrail.length = 0;
+      else if (this.canBlink()) this.trackSweep(clamp(yaw, this.config.headYaw));
       if (this.tex) getRenderer(this).wake(this);
     }
 
@@ -3305,7 +3438,7 @@
       this.blushBoost = this.blushBoost > 1e-3 ? this.blushBoost * decaySlow : 0;
       this.flapEnergy = this.flapEnergy > 1e-3 ? this.flapEnergy * decayFast : 0;
       this.twinkleEnergy =
-        this.agentState !== 'idle' && this.frontExtraTex
+        (this.agentState === 'thinking' || this.agentState === 'speaking') && this.frontExtraTex
           ? Math.max(0.65, this.twinkleEnergy)
           : this.twinkleEnergy > 1e-3 ? this.twinkleEnergy * decaySlow : 0;
       if (this.flapEnergy > 0 || this.twinkleEnergy > 0 || this.thinkingEyes()) {
@@ -3369,6 +3502,7 @@
       if (!this.canAnimate()) return Promise.resolve();
       const layer = clip.layer === 'blink' ? 'blink' : 'action';
       if (layer === 'blink' && this.fx.lid < 0.5) return Promise.resolve(); // eyes are shut already (^ ^)
+      if (clip.tracks.lid) this.microSaccade = null;
       if (layer === 'action') {
         // Head tracks already drive the tuft. Reserve the extra impulse for contact.
         if (this.backExtraTex) this.flapEnergy = Math.max(this.flapEnergy, .46);
@@ -3439,16 +3573,18 @@
       if (this.tex) getRenderer(this).wake(this);
     }
 
-    /** Set the AI assistant state: 'idle' | 'thinking' | 'speaking'. 'thinking' swaps the
+    /** Set the assistant state: idle, thinking, reading, speaking or sleepy. Thinking swaps the
      *  bean eyes for a rotating twin-star orbit ring; leaving it blinks back to normal. */
     setAgentState(state) {
-      const next = state === 'thinking' || state === 'speaking' ? state : 'idle';
+      const next = ['thinking', 'speaking', 'reading', 'sleepy'].includes(state) ? state : 'idle';
       if (this.agentState === next) return;
       const prev = this.agentState;
       this.agentState = next;
+      this.scheduleBlink();
       if (next === 'idle') this.jellyTarget = 0;
       if (prev === 'thinking' && next !== 'thinking') this.play('blink');
-      if (next !== 'idle' && this.frontExtraTex && this.canAnimate()) this.twinkleEnergy = Math.max(this.twinkleEnergy, 0.8);
+      if ((next === 'thinking' || next === 'speaking') && this.frontExtraTex && this.canAnimate())
+        this.twinkleEnergy = Math.max(this.twinkleEnergy, 0.8);
       if (this.tex) getRenderer(this).wake(this);
     }
 
@@ -3480,16 +3616,20 @@
         this.flapEnergy > 1e-3 ||
         this.twinkleEnergy > 1e-3 ||
         this.thinkingEyes();
-      return !!(this.layers.expr || this.layers.action || this.layers.blink || this.handoff || this.drag || chibiBusy);
+      return !!(this.layers.expr || this.layers.action || this.layers.blink || this.microSaccade || this.handoff || this.drag || chibiBusy);
     }
 
     advance(dt) {
+      if (this.microSaccade && (this.microSaccade.age += dt) >= .225) this.microSaccade = null;
       for (const name of LAYERS) {
         const c = this.layers[name];
         if (!c) continue;
         c.t += dt;
         if (c.t >= c.end) {
           this.layers[name] = null;
+          if ((c.clip === CLIPS.blink || c.clip === CLIPS.blink2) && this.canBlink()) {
+            this.microSaccade = { age: c.t - c.end, direction: this.ex > 0 ? -1 : 1 };
+          }
           c.done();
         }
       }
@@ -3500,6 +3640,7 @@
     // Every channel's value right now: the expression, then the clips layered on top.
     computeFx(layers = LAYERS) {
       const fx = { ...EXPRESSIONS.neutral, ...this.expr, yaw: 0, pitch: 0, roll: 0, x: 0, y: 0, sy: 0 };
+      if (this.agentState === 'sleepy' && this.expr === EXPRESSIONS.neutral && !this.still) fx.lid = EXPRESSIONS.sleepy.lid;
       const apply = (c) => {
         for (const ch in c.clip.tracks) {
           const keys = c.clip.tracks[ch];
@@ -3579,6 +3720,13 @@
       this.syncActivity();
     }
 
+    // Docked and click-through pets keep a visible frame without an idle loop.
+    setMotionPaused(value) {
+      if (!!this.motionPaused === !!value) return;
+      this.motionPaused = !!value;
+      this.syncActivity();
+    }
+
     canAnimate() {
       return mounted.has(this) && this.isConnected && !this.inactive && !this.still;
     }
@@ -3587,7 +3735,7 @@
       if (!mounted.has(this)) return;
       const r = currentRenderer(this);
       const inactive = hidden() || !!this.suspended || !this.canvas.isConnected || !!r?.lost || !!r?.gl.isContextLost();
-      const still = reduced();
+      const still = reduced() || !!this.motionPaused;
       if (this.inactive === inactive && this.still === still) return;
       const wasInactive = this.inactive;
       this.inactive = inactive;
@@ -3610,21 +3758,42 @@
       else r?.wake(this);
     }
 
-    // Blink now and then (not with `pose` — static —, blink="off", or reduced motion), only
-    // while on screen.
+    canBlink() {
+      return this.canAnimate() && this.tex && this.eyeGeo && !this.hasAttribute('pose') &&
+        !['off', 'false', 'none'].includes(this.getAttribute('blink')) && !reduced() && !hidden();
+    }
+
+    naturalBlink(sweep) {
+      if (!this.canBlink() || this.layers.action || this.layers.expr || this.layers.blink ||
+          this.microSaccade || this.fx.lid <= .6 || this.fx.wink || this.drag) return false;
+      const b = this.getBoundingClientRect();
+      if (!b.width || b.bottom <= 0 || b.right <= 0 || b.top >= innerHeight || b.left >= innerWidth) return false;
+      this.play(!sweep && Math.random() < .1 ? 'blink2' : 'blink');
+      return true;
+    }
+
+    trackSweep(yaw) {
+      const now = performance.now(), trail = this.gazeTrail;
+      while (trail.length && now - trail[0].time > 150) trail.shift();
+      // Count accumulated motion, not just consecutive pointer packets. Consume
+      // the entire sweep even on a miss so a high polling rate gets one roll.
+      if (trail.some(p => Math.abs(yaw - p.yaw) > 22)) {
+        trail.length = 0;
+        if (Math.random() < .35 && this.naturalBlink(true)) this.scheduleBlink();
+      }
+      trail.push({ time: now, yaw });
+    }
+
     scheduleBlink() {
       clearTimeout(this.blinkTimer);
       this.blinkTimer = 0;
-      const off = ['off', 'false', 'none'].includes(this.getAttribute('blink'));
-      if (!this.canAnimate() || !this.tex || off || this.hasAttribute('pose')) return;
+      if (!this.canBlink()) return;
+      const factor = this.agentState === 'speaking' ? .8 :
+        this.agentState === 'thinking' || this.agentState === 'reading' ? 1.4 : 1;
       this.blinkTimer = setTimeout(() => {
-        const b = this.getBoundingClientRect();
-        const onScreen = b.width > 0 && b.bottom > 0 && b.right > 0 && b.top < innerHeight && b.left < innerWidth;
-        if (this.tex && this.eyeGeo && onScreen && !this.layers.action && !this.layers.expr &&
-            !this.layers.blink && this.fx.lid > .6 && !this.fx.wink && !this.drag)
-          this.play(Math.random() < .1 ? 'blink2' : 'blink');
+        this.naturalBlink(false);
         this.scheduleBlink();
-      }, 2600 + (Math.random() + Math.random()) * 1900);
+      }, (2600 + (Math.random() + Math.random()) * 1900) * factor);
     }
 
     // For tools: show an action frozen at time t (s), e.g. tools/poses.html?act=happy&t=0.3.
@@ -3658,6 +3827,7 @@
     frontExtra: 'front-extra',
     ahoge: 'ahoge',
     eyeStyle: 'eye-style',
+    legibilityHalo: 'legibility-halo',
     fallback: 'fallback',
     expression: 'expression',
     blink: 'blink',
@@ -3671,7 +3841,8 @@
         return this.getAttribute(attr);
       },
       set(v) {
-        if (v == null || v === false) this.removeAttribute(attr);
+        if (attr === 'legibility-halo' && typeof v === 'boolean') this.setAttribute(attr, v ? 'on' : 'off');
+        else if (v == null || v === false) this.removeAttribute(attr);
         else this.setAttribute(attr, Array.isArray(v) ? v.join(' ') : String(v));
       },
     });

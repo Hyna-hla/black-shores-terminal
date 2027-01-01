@@ -14,7 +14,7 @@ const edge = ['PROGRAMFILES(X86)', 'PROGRAMFILES', 'LOCALAPPDATA']
 test('the dial stays local and honours both motion controls', () => {
   const css = desktop('tide-dial.css'), js = desktop('tide-dial.js');
   for (const rule of ['[data-dial-tone="warm"]', '--dial-track', '--dial-glide', '--dial-surface-primary',
-    ':focus-visible', 'tabular-nums', 'non-scaling-stroke', 'prefers-reduced-motion: reduce', 'data-motion="off"']) {
+    ':focus-visible', 'tabular-nums', 'non-scaling-stroke', '@layer shore-calm', 'prefers-reduced-motion: reduce', 'data-motion="off"']) {
     assert.ok(css.includes(rule), rule);
   }
   const local = (css + js).replaceAll('http://www.w3.org/2000/svg', '');
@@ -82,6 +82,18 @@ function preload() {
     state: size => emit('State', { character: 'denia', characterName: '达妮娅', size, packVersion: 1,
       lockedClickThrough: false, suspended: false, peek: null, chatReady: true, ambientIdle: false }),
     frames: () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+    async calm() {
+      const ms = document.documentElement.dataset.motion === 'off' ? 80 : 120;
+      const transitions = quick.getAnimations({ subtree: true });
+      for (const a of transitions) {
+        const { delay, duration, endTime } = a.effect.getComputedTiming();
+        if (!(a instanceof CSSTransition) ||
+            !/^(opacity|color|background-color|border(?:-(?:top|right|bottom|left))?-color|outline-color)$/.test(a.transitionProperty) ||
+            delay || duration > ms || endTime > 160 || a.effect.getKeyframes()[0].easing !== 'linear')
+          throw Error('Unexpected dial motion ' + (a.transitionProperty || a.animationName));
+      }
+      await Promise.all(transitions.map(a => a.finished));
+    },
     button: id => quick.querySelector('[data-command="' + id + '"]'),
   };
 }
@@ -188,7 +200,12 @@ test('Edge · dial finishes, hit zones, real keyboard and pointer input at 1x an
     const commands = async expected => assert.deepEqual(await run(() => [...quick.querySelectorAll('button')].map(b => b.dataset.command)), expected);
     const closed = async () => assert.equal(await run(() => quick.hidden && !stage.classList.contains('dial') && !ui.zones.length), true);
     const idle = async () => assert.deepEqual(await run(() => quick.getAnimations({ subtree: true }).map(a => a.animationName || a.transitionProperty)), []);
+    const calm = async () => {
+      await run(() => ui.calm());
+      await idle();
+    };
     const glide = async expected => {
+      await calm();
       const actual = await run(() => {
         const style = getComputedStyle(quick.querySelector('.to-glide'));
         if (style.opacity === '0') return null;
@@ -219,7 +236,7 @@ test('Edge · dial finishes, hit zones, real keyboard and pointer input at 1x an
         const shot = async state => {
           const name = [tone, size, dpi + 'x', state].join('-');
           await run(() => ui.frames());
-          await idle();
+          await calm();
           const issues = await run(inspect);
           const png = await screenshot();
           assert.equal(png.toString('ascii', 1, 4), 'PNG');
@@ -239,8 +256,9 @@ test('Edge · dial finishes, hit zones, real keyboard and pointer input at 1x an
         assert.deepEqual(await run(() => [quick.dataset.dialTone,
           getComputedStyle(ui.button('chat').firstChild).backgroundColor,
           getComputedStyle(quick.querySelector('.arc-track')).strokeWidth,
-          getComputedStyle(quick.querySelector('.to-glide path')).strokeWidth]),
-          [tone, tone === 'warm' ? 'rgb(247, 245, 240)' : 'rgb(41, 41, 44)', '1px', '2px']);
+          getComputedStyle(quick.querySelector('.to-glide path')).strokeWidth,
+          getComputedStyle(quick.querySelector('.to-glide path')).vectorEffect]),
+          [tone, tone === 'warm' ? 'rgb(247, 245, 240)' : 'rgb(41, 41, 44)', '1px', '1.5px', 'non-scaling-stroke']);
         await mouse('garden');
         await glide(270);
         await shot('home-hover');
@@ -295,12 +313,15 @@ test('Edge · dial finishes, hit zones, real keyboard and pointer input at 1x an
     // A dock-side opening and a resize use the available work area, not the viewport centre.
     await run(() => ui.open({ dx: 78, dy: -43, room: 300 }, false));
     assert.deepEqual(await run(inspect), []);
-    assert.deepEqual(await run(() => {
+    assert.deepEqual(await run(async () => {
       const key = ui.button('home');
-      return [['theme', 'qinglan'], ['qinglan-tone', 'soft'], ['qinglan-tone', 'low']].map(([k, v]) => {
+      const colors = [];
+      for (const [k, v] of [['theme', 'qinglan'], ['qinglan-tone', 'soft'], ['qinglan-tone', 'low']]) {
         ui.pref(k, v);
-        return [quick.dataset.dialTone, key.isConnected, getComputedStyle(key.firstChild).backgroundColor];
-      });
+        await ui.calm();
+        colors.push([quick.dataset.dialTone, key.isConnected, getComputedStyle(key.firstChild).backgroundColor]);
+      }
+      return colors;
     }), [['dark', true, 'rgb(57, 57, 61)'], ['warm', true, 'rgb(255, 255, 255)'], ['dark', true, 'rgb(57, 57, 61)']]);
     await setViewport(360, 350);
     await run(() => ui.frames());
@@ -374,17 +395,25 @@ test('Edge · dial finishes, hit zones, real keyboard and pointer input at 1x an
     await run(() => dispatchEvent(new Event('blur')));
     await closed();
 
-    // OS and app motion preferences must each suppress transitions and pressed scale.
+    // No entrance or spatial travel. Hover and focus can still fade the arc and ink.
     for (const mode of ['off', 'reduced', 'system']) {
+      // Reopening under the previous command would immediately start a hover fade.
+      await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 211, y: 211 });
       await send('Emulation.setEmulatedMedia', { features: mode === 'system'
         ? [{ name: 'prefers-reduced-motion', value: 'reduce' }] : [] });
       await run(mode => { ui.pref('motion', mode === 'system' ? 'full' : mode); ui.open(); }, mode);
       await idle();
       await mouse('chat');
+      assert.equal(await run(ms => {
+        const arc = quick.querySelector('.to-glide');
+        return arc.getAnimations().some(a => a instanceof CSSTransition &&
+          a.transitionProperty === 'opacity' && a.effect.getTiming().duration === ms);
+      }, mode === 'off' ? 80 : 120), true, mode + ' arc fade');
+      await calm();
       await mouse('garden');
       await glide(270);
       await mouse('garden', 'mousePressed');
-      await idle();
+      await calm();
       assert.equal(await run(() => getComputedStyle(ui.button('garden').firstChild).transform), 'none');
       assert.deepEqual(await run(inspect), []);
       await mouse('garden', 'mouseReleased');
@@ -393,6 +422,7 @@ test('Edge · dial finishes, hit zones, real keyboard and pointer input at 1x an
     assert.deepEqual(await run(() => ui.calls.slice(2)), Array(3).fill(['openSettings', 'garden']));
     assert.deepEqual(logs.filter(line => /^\[(exception|console\.(error|assert))\]/.test(line)), []);
     assert.deepEqual(missing, []);
+    assert.equal(count, 72);
     t.diagnostic(count + ' Edge screenshots, 260/300/422 px, 1x/2x, no console or CSP errors');
   }, { executablePath: edge, width: 422, height: 422 });
 });

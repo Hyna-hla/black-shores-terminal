@@ -13,7 +13,9 @@ function createPetMotion(pet, syncRect) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const hover = matchMedia('(hover: hover) and (pointer: fine)');
   const root = document.documentElement;
-  const ease = getComputedStyle(root).getPropertyValue('--ease-out').trim() || 'ease-out';
+  const stage = pet.closest('#stage');
+  const frozen = () => stage?.matches('.paused,.peeking,.ghost,.page-hidden');
+  const ease = getComputedStyle(root).getPropertyValue('--ease-out').trim() || 'cubic-bezier(.22,1,.36,1)';
   // The floating window does not load the control center's preferences module.
   function syncPreference() {
     try {
@@ -86,7 +88,7 @@ function createPetMotion(pet, syncRect) {
 
   function layout(animate, shift, duration = 250) {
     if (signal.aborted) return;
-    animate = animate && !resting();
+    animate = animate && !resting() && !peek && !frozen();
     const from = animate ? getComputedStyle(pet).transform : 'none';
     const to = pose();
     cancelFlight();
@@ -149,6 +151,13 @@ function createPetMotion(pet, syncRect) {
   let sample;
   function trackDrag(e) {
     if (!sample || sample.id !== e.pointerId || !Number.isFinite(e.screenX) || !Number.isFinite(e.screenY)) return;
+    // The host has already applied its native drag threshold. Set the targets
+    // once and let the compositor handle lift, reversal and spring return.
+    if (!sample.lifted && !resting() && !peek && pet.classList.contains('dragging')) {
+      sample.lifted = true;
+      pet.style.setProperty('--shadow-lift', '.8');
+      pet.style.setProperty('--shadow-opacity', '.12');
+    }
     const ms = e.timeStamp - sample.time;
     if (ms < 5) return;
     if (ms < 100 && !peek && !resting() && pet.classList.contains('dragging')) {
@@ -160,6 +169,10 @@ function createPetMotion(pet, syncRect) {
   }
   function endDrag(e) {
     if (!sample || (e && e.pointerId !== sample.id)) return;
+    if (sample.lifted) {
+      pet.style.removeProperty('--shadow-lift');
+      pet.style.removeProperty('--shadow-opacity');
+    }
     sample = null;
     window.removeEventListener('pointermove', trackDrag);
     pet._dragVelocity?.(0, 0);
@@ -189,9 +202,38 @@ function createPetMotion(pet, syncRect) {
   observer.observe(root, {
     attributes: true, attributeFilter: ['data-motion', 'data-window-hidden', 'data-game-paused'],
   });
+  // Hide inert shells on the inner opacity transition's own clock, including
+  // shortened reversals. No visibility animation, timeout or delayed hit zone.
+  const exits = new WeakMap();
+  const windowObserver = new MutationObserver(records => {
+    for (const { target } of records) {
+      if (target === stage) {
+        const paused = frozen();
+        pet.setMotionPaused?.(paused);
+        if (paused && (sample || flight)) syncActivity();
+        continue;
+      }
+      const fade = target.inert && petMotionReduced(reduced) &&
+        target.querySelector('.glass').getAnimations().find(a => a.transitionProperty === 'opacity');
+      target.toggleAttribute('data-glass-exit', !!fade);
+      exits.set(target, fade);
+      if (fade) {
+        const finish = () => {
+          if (exits.get(target) === fade) target.removeAttribute('data-glass-exit');
+        };
+        fade.finished.then(finish, finish);
+      }
+    }
+  });
+  if (stage) {
+    windowObserver.observe(stage, { attributes: true, attributeFilter: ['class'] });
+    for (const box of stage.querySelectorAll('#bubble.speech, .chat-capsule, .chat-panel'))
+      windowObserver.observe(box, { attributes: true, attributeFilter: ['inert'] });
+  }
   pet.addEventListener('avatar-disconnect', () => {
     controller.abort();
     observer.disconnect();
+    windowObserver.disconnect();
     endDrag();
     cancelFlight();
   }, { once: true });

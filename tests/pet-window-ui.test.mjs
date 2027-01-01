@@ -23,7 +23,9 @@ test('the pet window retains its CSP, shared skins, avatar and interactive shell
     'id="quick" hidden', 'id="bubble" class="speech" inert', 'id="chat-capsule" class="chat-capsule" inert',
     'id="chatPanel" class="chat-panel"', 'id="hud"', 'id="input-tally"', 'id="chatInput"',
     'id="chatSend"', 'id="chatHistory"', 'id="chatClose"', 'id="chatLog"', 'class="chip"',
-    'prefers-reduced-motion: reduce', '[data-motion="off"]', ':focus-visible']) assert.ok(html.includes(part), part);
+    '@layer shore-calm', 'prefers-reduced-motion: reduce', 'html[data-motion="off"]', '[data-motion="reduced"]',
+    '--d-fade-calm: 80ms', 'var(--d-fade-calm, 120ms)', ':focus-visible']) assert.ok(html.includes(part), part);
+  assert.doesNotMatch(html, /crown-float|shore-tokens\.css/);
   new Script(src('renderer.js'), { filename: 'renderer.js' });
 });
 
@@ -63,7 +65,7 @@ function preload() {
     askChat: msg => new Promise((resolve, reject) => replies.push({ msg, resolve, reject })),
     answerHaven: async (...args) => { calls.push(['answerHaven', ...args]); return true; },
     setHitZones: zones => { window.ui.zones = zones; },
-    sendAlphaMask() {}, moveMask() {},
+    sendAlphaMask: mask => { window.ui.mask = mask; }, moveMask() {},
   };
   for (const key of ['Hud', 'Cursor', 'State', 'InputCounts', 'Ambient', 'Music', 'PlayAction', 'Toast',
     'Say', 'ActionToast', 'HavenPrompt', 'ToggleChat', 'ChatReset', 'BuddyResonance', 'BridgeCmd', 'Dial',
@@ -99,7 +101,55 @@ function preload() {
     clearTimeout(id);
     fn();
   }
-  window.ui = { emit, state, calls, replies, theme, input, frames, timers, expire, zones: [] };
+  async function calm(ms, ...surfaces) {
+    const animations = document.getAnimations();
+    const paint = /^(opacity|color|background-color|border(?:-(?:top|right|bottom|left))?-color|outline-color)$/;
+    for (const a of animations) {
+      const { delay, duration, endTime } = a.effect.getComputedTiming();
+      if (!(a instanceof CSSTransition) || !paint.test(a.transitionProperty) || delay ||
+          duration > ms || endTime > 160 || a.effect.getKeyframes()[0].easing !== 'linear')
+        throw Error('Unexpected calm animation ' + (a.transitionProperty || a.animationName) + ' ' + endTime);
+    }
+    for (const selector of surfaces) {
+      const glass = document.querySelector(selector);
+      const fade = animations.find(a => a.effect.target === glass && a.transitionProperty === 'opacity');
+      if (fade?.effect.getTiming().duration !== ms || getComputedStyle(glass).transform !== 'none' ||
+          getComputedStyle(glass.parentElement).visibility !== 'visible') throw Error('Missing ' + ms + 'ms fade on ' + selector);
+    }
+    // A focus change on the next frame can start a second colour transition.
+    // All such transitions must still end within the original 160ms window.
+    const deadline = document.timeline.currentTime + 160;
+    let pending = animations;
+    while (pending.length) {
+      await Promise.all(pending.map(a => a.ready));
+      for (const a of pending) {
+        if (!(a instanceof CSSTransition) || !paint.test(a.transitionProperty) ||
+            a.startTime + a.effect.getComputedTiming().endTime > deadline + 1)
+          throw Error('Late calm animation ' + (a.transitionProperty || a.animationName));
+      }
+      await Promise.all(pending.map(a => a.finished));
+      pending = document.getAnimations();
+    }
+  }
+  async function checkGlass(ms) {
+    emit('Toast', '潮汐');
+    await calm(ms, '.bubble-glass');
+    expire();
+    await Promise.resolve();
+    if (!bubble.inert || ui.zones.length) throw Error('Speech retained a hit target');
+    await calm(ms, '.bubble-glass');
+    emit('ToggleChat');
+    chatHistory.click();
+    await calm(ms, '.capsule-glass', '.panel-glass');
+    chatClose.click();
+    await Promise.resolve();
+    if (!chatPanel.inert || ui.zones.length) throw Error('Closing chat retained hit targets');
+    await calm(ms, '.capsule-glass', '.panel-glass');
+    for (const box of [bubble, document.getElementById('chat-capsule'), chatPanel]) {
+      if (getComputedStyle(box).visibility !== 'hidden') throw Error('Exit did not hide ' + box.id);
+    }
+  }
+  window.ui = { emit, state, calls, replies, theme, input, frames, timers, expire, calm, checkGlass, zones: [] };
   localStorage.setItem('omni-ui-motion', 'off');
 }
 
@@ -148,6 +198,29 @@ function inspectLayout() {
   return errors;
 }
 
+// Force a fresh updateZones() on both sides of the comparison. No snapshots
+// of hard-coded font metrics, and no geometry inferred from the shadow itself.
+function compareDecoration() {
+  const snapshot = () => {
+    dispatchEvent(new Event('resize'));
+    const boxes = [stage, pet, pet.canvas, bubble, document.getElementById('chat-capsule'), chatPanel];
+    return JSON.stringify([ui.zones, ui.mask.rect, boxes.map(el => el.getBoundingClientRect())]);
+  };
+  const shadow = getComputedStyle(pet, '::after');
+  if (shadow.pointerEvents !== 'none' || shadow.position !== 'absolute' || !shadow.backgroundImage.includes('radial-gradient') ||
+      Math.abs(parseFloat(shadow.width) / pet.offsetWidth - .55) > .001 ||
+      Math.abs(parseFloat(shadow.height) / pet.offsetHeight - .07) > .001 ||
+      [stage, pet, pet.canvas].some(el => getComputedStyle(el).filter !== 'none')) return false;
+  const muted = document.createElement('style');
+  muted.textContent = '#stage #pet::after { content: none !important }';
+  document.head.append(muted);
+  pet.legibilityHalo = false;
+  const before = snapshot();
+  muted.remove();
+  pet.legibilityHalo = null;
+  return ui.zones.length > 0 && before === snapshot();
+}
+
 test('pet window interaction, hit zones and screenshots in headless Edge', async t => {
   if (process.platform === 'win32') assert.ok(edge, 'Microsoft Edge is required for the Windows regression');
   const server = fixtureServer();
@@ -160,6 +233,7 @@ test('pet window interaction, hit zones and screenshots in headless Edge', async
     const run = fn => evaluate(`(${fn})()`);
     const shot = async name => {
       await run(() => ui.frames());
+      await run(() => ui.calm(document.documentElement.dataset.motion === 'off' ? 80 : 120));
       assert.deepEqual(await run(inspectLayout), [], name);
       if (shots) {
         mkdirSync(shots, { recursive: true });
@@ -177,6 +251,21 @@ test('pet window interaction, hit zones and screenshots in headless Edge', async
       });
       ui.state({ inputCounts: { keys: 2841, clicks: 725 } });
       await ready;
+      await ui.calm(80);
+      await ui.checkGlass(80);
+      document.documentElement.dataset.motion = 'reduced';
+      await ui.checkGlass(120);
+      document.documentElement.dataset.motion = 'off';
+      for (const mode of ['paused', 'peeking', 'ghost', 'page-hidden']) {
+        ui.emit('Toast', '安静');
+        stage.classList.add(mode);
+        await Promise.resolve();
+        if (document.getAnimations().length || pet.blinkTimer || pet.breathTimer || pet.surface.frame)
+          throw Error('Moving while ' + mode);
+        stage.classList.remove(mode);
+        ui.expire();
+        await ui.calm(80);
+      }
       ui.emit('Hud', { wpText: '⚡ 星穹铁道 298/300', pomoText: '专注 120:24', clock: 'running' });
     });
     await send('Emulation.setDefaultBackgroundColorOverride', { color: { r: 187, g: 190, b: 194, a: 1 } });
@@ -193,8 +282,10 @@ test('pet window interaction, hit zones and screenshots in headless Edge', async
       assert.equal(await run(() => bubble.inert && !ui.timers.size && !ui.zones.length), true);
       await run(() => ui.emit('ActionToast', { text: '今天的体力快满了。', actionLabel: '去看看', tab: 'community' }));
       await shot('action-' + size);
+      assert.equal(await run(compareDecoration), true, 'speech zones changed at ' + size);
       await run(() => { document.querySelector('.bubble-act-btn').click(); ui.emit('ToggleChat'); chatHistory.click(); });
       await shot('history-' + size);
+      assert.equal(await run(compareDecoration), true, 'history zones changed at ' + size);
       await run(() => chatClose.click());
     }
     assert.equal(await run(() => ui.calls.filter(([op, tab]) => op === 'openSettings' && tab === 'community').length), 5);
@@ -212,12 +303,13 @@ test('pet window interaction, hit zones and screenshots in headless Edge', async
     });
     assert.deepEqual(longSpeech, [0, true, true, true, 0, 0]);
     await resize(220);
-    const palettes = await run(() => {
+    const palettes = await run(async () => {
       const colors = [];
       for (const theme of ['qinglan', 'paper']) {
         ui.theme(theme);
         for (const activeHalo of ['origin', 'qinglan', 'crimson', 'butterfly']) {
           ui.state({ activeHalo });
+          await ui.calm(80);
           colors.push([getComputedStyle(document.querySelector('.chat-dot')).backgroundColor,
             getComputedStyle(document.querySelector('.panel-glass')).backgroundColor]);
         }
@@ -243,9 +335,10 @@ test('pet window interaction, hit zones and screenshots in headless Edge', async
     assert.equal(await run(() => chatSend.matches(':focus-visible') && getComputedStyle(chatSend).outlineStyle === 'solid'), true);
     await shot('focus-send');
     await run(() => { chatHistory.click(); chatSend.click(); });
+    await run(() => ui.calm(80));
     await shot('busy-paper');
     assert.equal(await run(() => chatSend.disabled && chatChips.querySelectorAll(':disabled').length === 4 &&
-      chatPanel.ariaBusy === 'true' && !document.getAnimations().length), true);
+      chatPanel.ariaBusy === 'true'), true);
     await run(() => ui.replies.shift().resolve({ ok: true, reply: '[happy] 雨停了，海面上有一小片阳光。' }));
     await shot('conversation-paper');
     await run(() => ui.theme('qinglan'));
@@ -298,33 +391,65 @@ test('pet window interaction, hit zones and screenshots in headless Edge', async
     for (const edge of ['left', 'right', 'top', 'bottom']) {
       await evaluate(`ui.state({lockedClickThrough:false, autoGameGhost:false, peek:{edge:'${edge}',diameter:88,along:211}})`);
       await shot('peek-' + edge);
-      assert.equal(await run(() => !ui.zones.length && getComputedStyle(pet, '::after').pointerEvents === 'none'), true);
+      assert.equal(await run(() => !ui.zones.length && !document.getAnimations().length &&
+        getComputedStyle(pet, '::after').pointerEvents === 'none' && getComputedStyle(pet, '::after').backgroundImage === 'none'), true);
     }
     await run(() => ui.state({ peek: null }));
     const mouse = (type, x) => send('Input.dispatchMouseEvent', { type, x, y: 210, button: 'left',
       buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1 });
+    assert.equal(await run(async () => {
+      document.documentElement.dataset.motion = 'full';
+      await ui.frames();
+      ui.state({ hasCrown: true });
+      const jewel = document.querySelector('#pet-crown svg');
+      const arrival = jewel.getAnimations().find(a => a instanceof CSSTransition && a.transitionProperty === 'transform');
+      if (arrival?.effect.getTiming().duration !== 540 || arrival.effect.getTiming().iterations !== 1) return false;
+      await arrival.finished;
+      stage.classList.add('paused');
+      await ui.frames();
+      stage.classList.remove('paused');
+      await ui.frames();
+      return !jewel.getAnimations().length && getComputedStyle(jewel).transform === 'none';
+    }), true, 'the crown enters once and rests');
+    await mouse('mousePressed', 206);
+    await mouse('mouseMoved', 230);
+    const shadow = () => run(async () => {
+      const motion = pet.getAnimations({ subtree: true }).filter(a => a.effect.pseudoElement === '::after');
+      const scale = motion.find(a => a.transitionProperty === 'scale');
+      await Promise.all(motion.map(a => a.finished));
+      const css = getComputedStyle(pet, '::after');
+      return [scale?.effect.getTiming().duration, css.scale, css.opacity];
+    });
+    assert.deepEqual(await shadow(), [150, '0.8', '0.12']);
+    await mouse('mouseReleased', 230);
+    assert.deepEqual(await shadow(), [560, '1', '1']);
+    assert.equal(await run(() => !document.querySelector('#pet-crown svg').getAnimations().length), true);
+    await run(() => { ui.state({ hasCrown: false }); document.documentElement.dataset.motion = 'off'; });
     await mouse('mousePressed', 206);
     await mouse('mouseMoved', 230);
     await shot('dragging');
-    assert.equal(await run(() => stage.classList.contains('dragging')), true);
+    assert.equal(await run(() => stage.classList.contains('dragging') && getComputedStyle(pet, '::after').opacity === '1'), true);
     await run(() => dispatchEvent(new Event('blur')));
     await mouse('mouseReleased', 230);
-    assert.deepEqual(await run(() => ui.calls.filter(([op]) => op === 'stopDrag')), [['stopDrag', 'cancel']]);
+    assert.deepEqual(await run(() => ui.calls.filter(([op]) => op === 'stopDrag')), [['stopDrag', 'drag'], ['stopDrag', 'cancel']]);
     await run(() => {
       document.documentElement.dataset.motion = 'full';
       ui.emit('InputCounts', { keys: 2842, clicks: 726 });
       document.documentElement.dataset.motion = 'off';
     });
-    assert.equal(await run(() => document.getAnimations().length), 0);
+    await run(() => ui.calm(80));
     await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
-    await run(() => {
+    await run(async () => {
       document.documentElement.dataset.motion = 'full';
+      await ui.frames();
+      await ui.checkGlass(120);
       ui.emit('ToggleChat');
       chatHistory.click();
       ui.emit('PlayAction', 'snack', 0);
     });
     await shot('reduced-motion');
-    assert.equal(await run(() => !document.getAnimations().length && !document.querySelector('.snack')), true);
+    await run(() => ui.calm(120));
+    assert.equal(await run(() => !document.querySelector('.snack')), true);
     await run(() => {
       chatClose.click();
       for (let i = 0; i < 3; i++) {
