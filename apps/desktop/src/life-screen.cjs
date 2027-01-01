@@ -45,6 +45,7 @@ function createScreen({current,pack,away,available=networks,now=Date.now}){
           Number(req.headers['content-length']||0)!==0 || req.headers.origin&&req.headers.origin!==r.url)return deny();
         if(req.method==='GET'){
           if(req.url==='/')return send(200,'text/html',await fs.promises.readFile(path.join(__dirname,'receiver.html')));
+          if(req.url==='/shore-tokens.css')return send(200,'text/css',await fs.promises.readFile(path.join(__dirname,'shore-tokens.css')));
           if(req.url==='/receiver.js')return send(200,'text/javascript',await fs.promises.readFile(path.join(__dirname,'receiver.js')));
           if(req.url==='/avatar.js')return send(200,'text/javascript',await fs.promises.readFile(path.join(__dirname,'../vendor/bot-avatar.js')));
         }

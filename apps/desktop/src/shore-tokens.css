@@ -1,0 +1,152 @@
+/* Shared, local materials. Each window owns its color-scheme. */
+:root {
+  --font-ui: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI", "Microsoft YaHei UI", sans-serif;
+  --font-mono: "Cascadia Mono", Consolas, "Microsoft YaHei UI", monospace;
+  --t-11: 11px;
+  --t-12: 12px;
+  --t-13: 13px;
+  --t-15: 15px;
+  --t-17: 17px;
+  --t-20: 20px;
+  --t-24: 24px;
+  --t-32: 32px;
+  --r-xs: 6px;
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 20px;
+  --r-xl: 26px;
+  --r-pill: 999px;
+
+  --shore-ink: #16202a;
+  --ink-2: #4d5b68;
+  --ink-3: #7b8894;
+  --surface-0: #eef3f7;
+  --surface-1: #fbfdfe;
+  --surface-2: #ffffff;
+  --surface-sunken: #e6edf2;
+  --hair: rgb(22 52 74 / .13);
+  --hair-strong: rgb(22 52 74 / .22);
+  --shore-accent: #245c7b;
+  --shore-focus: #216fa9;
+  --shore-good: #226550;
+  --shore-error: #a23c36;
+  --shore-active: #dcebf4;
+  --shore-hover: #e6f0f6;
+  --shadow-color: 16 47 71;
+  --shadow-1: 0 1px 1px rgb(var(--shadow-color) / .04), 0 2px 6px -1px rgb(var(--shadow-color) / .06);
+  --shadow-2: 0 1px 2px rgb(var(--shadow-color) / .05), 0 6px 16px -6px rgb(var(--shadow-color) / .12),
+    0 18px 40px -18px rgb(var(--shadow-color) / .18);
+  --shadow-3: 0 2px 4px rgb(var(--shadow-color) / .05), 0 12px 28px -10px rgb(var(--shadow-color) / .16),
+    0 32px 64px -28px rgb(var(--shadow-color) / .24);
+  --blur-glass: saturate(1.4) blur(20px);
+
+  --ease-out: cubic-bezier(.22, 1, .36, 1);
+  --ease-in-out: cubic-bezier(.65, 0, .35, 1);
+  --ease-drawer: cubic-bezier(.32, .72, 0, 1);
+  --d-1: 90ms;
+  --d-2: 140ms;
+  --d-3: 200ms;
+  --d-4: 280ms;
+  --d-5: 380ms;
+  --d-fade-calm: 120ms;
+}
+
+:root[data-theme=paper] {
+  --shore-ink: #24211a;
+  --ink-2: #56534a;
+  --ink-3: #7c786c;
+  --surface-0: #f4f2ec;
+  --surface-1: #fffefa;
+  --surface-2: #fffffb;
+  --surface-sunken: #ece9e0;
+  --hair: rgb(64 61 48 / .14);
+  --hair-strong: rgb(64 61 48 / .24);
+  --shore-accent: #405e56;
+  --shore-focus: #347366;
+  --shore-good: #30624b;
+  --shore-error: #9b3c31;
+  --shore-active: #e3e9e3;
+  --shore-hover: #efeee7;
+  --shadow-color: 55 50 38;
+}
+
+:root[data-tone=low]:not([data-theme=paper]) {
+  --shore-ink: #e4e7e9;
+  --ink-2: #aab2b9;
+  --ink-3: #7f8990;
+  --surface-0: #1e2023;
+  --surface-1: #26292d;
+  --surface-2: #2d3035;
+  --surface-sunken: #1a1c1f;
+  --hair: rgb(217 227 237 / .12);
+  --hair-strong: rgb(217 227 237 / .22);
+  --shore-accent: #b1cada;
+  --shore-focus: #93c7eb;
+  --shore-good: #9ed4bd;
+  --shore-error: #f3aaa2;
+  --shore-active: #37424a;
+  --shore-hover: #3d4248;
+  --shadow-1: 0 0 0 1px rgb(0 0 0 / .35);
+  --shadow-2: var(--shadow-1), 0 8px 24px -8px rgb(0 0 0 / .55);
+  --shadow-3: var(--shadow-1), 0 16px 36px -12px rgb(0 0 0 / .65);
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  :root { --blur-glass: none; }
+}
+
+/* Legacy settings uses --ink for a background, including the bright tone.
+   Keep that more specific definition intact and use --shore-ink for shell text. */
+:where(:root) { --ink: var(--shore-ink); }
+
+/* Window aliases stay out of the legacy settings and embedded tool palettes. */
+:where(html[data-shore-window]) {
+  --canvas: var(--surface-0);
+  --paper: var(--surface-1);
+  --soft: var(--surface-sunken);
+  --hover: var(--shore-hover);
+  --selected: var(--shore-active);
+  --note: var(--ink-2);
+  --accent: var(--shore-accent);
+  --focus: var(--shore-focus);
+  --line: var(--hair);
+  --edge: var(--hair-strong);
+  --good: var(--shore-good);
+  --error: var(--shore-error);
+}
+
+html[data-motion=off] { --d-fade-calm: 80ms; }
+
+/* Only standalone windows opt in. Keep SVG coordinates (wheel sectors)
+   independent from the motion preferences of their HTML controls. */
+@layer shore-calm {
+  :is(html[data-motion=reduced], html[data-motion=off])[data-shore-window] {
+    &, & *, &::before, &::after, & *::before, & *::after {
+      animation: none !important;
+      translate: none !important;
+      scale: none !important;
+      rotate: none !important;
+      scroll-behavior: auto !important;
+      transition-property: opacity, color, background-color, border-color, outline-color !important;
+      transition-duration: var(--d-fade-calm) !important;
+      transition-timing-function: linear !important;
+      transition-delay: 0s !important;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html[data-shore-window] {
+      &, & *, &::before, &::after, & *::before, & *::after {
+        animation: none !important;
+        translate: none !important;
+        scale: none !important;
+        rotate: none !important;
+        scroll-behavior: auto !important;
+        transition-property: opacity, color, background-color, border-color, outline-color !important;
+        transition-duration: var(--d-fade-calm) !important;
+        transition-timing-function: linear !important;
+        transition-delay: 0s !important;
+      }
+    }
+  }
+}

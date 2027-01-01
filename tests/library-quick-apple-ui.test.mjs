@@ -13,7 +13,7 @@ const themes = ['qinglan', 'paper', 'low'];
 const shots = process.env.LIBRARY_QUICK_SHOTS_DIR;
 
 test('library, GitHub, tools and popup keep local themes, focus and motion controls', () => {
-  for (const name of ['game-library', 'github', 'efficiency-tools', 'quick-panel']) {
+  for (const name of ['game-library', 'github', 'efficiency-tools']) {
     const css = src(name + '.css').replace(/[\s"']/g, '');
     for (const token of ['[data-theme=paper]', '[data-tone=low]', ':focus-visible', 'font-variant-numeric:tabular-nums',
       'prefers-reduced-motion:reduce', 'html[data-motion=off]', 'transition:none!important', 'animation:none!important']) {
@@ -22,6 +22,15 @@ test('library, GitHub, tools and popup keep local themes, focus and motion contr
     assert.doesNotMatch(css, /@import|url\((?:https?:)?\/\//i);
     assert.ok(settings.includes('./' + name + '.css'));
   }
+  const popup = (src('shore-tokens.css') + src('quick-panel.css')).replace(/[\s"']/g, '');
+  for (const token of ['[data-theme=paper]', '[data-tone=low]', ':focus-visible', 'font-variant-numeric:tabular-nums',
+    'prefers-reduced-motion:reduce', 'html[data-motion=off]', 'html[data-motion=reduced]', 'animation:none!important',
+    '@layershore-calm', 'transition-duration:var(--d-fade-calm)!important',
+    'transition-property:opacity,color,background-color,border-color,outline-color!important']) {
+    assert.ok(popup.includes(token), 'quick-panel missing ' + token);
+  }
+  assert.doesNotMatch(popup, /@import|url\((?:https?:)?\/\//i);
+  assert.ok(settings.includes('./quick-panel.css'));
   for (const id of ['tab-games', 'gameSearch', 'glView', 'glCards', 'glCategories', 'glFiles', 'glHall', 'glTotal',
     'glEmpty', 'glReset', 'glScroll', 'tab-tools', 'etSurface', 'etAll', 'etSwitch', 'etNav', 'tab-github',
     'ghCheck', 'ghAuto', 'ghStatus', 'ghResult', 'ghInfo', 'ghNotes', 'ghTransfer', 'ghProgress', 'ghDownload',
@@ -30,12 +39,12 @@ test('library, GitHub, tools and popup keep local themes, focus and motion contr
   }
 });
 
-test('quick popup preserves its exact CSP, single root and two local dependencies', () => {
+test('quick popup preserves its exact CSP, single root and three local dependencies', () => {
   const html = src('quick-panel.html');
   assert.equal(html.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/i)?.[1],
     "default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'");
   assert.equal(html.match(/<main id="quickRoot">/g)?.length, 1);
-  assert.deepEqual([...html.matchAll(/\b(?:src|href)="([^"]+)"/gi)].map(m => m[1]), ['quick-panel.css', 'quick-view.js']);
+  assert.deepEqual([...html.matchAll(/\b(?:src|href)="([^"]+)"/gi)].map(m => m[1]), ['shore-tokens.css', 'quick-panel.css', 'quick-view.js']);
   assert.doesNotMatch(html, /(?:https?:|\/\/|@import|<base\b|<style\b|\son\w+=)/i);
   assert.doesNotMatch(src('quick-view.js'), /\b(?:fetch|WebSocket|XMLHttpRequest|import)\s*\(|\.innerHTML\s*=/);
 });
@@ -211,7 +220,13 @@ function audit() {
     if (el.scrollWidth > el.clientWidth + 1 && !el.matches('input')) issues.push(name + ' horizontal overflow');
     if (el.scrollHeight > el.clientHeight + 1 && (/hidden|clip/.test(style.overflowY) || el.matches('.qs-ring button span')))
       issues.push(name + ' clipped height');
-    if (el.matches('button,input,select') && (parseFloat(style.transitionDuration) || style.animationName !== 'none'))
+    if (root.id === 'quickRoot' && el.matches('button,input,select')) {
+      const duration = document.documentElement.dataset.motion === 'off' ? '0.08s' : '0.12s';
+      if (style.transitionDuration !== duration || style.transitionTimingFunction !== 'linear' ||
+          style.transitionProperty !== 'opacity, color, background-color, border-color, outline-color' ||
+          [style.animationName, style.transform, style.translate, style.scale, style.rotate].some(v => v !== 'none'))
+        issues.push(name + ' unexpected popup motion');
+    } else if (el.matches('button,input,select') && (parseFloat(style.transitionDuration) || style.animationName !== 'none'))
       issues.push(name + ' motion enabled');
     const placeholder = el.matches('input:placeholder-shown');
     if (placeholder || el.matches('select') || [...el.childNodes].some(n => n.nodeType === 3 && n.data.trim())) {
@@ -236,6 +251,9 @@ function audit() {
 
 async function check(page, name, capture = true) {
   await page.evaluate('document.fonts.ready.then(framesReady)');
+  // Measure the standalone popup after its theme cross-fade.
+  await page.evaluate(`Promise.all(($('#quickRoot')?.getAnimations({subtree: true}) || [])
+    .filter(a => a instanceof CSSTransition).map(a => a.finished)).then(() => true)`);
   if (capture) {
     const png = await page.screenshot();
     assert.ok(png.length > 2500, name + ' empty screenshot');
