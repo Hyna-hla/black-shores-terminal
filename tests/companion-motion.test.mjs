@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
+import {CHARACTER_LIST} from '@omni-bot-pet/roster';
 import {withHeadlessPage} from '../tools/lib/chrome-cdp.mjs';
+import {stylePortrait} from '../tools/lib/portrait.mjs';
 
 function loadActors(calm,extras=[]){
   const env=vm.createContext({matchMedia:()=>({matches:calm}),URL,Image:class{},
@@ -534,6 +536,206 @@ test('Gaze and ornaments settle across frame rates, timer stalls and live OS mot
   });
 });
 
+test('A rapid head sweep gets one blink roll, then a bounded eye-only refixation without another timer', async () => {
+  async function measure() {
+    BotAvatar.define('gaze', await (await fetch('/avatars/wuwa/denia.json')).json());
+    document.body.innerHTML = '<bot-avatar data-direct-webgl idle="0 0" style="width:220px"></bot-avatar>';
+    const pet = document.querySelector('bot-avatar');
+    const loaded = () => new Promise(ok => pet.addEventListener('load', ok, {once:true}));
+    const ready = loaded();
+    pet.rig = 'gaze';
+    await ready;
+    // Advance the existing mixer by hand and account for every outstanding timer.
+    clearTimeout(pet.blinkTimer);
+    let now = 1000, roll = .5, next = 0;
+    const pending = new Map();
+    performance.now = () => now;
+    Math.random = () => roll;
+    window.setTimeout = (fn, ms) => { pending.set(++next, {fn, ms}); return next; };
+    window.clearTimeout = id => pending.delete(id);
+    const interval = state => {
+      pet.setAgentState(state);
+      return [pending.size, Math.round(pending.get(pet.blinkTimer).ms)];
+    };
+    pet.scheduleBlink();
+    const cadence = ['idle','speaking','reading','thinking','sleepy'].map(interval);
+    const step = ms => {
+      while (ms > 0) { const part = Math.min(10, ms); pet.step(part / 1000); ms -= part; }
+    };
+    step(600);
+    const sleepy = pet.fx.lid;
+    pet.setAgentState('idle');
+    step(30);
+    const sweep = (elapsed, chance, end) => {
+      pet.resetLook();
+      roll = chance;
+      pet.setGaze(-14, 0);
+      now += elapsed / 2;
+      pet.setGaze(0, 0);
+      now += elapsed / 2;
+      pet.setGaze(end, 0);
+      return !!pet.layers.blink;
+    };
+    const rolls = [sweep(151, 0, 14), sweep(150, 0, 8), sweep(150, .35, 14)];
+    roll = 0;
+    pet.setGaze(18, 0);
+    rolls.push(!!pet.layers.blink, sweep(150, .349, 14));
+    const scheduled = next;
+    step(95);
+    const closed = pet.fx.lid;
+    const offset = () => (pet.eyeShiftX() - pet.ex) / pet.config.eyes.perDeg;
+    step(245);
+    const before = offset();
+    step(45);
+    const peak = Math.abs(offset()), target = pet.gy;
+    step(160);
+    const settled = offset() === 0 && !pet.microSaccade && next === scheduled && pending.size === 1;
+    const stopped = [];
+    for (const [key, value] of [['motion','off'], ['motion','reduced'], ['windowHidden',''], ['gamePaused','']]) {
+      pet.play('blink');
+      step(300);
+      if (!pet.microSaccade) throw Error('Expected post-blink motion before ' + key);
+      document.documentElement.dataset[key] = value;
+      await Promise.resolve();
+      pet.setAgentState('speaking');
+      pet.setGaze(-18, 0);
+      pet.setGaze(18, 0);
+      step(500);
+      stopped.push(!pet.gazeTrail.length && !pet.microSaccade && !pet.busy() && !pet.surface.frame &&
+        (!pet.inactive || (!pet.surface.halo && !pet.surface.owners.size)) &&
+        !pending.size && !pet.blinkTimer && !pet.breathTimer && !pet.getAnimations({subtree:true}).length);
+      const resumed = pet.inactive && loaded();
+      delete document.documentElement.dataset[key];
+      await Promise.resolve();
+      if (resumed) await resumed;
+    }
+    pet.blink = 'off';
+    const disabled = !sweep(90, 0, 18) && !pending.size;
+    pet.remove();
+    return {cadence, sleepy, rolls, closed, before, peak, target, settled, stopped, disabled, timers:pending.size};
+  }
+  const r = await inPetPage([], measure);
+  assert.deepEqual(r.cadence, [[1,4500],[1,3600],[1,6300],[1,6300],[1,4500]]);
+  assert.equal(r.sleepy, .85);
+  assert.deepEqual(r.rolls, [false,false,false,false,true]);
+  assert.ok(r.closed === 0 && r.before === 0 && Math.abs(r.peak - .6) < .001 && r.target === 14 && r.settled);
+  assert.deepEqual(r.stopped, [true,true,true,true]);
+  assert.ok(r.disabled && r.timers === 0);
+});
+
+test('WebGL2 halo uses two premultiplied rings and respects transparent, opaque and opted-out hosts', async () => {
+  async function measure() {
+    const model = await (await fetch('/avatars/wuwa/denia.json')).json();
+    model.rig.overflow = .14;
+    BotAvatar.define('halo', model);
+    document.body.innerHTML = '<bot-avatar data-direct-webgl pose="0 0" style="width:220px"></bot-avatar>';
+    const pet = document.querySelector('bot-avatar');
+    const ready = new Promise(ok => pet.addEventListener('load', ok, {once:true}));
+    pet.rig = 'halo';
+    await ready;
+    const r = pet.surface, gl = r.gl, w = pet.canvas.width;
+    const pixels = () => {
+      const data = new Uint8Array(w*w*4);
+      gl.readPixels(0, 0, w, w, gl.RGBA, gl.UNSIGNED_BYTE, data);
+      return data;
+    };
+    const auto = pixels();
+    pet.legibilityHalo = false;
+    const plain = pixels();
+    let ink = 0, light = 0, clipped = 0, changed = 0;
+    for (let i=0; i<auto.length; i+=4) {
+      const p = i >> 2, x = p % w;
+      if ((x < 2 || x >= w-2 || p < 2*w || p >= w*(w-2)) && auto[i+3] > 8) clipped++;
+      if (plain[i+3] === 255 && auto.subarray(i,i+4).some((v,j) => v !== plain[i+j])) changed++;
+      // A partially covered strand can contribute to both radii at once.
+      // Only white adds RGB. The remaining added alpha belongs to the ink.
+      const white = auto[i] - plain[i];
+      const black = auto[i+3] - plain[i+3] - white;
+      if (black > 10) ink++;
+      if (white > 10) light++;
+      if (Math.abs(auto[i+1]-plain[i+1]-white) > 1 || Math.abs(auto[i+2]-plain[i+2]-white) > 1 ||
+          black < -1 || white < 0 || black > 47 || white > 37) clipped++;
+      if (auto[i+3] < plain[i+3] || Math.max(auto[i],auto[i+1],auto[i+2]) > auto[i+3]+1) clipped++;
+    }
+    pet.style.background = '#fff';
+    pet.legibilityHalo = null;
+    const opaque = !pet.haloEnabled && pixels().every((v,i) => v === plain[i]);
+    pet.style.background = 'rgba(255, 255, 255, 0)';
+    pet.resize();
+    const transparent = pet.haloEnabled && pixels().every((v,i) => v === auto[i]);
+    pet.style.background = '#fff';
+    pet.legibilityHalo = true;
+    const forced = pet.haloEnabled && pixels().every((v,i) => v === auto[i]);
+    // Feed the final pass a straight opaque edge to check the actual premultiplied
+    // colour, alpha and CSS pixel radius independently of the painted outline.
+    gl.scissor(0,0,w,w);
+    gl.clearColor(0,0,0,0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.scissor(0,0,100,w);
+    gl.clearColor(.25,.5,.75,1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.scissor(0,0,w,w);
+    r.compositeHalo(pet);
+    const edge = new Uint8Array(6*4);
+    gl.readPixels(99,100,6,1,gl.RGBA,gl.UNSIGNED_BYTE,edge);
+    const result = {ink,light,clipped,changed,opaque,transparent,forced,edge:[...edge],error:gl.getError()};
+    pet.remove();
+    return result;
+  }
+  const r = await inPetPage([], measure);
+  assert.ok(r.ink > 1000 && r.light > 1000 && !r.clipped && !r.changed && r.opaque && r.transparent && r.forced, JSON.stringify(r));
+  const expected = [64,128,191,255, 0,0,0,46, 0,0,0,46, 36,36,36,36, 36,36,36,36, 0,0,0,0];
+  assert.ok(r.edge.every((v,i) => Math.abs(v-expected[i]) <= 1), JSON.stringify(r.edge));
+  assert.equal(r.error, 0);
+});
+
+test('All 43 calibrated desktop packs keep both halo radii inside the canvas at five extreme poses', async t => {
+  assert.equal(CHARACTER_LIST.length, 43);
+  await withHeadlessPage(async ({navigate, evaluate, logs}) => {
+    await navigate('/tools/character-pipeline/qa-stage.html');
+    await evaluate(`document.body.innerHTML = '<bot-avatar data-direct-webgl pose="0 0" style="width:220px"></bot-avatar>'`);
+    async function inspect(pack) {
+      const pet = document.querySelector('bot-avatar');
+      const ready = new Promise((ok, fail) => {
+        pet.addEventListener('load', ok, {once:true});
+        pet.addEventListener('avatar-fallback', () => fail(Error('WebGL fallback')), {once:true});
+      });
+      BotAvatar.define('sample', pack);
+      if (!pet.rig) pet.rig = 'sample';
+      await ready;
+      const {gl, halo} = pet.surface, w = pet.canvas.width;
+      if (!halo || !pet.haloEnabled || !gl.isTexture(halo.texture)) throw Error('Missing halo pass');
+      const data = new Uint8Array(w*w*4);
+      const reports = [];
+      for (const pose of ['0 0', '-18 0', '18 0', '0 -10', '0 10']) {
+        pet.pose = pose;
+        gl.readPixels(0, 0, w, w, gl.RGBA, gl.UNSIGNED_BYTE, data);
+        let border = 0, area = 0;
+        for (let i=3; i<data.length; i+=4) {
+          if (data[i] <= 8) continue;
+          const p = i >> 2, x = p % w;
+          if (x < 2 || x >= w-2 || p < 2*w || p >= w*(w-2)) border++;
+          if (data[i] > 128) area++;
+        }
+        reports.push({pose, border, area, error:gl.getError()});
+      }
+      return reports;
+    }
+    for (const {id, packRelPath, portrait} of CHARACTER_LIST) {
+      // Build in memory, as desktop-app.test can replace vendor/ concurrently.
+      const source = JSON.parse(readFileSync(new URL('../' + packRelPath, import.meta.url), 'utf8'));
+      const pack = stylePortrait(id, source, portrait);
+      const reports = await evaluate(`(${inspect})(${JSON.stringify(pack)})`);
+      assert.equal(reports.length, 5);
+      for (const r of reports)
+        assert.ok(!r.border && r.area > 5000 && !r.error, id + ' ' + JSON.stringify(r));
+    }
+    await evaluate("document.querySelector('bot-avatar').remove()");
+    assert.deepEqual(logs.filter(line => /^\[(exception|console\.error)\]/.test(line)), []);
+    t.diagnostic('43 packs × 5 poses, no clipped borders or WebGL errors');
+  });
+});
+
 test('Direct and shared WebGL surfaces restore complete frames and retire only unused layers', async () => {
   async function measure() {
     const model = await (await fetch('/avatars/wuwa/denia.json')).json();
@@ -544,7 +746,7 @@ test('Direct and shared WebGL surfaces restore complete frames and retire only u
     const getContext = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function(type, ...rest) {
       const ctx = getContext.call(this, type, ...rest);
-      if (type === 'webgl') surfaces.push(ctx);
+      if (ctx && (type === 'webgl2' || type === 'webgl')) surfaces.push(ctx);
       return ctx;
     };
     const once = (el, name = 'load') => new Promise(ok => el.addEventListener(name, ok, {once:true}));
@@ -587,7 +789,7 @@ test('Direct and shared WebGL surfaces restore complete frames and retire only u
       return ext;
     };
     const empty = () => !direct.frame && !direct.active.size && !direct.owners.size &&
-      !direct.program && !direct.textures.size && !direct.meshes.size && !direct.shellMaps.size &&
+      !direct.program && !direct.halo && !direct.textures.size && !direct.meshes.size && !direct.shellMaps.size &&
       !direct.floatMaps.size && !direct.eyeGeos.size && !direct.decoding.size && !a.tex;
     const gesture = a.play('happy');
     a.poke(.19);
@@ -618,13 +820,14 @@ test('Direct and shared WebGL surfaces restore complete frames and retire only u
     const final = await swap;
     const current = !a.ahogeTex && a.rigName === 'last' && !direct.textures.has(model.layers.face) &&
       direct.textures.has(other.layers.face) && !a.style.backgroundImage;
-    const tex = a.tex, program = direct.program;
+    const tex = a.tex, program = direct.program, halo = direct.halo;
     const motion = createPetMotion(a, () => {});
     motion.showHistory(true);
     a.remove();
     c.remove();
     await flush();
-    const released = empty() && !gl.isTexture(tex) && !gl.isProgram(program) && !a.getAnimations().length;
+    const released = empty() && !gl.isTexture(tex) && !gl.isProgram(program) && !a.getAnimations().length &&
+      !gl.isTexture(halo.texture) && !gl.isProgram(halo.program);
     return {initial, first, second, final, lost, clean, sharedAlive, background, current, released};
   }
   const r = await inPetPage('motion', measure);
