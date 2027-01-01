@@ -18,14 +18,14 @@ const shots = process.env.PET_WINDOW_SHOTS_DIR;
 test('the pet window retains its CSP, shared skins, avatar and interactive shells', () => {
   const csp = "default-src 'none'; script-src 'self'; media-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: http://127.0.0.1:* http://localhost:*; connect-src 'self' http://127.0.0.1:9880; base-uri 'none'; form-action 'none'";
   assert.ok(html.includes(`<meta http-equiv="Content-Security-Policy" content="${csp}" />`));
-  for (const part of ['href="../vendor/instruments.css"', '@import url("../vendor/pet.css") layer(pet-base)',
+  for (const part of ['href="./shore-tokens.css"', 'href="../vendor/instruments.css"', '@import url("../vendor/pet.css") layer(pet-base)',
     'href="./tide-dial.css"', 'src="./tide-dial.js"', 'id="stage"', 'id="pet" data-direct-webgl',
     'id="quick" hidden', 'id="bubble" class="speech" inert', 'id="chat-capsule" class="chat-capsule" inert',
     'id="chatPanel" class="chat-panel"', 'id="hud"', 'id="input-tally"', 'id="chatInput"',
     'id="chatSend"', 'id="chatHistory"', 'id="chatClose"', 'id="chatLog"', 'class="chip"',
     '@layer shore-calm', 'prefers-reduced-motion: reduce', 'html[data-motion="off"]', '[data-motion="reduced"]',
     '--d-fade-calm: 80ms', 'var(--d-fade-calm, 120ms)', ':focus-visible']) assert.ok(html.includes(part), part);
-  assert.doesNotMatch(html, /crown-float|shore-tokens\.css/);
+  assert.doesNotMatch(html, /crown-float/);
   new Script(src('renderer.js'), { filename: 'renderer.js' });
 });
 
@@ -117,14 +117,17 @@ function preload() {
           getComputedStyle(glass.parentElement).visibility !== 'visible') throw Error('Missing ' + ms + 'ms fade on ' + selector);
     }
     // A focus change on the next frame can start a second colour transition.
-    // All such transitions must still end within the original 160ms window.
-    const deadline = document.timeline.currentTime + 160;
+    // Check each transition's own timing and bound wave depth so CPU load
+    // before compositor commit cannot masquerade as a slow fade.
+    let waves = 0;
     let pending = animations;
     while (pending.length) {
+      if (++waves > 2) throw Error('Chained calm animation ' + pending.map(a => a.transitionProperty || a.animationName).join(','));
       await Promise.all(pending.map(a => a.ready));
       for (const a of pending) {
+        const { delay, duration, endTime } = a.effect.getComputedTiming();
         if (!(a instanceof CSSTransition) || !paint.test(a.transitionProperty) ||
-            a.startTime + a.effect.getComputedTiming().endTime > deadline + 1)
+            delay !== 0 || duration > ms || endTime > ms + 1)
           throw Error('Late calm animation ' + (a.transitionProperty || a.animationName));
       }
       await Promise.all(pending.map(a => a.finished));

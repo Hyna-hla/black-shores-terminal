@@ -4,6 +4,7 @@
   <meta charset="utf-8" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; media-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: http://127.0.0.1:* http://localhost:*; connect-src 'self' http://127.0.0.1:9880; base-uri 'none'; form-action 'none'" />
   <title>黑海岸终端</title>
+  <link rel="stylesheet" href="./shore-tokens.css" />
   <link rel="stylesheet" href="../vendor/instruments.css" />
   <style>
     /* Important declarations in the first layer beat pet-base's hard cuts. */
@@ -607,9 +608,9 @@
           transition-delay: 0s !important;
         }
         &.glass { transform: none !important; }
-        /* Let currentColor follow the control once, without a second fade
-           starting on each nested SVG path when its parent settles. */
-        &:where(svg, svg *, .label) { transition-property: opacity !important; }
+        /* Keep layout containers (#stage, #quick) and currentColor children
+           opacity-only so theme switches never cascade a second color fade. */
+        &:where(#stage, #quick, svg, svg *, .label) { transition-property: opacity !important; }
       }
       @media (prefers-reduced-motion: reduce) {
         :where(#stage, #stage *) {
@@ -627,7 +628,7 @@
             transition-delay: 0s !important;
           }
           &.glass { transform: none !important; }
-          &:where(svg, svg *, .label) { transition-property: opacity !important; }
+          &:where(#stage, #quick, svg, svg *, .label) { transition-property: opacity !important; }
         }
       }
       /* motion.js holds the inert shell until its actual opacity fade ends.
