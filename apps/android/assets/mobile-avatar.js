@@ -5,11 +5,22 @@ window.createMobileAvatar = function (pet, bridge) {
 
   function show(id, pack) {
     return new Promise((resolve, reject) => {
+      const wasSuspended = Boolean(pet.suspended);
+      let settled = false, woke = false;
       function finish(ok, error) {
+        if (settled) return;
+        settled = true;
         clearTimeout(timer);
         pet.removeEventListener('load', ready);
         pet.removeEventListener('avatar-fallback', ready);
         cancel = null;
+        if (woke) {
+          window.dispatchEvent(new Event('pet-page'));
+          const doc = document.documentElement;
+          if (!pet.suspended && (doc.classList.contains('atlas-visible') || doc.classList.contains('journal-open') || doc.classList.contains('studio-open') || document.hidden)) {
+            pet.setSuspended?.(true);
+          }
+        }
         if (error) reject(error);
         else resolve(ok);
       }
@@ -26,7 +37,12 @@ window.createMobileAvatar = function (pet, bridge) {
           window.BotAvatar.define(id, pack);
         }
         if (pet.getAttribute('rig') !== id) pet.setAttribute('rig', id);
-        else if (!pack) pet.reset();
+        else if (!pack && !wasSuspended) pet.reset();
+        if (wasSuspended) {
+          woke = true;
+          pet.setSuspended?.(false);
+          if (!settled && !pet.loading && !pet.tex) pet.reset?.();
+        }
       } catch (err) { finish(false, err); }
     });
   }

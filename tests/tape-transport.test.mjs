@@ -90,21 +90,14 @@ test('One continuous drag loads a tape only after the mechanical latch closes',a
     await pointer('mouseMoved',{x:grip.x-120,y:grip.y});
     await sleep(330);
     assert.equal(await state(),'hand','a fast pass through the guides must not load');
+    assert.equal(await evaluate("document.getElementById('pet').suspended"),true,'obscured stage starts suspended');
     await pointer('mouseMoved',inlet);
     await waitUntil(async()=>['align','feed','lock'].includes(await state()));
     assert.equal(await read("root.querySelector('#bookcase').matches('.magnet:not(.online)')"),true);
     assert.equal(await owner(),original,'arming the magnet cannot change the pet');
-    // Android suspends the obscured home surface. Its character bridge awaits a
-    // real first frame, so check the pending latch before resuming that surface.
-    await waitUntil(()=>read(`root.querySelector('#bookcase').dataset.transport==='loaded' ||
-      (document.getElementById('pet').suspended && root.querySelector('#bookcase').dataset.transport==='lock' &&
-       document.getElementById('pet').rigName===root.querySelector('.handling').dataset.id)`));
-    if(await state()==='lock'){
-      assert.equal(await owner(),original,'the owner cannot change before the first frame');
-      await evaluate("document.getElementById('pet').setSuspended(false)");
-    }
     await waitUntil(async()=>await state()==='loaded');
     assert.ok((await owner()).includes(selected));
+    assert.equal(await evaluate("document.getElementById('pet').suspended"),true,'obscured stage re-suspends after first frame');
     assert.equal(await read("root.querySelector('#bookcase').matches('.online.inserted:not(.magnet)')"),true);
     assert.equal(await read("root.querySelector('#bookcase').getAnimations({subtree:true}).some(a=>a.effect.getTiming().iterations===Infinity)"),false);
     await pointer('mouseReleased',inlet);

@@ -370,6 +370,77 @@ test('Sky, cape and optics | local headless Edge',{timeout:90000},async t=>{
       await capture(page,'transition-850',850);
       await e('ShoreOpening.skip()');
     });
+    await t.test('DPR=1 1.0 floor, high-quality override and progressive watch() past 3.22s',async()=>{
+      await e('Promise.all(document.getAnimations().filter(a=>a.effect.target?.id==="v37-opening").map(a=>a.finished)).then(()=>true)');
+      const sizes=()=>e(`(()=>{
+        const root=[...document.querySelectorAll('#v37-opening.cape')].at(-1);
+        const stage=root.querySelector('canvas'),ink=root.querySelector('canvas.cape-ink');
+        return {dpr:devicePixelRatio,stage:[stage.width,stage.height],ink:[ink.width,ink.height]};
+      })()`);
+      await e("localStorage.removeItem('shore-cape-quality')");
+      await page.setViewport(1920,1080,1);
+      await call(opening,'day','clear');
+      assert.deepEqual(await sizes(),{dpr:1,stage:[1920,1080],ink:[1920,1080]});
+      await page.setViewport(1280,720,1);
+      await call(opening,'day','clear');
+      assert.deepEqual(await sizes(),{dpr:1,stage:[1280,720],ink:[1280,720]});
+      await e("localStorage.setItem('shore-cape-quality','high')");
+      await call(opening,'day','clear');
+      assert.deepEqual(await sizes(),{dpr:1,stage:[1664,936],ink:[1728,972]});
+      await page.setViewport(1920,1080,1);
+      await call(opening,'day','clear');
+      assert.deepEqual(await sizes(),{dpr:1,stage:[2496,1404],ink:[2592,1458]});
+      await e("localStorage.removeItem('shore-cape-quality')");
+      await page.setViewport(1280,720,1.25);
+      await call(opening,'day','clear');
+      assert.deepEqual(await sizes(),{dpr:1.25,stage:[1664,936],ink:[1728,972]});
+      await e('ShoreOpening.skip()');
+      await e('Promise.all(document.getAnimations().filter(a=>a.effect.target?.id==="v37-opening").map(a=>a.finished)).then(()=>true)');
+
+      await page.setViewport(1920,1080,1);
+      const progression=await e(`(async()=>{
+        document.querySelector('.app').dataset.active='home';
+        localStorage.removeItem('shore-cape-quality');
+        localStorage.setItem('shore-sky-light','day');
+        localStorage.setItem('shore-sky-weather','clear');
+        const wrap=document.createElement('div'),stage=document.createElement('canvas');
+        wrap.append(stage);document.body.append(wrap);
+        const renderer=ShoreCape.create(stage,'soft',true);
+        try{
+          if(!renderer.ready)await new Promise((resolve,reject)=>{
+            const timer=setTimeout(()=>reject(Error('ready timeout')),6000);
+            renderer.onready=()=>{clearTimeout(timer);resolve()};
+          });
+          const steps=[[stage.width,stage.height]];
+          for(let i=0;i<10;i++)renderer.watch(.045,.2);
+          steps.push([stage.width,stage.height]);
+          // Single burst of 9 slow frames at t=4.5 (>3.22) steps down once and resets slow counter
+          for(let i=0;i<9;i++)renderer.watch(.045,4.5);
+          steps.push([stage.width,stage.height]);
+          // Remaining 5 slow frames complete second progressive step
+          for(let i=0;i<5;i++)renderer.watch(.045,4.5);
+          steps.push([stage.width,stage.height]);
+          // Next 7 slow frames reach 0.72 floor
+          for(let i=0;i<7;i++)renderer.watch(.045,5.2);
+          steps.push([stage.width,stage.height]);
+          // Sustained slow frames never drop below 0.72
+          for(let i=0;i<30;i++)renderer.watch(.045,6.0);
+          steps.push([stage.width,stage.height]);
+          return steps;
+        }finally{
+          renderer.dispose();wrap.remove();
+        }
+      })()`);
+      assert.deepEqual(progression,[
+        [1920,1080],
+        [1920,1080],
+        [1728,972],
+        [1536,864],
+        [1382,778],
+        [1382,778],
+      ]);
+      await page.setViewport(1440,900,1);
+    });
     assert.deepEqual(await e("performance.getEntriesByType('resource').map(r=>r.name).filter(s=>/^https?:/.test(s)&&new URL(s).origin!==location.origin)"),[]);
     assert.deepEqual(page.logs.filter(s=>/^\[(exception|console\.(error|warning))/.test(s)),[]);
   },{width:1440,height:900,executablePath:edge});

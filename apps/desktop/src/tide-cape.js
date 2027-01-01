@@ -52,6 +52,8 @@ window.ShoreCape=(()=>{
     return Object.entries(weights).filter(([,v])=>v>.0001);
   }
   let disabled=false;
+  const highQuality=()=>{try{return localStorage.getItem('shore-cape-quality')==='high'}catch{return false}};
+  const floor=min=>devicePixelRatio<1.25&&!highQuality()?1:min;
   // The mobile host supplies only ShoreSky.palette and drives its own transport.
   function standalonePlayback(){
     const reduce=matchMedia('(prefers-reduced-motion: reduce)');
@@ -151,7 +153,7 @@ window.ShoreCape=(()=>{
     }
     function resize(){
       if(dead||!ready||!playback.visible())return;
-      const d=Math.min(2,Math.max(devicePixelRatio,1.3),3456/innerWidth,2160/innerHeight,
+      const d=Math.min(2,Math.max(devicePixelRatio,floor(1.3)),3456/innerWidth,2160/innerHeight,
         Math.sqrt(4200000/(innerWidth*innerHeight)))*limit;
       const w=Math.max(1,Math.round(innerWidth*d)),h=Math.max(1,Math.round(innerHeight*d));
       if(w!==el.width||h!==el.height){el.width=w;el.height=h;last=-1}
@@ -159,9 +161,9 @@ window.ShoreCape=(()=>{
       gl.uniform2f(loc.iResolution,w,h);
     }
     function watch(dt,t){
-      if(dead||!ready||t<.38||t>3.22||limit<1||dt>.16||!playback.visible())return;
+      if(dead||!ready||t<.38||limit<=.72||dt>.16||!playback.visible())return;
       if(dt>.031)slow++;else slow=Math.max(0,slow-1);
-      if(slow>=7){limit=Math.min(1,Math.max(.72,innerWidth/el.width));resize()}
+      if(slow>=7){slow=0;limit=Math.max(.72,limit-.1);resize()}
     }
     function dispose(){
       if(dead)return;
@@ -399,7 +401,7 @@ window.ShoreCape=(()=>{
       markW=Math.max(1,Math.min(innerWidth*.455,innerHeight*.731,1100));
       markH=markW*366/1327;
       for(const el of marks){el.style.width=markW+'px';el.style.height=markH+'px'}
-      const ratio=Math.min(2,Math.max(1.35,devicePixelRatio),3400/innerWidth,2048/innerHeight,
+      const ratio=Math.min(2,Math.max(floor(1.35),devicePixelRatio),3400/innerWidth,2048/innerHeight,
         Math.sqrt(4200000/(innerWidth*innerHeight)));
       const w=Math.max(1,Math.round(innerWidth*ratio)),h=Math.max(1,Math.round(innerHeight*ratio));
       if(overlay.width!==w||overlay.height!==h){overlay.width=w;overlay.height=h}

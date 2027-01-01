@@ -196,7 +196,8 @@
       (!document.body.classList.contains('compact') || document.body.classList.contains('framing'));
     window.AndroidAppearance?.setStageVisible?.(visible);
     const obscured = doc.classList.contains('journal-open') || doc.classList.contains('atlas-visible') || doc.classList.contains('studio-open') || document.hidden;
-    if (obscured !== lastObscured) document.getElementById('pet')?.setSuspended?.(obscured);
+    const petEl = document.getElementById('pet');
+    if (obscured !== lastObscured || Boolean(petEl?.suspended) !== obscured) petEl?.setSuspended?.(obscured);
     lastObscured = obscured;
     syncTilt();
   }

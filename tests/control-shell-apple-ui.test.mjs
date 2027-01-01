@@ -108,6 +108,18 @@ async function checkTransitions(motion, systemReduced) {
       throw Error('Unexpected calm view animation on ' + el.id);
     return [frames[0].opacity, frames.at(-1).opacity, effect.getTiming().duration];
   });
+  const exitEffects = el => el.getAnimations().flatMap(animation => {
+    const { effect } = animation;
+    const frames = effect.getKeyframes();
+    if (frames.some(f => f.translate || f.transform || f.scale || f.rotate)) throw Error('View exit moved its contents');
+    if (!(animation instanceof CSSTransition) ||
+        !['opacity', 'overlay', 'display'].includes(animation.transitionProperty))
+      throw Error('Unexpected view exit animation ' + (animation.transitionProperty || animation.constructor.name));
+    if (animation.transitionProperty !== 'opacity') return [];
+    if (calm && (effect.getTiming().easing !== 'linear' || effect.getComputedTiming().endTime > 160))
+      throw Error('Unexpected calm view exit animation');
+    return [[frames[0].opacity, frames.at(-1).opacity, effect.getTiming().duration]];
+  });
   const route = async id => {
     window.__BS_CONTROL__.openPage(id);
     await Promise.resolve(); // allow the route observer to retune the existing WAAPI effect
@@ -126,7 +138,25 @@ async function checkTransitions(motion, systemReduced) {
   second.close();
   const resumed = effects(first.el);
   first.close();
-  return { roster, home, entry, cover, stale, covered, resumed, focus: document.activeElement.id };
+  const focus = document.activeElement.id;
+  await Promise.allSettled(first.el.getAnimations().map(a => a.finished));
+  await Promise.resolve();
+  const live = TideViews.show('testView', 'Live');
+  await Promise.allSettled(live.el.getAnimations().map(a => a.finished));
+  live.close();
+  const exit = exitEffects(live.el);
+  const closing = live.el.isConnected && live.el.dataset.closing === 'true' &&
+    live.el.inert && !live.el.hasAttribute('id');
+  const reopened = TideViews.show('testView', 'Reopened');
+  const canReopen = !!reopened && reopened.el !== live.el && q('#testView') === reopened.el && live.el.isConnected;
+  reopened?.close();
+  await Promise.allSettled([...document.querySelectorAll('dialog.ts-view')]
+    .flatMap(el => el.getAnimations().map(a => a.finished)));
+  await Promise.resolve();
+  const unmounted = !live.el.isConnected && !reopened?.el.isConnected && !q('dialog.ts-view');
+  if (!closing || !canReopen || !unmounted)
+    throw Error(`Dialog exit lifecycle failed: closing=${closing} reopen=${canReopen} unmounted=${unmounted}`);
+  return { roster, home, entry, cover, exit, stale, covered, resumed, focus: document.activeElement.id || focus };
 }
 
 async function checkStack() {
@@ -151,8 +181,23 @@ async function checkStack() {
   a.close(); // a suspended view may finish asynchronously
   const kept = document.activeElement === b.el && b.visible() && a.signal.aborted;
   b.close();
-  return { calls, hidden, kept, duplicate: !!duplicate, focus: document.activeElement.id,
-    clean: b.signal.aborted && !root.hasAttribute('data-ts-view') && !q('dialog.ts-view') };
+  const focus = document.activeElement.id;
+  const syncClean = b.signal.aborted && !root.hasAttribute('data-ts-view') &&
+    !a.el.isConnected && !q('dialog.ts-view:not([data-closing])');
+  await Promise.allSettled([...document.querySelectorAll('dialog.ts-view')]
+    .flatMap(el => el.getAnimations().map(x => x.finished)));
+  await Promise.resolve();
+  const afterFade = !q('dialog.ts-view');
+  const c = TideViews.show('third', 'third');
+  await Promise.allSettled(c.el.getAnimations().map(x => x.finished));
+  c.close();
+  const midFade = c.el.isConnected && c.el.dataset.closing === 'true';
+  root.setAttribute('data-window-hidden', '');
+  await Promise.resolve();
+  const hiddenDrop = !c.el.isConnected && !q('dialog.ts-view');
+  root.removeAttribute('data-window-hidden');
+  return { calls, hidden, kept, duplicate: !!duplicate, focus,
+    clean: syncClean && afterFade && midFade && hiddenDrop && document.activeElement.id === focus };
 }
 
 // Check actual painted text and container edges. The avatar carousel and the
@@ -314,15 +359,16 @@ test('Edge renders the production shell and routes focus through stacked views i
         document.querySelectorAll('#quickCast img').length === count && q('#quickCast img').naturalWidth, 'companion');
     }, snapshot.characters.length);
 
-    const page = [['0.72', '1', 150]], view = [['0', '1', 140]];
+    const page = [['0.72', '1', 150]], view = [['0', '1', 140]], exit = [['1', '0', 140]];
     const still = { stale: [], covered: [], resumed: [], focus: 'tsStudio' };
     assert.deepEqual(await run(checkTransitions, 'full', false),
-      { ...still, roster: page, home: page, entry: view, cover: view });
+      { ...still, roster: page, home: page, entry: view, cover: view, exit });
     for (const [mode, reduced] of [['reduced', false], ['off', false], ['full', true]]) {
       if (reduced) await media('reduce');
-      const fade = [['0', '1', mode === 'off' ? 80 : 120]];
+      const duration = mode === 'off' ? 80 : 120;
+      const fade = [['0', '1', duration]], out = [['1', '0', duration]];
       assert.deepEqual(await run(checkTransitions, mode, reduced),
-        { ...still, roster: [], home: [], entry: fade, cover: fade }, mode + ', system reduce=' + reduced);
+        { ...still, roster: [], home: [], entry: fade, cover: fade, exit: out }, mode + ', system reduce=' + reduced);
     }
     await evaluate("ShoreKinetics.setPref('motion', 'off')");
     await media('no-preference');

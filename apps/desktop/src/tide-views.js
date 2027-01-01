@@ -49,6 +49,14 @@ window.TideViews = (() => {
     el.setAttribute('aria-label', label);
     el.tabIndex = -1;
     if (hidden()) el.setAttribute('data-suspended', 'true');
+    const nativeClose = el.close.bind(el);
+    el.close = value => {
+      if (el.open && !hidden() && el.getAttribute?.('data-suspended') !== 'true') {
+        el.style?.setProperty?.('transition-property', 'opacity, overlay, display', 'important');
+        el.style?.setProperty?.('transition-behavior', 'allow-discrete', 'important');
+      }
+      nativeClose(value);
+    };
     const control = new AbortController();
     const { signal } = control;
     let returnTo = document.activeElement;
@@ -74,7 +82,9 @@ window.TideViews = (() => {
       if (above) above.returnTo = view.returnTo;
       stack.splice(index, 1);
       control.abort();
-      el.remove();
+      el.inert = true;
+      if (el.removeAttribute) el.removeAttribute('id');
+      else el.id = '';
       if (!stack.length) {
         root.removeAttribute('data-ts-view');
         document.removeEventListener('visibilitychange', syncVisibility);
@@ -85,6 +95,33 @@ window.TideViews = (() => {
         target?.focus({ preventScroll: true });
       }
       syncVisibility();
+      if (!el.isConnected || hidden() || el.getAttribute?.('data-suspended') === 'true' ||
+          typeof el.getAnimations !== 'function') {
+        el.remove();
+        return;
+      }
+      const exits = el.getAnimations().filter(a => typeof CSSTransition === 'function' &&
+        a instanceof CSSTransition && a.transitionProperty === 'opacity');
+      if (!exits.length) {
+        el.remove();
+        return;
+      }
+      el.dataset.closing = 'true';
+      let done = false;
+      const drop = () => {
+        if (done) return;
+        done = true;
+        clearTimeout(fallback);
+        document.removeEventListener('visibilitychange', onHide);
+        watch.disconnect();
+        el.remove();
+      };
+      const onHide = () => { if (hidden()) drop(); };
+      const watch = new MutationObserver(onHide);
+      const fallback = setTimeout(drop, 250);
+      document.addEventListener('visibilitychange', onHide);
+      watch.observe(root, { attributes: true, attributeFilter: ['data-window-hidden'] });
+      Promise.allSettled(exits.map(a => a.finished)).then(drop);
     }
 
     view.listen(el, 'close', clean, { once: true });
