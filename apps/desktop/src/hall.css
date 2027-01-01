@@ -213,12 +213,8 @@
   #tsHall .hbar kbd {display:none}
   #tsHall .hdetail[open] {padding:21px;gap:22px}
 }
-@media(prefers-reduced-motion: reduce){
-  #tsHall .hall *,#tsHall .hall *::before,#tsHall .hall *::after {transition:none!important;animation:none!important}
-  #tsHall .hall button:is(:active,:hover),#tsHall .hrail button:hover::before {transform:none!important}
+@layer shore-calm {
+  @container style(--shore-calm: 1) {
+    #tsHall .hall button:is(:active,:hover), #tsHall .hrail button:hover::before { transform: none !important; }
+  }
 }
-html[data-motion=off] #tsHall .hall *::before,
-html[data-motion=off] #tsHall .hall *::after,
-html[data-motion=off] #tsHall .hall * {transition:none!important;animation:none!important}
-html[data-motion=off] #tsHall .hall button:is(:active,:hover),
-html[data-motion=off] #tsHall .hrail button:hover::before {transform:none!important}

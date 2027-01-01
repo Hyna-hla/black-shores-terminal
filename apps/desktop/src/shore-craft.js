@@ -227,6 +227,20 @@
       settleLettering();
       stopFlight();
       releaseGlaze();
+
+      // A running transition keeps its original timing even after the CSS
+      // duration changes. Drop only stale effects, not the new linear fades.
+      const style = getComputedStyle(root);
+      const calm = style.getPropertyValue('--shore-calm').trim() === '1';
+      const limit = parseFloat(style.getPropertyValue('--d-fade-calm'));
+      for (const animation of document.getAnimations()) {
+        const target = animation.effect?.target;
+        if (effects.get(target) === animation) animation.cancel();
+        if (!calm || !(animation instanceof CSSTransition) ||
+            !target.closest('.app, .v38-drawer, dialog.ts-view, #castShelf, #havenDialog, #lifeDialog')) continue;
+        const { endTime, easing } = animation.effect.getComputedTiming();
+        if (endTime > limit || easing !== 'linear') animation.cancel();
+      }
     }
     reducedMQ.addEventListener('change', syncMotion);
     document.addEventListener('visibilitychange', syncMotion);

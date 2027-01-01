@@ -407,9 +407,3 @@
   html[data-motion=full]:not([data-window-hidden]) #havenDialog[open] #hvRestMeter {transition:transform .5s linear}
   html[data-motion=full]:not([data-window-hidden]) #havenDialog[open] #hvRestArc {transition:stroke-dashoffset .5s linear}
 }
-html[data-motion=off] :is(#tab-haven,#havenDialog,#tab-haven *,#havenDialog *) {
-  animation:none!important;transition:none!important;scroll-behavior:auto!important;
-}
-@media (prefers-reduced-motion:reduce) {
-  :is(#tab-haven,#havenDialog,#tab-haven *,#havenDialog *) {animation:none!important;transition:none!important;scroll-behavior:auto!important}
-}

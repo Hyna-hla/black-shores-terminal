@@ -200,30 +200,10 @@
 #castShelf .shelf-all:focus-visible { outline: 2px solid var(--c-blue); outline-offset: 2px; }
 #castShelf .shelf-pick:focus-visible { outline: 2px solid var(--c-blue); outline-offset: -2px; }
 
-@media (prefers-reduced-motion: no-preference) {
-  :root:not([data-motion="off"], [data-motion="reduced"], [data-window-hidden]) {
-    & :is(.cast-pin, .shelf-pick, #castQuick) { transition: background-color 130ms ease; }
-    & #castShelf[open] {
-      transition: opacity 150ms var(--ease-out, ease-out);
-      @starting-style { opacity: 0; }
-    }
-  }
-}
-@layer shore-motion {
-  html[data-motion="off"], html[data-motion="reduced"], html[data-window-hidden] {
-    & :is(#castShelf, #castShelf *, #castQuick, .cast-pin, #gardenPeek, .account-form) {
-      transition: none !important;
-      animation: none !important;
-      scroll-behavior: auto !important;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    :is(#castShelf, #castShelf *, #castQuick, .cast-pin, #gardenPeek, .account-form) {
-      transition: none !important;
-      animation: none !important;
-      scroll-behavior: auto !important;
-    }
-  }
+.cast-pin, .shelf-pick, #castQuick { transition: background-color var(--d-2) var(--ease-out); }
+#castShelf[open] {
+  transition: opacity var(--d-2) var(--ease-out);
+  @starting-style { opacity: 0; }
 }
 @media(max-height:490px){
   #castShelf[open]{gap:5px;padding:8px 14px;max-height:96vh}
@@ -248,8 +228,9 @@
 #communityGrid .comm-head .hint{margin-top:3px}
 #communityCards .comm-card{margin-top:0}
 @media(max-width:349px){#communityCards .account-title span{max-width:86px;text-align:right}#castShelf{padding:14px}}
-@media(prefers-reduced-motion:no-preference){
-  .account-form:not([hidden]){animation:shelf-in .18s ease-out both}
+.account-form:not([hidden]) {
+  transition: opacity var(--d-2) var(--ease-out);
+  @starting-style { opacity: 0; }
 }
 
 /* Quiet garden status. With no crops the rail keeps its normal height. */

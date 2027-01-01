@@ -381,9 +381,3 @@ html[data-tone="low"]:not([data-theme="paper"]) #tab-games .gl-art .ar-cover { f
   #tab-games .gl-bar { align-items: start }
   #glTotal { padding-block: 6px }
 }
-html[data-motion="off"] #tab-games, html[data-motion="reduced"] #tab-games {
-  & *, & *::before, & *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; scale: none !important }
-}
-@media (prefers-reduced-motion: reduce) {
-  #tab-games *, #tab-games *::before, #tab-games *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; scale: none !important }
-}

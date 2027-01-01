@@ -235,9 +235,3 @@
   .sys-status.is-loading::before { animation: sys-read 950ms linear infinite }
 }
 @keyframes sys-read { to { transform: rotate(1turn) } }
-html[data-motion=off] .sys-tool, html[data-motion=reduced] .sys-tool {
-  & *, & *::before, & *::after { animation: none !important; transition: none !important }
-}
-@media (prefers-reduced-motion: reduce) {
-  .sys-tool *, .sys-tool *::before, .sys-tool *::after { animation: none !important; transition: none !important }
-}

@@ -279,12 +279,11 @@ body:has(#shoreMorePanel:not([hidden]), #v37-cmd-wrap.open, #orbitPalette:popove
 .v38-modal { max-height: calc(100vh - 32px); overflow: auto; }
 .v38-modal-backdrop, #v37-cmd-wrap, #v37-sheet-wrap { background: var(--shell-scrim); backdrop-filter: blur(6px); }
 .v38-drawer .v38-contract-row.done { opacity: 1; color: var(--shell-note); }
-@media (prefers-reduced-motion: no-preference) {
-  :root:not([data-motion="off"], [data-motion="reduced"], [data-window-hidden]) #shoreMorePanel:not([hidden]) {
-    transition: opacity 130ms ease-out;
-    @starting-style { opacity: 0; }
-  }
+#shoreMorePanel {
+  transition: opacity var(--d-2) var(--ease-out), display var(--d-2) allow-discrete;
+  @starting-style { opacity: 0; }
 }
+#shoreMorePanel[hidden] { display: none; opacity: 0; pointer-events: none; }
 /* Roster header and fallback surfaces use the same frame palette. */
 #tab-roster .phead-acts :is(#rosterSearch, .sq.txt) {
   height: 36px !important;
@@ -1127,61 +1126,24 @@ body:has(#shoreMorePanel:not([hidden]), #v37-cmd-wrap.open, #orbitPalette:popove
   }
 }
 
-/* Shell-only guard. A preference change or hidden window stops in-flight
-   motion without touching a feature page's transitions or transform state. */
-@layer shore-motion {
-  :root:is([data-motion="off"], [data-motion="reduced"], [data-window-hidden]) :is(
-    .app > .rail, .app > .rail *, header.top, header.top *,
-    #tab-home .hero-l, #tab-home .hero-l *, #tab-home #stage, #standbyCaption, #careBubble, #astroSvg .v38-ring-spin,
-    #bank, #bank *, #immerseDock, #immerseDock *, #v38RewardToast, .v38-drawer, #castShelf, #castShelf *
-  ) { transition: none !important; animation: none !important; }
-  :root:is([data-motion="off"], [data-motion="reduced"], [data-window-hidden]) :is(
-    #mainNav .nav-item, #mainNav .nav-ico, #railMainPet, #topTools :is(.sq, .v38-pill, #spot), #touchKeys .tile,
-    #touchKeys .tile svg, #showFile, #focusPet, #castQuick, #bank button, #immerseDock button
-  ) { transform: none !important; }
-  :root:is([data-motion="off"], [data-motion="reduced"], [data-window-hidden]) .craft-glaze-clip { display: none !important; }
-  :root:is([data-motion="off"], [data-motion="reduced"], [data-window-hidden]) :is(
-    #v37-toasts .v37-toast, #v37-sheet-wrap.open, #v37-sheet-wrap.open .v37-sheet
-  ) { opacity: 1 !important; translate: none !important; scale: none !important; transform: none !important; }
-  :root:is([data-motion="off"], [data-motion="reduced"], [data-window-hidden]) #v37-toasts .v37-toast i { display: none; }
-  @media (prefers-reduced-motion: reduce) {
-    :is(#v37-toasts .v37-toast, #v37-sheet-wrap.open, #v37-sheet-wrap.open .v37-sheet) {
+/* Keep layout transforms intact. Suppress only interactive movement and
+   the temporary effects that would otherwise hide their final state. */
+@layer shore-calm {
+  @container style(--shore-calm: 1) {
+    :is(#mainNav .nav-item, #mainNav .nav-ico, #railMainPet, #topTools :is(.sq, .v38-pill, #spot),
+      #touchKeys .tile, #touchKeys .tile svg, #showFile, #focusPet, #castQuick, #bank button,
+      #immerseDock button, #tab-home .hero-l, #bank, .v38-task-btn, #tab-roster .phead-acts .sq,
+      #tab-roster .char-card, #tab-roster .char-card-actions button, #btnRunAllCheckin,
+      #btnRunAllCheckin .cta-arr, .v38-head-actions .btn, #btnCalibNote, #appearanceIndex button,
+      #sizeSlider .thumb, #v38ArcadeOverlay .ar-top button, #v38ArcadeOverlay .ar-deck button,
+      #v38aBtnGo, #v38aBtnGo svg, #arDone, #arSetup) { transform: none !important; }
+    #careBubble, #immerseDock, #v38RewardToast { transform: translateX(-50%) !important; }
+    #v37-toasts .v37-toast, #v37-sheet-wrap.open, #v37-sheet-wrap.open .v37-sheet {
       opacity: 1 !important;
-      translate: none !important;
-      scale: none !important;
       transform: none !important;
     }
-    #v37-toasts .v37-toast i { display: none; }
-    :is(.app > .rail, .app > .rail *, header.top, header.top *,
-      #tab-home .hero-l, #tab-home .hero-l *, #tab-home #stage, #standbyCaption, #careBubble, #astroSvg .v38-ring-spin,
-      #bank, #bank *, #immerseDock, #immerseDock *, #v38RewardToast, .v38-drawer, #castShelf, #castShelf *
-    ) { transition: none !important; animation: none !important; }
-    :is(#mainNav .nav-item, #mainNav .nav-ico, #railMainPet, #topTools :is(.sq, .v38-pill, #spot), #touchKeys .tile,
-      #touchKeys .tile svg, #showFile, #focusPet, #castQuick, #bank button, #immerseDock button
-    ) { transform: none !important; }
-    .craft-glaze-clip { display: none !important; }
+    .craft-glaze-clip, #v37-toasts .v37-toast i,
+    #v38ArcadeOverlay .ar-deck button::after, #v38aBtnGo::after { display: none !important; }
   }
+  html[data-window-hidden] .craft-glaze-clip { display: none !important; }
 }
-:root:is([data-motion="off"], [data-motion="reduced"], [data-window-hidden])::view-transition-group(root),
-:root:is([data-motion="off"], [data-motion="reduced"], [data-window-hidden])::view-transition-old(root),
-:root:is([data-motion="off"], [data-motion="reduced"], [data-window-hidden])::view-transition-new(root) { animation: none; }
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-group(root), ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  #v38ArcadeOverlay .ar-deck button::after,
-  #v38ArcadeOverlay #v38aBtnGo::after { display: none !important; }
-  #v38ArcadeOverlay .v38a-pier-status.is-loading::before { animation: none !important; }
-  #v38ArcadeOverlay #arSections .craft-ar-beacon,
-  #tab-roster #rosterFilters .ul, #tab-appearance .seg .ind { transition-duration: 0ms !important; }
-}
-:root[data-motion="off"] #v38ArcadeOverlay .ar-deck button::after,
-:root[data-motion="off"] #v38ArcadeOverlay #v38aBtnGo::after { display: none !important; }
-:root:is([data-motion="off"], [data-motion="reduced"]) #v38ArcadeOverlay .v38a-pier-status.is-loading::before {
-  animation: none !important;
-}
-:root[data-motion="off"] :is(
-  #v38ArcadeOverlay #arSections .craft-ar-beacon, #tab-roster #rosterFilters .ul, #tab-appearance .seg .ind,
-  #tab-roster #charGrid .char-card, #v38ArcadeOverlay .ar-deck button, #v38ArcadeOverlay #v38aBtnGo
-) { transition: none !important; animation: none !important; }

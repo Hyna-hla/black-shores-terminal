@@ -33,8 +33,9 @@ test('Life shares the three Haven palettes, accessible focus, aligned digits and
   assert.match(css,/#lifeDialog #travelPin\s*\{[^}]*var\(--life-mono\)[^}]*font-variant-numeric:\s*tabular-nums/);
   assert.match(css,/#lifeStamp[^{]*#travelInfo[^{]*\{[^}]*font-variant-numeric:\s*tabular-nums/);
   assert.match(css,/:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--life-ink\)/);
-  assert.match(css,/html\[data-motion=off\][^{]*#lifeDialog[^{]*\{[^}]*animation:none[^}]*transition:none/);
-  assert.match(css,/@media\s*\(prefers-reduced-motion:\s*reduce\)[^}]*#openLife[^}]*transition:none/);
+  const calm=fs.readFileSync(path.join(src,'v38-spatial.css'),'utf8').split('@layer shore-calm {')[1];
+  assert.match(calm,/#lifeDialog, #openLife[\s\S]*transition-duration: var\(--d-fade-calm\)/);
+  assert.doesNotMatch(css,/transition:\s*none\s*!important/);
 });
 
 test('Life displays only a live six-digit code and copies only the public address',async()=>{

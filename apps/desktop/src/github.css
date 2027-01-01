@@ -301,12 +301,6 @@ html[data-tone="low"]:not([data-theme="paper"]) #tab-github {
   #tab-github .gh-policy { margin-top: 12px; padding-block: 9px }
   #tab-github #ghResult { padding: 11px 14px }
 }
-html[data-motion="off"] #tab-github, html[data-motion="reduced"] #tab-github {
-  & *, & *::before, & *::after { animation: none !important; transition: none !important; scale: none !important }
-}
-@media (prefers-reduced-motion: reduce) {
-  #tab-github *, #tab-github *::before, #tab-github *::after { animation: none !important; transition: none !important; scale: none !important }
-}
 @media (forced-colors: active) {
   #tab-github #ghAuto, #tab-github #ghProgress { appearance: auto }
   #tab-github #ghAuto::before { display: none }

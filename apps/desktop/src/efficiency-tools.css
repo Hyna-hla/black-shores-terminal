@@ -291,12 +291,11 @@ html[data-tone="low"]:not([data-theme="paper"]) #tab-tools {
     transition: background-color 130ms ease, color 130ms ease;
   }
 }
-html[data-motion="off"] #tab-tools, html[data-motion="reduced"] #tab-tools {
-  & *, & *::before, & *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; scale: none !important }
-  & :is(.stash-tool, .clip-tool, .sys-tool) button:active, & :is(.stash-drop-icon, .pin-drop-icon) { transform: none }
-}
-@media (prefers-reduced-motion: reduce) {
-  #tab-tools *, #tab-tools *::before, #tab-tools *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; scale: none !important }
+@layer shore-calm {
+  @container style(--shore-calm: 1) {
+    #tab-tools :is(.stash-tool, .clip-tool, .sys-tool) button:active,
+    #tab-tools :is(.stash-drop-icon, .pin-drop-icon) { transform: none !important; }
+  }
 }
 @container tools (max-width: 865px) {
   .et-list .et-item { gap: 10px; padding-inline: 10px }
