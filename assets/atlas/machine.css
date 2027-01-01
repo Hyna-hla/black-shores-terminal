@@ -169,20 +169,16 @@
 .pilot i+i {opacity:.24}
 .magnet .pilot i:nth-child(2),.online .pilot i+i,.inserted .pilot i+i {opacity:1}
 .meter {left:auto;right:6.6%;height:4.9%;width:13.5%;bottom:5.5%;align-items:flex-end}
-.meter i {box-shadow:none;width:9.5%;height:36%;background:var(--engraved);border-radius:.08em;transform-origin:bottom}
-.meter i:nth-child(2) {height:59%;--beat:-.31s}
-.meter i:nth-child(3) {height:87%;--beat:-.18s}
-.meter i:nth-child(4) {height:100%;--beat:-.62s}
-.meter i:nth-child(5) {height:72%;--beat:-.44s}
-.meter i:nth-child(6) {height:49%;--beat:-.09s}
-.meter i:nth-child(7) {height:32%;--beat:-.53s}
-.online .meter i {animation:meter .93s ease-in-out var(--beat,0s) infinite}
-@keyframes meter {
-  0%,100% {transform:scaleY(.47)}
-  23% {transform:scaleY(1)}
-  54% {transform:scaleY(.64)}
-  71% {transform:scaleY(.83)}
+#bookcase .meter i {
+  box-shadow:none;width:9.5%;height:36%;background:var(--engraved);border-radius:.08em;
+  animation:none;transform-origin:bottom;transform:scaleY(var(--vu-level, 0));
 }
+#bookcase .meter i:nth-child(2) {height:59%}
+#bookcase .meter i:nth-child(3) {height:87%}
+#bookcase .meter i:nth-child(4) {height:100%}
+#bookcase .meter i:nth-child(5) {height:72%}
+#bookcase .meter i:nth-child(6) {height:49%}
+#bookcase .meter i:nth-child(7) {height:32%}
 .shoe,.deckLip {
   position:absolute;transition:transform 180ms var(--shelf-ease);border-radius:.18em;
   border:1px solid #1c262c;box-shadow:0 .17em .16em #10151a66;

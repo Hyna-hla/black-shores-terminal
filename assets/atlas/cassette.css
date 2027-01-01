@@ -222,13 +222,6 @@
   #bookcase .tapeText strong,#bookcase .tapeText .edition {font-family:var(--shelf-type)!important}
   #bookcase .tapeMark {border-radius:.32em!important;color:var(--label-ink)!important;border-color:currentColor!important;background:var(--label)!important}
   #bookcase .main-pet .tapeMark {background:var(--carbon)!important;color:#f2f5f6!important;border-color:var(--carbon)!important}
-  #bookcase .volume[data-rank="3"] :is(.caseFace,.jacket) {
-    border-color:var(--alloy-light)!important;
-  }
-  #bookcase .volume[data-rank="3"] .foil {
-    background:linear-gradient(117deg,transparent 22%,#d9eff51f 32%,#fff6da30 36%,transparent 51%)!important;
-    animation:none!important;
-  }
 }
 .winder {
   position:absolute;left:22%;right:22%;top:55%;height:23%;display:flex;align-items:center;
@@ -238,6 +231,7 @@
 }
 .winder i {
   display:block;position:relative;aspect-ratio:1;height:100%;border-radius:50%;
+  transform:rotate(calc(var(--tape-travel,0) * var(--reel-step,.38turn)));
   background:radial-gradient(circle,transparent 53%,#464e51 55%,var(--alloy) 61%,var(--alloy-light) 67%,#687378 72%),
     repeating-conic-gradient(from 9deg,var(--alloy-light) 0 13deg,#8b969b 14deg 20deg,#292f33 21deg 60deg);
   box-shadow:0 0 0 .08em var(--alloy),0 0 0 .15em #13181a;
@@ -277,9 +271,13 @@
   content:"";position:absolute;inset:0;pointer-events:none;
   background:linear-gradient(114deg,transparent calc(var(--beam,-22%) - 29%),#ffffff17 var(--beam,-22%),transparent calc(var(--beam,-22%) + 7%));
 }
-#bookcase.inserted .volume[aria-pressed=true] .winder i {animation:wind 2.65s linear infinite}
-#bookcase.inserted .volume[aria-pressed=true] .winder i:last-child {animation-duration:1.94s}
-@keyframes wind {to {transform:rotate(1turn)}}
+/* Override the pinned insertion loop. Interpolate only between player ticks.
+   The two spool diameters give 38 and 52 revolutions per full tape. */
+#bookcase:is(.inserted,.online) .volume[aria-pressed=true] .winder i {
+  animation:none;
+  transition:transform 265ms linear;
+}
+.winder i:last-child {--reel-step:.52turn}
 
 /* The grid is a scrollable set of full labels. The 3D transport is parked. */
 #tab-shelf #bookcase.covers {

@@ -1,12 +1,48 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {fileURLToPath} from 'node:url';
+import {copyFileSync,cpSync,mkdirSync,mkdtempSync,rmSync,writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {buildSync} from 'esbuild';
 import {withHeadlessPage} from '../tools/lib/chrome-cdp.mjs';
+import {stagePet} from '../tools/lib/stage-pet.mjs';
+import {writeCommunityCoreBundle} from '../tools/lib/bundle-community-core.mjs';
 
-const rootDir=fileURLToPath(new URL('../apps/android/assets/',import.meta.url));
+const repo=fileURLToPath(new URL('../',import.meta.url));
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 
-test('One continuous drag loads a tape only after the mechanical latch closes',async()=>{
+// Build the Android shell from this checkout, even when no APK has been staged.
+function stageTransport(t){
+  const root=mkdtempSync(join(tmpdir(),'tape-transport-'));
+  t.after(()=>rmSync(root,{recursive:true,force:true,maxRetries:3}));
+  const android=join(repo,'apps/android'),vendor=join(root,'vendor');
+  for(const name of ['index.html','pet.css','mobile-studio.css','mobile-avatar.js','records.js','gacha.js']){
+    copyFileSync(join(android,'assets',name),join(root,name));
+  }
+  const {stagedIds}=stagePet(vendor,{repoRoot:repo});
+  const thumbs=join(vendor,'thumbs'),index={};
+  mkdirSync(thumbs);
+  for(const id of stagedIds){
+    copyFileSync(join(repo,'tools/character-pipeline/work',id,'flat.png'),join(thumbs,id+'.png'));
+    index[id]='vendor/thumbs/'+id+'.png';
+  }
+  writeFileSync(join(thumbs,'index.json'),JSON.stringify(index));
+  writeCommunityCoreBundle(join(vendor,'community-core.js'),{repoRoot:repo});
+  cpSync(join(android,'scenes'),join(vendor,'scenes'),{recursive:true});
+  for(const name of ['voice-controls.js','theme.css','terminal.css','terminal.js','pet-stage.js']){
+    copyFileSync(join(android,'scripts',name),join(vendor,name));
+  }
+  copyFileSync(join(repo,'apps/desktop/src/motion.js'),join(vendor,'motion.js'));
+  buildSync({
+    entryPoints:{atlas:join(repo,'assets/atlas/entry.js'),'mobile-studio':join(android,'scripts/mobile-studio.js')},
+    bundle:true,outdir:vendor,target:'chrome93',format:'iife',loader:{'.html':'text','.css':'text','.wav':'binary'},
+  });
+  return root;
+}
+
+test('One continuous drag loads a tape only after the mechanical latch closes',async t=>{
+  const rootDir=stageTransport(t);
   await withHeadlessPage(async({navigate,evaluate,send,logs})=>{
     const waitUntil=async check=>{
       const deadline=Date.now()+4000;
@@ -15,6 +51,7 @@ test('One continuous drag loads a tape only after the mechanical latch closes',a
         await sleep(25);
       }
     };
+    await send('Page.addScriptToEvaluateOnNewDocument',{source:"localStorage.setItem('black-shores.companion.seen','1')"});
     await navigate('/index.html');
     await waitUntil(()=>evaluate("!!document.documentElement.dataset.pet"));
     await evaluate("document.querySelector('#toolbox').click();document.querySelector('[data-atlas=shelf]').click()");
@@ -57,9 +94,19 @@ test('One continuous drag loads a tape only after the mechanical latch closes',a
     await waitUntil(async()=>['align','feed','lock'].includes(await state()));
     assert.equal(await read("root.querySelector('#bookcase').matches('.magnet:not(.online)')"),true);
     assert.equal(await owner(),original,'arming the magnet cannot change the pet');
+    // Android suspends the obscured home surface. Its character bridge awaits a
+    // real first frame, so check the pending latch before resuming that surface.
+    await waitUntil(()=>read(`root.querySelector('#bookcase').dataset.transport==='loaded' ||
+      (document.getElementById('pet').suspended && root.querySelector('#bookcase').dataset.transport==='lock' &&
+       document.getElementById('pet').rigName===root.querySelector('.handling').dataset.id)`));
+    if(await state()==='lock'){
+      assert.equal(await owner(),original,'the owner cannot change before the first frame');
+      await evaluate("document.getElementById('pet').setSuspended(false)");
+    }
     await waitUntil(async()=>await state()==='loaded');
     assert.ok((await owner()).includes(selected));
     assert.equal(await read("root.querySelector('#bookcase').matches('.online.inserted:not(.magnet)')"),true);
+    assert.equal(await read("root.querySelector('#bookcase').getAnimations({subtree:true}).some(a=>a.effect.getTiming().iterations===Infinity)"),false);
     await pointer('mouseReleased',inlet);
     await sleep(160);
     assert.equal(await state(),'loaded','release after capture must not eject the tape');

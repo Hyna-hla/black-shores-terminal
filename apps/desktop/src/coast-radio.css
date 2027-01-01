@@ -50,8 +50,9 @@ dialog.to-radio.musicSheet .musicHead h2 {
 }
 .to-radio .coast-icon {
   display:block;flex:none;width:16px;height:16px;fill:none;
-  stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;
+  stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;
 }
+.to-radio :is(.coast-icon,.to-icon) path {stroke-width:1.5;vector-effect:non-scaling-stroke}
 .to-radio .coast-count {
   font-size:13px;font-weight:500;white-space:nowrap;letter-spacing:.025em;
 }
@@ -114,7 +115,7 @@ dialog.to-radio.musicSheet .to-studio {
   display:flex;align-items:center;gap:7px;font-size:12px;line-height:1.4;font-weight:500;
 }
 .to-radio .to-studio>small::before {
-  content:"";width:7px;height:7px;box-sizing:border-box;border-radius:50%;border:1.5px solid currentColor;
+  content:"";width:7px;height:7px;box-sizing:border-box;border-radius:50%;border:1px solid currentColor;
 }
 .to-radio[data-playing=true] .to-studio>small::before {background:currentColor}
 .to-radio .coast-now {
@@ -132,8 +133,6 @@ dialog.to-radio.musicSheet .to-studio {
   content:"";position:absolute;left:var(--played,0%);top:0;bottom:0;width:2px;
   transform:translateX(-50%);border-radius:2px;
 }
-.to-radio.to-on-air .to-eq i.played:has(+i:not(.played)) {animation:coast-pulse 1.15s ease-in-out infinite}
-@keyframes coast-pulse {50%{transform:scaleY(1.1)}}
 dialog.to-radio.musicSheet .to-studio :is(.trackGain,.timeline) {
   display:flex;align-items:center;min-width:0;gap:9px;margin:0;line-height:1.25;
 }
@@ -162,7 +161,7 @@ dialog.to-radio.musicSheet .timeline input:disabled {cursor:default;opacity:.55}
 dialog.to-radio.musicSheet .to-studio .to-mix {gap:21px;margin:0;justify-self:center}
 dialog.to-radio.musicSheet .to-mix button {width:36px;height:36px}
 dialog.to-radio.musicSheet .to-mix button.to-play {width:var(--mix);height:var(--mix)}
-.to-radio .to-mix .to-play .to-icon {width:22px;height:22px;stroke-width:2}
+.to-radio .to-mix .to-play .to-icon {width:22px;height:22px}
 dialog.to-radio.musicSheet .to-studio .syncDance {
   width:auto;height:34px;white-space:nowrap;border-radius:99px !important;
 }

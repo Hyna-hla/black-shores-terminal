@@ -78,7 +78,7 @@ function rosterRenderer() {
     const pad = n => String(n).padStart(2, '0'), library = window.ShoreLibrary;
     const activeRoute = 'roster';
     ${between('const GAME_SHORT =', 'function projectNoteLocal')}
-    ${between('const faces =', '// Sync topbar')}
+    ${between('const faces =', 'function setTabStop(')}
     ${between('let rosterKey;', 'function stopTideCanvasLoop')}
     ${between("const rosterTab = $('tab-roster')", "$('btnImportPack').onclick")}
     return renderRoster;
@@ -294,7 +294,14 @@ test('Edge routes keyboard, drag and tape actions through the existing controls'
         !ui.$('.to-motor').disabled];
     }) + ')()');
     await evaluate('ui.theme("qinglan","soft","full");ui.frames()');
-    assert.deepEqual(await moving(), [true, true, true]);
+    assert.deepEqual(await moving(), [true, false, true]);
+    assert.deepEqual(await evaluate(`(() => {
+      const eq = ui.$('.to-eq'), head = getComputedStyle(eq, '::after');
+      const icon = getComputedStyle(ui.$('.to-radio .coast-icon path'));
+      return [head.width, head.backgroundColor !== 'rgba(0, 0, 0, 0)',
+        Math.abs(parseFloat(head.left) / eq.clientWidth - parseFloat(eq.style.getPropertyValue('--played')) / 100) < .01,
+        getComputedStyle(ui.$('.to-studio > small'), '::before').borderTopWidth, icon.strokeWidth, icon.vectorEffect];
+    })()`), ['2px', true, true, '1px', '1.5px', 'non-scaling-stroke']);
     await evaluate('ui.theme("qinglan","soft","off");ui.frames()');
     assert.deepEqual(await moving(), [false, false, false]);
     await evaluate('ui.theme("qinglan","soft","full");ui.frames()');

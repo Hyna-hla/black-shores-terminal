@@ -46,11 +46,31 @@
 #tab-shelf #bookcase .caseFace>small {color:var(--tint)!important;top:86.5%;letter-spacing:.12em;font-size:.75em}
 #tab-shelf #bookcase .caseFace .caseTitle {color:white!important;font:700 .98em/1.3 var(--cn)!important;letter-spacing:.08em}
 #tab-shelf #bookcase .caseFace .caseHeader {color:var(--tint)}
-#tab-shelf #bookcase .volume[data-rank="3"] .caseFace, #tab-shelf #bookcase .volume[data-rank="3"] .jacket {
-  background:linear-gradient(125deg,#242d68,#145785,#632a76,#2d427e,#0c4050)!important;border:2px solid #ffdf92!important;
+/* The injected shelf uses this layer for both the boxed and exposed tape. */
+@layer tape-console {
+  :host([desktop]) #tab-shelf.active #bookcase .volume[data-rank="3"] :is(.caseFace,.jacket) {
+    background:linear-gradient(160deg,#3a424d,#1d232b 58%,#2a313a)!important;
+    border:1px solid color-mix(in oklab,#e8d9b5 55%,transparent)!important;
+    box-shadow:inset 0 1px 0 rgb(255 255 255 / .08)!important;
+  }
+  #tab-shelf #bookcase .volume[data-rank="3"] :is(.caseFace,.jacket)::after {content:none!important}
+  #tab-shelf #bookcase .volume[data-rank="3"] .foil {
+    /* Keep the selection glint on ordinary editions only. */
+    transform:none!important;
+    background:linear-gradient(115deg,transparent 35%,rgb(255 255 255 / .10) 50%,transparent 65%)!important;
+  }
 }
-#tab-shelf #bookcase .volume[data-rank="3"] .foil {opacity:.9;background:linear-gradient(115deg,transparent 25%,#66faff52,#fdd1ff55,#fff4c371,transparent 74%);background-size:300% 100%;animation:prism 4s ease infinite alternate}
-@keyframes prism {to{background-position:100% 0}}
+@media (prefers-reduced-motion:no-preference) {
+  #tab-shelf:not([data-still]) #bookcase .volume[data-rank="3"]:is(:hover,:focus-visible)
+    :is(.volume:not(.handling) .caseFace,.handling .jacket,.covers .jacket) .foil::after {
+    content:"";position:absolute;inset:0;background:inherit;transform:translateX(100%);
+    animation:foil-sweep 900ms var(--ease-in-out, cubic-bezier(.65,0,.35,1));
+  }
+}
+@keyframes foil-sweep {
+  from {transform:translateX(-100%)}
+  to {transform:translateX(100%)}
+}
 #tab-shelf #bookcase .volume .jacket {background:linear-gradient(150deg,#456181,#0a1326 58%,#2e435b)!important;border-color:var(--tint)!important;box-shadow:inset 0 0 0 .2em #b9eeff40,0 8px 12px #030d24a6!important}
 #tab-shelf #bookcase .volume .tapeArt {background:linear-gradient(160deg,var(--tint) 55%,#fff4d9 55% 65%,#e07f50 65% 70%,var(--tint) 70%)!important}
 #tab-shelf #bookcase .volume .tapeText,#tab-shelf #bookcase .volume .tapeText .edition {color:#14203a!important}
@@ -196,7 +216,6 @@
   #tab-garden #terrace #beds {width:min(87%,94cqh)!important;margin-bottom:0!important}
 }
 @media(prefers-reduced-motion:reduce) {
-  #tab-shelf .foil {animation:none!important}
   #tab-garden #terrace #beds button{transition:none!important}
 }
 
