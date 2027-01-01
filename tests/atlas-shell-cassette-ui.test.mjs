@@ -51,6 +51,55 @@ test('Atlas remains a local fragment under the settings CSP', () => {
   }
 });
 
+test('the foley bus limits twenty simultaneous latches and attenuates both voices and samples', async () => {
+  const bundle = buildSync({
+    entryPoints: [join(repo, 'assets/atlas/foley.js')], bundle: true, write: false,
+    globalName: 'Foley', format: 'iife', loader: { '.wav': 'binary' },
+  }).outputFiles[0].text;
+  async function render(motion) {
+    document.documentElement.dataset.motion = motion;
+    const ctx = new OfflineAudioContext(1, 24000, 48000);
+    const bus = ctx.createGain(), voices = [];
+    bus.connect(ctx.destination);
+    Foley.connect(bus);
+    Foley.bindEffects(document.createElement('input'), true);
+    const create = ctx.createOscillator.bind(ctx);
+    ctx.createOscillator = () => {
+      const voice = create();
+      voices.push(voice);
+      return voice;
+    };
+    // Keep the noise reproducible, then force collisions in the variation picker.
+    const random = Math.random;
+    try {
+      let seed = 23;
+      Math.random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+      Foley.mechanical('lock');
+      Math.random = () => .75;
+      for (let i = 1; i < 20; i++) Foley.mechanical('lock');
+    } finally { Math.random = random; }
+    await Foley.playEffect('book');
+    const pcm = (await ctx.startRendering()).getChannelData(0);
+    const peak = data => 20 * Math.log10(data.reduce((p, s) => Math.max(p, Math.abs(s)), 0));
+    const cents = voices.filter((_, i) => i % 3 === 0).map(v => v.detune.value);
+    // The delayed latch starts at 71 ms. A unity-gain sample here clicks even below full scale.
+    const at = Math.round(.071 * ctx.sampleRate);
+    const spike = Math.abs(pcm[at] - (pcm[at - 1] + pcm[at + 1]) / 2);
+    return { peak: peak(pcm), sample: peak(pcm.subarray(7200)), cents, spike };
+  }
+  await withHeadlessPage(async ({ evaluate, logs }) => {
+    const mix = mode => evaluate(`(async () => {${bundle}\nreturn (${render})('${mode}')})()`);
+    const full = await mix('full'), quiet = await mix('off');
+    assert.equal(full.cents.length, 20);
+    assert.ok(full.cents.every((n, i) => Math.abs(n) <= 25 && n !== full.cents[i - 1]));
+    assert.ok(full.peak > -6 && full.peak <= -1, 'peak ' + full.peak + ' dBFS');
+    assert.ok(full.spike < .05, 'one-sample impulse at the delayed latch');
+    assert.ok(Math.abs(quiet.peak - full.peak + 4) < .01);
+    assert.ok(Math.abs(quiet.sample - full.sample + 4) < .01);
+    assert.deepEqual(logs, []);
+  }, { executablePath: edge });
+});
+
 // Exercise both real entry points without depending on desktop-app.test's staged vendor directory.
 function stageFixture(dir) {
   stageCompanions(repo, dir);
@@ -103,6 +152,11 @@ function bridge(snapshot) {
   window.__BS_CONTROL__ = { getSnapshot: () => snapshot };
   localStorage.setItem('omni-ui-motion', 'off');
   window.mountShelf = async () => {
+    const radio = document.createElement('div');
+    radio.id = 'radio';
+    radio.hidden = true;
+    radio.innerHTML = '<div class="bars" style="--pos:0%"></div>';
+    document.body.append(radio);
     if (desktop) {
       document.querySelector('.coastBrand').innerHTML = '<img alt="黑海岸终端" src="logo.svg">';
       document.querySelector('#mainNav .active').classList.remove('active');
@@ -226,7 +280,7 @@ function inspect(state) {
   return [...new Set(problems)];
 }
 
-async function exerciseControls({ send, evaluate }) {
+async function exerciseControls({ send, evaluate }, shell) {
   // A real keyboard event puts Edge in keyboard modality before focus is moved.
   for (const type of ['keyDown', 'keyUp']) {
     await send('Input.dispatchKeyEvent', { type, key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
@@ -246,6 +300,36 @@ async function exerciseControls({ send, evaluate }) {
     }
     return missing;
   })()`), []);
+  if (shell === 'desktop') {
+    const edition = await evaluate(`(async () => {
+      theme('qinglan','soft','full');
+      await settle();
+      const tape = $('.volume[aria-pressed=true]');
+      tape.dataset.rank = '3';
+      tape.focus({preventScroll:true});
+      await settle();
+      const material = [...tape.querySelectorAll('.caseFace,.jacket')].map(el => {
+        const s = getComputedStyle(el);
+        return [s.backgroundImage, s.borderTopWidth, s.borderTopColor, s.boxShadow];
+      });
+      const sweeps = tape.getAnimations({subtree:true}).filter(a => a.animationName === 'foil-sweep');
+      const timing = sweeps.map(a => [a.effect.pseudoElement, a.effect.getTiming().duration, a.effect.getTiming().iterations]);
+      await Promise.all(sweeps.filter(a => a.effect.getTiming().iterations === 1).map(a => a.finished));
+      const idle = $('#bookcase').getAnimations({subtree:true}).length;
+      theme('qinglan','soft','off');
+      await settle();
+      return {material, timing, idle};
+    })()`);
+    assert.equal(edition.material.length, 2);
+    assert.deepEqual(edition.material[0], edition.material[1]);
+    const [surface, width, edge, bevel] = edition.material[0];
+    assert.match(surface, /160deg.*rgb\(29, 35, 43\) 58%/);
+    assert.equal(width, '1px');
+    assert.match(edge, /oklab\(.*0\.55\)/);
+    assert.match(bevel, /0\.08\).*1px.*inset/);
+    assert.deepEqual(edition.timing, [['::after', 900, 1]]);
+    assert.equal(edition.idle, 0);
+  }
   const seek = query => evaluate(`$('#findRole').value=${JSON.stringify(query)};
     $('#findRole').dispatchEvent(new Event('input', {bubbles:true}));settle()`);
   await seek('no-such-tape');
@@ -271,14 +355,41 @@ async function exerciseControls({ send, evaluate }) {
     return [from, row.dataset.transport, !!pose && tape === $('.handling .carriage') && pose === tape.style.transform];
   })()`);
   assert.deepEqual(reverse, ['return', 'bench', true]);
-  const reelSpeeds = await evaluate(`(async () => {
+  const loaded = await evaluate(`(async () => {
     $('#useVolume').click();
     const deadline = performance.now() + 4000;
     while ($('#bookcase').dataset.transport !== 'loaded' && performance.now() < deadline) await settle();
-    return [...$('.handling').querySelectorAll('.winder i')].flatMap(reel =>
-      reel.getAnimations().filter(a => a.playState === 'running').map(a => a.effect.getTiming().duration));
+    const bar = $('#bookcase .meter i');
+    const level = () => new DOMMatrixReadOnly(getComputedStyle(bar).transform).d;
+    const silent = level();
+    bar.style.setProperty('--vu-level', '.375');
+    const signal = level();
+    bar.style.removeProperty('--vu-level');
+    return [$('#bookcase').dataset.transport, silent, signal, level(), bar.getAnimations().length];
   })()`);
-  assert.deepEqual(reelSpeeds, [2650, 1940]);
+  assert.deepEqual(loaded, ['loaded', 0, .375, 0, 0]);
+  const reels = (playing, position) => evaluate(`(async () => {
+    const radio = document.getElementById('radio');
+    radio.classList.toggle('playing', ${playing});
+    radio.querySelector('.bars').style.setProperty('--pos', '${position}%');
+    await settle();
+    const animations = $('#bookcase').getAnimations({subtree:true});
+    const loops = animations.filter(a => a.effect.getTiming().iterations === Infinity).length;
+    const hubs = [...$('.handling').querySelectorAll('.winder i')];
+    const turning = hubs.filter(el => el.getAnimations().some(a => a.playState === 'running')).length;
+    await Promise.all(hubs.flatMap(el => el.getAnimations().filter(a =>
+      a.effect.getTiming().iterations !== Infinity).map(a => a.finished)));
+    return [$('#atlasMusic').getAttribute('aria-pressed'), loops, turning,
+      ...hubs.map(el => getComputedStyle(el).transform)];
+  })()`);
+  const idle = await reels(false, 0);
+  assert.deepEqual(idle.slice(0, 3), ['false', 0, 0]);
+  assert.deepEqual(await reels(true, 0), ['true', 0, 0, ...idle.slice(3)], 'a stalled player stays still');
+  const moving = await reels(true, .25);
+  assert.deepEqual(moving.slice(0, 3), ['true', 0, 2]);
+  assert.notEqual(moving[3], moving[4], 'the two reels turn at different speeds');
+  assert.deepEqual(await reels(false, .5), ['false', 0, 0, ...moving.slice(3)], 'pause holds the last angles');
+  await reels(true, .75);
   for (const mode of ['reduce', 'no-preference']) {
     await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: mode }] });
     if (mode === 'no-preference') await evaluate("document.documentElement.dataset.motion='off'");
@@ -329,7 +440,7 @@ test('Edge renders the shared Atlas and Windows tape deck in all three sizes and
         assert.equal(backgrounds.size, 3, 'shell themes');
         assert.equal(spines.size, 3, 'sleeve themes');
       }
-      await exerciseControls({ send, evaluate });
+      await exerciseControls({ send, evaluate }, shell);
       assert.deepEqual(logs, []);
       assert.deepEqual(await evaluate(`performance.getEntriesByType('resource').map(r => new URL(r.name))
         .filter(url => url.origin !== location.origin && url.protocol !== 'data:').map(String)`), []);
